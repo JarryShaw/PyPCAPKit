@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
     from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
     from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+    from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMIPv4AddressCode
     from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
     from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
     from pcapkit.corekit.checksum.internet import ChecksumStatus
@@ -36,7 +37,8 @@ __all__ = [
     'CARDSubOption',
     'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
     'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
-    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption',
+    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption', 'FMIPv4NewIPv4AddressOption',
+    'FMIPv4NewRouterPrefixInformationOption',
 ]
 
 
@@ -759,3 +761,43 @@ class FMIPv4LinkLayerAddressOption(FMIPv4Option):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode', lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class FMIPv4NewIPv4AddressOption(FMIPv4Option):
+    """Data model for the FMIPv4 New IPv4 Address option (:rfc:`4988#section-6.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code, which names the address carried.
+    code: 'Enum_FMIPv4AddressCode'
+    #: Reserved.
+    reserved: 'int'
+    #: The address, of the NAR or a care-of address of the MN.
+    address: 'IPv4Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_FMIPv4AddressCode',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: 'int', address: 'IPv4Address') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class FMIPv4NewRouterPrefixInformationOption(FMIPv4Option):
+    """Data model for the FMIPv4 New Router Prefix Information option (:rfc:`4988#section-6.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code.
+    code: 'int'
+    #: Number of leading bits of the NAR's IP address that are its network number.
+    prefix_length: 'int'
+    #: Reserved.
+    reserved: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'int', prefix_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument

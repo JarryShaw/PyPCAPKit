@@ -36,6 +36,8 @@
      - CXTP Message Types [*]_
    * - :class:`ICMP_FMIPv4OptionType <pcapkit.vendor.icmp.fmipv4_option_type.FMIPv4OptionType>`
      - FMIPv4 Option Types [*]_
+   * - :class:`ICMP_FMIPv4AddressCode <pcapkit.vendor.icmp.fmipv4_address_code.FMIPv4AddressCode>`
+     - FMIPv4 New IPv4 Address Option Codes [*]_
 
 .. versionadded:: 1.6.0
 
@@ -231,6 +233,22 @@ Generates :class:`pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType`.
    :members: FLAG, LINK
    :show-inheritance:
 
+FMIPv4 New IPv4 Address Option Codes
+====================================
+
+.. module:: pcapkit.vendor.icmp.fmipv4_address_code
+
+Generates :class:`pcapkit.const.icmp.fmipv4_address_code.FMIPv4AddressCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.vendor.icmp.fmipv4_address_code.FMIPv4AddressCode
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.icmp.fmipv4_address_code.DATA
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
@@ -249,3 +267,4 @@ Generates :class:`pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType`.
    and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
+.. [*] https://www.rfc-editor.org/rfc/rfc4988#section-6.2

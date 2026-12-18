@@ -70,7 +70,7 @@ class ICMPCodesTests(_ledger.CodesLedger):
         'icmp-mobility-subtype': ('RtSolPr', 'PrRtAdv', 'HI', 'HAck'),
         'icmp-card-option': (),
         'icmp-cxtp-message': (),
-        'icmp-fmipv4-option': ('New_IPv4_Address', 'New_Router_Prefix_Information'),
+        'icmp-fmipv4-option': (),
     }
     FORMATLESS = {
         'icmpv4-type': {

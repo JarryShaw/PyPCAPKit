@@ -37,10 +37,13 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.short_read import cut_on_its_own, hoist_short_read
-from pcapkit.protocols.internet.icmp.const import FMIPV4_CODES
+from pcapkit.protocols.internet.icmp.const import (FMIPV4_CODES, FMIPV4_REQUIRED_OPTIONS,
+                                                   FMIPV4_RESERVED_BITS)
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
+from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvMessage
+from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
 from pcapkit.protocols.internet.icmpv4.data import AddressMask as Data_AddressMask
@@ -233,6 +236,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
        Every message type with a format is decoded, and the ICMP Extension
        Structure of :rfc:`4884` after the original datagram (:issue:`2983`).
+       An FMIPv4 message's checksum takes its Reserved bits as 0
+       (:rfc:`4988#section-5.3`).
 
     """
 
@@ -379,7 +384,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             if '__short_read__' in schema.__dict__:
                 status = ChecksumStatus.TRUNCATED
             else:
-                status = verify_message(self.alias, self._data, schema.checksum, length=length)
+                status = verify_message(self.alias, self._checksum_octets(self._data), schema.checksum,
+                                        length=length)
             icmp.__update__([
                 ('checksum_status', status),
             ])
@@ -403,8 +409,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             type: ICMP type.
             code: ICMP code; meaning is entirely ``type``-dependent.
             checksum: Checksum; if :data:`None`, computed over the message
-                (:rfc:`792`) when :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`
-                is on, zero when it is off.
+                (:rfc:`792`), as :meth:`_checksum_octets` gives it, when
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
+                when it is off.
             body: Message body. :obj:`bytes` is parsed against ``type``'s own
                 schema; a :obj:`dict` or a :class:`~pcapkit.protocols.internet.icmpv4.data.ICMPv4`
                 data model is handed to that type's own constructor method
@@ -470,7 +477,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         if checksum is None and config.CHECKSUM_COMPUTE:
             from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = compute_checksum(schema.pack())
+            schema.checksum = compute_checksum(self._checksum_octets(schema.pack()))
         return schema
 
     @classmethod
@@ -536,6 +543,33 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             'checksum': data.checksum,
             'body': data,
         }
+
+    def _checksum_octets(self, data: 'bytes') -> 'bytes':
+        """The octets the checksum covers.
+
+        For an FMIPv4 message, "the Checksum and the Reserved fields are set to
+        0" (:rfc:`4988#section-5.3` to :rfc:`4988#section-5.6`), the bits
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS`
+        gives. Under :envvar:`PCAPKIT_MIMIC` they are kept, as each engine sums
+        the message as it is (:ref:`mimic-mode-icmpv4`).
+
+        Args:
+            data: Octets of the message.
+
+        Returns:
+            ``data``, with those bits 0 under no :envvar:`PCAPKIT_MIMIC` value.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if (config.MIMIC is None and len(data) > 5
+                and data[0] == Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
+            reserved = FMIPV4_RESERVED_BITS.get(data[4])
+            if reserved is not None:
+                octets = bytearray(data)
+                octets[5] &= ~reserved
+                return bytes(octets)
+        return data
 
     def _read_data_type_none(self, schema: 'Schema_Unknown', *, header: 'Schema_ICMPv4',
                              length: 'int') -> 'Data_Unknown':
@@ -1604,7 +1638,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         The body is read as
         :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility`
-        reads it.
+        reads it. An FMIPv4 body is checked for the options
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_REQUIRED_OPTIONS`
+        lists for it, but one the capture cut, which is not decoded.
 
         Args:
             schema: parsed message body schema
@@ -1616,9 +1652,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         Warns:
             ProtocolWarning: If the code is not one an FMIPv4 subtype defines
-                (:rfc:`4988#section-5`), or an HI message of code 1 sets its S flag
-                (:rfc:`4988#section-5.5`), on a parse or a rebuild; refused on a
-                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+                (:rfc:`4988#section-5`), an HI message of code 1 sets its S flag
+                (:rfc:`4988#section-5.5`), or a message lacks an option it must
+                carry, on a parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
 
         .. versionadded:: 1.13.0
 
@@ -1634,6 +1671,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         if isinstance(body, Data_HIMessage) and header.code == 1 and body.s:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid flags: '
                           'S set on code 1')
+        if isinstance(body, (Data_RtSolPrMessage, Data_PrRtAdvMessage, Data_HIMessage)):
+            for scope, kind, values, name in FMIPV4_REQUIRED_OPTIONS.get(schema.subtype, ()):
+                if (scope is None or header.code in scope) and not any(
+                        option.type == kind and getattr(option, 'code', None) in values for option in body.options):
+                    nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] missing '
+                                  f'required option: {name}')
         return Data_ExperimentalMobility(
             type=header.type,
             code=header.code,

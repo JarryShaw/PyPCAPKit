@@ -11,9 +11,11 @@ from typing import TYPE_CHECKING
 from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
 from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMIPv4AddressCode
 from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.fields.collections import ListField
+from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
@@ -31,10 +33,12 @@ __all__ = [
     'CARDSubOption',
     'CXTPMessage', 'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
     'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
-    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption',
+    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption', 'FMIPv4NewIPv4AddressOption',
+    'FMIPv4NewRouterPrefixInformationOption',
 ]
 
 if TYPE_CHECKING:
+    from ipaddress import IPv4Address
     from typing import Any, Optional
 
     from typing_extensions import TypedDict
@@ -752,3 +756,44 @@ class FMIPv4LinkLayerAddressOption(FMIPv4Option, code=Enum_FMIPv4OptionType.Link
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
                      lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class FMIPv4NewIPv4AddressOption(FMIPv4Option, code=Enum_FMIPv4OptionType.New_IPv4_Address):
+    """Header schema for the FMIPv4 New IPv4 Address option (:rfc:`4988#section-6.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code.
+    code: 'Enum_FMIPv4AddressCode' = EnumField(length=1, namespace=Enum_FMIPv4AddressCode)
+    #: Reserved.
+    reserved: 'int' = UInt8Field()
+    #: New IPv4 address.
+    address: 'IPv4Address' = IPv4AddressField()
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_FMIPv4AddressCode',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     reserved: 'int', address: 'IPv4Address | bytes | str | int') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@schema_final
+class FMIPv4NewRouterPrefixInformationOption(FMIPv4Option,
+                                             code=Enum_FMIPv4OptionType.New_Router_Prefix_Information):
+    """Header schema for the FMIPv4 New Router Prefix Information option (:rfc:`4988#section-6.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code.
+    code: 'int' = UInt8Field()
+    #: Prefix length.
+    prefix_length: 'int' = UInt8Field()
+    #: Reserved.
+    reserved: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'int',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     prefix_length: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument

@@ -407,13 +407,20 @@ def _mobility_registry() -> 'Any':
 def _mobility_overrides() -> 'dict[Any, dict[str, Any]]':
     from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+    # Link-layer addresses of an access point, the NAR and the MN [RFC 4988 section 6.1].
+    access_point = {'type': 20, 'code': 1, 'lla': bytes.fromhex('0200005e0002')}
+    nar = {'type': 20, 'code': 3, 'lla': bytes.fromhex('0200005e0003')}
+    mn = {'type': 20, 'code': 2, 'lla': bytes.fromhex('0200005e0001')}
     return {
         Enum_MobilitySubtype.CARD: {'options': [dict(ICMPV4_CARD)]},
         Enum_MobilitySubtype.CXTP: dict(ICMPV4_CTAR, type=Enum_CXTPMessageType.CTAR),
-        # The identifier a reply copies [RFC 4988 sections 5.3 to 5.6].
-        Enum_MobilitySubtype.RtSolPr_for_IPv4: {'id': 1},
-        Enum_MobilitySubtype.PrRtAdv_for_IPv4: {'id': 1},
-        Enum_MobilitySubtype.HI_for_IPv4: {'s': True, 'u': True, 'id': 1},
+        # The identifier a reply copies, and the options each message must carry
+        # [RFC 4988 sections 5.3 to 5.6].
+        Enum_MobilitySubtype.RtSolPr_for_IPv4: {'id': 1, 'options': [dict(access_point)]},
+        Enum_MobilitySubtype.PrRtAdv_for_IPv4: {'id': 1, 'options': [
+            dict(access_point), nar, {'type': 21, 'code': 3, 'address': ICMPV4_ROUTER}]},
+        Enum_MobilitySubtype.HI_for_IPv4: {'s': True, 'u': True, 'id': 1, 'options': [
+            mn, {'type': 21, 'code': 1, 'address': '10.0.0.1'}]},
         Enum_MobilitySubtype.HAck_for_IPv4: {'id': 1},
     }
 
@@ -511,6 +518,9 @@ def _fmipv4_option_overrides() -> 'dict[Any, dict[str, Any]]':
     return {
         # The MN's 6-octet address, which a PadN option pads to two units [RFC 4988 section 6.1].
         Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format: {'code': 2, 'lla': bytes.fromhex('0200005e0001')},
+        # The NAR's IP address and the length of its prefix [RFC 4988 sections 6.2 and 6.3].
+        Enum_FMIPv4OptionType.New_IPv4_Address: {'code': 3, 'address': ICMPV4_ROUTER},
+        Enum_FMIPv4OptionType.New_Router_Prefix_Information: {'prefix_length': 24},
     }
 
 
@@ -519,9 +529,9 @@ def _fmipv4_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 
 def _fmipv4_option_message(options: 'Any') -> 'Any':
-    """An FMIPv4 HI message of ``options`` [:rfc:`4988#section-5.5`]."""
+    """An FMIPv4 HAck message of ``options``, which needs none [:rfc:`4988#section-5.6`]."""
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
-    return _mobility_message((Enum_MobilitySubtype.HI_for_IPv4, {'id': 1, 'options': list(options)}))
+    return _mobility_message((Enum_MobilitySubtype.HAck_for_IPv4, {'id': 1, 'options': list(options)}))
 
 
 def _fmipv4_option_extract(parsed: 'Any') -> 'Any':
