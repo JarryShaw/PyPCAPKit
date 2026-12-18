@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """#3892, #3901: every version directive names a final or post release.
 
-A ``versionadded``, ``versionchanged``, ``versionremoved`` or ``deprecated`` directive in a
-:mod:`pcapkit` module or on a page under :file:`docs/source/` names a release pip installs
-without being asked for a pre-release: a final release or a post-release, never an alpha,
-beta, release candidate or development release.
+A ``versionadded``, ``versionchanged``, ``versionremoved`` or ``deprecated`` directive, or its
+hyphenated alias, in a :mod:`pcapkit` module or on a page under :file:`docs/source/` names a
+release pip installs without being asked for a pre-release: a final release or a post-release,
+never an alpha, beta, release candidate or development release.
 
 A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf reads it: opening its
 line past any indent, so not in an inline literal, and not in a literal block's body, after a
@@ -30,9 +30,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ((ROOT / 'pcapkit', '*.py'), (ROOT / 'docs' / 'source', '*.rst'))
 
 #: A version directive opening its line, capturing its name and the version it names; reST
-#: matches a directive's name in any case and allows any whitespace after the ``..``, and an
+#: matches a directive's name in any case and allows any whitespace after the ``..``, Sphinx
+#: runs each under a hyphenated alias too, ``version-deprecated`` for ``deprecated``, and an
 #: empty version is captured to be refused.
-DIRECTIVE = re.compile(r'^\s*\.\.\s+(?P<name>version(?:added|changed|removed)|deprecated)::[ \t]*(?P<version>\S*)',
+DIRECTIVE = re.compile(r'^\s*\.\.\s+(?P<name>version(?:added|changed|removed)|deprecated'
+                       r'|version-(?:added|changed|deprecated|removed))::[ \t]*(?P<version>\S*)',
                        re.IGNORECASE)
 #: A directive whose body is a literal block, shown as code rather than run as reST.
 CODE = re.compile(r'^\s*\.\.\s+(?:code-block|code|sourcecode)::', re.IGNORECASE)
@@ -128,6 +130,17 @@ class ReadingTests(unittest.TestCase):
         ``VersionAdded`` is read."""
         self.assertEqual(self.read('page.rst', '.. Code-Block:: rst', '', '   .. versionadded:: 1.0.0rc1', '',
                                    '.. VersionAdded:: 9.9.9'), [('page.rst:5: VersionAdded', '9.9.9')])
+
+    def test_a_hyphenated_alias_is_read(self) -> 'None':
+        """Sphinx runs each directive under a hyphenated alias too, so each is read, in any case and as
+        written, and a pre-release one is refused."""
+        found = self.read('page.rst', '.. version-added:: 9.9.9', '.. version-changed:: 9.9.8',
+                          '.. Version-Deprecated:: 9.9.7', '.. version-removed:: 1.0.0rc1')
+        self.assertEqual(found, [('page.rst:1: version-added', '9.9.9'), ('page.rst:2: version-changed', '9.9.8'),
+                                 ('page.rst:3: Version-Deprecated', '9.9.7'),
+                                 ('page.rst:4: version-removed', '1.0.0rc1')])
+        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+                         ['page.rst:4: version-removed'])
 
     def test_an_inline_literal_is_not_read(self) -> 'None':
         """A directive shown as an inline literal is not read, within a line or opening it."""
