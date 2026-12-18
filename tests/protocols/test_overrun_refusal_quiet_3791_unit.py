@@ -11,7 +11,7 @@ reader refuses it, as PPP's options and PPPoE's tags are. The refusals are uncha
 
 An item that is kept still warns, as a field running past its length does (#2749), and a
 kept option hands its warnings to the trial parse around it, which drops them with a
-layer it replaces (#1580, #2308).
+layer it replaces (#1580, #2308), as a TCP header refused on its own does (#3830).
 
 Each site is parsed in a fresh interpreter per ``PCAPKIT_MIMIC`` value, since the value
 is read at import; the rest import :mod:`pcapkit` inside each test.
@@ -120,6 +120,10 @@ REFUSED = {
     # The data ends inside the tag, but its captured Length runs past the packet's (#3800).
     'PPPoE tag the data ends inside, by a Length captured': (
         'link.pppoe', 'PPPoE', '1109' '0000' '000b' '01010014' '61', 'PPPoE: length 11 ends inside a tag'),
+    # A TCP header refused takes the warnings of an option it kept before with it (#3830).
+    'TCP MP_FAIL, then Timestamps past the area': (
+        'transport.tcp', 'TCP', tcp(MP_FAIL + bytes.fromhex('080a00'), 0x10).hex(),
+        RUNS_PAST.format(field='options', code='<Option.Timestamps: 8>', offset=9, area=12, left=3)),
 }
 
 #: Each layer parsed on its own that refused an overrun quietly already.
@@ -141,11 +145,6 @@ QUIET = {
 KEPT = {
     'TCP MP_FAIL short of its fields': (
         'transport.tcp', 'TCP', tcp(MP_FAIL + bytes(3), 0x10).hex(), None, [f'{NEGATIVE}: -3'] * 2),
-    # Only the option refused goes quiet.
-    'TCP MP_FAIL, then Timestamps past the area': (
-        'transport.tcp', 'TCP', tcp(MP_FAIL + bytes.fromhex('080a00'), 0x10).hex(),
-        RUNS_PAST.format(field='options', code='<Option.Timestamps: 8>', offset=9, area=12, left=3),
-        [f'{NEGATIVE}: -3'] * 2),
 }
 
 #: Wireshark's refusal of an option whose Length disagrees with its fields.
@@ -266,21 +265,23 @@ class InProcessTests(unittest.TestCase):
                 self.assertEqual(list(parse(path, name, octets)), expected(config.MIMIC, label))
 
     def test_an_error_filter_raises_the_refusal(self) -> None:
-        for label in ('CCP', 'PPPoE tag', 'TCP Timestamps'):
-            path, name, octets, refusal = REFUSED[label]
+        from pcapkit.utilities import config
+
+        for label in ('CCP', 'PPPoE tag', 'TCP Timestamps', 'TCP MP_FAIL, then Timestamps past the area'):
+            path, name, octets, _ = REFUSED[label]
             with self.subTest(site=label):
-                self.assertEqual(parse(path, name, octets, 'error'), (refusal, []))
+                self.assertEqual(list(parse(path, name, octets, 'error')), expected(config.MIMIC, label))
 
     def test_what_a_kept_option_warns_leaves_with_its_layer(self) -> None:
-        """On its own, a TCP refused after an option kept reports what that option warns; behind
-        Ethernet it is ``Raw``, and the option warns nothing."""
+        """A TCP refused after an option kept warns nothing of that option, on its own (#3830)
+        and behind Ethernet, where it is ``Raw``."""
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities import config
 
         label = 'TCP MP_FAIL, then Timestamps past the area'
-        self.assertEqual(list(parse(*KEPT[label][:3])), expected(config.MIMIC, label))
-        frame = bytes(6) + bytes(range(1, 7)) + b'\x08\x00' + ipv4(b'', 6, bytes.fromhex(KEPT[label][2]))
+        self.assertEqual(list(parse(*REFUSED[label][:3])), expected(config.MIMIC, label))
+        frame = bytes(6) + bytes(range(1, 7)) + b'\x08\x00' + ipv4(b'', 6, bytes.fromhex(REFUSED[label][2]))
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             parsed = Ethernet(frame, len(frame))

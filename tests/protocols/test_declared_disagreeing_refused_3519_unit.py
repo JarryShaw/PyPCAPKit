@@ -70,10 +70,11 @@ class Item(NamedTuple):
 
 
 def tcp_items() -> 'Iterator[Item]':
-    """A TCP option (RFC 9293 Section 3.2), an IPv4 option (RFC 791 Section 3.1), and an ICMPv6
-    Neighbor Discovery option (RFC 4861 Section 4.6)."""
+    """A TCP option (RFC 9293 Section 3.2), a DCCP option (RFC 4340 Section 5.8), an IPv4 option
+    (RFC 791 Section 3.1), and an ICMPv6 Neighbor Discovery option (RFC 4861 Section 4.6)."""
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
     from pcapkit.protocols.internet.ipv4.protocol import IPv4
+    from pcapkit.protocols.transport.dccp.protocol import DCCP
     from pcapkit.protocols.transport.tcp.protocol import TCP
 
     # Maximum Segment Size, 1460 (RFC 9293 Section 3.2).
@@ -83,6 +84,14 @@ def tcp_items() -> 'Iterator[Item]':
     mss = bytes.fromhex('020405b4')
     yield Item('TCP option', bytes(tcp([mss])), mss, bytes.fromhex('020405b5'),
                lambda raw: TCP(raw, len(raw)), lambda info: first(info.options), lambda info: tcp(info.options))
+
+    # Timestamp, 1 (RFC 4340 Section 13.1), in a DCCP-Request.
+    def dccp(options: 'Any') -> 'Any':
+        return DCCP.from_fields(srcport=5000, dstport=80, options=options)
+
+    stamp = bytes.fromhex('2906' '00000001')
+    yield Item('DCCP option', bytes(dccp([stamp])), stamp, bytes.fromhex('2906' '00000002'),
+               lambda raw: DCCP(raw, len(raw)), lambda info: first(info.options), lambda info: dccp(info.options))
 
     # Router Alert (RFC 2113 Section 2.1).
     def ipv4(options: 'Any') -> 'Any':

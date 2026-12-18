@@ -47,6 +47,7 @@ from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtoco
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
@@ -321,8 +322,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         .. versionchanged:: 1.12.1
 
            Parsed on its own, a header the data ends inside the options of reads
-           short and rebuilds as captured, rather than being refused, unless the
-           data ends between an option's type and length octets (:issue:`3799`).
+           short and rebuilds as captured, rather than being refused
+           (:issue:`3799`), between an option's type and length octets too
+           (:issue:`3832`).
 
         """
         if length is None:
@@ -606,6 +608,13 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
            parser :attr:`__option__` names for it (:issue:`3318`,
            :issue:`3335`).
 
+        .. versionchanged:: 1.12.1
+
+           The data of an option the data ends before the Length of keeps its
+           type octet for the rebuild to write, through
+           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
+           (:issue:`3832`).
+
         """
         options = OrderedMultiDict()  # type: Option
         for schema in self.__header__.options:
@@ -618,7 +627,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                             getattr(self, f'_read_opt_{name}', self._read_opt_unassigned))
             else:
                 meth = name[0]
-            options.add(code, meth(schema, options=options))
+            data = meth(schema, options=options)
+            # NOTE: An option the data ends before the Length of rebuilds as its type octet, not as its
+            # maker writes a Length (#3832).
+            options.add(code, keep_declared(data, bytes(schema) if cut_on_its_own(schema, 'length') else None))
         return options
 
     def _make_dccp_options(self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option') -> 'tuple[list[Schema_Option | bytes], int]':  # pylint: disable=line-too-long
@@ -634,7 +646,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             ProtocolError: If the type of an option, given in a ``(type,
                 kwargs)`` pair or as the key of a container, is a name, a
                 :obj:`bool` or a code its field cannot carry, or if an option
-                given as raw octets is empty (:issue:`2723`).
+                given as raw octets is empty (:issue:`2723`); or, on a
+                construction, if an option's ``__declared__`` octets read as
+                other fields than its own, through
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
 
@@ -643,6 +658,11 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             that a parsed option list re-emits the same octets. Padding
             options are added after them only when the list does not end on a
             32-bit boundary (:rfc:`4340#section-5.8`).
+
+        .. versionchanged:: 1.12.1
+
+           An option of a container is written as the ``__declared__`` octets
+           its data holds, where it holds them (:issue:`3832`).
 
         """
         options_list = []  # type: list[Schema_Option | bytes]
@@ -661,7 +681,12 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         else:
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_Option, bits=8, name='option type')
-                options_list.append(self._option_maker(code)(code, option))
+                maker = self._option_maker(code)
+                # NOTE: An option the data ended before the Length of is its type octet captured (#3832),
+                # which a construction reads again (#3519).
+                declared = check_declared(option, f'{self.alias}: [Opt {code}]', self._reread_option,
+                                          lambda read, maker=maker, code=code: maker(code, read).pack())
+                options_list.append(maker(code, option) if declared is None else declared)
 
         total_length = sum(len(item) if isinstance(item, bytes) else len(item.pack())
                            for item in options_list)
@@ -1590,6 +1615,23 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             return cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_unassigned))
         return name[1]
 
+    def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
+        """Read the octets of one option as a packet holding them alone reads them.
+
+        Args:
+            octets: Octets of the option.
+
+        Returns:
+            The first option they read as, or :data:`None` where they
+            read as none.
+
+        .. versionadded:: 1.12.1
+
+        """
+        packet = type(self)(type(self)().pack(options=[octets]))
+        options = packet.info.get('options', OrderedMultiDict())
+        return next((option for _, option in options.items(multi=True)), None)
+
     def _option_length(self, code: 'Enum_Option', length: 'int') -> 'int':
         """Check an option length fits its octet.
 
@@ -1629,13 +1671,18 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the Length is none
                 that :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`
-                gives the type.
+                gives the type, unless the cut left it as zero, parsed on its own.
 
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero is the short read's (:issue:`3832`).
+
         """
         lengths = OPTION_LENGTHS.get(schema.type)
-        if lengths is None or schema.length in lengths:
+        # NOTE: A Length the cut left as zero declares nothing to check (#3832).
+        if lengths is None or schema.length in lengths or cut_on_its_own(schema, 'length'):
             return
         *head, last = lengths
         if len(head) > 1 and last - head[0] == len(head):

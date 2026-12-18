@@ -146,11 +146,11 @@ class TestTrialParseFullLength(unittest.TestCase):
         self.assertEqual([str(item.message) for item in caught], SHIM6_CUT_MESSAGES + [OPTION_WARNING])
 
     def test_full_length_layer_outside_beholder_holds_nothing(self) -> None:
-        """Outside ``beholder``, a full-length IPv4 reports its warning before the layers it carries.
+        """Outside ``beholder``, a full-length IPv4 is held by no trial, even inside a block that discards.
 
-        Nothing can replace it, so it holds nothing, even inside a block that
-        discards: its warning is reported as raised. Only the layers its own
-        ``beholder`` parses are held, and report as their parse ends.
+        Nothing can replace it, so its warning is reported. The layers its own
+        ``beholder`` parses are held, and report as their parse ends; IPv4 holds
+        its options' warnings until it is kept, and so reports after them (#3868).
 
         """
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
@@ -164,7 +164,7 @@ class TestTrialParseFullLength(unittest.TestCase):
                 outer.discard = True
                 parsed = ProtocolBase._parse_next_layer(IPv4, packet, len(packet))  # pylint: disable=protected-access
         self.assertEqual(str(parsed.protochain), 'IPv4:IPv6:IPv6-Ext')
-        self.assertEqual([str(item.message) for item in caught], [OPTION_WARNING] + SHIM6_CUT_MESSAGES)
+        self.assertEqual([str(item.message) for item in caught], SHIM6_CUT_MESSAGES + [OPTION_WARNING])
 
 
 if __name__ == '__main__':

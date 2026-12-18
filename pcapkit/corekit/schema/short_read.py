@@ -36,10 +36,11 @@ import io
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.declared_length import replay_declared
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional, TypeVar
+    from typing import Any, Callable, Iterable, Iterator, Optional, TypeVar
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
@@ -47,7 +48,7 @@ if TYPE_CHECKING:
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
 __all__ = ['keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
-           'carry_framing', 'fill_short_options', 'ends_inside_option']
+           'carry_framing', 'fill_short_options', 'ends_inside_option', 'option_data_length']
 
 #: contextvars.ContextVar[tuple[int, bool] | None]: The octets on the wire past
 #: the data of the IP layer enclosing the one being parsed, and whether that
@@ -330,25 +331,36 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
         ``options`` and ``padding`` to ``size`` octets where ``data`` records a short
         read: past ``size``, trailing ``zero`` options dropped; short of it, filled out
         with zero octets, after ``padding`` where the options end with ``zero``, else
-        as that many ``zero`` options.
+        as that many ``zero`` options. An option counts as the octets its
+        ``__declared__`` holds, which ``make`` writes in its place, or else as its
+        ``length``.
 
     A header length the data ends before is read as parsed on its own
     (:func:`cut_on_its_own`), but ``make`` writes the length of the options it is
-    given, which past the cut are a cut option's whole length and the end of the
-    list its zeros read as. Whatever is filled or dropped lies past the cut, so the
-    rebuild's cut back leaves the octets and the header length its parse read
-    (:issue:`2880`).
+    given, which past the cut are the octets captured of the option the cut is
+    inside (:issue:`3830`) and the end of the list its zeros read as. Whatever is
+    filled or dropped lies past the cut, so the rebuild's cut back leaves the
+    octets and the header length its parse read (:issue:`2880`).
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.12.1
+
+       An option counts as the octets its ``__declared__`` holds (:issue:`3830`).
 
     """
     if options is None or data.get('__short_read__') is None:
         return options, padding
+
+    def octets(option: 'Any') -> 'int':
+        declared = replay_declared(option)
+        return cast('int', option.length) if declared is None else len(declared)
+
     items = list(options.items(multi=True))
-    fill = size - sum(option.length for _, option in items) - len(padding or b'')
+    fill = size - sum(octets(option) for _, option in items) - len(padding or b'')
     if fill < 0:
         while fill < 0 and items and items[-1][0] == zero[0]:
-            fill += items.pop()[1].length
+            fill += octets(items.pop()[1])
         options = OrderedMultiDict(items)
     if fill <= 0:
         return options, padding
@@ -368,12 +380,17 @@ def ends_inside_option(options: 'Any', count: 'int') -> 'bool':
     Returns:
         Whether an option starts before ``count`` octets and declares more than them.
 
-    Such an option rebuilds by the values it holds rather than by the length it
-    declares, so neither its own length nor the header length before it would
-    rebuild as parsed: a header the data ends inside an option of stays refused
-    on its own too (:issue:`1404`, :issue:`2880`).
+    Such an option, rebuilt by the values it holds rather than by the length it
+    declares, writes neither its own length nor the header length before it as
+    parsed (:issue:`1404`), unless its data keeps the octets captured for the
+    rebuild to write, as TCP's and IPv4's do (:issue:`3830`).
 
     .. versionadded:: 1.7.0
+
+    .. versionchanged:: 1.12.1
+
+       TCP and IPv4 read a header the data ends inside an option of short on its
+       own, rather than refusing it through this (:issue:`3830`).
 
     """
     offset = 0
@@ -384,3 +401,33 @@ def ends_inside_option(options: 'Any', count: 'int') -> 'bool':
         if offset > count:
             return True
     return False
+
+
+def option_data_length(less: 'int', type_field: 'str' = 'type') -> 'Callable[[dict[str, Any]], int]':
+    """Size an option's field running to the end of its ``length``.
+
+    Args:
+        less: Octets of the option before the field.
+        type_field: Name of the option's field holding its type, before ``length``.
+
+    Returns:
+        A callback giving the field ``length - less`` octets, which the field
+        refuses where negative. Where :meth:`Schema.unpack
+        <pcapkit.protocols.schema.Schema.unpack>` records the data ending inside
+        ``type_field`` or ``length``, the callback gives zero instead, as that
+        ``length`` is not read but left zero by the cut.
+
+    The TCP, IPv4 and DCCP options size their fields so, leaving an option the data
+    ends inside before its ``length`` is read whole to the short read
+    (:issue:`3830`, :issue:`3832`), as a field callback does (:issue:`2727`).
+
+    .. versionadded:: 1.12.1
+
+    """
+    def length(pkt: 'dict[str, Any]') -> 'int':
+        size = cast('int', pkt['length']) - less
+        if size >= 0:
+            return size
+        record = pkt.get('__short_read__')
+        return 0 if record is not None and record[0] in (type_field, 'length') else size
+    return length

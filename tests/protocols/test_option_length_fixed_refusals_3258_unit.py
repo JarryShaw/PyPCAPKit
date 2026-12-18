@@ -14,8 +14,9 @@ fixes, and checks that:
 * a construction from those octets is refused.
 
 A Length whose disagreement the option list does not report, as the Multipath TCP
-octets past a subtype's fields, stays refused by the reader, as does a TCP or IPv4
-option the capture cuts before its Length. Every octet string is built here.
+octets past a subtype's fields, stays refused by the reader. A TCP or IPv4 option the
+capture cuts before its Length is the short read's (#3830). Every octet string is
+built here.
 
 """
 from __future__ import annotations
@@ -95,6 +96,15 @@ class OptionLengthTestCase(unittest.TestCase):
                                   and message.startswith('warned: ')]), 1, messages)
         return layer
 
+    def cut(self, parse: 'Callable[[bytes], Any]', raw: bytes) -> None:
+        """``raw`` reads short after its first option's type octet, warning nothing, and rebuilds as ``raw``."""
+        with reported() as messages:
+            layer = parse(raw)
+            for data in (layer.info, layer.info.to_dict()):
+                self.assertEqual(bytes(type(layer).from_data(data)).hex(), raw.hex())
+        self.assertEqual(layer.info['__short_read__'], ('options', 1))
+        self.assertEqual([item for item in messages if item.startswith('warned: ')], [])
+
     def quiet(self, read: 'Callable[[], Any]', message: str) -> None:
         """``read()`` is refused with ``message``, warning nothing first."""
         with reported() as messages:
@@ -153,9 +163,9 @@ class TCPOptionLengthTests(OptionLengthTestCase):
                 raw = tcp(bytes([34, length]) + bytes(length - 2))
                 self.quiet(lambda: self.read(raw), 'invalid format')  # pylint: disable=cell-var-from-loop
 
-    def test_an_option_cut_before_its_length_is_refused(self) -> None:
-        # The capture cuts an MSS after its kind: the zero left of its Length declares nothing.
-        self.refused(lambda: self.read(tcp(bytes([2, 4, 0x05, 0xB4]))[:21]), 'option cut before its length')
+    def test_an_option_cut_before_its_length_reads_short(self) -> None:
+        # The capture cuts an MSS after its kind: the zero left of its Length is the short read's (#3830).
+        self.cut(self.read, tcp(bytes([2, 4, 0x05, 0xB4]))[:21])
 
     def test_a_multipath_subtype_short_of_its_fields(self) -> None:
         from pcapkit.const.tcp.option import Option as Enum_Option
@@ -192,9 +202,9 @@ class IPv4OptionLengthTests(OptionLengthTestCase):
         self.refused(lambda: IPv4.from_fields(protocol=253, src='1.2.3.4', dst='5.6.7.8',
                                               options=[raw[20:25]], payload=b''))
 
-    def test_an_option_cut_before_its_length_is_refused(self) -> None:
+    def test_an_option_cut_before_its_length_reads_short(self) -> None:
         # The capture cuts a Router Alert after its type, as it cuts TCP's.
-        self.refused(lambda: self.read(ipv4(bytes.fromhex('94040000'))[:21]), 'option cut before its length')
+        self.cut(self.read, ipv4(bytes.fromhex('94040000'))[:21])
 
     def test_a_route_ending_before_its_pointer(self) -> None:
         from pcapkit.const.ipv4.option_number import OptionNumber as Enum_OptionNumber

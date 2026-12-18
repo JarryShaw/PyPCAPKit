@@ -9,7 +9,8 @@ was read and built silently. It is a value rule the reader can read past, so thr
 :mod:`pcapkit.utilities.conformance` (#3234) a parse warns once and reads the option
 by its Length, a rebuild gives the octets back and reports what its parse did, and a
 construction is refused. An option the capture cuts after its Length octet reads short and
-warns as it does whole (#3799); one cut before that octet is refused.
+warns as it does whole (#3799); one cut before that octet reads short and warns nothing
+(#3832).
 
 Under ``PCAPKIT_MIMIC`` the site follows the engine as the Mimic Mode table has it,
 checked against ``epan/dissectors/packet-dccp.c`` and ``epan/proto.c`` at Wireshark
@@ -161,21 +162,13 @@ class OptionLengthTests(unittest.TestCase):
 
     def test_a_cut_option_reads_short_and_warns_a_length_held(self) -> None:
         # On its own a header the data ends inside the options of reads short (#3799); a cut
-        # before an option's Length leaves none to check, and is refused.
-        from pcapkit.protocols.transport.dccp.protocol import DCCP
-        from pcapkit.utilities.exceptions import ProtocolError
-
+        # before an option's Length leaves none to check, and warns nothing (#3832).
         data = packet(option(41, 10))
-        with self.subTest(cut=25), warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
-            with self.assertRaises(ProtocolError):
-                DCCP(data[:25])
-            self.assertNotIn(message(41, 10), protocol_warnings(caught))
-        for cut in (26, 30):
+        for cut, warned in ((25, []), (26, [message(41, 10)]), (30, [message(41, 10)])):
             with self.subTest(cut=cut):
                 proto, parsed, rebuilds = read(data[:cut])
                 self.assertEqual(proto.info.__short_read__, ('options', cut - 24))
-                self.assertEqual(parsed, [message(41, 10)])
+                self.assertEqual(parsed, warned)
                 self.assertEqual(rebuilds, [(data[:cut], parsed)] * 2)
 
     def test_the_rule_binds_the_type_whatever_parses_it(self) -> None:
