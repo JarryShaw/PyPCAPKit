@@ -1696,6 +1696,17 @@ SCHEMA_HEADING = '# Header Schemas'
 #: The heading over its ``data`` imports.
 DATA_HEADING = '# Data Models'
 
+#: A Python code block at the left margin, capturing its body: a ``code-block``, ``sourcecode`` or
+#: ``code`` directive, as Sphinx renders each, and any option lines; as docutils reads a directive,
+#: its name matches in any case, spaces follow the ``..`` and one may precede the ``::``.
+PYTHON_BLOCK = re.compile(r'^\.\.[ ]+(?:code-block|sourcecode|code)[ ]?::[ ]+python[ ]*\n'
+                          r'(?:   :[\w-]+:.*\n)*\n((?:   [^\n]*\n|\n)+)', re.IGNORECASE | re.MULTILINE)
+
+
+def _examples(page: 'str') -> 'list[str]':
+    """Each :data:`PYTHON_BLOCK` on ``page``, dedented."""
+    return [textwrap.dedent(match.group(1)) for match in PYTHON_BLOCK.finditer(page)]
+
 
 def _init_layout(text: 'str', package: 'str') -> 'list[str]':
     """The blocks a protocol package's ``__init__`` imports in, in order, read from its source.
@@ -1739,16 +1750,21 @@ class PackageInitLayoutTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> 'None':
-        page = _page('protocol-family-grouping')
-        examples = [textwrap.dedent(m.group(1)) for m in
-                    re.finditer(r'(?m)^\.\. code-block:: python\n\n((?:   [^\n]*\n|\n)+)', page)]
-        found = [example for example in examples if SCHEMA_HEADING in example]
+        found = [example for example in _examples(_page('protocol-family-grouping')) if SCHEMA_HEADING in example]
         cls.example = found[0] if len(found) == 1 else ''
         cls.inits = {
             '.'.join(path.parent.relative_to(ROOT).parts): path.parent / '__init__.py'
             for path in sorted((ROOT / 'pcapkit' / 'protocols').rglob('protocol.py'))
             if path.parent != ROOT / 'pcapkit' / 'protocols'
         }
+
+    def test_each_code_block_spelling_is_read(self) -> 'None':
+        """An example is read in each spelling Sphinx renders as a Python code block, options and all."""
+        page = ('.. Code-Block:: python\n\n   a = 1\n\n'
+                '.. code-block:: python\n   :caption: Example\n   :emphasize-lines: 1\n\n   b = 2\n\n'
+                '..  sourcecode :: python\n\n   c = 3\n\n.. code:: Python\n\n   d = 4\n\n'
+                '.. code-block:: rst\n\n   e\n')
+        self.assertEqual([example.strip() for example in _examples(page)], ['a = 1', 'b = 2', 'c = 3', 'd = 4'])
 
     def test_the_page_shows_the_layout_once(self) -> 'None':
         """One example on the page carries the headings, in the order it states."""
