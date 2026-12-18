@@ -48,7 +48,7 @@ Tensions can occur between community members even when they are trying their bes
 
 When an incident does occur, it is important to report it promptly. To report a possible violation, email the maintainer at <jarryshaw@icloud.com> with `Code of Conduct` in the subject line, and include links to the issues, pull requests, commits, or messages involved. Where contacting the maintainer directly is not appropriate — most obviously when the report concerns the maintainer — use GitHub's own [report abuse](https://github.com/contact/report-abuse) form instead, which reaches GitHub rather than this project.
 
-A security vulnerability is not a conduct report and has a separate channel: see [`SECURITY.md`](SECURITY.md), which asks for a private advisory rather than an email.
+A security vulnerability is not a conduct report and has a separate channel: see [`SECURITY.md`](SECURITY.md), which asks for a private advisory with an email as the fallback.
 
 `pcapkit` is maintained by one person, so there is no moderation team and no rota. Reports go to the maintainer, who will make every effort to respond in a timely manner — normally an acknowledgement within a week — though response is best-effort rather than contractual. Every report is investigated: reading the issue, pull request, commit, and message history involved, and asking those involved for their own account of it. Investigation and enforcement actions are kept as transparent as possible while prioritizing safety and confidentiality. In order to honor these values, enforcement actions are carried out in private with the involved parties, but communicating to the whole community may be part of a mutually agreed upon resolution.
 
