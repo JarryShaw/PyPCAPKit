@@ -11,10 +11,11 @@ on a dispatch, and on a pull request changing what they read
   dry run has, an ``if:`` reading one of those, an output it leaves out or the event
   that started the release, and each step reading the release tags or the indexes,
   with the outputs of those. A change to either copy fails here until the other
-  follows.
+  follows. An ``if:`` both copies carry passes that comparison and could skip the
+  job, and each job needing it, so no job has one but the ``conda-test`` jobs' own.
 * :class:`TestItPublishesNothing`: nothing tags, pushes, uploads to an index or a
-  release, posts, or reads a secret or the job's token, in a step, a job's other
-  keys or the workflow's own, as its ``env:``; no job names an environment or
+  release, posts, or reads a secret or the job's token, by name, by index or
+  whole, in a step, a job's other keys or the workflow's own, as its ``env:``; no job names an environment or
   passes on secrets, and each holds ``contents: read`` alone; its one upload is
   the artifact the ``conda-test`` jobs install. The same scan finds each of
   Create Release's publishers, so it reads what it passes.
@@ -71,17 +72,19 @@ LEFT_OUT = {
     'conda-test': [],
     'conda-test-ktlo': [],
 }
+#: The one ``if:`` a dry-run job may carry, on the ``conda-test`` jobs, as Create Release has it.
+KEPT_IF = "${{ !cancelled() && needs.conda-build.result == 'success' }}"
 #: What an ``if:`` reads of the event that started the release.
 EVENT = re.compile(r'\bgithub\.(?:event|event_name|ref_name|actor_id)\b|\bvars\.')
 #: What a step that tags, pushes, uploads to an index or a release, posts, or reads
 #: a secret or the job's token uses or runs, a secret or the token read by name, by
-#: index or whole, as ``toJSON(secrets)`` or ``toJSON(github)``.
+#: index or whole, as ``toJSON(secrets)``, ``toJSON(github)`` or a bare ``${{ github }}``.
 #: ``actions/upload-artifact`` is not one: its artifact stays in the run.
 #: ``mukunku/tag-exists-action`` reads the token by default.
 PUBLISHING = re.compile(r'softprops/action-gh-release@|pypa/gh-action-pypi-publish@|anaconda/actions/upload-package@|'
                         r'webfactory/ssh-agent@|actions/create-github-app-token@|mukunku/tag-exists-action@|'
                         r'util/release_(?:upload|reset_build)\.py|\bgit\s+(?:push|tag)\b|\bgh\s|\bsecrets\b|'
-                        r'\bgithub\W+token\b|[(,]\s*github\s*[,)]')
+                        r'\bgithub\W+token\b|[(,]\s*github\s*[,)]|\$\{\{\s*github\s*\}\}')
 #: Create Release's jobs and steps the scan must find, as ``job`` or ``job: step``.
 PUBLISHERS = ('vendor_update', 'github', 'tag', 'pypi', 'pypi-ktlo', 'conda', "github: Mint the release App's token",
               'github: Create Release', 'tag: Load maintenance deploy key', 'tag: Create Tag',
@@ -235,6 +238,17 @@ class TestTheJobsAreCreateReleases(unittest.TestCase):
             with self.subTest(job=job_id):
                 self.assertEqual(dry[job_id], release[job_id])
 
+    def test_no_job_has_an_if_but_the_conda_tests_own(self) -> 'None':
+        """:func:`shared` keeps an ``if:`` both copies carry, which passes the comparison.
+
+        In the dry run it could skip the job, and each job needing it, on every dispatch and pull request, and the
+        run would show green.
+        """
+        jobs = _workflows.load(NAME)['jobs']
+        for job_id in SHARED:
+            with self.subTest(job=job_id):
+                self.assertEqual(jobs[job_id].get('if'), KEPT_IF if job_id.startswith('conda-test') else None)
+
     def test_only_what_reads_the_release_is_left_out(self) -> 'None':
         """What :func:`shared` takes away: each need of a job no dry run has, each step and ``if:`` reading the release."""
         release = _workflows.load(RELEASE)['jobs']
@@ -269,6 +283,29 @@ class TestItPublishesNothing(unittest.TestCase):
         for publisher in PUBLISHERS:
             with self.subTest(publisher=publisher):
                 self.assertIn(publisher, found)
+
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> 'None':
+        """Create Release reads each secret by name in a step, so these have no publisher there to find."""
+        step = 'Upload the conda package'
+        for where, env, flagged in (
+                ('workflow', {'TOKEN': '${{ secrets.ANACONDA_TOKEN }}'}, 'workflow'),
+                ('job', {'TOKEN': '${{ secrets.ANACONDA_TOKEN }}'}, 'conda-build'),
+                ('job', {'CONTEXT': '${{ github }}'}, 'conda-build'),
+                ('step', {'TOKEN': "${{ secrets['ANACONDA_TOKEN'] }}"}, f'conda-build: {step}'),
+                ('step', {'TOKEN': "${{ github['token'] }}"}, f'conda-build: {step}'),
+                ('step', {'CONTEXT': '${{ toJSON(github) }}'}, f'conda-build: {step}'),
+                ('step', {'CONTEXT': '${{ toJSON(secrets) }}'}, f'conda-build: {step}'),
+        ):
+            with self.subTest(where=where, env=env):
+                spec = _workflows.load(NAME)
+                job = spec['jobs']['conda-build']
+                target = {'workflow': spec, 'job': job,
+                          'step': next(found for found in job['steps'] if found.get('name') == step)}[where]
+                target.setdefault('env', {}).update(env)
+                self.assertEqual(exposed(spec), [flagged])
+        spec = _workflows.load(NAME)
+        spec['jobs']['conda-build']['secrets'] = 'inherit'
+        self.assertEqual(exposed(spec), ['conda-build'])
 
     def test_its_one_upload_is_the_artifact_conda_test_installs(self) -> 'None':
         spec = _workflows.load(NAME)
