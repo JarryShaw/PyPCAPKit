@@ -10,6 +10,7 @@ build:
   os: ubuntu-24.04
   tools:
     # A supported CPython of .github/python-versions.toml that Read the Docs offers.
+    # It is inside the Requires-Python of the Sphinx docs/requirements.txt pins.
     python: "3.14"
 
 sphinx:
