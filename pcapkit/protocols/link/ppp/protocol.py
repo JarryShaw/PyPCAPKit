@@ -54,6 +54,7 @@ from pcapkit.const.ppp.tncp_option import TNCPOption as Enum_TNCPOption
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
                                               _SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
@@ -77,7 +78,7 @@ from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQu
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -1715,25 +1716,14 @@ class PPP(Link[Data_PPP, Schema_PPP],
             length=option.length,
             data=option.data,
         ) for option in options)
-        checks = _MIMIC_OPTION_LENGTH.get(config.MIMIC or '', {}).get(self.__header__.protocol)
-        if checks is None:
-            # NOTE: A Configure-Reject echoes the options it rejects unmodified (RFC 1661 Section 5.4).
-            rules = {} if namespace is None or rejected else _OPTION_LENGTH.get(namespace, {})
-            checks = {type_: (length, exact, ()) for type_, (length, exact) in rules.items()}
+        protocol = self.__header__.protocol
+        rules = {} if namespace is None else _OPTION_LENGTH.get(namespace, {})
         for item in read:
-            # NOTE: A Length below 2 is refused above, or is a cut's zeros.
-            if item.type in checks and item.length >= 2:
-                length, exact, allowed = checks[item.type]
-                if isinstance(length, range):
-                    wants = f'not {length.start} plus a multiple of {length.step}'
-                    flagged = item.length not in length
-                else:
-                    wants = f'{"not" if exact else "below"} {length}'
-                    flagged = (item.length != length) if exact else (item.length < length)
-                if flagged:
-                    report = (anomalous if rejected or allowed is None or item.length in allowed
-                              else nonconforming)
-                    report(f'{self.alias}: {item.type!r} option length {item.length} is {wants}')
+            # NOTE: A Length below 2 is refused above, or is a cut's zeros; a Configure-Reject echoes
+            # the options it rejects unmodified (RFC 1661 Section 5.4).
+            if item.length >= 2:
+                check_length(item.length, None if rejected else rules.get(item.type), _MIMIC_OPTION_LENGTH,
+                             (protocol, item.type), name=f'{self.alias}: {item.type!r} option', refused=not rejected)
         return read
 
     def _make_options(self, options: 'Optional[Iterable[OptionArg]]',

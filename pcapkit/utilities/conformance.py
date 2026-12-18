@@ -12,23 +12,30 @@ and :func:`anomalous` where the specification is silent but the value is odd. A
 construction is refused the first and a parse warns of it, while both only warn of
 the second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the
 value. A failure that leaves nothing more to decode is neither, and its parse still
-refuses.
+refuses. :func:`report` is the one path both take from a site's verdicts, the
+specification's and, through :func:`engine_verdict`, the engine's (:issue:`3945`).
 
 .. versionadded:: 1.10.0
 
 """
 from typing import TYPE_CHECKING
 
+from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Any, Hashable, Mapping, Optional, TypeVar
 
     from typing_extensions import Literal
 
-__all__ = ['nonconforming', 'anomalous']
+    #: What an engine does with a value at a site, as :func:`report` takes it.
+    Verdict = Literal['accept', 'flag', 'refuse']
+
+    _V = TypeVar('_V')
+
+__all__ = ['nonconforming', 'anomalous', 'engine_verdict', 'report']
 
 
 def nonconforming(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' = None) -> 'None':
@@ -122,6 +129,82 @@ def anomalous(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' 
 
     """
     _report(message, mimic, refused=False)
+
+
+def engine_verdict(table: 'Mapping[Any, Mapping[str, _V]]', site: 'Hashable') -> 'Optional[_V]':
+    """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
+
+    Args:
+        table: Each site's verdicts, ``{site: {engine: verdict}}``, an engine
+            keyed by its :envvar:`PCAPKIT_MIMIC` value.
+        site: The site.
+
+    Returns:
+        The engine's verdict at ``site``, as :func:`report` takes it, or
+        whatever else ``table`` holds, as a Length rule. :data:`None` with no
+        engine set, or none the table gives a verdict there, where the site
+        follows its specification, as if unset.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if config.MIMIC is None:
+        return None
+    return table.get(site, {}).get(config.MIMIC)
+
+
+def report(message: 'str', *, refused: 'bool' = True, verdict: 'Optional[Verdict]' = None) -> 'None':
+    """Report a value at a site, as its specification and the engine mimicked judge it.
+
+    ``refused`` is the specification's judgement and ``verdict`` the engine's, as
+    :func:`engine_verdict` gives it, so a site whose engine flags a value reports
+    it through the same path as a site with no engine set (:issue:`3945`):
+
+    .. list-table::
+       :header-rows: 1
+
+       * - ``verdict``
+         - ``refused``
+         - Reports as
+       * - :data:`None`
+         - :data:`True`
+         - :func:`nonconforming`
+       * - :data:`None`
+         - :data:`False`
+         - :func:`anomalous`
+       * - ``'accept'``
+         - either
+         - nothing
+       * - ``'flag'``
+         - :data:`True`
+         - :func:`nonconforming`, as unset (:issue:`3316`)
+       * - ``'flag'``
+         - :data:`False`
+         - :func:`anomalous`, so the value is built (:issue:`3354`)
+       * - ``'refuse'``
+         - either
+         - refuses it, as ``mimic='refuse'`` does
+
+    Args:
+        message: What is wrong, led by the protocol's alias.
+        refused: Whether the value's specification refuses it, rather than
+            only finds it odd.
+        verdict: What the engine mimicked does with the value: reads and builds
+            it silently (``'accept'``), reads it on but flags it (``'flag'``), or
+            refuses it (``'refuse'``); :data:`None` where no engine covers the site.
+
+    Raises:
+        ProtocolError: As :func:`nonconforming` and :func:`anomalous` raise.
+
+    Warns:
+        ProtocolWarning: As :func:`nonconforming` and :func:`anomalous` warn.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if verdict == 'accept':
+        return
+    _report(message, 'refuse' if verdict == 'refuse' else None, refused=refused)
 
 
 def _report(message: 'str', mimic: 'Optional[Literal["accept", "refuse"]]', *, refused: 'bool') -> 'None':

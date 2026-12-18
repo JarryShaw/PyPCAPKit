@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
 from pcapkit.const.ntp.leap_indicator import LeapIndicator as Enum_LeapIndicator
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
+from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_ALIGN, NTP_CONTROL_DATA_MAX,
                                                      NTP_CONTROL_HEADER_LENGTH, NTP_CONTROL_MODE,
@@ -204,8 +205,7 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
                           mimic=self._mimic('control'))
         rest = trailer[count:]
         padding = rest[:self._pad_length(count, response=bool(control['response']), opcode=control['opcode'])]
-        if any(padding):
-            nonconforming(f'{self.alias}: invalid padding: {padding!r}, not zeros', mimic=self._mimic('control'))
+        check_padding(padding, name=self.alias, verdict=self._mimic('control'))
 
         ntp = Data_NTPControl(
             leap=leap,

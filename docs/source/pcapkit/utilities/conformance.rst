@@ -11,10 +11,14 @@ must-be-zero field, an out-of-range value, a forbidden combination -- and
 construction is refused the first and a parse warns of it, while both only warn of the
 second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the value.
 A failure that leaves nothing more to decode is neither, and its parse still refuses.
-The protocols share these, and they import :mod:`pcapkit` only from
-:mod:`pcapkit.utilities`, so they live there (:ref:`utilities-or-corekit`).
+:func:`report` is the one path both take from a site's verdicts, the specification's
+and, through :func:`engine_verdict`, the engine's (:issue:`3945`). The protocols share
+these, and they import :mod:`pcapkit` only from :mod:`pcapkit.utilities`, so they live
+there (:ref:`utilities-or-corekit`).
 
 .. versionadded:: 1.10.0
 
 .. autofunction:: pcapkit.utilities.conformance.nonconforming
 .. autofunction:: pcapkit.utilities.conformance.anomalous
+.. autofunction:: pcapkit.utilities.conformance.engine_verdict
+.. autofunction:: pcapkit.utilities.conformance.report
