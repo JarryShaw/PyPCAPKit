@@ -75,7 +75,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'Cisco_Discovery_Protocol_Control',
             'IEEE_p1284_4_standard_Protocol_Control',
             'ETSI_TETRA_TNP1_Control_Protocol',
-            'CallBack_Control_Protocol',
         ),
     }
     FORMATLESS = {

@@ -19,6 +19,7 @@ from pcapkit.protocols.link.ppp.protocol import PPP
 # Header Schemas
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
 from pcapkit.protocols.link.ppp.schema import BAPPacket as Schema_BAPPacket
+from pcapkit.protocols.link.ppp.schema import CBCPPacket as Schema_CBCPPacket
 from pcapkit.protocols.link.ppp.schema import ControlHeader as Schema_ControlHeader
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
 from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
@@ -30,6 +31,7 @@ from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 # Data Models
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
+from pcapkit.protocols.link.ppp.data import CBCPPacket as Data_CBCPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
 from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPacket
 from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport

@@ -10,6 +10,8 @@ REGISTRIES = {
     'pcapkit.const.ppp.bap_type:BAPType': 'int',
     'pcapkit.const.ppp.bcp_option:BCPOption': 'int',
     'pcapkit.const.ppp.bvcp_option:BVCPOption': 'int',
+    'pcapkit.const.ppp.cbcp_code:CBCPCode': 'int',
+    'pcapkit.const.ppp.cbcp_option:CBCPOption': 'int',
     'pcapkit.const.ppp.ccp_option:CCPOption': 'int',
     'pcapkit.const.ppp.code:Code': 'int',
     'pcapkit.const.ppp.ecp_option:ECPOption': 'int',

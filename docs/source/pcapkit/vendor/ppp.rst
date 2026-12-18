@@ -40,12 +40,16 @@
      - PPP BAP Datagram Option Types [*]_
    * - :class:`PPP_PPPMuxCPOption <pcapkit.vendor.ppp.pppmuxcp_option.PPPMuxCPOption>`
      - PPP PPPMuxCP Configuration Option Types [*]_
+   * - :class:`PPP_CBCPCode <pcapkit.vendor.ppp.cbcp_code.CBCPCode>`
+     - PPP CBCP Codes [*]_
+   * - :class:`PPP_CBCPOption <pcapkit.vendor.ppp.cbcp_option.CBCPOption>`
+     - PPP CBCP Callback Configuration Option Types [*]_
 
 .. note::
 
-   The BACP, BAP and PPPMuxCP crawlers do not crawl: they read a ``DATA`` literal
-   and define no ``LINK`` (:ref:`const-vendor-pairing`), as IANA keeps no registry
-   of the values :rfc:`2125` and :rfc:`3153` define.
+   The BACP, BAP, PPPMuxCP and CBCP crawlers do not crawl: they read a ``DATA``
+   literal and define no ``LINK`` (:ref:`const-vendor-pairing`), as IANA keeps no
+   registry of the values :rfc:`2125`, :rfc:`3153` and [MS-CBCP] define.
 
 PPP DLL Protocol Numbers
 ========================
@@ -283,6 +287,38 @@ Generates :class:`pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption`.
 .. autodata:: pcapkit.vendor.ppp.pppmuxcp_option.DATA
    :no-value:
 
+PPP CBCP Codes
+==============
+
+.. module:: pcapkit.vendor.ppp.cbcp_code
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.cbcp_code.CBCPCode`.
+
+.. autoclass:: pcapkit.vendor.ppp.cbcp_code.CBCPCode
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.cbcp_code.DATA
+   :no-value:
+
+PPP CBCP Callback Configuration Option Types
+============================================
+
+.. module:: pcapkit.vendor.ppp.cbcp_option
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.ppp.cbcp_option.CBCPOption`.
+
+.. autoclass:: pcapkit.vendor.ppp.cbcp_option.CBCPOption
+   :members: FLAG
+   :show-inheritance:
+
+.. autodata:: pcapkit.vendor.ppp.cbcp_option.DATA
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/ppp-numbers/ppp-numbers.xhtml#ppp-numbers-2
@@ -302,3 +338,5 @@ Generates :class:`pcapkit.const.ppp.pppmuxcp_option.PPPMuxCPOption`.
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-5.5
 .. [*] https://www.rfc-editor.org/rfc/rfc2125#section-6
 .. [*] https://www.rfc-editor.org/rfc/rfc3153#section-2
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/dee5fb0a-c9a1-4a76-92cd-916b525e11bb
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/2de88559-57b7-4ec2-8127-6334aea8d106

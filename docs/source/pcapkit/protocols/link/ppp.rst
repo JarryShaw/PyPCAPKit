@@ -58,6 +58,9 @@ The control packets are read as ``ppp.control_packet``:
   kept as octets;
 * VSNCP packets in that format after the vendor's OUI (:rfc:`3772#section-2.1`),
   their options typed by number, as the vendor defines them;
+* CBCP packets ([MS-CBCP] [*]_ section 2.2.4), the Callback Configuration Options of
+  the Codes it defines typed by :class:`~pcapkit.const.ppp.cbcp_option.CBCPOption`,
+  and any other Code's data kept as octets;
 * BAP datagrams, with their Response Code and BAP Datagram Options
   (:rfc:`2125#section-5.5`);
 * Link-Quality-Reports, whose fields fill 48 octets and have no Length
@@ -71,7 +74,9 @@ and PAP, VSAP, CHAP and BAP count the same fields (:rfc:`1334#section-2.2`,
 :rfc:`3772#section-4.2`, :rfc:`1994#section-4`). An option Length below its Type
 and Length fields, options overrunning their packet's Length, a BAP Type
 :rfc:`2125` does not define, a Response datagram short of its Response Code and a
-VSNCP packet short of its OUI are refused, as nothing more can be read.
+VSNCP packet short of its OUI are refused, as nothing more can be read. A CBCP Code
+other than those [MS-CBCP] defines is read and warned of, and refused on
+construction, but as :ref:`mimic-mode-ppp` has it.
 
 A Multilink fragment's header (:rfc:`1990#section-3`) is in the long sequence
 number format, or in the short one LCP negotiated, which the fragment does not
@@ -99,7 +104,7 @@ other fragment is kept raw, as no fragment is reassembled.
 .. versionchanged:: 1.13.0
 
    OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP, PPPMuxCP,
-   VSNCP, TNCP and VSAP packets are read (:issue:`3546`).
+   VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -156,6 +161,7 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _read_control_ccp
    .. automethod:: _read_control_mplscp
    .. automethod:: _read_control_lqr
+   .. automethod:: _read_control_cbcp
    .. automethod:: _read_control_bacp
    .. automethod:: _read_control_bap
    .. automethod:: _make_control_header
@@ -176,6 +182,7 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _make_control_ccp
    .. automethod:: _make_control_mplscp
    .. automethod:: _make_control_lqr
+   .. automethod:: _make_control_cbcp
    .. automethod:: _make_control_bacp
    .. automethod:: _make_control_bap
    .. automethod:: _read_lcp_format
@@ -243,7 +250,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - read and built silently for LCP, IPCP, IPv6CP, OSINLCP, BCP,
-       PPPMuxCP, CCP, MPLSCP, BACP, BAP and PAP, as ``dissect_cp``,
+       PPPMuxCP, CCP, MPLSCP, CBCP, BACP, BAP and PAP, as ``dissect_cp``,
        ``dissect_bap`` and ``dissect_pap`` read the Length unflagged, but a BAP
        Response and a VSNCP packet, whose Length ``dissect_vsncp`` reads
        unflagged too, are refused, as under every value; as unset for CHAP,
@@ -272,6 +279,29 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        the octets past the packet, which :rfc:`1661#section-5` treats as
        padding; as unset for the rest, which it does not bind
        (:file:`scapy/layers/ppp.py`)
+   * - PPP, a CBCP Code other than 1 to 3,
+       :meth:`PPP._read_control_cbcp
+       <pcapkit.protocols.link.ppp.protocol.PPP._read_control_cbcp>`
+     - unset
+     - it is warned of on a parse and read on, its data kept as octets,
+       rebuilt byte-exactly, and refused on a fresh construction, as
+       [MS-CBCP] defines Codes 1 to 3 alone (section 2.2.4) and a receiver
+       drops any other (sections 3.1.5.1 and 3.2.5.1)
+   * -
+     - ``wireshark``
+     - read and built silently, as ``dissect_cbcp`` reads every Code through
+       ``dissect_cp``, unflagged. :mod:`pcapkit` keeps the data as octets where
+       ``dissect_cp`` reads Code 4's as options, as for a Configure-Reject, and
+       those of Codes 0 and 8 to 13 as LCP's fields, as CBCP gives those Codes
+       no layout (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy 2.8.0 binds nothing to ``PPP`` at ``0xC029``
+       (:file:`scapy/layers/ppp.py`)
 
 Header Schemas
 --------------
@@ -295,6 +325,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.link.ppp.schema.VSNCPPacket
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.link.ppp.schema.CBCPPacket
    :members:
    :show-inheritance:
 
@@ -363,6 +397,10 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.link.ppp.data.CBCPPacket
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.link.ppp.data.BAPPacket
    :members:
    :show-inheritance:
@@ -386,6 +424,9 @@ Constants
 
 .. autodata:: pcapkit.protocols.link.ppp.const.PPP_VSNCP_FIXED_LENGTH
 
+.. autodata:: pcapkit.protocols.link.ppp.const.PPP_CBCP_CODES
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Point-to-Point_Protocol
+.. [*] https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-cbcp/dee5fb0a-c9a1-4a76-92cd-916b525e11bb

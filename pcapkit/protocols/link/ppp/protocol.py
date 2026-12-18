@@ -39,6 +39,8 @@ from pcapkit.const.ppp.bap_response_code import BAPResponseCode as Enum_BAPRespo
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
 from pcapkit.const.ppp.bcp_option import BCPOption as Enum_BCPOption
 from pcapkit.const.ppp.bvcp_option import BVCPOption as Enum_BVCPOption
+from pcapkit.const.ppp.cbcp_code import CBCPCode as Enum_CBCPCode
+from pcapkit.const.ppp.cbcp_option import CBCPOption as Enum_CBCPOption
 from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
@@ -54,9 +56,11 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
-                                              PPP_CONFIGURE_CODES, PPP_VSNCP_FIXED_LENGTH)
+                                              PPP_CBCP_CODES, PPP_CONFIGURE_CODES,
+                                              PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
+from pcapkit.protocols.link.ppp.data import CBCPPacket as Data_CBCPPacket
 from pcapkit.protocols.link.ppp.data import ControlPacket as Data_ControlPacket
 from pcapkit.protocols.link.ppp.data import LCPFormatPacket as Data_LCPFormatPacket
 from pcapkit.protocols.link.ppp.data import LinkQualityReport as Data_LinkQualityReport
@@ -65,6 +69,7 @@ from pcapkit.protocols.link.ppp.data import Option as Data_Option
 from pcapkit.protocols.link.ppp.data import VSNCPPacket as Data_VSNCPPacket
 from pcapkit.protocols.link.ppp.schema import PPP as Schema_PPP
 from pcapkit.protocols.link.ppp.schema import BAPPacket as Schema_BAPPacket
+from pcapkit.protocols.link.ppp.schema import CBCPPacket as Schema_CBCPPacket
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_ControlPacket
 from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPFormatPacket
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
@@ -101,8 +106,8 @@ if TYPE_CHECKING:
     #: Enumeration of a control protocol's option types.
     OptionNamespace = Type[Union[Enum_OSINLCPOption, Enum_ATCPOption, Enum_IPXCPOption, Enum_BCPOption,
                                  Enum_BVCPOption, Enum_NBFCPOption, Enum_SDCPOption, Enum_PPPMuxCPOption,
-                                 Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_BACPOption,
-                                 Enum_BAPOption]]
+                                 Enum_TNCPOption, Enum_CCPOption, Enum_ECPOption, Enum_CBCPOption,
+                                 Enum_BACPOption, Enum_BAPOption]]
 
 __all__ = ['PPP', 'PPPContext']
 
@@ -201,6 +206,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
       none, kept as numbers;
     * VSNCP packets in that format after the vendor's OUI
       (:rfc:`3772#section-2.1`), their options kept as numbers;
+    * CBCP packets ([MS-CBCP] section 2.2.4), with their Callback
+      Configuration Options;
     * BAP datagrams, with their Response Code and BAP Datagram Options
       (:rfc:`2125#section-5.5`);
     * Link-Quality-Reports (:rfc:`1989#section-2.6`).
@@ -209,7 +216,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
     and Length fields it counts, options overrunning their packet's Length, a
     BAP datagram Type :rfc:`2125` does not define, a Response datagram short of
     its Response Code and a VSNCP packet short of its OUI are refused, as
-    nothing more can be read.
+    nothing more can be read. A CBCP Code other than those [MS-CBCP] defines
+    keeps its data as octets, and warns on a parse and is refused on a
+    construction, as :ref:`rfc-conformance` and :ref:`mimic-mode-ppp` have it.
 
     A Multilink fragment's header is read in the format a :class:`PPPContext`
     names (:rfc:`1990#section-3`). A fragment both beginning and ending a
@@ -254,7 +263,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
     .. versionchanged:: 1.13.0
 
        OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP,
-       PPPMuxCP, VSNCP, TNCP and VSAP packets are read (:issue:`3546`).
+       PPPMuxCP, VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`).
 
     """
 
@@ -324,6 +333,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.Link_Control_Protocol: 'header',
             Enum_Protocol.Password_Authentication_Protocol: 'header',
             Enum_Protocol.Link_Quality_Report: 'lqr',
+            Enum_Protocol.CallBack_Control_Protocol: 'cbcp',
             Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: 'bacp',
             Enum_Protocol.BAP: 'bap',
             Enum_Protocol.Vendor_Specific_Authentication_Protocol: 'header',
@@ -397,18 +407,19 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 the protocols sharing its format do (:rfc:`1332#section-2`,
                 :rfc:`5072#section-3`), and PAP, VSAP, CHAP and BAP count the
                 same fields (:rfc:`1334#section-2.2`, :rfc:`3772#section-4.2`,
-                :rfc:`1994#section-4`, :rfc:`2125#section-5.5`); or if a
+                :rfc:`1994#section-4`, :rfc:`2125#section-5.5`); if a
                 Multilink header's reserved bits are not zero
-                (:rfc:`1990#section-3`). Under :envvar:`PCAPKIT_MIMIC`, either
-                is as :ref:`mimic-mode-ppp` has it.
+                (:rfc:`1990#section-3`); or if a CBCP packet's Code is not one
+                [MS-CBCP] section 2.2.4 defines. Under :envvar:`PCAPKIT_MIMIC`,
+                each is as :ref:`mimic-mode-ppp` has it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a control packet's
                 Length is below its fixed fields; its data is then empty, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
-                Likewise for a Multilink header's reserved bits other than zero.
-                Under :envvar:`PCAPKIT_MIMIC`, either is as
-                :ref:`mimic-mode-ppp` has it.
+                Likewise for a Multilink header's reserved bits other than zero,
+                and for such a CBCP Code. Under :envvar:`PCAPKIT_MIMIC`, each is
+                as :ref:`mimic-mode-ppp` has it.
 
         .. versionchanged:: 1.10.0
 
@@ -487,8 +498,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 registry holds a layout for, given as a data model or a mapping
                 of its fields, as the method making it takes them: see
                 :meth:`_make_control_header`, :meth:`_make_control_ecp` and its
-                siblings, :meth:`_make_control_vsncp`, :meth:`_make_control_lqr`
-                and :meth:`_make_control_bap`.
+                siblings, :meth:`_make_control_vsncp`, :meth:`_make_control_lqr`,
+                :meth:`_make_control_cbcp` and :meth:`_make_control_bap`.
             payload: Payload data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -507,11 +518,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 field its constructor never reads (:issue:`3572`).
 
         Note:
-            A control packet's Length below its fixed fields, and a Multilink
-            header's reserved bits other than zero, are not checked here but by
-            :meth:`read`, so :meth:`from_fields` and a call of the class refuse
-            them, while a direct call of this method or of :meth:`pack`, which
-            reads nothing back, makes them.
+            A control packet's Length below its fixed fields, a Multilink
+            header's reserved bits other than zero and a CBCP Code [MS-CBCP]
+            does not define are not checked here but by :meth:`read`, so
+            :meth:`from_fields` and a call of the class refuse them, while a
+            direct call of this method or of :meth:`pack`, which reads nothing
+            back, makes them.
 
         .. versionchanged:: 1.10.0
 
@@ -1100,6 +1112,42 @@ class PPP(Link[Data_PPP, Schema_PPP],
         """
         return Data_LinkQualityReport(**{name: getattr(packet, name) for name in Schema_LinkQualityReport.__fields__})
 
+    def _read_control_cbcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Schema_CBCPPacket') -> 'Data_CBCPPacket':
+        """Read a CBCP packet ([MS-CBCP] section 2.2.4).
+
+        Args:
+            protocol: PPP protocol number
+            packet: parsed control packet
+
+        Returns:
+            The packet, the options of a Code CBCP defines typed by
+            :class:`~pcapkit.const.ppp.cbcp_option.CBCPOption`, and any other
+            Code's data.
+
+        Raises:
+            ProtocolError: On a construction, if its Code is not one CBCP
+                defines, as :func:`~pcapkit.utilities.conformance.nonconforming`
+                refuses it; under :envvar:`PCAPKIT_MIMIC`, as
+                :ref:`mimic-mode-ppp` has it.
+
+        Warns:
+            ProtocolWarning: Likewise, on a parse or a rebuild.
+
+        """
+        # NOTE: A receiver drops any other Code ([MS-CBCP] sections 3.1.5.1 and 3.2.5.1).
+        if packet.code not in PPP_CBCP_CODES and getattr(self.__header__, '__short_read__', None) is None:
+            nonconforming(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
+                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+        return Data_CBCPPacket(
+            code=packet.code,
+            identifier=packet.identifier,
+            length=packet.length,
+            options=(None if packet.options is None
+                     else self._read_options(packet.options, Enum_CBCPOption, max(packet.length - 4, 0))),
+            data=packet.data,
+        )
+
     def _read_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                            packet: 'Schema_LCPFormatPacket') -> 'Data_LCPFormatPacket':
         """Read a BACP packet (:rfc:`2125#section-3`).
@@ -1459,6 +1507,25 @@ class PPP(Link[Data_PPP, Schema_PPP],
             for name in Schema_LinkQualityReport.__fields__
         })
 
+    def _make_control_cbcp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
+                           packet: 'Data_CBCPPacket | Mapping[str, Any]') -> 'Schema_CBCPPacket':
+        """Make a CBCP packet.
+
+        Args:
+            protocol: PPP protocol number
+            packet: Its fields, as :meth:`_make_lcp_format` takes them, the
+                Codes of :class:`~pcapkit.const.ppp.cbcp_code.CBCPCode`, those
+                CBCP defines carrying options, of the types of
+                :class:`~pcapkit.const.ppp.cbcp_option.CBCPOption`.
+
+        Returns:
+            The packet.
+
+        """
+        made = self._make_lcp_format(packet, Enum_CBCPOption, codes=Enum_CBCPCode, carrying=PPP_CBCP_CODES)
+        return Schema_CBCPPacket(code=made.code, identifier=made.identifier, length=made.length,
+                                 options=made.options, data=made.data)
+
     def _make_control_bacp(self, protocol: 'Enum_Protocol',  # pylint: disable=unused-argument
                            packet: 'Data_LCPFormatPacket | Mapping[str, Any]') -> 'Schema_LCPFormatPacket':
         """Make a BACP packet.
@@ -1534,33 +1601,38 @@ class PPP(Link[Data_PPP, Schema_PPP],
         )
 
     def _make_lcp_format(self, packet: 'Data_LCPFormatPacket | Mapping[str, Any]',
-                         namespace: 'Optional[OptionNamespace]', *, extra: 'int' = 0) -> 'Schema_LCPFormatPacket':
+                         namespace: 'Optional[OptionNamespace]', *, extra: 'int' = 0,
+                         codes: 'Type[Enum_Code | Enum_CBCPCode]' = Enum_Code,
+                         carrying: 'tuple[int, ...]' = PPP_CONFIGURE_CODES) -> 'Schema_LCPFormatPacket':
         """Make a packet in LCP's packet format.
 
         Args:
-            packet: Its ``code`` and ``identifier``, by default zero; a
-                Configure packet's ``options``, as :meth:`_make_options` takes
-                them, or any other's ``data``; and optionally its ``length``, by
-                default that of its fields.
+            packet: Its ``code`` and ``identifier``, by default zero; the
+                ``options`` of a Code in ``carrying``, as :meth:`_make_options`
+                takes them, or any other's ``data``; and optionally its
+                ``length``, by default that of its fields.
             namespace: enumeration of its option types, :data:`None` for numbers
             extra: octets of the fields a caller adds after the Length, which
                 ``length`` counts
+            codes: enumeration of its Codes
+            carrying: the Codes carrying options, by default the Configure
+                packets'
 
         Returns:
             The packet.
 
         Raises:
             ProtocolError: If a field does not fit; if ``options`` is given for
-                a packet other than a Configure packet, or ``data`` for one; or
-                if ``length`` is not that of its fields, as
+                a Code not in ``carrying``, or ``data`` for one; or if
+                ``length`` is not that of its fields, as
                 :meth:`_check_control_length` says.
 
         """
-        code = self._make_index(packet.get('code', 0), Enum_Code, bits=8, name='control packet code')
+        code = self._make_index(packet.get('code', 0), codes, bits=8, name='control packet code')
         identifier = self._make_uint(packet.get('identifier', 0), bits=8, name='control packet identifier')
         options, data = packet.get('options'), packet.get('data')
         made = None  # type: Optional[list[Schema_Option]]
-        if code in PPP_CONFIGURE_CODES:
+        if code in carrying:
             if data is not None:
                 raise ProtocolError(f'{self.alias}: {code!r} carries options, not data')
             made = self._make_options(options, namespace)
