@@ -19,9 +19,9 @@ returns:
 Each that stands rebuilds the octets read, from its data and from its :obj:`dict`. A
 construction of the item alone that is refused for its Length under an engine that
 accepts it is so because a parse of the item alone is refused there too. DPKT frames no
-item by its fields, nor Wireshark in these lists, and Scapy refuses only an SCTP list whose
-item after one framed by its fields fails to frame. Every octet string is built here or by
-the two sweeps.
+item by its fields, nor Wireshark silently in these lists, and Scapy refuses only an SCTP
+list whose item after one framed by its fields fails to frame. Every octet string is built
+here or by the two sweeps.
 
 """
 from __future__ import annotations
