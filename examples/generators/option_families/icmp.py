@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """The ``icmpv4-type``, ``icmpv6-type``, ``icmpv6-nd-option``, ``icmp-extension-object``,
-``icmp-mobility-subtype``, ``icmp-card-option`` and ``icmp-cxtp-message`` families.
+``icmp-mobility-subtype``, ``icmp-card-option``, ``icmp-cxtp-message`` and
+``icmp-fmipv4-option`` families.
 
 ICMP and ICMPv6 message types, the Neighbor Discovery options of ICMPv6, and the
 extension objects, Experimental Mobility subtypes, CARD options and CXTP messages
-both read.
+both read, and the FMIPv4 options ICMPv4 reads.
 
 A family module of :file:`examples/generators/options.py`, which loads it by
 path and binds ``generator`` to itself before this body runs (#2615).
@@ -500,6 +501,33 @@ def _cxtp_message_extract(parsed: 'Any') -> 'Any':
     return parsed.info.body
 
 
+def _fmipv4_option_registry() -> 'Any':
+    from pcapkit.protocols.internet.icmp.protocol import ICMP
+    return ICMP.__fmipv4_option__
+
+
+def _fmipv4_option_overrides() -> 'dict[Any, dict[str, Any]]':
+    from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
+    return {
+        # The MN's 6-octet address, which a PadN option pads to two units [RFC 4988 section 6.1].
+        Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format: {'code': 2, 'lla': bytes.fromhex('0200005e0001')},
+    }
+
+
+def _fmipv4_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    return _fmipv4_option_message([dict(kwargs, type=code)])
+
+
+def _fmipv4_option_message(options: 'Any') -> 'Any':
+    """An FMIPv4 HI message of ``options`` [:rfc:`4988#section-5.5`]."""
+    from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+    return _mobility_message((Enum_MobilitySubtype.HI_for_IPv4, {'id': 1, 'options': list(options)}))
+
+
+def _fmipv4_option_extract(parsed: 'Any') -> 'Any':
+    return parsed.info.body.options
+
+
 #: The families this module adds.
 FAMILIES = (
     # NOTE: The ICMP families write no capture; their wire form is pinned against
@@ -526,5 +554,8 @@ FAMILIES = (
                      capture=None, envelope=None),
     generator.Family('icmp-cxtp-message', _cxtp_message_registry, _cxtp_message_overrides,
                      _cxtp_message_build, _icmpv4_parse, _cxtp_message_extract, _cxtp_message_message,
+                     capture=None, envelope=None),
+    generator.Family('icmp-fmipv4-option', _fmipv4_option_registry, _fmipv4_option_overrides,
+                     _fmipv4_option_build, _icmpv4_parse, _fmipv4_option_extract, _fmipv4_option_message,
                      capture=None, envelope=None),
 )

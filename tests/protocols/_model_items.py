@@ -75,6 +75,7 @@ ITEMS = {
     'icmp-mobility-subtype': lambda info, code: info.body,
     'icmp-card-option': lambda info, code: info.body.options[0],
     'icmp-cxtp-message': lambda info, code: info.body,
+    'icmp-fmipv4-option': lambda info, code: info.body.options[0],
     'mh-option': lambda info, code: _first(info.options, code),
     'mh-multicast': lambda info, code: _first(info.options, code[0]),
     'mh-extension': _cga_extension,

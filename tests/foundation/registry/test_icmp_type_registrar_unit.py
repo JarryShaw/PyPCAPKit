@@ -104,6 +104,7 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
         from pcapkit.const.icmp.card_option_type import CARDOptionType
         from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
         from pcapkit.const.icmp.extension_class import ExtensionClass
+        from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType
         from pcapkit.const.icmp.mobility_subtype import MobilitySubtype
 
         return {
@@ -111,6 +112,8 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             'register_icmp_mobility': ('__mobility__', MobilitySubtype.CARD, 'card'),
             'register_icmp_card_option': ('__card_option__', CARDOptionType.CARD_Request_option, 'request'),
             'register_icmp_cxtp_message': ('__cxtp_message__', CXTPMessageType.CTAR, 'ctar'),
+            'register_icmp_fmipv4_option': ('__fmipv4_option__',
+                                            FMIPv4OptionType.Link_Layer_Address_Option_Format, 'lla'),
         }
 
     def test_each_writes_the_base_map_and_restores_by_name(self) -> None:
@@ -189,10 +192,11 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             ICMP.__mobility__.update(before)
 
     def test_a_registered_pair_reads_and_makes_each_item(self) -> None:
-        """A pair for a new object class, CARD option or CXTP message type is what reads and makes it."""
+        """A pair for an object class, a CARD or FMIPv4 option type or a CXTP message type reads and makes it."""
         from pcapkit.const.icmp.card_option_type import CARDOptionType
         from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType
         from pcapkit.const.icmp.extension_class import ExtensionClass
+        from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType
         from pcapkit.foundation import registry
         from pcapkit.protocols.internet.icmp import data, schema
         from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -205,6 +209,9 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             octets: bytes
 
         class Message(data.CXTPMessage):
+            octets: bytes
+
+        class FMIPv4Option(data.FMIPv4Option):
             octets: bytes
 
         def read_object(item, *, message):  # pylint: disable=unused-argument
@@ -229,6 +236,13 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             octets = message.octets if message is not None else kwargs['octets']
             return bytes([0x20 | code, 0x80]) + (4 + len(octets)).to_bytes(2, 'big') + octets
 
+        def read_fmipv4(item, *, message):  # pylint: disable=unused-argument
+            return FMIPv4Option(type=item.type, length=item.length, octets=bytes([item.code]) + item.lla)
+
+        def make_fmipv4(code, message=None, /, **kwargs):
+            octets = message.octets if message is not None else kwargs['octets']
+            return schema.UnknownFMIPv4Option(type=code, length=(2 + len(octets)) // 8, data=octets)
+
         quoted = bytes.fromhex('4500001c00010000401100000a0000010a000002' '3039003500080000')
         for name, attr, code, pair, packet, octets, body, item in (
                 # A Time Exceeded with a structure of one object of Class-Num 200 (RFC 4884 sections 7 and 8).
@@ -251,15 +265,22 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
                  bytes.fromhex('2900' '0000' '0100' '0000' '2980' '0008') + b'body', b'body',
                  {'subtype': 1, 'body': {'type': 9, 'octets': b'body'}},
                  lambda info: info.body),
+                # An HI message of one Link-Layer Address option, its pair overriding the shipped one, read
+                # through the schema of its type (RFC 4988 section 6.1).
+                ('register_icmp_fmipv4_option', '__fmipv4_option__',
+                 FMIPv4OptionType.Link_Layer_Address_Option_Format, (read_fmipv4, make_fmipv4),
+                 bytes.fromhex('2900' '0000' '0800' '0001' '1401') + b'option', b'option',
+                 {'subtype': 8, 'body': {'id': 1, 'options': [{'type': 20, 'octets': b'option'}]}},
+                 lambda info: info.body.options[0]),
         ):
             table = getattr(ICMP, attr)
             before, schemas = dict(table), dict(schema.CARDOption.registry)
             try:
                 if attr == '__card_option__':
                     del table[code], schema.CARDOption.registry[code]
-                getattr(registry, name)(code, pair)
                 with self.subTest(registrar=name), warnings.catch_warnings():
                     warnings.simplefilter('ignore')
+                    getattr(registry, name)(code, pair)
                     parsed = ICMPv4(io.BytesIO(packet), len(packet))
                     self.assertEqual(item(parsed.info).octets, octets)
                     self.assertEqual(ICMPv4.from_data(parsed.info).data.hex(), packet.hex())
@@ -314,6 +335,49 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             ICMP.__card_option__.update(before)
             schema.CARDOption.registry.clear()
             schema.CARDOption.registry.update(schemas)
+
+    def test_an_fmipv4_option_short_of_its_registered_schema_reads_undecoded(self) -> None:
+        """An FMIPv4 option ending inside the schema registered for its type is kept as its octets, and warned of."""
+        from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType
+        from pcapkit.corekit.fields.numbers import UInt64Field
+        from pcapkit.foundation.registry import register_icmp_fmipv4_option
+        from pcapkit.protocols.internet.icmp import data, schema
+        from pcapkit.protocols.internet.icmp.protocol import ICMP
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        class Wide(schema.FMIPv4Option):
+            value: int = UInt64Field()
+
+        def reader(item, *, message):  # pylint: disable=unused-argument
+            raise AssertionError('read the option short of its schema')
+
+        def maker(code, message=None, /, **kwargs):  # pylint: disable=unused-argument
+            raise AssertionError('made the option kept as its octets')
+
+        code = FMIPv4OptionType.Link_Layer_Address_Option_Format
+        message = 'ICMPv4: [TypeNo 41] [FMIPv4 20] invalid option length: 8 octet(s), short of the fields of its type'
+        before, schemas = dict(ICMP.__fmipv4_option__), dict(schema.FMIPv4Option.registry)
+        try:
+            # A type with no entry, so the registrar adds one rather than overwrites it.
+            del ICMP.__fmipv4_option__[code], schema.FMIPv4Option.registry[code]
+            register_icmp_fmipv4_option(code, (reader, maker), schema=Wide)
+            # An HI message of one option of 8 octets (RFC 4988 section 6), the schema reading 10.
+            packet = bytes.fromhex('2900' '0000' '0800' '0001' '1401') + b'option'
+            with collect_protocol_warnings() as messages:
+                parsed = ICMPv4(io.BytesIO(packet), len(packet))
+            self.assertEqual((parsed.info.body.options, messages),
+                             ((data.UnknownFMIPv4Option(type=20, length=1, data=b'option'),), [message]))
+            with collect_protocol_warnings() as messages:
+                rebuilt = ICMPv4.from_data(parsed.info)
+            self.assertEqual((rebuilt.data.hex(), messages), (packet.hex(), [message]))
+            with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError, f'^{re.escape(message)}$'):
+                ICMPv4.from_fields(type=41, code=0, checksum=b'\x00\x00', body=parsed.info)
+        finally:
+            ICMP.__fmipv4_option__.clear()
+            ICMP.__fmipv4_option__.update(before)
+            schema.FMIPv4Option.registry.clear()
+            schema.FMIPv4Option.registry.update(schemas)
 
 
 if __name__ == '__main__':

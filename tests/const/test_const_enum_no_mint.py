@@ -193,8 +193,8 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.hip.suite', 'Suite'),
     # NOTE: hip.transport.Transport is absent: each value its _missing_ admits, 0 to 3, is a
     # member, so no gap is left to sweep. ALL_REGISTRIES below covers its get()/register().
-    # NOTE: icmp.card_option_type, icmp.extended_information_subtype and icmp.interface_role
-    # are absent: no row their crawlers keep is a range.
+    # NOTE: icmp.card_option_type, icmp.extended_information_subtype, icmp.fmipv4_option_type
+    # and icmp.interface_role are absent: no row their crawlers keep is a range.
     ('pcapkit.const.icmp.extension_class', 'ExtensionClass'),
     ('pcapkit.const.icmp.interface_identification_subtype', 'InterfaceIdentificationSubtype'),
     ('pcapkit.const.icmp.mpls_label_stack_subtype', 'MPLSLabelStackSubtype'),
@@ -231,6 +231,7 @@ ALL_REGISTRIES = REGISTRIES_WITH_UNASSIGNED_RANGES + (
     ('pcapkit.const.hip.transport', 'Transport'),
     ('pcapkit.const.icmp.card_option_type', 'CARDOptionType'),
     ('pcapkit.const.icmp.extended_information_subtype', 'ExtendedInformationSubtype'),
+    ('pcapkit.const.icmp.fmipv4_option_type', 'FMIPv4OptionType'),
     ('pcapkit.const.icmp.interface_role', 'InterfaceRole'),
     ('pcapkit.const.icmpv6.p_field', 'PField'),
 )

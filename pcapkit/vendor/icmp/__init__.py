@@ -39,6 +39,8 @@ enumerations include:
      - CARD Option Types [*]_
    * - :class:`ICMP_CXTPMessageType <pcapkit.vendor.icmp.cxtp_message_type.CXTPMessageType>`
      - CXTP Message Types [*]_
+   * - :class:`ICMP_FMIPv4OptionType <pcapkit.vendor.icmp.fmipv4_option_type.FMIPv4OptionType>`
+     - FMIPv4 Option Types [*]_
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
@@ -55,6 +57,7 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
    and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
+.. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
 
 """
 
@@ -65,6 +68,7 @@ from pcapkit.vendor.icmp.destination_unreachable_code import \
 from pcapkit.vendor.icmp.extended_information_subtype import \
     ExtendedInformationSubtype as ICMP_ExtendedInformationSubtype
 from pcapkit.vendor.icmp.extension_class import ExtensionClass as ICMP_ExtensionClass
+from pcapkit.vendor.icmp.fmipv4_option_type import FMIPv4OptionType as ICMP_FMIPv4OptionType
 from pcapkit.vendor.icmp.interface_identification_subtype import \
     InterfaceIdentificationSubtype as ICMP_InterfaceIdentificationSubtype
 from pcapkit.vendor.icmp.interface_information_subtype import \
@@ -85,5 +89,5 @@ __all__ = [
     'ICMP_ExtensionClass', 'ICMP_MPLSLabelStackSubtype', 'ICMP_InterfaceInformationSubtype',
     'ICMP_InterfaceRole', 'ICMP_InterfaceIdentificationSubtype', 'ICMP_ExtendedInformationSubtype',
     'ICMP_ReflectAllSubtype',
-    'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType',
+    'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType', 'ICMP_FMIPv4OptionType',
 ]

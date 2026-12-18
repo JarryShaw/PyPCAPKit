@@ -3,9 +3,10 @@
 
 RFC 4988 section 5 lays out subtypes 6 to 9, RtSolPr, PrRtAdv, HI and HAck, after the
 subtype in the three octets RFC 4065 section 8 reserves, and assigns them to type 41
-alone (section 8). Each defines the codes it is sent with. No engine reads their bodies,
-so the HI's S flag rule is as unset under every ``PCAPKIT_MIMIC`` value, while all three
-read the code silently.
+alone (section 8). Each defines the codes it is sent with, and options of section 6
+follow. No engine reads their bodies, so the HI's S flag rule and the Option-Code rule
+of section 6.1 are as unset under every ``PCAPKIT_MIMIC`` value, while all three read
+the code silently.
 
 """
 from __future__ import annotations
@@ -27,8 +28,8 @@ __tier__ = 'LATEST'
 #: Each value of ``PCAPKIT_MIMIC``, unset first.
 VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
-#: A New Access Point Link-layer Address option of a 5-octet address, left as captured
-#: (RFC 4988 section 6.1).
+#: A Link-Layer Address option of the New Access Point, its address and any padding five
+#: octets (RFC 4988 section 6.1).
 OPTIONS = bytes.fromhex('1401' '01' '0a0b0c0d0e')
 
 
@@ -66,17 +67,22 @@ class FMIPv4Tests(unittest.TestCase):
         from pcapkit.protocols.internet.icmp import data
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
 
+        option = (data.FMIPv4LinkLayerAddressOption(type=20, length=1, code=1, lla=OPTIONS[3:]),)
         for case, packet, body in (
-                ('RtSolPr', message(6, '00' '1234', options=OPTIONS), data.RtSolPrMessage(reserved=0, id=0x1234)),
+                ('RtSolPr', message(6, '00' '1234', options=OPTIONS),
+                 data.RtSolPrMessage(reserved=0, id=0x1234, options=option)),
                 # The Reserved field is ignored by the receiver (RFC 4988 section 5.3).
                 ('RtSolPr, its Reserved field set', message(6, 'ff' '1234'),
-                 data.RtSolPrMessage(reserved=0xff, id=0x1234)),
-                ('PrRtAdv', message(7, '00' '0000', code=4, options=OPTIONS), data.PrRtAdvMessage(reserved=0, id=0)),
+                 data.RtSolPrMessage(reserved=0xff, id=0x1234, options=())),
+                ('PrRtAdv', message(7, '00' '0000', code=4, options=OPTIONS),
+                 data.PrRtAdvMessage(reserved=0, id=0, options=option)),
                 ('HI', message(8, 'c1' '0007', options=OPTIONS),
-                 data.HIMessage(s=True, u=True, reserved=1, id=7)),
+                 data.HIMessage(s=True, u=True, reserved=1, id=7, options=option)),
                 # The U flag SHOULD be clear on code 1, which is not warned of.
-                ('HI of code 1', message(8, '40' '0007', code=1), data.HIMessage(s=False, u=True, reserved=0, id=7)),
-                ('HAck', message(9, '00' '0007', code=130), data.HAckMessage(reserved=0, id=7)),
+                ('HI of code 1', message(8, '40' '0007', code=1),
+                 data.HIMessage(s=False, u=True, reserved=0, id=7, options=())),
+                ('HAck', message(9, '00' '0007', code=130, options=OPTIONS),
+                 data.HAckMessage(reserved=0, id=7, options=option)),
         ):
             with self.subTest(case=case):
                 with collect_protocol_warnings() as messages:
@@ -84,7 +90,7 @@ class FMIPv4Tests(unittest.TestCase):
                     rebuilt = ICMPv4.from_data(layer.info)
                     made = construct(layer)
                 self.assertEqual((layer.info.body, layer.info.reserved, layer.info.data, messages),
-                                 (body, packet[5:8], packet[8:], []))
+                                 (body, packet[5:8], b'', []))
                 self.assertEqual((rebuilt.data.hex(), made.data.hex()), (packet.hex(), packet.hex()))
 
     def test_each_code_rule_under_each_value(self) -> None:
@@ -217,6 +223,89 @@ class FMIPv4Tests(unittest.TestCase):
         finally:
             ICMP.__mobility__.clear()
             ICMP.__mobility__.update(before)
+
+
+class FMIPv4OptionTests(unittest.TestCase):
+    """The options of RFC 4988 section 6, each read by its type."""
+
+    def test_each_option_reads_and_rebuilds(self) -> None:
+        from pcapkit.protocols.internet.icmp import data
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+
+        # The RFC's example: a 6-octet address of the MN, and a PadN option of 5 zeros (section 6.1).
+        padded = bytes.fromhex('0200005e0001' '0105' '0000000000')
+        lla = data.FMIPv4LinkLayerAddressOption(type=20, length=1, code=1, lla=OPTIONS[3:])
+        for case, options, expected in (
+                ('an address and its PadN option', bytes.fromhex('1402' '02') + padded,
+                 (data.FMIPv4LinkLayerAddressOption(type=20, length=2, code=2, lla=padded),)),
+                # Mobile IPv4's Challenge extension, a type without a row of RFC 4988.
+                ('a type of no FMIPv4 option', bytes.fromhex('1301') + bytes(6),
+                 (data.UnknownFMIPv4Option(type=19, length=1, data=bytes(6)),)),
+                ('two options', OPTIONS + OPTIONS, (lla, lla)),
+        ):
+            packet = message(8, '00' '0001', options=options)
+            with self.subTest(case=case):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                    rebuilt = ICMPv4.from_data(layer.info)
+                    made = construct(layer)
+                self.assertEqual((layer.info.body.options, layer.info.data, messages), (expected, b'', []))
+                self.assertEqual((rebuilt.data.hex(), made.data.hex()), (packet.hex(), packet.hex()))
+
+    def test_an_option_code_past_7_under_each_value(self) -> None:
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        packet = message(8, '00' '0001', options=bytes.fromhex('1401' '08' '0a0b0c0d0e'))
+        text = 'ICMPv4: [TypeNo 41] [FMIPv4 20] invalid Option-Code: 8, not 0 to 7'
+        for value in VALUES:
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(packet)
+                self.assertEqual((layer.info.body.options[0].code, messages), (8, [text]))
+                with collect_protocol_warnings() as messages:
+                    rebuilt = ICMPv4.from_data(layer.info)
+                self.assertEqual((rebuilt.data.hex(), messages), (packet.hex(), [text]))
+                with collect_protocol_warnings(), self.assertRaisesRegex(ProtocolError, f'^{re.escape(text)}$'):
+                    make(8, {'id': 1, 'options': [{'type': 20, 'code': 8, 'lla': bytes(5)}]})
+
+    def test_a_malformed_option_is_refused(self) -> None:
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        prefix = 'ICMPv4: [TypeNo 41] invalid format: FMIPv4 option of'
+        for case, options, text in (
+                ('of no length', bytes.fromhex('1400') + bytes(6),
+                 f'{prefix} 0 octet(s), none or past the 8 octet(s) left'),
+                ('past the message', bytes.fromhex('1402') + bytes(6),
+                 f'{prefix} 16 octet(s), none or past the 8 octet(s) left'),
+                ('a type alone', b'\x14', f'{prefix} 0 octet(s), none or past the 1 octet(s) left'),
+        ):
+            with self.subTest(case=case), self.assertRaisesRegex(ProtocolError, f'^{re.escape(text)}$'):
+                parse(message(6, '00' '0001', options=options))
+
+    def test_a_construction_pads_the_address(self) -> None:
+        """An address short of whole 8-octet units takes a PadN option, of nine octets where one is short."""
+        for lla, option in ((b'', '1401' '02' '0103000000'),
+                            # The RFC's example (section 6.1).
+                            (bytes(6), '1402' '02' '000000000000' '0105' '0000000000'),
+                            (bytes(4), '1402' '02' '00000000' '0107' '00000000000000'),
+                            (bytes(5), '1401' '02' '0000000000')):
+            with self.subTest(length=len(lla)):
+                self.assertEqual(make(9, {'options': [{'type': 20, 'code': 2, 'lla': lla}]}).hex(),
+                                 message(9, '00' '0000', options=bytes.fromhex(option)).hex())
+
+    def test_a_construction_refuses_what_it_cannot_make(self) -> None:
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for case, options, text in (
+                ('an option with no type', [{'code': 1}], 'FMIPv4 option has no type'),
+                ('an option', [5], 'invalid FMIPv4 option: 5'),
+                ('option data not whole units', [{'type': 19, 'data': b'\x01'}],
+                 '[FMIPv4 19] invalid option data: 1 octet(s), not a whole number of 8-octet units with the type and '
+                 'the length'),
+        ):
+            with self.subTest(case=case), self.assertRaisesRegex(ProtocolError, f'^{re.escape(f"ICMPv4: {text}")}$'):
+                make(6, {'options': options})
 
 
 if __name__ == '__main__':

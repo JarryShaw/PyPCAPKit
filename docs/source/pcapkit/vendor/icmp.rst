@@ -34,6 +34,8 @@
      - CARD Option Types [*]_
    * - :class:`ICMP_CXTPMessageType <pcapkit.vendor.icmp.cxtp_message_type.CXTPMessageType>`
      - CXTP Message Types [*]_
+   * - :class:`ICMP_FMIPv4OptionType <pcapkit.vendor.icmp.fmipv4_option_type.FMIPv4OptionType>`
+     - FMIPv4 Option Types [*]_
 
 .. versionadded:: 1.6.0
 
@@ -216,6 +218,19 @@ Generates :class:`pcapkit.const.icmp.cxtp_message_type.CXTPMessageType`.
 .. autodata:: pcapkit.vendor.icmp.cxtp_message_type.DATA
    :no-value:
 
+FMIPv4 Option Types
+===================
+
+.. module:: pcapkit.vendor.icmp.fmipv4_option_type
+
+Generates :class:`pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.vendor.icmp.fmipv4_option_type.FMIPv4OptionType
+   :members: FLAG, LINK
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
@@ -233,3 +248,4 @@ Generates :class:`pcapkit.const.icmp.cxtp_message_type.CXTPMessageType`.
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
    and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
+.. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3

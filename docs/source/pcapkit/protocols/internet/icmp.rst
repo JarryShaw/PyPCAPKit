@@ -84,8 +84,10 @@ by its subtype:
            __cxtp_message__ at version 1: 1 and 2 as CTARMessage and CTAAMessage, and
            any other as UnknownCXTPMessage. 6 to 9, FMIPv4, of ICMPv4 alone, are
            RtSolPrMessage, PrRtAdvMessage, HIMessage and HAckMessage with the reserved
-           octets read, and any other subtype, or one out of the message's scope, goes
-           to _read_mobility_none, kept as its octets.
+           octets read, then go to _read_fmipv4_options, which reads each option by type
+           through __fmipv4_option__: 20 as FMIPv4LinkLayerAddressOption, and any other
+           as UnknownFMIPv4Option. Any other subtype, or one out of the message's scope,
+           goes to _read_mobility_none, kept as its octets.
        }
 
        MOB["_read_mobility"] --> SUB{"__mobility__,<br/>by subtype"}
@@ -98,11 +100,15 @@ by its subtype:
        CARD -->|"any other"| UOPTION["UnknownCARDOption"]
        CXTP -->|"1, 2"| MESSAGE["CTARMessage<br/>CTAAMessage"]
        CXTP -->|"any other"| UMESSAGE["UnknownCXTPMessage"]
+       FMIP --> FOPT{"_read_fmipv4_options<br/>__fmipv4_option__,<br/>by type"}
+       FOPT -->|"20"| LLA["FMIPv4LinkLayerAddressOption"]
+       FOPT -->|"any other"| UFOPT["UnknownFMIPv4Option"]
 
        click MOB "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility"
        click CARD "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_card_options"
        click CXTP "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_cxtp"
        click NONE "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_none"
+       click FOPT "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_fmipv4_options"
 
 .. versionadded:: 1.6.0
 
@@ -120,6 +126,8 @@ by its subtype:
       :no-value:
    .. autoattribute:: __cxtp_message__
       :no-value:
+   .. autoattribute:: __fmipv4_option__
+      :no-value:
 
    .. rubric:: Methods
 
@@ -129,6 +137,7 @@ by its subtype:
    .. automethod:: register_mobility
    .. automethod:: register_card_option
    .. automethod:: register_cxtp_message
+   .. automethod:: register_fmipv4_option
 
    .. rubric:: Data Models
 
@@ -159,6 +168,8 @@ by its subtype:
    .. automethod:: _read_cxtp_none
    .. automethod:: _read_cxtp_ctar
    .. automethod:: _read_cxtp_ctaa
+   .. automethod:: _read_fmipv4_none
+   .. automethod:: _read_fmipv4_lla
    .. automethod:: _make_obj_none
    .. automethod:: _make_obj_mpls_label_stack
    .. automethod:: _make_obj_interface_information
@@ -181,6 +192,8 @@ by its subtype:
    .. automethod:: _make_cxtp_none
    .. automethod:: _make_cxtp_ctar
    .. automethod:: _make_cxtp_ctaa
+   .. automethod:: _make_fmipv4_none
+   .. automethod:: _make_fmipv4_lla
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
    .. automethod:: _cut_short
@@ -205,6 +218,8 @@ by its subtype:
    .. automethod:: _read_cxtp_blocks
    .. automethod:: _make_cxtp_blocks
    .. automethod:: _make_cxtp_addresses
+   .. automethod:: _read_fmipv4_options
+   .. automethod:: _make_fmipv4_options
    .. automethod:: _mimic
 
 .. _mimic-mode-icmp:
@@ -644,6 +659,18 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.FMIPv4Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.UnknownFMIPv4Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.FMIPv4LinkLayerAddressOption
+   :members:
+   :show-inheritance:
+
 Data Models
 -----------
 
@@ -778,6 +805,18 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmp.data.HAckMessage
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.FMIPv4Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.UnknownFMIPv4Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.FMIPv4LinkLayerAddressOption
    :members:
    :show-inheritance:
 

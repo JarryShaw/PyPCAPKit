@@ -11,6 +11,8 @@ from typing import TYPE_CHECKING
 from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
 from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as Enum_CXTPMessageType
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
+from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
@@ -29,6 +31,7 @@ __all__ = [
     'CARDSubOption',
     'CXTPMessage', 'UnknownCXTPMessage', 'CTARMessage', 'CTAAMessage', 'ContextDataBlock', 'ContextStatus',
     'RtSolPrMessage', 'PrRtAdvMessage', 'HIMessage', 'HAckMessage',
+    'FMIPv4Option', 'UnknownFMIPv4Option', 'FMIPv4LinkLayerAddressOption',
 ]
 
 if TYPE_CHECKING:
@@ -701,3 +704,51 @@ class HAckMessage(Schema):
 
     if TYPE_CHECKING:
         def __init__(self, reserved: 'int', id: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+class FMIPv4Option(EnumSchema[Enum_FMIPv4OptionType]):
+    """Header schema for an FMIPv4 option (:rfc:`4988#section-6`), by type.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    __default__ = lambda: UnknownFMIPv4Option
+
+    #: Option type.
+    type: 'Enum_FMIPv4OptionType' = EnumField(length=1, namespace=Enum_FMIPv4OptionType)
+    #: Length of the option, in units of 8 octets, type and length included.
+    length: 'int' = UInt8Field()
+
+
+@schema_final
+class UnknownFMIPv4Option(FMIPv4Option):
+    """Header schema for an FMIPv4 option not decoded.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option data.
+    data: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+
+
+@schema_final
+class FMIPv4LinkLayerAddressOption(FMIPv4Option, code=Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format):
+    """Header schema for the FMIPv4 Link-Layer Address option (:rfc:`4988#section-6.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option-Code.
+    code: 'Enum_LLACode' = EnumField(length=1, namespace=Enum_LLACode)
+    #: Link-layer address, and its padding.
+    lla: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_FMIPv4OptionType', length: 'int', code: 'Enum_LLACode',  # pylint: disable=redefined-builtin,super-init-not-called,unused-argument
+                     lla: 'bytes') -> 'None': ...  # pylint: disable=unused-argument

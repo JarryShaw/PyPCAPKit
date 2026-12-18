@@ -20,6 +20,7 @@ from pcapkit.const.hip.parameter import Parameter as HIP_Parameter
 from pcapkit.const.icmp.card_option_type import CARDOptionType as ICMP_CARDOptionType
 from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as ICMP_CXTPMessageType
 from pcapkit.const.icmp.extension_class import ExtensionClass as ICMP_ExtensionClass
+from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as ICMP_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as ICMP_MobilitySubtype
 from pcapkit.const.icmp.type import Type as ICMPv4_Type
 from pcapkit.const.icmpv6.nd_option import NDOption as ICMPv6_NDOption
@@ -45,6 +46,7 @@ from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmp.schema import CARDOption as Schema_ICMP_CARDOption
 from pcapkit.protocols.internet.icmp.schema import CXTPMessage as Schema_ICMP_CXTPMessage
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ICMP_ExtensionObject
+from pcapkit.protocols.internet.icmp.schema import FMIPv4Option as Schema_ICMP_FMIPv4Option
 from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
 from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_ICMPv6_NDOption
@@ -82,6 +84,10 @@ if TYPE_CHECKING:
         CXTPMessageConstructor as ICMP_CXTPMessageConstructor
     from pcapkit.protocols.internet.icmp.protocol import CXTPMessageParser as ICMP_CXTPMessageParser
     from pcapkit.protocols.internet.icmp.protocol import \
+        FMIPv4OptionConstructor as ICMP_FMIPv4OptionConstructor
+    from pcapkit.protocols.internet.icmp.protocol import \
+        FMIPv4OptionParser as ICMP_FMIPv4OptionParser
+    from pcapkit.protocols.internet.icmp.protocol import \
         MobilityConstructor as ICMP_MobilityConstructor
     from pcapkit.protocols.internet.icmp.protocol import MobilityParser as ICMP_MobilityParser
     from pcapkit.protocols.internet.icmp.protocol import ObjectConstructor as ICMP_ObjectConstructor
@@ -114,6 +120,7 @@ __all__ = [
     'register_ipx',
     'register_icmp_type', 'register_icmpv6_option',
     'register_icmp_object', 'register_icmp_mobility', 'register_icmp_card_option', 'register_icmp_cxtp_message',
+    'register_icmp_fmipv4_option',
     'register_ipv4_option', 'register_hip_parameter', 'register_hopopt_option',
     'register_ipv6_opts_option', 'register_ipv6_route_routing', 'register_ipv6_route_srh_tlv',
     'register_mh_message', 'register_mh_option', 'register_mh_extension',
@@ -482,6 +489,49 @@ def register_icmp_cxtp_message(code: 'ICMP_CXTPMessageType',
         if schema is not None:
             Schema_ICMP_CXTPMessage.register(code, schema)
     logger.debug('registered CXTP message parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.internet.icmp.protocol.ICMP.__fmipv4_option__
+def register_icmp_fmipv4_option(code: 'ICMP_FMIPv4OptionType',
+                                meth: 'str | tuple[ICMP_FMIPv4OptionParser, ICMP_FMIPv4OptionConstructor]', *,
+                                schema: 'Optional[Type[Schema_ICMP_FMIPv4Option]]' = None) -> 'None':
+    """Register an FMIPv4 option parser.
+
+    The function will register the given option parser to the
+    :data:`pcapkit.protocols.internet.icmp.protocol.ICMP.__fmipv4_option__` registry,
+    which ICMPv4 reads.
+
+    Args:
+        code: Type of the option (:rfc:`4988#section-6`) as in
+            :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the option. A name names the
+            ``_read_fmipv4_*`` and ``_make_fmipv4_*`` methods, and has to name
+            an existing ``_read_fmipv4_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the option.
+            It should be a subclass of :class:`pcapkit.protocols.internet.icmp.schema.FMIPv4Option`.
+
+    Raises:
+        RegistryError: If ``code`` is not a
+            :class:`~pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType` member,
+            e.g. a member of another enum, or ``meth`` is a name with no
+            matching ``_read_fmipv4_*`` method, or neither a name nor a pair of
+            two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, ICMP_FMIPv4OptionType, ICMP)  # type: ignore[type-abstract]
+    _check_meth(meth, ICMP)  # type: ignore[type-abstract]
+    if isinstance(meth, str) and not hasattr(ICMP, f'_read_fmipv4_{meth}'):
+        raise RegistryError('method must be a valid FMIPv4 option parser function')
+
+    with _restoring() as held:
+        held.extend(_held_entries(ICMP, code, '__fmipv4_option__'))
+        ICMP.register_fmipv4_option(code, meth)
+        if schema is not None:
+            Schema_ICMP_FMIPv4Option.register(code, schema)
+    logger.debug('registered FMIPv4 option parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.internet.hip.protocol.HIP.__parameter__
