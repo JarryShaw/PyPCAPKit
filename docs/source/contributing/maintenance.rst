@@ -349,17 +349,17 @@ The Pull Request Lifecycle
 --------------------------
 
 .. image:: /_static/diagrams/maintenance-issue-to-review.svg
-   :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
+   :alt: Flowchart from an issue labelled pending through a dispatched worker's commits,
       the docs-only and Actions-queue checks and the pushed pull request, to the
       coordinator's verification, which sends the work back, pushes it straight to its branch
-      or starts a cross-review
+      or labels the pull request, whose cross-review began on the first sha
    :class: only-light
 
 .. image:: /_static/diagrams/maintenance-issue-to-review-dark.svg
-   :alt: Flowchart from an issue labelled pending through a dispatched worker's commit,
+   :alt: Flowchart from an issue labelled pending through a dispatched worker's commits,
       the docs-only and Actions-queue checks and the pushed pull request, to the
       coordinator's verification, which sends the work back, pushes it straight to its branch
-      or starts a cross-review
+      or labels the pull request, whose cross-review began on the first sha
    :class: only-dark
 
 From the cross-review to the merge:
@@ -616,7 +616,7 @@ Throttles and Guards
      - TIGHT staggers or shrinks a dispatch wave; CRITICAL holds it
    * - Worker box
      - 45 to 60 min (:issue:`3876`)
-     - a worker's round on a new part
+     - a new pull request or part
    * -
      - 30 min
      - a fix round

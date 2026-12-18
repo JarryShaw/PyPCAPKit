@@ -10,8 +10,8 @@
         <mxCell id="D" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Dispatch a worker&lt;br&gt;issue becomes wip" vertex="1">
           <mxGeometry height="62" width="188" x="236" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="W" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Worker: one commit&lt;br&gt;in its own worktree,&lt;br&gt;new tests, a report" vertex="1">
-          <mxGeometry height="81" width="216" x="222" y="180" as="geometry" />
+        <mxCell id="W" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Worker: commits on&lt;br&gt;top in its worktree,&lt;br&gt;new tests, each sha&lt;br&gt;sent, then a report" vertex="1">
+          <mxGeometry height="100" width="216" x="222" y="170.5" as="geometry" />
         </mxCell>
         <mxCell id="K" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Only docs or tests,&lt;br&gt;no change to code&lt;br&gt;or behaviour?" vertex="1">
           <mxGeometry height="155" width="320" x="170" y="300" as="geometry" />
@@ -22,8 +22,8 @@
         <mxCell id="H" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Worker reports held,&lt;br&gt;and the coordinator&lt;br&gt;says so on the issue" vertex="1">
           <mxGeometry height="81" width="216" x="42" y="650" as="geometry" />
         </mxCell>
-        <mxCell id="P" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Worker pushes&lt;br&gt;its branch and&lt;br&gt;opens the pull request:&lt;br&gt;repository template,&lt;br&gt;milestone, a Closes&lt;br&gt;keyword per issue" vertex="1">
-          <mxGeometry height="138" width="244" x="298" y="620" as="geometry" />
+        <mxCell id="P" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Coordinator checks&lt;br&gt;merge-tree, rebasing&lt;br&gt;only on a conflict;&lt;br&gt;worker squashes, pushes&lt;br&gt;its branch and opens&lt;br&gt;the pull request:&lt;br&gt;repository template,&lt;br&gt;milestone, a Closes&lt;br&gt;keyword per issue" vertex="1">
+          <mxGeometry height="196" width="244" x="298" y="600" as="geometry" />
         </mxCell>
         <mxCell id="V" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Coordinator verifies&lt;br&gt;the diff and the tests;&lt;br&gt;do the new tests fail with&lt;br&gt;pcapkit/ reverted, or catch&lt;br&gt;a named mutation?" vertex="1">
           <mxGeometry height="200" width="384" x="228" y="820" as="geometry" />
@@ -31,8 +31,8 @@
         <mxCell id="MAIN" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Push straight to its branch,&lt;br&gt;close the issue" vertex="1">
           <mxGeometry height="62" width="235" x="172.5" y="1090" as="geometry" />
         </mxCell>
-        <mxCell id="R" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Type label, then&lt;br&gt;a cross-review&lt;br&gt;on another model&lt;br&gt;review: running" vertex="1">
-          <mxGeometry height="100" width="179" x="480.5" y="1090" as="geometry" />
+        <mxCell id="R" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="Type label, then&lt;br&gt;review: running for&lt;br&gt;the cross-review on&lt;br&gt;another model, begun&lt;br&gt;on the first sha" vertex="1">
+          <mxGeometry height="120" width="210" x="465" y="1090" as="geometry" />
         </mxCell>
         <mxCell id="CI" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#ECECFF;strokeColor=#9370DB;fontColor=#333333;" value="CI runs" vertex="1">
           <mxGeometry height="43" width="95" x="62.5" y="850" as="geometry" />
