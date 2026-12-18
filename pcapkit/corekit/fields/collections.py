@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     #: How an engine frames and reports an option whose Length disagrees with
     #: its fields, as :meth:`OptionField._mimic_length` returns it.
-    LengthMimic = Optional[Literal['accept', 'fields', 'refuse']]
+    LengthMimic = Optional[Literal['accept', 'fields', 'fields-flagged', 'refuse']]
 
 _TL = TypeVar('_TL', 'Schema', 'FieldBase', 'bytes')
 _TS = TypeVar('_TS', bound='Schema')
@@ -901,7 +901,8 @@ class OptionField(ListField, Generic[_TS]):
             ``cut_by_length``, which :meth:`_frame_cut` takes (:issue:`3871`).
             Under an engine that frames it by its fields, as
             :meth:`_mimic_length` tells, ``option`` as its fields read it, the
-            next item read where they end (:issue:`3296`).
+            next item read where they end (:issue:`3296`), and reported where
+            that engine flags it (:issue:`3850`).
 
         Raises:
             ProtocolError: If the Length declares no octet, more than the area
@@ -929,6 +930,8 @@ class OptionField(ListField, Generic[_TS]):
            Drops what the fields warned of past the area when the option is read
            again within its Length, and hands an option the capture cuts after
            it to :meth:`_frame_cut` under ``cut_by_length`` (:issue:`3871`).
+           Reports an option framed by its fields where the engine flags it
+           (:issue:`3850`).
 
         """
         measure = cast('Callable[[_TS], int]', self._option_length)
@@ -963,13 +966,15 @@ class OptionField(ListField, Generic[_TS]):
         # NOTE: An engine that frames the option by its fields reads the next one where they end, and a
         # rebuild writes the Length back through ``declared_octets`` (#3296).
         mimic = self._mimic_length(option, mismatch)
-        if mimic == 'fields':
+        if mimic == 'fields' or mimic == 'fields-flagged':  # pylint: disable=consider-using-in
             if past:
                 return option
             if read > length:
                 raise ProtocolError(f'Field {self.name} has an option whose fields run past its area: '
                                     f'{where} reads {read} octet(s), with {length} left')
             option.__dict__['__fields_framed__'] = True
+            if mimic == 'fields-flagged':
+                nonconforming(message)
             return option
 
         if not declared:
@@ -1025,13 +1030,13 @@ class OptionField(ListField, Generic[_TS]):
             take its Length as the zeros the cut left read them, or where
             :meth:`unpack` keeps no option the data ends inside. Under an engine
             framing it by its fields, as :meth:`_mimic_length` tells, ``option``
-            as they read it, marked ``__fields_framed__`` as a whole option is
-            (:issue:`3296`). Otherwise, as a whole option is, ``option`` read
-            again within its Length as a short read, holding an empty
-            ``__remainder__`` so that its data keeps the octets read for a
-            rebuild (:issue:`3871`). Either way the engine is told of the
-            option as it would read the whole one, its fields running past the
-            data only where they run past the area.
+            as they read it, marked ``__fields_framed__`` and reported as a
+            whole option is (:issue:`3296`, :issue:`3850`). Otherwise, as a
+            whole option is, ``option`` read again within its Length as a short
+            read, holding an empty ``__remainder__`` so that its data keeps the
+            octets read for a rebuild (:issue:`3871`). Either way the engine is
+            told of the option as it would read the whole one, its fields running
+            past the data only where they run past the area.
 
         Raises:
             ProtocolError: As :meth:`_read_by_length` refuses the whole option:
@@ -1065,8 +1070,10 @@ class OptionField(ListField, Generic[_TS]):
             mismatch = LengthMismatch(declared, fields, fields > length + self._data_after,
                                       self._length - length, length)
             engine = self._mimic_length(option, mismatch)
-            if engine == 'fields':
+            if engine == 'fields' or engine == 'fields-flagged':  # pylint: disable=consider-using-in
                 option.__dict__['__fields_framed__'] = True
+                if engine == 'fields-flagged':
+                    nonconforming(message)
                 return option
             mimic = engine
         if declared > length:
@@ -1163,9 +1170,17 @@ class OptionField(ListField, Generic[_TS]):
             * ``'fields'`` -- it ends where its fields do, the next option read
               from there and the Length kept for a rebuild, read and built
               silently;
+            * ``'fields-flagged'`` -- it ends as for ``'fields'``, and is
+              reported as for :data:`None`, as an engine that flags it is
+              (:issue:`3850`);
             * ``'refuse'`` -- it is refused on a parse and on a construction.
 
         .. versionadded:: 1.10.0
+
+        .. versionchanged:: 1.12.1
+
+           An engine may frame an option by its fields and flag it, as
+           ``'fields-flagged'`` (:issue:`3850`).
 
         """
         engine = config.MIMIC

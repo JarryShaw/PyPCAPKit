@@ -224,11 +224,11 @@ class IPv6OptionTests(MimicTestCase):
         for parse, raw in ((self.parse, ipv6_opts(bytes.fromhex('050100010100'))),
                            (self.parse_hopopt, hopopt(bytes.fromhex('050100010100')))):
             with self.subTest(header=raw.hex()):
-                # ``dissect_opts`` flags it and goes on at its Length (packet-ipv6.c).
+                # ``dissect_opt_rtalert`` flags it and reads its value past the Length, and
+                # ``dissect_opts`` goes on where it ends, at a PadN of two octets (packet-ipv6.c).
                 options = list(self.read(parse, raw, 'wireshark', warned=1).info.options.values())
-                self.assertEqual([option.type for option in options], [Enum_Option.Router_Alert, Enum_Option.PadN])
-
-                self.assertEqual([option.length for option in options], [3, 3])
+                self.assertEqual([(option.type, option.length) for option in options],
+                                 [(Enum_Option.Router_Alert, 3), (Enum_Option.PadN, 2)])
 
                 # ``RouterAlert`` reads its value past the Length, and its ``extract_padding``
                 # hands on what follows it, a PadN of two octets (scapy/layers/inet6.py).

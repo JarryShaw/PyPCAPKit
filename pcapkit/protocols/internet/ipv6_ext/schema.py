@@ -367,7 +367,7 @@ def option_length(option: 'Schema') -> 'int':
 
 
 def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+                        ) -> 'Optional[Literal["accept", "fields", "fields-flagged", "refuse"]]':
     """Return what an engine does with an option whose ``Opt Data Len`` disagrees with its fields.
 
     Args:
@@ -379,20 +379,31 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
         How :meth:`OptionField._mimic_length
         <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
         and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode-ipv6-option`
-        lists for each engine: Wireshark flags it, refusing one whose fields it
-        reads past the data, and Scapy frames an option it has a class for by
-        its fields (:issue:`3296`). This follows ``dissect_opts`` as of
-        Wireshark commit ``db604f140fd1``, which goes on at a short option's
-        Length; Wireshark 4.6.10 instead goes on where its fields end.
+        lists for each engine: Wireshark flags it, framing a short one by its
+        fields within the header and refusing one whose fields it reads past
+        the data, and Scapy frames an option it has a class for by its fields
+        (:issue:`3296`, :issue:`3850`).
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.12.1
+
+       Under Wireshark, a short option is framed by its fields within the
+       header, as ``dissect_opts`` goes on where they end, and a Line
+       Identification option of no data is as unset where its fields would run
+       past the data, not refused (:issue:`3850`).
+
     """
     if engine == 'wireshark':
-        # NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, past an Opt Data Len of 0.
-        if option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared > 2:
-            return 'accept'
-        return 'refuse' if mismatch.past else None
+        # NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, and reads nothing of an
+        # Opt Data Len of 0, which it flags.
+        if option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared:
+            return 'accept' if mismatch.declared > 2 else None
+        if mismatch.past:
+            return 'refuse'
+        # NOTE: Fields past the header would take octets of the next one, which reads them again,
+        # so the option ends at its Length there.
+        return 'fields-flagged' if mismatch.declared < mismatch.fields <= mismatch.left else None
     # NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.
     if engine == 'scapy' and mismatch.fields <= mismatch.left and option['type'] in (
             Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
