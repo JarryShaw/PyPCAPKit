@@ -116,7 +116,10 @@ other fragment is kept raw, as no fragment is reassembled.
 .. versionchanged:: 1.13.0
 
    OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP, PPPMuxCP,
-   VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`).
+   VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`). Under
+   ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or CBCP option Length
+   Wireshark flags is warned of, as are those of CCP's types 25 and 27 and
+   BAP's Link-Type and Phone-Delta (:issue:`3874`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -320,8 +323,35 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``dissect_ccp_stac_opt`` reads unflagged, as Ascend's at 6, is read and
        built silently, and a Length Wireshark flags in a Configure-Reject is
        warned of on a parse, a rebuild and a construction, and built, as the
-       Reject echoes it. ECP and the individual-link ECP and CCP have no
-       dissector, and are as unset (:file:`dissectors/packet-ppp.c`)
+       Reject echoes it. The Lengths ``dissect_osinlcp``, ``dissect_bcp_ncp``,
+       ``dissect_pppmuxcp``, ``dissect_cbcp`` and ``dissect_bap`` flag beyond
+       those are warned of on a parse and a rebuild, and refused on a fresh
+       construction: OSINLCP's Align-NPDU other than 3
+       (:rfc:`1377#section-3.1`); BCP's Bridge-Identification and
+       Line-Identification other than 4, MAC-Support, Tinygram-Compression,
+       IEEE-802-Tagged-Frame, Management-Inline and
+       Bridge-Control-Packet-Indicator other than 3, and MAC-Address other than
+       8 (:rfc:`3518#section-5`), and LAN-Identification other than 3
+       (:rfc:`1638#section-5.5`), which :rfc:`3518` obsoletes; PPPMuxCP's
+       Default-PID other than 4 (:rfc:`3153#section-2`); CBCP's types 2 and 4
+       below 4, and type 3 other than 4; and BAP's Link-Type at 2 or 3, short
+       of its two-octet Link Speed (:rfc:`2125#section-6.1`), and Phone-Delta
+       below 4, short of the Unique-Digits Sub-Option it requires
+       (:rfc:`2125#section-6.2.1`). A Length the option's specification gives,
+       or that none constrains, is built and warned of on a construction too:
+       Management-Inline and Bridge-Control-Packet-Indicator at 2
+       (:rfc:`3518#section-5.8`, :rfc:`3518#section-5.9`); CBCP's type 3 at 2
+       or 3, its Callback Delay optional ([MS-CBCP] section 2.2.3); BAP's
+       Link-Type at 4 or above 5, as a receiver sets the Link Type bits it is
+       not sent to 0 and ignores any past those defined
+       (:rfc:`2125#section-6.1`); and CCP's type 25 other than 3 and type 27,
+       V.44/LZJH, below 4, which no specification constrains: IANA leaves type
+       25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
+       option, and V.44/LZJH has only an expired Internet-Draft. ECP and the
+       individual-link ECP and CCP have no dissector, and are as unset;
+       VSNCP's options, which ``dissect_vsncp`` checks too, are as unset, left
+       to a later change; and LCP, IPCP and IPv6CP have no options read
+       (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
@@ -332,8 +362,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``PPP_ECP_Option_OUI`` check no Length, an OUI option below 6 read by
        its Length where Scapy misreads past it, as third-party engines are best
        effort (:issue:`1687`); as unset otherwise, since Scapy 2.8.0 binds none
-       of the individual-link ECP, CCP and its individual-link form, BACP and
-       BAP to ``PPP`` (:file:`scapy/layers/ppp.py`)
+       of OSINLCP, BCP, PPPMuxCP, the individual-link ECP, CCP and its
+       individual-link form, CBCP, BACP and BAP to ``PPP``
+       (:file:`scapy/layers/ppp.py`)
    * - PPP, a CBCP Code other than 1 to 3,
        :meth:`PPP._read_control_cbcp
        <pcapkit.protocols.link.ppp.protocol.PPP._read_control_cbcp>`
