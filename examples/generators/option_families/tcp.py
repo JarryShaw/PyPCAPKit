@@ -72,6 +72,9 @@ def _tcp_overrides() -> 'dict[Any, dict[str, Any]]':
             {'tep': 0x23, 'data': b'\x03'}]},
         Enum_Option.Accurate_ECN_Order_0: {'ee0b': 1, 'eceb': 2, 'ee1b': 3},
         Enum_Option.Accurate_ECN_Order_1: {'ee1b': 4, 'eceb': 5},
+        # A 16-bit ExID IANA records none of, and IANA's 32-bit Timestamp Interval (RFC 6994).
+        Enum_Option.RFC3692_style_Experiment_1: {'exid': 0x1234, 'data': b'\x01\x02'},
+        Enum_Option.RFC3692_style_Experiment_2: {'exid': 0x75ECFFEE, 'data': b'\x03'},
     }
 
 

@@ -43,8 +43,6 @@ class TCPCodesTests(_ledger.CodesLedger):
             'Reserved_78':
                 'IANA TCP Option Kind Numbers: Reserved (known unauthorized use without proper IANA assignment)',
             'Reserved_173': 'IANA TCP Option Kind Numbers: Reserved',
-            'RFC3692_style_Experiment_1': 'RFC 4727 section 7.3: RFC3692-style Experiment 1',
-            'RFC3692_style_Experiment_2': 'RFC 4727 section 7.3: RFC3692-style Experiment 2',
         },
         'tcp-mptcp': {
             'Reserved_for_Private_Use': 'RFC 8684 section 7.2: Reserved for Private Use',

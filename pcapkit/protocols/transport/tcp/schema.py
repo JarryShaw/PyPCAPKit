@@ -43,7 +43,7 @@ __all__ = [
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
     'AlternateChecksumData', 'MD5Signature', 'SCPSCapabilities', 'SNACK', 'RecordBoundary',
     'CorruptionExperienced', 'QuickStartResponse', 'UserTimeout',
-    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
+    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN', 'Experimental',
 
     'MPTCP',
     'MPTCPUnknown', 'MPTCPCapable', 'MPTCPDSS', 'MPTCPAddAddress', 'MPTCPRemoveAddress',
@@ -1306,6 +1306,26 @@ class AccurateECN(Option, code=Enum_Option.Accurate_ECN_Order_0):
 
 # register ``AccurateECN`` as ``Accurate_ECN_Order_1`` option, which orders the same fields the other way
 Option.register(Enum_Option.Accurate_ECN_Order_1, AccurateECN)
+
+
+@schema_final
+class Experimental(Option, code=Enum_Option.RFC3692_style_Experiment_1):
+    """Header schema for TCP experimental option, of either kind.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Contents, ``Length - 2`` octets: the ExID, if any, then the experiment's
+    #: data (:rfc:`6994#section-3`).
+    contents: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', contents: 'bytes') -> 'None': ...
+
+
+# register ``Experimental`` as ``RFC3692_style_Experiment_2`` option, which shares the ExIDs (RFC 6994)
+Option.register(Enum_Option.RFC3692_style_Experiment_2, Experimental)
 
 
 @schema_final

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType
     from pcapkit.const.tcp.checksum import Checksum
     from pcapkit.const.tcp.encryption_protocol import EncryptionProtocol
+    from pcapkit.const.tcp.exid import ExID
     from pcapkit.const.tcp.flags import Flags as TCP_Flags
     from pcapkit.const.tcp.mp_tcp_option import MPTCPOption
     from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason
@@ -34,7 +35,7 @@ __all__ = [
     'PartialOrderServiceProfile', 'CC', 'CCNew', 'CCEcho', 'AlternateChecksumRequest',
     'AlternateChecksumData', 'MD5Signature', 'SCPSCapabilities', 'SCPSExtendedCapabilities', 'SNACK',
     'RecordBoundary', 'CorruptionExperienced', 'QuickStartResponse', 'UserTimeout',
-    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN',
+    'Authentication', 'FastOpenCookie', 'EncryptionNegotiation', 'AccurateECN', 'Experimental',
 
     'MPTCPCapableFlag',
 
@@ -606,6 +607,25 @@ class AccurateECN(Option):
 
     if TYPE_CHECKING:
         def __init__(self, kind: 'OptionNumber', length: 'int', ee0b: 'Optional[int]', eceb: 'Optional[int]', ee1b: 'Optional[int]', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+
+
+@info_final
+class Experimental(Option):
+    """Data model for TCP experimental option, of either kind.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Experiment Identifier (:rfc:`6994#section-3`): a member of
+    #: :class:`~pcapkit.const.tcp.exid.ExID`, or the 16-bit code where none is
+    #: one; :obj:`None` where the option holds fewer than two octets.
+    exid: 'Optional[ExID | int]'
+    #: Experiment's data, the octets past the ExID.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'OptionNumber', length: 'int', exid: 'Optional[ExID | int]', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class MPTCP(Option):

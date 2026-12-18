@@ -105,6 +105,8 @@ EXPECTED_TO_REJECT_ZERO = frozenset({
     'pcapkit.const.smtp.reply_code.ReplyCode',
     # A TCP-ENO TEP identifier is of 0x20 to 0x7f, a lower octet a global suboption (RFC 8547 section 4.1; #2987).
     'pcapkit.const.tcp.encryption_protocol.EncryptionProtocol',
+    # The TCP ExIDs are IANA's first-come rows of RFC 6994, and none is 0 (#2987).
+    'pcapkit.const.tcp.exid.ExID',
 })
 
 #: The four Mobility Header flag enumerations of GitHub issue #623, as
