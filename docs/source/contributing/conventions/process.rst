@@ -304,11 +304,15 @@ pointing at a review of a commit that is no longer the head is worse than none t
 review lost without a verdict, or stopped past its budget, also returns the label to
 ``review: pending``. During a fix round the label is the verdict that started it, not
 ``running``, even once its delta review has ended, and the squash folds the commits
-under review into the new head, so ``running`` then covers that head while that review
-is in flight. A delta verdict that lands before the squash is
-held for its push, which takes it where ``git patch-id --stable`` matches the reviewed
-commits. Where it does not, or the delta review ended without one, the push takes
-``review: pending``.
+under review, with any the round added after that review began, into the new head, so
+``running`` then covers that head while that review is in flight. A delta verdict that
+lands before the squash is held for its push, which takes it where
+``git patch-id --stable`` matches the reviewed commits. Where it does not, or the delta
+review ended without one, the push takes ``review: pending``. A delta verdict that
+lands after the push takes the label by the same test, as does a first cross-review's,
+begun on a sha the pushed head may have moved past: where the pushed patch does not
+match the reviewed commits, the label goes to ``review: pending``, so the next review
+is dispatched on the head (:issue:`3919`, from JarryShaw/DictDumper@2e0f834).
 
 ``review: running`` exists because the alternative was reading ``review: pending`` two
 ways. A sweep that treats pending as "needs a reviewer dispatched" will dispatch one on
