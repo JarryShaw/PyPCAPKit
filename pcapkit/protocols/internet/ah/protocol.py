@@ -54,7 +54,7 @@ from pcapkit.corekit.const.ip_header import AH_HEADER_LEN
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.ipsec import IntegritySuite, extend_sequence, split_sequence
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.protocols.internet.ah.data import AH as Data_AH
 from pcapkit.protocols.internet.ah.schema import AH as Schema_AH
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
@@ -891,8 +891,8 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         """
         # NOTE: A Payload Length the cut left as zero is the short read's, not one read (#2880),
         # so ``make`` computes one, and the cut back drops it with the octets past the capture.
-        record = data.get('__short_read__')
-        cut = record is not None and record[0] in ('next', 'len')
+        record = cut_at(data)
+        cut = record is not None and record.field in ('next', 'len')
         return {
             'next': data.next,
             'reserved': data.reserved,

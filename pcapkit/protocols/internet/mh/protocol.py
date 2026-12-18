@@ -105,6 +105,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.mh.data import MH as Data_MH
 from pcapkit.protocols.internet.mh.data import \
@@ -1603,7 +1604,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         # NOTE: A whole message whose fields run past its Header Len reads the rest as
         # zeros, and its rebuild writes them and a longer Header Len back (#2669).
-        if '__short_read__' not in schema.__dict__ and '__short_read__' in schema.data.__dict__:
+        if cut_at(schema) is None and cut_at(schema.data) is not None:
             raise ProtocolError(f'{self.alias}: [Type {schema.type}] invalid header length: {schema.length}')
 
         name = self._lookup_registry(self.__message__, schema.type)
@@ -1709,7 +1710,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         # NOTE: A capture cut short rebuilds with the Header Len it declared, not one
         # worked out from the message, and its short read cuts the rest (#2669).
         header_len = octets_to_ext_len(len(data_val) + 6)
-        if isinstance(data, Data_MH) and data.get('__short_read__') is not None:
+        if isinstance(data, Data_MH) and cut_at(data) is not None:
             header_len = octets_to_ext_len(data.length)
 
         schema = Schema_MH(
@@ -7020,7 +7021,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             addresses = cast('list[IPv6Address | bytes | str | int]', list(message.addresses))
             options = message.options
             # NOTE: A message the capture cut writes the count it read, past the addresses it holds (#3833).
-            if message.get('__short_read__') is not None:
+            if cut_at(message) is not None:
                 count = message.get('count')
         else:
             addresses = addresses or []
@@ -11186,11 +11187,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         .. versionadded:: 1.10.0
 
         """
-        cut = schema.__dict__.get('__short_read__')
-        if cut is not None:
-            fields = list(schema.__fields__)
-            if fields.index(cut[0]) <= fields.index(field):
-                return
+        if field_cut(schema, field):
+            return
         report = nonconforming if refused else anomalous
         report(f'{self.alias}: {message}', mimic='accept' if config.MIMIC in accepted else None)
 
@@ -11256,7 +11254,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             # NOTE: A cut-short option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back (#2694), else it is refused.
             declared = declared_octets(schema, option_length)
-            if '__short_read__' in schema.__dict__ and declared is None:
+            if cut_at(schema) is not None and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
