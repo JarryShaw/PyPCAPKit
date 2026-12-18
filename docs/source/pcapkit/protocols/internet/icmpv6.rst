@@ -1293,9 +1293,10 @@ Data there.
      - as unset for Subtypes 2 to 5, the options each as the rows above have
        it, as ``dissect_icmpv6_nd_opt`` reads them. Another Subtype keeps its
        body as unset does, as no specification lays one out, where
-       ``dissect_icmpv6`` reads a Reserved, an Identifier and options
-       whatever the Subtype, as for the Duplicate Address messages' Code
-       Suffix 5 to 15 below (:file:`dissectors/packet-icmpv6.c`)
+       ``dissect_icmpv6`` skips the octet after the Subtype with no field,
+       then reads an Identifier and options, as for the Duplicate Address
+       messages' Code Suffix 5 to 15 below
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)

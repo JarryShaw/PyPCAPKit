@@ -112,7 +112,7 @@ class SubtypeTests(DeclaredShortTestCase):
     """A Subtype RFC 5568 lays out no message for keeps its octets past it as ``data``."""
 
     def test_every_other_subtype_keeps_its_octets(self) -> None:
-        # dissect_icmpv6 reads the layout whatever the Subtype, which no specification lays out here
+        # dissect_icmpv6 reads an Identifier and options whatever the Subtype, which no specification lays out here
         for subtype in OTHERS:
             whole = other(subtype)
             for value in VALUES:
@@ -247,7 +247,7 @@ class DeclaredShortTests(DeclaredShortTestCase):
                 self.reads_as_cut(packet, WHOLE[:declared], 'wireshark')
 
     def test_another_subtype_is_short_only_of_its_subtype(self) -> None:
-        # tshark flags 5 to 7 octets too, reading the layout whatever the Subtype
+        # tshark flags 5 to 7 octets too, as it reads an Identifier at octets 6 and 7 whatever the Subtype
         whole = other(6)
         for declared in range(4, fixed(len(whole))):
             for value in VALUES:
