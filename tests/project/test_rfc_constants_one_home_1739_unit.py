@@ -848,14 +848,17 @@ UNRELATED = {
                                           'the bit offsets of its TC and TTL (RFC 3032 Section 2.1)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
-    'pcapkit/protocols/link/ppp/const.py': ((6,), 'the PPP option Lengths of six octets: the least of an '
-                                           'OUI or Vendor-Specific option, and Microsoft PPC, LZS-DCP, '
-                                           'BACP Favored-Peer, ATCP AppleTalk-Address and '
+    'pcapkit/protocols/link/ppp/const.py': ((6, 9), 'the PPP option Lengths of six octets: the least of '
+                                           'an OUI or Vendor-Specific option, and Microsoft PPC, '
+                                           'LZS-DCP, BACP Favored-Peer, ATCP AppleTalk-Address and '
                                            'Default-Router-Address, and IPXCP IPX-Network-Number '
                                            '(RFC 1962 Section 4.1, RFC 1968 Section 4.1, RFC 2153 '
                                            'Section 2.1, RFC 2118 Section 2, RFC 1967 Section 4, '
                                            'RFC 2125 Section 4.1, RFC 1378 Sections 3.1 and 3.7, '
-                                           'RFC 1552 Section 3.1)'),
+                                           'RFC 1552 Section 3.1), and the 3GPP2 VSNCP IPv4 Default '
+                                           'Router Address Wireshark checks at 6; and the 3GPP2 VSNCP '
+                                           'option types 6 and 9, Error Code and Address Allocation '
+                                           'Cause, typed by number'),
     'pcapkit/protocols/link/ppp/protocol.py': ((6, 12, 16, 24), 'the width of an uncompressed PPP '
                                               'Protocol field, and the Multilink reserved and sequence '
                                               'number widths (RFC 1990 Section 3)'),

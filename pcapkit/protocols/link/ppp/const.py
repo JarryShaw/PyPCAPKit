@@ -218,8 +218,11 @@ _OPTION_LENGTH = {
 #: ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
 #: those the specifications give, but a Stac LZS option only below 5, as one
-#: of 6 is Ascend's, and some no specification constrains; Scapy 2.8.0's
-#: ``PPP_ECP`` checks none. Any other protocol's options are as unset.
+#: of 6 is Ascend's, and some no specification constrains, as
+#: ``dissect_vsncp`` checks 3GPP2's VSNCP options whatever the OUI, typed by
+#: number here, which :rfc:`3772#section-2` leaves to the vendor
+#: (:issue:`3928`); Scapy 2.8.0's ``PPP_ECP`` checks none. Any other
+#: protocol's options are as unset.
 _MIMIC_OPTION_LENGTH = {
     'wireshark': {
         Enum_Protocol.OSI_Network_Layer_Control_Protocol: {Enum_OSINLCPOption.Align_NPDU: (3, True, ())},
@@ -235,6 +238,12 @@ _MIMIC_OPTION_LENGTH = {
             Enum_BCPOption.Bridge_Control_Packet_Indicator: (3, True, (2,)),
         },
         Enum_Protocol.PPP_Muxing_Control_Protocol: {Enum_PPPMuxCPOption.Default_PID: (4, True, ())},
+        # 3GPP2's PDN Identifier 1, PDN Type 3, PDN Address 4, Error Code 6, Attach Type 7, IPv4
+        # Default Router Address 8, Address Allocation Cause 9 and IPv6 HSGW Link Local Address IID 11.
+        Enum_Protocol.Vendor_Specific_Network_Control_Protocol: {
+            1: (3, True, None), 3: (3, True, None), 4: (3, False, None), 6: (3, False, None),
+            7: (3, True, None), 8: (6, True, None), 9: (3, True, None), 11: (10, True, None),
+        },
         Enum_Protocol.Compression_Control_Protocol: {
             Enum_CCPOption.OUI: (6, False, ()),
             Enum_CCPOption.Stac_Electronics_LZS: (5, False, ()),

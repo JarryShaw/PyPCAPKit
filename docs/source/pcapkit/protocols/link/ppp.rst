@@ -119,7 +119,8 @@ other fragment is kept raw, as no fragment is reassembled.
    VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`). Under
    ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or CBCP option Length
    Wireshark flags is warned of, as are those of CCP's types 25 and 27 and
-   BAP's Link-Type and Phone-Delta (:issue:`3874`). An OSINLCP, ATCP, IPXCP,
+   BAP's Link-Type and Phone-Delta (:issue:`3874`), and VSNCP's
+   (:issue:`3928`). An OSINLCP, ATCP, IPXCP,
    BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its specification does not
    allow is warned of, and refused on construction (:issue:`3904`).
 
@@ -364,17 +365,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        or 3, its Callback Delay optional ([MS-CBCP] section 2.2.3); BAP's
        Link-Type at 4 or above 5, as a receiver sets the Link Type bits it is
        not sent to 0 and ignores any past those defined
-       (:rfc:`2125#section-6.1`); and CCP's type 25 other than 3 and type 27,
+       (:rfc:`2125#section-6.1`); CCP's type 25 other than 3 and type 27,
        V.44/LZJH, below 4, which no specification constrains: IANA leaves type
        25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
-       option, and V.44/LZJH has only an expired Internet-Draft. The
+       option, and V.44/LZJH has only an expired Internet-Draft; and VSNCP's
+       types 1, 3, 7 and 9 other than 3, 4 and 6 below 3, 8 other than 6 and
+       11 other than 10, which ``dissect_vsncp`` checks, whatever the OUI, as
+       3GPP2's, and :rfc:`3772#section-2` leaves to the vendor. The
        Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, and BCP's
        Management-Inline and Bridge-Control-Packet-Indicator at 3, are read
-       and built silently, as Wireshark reads them unflagged. ATCP, IPXCP,
-       BVCP, NBFCP, SDCP, ECP and the individual-link ECP and CCP have no
-       dissector, and are as unset; VSNCP's options, which ``dissect_vsncp``
-       checks too, are as unset, left to a later change; and LCP, IPCP and
-       IPv6CP have no options read (:file:`dissectors/packet-ppp.c`)
+       and built silently, as Wireshark reads them unflagged. Where
+       ``dissect_vsncp`` reads a Terminate-Request's or Terminate-Ack's data
+       as options too, :mod:`pcapkit` keeps it as octets, as that data is
+       uninterpreted (:rfc:`1661#section-5.5`). ATCP, IPXCP, BVCP, NBFCP,
+       SDCP, ECP and the individual-link ECP and CCP have no dissector, and
+       are as unset; and LCP, IPCP and IPv6CP have no options read
+       (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
