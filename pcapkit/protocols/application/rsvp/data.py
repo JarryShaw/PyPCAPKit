@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """data models for RSVP protocol
 
+Each :class:`ObjectContents` subclass is the contents of the objects of a
+class (:rfc:`2205#appendix-A`), its fields named as the RFC names them.
+
 .. versionadded:: 1.13.0
 
 """
@@ -11,15 +14,17 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
+    from ipaddress import IPv4Address, IPv6Address
     from typing import Any, Union
 
     from aenum import IntEnum
 
+    from pcapkit.const.reg.transtype import TransType as Enum_TransType
     from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents']
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues']
 
 
 class ObjectContents(Data):
@@ -83,3 +88,47 @@ class RSVP(Protocol):
         def __init__(self, version: 'int', flags: 'int', type: 'Enum_MessageType',  # pylint: disable=redefined-builtin
                      checksum: 'bytes', ttl: 'int', reserved: 'int', length: 'int',
                      body: 'Any') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Session(ObjectContents):
+    """Data model for an IPv4/UDP or IPv6/UDP SESSION object (:rfc:`2205#appendix-A.1`)."""
+
+    #: DestAddress.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: Protocol Id.
+    protocol: 'Enum_TransType'
+    #: E_Police flag, the low bit of Flags.
+    police: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: DstPort.
+    port: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]', protocol: 'Enum_TransType',
+                     police: 'bool', reserved: 'int', port: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Hop(ObjectContents):
+    """Data model for an IPv4 or IPv6 RSVP_HOP object (:rfc:`2205#appendix-A.2`)."""
+
+    #: Next/Previous Hop Address.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: Logical Interface Handle.
+    lih: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]', lih: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class TimeValues(ObjectContents):
+    """Data model for a TIME_VALUES object (:rfc:`2205#appendix-A.4`)."""
+
+    #: Refresh Period R, in milliseconds.
+    refresh_period: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, refresh_period: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

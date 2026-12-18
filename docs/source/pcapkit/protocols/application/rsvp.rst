@@ -34,8 +34,8 @@ the extractor for the Resource ReSerVation Protocol (RSVP) [*]_ message of
 IP protocol 46 carries it. A capture cut inside the header is refused, the
 datagram kept as ``Raw``; past it, the body is read to the cut, which the short
 read records. The body is read by its Message Type (:rfc:`2205#section-3.1`),
-and the contents of each object by its Class-Num (:rfc:`2205#section-3.1.2`), a
-C-Type as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
+and each object by its Class-Num and C-Type (:rfc:`2205#appendix-A`), a C-Type
+as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
 
 .. mermaid::
 
@@ -45,8 +45,9 @@ C-Type as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
        T -->|"yes: another format registered<br/>with register_message"| B["the body decoded"]
        T -->|"yes: Path, Resv, PathErr,<br/>ResvErr, PathTear,<br/>ResvTear and ResvConf"| O
        O["each object to the RSVP Length:<br/>a Length, a Class-Num,<br/>a C-Type and the contents"] --> C
-       C{"__object__ has<br/>the Class-Num?"}
-       C -->|"yes: a format registered<br/>with register_object"| D["the contents decoded"]
+       C{"__object__ has the Class-Num,<br/>and its C-Type a format?"}
+       C -->|"yes: SESSION and RSVP_HOP<br/>of C-Type 1 or 2, and<br/>TIME_VALUES of C-Type 1"| D["the contents decoded"]
+       C -->|"yes: another format registered<br/>with register_object"| D
        C -->|no| K["the contents kept as octets"]
 
        click T "rsvp.html#pcapkit.protocols.application.rsvp.protocol.RSVP.__message__"
@@ -88,15 +89,26 @@ C-Type as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _lookup_rsvp
    .. automethod:: _read_msg_unknown
    .. automethod:: _read_msg_objects
+   .. automethod:: _read_obj_unknown
+   .. automethod:: _read_obj_session
+   .. automethod:: _read_obj_hop
+   .. automethod:: _read_obj_time_values
    .. automethod:: _make_msg_unknown
    .. automethod:: _make_msg_objects
+   .. automethod:: _make_obj_unknown
+   .. automethod:: _make_obj_session
+   .. automethod:: _make_obj_hop
+   .. automethod:: _make_obj_time_values
    .. automethod:: _mimic
+   .. automethod:: _mimic_rsvp_contents
    .. automethod:: _read_rsvp_object
    .. automethod:: _make_rsvp_object
    .. automethod:: _read_rsvp_c_type
+   .. automethod:: _rsvp_size
+   .. automethod:: _read_rsvp_address
+   .. automethod:: _make_rsvp_address
+   .. automethod:: _check_rsvp_c_type
    .. automethod:: _rsvp_name
-   .. automethod:: _read_obj_unknown
-   .. automethod:: _make_obj_unknown
 
 Header Schemas
 --------------
@@ -129,6 +141,18 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.rsvp.data.Session
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.Hop
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.TimeValues
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
@@ -152,6 +176,26 @@ RSVP at IP protocols 46 and 134 and at UDP port 3455 (``proto_reg_handoff_rsvp``
 ``IP6.unpack`` keep the payload of protocol 46 as octets, as ``__load_protos``
 finds no module for its ``IP_PROTO_RSVP`` (:file:`dpkt/ip.py`,
 :file:`dpkt/ip6.py`). :mod:`pcapkit` reads RSVP at IP protocol 46 alone.
+
+Wireshark reads each field of the contents :mod:`pcapkit` decodes at its
+offset whatever the Length, a short object's out of the octets after it, and
+throws at the first the capture does not hold, which tshark 5.0.1 calls
+"Malformed Packet" where that field runs past the octets on the wire, and
+"Packet size limited during capture" where it ends on them. An IPv4
+SESSION's Port is read first, as ``summary_session`` reads it ahead of the
+rest: it and ``summary_template`` build the Info column in
+``dissect_rsvp_common``, from the SESSION, SENDER_TEMPLATE or FILTER_SPEC
+``find_rsvp_session_tempfilt`` finds by a Class-Num the capture holds, before
+``dissect_rsvp_msg_tree`` reads the message, so a throw there leaves no RSVP
+tree (:file:`dissectors/packet-rsvp.c`).
+
+Wireshark decodes contents :mod:`pcapkit` keeps as raw octets the same way,
+as a SESSION of C-Type 7 by the layout of :rfc:`3209#section-4.6.1.1` and an
+RSVP_HOP of C-Type 3 or 4 by that of :rfc:`3473#section-8.1.1`. Each value
+reads such contents silently, as unset does, short or not: the mimic covers
+the sites where an engine departs from an RFC :mod:`pcapkit` honours
+(:issue:`3214`), and :mod:`pcapkit` honours neither layout, reading no field
+of such contents.
 
 .. list-table::
    :header-rows: 1
@@ -248,22 +292,15 @@ finds no module for its ``IP_PROTO_RSVP`` (:file:`dpkt/ip.py`,
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_msg_objects>`
      - unset
      - the objects before it are read, the one it ends inside keeps the
-       contents captured as raw octets, and one it ends inside the header of
-       is kept as the octets captured, so that the message rebuilds as
-       captured
+       contents captured as raw octets, its Length checked as a whole
+       object's is, and one it ends inside the header of is kept as the octets
+       captured, so that the message rebuilds as captured
    * -
      - ``wireshark``
-     - as unset, though Wireshark ends the frame "Packet size limited during
-       capture" with no RSVP tree where the cut is inside a SESSION,
-       SENDER_TEMPLATE or FILTER_SPEC whose Class-Num the capture holds:
-       ``dissect_rsvp_common`` builds the Info column, by calling
-       ``find_rsvp_session_tempfilt``, which finds such an object, and
-       ``summary_session`` or ``summary_template``, which throw at a cut
-       ahead of a field they summarize, before it calls
-       ``dissect_rsvp_msg_tree``. At any other cut, ``dissect_rsvp_msg_tree``
-       reads the message field by field, to the first field past it. A
-       capture cut stays a short read, as on its own the end of the data is
-       a cut (:issue:`2880`) (:file:`dissectors/packet-rsvp.c`)
+     - as unset, but the one it ends inside, where its contents are not of
+       the size their C-Type gives, is read silently where the capture holds
+       every field Wireshark reads of them, as at a cut past a long object's
+       fields, and otherwise as the row for such contents has it
    * -
      - ``dpkt``
      - as unset, since DPKT reads no RSVP
@@ -289,6 +326,64 @@ finds no module for its ``IP_PROTO_RSVP`` (:file:`dpkt/ip.py`,
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` checks
        no ``Length`` (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an RSVP_HOP or TIME_VALUES of a C-Type other than 1,
+       :meth:`RSVP._read_obj_hop
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_hop>` and
+       :meth:`RSVP._read_obj_time_values
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_time_values>`
+     - unset
+     - it is read by the format its Class-Num and C-Type name together
+       (:rfc:`2205#section-3.1.2`): an RSVP_HOP of C-Type 2 as an IPv6
+       address and LIH (:rfc:`2205#appendix-A.2`), and one of another
+       C-Type, such as 3 or 4, or a TIME_VALUES, as raw octets, as
+       :rfc:`2205#appendix-A` gives their contents no format
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_rsvp_hop`` and ``dissect_rsvp_time_values``
+       read each by its C-Type too, an RSVP_HOP of C-Type 3 or 4 by a layout
+       :mod:`pcapkit` keeps as octets, as the paragraphs above have it, and
+       one of another C-Type, or a TIME_VALUES, as data
+       (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - as unset, silently as Scapy 2.8.0 reads it, but by its C-Type,
+       departing from Scapy's ``RSVP_Object``, which hands each RSVP_HOP to
+       ``RSVP_HOP`` and each TIME_VALUES to ``RSVP_Time`` whatever the
+       C-Type. Those read an IPv4 address and LIH out of the first 8 octets,
+       and a refresh period out of the first 4, as of C-Type 1, and the
+       octets after them as the next object, an IPv6 RSVP_HOP's last 12 and
+       an IF_ID RSVP_HOP's TLVs among them: an object's C-Type names its
+       format within its class, and its Length ends it
+       (:rfc:`2205#section-3.1.2`) (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, contents not of the size their C-Type gives,
+       :meth:`RSVP._read_rsvp_object
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_rsvp_object>`
+     - unset
+     - they are kept as raw octets and warned of, and refused on construction
+       (:rfc:`2205#appendix-A`)
+   * -
+     - ``wireshark``
+     - they are kept as raw octets silently, departing from
+       ``dissect_rsvp_session``, ``dissect_rsvp_hop`` and
+       ``dissect_rsvp_time_values``, which read a short object's fields out
+       of the octets after it, the next object's or, past the RSVP Length,
+       the next layer's, and drop a long one's extra octets. They are
+       refused where the field Wireshark throws at runs past the octets on
+       the wire (:issue:`3296`), and as unset where it ends on them, as a
+       capture cut stays a short read (:issue:`2880`)
+       (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - they are kept as raw octets silently, departing from Scapy 2.8.0's
+       ``RSVP_HOP`` and ``RSVP_Time``, which read their fields whatever the
+       Length, for the reason Wireshark's are departed from
+       (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, contents a format registered with :meth:`RSVP.register_object
        <pcapkit.protocols.application.rsvp.protocol.RSVP.register_object>`
        refuses, :meth:`RSVP._read_rsvp_object
@@ -306,5 +401,23 @@ finds no module for its ``IP_PROTO_RSVP`` (:file:`dpkt/ip.py`,
      - ``scapy``
      - they are kept as raw octets silently, as Scapy 2.8.0 has no such
        format to refuse them by
+   * - RSVP, a SESSION whose DestAddress or Protocol Id is zero,
+       :meth:`RSVP._read_obj_session
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_session>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`2205#appendix-A.1` has each be non-zero
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_session`` checks
+       neither (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
+       SESSION of C-Type 1 or 2 to no layer, keeping it as ``Raw``
+       (:file:`scapy/contrib/rsvp.py`)
 
 .. [*] https://en.wikipedia.org/wiki/Resource_Reservation_Protocol
