@@ -240,6 +240,9 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
         # The default Advertisement Interval [RFC 4286 section 3.1.1], and MLD's
         # default Query Interval and Robustness Variable.
         Enum_Type.Multicast_Router_Advertisement: {'interval': 20, 'query_interval': 125, 'robustness': 2},
+        # A Router Solicitation for Proxy Advertisement [RFC 5568 section 6.1.1], short of its
+        # Link-Layer Address options, which pcapkit does not decode (#3545).
+        Enum_Type.FMIPv6_Messages: {'subtype': 2, 'id': 0x1234},
         # A Locator Update Advertisement of one locator [RFC 6743 section 2].
         Enum_Type.ILNPv6_Locator_Update_Message: {'locators': [
             {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},

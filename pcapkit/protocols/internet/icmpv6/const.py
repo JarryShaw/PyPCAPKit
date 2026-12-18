@@ -6,14 +6,15 @@
 """
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
-           'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH', 'RESERVED_BITS',
-           'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
+           'FMIPV6_OPTIONS_OFFSET', 'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET',
+           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -116,6 +117,16 @@ MIPV6_FIXED_LENGTH = {
 SEND_OPTIONS_OFFSET = {
     Enum_Type.Certification_Path_Solicitation_Message: 8,
     Enum_Type.Certification_Path_Advertisement_Message: 12,
+}
+
+#: Octets of each FMIPv6 message ahead of its options, the ICMPv6 header's
+#: included, by the Subtypes :rfc:`5568` lays out an ICMPv6 message for
+#: (:rfc:`5568#section-6.1.1`, :rfc:`5568#section-6.1.2`).
+#:
+#: .. versionadded:: 1.13.0
+FMIPV6_OPTIONS_OFFSET = {
+    Enum_FMIPv6MessageType.RtSolPr: 8,
+    Enum_FMIPv6MessageType.PrRtAdv: 8,
 }
 
 #: Octets of a Duplicate Address Request or Confirmation's ROVR, by its Code

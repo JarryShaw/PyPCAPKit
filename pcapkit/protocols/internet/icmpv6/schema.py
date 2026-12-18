@@ -6,6 +6,7 @@ from contextvars import ContextVar
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
@@ -18,8 +19,9 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
-                                                     MIPV6_FIXED_LENGTH, MLD_FIXED_LENGTH,
-                                                     ND_OPTIONS_OFFSET, SEND_OPTIONS_OFFSET)
+                                                     FMIPV6_OPTIONS_OFFSET, MIPV6_FIXED_LENGTH,
+                                                     MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET,
+                                                     SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
@@ -36,7 +38,7 @@ __all__ = [
     'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
     'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
     'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddress', 'MPLControlMessage',
+    'MulticastRouterDiscovery', 'FMIPv6', 'ILNPv6LocatorUpdate', 'DuplicateAddress', 'MPLControlMessage',
     'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'MLDv2QueryExtension', 'MulticastAddressRecord',
@@ -286,6 +288,9 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         type, MLD_FIXED_LENGTH.get(type, MIPV6_FIXED_LENGTH.get(type, SEND_OPTIONS_OFFSET.get(type))))
     if schema is DuplicateAddress:
         fixed = DUPLICATE_ADDRESS_OPTIONS_OFFSET.get(cast('int', pkt['code']) & 0x0F)
+    if schema is FMIPv6:
+        # NOTE: Its Subtype, in the body, decides its fixed part, so the longest is taken (#3751).
+        fixed = max(FMIPV6_OPTIONS_OFFSET.values())
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
     # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751, #3753).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
@@ -891,6 +896,23 @@ def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
     if suffix not in DUPLICATE_ADDRESS_ROVR_LENGTH:
         return None
     return suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request and config.MIMIC != 'wireshark'
+
+
+def fmipv6_message_present(pkt: 'dict[str, Any]') -> 'bool':
+    """Test function for the fields of :class:`FMIPv6` past its Subtype.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        Whether the Subtype is one
+        :data:`~pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET`
+        holds (:rfc:`5568#section-6.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+    return pkt['subtype'] in FMIPV6_OPTIONS_OFFSET
 
 
 @schema_final
@@ -2439,6 +2461,34 @@ class MulticastRouterDiscovery(ICMPv6Type, code=[Enum_Type.Multicast_Router_Soli
 
     if TYPE_CHECKING:
         def __init__(self, data: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument
+
+
+@schema_final
+class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
+    """Header schema for FMIPv6 messages (:rfc:`5568#section-6.1`).
+
+    The fields past the Subtype are present where
+    :func:`fmipv6_message_present` says so; otherwise :attr:`data` keeps the
+    octets past it.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype.
+    subtype: 'Enum_FMIPv6MessageType' = EnumField(length=1, namespace=Enum_FMIPv6MessageType)
+    #: Reserved.
+    reserved: 'Optional[bytes]' = ConditionalField(BytesField(length=1), fmipv6_message_present)
+    #: Identifier.
+    id: 'Optional[int]' = ConditionalField(UInt16Field(), fmipv6_message_present)
+    #: Options.
+    options: 'Optional[list[NDOption]]' = ConditionalField(nd_options(), fmipv6_message_present)
+    #: Octets past the Subtype where the fields above are absent.
+    data: 'bytes' = PayloadField()
+
+    if TYPE_CHECKING:
+        def __init__(self, subtype: 'Enum_FMIPv6MessageType | int', reserved: 'Optional[bytes]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     id: 'Optional[int]', options: 'Optional[list[NDOption | bytes]]', data: 'bytes') -> 'None': ...
 
 
 @schema_final
