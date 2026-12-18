@@ -232,7 +232,7 @@ class TCPUDPUnitTests(unittest.TestCase):
                                        payload=b'')
         self.assertEqual(made_with_options.offset['offset'], 6)
 
-        custom_option = Option.get(253)
+        custom_option = Option.get(173)  # IANA reserves it, so it has no handler to displace
         option_registry = TCP.__dict__['__option__']
         original_option = option_registry.get(custom_option)
 

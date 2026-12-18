@@ -361,6 +361,7 @@ __all__ = [
     'STP_ProtocolVersion', 'STP_BPDUType', 'STP_PortRole',
     # TCP
     'TCP_Checksum', 'TCP_Option', 'TCP_MPTCPOption', 'TCP_Flags', 'TCP_EncryptionProtocol', 'TCP_MPTCPRSTReason',
+    'TCP_ExID',
     # TLS
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType',
     'TLS_ECPointFormat', 'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',

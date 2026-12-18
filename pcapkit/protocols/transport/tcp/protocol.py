@@ -47,6 +47,7 @@ from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtoco
 from pcapkit.const.reg.transtype import TransType
 from pcapkit.const.tcp.checksum import Checksum as Enum_Checksum
 from pcapkit.const.tcp.encryption_protocol import EncryptionProtocol as Enum_EncryptionProtocol
+from pcapkit.const.tcp.exid import ExID as Enum_ExID
 from pcapkit.const.tcp.flags import Flags as Enum_Flags
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason as Enum_MPTCPRSTReason
@@ -80,6 +81,7 @@ from pcapkit.protocols.transport.tcp.data import EncryptionNegotiation as Data_E
 from pcapkit.protocols.transport.tcp.data import EndOfOptionList as Data_EndOfOptionList
 from pcapkit.protocols.transport.tcp.data import ENOGlobalSuboption as Data_ENOGlobalSuboption
 from pcapkit.protocols.transport.tcp.data import ENOTEPSuboption as Data_ENOTEPSuboption
+from pcapkit.protocols.transport.tcp.data import Experimental as Data_Experimental
 from pcapkit.protocols.transport.tcp.data import FastOpenCookie as Data_FastOpenCookie
 from pcapkit.protocols.transport.tcp.data import Flags as Data_Flags
 from pcapkit.protocols.transport.tcp.data import MaximumSegmentSize as Data_MaximumSegmentSize
@@ -135,6 +137,7 @@ from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
 from pcapkit.protocols.transport.tcp.schema import \
     EncryptionNegotiation as Schema_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.schema import EndOfOptionList as Schema_EndOfOptionList
+from pcapkit.protocols.transport.tcp.schema import Experimental as Schema_Experimental
 from pcapkit.protocols.transport.tcp.schema import FastOpenCookie as Schema_FastOpenCookie
 from pcapkit.protocols.transport.tcp.schema import MaximumSegmentSize as Schema_MaximumSegmentSize
 from pcapkit.protocols.transport.tcp.schema import MD5Signature as Schema_MD5Signature
@@ -331,6 +334,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * - :attr:`~pcapkit.const.tcp.option.Option.Accurate_ECN_Order_1`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_accecn`
          - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_accecn`
+       * - :attr:`~pcapkit.const.tcp.option.Option.RFC3692_style_Experiment_1`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_exp`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_exp`
+       * - :attr:`~pcapkit.const.tcp.option.Option.RFC3692_style_Experiment_2`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_exp`
+         - :meth:`~pcapkit.protocols.transport.tcp.protocol.TCP._make_mode_exp`
 
     The Multipath TCP options it parses, by
     :class:`pcapkit.const.tcp.mp_tcp_option.MPTCPOption` subtype:
@@ -497,6 +506,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
        * The TCP-ENO (:rfc:`8547`) and AccECN (:rfc:`9768`) options and the
          MP_TCPRST Multipath TCP option (:rfc:`8684#section-3.6`) are decoded,
          where each was read as octets (:issue:`2987`).
+       * The experimental options, kinds 253 and 254, split off their ExID
+         (:rfc:`6994`), where each was read as octets (:issue:`2987`).
 
     """
 
@@ -607,6 +618,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Enum_Option.Encryption_Negotiation: 'eno',              # [RFC 8547] TCP-ENO
             Enum_Option.Accurate_ECN_Order_0: 'accecn',             # [RFC 9768] AccECN0
             Enum_Option.Accurate_ECN_Order_1: 'accecn',             # [RFC 9768] AccECN1
+            Enum_Option.RFC3692_style_Experiment_1: 'exp',          # [RFC 4727] RFC3692-style Experiment 1
+            Enum_Option.RFC3692_style_Experiment_2: 'exp',          # [RFC 4727] RFC3692-style Experiment 2
         },
     )  # type: DefaultDict[int, str | tuple[OptionParser, OptionConstructor]]
 
@@ -2755,6 +2768,81 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         )
         return data
 
+    def _read_mode_exp(self, schema: 'Schema_Experimental', *,
+                       options: 'Option') -> 'Data_Experimental':  # pylint: disable=unused-argument
+        """Read TCP experimental option.
+
+        Structure of TCP experimental option, kind ``253`` or ``254``, with a
+        32-bit ExID [:rfc:`6994#section-3`]:
+
+        .. code-block:: text
+
+            0          1          2          3
+            01234567 89012345 67890123 45678901
+           +--------+--------+--------+--------+
+           |  Kind  | Length |       ExID      |
+           +--------+--------+--------+--------+
+           |   ExID (con't)  |  option contents...
+           +--------+--------+--------+---
+
+        The ExID is the first two octets, or the first four where they hold a
+        32-bit one :class:`~pcapkit.const.tcp.exid.ExID` records, and the
+        experiment's data the octets after it. An option of fewer than two
+        octets holds none. Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, the ExID
+        is the first two octets, as ``dissect_tcpopt_exp`` reads it.
+
+        Arguments:
+            schema: parsed option schema
+            options: extracted TCP options
+
+        Returns:
+            Parsed option data.
+
+        Warns:
+            ProtocolWarning: Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, on a
+                parse, a rebuild and a construction, if the Length is below 4,
+                or other than 4 or 5 with ExID ``0x00AC``, or than 4, 7, 10 or 13
+                with ``0xACC0`` or ``0xACC1``; the option is still built (see
+                :func:`~pcapkit.utilities.conformance.anomalous`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        contents = schema.contents
+        # NOTE: Parsed on its own, the octets past the cut are the zeros it left, which hold no ExID (#3830).
+        record = cut_at(schema)
+        if record is not None and cut_on_its_own(schema, 'contents'):
+            contents = contents[:record.count] if record.field == 'contents' else b''
+
+        exid, size = None, 0  # type: Optional[Enum_ExID | int], int
+        if len(contents) >= 2:
+            first = int.from_bytes(contents[:4], 'big')
+            wide = Enum_ExID._value2member_map_.get(first)  # pylint: disable=protected-access
+            size = 4 if len(contents) >= 4 and wide is not None and wide > 0xFFFF \
+                and config.MIMIC != 'wireshark' else 2
+            value = int.from_bytes(contents[:size], 'big')
+            exid = Enum_ExID._value2member_map_.get(value, value)  # pylint: disable=protected-access
+
+        # NOTE: RFC 6994 sets no Length, but ``dissect_tcpopt_exp`` flags these (#3354); a Length the cut left
+        # as zero declares nothing to check (#3830).
+        if config.MIMIC == 'wireshark' and not cut_on_its_own(schema, 'length'):
+            where = f'{self.alias}: [OptNo {schema.kind}]'
+            accecn = (4, 7, 10, 13)
+            lengths = {Enum_ExID.TCP_ACK_Rate_Request: (4, 5), Enum_ExID.AccECN_Experimental_Option_Order_0: accecn,
+                       Enum_ExID.AccECN_Experimental_Option_Order_1: accecn}.get(exid)  # type: ignore[call-overload]
+            if schema.length < 4:
+                anomalous(f'{where} invalid length: {schema.length}, below 4, which holds no ExID')
+            elif lengths is not None and schema.length not in lengths:
+                allowed = ', '.join(map(str, lengths[:-1])) + f' or {lengths[-1]}'
+                anomalous(f'{where} invalid length: {schema.length}, not {allowed} for ExID {int(exid):#06x}')
+
+        return Data_Experimental(
+            kind=schema.kind,
+            length=schema.length,
+            exid=exid,
+            data=contents[size:],
+        )
+
     def _make_mode_donone(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
                          data: 'bytes' = b'',
                          **kwargs: 'Any') -> 'Schema_UnassignedOption':
@@ -4347,6 +4435,67 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             length=2 + len(data),
             data=data,
         )
+
+    def _make_mode_exp(self, code: 'Enum_Option', opt: 'Optional[Data_Experimental]' = None, *,
+                       exid: 'Optional[Enum_ExID | int]' = None,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_Experimental':
+        """Make TCP experimental option.
+
+        Args:
+            code: option code
+            opt: option data
+            exid: Experiment Identifier, a member of
+                :class:`~pcapkit.const.tcp.exid.ExID` or an :class:`int` code,
+                written in 32 bits above ``0xFFFF`` and in 16 otherwise;
+                :obj:`None` for none
+            data: the experiment's data, after the ExID
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``exid`` is no code of up to 32 bits, or is above
+                ``0xFFFF`` and no ExID :class:`~pcapkit.const.tcp.exid.ExID`
+                records, or under :envvar:`PCAPKIT_MIMIC` ``wireshark`` is above
+                it at all, as ``dissect_tcpopt_exp`` reads 16 bits; or if
+                ``data`` is not :class:`bytes`, or would read back as an ExID or
+                part of one: two octets or more with no ``exid``, or two that
+                make a 16-bit ``exid`` a recorded 32-bit ExID.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            exid, data = opt.exid, opt.data
+
+        where = f'[OptNo {code}]'
+        if not isinstance(data, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: invalid {where} data: {data!r}, not bytes')
+        if exid is None:
+            if len(data) >= 2:
+                raise ProtocolError(f'{self.alias}: invalid {where} data: {len(data)} octets with no ExID, '
+                                    'read back as one')
+            return Schema_Experimental(kind=code, length=2 + len(data), contents=bytes(data))
+
+        value = self._make_index(exid, Enum_ExID, bits=32, name=f'{where} ExID')
+        if value > 0xFFFF:
+            if config.MIMIC == 'wireshark':
+                raise ProtocolError(f'{self.alias}: invalid {where} ExID: {int(value):#010x}, '
+                                    'where Wireshark reads 16 bits')
+            if not isinstance(value, Enum_ExID):
+                raise ProtocolError(f'{self.alias}: invalid {where} ExID: {value:#010x}, '
+                                    'of 32 bits but no ExID recorded, read back as 16')
+            contents = value.to_bytes(4, 'big') + bytes(data)
+        else:
+            contents = int(value).to_bytes(2, 'big') + bytes(data)
+            first = int.from_bytes(contents[:4], 'big')
+            wide = Enum_ExID._value2member_map_.get(first)  # pylint: disable=protected-access
+            if len(contents) >= 4 and wide is not None and wide > 0xFFFF and config.MIMIC != 'wireshark':
+                raise ProtocolError(f'{self.alias}: invalid {where} data: {data[:2].hex()} first, read back with '
+                                    f'the ExID as the 32-bit {wide.name}')
+        return Schema_Experimental(kind=code, length=2 + len(contents), contents=contents)
 
     def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
         """Verify the checksum over the pseudo-header of the enclosing IP layer.

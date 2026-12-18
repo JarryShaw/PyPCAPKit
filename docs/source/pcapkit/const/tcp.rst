@@ -18,6 +18,8 @@
      - TCP Encryption Protocol Identifiers [*]_
    * - :class:`TCP_MPTCPRSTReason <pcapkit.const.tcp.mp_tcprst_reason.MPTCPRSTReason>`
      - MPTCP MP_TCPRST Reason Codes [*]_
+   * - :class:`TCP_ExID <pcapkit.const.tcp.exid.ExID>`
+     - TCP Experimental Option Experiment Identifiers [*]_
 
 TCP Checksum
 ============
@@ -101,6 +103,20 @@ Generated from :class:`pcapkit.vendor.tcp.mp_tcprst_reason.MPTCPRSTReason`.
    :undoc-members:
    :show-inheritance:
 
+TCP Experimental Option Experiment Identifiers
+==============================================
+
+.. module:: pcapkit.const.tcp.exid
+
+Generated from :class:`pcapkit.vendor.tcp.exid.ExID`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.tcp.exid.ExID
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-parameters-2
@@ -109,3 +125,4 @@ Generated from :class:`pcapkit.vendor.tcp.mp_tcprst_reason.MPTCPRSTReason`.
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-header-flags
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-encryption
 .. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#mptcp-mp-tcprst-reason-codes
+.. [*] https://www.iana.org/assignments/tcp-parameters/tcp-parameters.xhtml#tcp-udp-exids

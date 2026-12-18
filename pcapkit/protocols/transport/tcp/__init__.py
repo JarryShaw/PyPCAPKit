@@ -38,6 +38,7 @@ from pcapkit.protocols.transport.tcp.schema import EchoReply as Schema_EchoReply
 from pcapkit.protocols.transport.tcp.schema import \
     EncryptionNegotiation as Schema_EncryptionNegotiation
 from pcapkit.protocols.transport.tcp.schema import EndOfOptionList as Schema_EndOfOptionList
+from pcapkit.protocols.transport.tcp.schema import Experimental as Schema_Experimental
 from pcapkit.protocols.transport.tcp.schema import FastOpenCookie as Schema_FastOpenCookie
 from pcapkit.protocols.transport.tcp.schema import MaximumSegmentSize as Schema_MaximumSegmentSize
 from pcapkit.protocols.transport.tcp.schema import MD5Signature as Schema_MD5Signature
@@ -91,6 +92,7 @@ from pcapkit.protocols.transport.tcp.data import EndOfOptionList as Data_EndOfOp
 from pcapkit.protocols.transport.tcp.data import ENOGlobalSuboption as Data_ENOGlobalSuboption
 from pcapkit.protocols.transport.tcp.data import ENOSuboption as Data_ENOSuboption
 from pcapkit.protocols.transport.tcp.data import ENOTEPSuboption as Data_ENOTEPSuboption
+from pcapkit.protocols.transport.tcp.data import Experimental as Data_Experimental
 from pcapkit.protocols.transport.tcp.data import FastOpenCookie as Data_FastOpenCookie
 from pcapkit.protocols.transport.tcp.data import Flags as Data_Flags
 from pcapkit.protocols.transport.tcp.data import MaximumSegmentSize as Data_MaximumSegmentSize

@@ -114,6 +114,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _read_mode_fastopen
    .. automethod:: _read_mode_eno
    .. automethod:: _read_mode_accecn
+   .. automethod:: _read_mode_exp
    .. automethod:: _make_mode_donone
    .. automethod:: _make_mode_eool
    .. automethod:: _make_mode_nop
@@ -153,6 +154,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_mode_fastopen
    .. automethod:: _make_mode_eno
    .. automethod:: _make_mode_accecn
+   .. automethod:: _make_mode_exp
    .. automethod:: _verify_pseudo_checksum
    .. automethod:: _read_join_syn
    .. automethod:: _read_join_synack
@@ -296,6 +298,29 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it warns on a parse, a rebuild and a construction, and is built, as
        ``dissect_tcpopt_snack`` flags any Length other than ``6`` through
        ``tcp_option_len_check`` (:issue:`3354`, :file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP.unpack`` keeps the options as
+       raw octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
+       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, an experimental option's ExID and Length, :meth:`TCP._read_mode_exp
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mode_exp>`
+     - unset
+     - the ExID is the first two octets, or the first four where they hold a
+       32-bit one :class:`~pcapkit.const.tcp.exid.ExID` records, an option of
+       fewer holding none, and the option is read and built silently whatever
+       its Length (:rfc:`6994#section-3`)
+   * -
+     - ``wireshark``
+     - the ExID is the first two octets, as ``dissect_tcpopt_exp`` reads it in
+       16 bits, and one of 32 bits is refused on a construction; a Length below
+       ``4``, or other than ``4`` or ``5`` with ExID ``0x00AC``, or than ``4``,
+       ``7``, ``10`` or ``13`` with ``0xACC0`` or ``0xACC1``, warns on a parse, a
+       rebuild and a construction, and is built, as it flags those with
+       ``ei_tcp_opt_len_invalid`` (:issue:`3354`, :file:`dissectors/packet-tcp.c`)
    * -
      - ``dpkt``
      - it is read and built silently, as ``TCP.unpack`` keeps the options as
@@ -451,6 +476,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.schema.AccurateECN
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.schema.Experimental
    :members:
    :show-inheritance:
 
@@ -747,6 +776,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.transport.tcp.data.AccurateECN
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.transport.tcp.data.Experimental
    :members:
    :show-inheritance:
 
