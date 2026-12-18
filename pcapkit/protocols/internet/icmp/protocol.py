@@ -32,9 +32,11 @@ from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMI
 from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
+from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import cut_on_its_own, hoist_short_read
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
                                                    FMIPV4_CODES, FMIPV4_MESSAGES, FMIPV6_CODES,
                                                    FMIPV6_MESSAGES,
@@ -131,7 +133,7 @@ from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_Unkno
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords, _nothing_to_parse
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -4125,3 +4127,76 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         """
         return {'wireshark': wireshark, 'dpkt': dpkt, 'scapy': scapy}.get(cast('str', config.MIMIC))
+
+    def _check_reserved(self, message: 'Data', *, bits: 'Mapping[str, Any]', readers: 'Mapping[str, frozenset[str]]',
+                        where: 'Optional[Mapping[str, Any]]' = None, spare: 'Optional[Mapping[str, Any]]' = None,
+                        option: 'Optional[Type[Data]]' = None) -> 'None':
+        """Check the reserved bits of a message, and of the options and entries it holds.
+
+        A bit ``bits`` gives, where ``where`` holds, is one a sender zeroes, so
+        one set breaks a value rule; one ``spare`` gives, which no RFC zeroes,
+        is an anomaly (:issue:`3234`). A receiver ignores both (:rfc:`792`,
+        :rfc:`4861#section-6.1.1`), so a parse only warns, reading the message
+        on. The warning calls the bits of a Flags field, which a registry
+        assigns, unassigned, and any other reserved.
+
+        Args:
+            message: parsed message data
+            bits: reserved bits, by the data model of the message, option or
+                entry holding them and its field: a mask of them, :data:`None`
+                where the whole field is reserved, :obj:`bytes` masking its
+                leading octets, or the field holding an IPv6 prefix's length,
+                past which the prefix's bits are reserved
+            readers: data models whose fields each engine reads silently, by
+                :data:`~pcapkit.utilities.config.MIMIC` value
+            where: fields of ``bits`` reserved only where another field of
+                their data model holds one of the values given, as that field's
+                name and the values, by data model and field
+            spare: bits no RFC has a sender zero, as ``bits`` gives them
+            option: data model of the options a message holds, which a warning
+                names by type
+
+        Raises:
+            ProtocolError: On a construction, if a bit of ``bits`` is set,
+                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
+                ``readers`` gives as reading its field, which reads and builds
+                it silently.
+
+        Warns:
+            ProtocolWarning: If a bit of ``bits`` is set, on a parse or a
+                rebuild, or one of ``spare``, on a construction too, unless
+                that engine reads its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        engine = readers.get(cast('str', config.MIMIC), frozenset())
+        pending = [(message, f'[TypeNo {message["type"]}]', '')]  # type: list[tuple[Data, str, str]]
+        while pending:
+            data, tag, entry = pending.pop(0)
+            name = type(data).__name__
+            limits = cast('Mapping[str, tuple[str, Any]]', (where or {}).get(name, {}))
+            mimic = 'accept' if name in engine else None  # type: Optional[Literal["accept"]]
+            for table, report in ((bits, nonconforming), (spare or {}, anomalous)):
+                for field, spec in cast('Mapping[str, Optional[int | bytes | str]]', table.get(name, {})).items():
+                    kind = 'unassigned' if field in ('flags', 'bits') else 'reserved'
+                    value, limit = data.get(field), limits.get(field)
+                    if value is None or limit is not None and data.get(limit[0]) not in limit[1]:
+                        continue
+                    if isinstance(spec, str):  # a prefix, held as given on a construction
+                        value = ipaddress.IPv6Address(value)
+                    elif isinstance(spec, bytes):
+                        value = value.ljust(len(spec), b'\x00')[:len(spec)]
+                    found = int.from_bytes(value, 'big') if isinstance(value, bytes) else int(value)
+                    if isinstance(spec, str):
+                        found &= (1 << 128 - min(data[spec], 128)) - 1
+                    elif spec is not None:
+                        found &= int.from_bytes(spec, 'big') if isinstance(spec, bytes) else spec
+                    if found:
+                        report(f'{self.alias}: {tag} invalid {entry}{field}: {kind} bits {found:#x}, not 0',
+                               mimic=mimic)
+            for value in data.values():
+                items = ([item for _, item in value.items(multi=True)] if isinstance(value, OrderedMultiDict)
+                         else value if isinstance(value, tuple) else (value,))
+                pending.extend((item, f'[OptNo {item["type"]}]', '') if option is not None and isinstance(item, option)
+                               else (item, tag, f'{type(item).__name__} ') for item in items if isinstance(item, Data))

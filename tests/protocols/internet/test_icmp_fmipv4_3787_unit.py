@@ -56,6 +56,9 @@ REQUIRED = {
 #: flags S alone, which its checksum keeps (RFC 4988 sections 5.3 to 5.6).
 RESERVED = {6: 'a5', 7: '5a', 8: '95', 9: '3c'}
 
+#: The data model of each message, by subtype.
+NAMES = {6: 'RtSolPrMessage', 7: 'PrRtAdvMessage', 8: 'HIMessage', 9: 'HAckMessage'}
+
 #: The checkout, whose :mod:`pcapkit` a child interpreter imports.
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 
@@ -106,6 +109,7 @@ def checksummed(packet: bytes, *, rfc: bool) -> bytes:
 def observe(packets: 'list[str]') -> 'list[list[Any]]':
     """Each hex packet parsed as ICMPv4: its checksum status and warnings, its rebuild and a fresh construction."""
     from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+    from pcapkit.utilities.exceptions import ProtocolError
     from pcapkit.utilities.warnings import ChecksumWarning
 
     results = []  # type: list[list[Any]]
@@ -115,7 +119,10 @@ def observe(packets: 'list[str]') -> 'list[list[Any]]':
             info = ICMPv4(io.BytesIO(packet), len(packet)).info
             messages = [str(item.message) for item in caught if issubclass(item.category, ChecksumWarning)]
             rebuilt = ICMPv4.from_data(info).data.hex()
-            made = ICMPv4.from_fields(type=info.type, code=info.code, body=info).data.hex()
+            try:
+                made = ICMPv4.from_fields(type=info.type, code=info.code, body=info).data.hex()
+            except ProtocolError as error:
+                made = str(error)
         results.append([info.checksum_status.name, messages, rebuilt, made])
     return results
 
@@ -134,14 +141,11 @@ class FMIPv4Tests(unittest.TestCase):
         for case, packet, body in (
                 ('RtSolPr', message(6, '00' '1234', options=OPTIONS),
                  data.RtSolPrMessage(reserved=0, id=0x1234, options=option)),
-                # The Reserved field is ignored by the receiver (RFC 4988 section 5.3).
-                ('RtSolPr, its Reserved field set', message(6, 'ff' '1234', options=OPTIONS),
-                 data.RtSolPrMessage(reserved=0xff, id=0x1234, options=option)),
                 # Of code 4, which needs no option of the NAR.
                 ('PrRtAdv', message(7, '00' '0000', code=4, options=OPTIONS),
                  data.PrRtAdvMessage(reserved=0, id=0, options=option)),
-                ('HI', message(8, 'c1' '0007', options=REQUIRED[8]),
-                 data.HIMessage(s=True, u=True, reserved=1, id=7, options=mn)),
+                ('HI', message(8, 'c0' '0007', options=REQUIRED[8]),
+                 data.HIMessage(s=True, u=True, reserved=0, id=7, options=mn)),
                 # The U flag SHOULD be clear on code 1, which is not warned of.
                 ('HI of code 1', message(8, '40' '0007', code=1, options=REQUIRED[8]),
                  data.HIMessage(s=False, u=True, reserved=0, id=7, options=mn)),
@@ -281,10 +285,10 @@ class FMIPv4Tests(unittest.TestCase):
     def test_a_construction_from_mappings(self) -> None:
         for case, subtype, body, fields, expected in (
                 ('RtSolPr', 6, {'id': 0x1234}, {'data': OPTIONS}, message(6, '00' '1234', options=OPTIONS)),
-                ('PrRtAdv', 7, {'reserved': 1, 'id': 2}, {'data': REQUIRED[7]},
-                 message(7, '01' '0002', options=REQUIRED[7])),
-                ('HI', 8, {'s': True, 'reserved': 63, 'id': 3}, {'data': REQUIRED[8]},
-                 message(8, 'bf' '0003', options=REQUIRED[8])),
+                ('PrRtAdv', 7, {'id': 2}, {'data': REQUIRED[7]},
+                 message(7, '00' '0002', options=REQUIRED[7])),
+                ('HI', 8, {'s': True, 'id': 3}, {'data': REQUIRED[8]},
+                 message(8, '80' '0003', options=REQUIRED[8])),
                 ('HAck', 9, {}, {}, message(9, '00' '0000')),
                 # Reserved octets that agree with the body's.
                 ('HAck, its reserved octets given', 9, {'id': 4}, {'reserved': b'\x00\x00\x04'},
@@ -358,7 +362,11 @@ class FMIPv4ChecksumTests(unittest.TestCase):
             right = checksummed(packet, rfc=value is None)
             warned = [] if right == packet else [
                 f'ICMPv4: checksum 0x{packet[2:4].hex()} is wrong; 0x{right[2:4].hex()} expected']
-            results.append(['VALID' if right == packet else 'INVALID', warned, packet.hex(), right.hex()])
+            # A construction setting Reserved bits is refused but under scapy (#3886).
+            bits = packet[5] & (0x3F if packet[4] == 8 else 0xFF)
+            made = right.hex() if value == 'scapy' else (
+                f'ICMPv4: [TypeNo 41] invalid {NAMES[packet[4]]} reserved: reserved bits {bits:#x}, not 0')
+            results.append(['VALID' if right == packet else 'INVALID', warned, packet.hex(), made])
         return results
 
     def test_each_message_under_each_value(self) -> None:

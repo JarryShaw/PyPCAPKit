@@ -116,7 +116,6 @@ its Code Suffix, see
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _check_reserved
    .. automethod:: _fixed_part
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_destination_unreachable
@@ -1616,8 +1615,8 @@ Data there.
        or 2, fails to dissect it. A Reply whose Code is not 0, 1 or 2 is
        refused, as for a Query's Qtype (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a reserved or unassigned bit set, in a message or an option or
-       entry it holds, :meth:`ICMPv6._check_reserved
-       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._check_reserved>`
+       entry it holds, :meth:`ICMP._check_reserved
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._check_reserved>`
      - unset
      - one of :data:`~pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS`,
        which a sender zeroes, is warned of on a parse and a rebuild and

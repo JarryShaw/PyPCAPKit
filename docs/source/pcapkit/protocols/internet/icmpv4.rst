@@ -28,6 +28,10 @@ Octets      Bits        Name                    Description
    it, and the ICMP Extension Structure after the original datagram field
    (:issue:`2983`).
 
+   A bit set in an unused or Reserved field, which its specification has the
+   sender zero, is warned of on a parse and a rebuild and refused on a
+   construction (:issue:`3886`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv4.protocol.ICMPv4
    :no-members:
    :show-inheritance:
@@ -241,6 +245,31 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
      - ``scapy``
      - as ``wireshark``, as ``ICMP.post_build`` sums the message as built, and a
        dissection verifies none (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, an unused or reserved bit set, :meth:`ICMP._check_reserved
+       <pcapkit.protocols.internet.icmp.protocol.ICMP._check_reserved>`
+     - unset
+     - one of :data:`~pcapkit.protocols.internet.icmpv4.const.RESERVED_BITS`,
+       which a sender zeroes, is warned of on a parse and a rebuild and
+       refused on a construction (:issue:`3234`), and kept as read, as a
+       receiver does not use it (:rfc:`792`); a message the capture cuts is
+       checked for the octets captured (:issue:`2880`)
+   * -
+     - ``wireshark``
+     - it is read and built silently in a Destination Unreachable, Time
+       Exceeded, Parameter Problem or Extended Echo message, whose field
+       ``dissect_icmp`` reads with no check, and as unset elsewhere, as it
+       decodes no other such field (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently in a Destination Unreachable, Source
+       Quench or Time Exceeded, whose second word ``ICMP`` reads into ``pad``,
+       and ``mtu`` too in a Destination Unreachable; as unset elsewhere, as it
+       reads no other such field (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``ICMP`` reads the second word of
+       any type, which holds each such field, with no check
+       (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
@@ -480,6 +509,18 @@ Data Models
 .. autoclass:: pcapkit.protocols.internet.icmpv4.data.ExtendedEchoReply
    :members:
    :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.icmpv4.const
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_BITS
+.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_WHERE
+.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_READERS
+   :no-value:
 
 .. rubric:: Footnotes
 
