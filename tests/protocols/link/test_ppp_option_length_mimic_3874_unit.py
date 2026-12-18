@@ -31,7 +31,7 @@ __tier__ = 'LATEST'
 FLAGGED = (
     (0x8023, 1, 2, 'not 3', False), (0x8023, 1, 4, 'not 3', False),
     (0x8031, 1, 3, 'not 4', False), (0x8031, 2, 5, 'not 4', False), (0x8031, 3, 2, 'not 3', False),
-    (0x8031, 4, 4, 'not 3', False), (0x8031, 5, 2, 'not 3', False), (0x8031, 6, 7, 'not 8', False),
+    (0x8031, 4, 4, 'not 3', False), (0x8031, 5, 2, 'not 3', True), (0x8031, 6, 7, 'not 8', False),
     (0x8031, 8, 2, 'not 3', False), (0x8031, 9, 2, 'not 3', True), (0x8031, 9, 4, 'not 3', False),
     (0x8031, 10, 2, 'not 3', True), (0x8031, 10, 5, 'not 3', False),
     (0x8059, 1, 3, 'not 4', False),

@@ -1697,7 +1697,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
            (:issue:`3874`), and VSNCP's (:issue:`3928`). An OSINLCP, ATCP,
            IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its
            specification does not allow is warned of on a parse and refused on
-           a construction (:issue:`3904`).
+           a construction (:issue:`3904`), as are BAP's Link-Type and
+           Phone-Delta below 4 and NBFCP's Name-Projection other than 2 plus 17
+           per NetBIOS name (:issue:`3929`).
 
         """
         if getattr(self.__header__, '__short_read__', None) is None:
@@ -1722,11 +1724,16 @@ class PPP(Link[Data_PPP, Schema_PPP],
             # NOTE: A Length below 2 is refused above, or is a cut's zeros.
             if item.type in checks and item.length >= 2:
                 length, exact, allowed = checks[item.type]
-                if (item.length != length) if exact else (item.length < length):
+                if isinstance(length, range):
+                    wants = f'not {length.start} plus a multiple of {length.step}'
+                    flagged = item.length not in length
+                else:
+                    wants = f'{"not" if exact else "below"} {length}'
+                    flagged = (item.length != length) if exact else (item.length < length)
+                if flagged:
                     report = (anomalous if rejected or allowed is None or item.length in allowed
                               else nonconforming)
-                    report(f'{self.alias}: {item.type!r} option length {item.length} is '
-                           f'{"not" if exact else "below"} {length}')
+                    report(f'{self.alias}: {item.type!r} option length {item.length} is {wants}')
         return read
 
     def _make_options(self, options: 'Optional[Iterable[OptionArg]]',

@@ -122,7 +122,9 @@ other fragment is kept raw, as no fragment is reassembled.
    BAP's Link-Type and Phone-Delta (:issue:`3874`), and VSNCP's
    (:issue:`3928`). An OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP
    option Length its specification does not allow is warned of, and refused on
-   construction (:issue:`3904`).
+   construction (:issue:`3904`), as are BAP's Link-Type and Phone-Delta below 4
+   and NBFCP's Name-Projection other than 2 plus 17 per NetBIOS name
+   (:issue:`3929`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -313,7 +315,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`1977#section-3`), MVRCA other than 4 (:rfc:`1975`) and Deflate
        other than 4 (:rfc:`1979#section-3`, as verified erratum 527 corrects
        its 3); BACP's Favored-Peer other than 6 (:rfc:`2125#section-4.1`); and
-       BAP's No-Phone-Number-Needed other than 2, and Link-Discriminator and
+       BAP's Link-Type at 2 or 3, short of its two-octet Link Speed, Phone-Delta
+       below 4, short of the Unique-Digits Sub-Option it requires,
+       No-Phone-Number-Needed other than 2, and Link-Discriminator and
        Call-Status other than 4 (:rfc:`2125#section-6`); the Vendor-Specific
        option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and PPPMuxCP
        below 6 (:rfc:`2153#section-2.1`); OSINLCP's Align-NPDU other than 3
@@ -328,10 +332,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Line-Identification other than 4, MAC-Support, Tinygram-Compression and
        IEEE-802-Tagged-Frame other than 3, MAC-Address other than 8, and
        Management-Inline and Bridge-Control-Packet-Indicator other than 2
-       (:rfc:`3518#section-5`); BVCP's options other than 2
-       (:rfc:`1763#section-3`); NBFCP's Peer-Information below 8,
-       Multicast-Filtering other than 5 and IEEE-MAC-Address-Required other
-       than 2 (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
+       (:rfc:`3518#section-5`), which lists LAN-Identification as obsoleted
+       and gives it no Length, so that it is unchecked; BVCP's options other
+       than 2 (:rfc:`1763#section-3`); NBFCP's Name-Projection other than 2
+       plus 17 per NetBIOS name, of which it may carry none, Peer-Information
+       below 8, Multicast-Filtering other than 5 and IEEE-MAC-Address-Required
+       other than 2 (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
        Length-Field-Present, Multi-Port and Allow-Odd-Frames other than 3,
        Transport-Mode and FCS-Type other than 4, Maximum-Frame-Size other than
        7 and Flow-Expiration-Time other than 5 (:rfc:`1963#section-4`); and
@@ -353,19 +359,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        those are warned of on a parse and a rebuild, and refused on a fresh
        construction: BCP's Management-Inline and
        Bridge-Control-Packet-Indicator other than 2 or 3, checked against
-       Wireshark's 3, and LAN-Identification other than 3
-       (:rfc:`1638#section-5.5`), which :rfc:`3518` obsoletes; CBCP's types 2
-       and 4 below 4, and type 3 other than 4; and BAP's Link-Type at 2 or 3,
-       short of its two-octet Link Speed (:rfc:`2125#section-6.1`), and
-       Phone-Delta below 4, short of the Unique-Digits Sub-Option it requires
-       (:rfc:`2125#section-6.2.1`). A Length the option's specification gives,
-       or that none constrains, is built and warned of on a construction too:
-       Management-Inline and Bridge-Control-Packet-Indicator at 2
-       (:rfc:`3518#section-5.8`, :rfc:`3518#section-5.9`); CBCP's type 3 at 2
-       or 3, its Callback Delay optional ([MS-CBCP] section 2.2.3); BAP's
-       Link-Type at 4 or above 5, as a receiver sets the Link Type bits it is
-       not sent to 0 and ignores any past those defined
-       (:rfc:`2125#section-6.1`); CCP's type 25 other than 3 and type 27,
+       Wireshark's 3; and CBCP's types 2 and 4 below 4, and type 3 other than
+       4. A Length the option's specification gives, or that none constrains,
+       is built and warned of on a construction too: Management-Inline and
+       Bridge-Control-Packet-Indicator at 2 (:rfc:`3518#section-5.8`,
+       :rfc:`3518#section-5.9`); BCP's LAN-Identification other than 3, which
+       :rfc:`1638#section-5.5` gives and :rfc:`3518` does not, listing the
+       option as obsoleted; CBCP's type 3 at 2 or 3, its Callback Delay
+       optional ([MS-CBCP] section 2.2.3); BAP's Link-Type at 4 or above 5,
+       as a receiver sets the Link Type bits it is not sent to 0 and ignores
+       any past those defined (:rfc:`2125#section-6.1`); CCP's type 25 other
+       than 3 and type 27,
        V.44/LZJH, below 4, which no specification constrains: IANA leaves type
        25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
        option, and V.44/LZJH has only an expired Internet-Draft; and the VSNCP
