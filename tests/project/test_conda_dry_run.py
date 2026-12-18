@@ -126,13 +126,22 @@ def needs(job: 'dict[str, Any]') -> 'list[str]':
     return [value] if isinstance(value, str) else list(value)
 
 
+def matches(pattern: 're.Pattern[str]', value: 'object') -> 'bool':
+    """Whether ``pattern`` matches a string of ``value``, a part of a parsed workflow, each searched as it stands.
+
+    In its :func:`repr`, a line break is ``\\n``, which leaves no word boundary before a command or a read opening the
+    next line.
+    """
+    return any(pattern.search(text) for text in _workflows.strings(value))
+
+
 def shared(release: 'dict[str, Any]') -> 'dict[str, dict[str, Any]]':
     """Create Release's jobs ``release`` as the dry run runs them: :data:`SHARED`, each less what reads the release."""
     jobs = {job_id: copy.deepcopy(release[job_id]) for job_id in SHARED}
     dropped = {}  # type: dict[str, set[str]]
     for job_id, job in jobs.items():
-        ids = {str(step.get('id')) for step in job['steps'] if EVIDENCE.search(repr(step))}
-        job['steps'] = [step for step in job['steps'] if not EVIDENCE.search(repr(step))]
+        ids = {str(step.get('id')) for step in job['steps'] if matches(EVIDENCE, step)}
+        job['steps'] = [step for step in job['steps'] if not matches(EVIDENCE, step)]
         outputs = job.get('outputs') or {}
         dropped[job_id] = {key for key, value in outputs.items()
                            if any(f'steps.{step_id}.' in str(value) for step_id in ids)}
@@ -158,13 +167,13 @@ def exposed(spec: 'dict[str, Any]') -> 'list[str]':
     What publishes outside the steps counts too: ``workflow`` for the workflow's own
     keys, as an ``env:`` reading a secret, and the job for its other keys.
     """
-    found = ['workflow'] if PUBLISHING.search(repr({k: v for k, v in spec.items() if k != 'jobs'})) else []
+    found = ['workflow'] if matches(PUBLISHING, {k: v for k, v in spec.items() if k != 'jobs'}) else []
     for job_id, job in spec['jobs'].items():
         if ('environment' in job or 'secrets' in job or job.get('permissions') != {'contents': 'read'}
-                or PUBLISHING.search(repr({k: v for k, v in job.items() if k != 'steps'}))):
+                or matches(PUBLISHING, {k: v for k, v in job.items() if k != 'steps'})):
             found.append(job_id)
         found += [f'{job_id}: {step.get("name") or step.get("uses")}' for step in job.get('steps') or []
-                  if PUBLISHING.search(repr(step))]
+                  if matches(PUBLISHING, step)]
     return found
 
 
@@ -270,13 +279,21 @@ class TestTheJobsAreCreateReleases(unittest.TestCase):
         dry = shared(release)
         self.assertEqual({name for job_id in SHARED for name in needs(release[job_id])} - set(SHARED), RELEASE_ONLY)
         steps = {job_id: [step.get('name') or step.get('id') for step in release[job_id]['steps']
-                          if EVIDENCE.search(repr(step))] for job_id in SHARED}
+                          if matches(EVIDENCE, step)] for job_id in SHARED}
         self.assertEqual(steps, LEFT_OUT)
         self.assertEqual([job_id for job_id in SHARED if 'if' in release[job_id] and 'if' not in dry[job_id]],
                          ['version_check', 'conda-build'])
         self.assertEqual(sorted(set(release['version_check']['outputs']) - set(dry['version_check']['outputs'])),
                          ['PCAPKIT_CONDA_COMPLETE', 'PCAPKIT_CONDA_TAG_EXISTS', 'PCAPKIT_PYPI_COMPLETE',
                           'PCAPKIT_RELEASED_AT', 'PCAPKIT_RELEASED_ELSEWHERE', 'PCAPKIT_TAG_EXISTS'])
+
+    def test_a_script_reading_the_release_on_a_later_line_is_left_out(self) -> 'None':
+        for script in ('util/release_tags.py check', 'util/release_tiers.py', 'util/release_published.py'):
+            with self.subTest(script=script):
+                release = _workflows.load(RELEASE)['jobs']
+                release['conda-build']['steps'].append({'name': 'Read the release', 'run': f'set -e\n{script}'})
+                kept = [step.get('name') for step in shared(release)['conda-build']['steps']]
+                self.assertNotIn('Read the release', kept)
 
     def test_the_ktlo_legs_run_conda_tests_steps(self) -> 'None':
         """The ``&conda-test-steps`` alias, as in Create Release."""
@@ -298,6 +315,29 @@ class TestItPublishesNothing(unittest.TestCase):
         for publisher in PUBLISHERS:
             with self.subTest(publisher=publisher):
                 self.assertIn(publisher, found)
+
+    def test_a_command_opening_a_later_line_of_a_run_is_caught(self) -> 'None':
+        step = 'Build conda packages'
+        for command in ('gh release upload v1 pypcapkit.conda', 'git push origin v1', 'git tag v1'):
+            with self.subTest(command=command):
+                spec = _workflows.load(NAME)
+                target = next(found for found in spec['jobs']['conda-build']['steps'] if found.get('name') == step)
+                target['run'] += '\n' + command
+                self.assertEqual(exposed(spec), [f'conda-build: {step}'])
+
+    def test_each_read_opening_a_later_line_is_caught(self) -> 'None':
+        """Each of :data:`tests._workflows.FORMS`, on the line after its expression's ``${{``."""
+        step = 'Upload the conda package'
+        flagged = {'workflow': 'workflow', 'job': 'conda-build', 'step': f'conda-build: {step}'}
+        for where, value, _ in _workflows.FORMS:
+            with self.subTest(where=where, value=value):
+                self.assertTrue(value.startswith('${{ '), value)
+                spec = _workflows.load(NAME)
+                job = spec['jobs']['conda-build']
+                target = {'workflow': spec, 'job': job,
+                          'step': next(found for found in job['steps'] if found.get('name') == step)}[where]
+                target.setdefault('env', {})['LEAKED'] = '${{\n' + value[len('${{ '):]
+                self.assertEqual(exposed(spec), [flagged[where]])
 
     def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> 'None':
         """Each of :data:`tests._workflows.FORMS`: Create Release reads each secret by name in a step, so these have no
