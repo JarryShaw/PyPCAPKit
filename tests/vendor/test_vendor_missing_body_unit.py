@@ -91,6 +91,7 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/dhcpv6/server_state.py',
     'pcapkit/vendor/eapol/packet_type.py',
     'pcapkit/vendor/icmp/cxtp_message_type.py',
+    'pcapkit/vendor/icmp/fmipv4_address_code.py',
     'pcapkit/vendor/icmpv6/router_preference.py',
     'pcapkit/vendor/ieee802_11/element_id.py',
     'pcapkit/vendor/ieee802_11/element_id_extension.py',

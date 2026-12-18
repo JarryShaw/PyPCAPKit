@@ -265,12 +265,12 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
                  bytes.fromhex('2900' '0000' '0100' '0000' '2980' '0008') + b'body', b'body',
                  {'subtype': 1, 'body': {'type': 9, 'octets': b'body'}},
                  lambda info: info.body),
-                # An HI message of one Link-Layer Address option, its pair overriding the shipped one, read
+                # An HAck message of one Link-Layer Address option, its pair overriding the shipped one, read
                 # through the schema of its type (RFC 4988 section 6.1).
                 ('register_icmp_fmipv4_option', '__fmipv4_option__',
                  FMIPv4OptionType.Link_Layer_Address_Option_Format, (read_fmipv4, make_fmipv4),
-                 bytes.fromhex('2900' '0000' '0800' '0001' '1401') + b'option', b'option',
-                 {'subtype': 8, 'body': {'id': 1, 'options': [{'type': 20, 'octets': b'option'}]}},
+                 bytes.fromhex('2900' '0000' '0900' '0001' '1401') + b'option', b'option',
+                 {'subtype': 9, 'body': {'id': 1, 'options': [{'type': 20, 'octets': b'option'}]}},
                  lambda info: info.body.options[0]),
         ):
             table = getattr(ICMP, attr)
@@ -362,8 +362,8 @@ class RegisterICMPBaseMapTests(unittest.TestCase):
             # A type with no entry, so the registrar adds one rather than overwrites it.
             del ICMP.__fmipv4_option__[code], schema.FMIPv4Option.registry[code]
             register_icmp_fmipv4_option(code, (reader, maker), schema=Wide)
-            # An HI message of one option of 8 octets (RFC 4988 section 6), the schema reading 10.
-            packet = bytes.fromhex('2900' '0000' '0800' '0001' '1401') + b'option'
+            # An HAck message of one option of 8 octets (RFC 4988 section 6), the schema reading 10.
+            packet = bytes.fromhex('2900' '0000' '0900' '0001' '1401') + b'option'
             with collect_protocol_warnings() as messages:
                 parsed = ICMPv4(io.BytesIO(packet), len(packet))
             self.assertEqual((parsed.info.body.options, messages),

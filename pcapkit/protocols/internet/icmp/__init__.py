@@ -34,6 +34,10 @@ from pcapkit.protocols.internet.icmp.schema import Extension as Schema_Extension
 from pcapkit.protocols.internet.icmp.schema import ExtensionObject as Schema_ExtensionObject
 from pcapkit.protocols.internet.icmp.schema import \
     FMIPv4LinkLayerAddressOption as Schema_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.schema import \
+    FMIPv4NewIPv4AddressOption as Schema_FMIPv4NewIPv4AddressOption
+from pcapkit.protocols.internet.icmp.schema import \
+    FMIPv4NewRouterPrefixInformationOption as Schema_FMIPv4NewRouterPrefixInformationOption
 from pcapkit.protocols.internet.icmp.schema import FMIPv4Option as Schema_FMIPv4Option
 from pcapkit.protocols.internet.icmp.schema import HAckMessage as Schema_HAckMessage
 from pcapkit.protocols.internet.icmp.schema import HIMessage as Schema_HIMessage
@@ -75,6 +79,10 @@ from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import ExtensionObject as Data_ExtensionObject
 from pcapkit.protocols.internet.icmp.data import \
     FMIPv4LinkLayerAddressOption as Data_FMIPv4LinkLayerAddressOption
+from pcapkit.protocols.internet.icmp.data import \
+    FMIPv4NewIPv4AddressOption as Data_FMIPv4NewIPv4AddressOption
+from pcapkit.protocols.internet.icmp.data import \
+    FMIPv4NewRouterPrefixInformationOption as Data_FMIPv4NewRouterPrefixInformationOption
 from pcapkit.protocols.internet.icmp.data import FMIPv4Option as Data_FMIPv4Option
 from pcapkit.protocols.internet.icmp.data import HAckMessage as Data_HAckMessage
 from pcapkit.protocols.internet.icmp.data import HIMessage as Data_HIMessage

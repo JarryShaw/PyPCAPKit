@@ -5,14 +5,23 @@
 
 """
 
+from typing import TYPE_CHECKING
+
+from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMIPv4AddressCode
+from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmp.type import Type as Enum_ICMPv4Type
 from pcapkit.const.icmpv6.destination_unreachable_code import \
     DestinationUnreachableCode as Enum_DestinationUnreachableCode
 from pcapkit.const.icmpv6.type import Type as Enum_ICMPv6Type
+from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
+
+if TYPE_CHECKING:
+    from typing import Optional
 
 __all__ = ['MPLS_LABEL_STACK_MESSAGES', 'INTERFACE_INFORMATION_MESSAGES', 'INTERFACE_IDENTIFICATION_MESSAGES',
-           'EXTENDED_INFORMATION_MESSAGES', 'REFLECT_ALL_MESSAGES', 'FMIPV4_MESSAGES', 'FMIPV4_CODES']
+           'EXTENDED_INFORMATION_MESSAGES', 'REFLECT_ALL_MESSAGES', 'FMIPV4_MESSAGES', 'FMIPV4_CODES',
+           'FMIPV4_REQUIRED_OPTIONS', 'FMIPV4_RESERVED_BITS']
 
 #: Messages, as ``(alias, type)``, that the MPLS Label Stack Object is appended to
 #: (:rfc:`4950#section-5`).
@@ -62,6 +71,43 @@ FMIPV4_CODES = {
     Enum_MobilitySubtype.HI_for_IPv4: (frozenset({0, 1}), '0 or 1'),
     Enum_MobilitySubtype.HAck_for_IPv4: (frozenset({*range(5), 128, 129, 130}), '0 to 4 or 128 to 130'),
 }  # type: dict[int, tuple[frozenset[int], str]]
+
+#: Options each FMIPv4 message must carry (:rfc:`4988#section-5.3` to
+#: :rfc:`4988#section-5.5`), by subtype: each as the ICMP codes it binds, or
+#: :data:`None` for all, the option type, the Option-Codes that meet it, and the
+#: option's name in a warning.
+FMIPV4_REQUIRED_OPTIONS = {
+    Enum_MobilitySubtype.RtSolPr_for_IPv4: (
+        (None, Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format,
+         frozenset({Enum_LLACode.Wildcard, Enum_LLACode.New_Access_Point}), 'New Access Point Link-layer Address'),
+    ),
+    Enum_MobilitySubtype.PrRtAdv_for_IPv4: (
+        # Each Option-Code that names an access point (RFC 4988 section 6.1).
+        (None, Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format,
+         frozenset({Enum_LLACode.New_Access_Point, Enum_LLACode.access_point, Enum_LLACode.no_prefix_information,
+                    Enum_LLACode.no_fast_handover_support}), 'New Access Point Link-layer Address'),
+        (frozenset({0, 1}), Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format,
+         frozenset({Enum_LLACode.NAR}), "New Router's Link-layer Address"),
+        (frozenset({0, 1}), Enum_FMIPv4OptionType.New_IPv4_Address,
+         frozenset({Enum_FMIPv4AddressCode.NAR_IP_Address}), "New Router's IP Address"),
+    ),
+    Enum_MobilitySubtype.HI_for_IPv4: (
+        (None, Enum_FMIPv4OptionType.Link_Layer_Address_Option_Format,
+         frozenset({Enum_LLACode.MN}), 'Link-layer address of MN'),
+        (None, Enum_FMIPv4OptionType.New_IPv4_Address,
+         frozenset({Enum_FMIPv4AddressCode.Previous_CoA}), 'Previous Care-of Address'),
+    ),
+}  # type: dict[int, tuple[tuple[Optional[frozenset[int]], int, frozenset[int], str], ...]]
+
+#: Bits of the octet after the subtype that each FMIPv4 message reserves, which its
+#: checksum takes as 0 (:rfc:`4988#section-5.3` to :rfc:`4988#section-5.6`): the
+#: whole octet, but an HI's S and U flags.
+FMIPV4_RESERVED_BITS = {
+    Enum_MobilitySubtype.RtSolPr_for_IPv4: 0xFF,
+    Enum_MobilitySubtype.PrRtAdv_for_IPv4: 0xFF,
+    Enum_MobilitySubtype.HI_for_IPv4: 0x3F,
+    Enum_MobilitySubtype.HAck_for_IPv4: 0xFF,
+}  # type: dict[int, int]
 
 #: Messages, as ``(alias, type)``, whose extension structure Scapy 2.8.0 reads
 #: (``ICMP`` in :file:`scapy/layers/inet.py`, ``ICMPv6DestUnreach`` and

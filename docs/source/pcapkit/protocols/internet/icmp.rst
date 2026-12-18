@@ -85,9 +85,10 @@ by its subtype:
            any other as UnknownCXTPMessage. 6 to 9, FMIPv4, of ICMPv4 alone, are
            RtSolPrMessage, PrRtAdvMessage, HIMessage and HAckMessage with the reserved
            octets read, then go to _read_fmipv4_options, which reads each option by type
-           through __fmipv4_option__: 20 as FMIPv4LinkLayerAddressOption, and any other
-           as UnknownFMIPv4Option. Any other subtype, or one out of the message's scope,
-           goes to _read_mobility_none, kept as its octets.
+           through __fmipv4_option__: 20, 21 and 22 as FMIPv4LinkLayerAddressOption,
+           FMIPv4NewIPv4AddressOption and FMIPv4NewRouterPrefixInformationOption, and
+           any other as UnknownFMIPv4Option. Any other subtype, or one out of the
+           message's scope, goes to _read_mobility_none, kept as its octets.
        }
 
        MOB["_read_mobility"] --> SUB{"__mobility__,<br/>by subtype"}
@@ -101,7 +102,7 @@ by its subtype:
        CXTP -->|"1, 2"| MESSAGE["CTARMessage<br/>CTAAMessage"]
        CXTP -->|"any other"| UMESSAGE["UnknownCXTPMessage"]
        FMIP --> FOPT{"_read_fmipv4_options<br/>__fmipv4_option__,<br/>by type"}
-       FOPT -->|"20"| LLA["FMIPv4LinkLayerAddressOption"]
+       FOPT -->|"20, 21, 22"| FOPTION["FMIPv4LinkLayerAddressOption<br/>FMIPv4NewIPv4AddressOption<br/>FMIPv4NewRouterPrefixInformationOption"]
        FOPT -->|"any other"| UFOPT["UnknownFMIPv4Option"]
 
        click MOB "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility"
@@ -170,6 +171,8 @@ by its subtype:
    .. automethod:: _read_cxtp_ctaa
    .. automethod:: _read_fmipv4_none
    .. automethod:: _read_fmipv4_lla
+   .. automethod:: _read_fmipv4_address
+   .. automethod:: _read_fmipv4_prefix
    .. automethod:: _make_obj_none
    .. automethod:: _make_obj_mpls_label_stack
    .. automethod:: _make_obj_interface_information
@@ -194,6 +197,8 @@ by its subtype:
    .. automethod:: _make_cxtp_ctaa
    .. automethod:: _make_fmipv4_none
    .. automethod:: _make_fmipv4_lla
+   .. automethod:: _make_fmipv4_address
+   .. automethod:: _make_fmipv4_prefix
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
    .. automethod:: _cut_short
@@ -671,6 +676,14 @@ Header Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.FMIPv4NewIPv4AddressOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.schema.FMIPv4NewRouterPrefixInformationOption
+   :members:
+   :show-inheritance:
+
 Data Models
 -----------
 
@@ -820,6 +833,14 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmp.data.FMIPv4NewIPv4AddressOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmp.data.FMIPv4NewRouterPrefixInformationOption
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
@@ -834,6 +855,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmp.const.REFLECT_ALL_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_MESSAGES
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_CODES
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_REQUIRED_OPTIONS
+.. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS
 
 .. rubric:: Footnotes
 

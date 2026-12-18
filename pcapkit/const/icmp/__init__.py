@@ -41,6 +41,8 @@ enumerations include:
      - CXTP Message Types [*]_
    * - :class:`ICMP_FMIPv4OptionType <pcapkit.const.icmp.fmipv4_option_type.FMIPv4OptionType>`
      - FMIPv4 Option Types [*]_
+   * - :class:`ICMP_FMIPv4AddressCode <pcapkit.const.icmp.fmipv4_address_code.FMIPv4AddressCode>`
+     - FMIPv4 New IPv4 Address Option Codes [*]_
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
@@ -58,6 +60,7 @@ enumerations include:
    and https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
+.. [*] https://www.rfc-editor.org/rfc/rfc4988#section-6.2
 
 """
 
@@ -73,6 +76,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmp.extended_information_subtype import \
         ExtendedInformationSubtype as ICMP_ExtendedInformationSubtype
     from pcapkit.const.icmp.extension_class import ExtensionClass as ICMP_ExtensionClass
+    from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as ICMP_FMIPv4AddressCode
     from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as ICMP_FMIPv4OptionType
     from pcapkit.const.icmp.interface_identification_subtype import \
         InterfaceIdentificationSubtype as ICMP_InterfaceIdentificationSubtype
@@ -95,6 +99,7 @@ __all__ = [
     'ICMP_InterfaceRole', 'ICMP_InterfaceIdentificationSubtype', 'ICMP_ExtendedInformationSubtype',
     'ICMP_ReflectAllSubtype',
     'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType', 'ICMP_FMIPv4OptionType',
+    'ICMP_FMIPv4AddressCode',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -113,4 +118,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'ICMP_CARDOptionType': ('card_option_type', 'CARDOptionType'),
     'ICMP_CXTPMessageType': ('cxtp_message_type', 'CXTPMessageType'),
     'ICMP_FMIPv4OptionType': ('fmipv4_option_type', 'FMIPv4OptionType'),
+    'ICMP_FMIPv4AddressCode': ('fmipv4_address_code', 'FMIPv4AddressCode'),
 })

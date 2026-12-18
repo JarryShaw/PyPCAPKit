@@ -8,6 +8,7 @@ REGISTRIES = {
     'pcapkit.const.icmp.destination_unreachable_code:DestinationUnreachableCode': 'int',
     'pcapkit.const.icmp.extended_information_subtype:ExtendedInformationSubtype': 'int',
     'pcapkit.const.icmp.extension_class:ExtensionClass': 'int',
+    'pcapkit.const.icmp.fmipv4_address_code:FMIPv4AddressCode': 'int',
     'pcapkit.const.icmp.fmipv4_option_type:FMIPv4OptionType': 'int',
     'pcapkit.const.icmp.interface_identification_subtype:InterfaceIdentificationSubtype': 'int',
     'pcapkit.const.icmp.interface_information_subtype:InterfaceInformationSubtype': 'flag',

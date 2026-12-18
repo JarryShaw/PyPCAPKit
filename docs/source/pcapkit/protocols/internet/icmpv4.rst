@@ -58,6 +58,7 @@ Octets      Bits        Name                    Description
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _checksum_octets
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_echo
    .. automethod:: _read_data_type_destination_unreachable
@@ -220,6 +221,26 @@ decoding, ruled in review of :pr:`2874` (:issue:`2853`).
      - ``scapy``
      - it is read silently and built, as ``ICMP`` checks no code
        (:file:`scapy/layers/inet.py`)
+   * - ICMPv4, an FMIPv4 message's checksum, :meth:`ICMPv4._checksum_octets
+       <pcapkit.protocols.internet.icmpv4.protocol.ICMPv4._checksum_octets>`
+     - unset
+     - on a read and on a build, the sum takes the Reserved bits as 0, the octet
+       after the subtype but an HI's S and U flags (:rfc:`4988#section-5.3` to
+       :rfc:`4988#section-5.6`)
+   * -
+     - ``wireshark``
+     - on a read and on a build, the sum covers the message as it is, as
+       ``dissect_icmp`` sums every octet but the checksum's and has no type 41
+       case past its name (:file:`dissectors/packet-icmp.c`)
+   * -
+     - ``dpkt``
+     - as ``wireshark``, as ``ICMP.__bytes__`` sums the message as packed, a type
+       41 body kept as octets, and ``ICMP.unpack`` verifies none
+       (:file:`dpkt/icmp.py`)
+   * -
+     - ``scapy``
+     - as ``wireshark``, as ``ICMP.post_build`` sums the message as built, and a
+       dissection verifies none (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------
