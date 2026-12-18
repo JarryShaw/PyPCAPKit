@@ -112,13 +112,19 @@ class TestMHHeaderLengthMutation(unittest.TestCase):
 
     def test_every_message_cut_inside_it(self) -> None:
         # a valid Header Len cut short is kept: only a field reading past the
-        # declared header, not past the capture, is refused
+        # declared header, not past the capture, is refused; a Home Agent Switch
+        # message counts two addresses, which a cut inside them leaves it short of (#3833)
+        import ipaddress
+
+        from pcapkit.const.mh.packet import Packet
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.utilities.exceptions import BaseError
 
+        fields = {Packet.Home_Agent_Switch_Message: {
+            'addresses': [ipaddress.ip_address('2001:db8::1'), ipaddress.ip_address('2001:db8::2')]}}
         for code in sorted(MH.__message__, key=int):
-            whole = MH.from_fields(type=code, next=59, checksum=b'\x00\x00', data={}).data
+            whole = MH.from_fields(type=code, next=59, checksum=b'\x00\x00', data=fields.get(code, {})).data
             options = MH(whole, len(whole)).info.get('options')
             for keep in range(6, len(whole)):
                 raw = whole[:keep]
@@ -140,6 +146,27 @@ class TestMHHeaderLengthMutation(unittest.TestCase):
                     if parsed and keep >= 8:
                         ipv6 = IPv6(packet, len(packet))
                         self.assertIn(135, [int(key) for key in ipv6.extension_headers])
+
+    def test_a_home_agent_switch_counting_past_its_header_len(self) -> None:
+        # three addresses counted in a Header Len holding two are refused, whole or
+        # cut anywhere past the count, and kept as Raw inside IPv6 (#3833)
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from pcapkit.protocols.internet.mh.protocol import MH
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        address = bytes.fromhex('20010db8' + '00' * 12)
+        whole = bytes([59, 4, 12, 0, 0, 0, 3, 0]) + address * 2
+        for keep in range(7, len(whole) + 1):
+            raw = whole[:keep]
+            with self.subTest(keep=keep):
+                error = 'invalid header length' if keep == len(whole) else r'\[Type 12\] invalid format'
+                with self.assertRaisesRegex(ProtocolError, error):
+                    MH(raw, len(raw))
+
+                packet = _ipv6(raw, len(whole))
+                self.assertIsInstance(IPv6(packet, len(packet)).payload, Raw)
+                self._rebuilds(raw, packet)
 
     def test_every_message_changed_in_one_octet(self) -> None:
         from pcapkit.protocols.internet.mh.protocol import MH

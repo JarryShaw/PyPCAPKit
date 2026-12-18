@@ -270,6 +270,13 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 Options header nor No Next Header, on a construction as well
                 (:issue:`3536`).
 
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, a packet whose data ends inside its Hop-by-Hop
+           Options header is not taken to lack the Jumbo Payload option the
+           cut may hide, but under :data:`~pcapkit.utilities.config.MIMIC`
+           ``'wireshark'``, as tshark flags such a cut (:issue:`3870`).
+
         """
         if length is None:
             length = len(self)
@@ -339,8 +346,11 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # NOTE: Each error RFC 2675 s3 has a receiver detect (#1687) is read on (#3270); Wireshark's
         # ``dissect_fraghdr`` flags a Fragment header beside a jumbogram it sizes alone.
         if not cut_on_its_own(schema, 'next'):
+            # NOTE: On its own, the data's end is a cut that may hide the option (#3870); tshark 5.0.1 flags a
+            # capture cut inside it as lacking one.
+            cut = not (frame_depth.get() or constructing.get() == 'fields' or config.MIMIC == 'wireshark')
             for error in jumbogram_errors(schema.length, schema.next, rest,
-                                          None if config.MIMIC == 'wireshark' and not sized else fragment):
+                                          None if config.MIMIC == 'wireshark' and not sized else fragment, cut=cut):
                 nonconforming(f'{self.alias}: {error}', mimic=self._mimic())
         return ipv6
 
