@@ -20,6 +20,8 @@ step's ``if:`` and each matrix expression, rather than reading their text:
   :file:`.github/workflows/deploy-pages.yml`, which no ruleset requires, skip
   by a ``pull_request`` path filter. No workflow emitting a required context
   has one, as a workflow a filter skips leaves its checks pending.
+  :file:`.github/workflows/conda-dry-run.yml`'s ``paths`` filter, naming what its
+  jobs read, is :mod:`tests.project.test_conda_dry_run`'s to check.
 * A push to ``main``, and every other event, takes none of these paths.
 
 """
@@ -64,6 +66,9 @@ HEAVY = ('test-ktlo', 'integration-ktlo', 'engine-tests', 'pypcap-parity', 'pypc
 REQUIRED_WORKFLOWS = {'lint.yml': 'lint', UNIT: 'required-checks', COMPAT: 'compatibility'}
 #: The workflows a ``pull_request`` path filter gates instead, each with its filter.
 FILTERED = {'codeql-analysis.yml': ['docs/**', 'tests/**', '**.md'], 'deploy-pages.yml': ['tests/**']}
+#: A workflow whose ``pull_request`` names the paths it runs on, no light-diff gate, and
+#: the module holding that filter to what its jobs read.
+LISTED = {'conda-dry-run.yml': 'tests/project/test_conda_dry_run.py'}
 
 
 def needs_context(name: 'str', job_id: 'str', outputs: 'dict[str, str]',
@@ -310,9 +315,18 @@ class TestPathFilters(unittest.TestCase):
                     else:
                         self.assertFalse({'paths', 'paths-ignore'} & keys)
 
+    def test_a_listed_workflow_filters_pull_requests_alone_and_is_required_nowhere(self) -> None:
+        for name, module in LISTED.items():
+            self.assertTrue((_tiers.ROOT / module).is_file(), module)
+            self.assertNotIn(name, REQUIRED_WORKFLOWS)
+            for event, body in self.triggers(name).items():
+                with self.subTest(workflow=name, event=event):
+                    keys = set(body) if isinstance(body, dict) else set()
+                    self.assertEqual(keys & {'paths', 'paths-ignore'}, {'paths'} if event == 'pull_request' else set())
+
     def test_no_other_workflow_has_a_path_filter(self) -> None:
         for path in sorted(WORKFLOWS.glob('*.yml')):
-            if path.name in FILTERED:
+            if path.name in FILTERED or path.name in LISTED:
                 continue
             for event, body in self.triggers(path.name).items():
                 with self.subTest(workflow=path.name, event=event):
