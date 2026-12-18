@@ -1216,7 +1216,8 @@ Every job holding KTLO legs works the same way:
   Its ``outcome`` is then ``failure`` but its ``conclusion`` ``success``, so the job, its check run
   and ``required-checks`` read ``success``. A step that needs an earlier one's work
   waits on that step's ``outcome``: a leg that cannot install stops there, and a
-  ``pypi`` leg stops at its first failure.
+  ``pypi`` leg stops at its first failure but for its PyPI listing check, which
+  waits on the PyPI upload alone.
 * The last step but the job summary's (see `CI Reports`_), ``KTLO summary``,
   runs on KTLO legs only and reports each failed ``outcome`` as a warning and a
   job-summary line, through
@@ -2061,6 +2062,10 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/release_upload.py`
      - ``Upload package to GitHub Release`` in ``create-release.yml``'s ``pypi`` (and
        so ``pypi-ktlo``) and ``conda`` (:issue:`1640`).
+     - ❌
+   * - :file:`util/index_listed.py`
+     - ``Check PyPI lists this leg's files`` in ``create-release.yml``'s ``pypi``
+       (and so ``pypi-ktlo``), at the job's ``ANNOTATION_LEVEL`` (:issue:`3893`).
      - ❌
    * - :file:`util/release_status.py`
      - ``Report why this run did or did not release anything`` in

@@ -69,7 +69,8 @@ KTLO_JOBS = tuple((name, job_id) for name, job_id, _ in KTLO_LEGS)
 LEVELLED = (('unit-tests.yml', 'test'), ('unit-tests.yml', 'integration'),
             ('unit-tests.yml', 'pypcap-parity'), ('unit-tests.yml', 'test-ktlo'),
             ('unit-tests.yml', 'integration-ktlo'), ('unit-tests.yml', 'pypcap-parity-ktlo'),
-            ('python-compatibility.yml', 'compatibility'), EXPERIMENTAL_JOB)
+            ('python-compatibility.yml', 'compatibility'), ('create-release.yml', 'pypi'),
+            ('create-release.yml', 'pypi-ktlo'), EXPERIMENTAL_JOB)
 #: unit-tests.yml's KTLO-only jobs (#1738), which nothing gating needs. Their job-level
 #: ``continue-on-error: true`` is a backstop for the failures no step contains, on top
 #: of the step-level guards, which are what keep a leg's check run green.

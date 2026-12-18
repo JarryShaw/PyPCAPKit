@@ -50,14 +50,16 @@ test:
     - python -c "import os, pcapkit, dictdumper, tbtrim; assert all(os.path.realpath(m.__file__).startswith(os.path.realpath(pcapkit._extern) + os.sep) for m in (dictdumper, tbtrim))"
 
 about:
-  home: https://jarryshaw.github.io/PyPCAPKit
+  # #3893: home, doc_url and dev_url spell pyproject.toml's homepage,
+  # documentation and repository URLs, as a GitHub Pages path is case-sensitive.
+  home: https://jarryshaw.github.io/PyPCAPKit/
   license: BSD 3-Clause License
   license_family: BSD
   license_file:
     - LICENSE
   summary: "PyPCAPKit: comprehensive network packet analysis library"
-  doc_url: https://jarryshaw.github.io/PyPCAPKit
-  dev_url: https://github.com/jarryshaw/pypcapkit
+  doc_url: https://jarryshaw.github.io/PyPCAPKit/
+  dev_url: https://github.com/JarryShaw/PyPCAPKit
 
 extra:
   recipe-maintainers:

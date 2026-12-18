@@ -771,7 +771,7 @@ def render(index: pathlib.Path = INDEX) -> str:
     problems = residual(body, sources)
     if problems:
         raise ResidualMarkupError(
-            f'{entry} uses reStructuredText the six conversion rules do not cover, '
+            f'{entry} uses reStructuredText the conversion rules do not cover, '
             f'so CHANGELOG.md would carry it through as literal text:\n  '
             + '\n  '.join(problems)
             + '\nEither rewrite the entry in the supported subset, or teach '
