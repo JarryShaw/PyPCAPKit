@@ -17,7 +17,7 @@ an IKEv2 transform registry; and :func:`extend_sequence` and
 
    Moved here from ``pcapkit.protocols.internet.esp.protocol``:
    :class:`IntegritySuite`, :data:`INTEGRITY_SUITES`, and
-   :func:`resolve_transform`, there ``_resolve``.
+   :func:`resolve_transform`, there ``_resolve`` and now public.
 
 """
 import hashlib

@@ -406,6 +406,13 @@ request is dropped**, leaving the bare tag, since the summary already names it. 
 with content of its own stays, such as a move (*Moved here from* ...), a rename or a
 takeover. Ruled on :issue:`2530`.
 
+**A name shipped with a leading underscore counts as new in the release that publishes
+it without one**, since the underscore kept it out of the public contract even where a
+release documented it. So it takes no ``versionchanged`` for that release or an earlier
+one and no earlier ``versionadded``, and where it moved as well, its move note says it
+is public, in place of a ``versionadded`` of its own (JarryShaw/DictDumper@71134bd,
+:issue:`3920`).
+
 **A change to a documented object's output or behaviour gives it a** ``versionchanged``
 **for its release**, a changelog *Fixed* entry as much as a *Changed* one, so the
 release that brought a regression and the one that fixed it get one each: the owner's

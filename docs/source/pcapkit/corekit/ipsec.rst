@@ -15,7 +15,7 @@ Which algorithms are implemented, and why the rest are not, is on
 
    Moved here from ``pcapkit.protocols.internet.esp.protocol``:
    :class:`IntegritySuite`, :data:`INTEGRITY_SUITES`, and
-   :func:`resolve_transform`, there ``_resolve``.
+   :func:`resolve_transform`, there ``_resolve`` and now public.
 
 .. autoclass:: pcapkit.corekit.ipsec.IntegritySuite
    :members:
