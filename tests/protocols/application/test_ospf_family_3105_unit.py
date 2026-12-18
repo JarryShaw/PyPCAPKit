@@ -421,6 +421,14 @@ class OSPFv2HeaderTests(_OSPFTestCase):
         self.assertRebuilds(OSPFV2, 'OSPFv2')
         self.assertEqual(len(self.OSPF.from_fields(version=2, payload=b'xy').data), 26)
 
+    def test_a_cut_past_the_version_keeps_it_checked(self) -> None:
+        """Only a cut the Version is zero-filled by rebuilds the member's own; another names its member (#3890)."""
+        cut = self.OSPF(OSPFV2[:10])
+        info = cut.info.to_dict()
+        self.assertEqual(info['__short_read__'], ('area_id', 2))
+        with self.assertRaisesRegex(self.ProtocolError, r'^OSPFv2: version=3 names another member$'):
+            type(cut).from_data({**info, 'version': 3})
+
     def test_info_is_what_1_8_0_gave(self) -> None:
         """The keys and values of 1.8.0's ``OSPF`` info for version 2; another version is refused."""
         from pcapkit.corekit.checksum.internet import ChecksumStatus

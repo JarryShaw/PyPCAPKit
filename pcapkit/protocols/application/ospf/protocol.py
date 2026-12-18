@@ -103,6 +103,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
@@ -536,8 +537,7 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         .. versionadded:: 1.8.1
 
         """
-        record = data.get('__short_read__')
-        if record is not None and tuple(record) == ('version', 0):
+        if cut_at(data) == ('version', 0):
             return own
         return data.version
 

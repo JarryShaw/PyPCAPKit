@@ -57,7 +57,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.stp.port_role import PortRole as Enum_PortRole
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.stp.data import BridgeID as Data_BridgeID
@@ -464,8 +464,8 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             The version for :meth:`make`.
 
         """
-        record = data.get('__short_read__')
-        if record is not None and (record[0] == 'pid' or tuple(record) == ('version', 0)):
+        record = cut_at(data)
+        if record is not None and (record.field == 'pid' or record == ('version', 0)):
             return own
         return data.protocol_version
 

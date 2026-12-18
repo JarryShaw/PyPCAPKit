@@ -54,7 +54,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.stp.bpdu_type import BPDUType as Enum_BPDUType
 from pcapkit.const.stp.protocol_version import ProtocolVersion as Enum_ProtocolVersion
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.protocols.application.rstp.data import RSTP as Data_RSTP
 from pcapkit.protocols.application.rstp.schema import RSTP as Schema_RSTP
 from pcapkit.protocols.application.stp.protocol import STP
@@ -287,7 +287,7 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
             'hello_time': data.hello_time,
             'forward_delay': data.forward_delay,
             # NOTE: Absent where a capture ended first too, which the rebuild cuts back to.
-            'version_1_length': (0 if data.version_1_length is None and data.get('__short_read__') is not None
+            'version_1_length': (0 if data.version_1_length is None and cut_at(data) is not None
                                  else data.version_1_length),
             'payload': cls._make_payload(data),
         }
