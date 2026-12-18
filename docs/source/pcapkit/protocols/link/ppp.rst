@@ -122,9 +122,10 @@ other fragment is kept raw, as no fragment is reassembled.
    BAP's Link-Type and Phone-Delta (:issue:`3874`), and VSNCP's
    (:issue:`3928`). An OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP
    option Length its specification does not allow is warned of, and refused on
-   construction (:issue:`3904`), as are BAP's Link-Type and Phone-Delta below 4
-   and NBFCP's Name-Projection other than 2 plus 17 per NetBIOS name
-   (:issue:`3929`).
+   construction (:issue:`3904`), as are BAP's Link-Type and Phone-Delta below 4,
+   NBFCP's Name-Projection other than 2 plus 17 per NetBIOS name
+   (:issue:`3929`), and a CBCP option Length [MS-CBCP] does not allow, with no
+   engine set (:issue:`3962`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -340,9 +341,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        other than 2 (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
        Length-Field-Present, Multi-Port and Allow-Odd-Frames other than 3,
        Transport-Mode and FCS-Type other than 4, Maximum-Frame-Size other than
-       7 and Flow-Expiration-Time other than 5 (:rfc:`1963#section-4`); and
-       PPPMuxCP's Default-PID other than 4 (:rfc:`3153#section-2`). In a
-       Configure-Reject,
+       7 and Flow-Expiration-Time other than 5 (:rfc:`1963#section-4`);
+       PPPMuxCP's Default-PID other than 4 (:rfc:`3153#section-2`); and CBCP's
+       No Callback other than 2, User-Specified Number below 5, short of its
+       Callback Delay, Address Type and an Address's terminating zero, and
+       Pre-Specified Number other than 2 or 3, its Callback Delay optional
+       ([MS-CBCP] sections 2.2.3, 2.2.4.1 and 2.2.4.2), which gives List of
+       Numbers no Length, so that it is unchecked. In a Configure-Reject,
        which echoes the options it rejects unmodified (:rfc:`1661#section-5.4`),
        such a Length is read and built silently. In a capture cut short, an
        option is checked where its Length octet is captured, as one the cut
@@ -351,22 +356,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset, as ``dissect_osinlcp``, ``dissect_bcp_ncp``,
        ``dissect_pppmuxcp``, ``dissect_ccp``, ``dissect_bacp`` and
-       ``dissect_bap`` flag each such Length and read on, but a Stac LZS option
-       above 5, which ``dissect_ccp_stac_opt`` reads unflagged, as Ascend's at
-       6, is read and built silently, and a Length Wireshark flags in a
-       Configure-Reject is warned of on a parse, a rebuild and a construction,
-       and built, as the Reject echoes it. The Lengths Wireshark flags beyond
-       those are warned of on a parse and a rebuild, and refused on a fresh
-       construction: BCP's Management-Inline and
+       ``dissect_bap`` flag each such Length and read on, as ``dissect_cbcp``
+       does CBCP's User-Specified Number below 4 and Pre-Specified Number above
+       4, but a Stac LZS option above 5, which ``dissect_ccp_stac_opt`` reads
+       unflagged, as Ascend's at 6, is read and built silently, and a Length
+       Wireshark flags in a Configure-Reject is warned of on a parse, a rebuild
+       and a construction, and built, as the Reject echoes it. The Lengths
+       Wireshark flags beyond those are warned of on a parse and a rebuild, and
+       refused on a fresh construction: BCP's Management-Inline and
        Bridge-Control-Packet-Indicator other than 2 or 3, checked against
-       Wireshark's 3; and CBCP's types 2 and 4 below 4, and type 3 other than
-       4. A Length the option's specification gives, or that none constrains,
-       is built and warned of on a construction too: Management-Inline and
+       Wireshark's 3; and CBCP's List of Numbers below 4. A Length the option's
+       specification gives, or that none constrains, is built and warned of on
+       a construction too: Management-Inline and
        Bridge-Control-Packet-Indicator at 2 (:rfc:`3518#section-5.8`,
        :rfc:`3518#section-5.9`); BCP's LAN-Identification other than 3, which
        :rfc:`1638#section-5.5` gives and :rfc:`3518` does not, listing the
-       option as obsoleted; CBCP's type 3 at 2 or 3, its Callback Delay
-       optional ([MS-CBCP] section 2.2.3); BAP's Link-Type at 4 or above 5, as
+       option as obsoleted; CBCP's Pre-Specified Number at 2 or 3, checked
+       against Wireshark's 4; BAP's Link-Type at 4 or above 5, as
        a receiver sets the Link Type bits it is not sent to 0 and ignores any
        past those defined (:rfc:`2125#section-6.1`); CCP's type 25 other than 3
        and type 27, V.44/LZJH, below 4, which no specification constrains: IANA
@@ -381,11 +387,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        * IPv4 Default Router Address (8) other than 6;
        * IPv6 HSGW Link Local Address IID (11) other than 10.
 
-       The Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, and BCP's
-       Management-Inline and Bridge-Control-Packet-Indicator at 3, are read
-       and built silently, as Wireshark reads them unflagged. Where
-       ``dissect_vsncp`` reads a Terminate-Request's or Terminate-Ack's data
-       as options too, :mod:`pcapkit` keeps it as octets, as that data is
+       The Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, BCP's
+       Management-Inline and Bridge-Control-Packet-Indicator at 3, and CBCP's
+       No Callback at any Length are read and built silently, as Wireshark
+       reads them unflagged, and so are CBCP's User-Specified Number and
+       Pre-Specified Number at 4, which pass ``dissect_cbcp``'s Length checks.
+       Where ``dissect_vsncp`` reads a Terminate-Request's or Terminate-Ack's
+       data as options too, :mod:`pcapkit` keeps it as octets, as that data is
        uninterpreted (:rfc:`1661#section-5.5`). ATCP, IPXCP, BVCP, NBFCP,
        SDCP, ECP and the individual-link ECP and CCP have no dissector, and
        are as unset; and LCP, IPCP and IPv6CP have no options read

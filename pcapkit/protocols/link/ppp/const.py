@@ -95,9 +95,10 @@ _SILENT_SHORT_LENGTH = {
 
 #: The option Lengths each option's specification gives, by option registry
 #: and type (:issue:`3885`): each ``(length, exact)``, the Length the option
-#: takes, exactly or as a minimum, or a :class:`range` of the Lengths it takes
-#: (:issue:`3929`). ECP's OUI at least 6 (:rfc:`1968#section-4.1`), and DESE,
-#: 3DESE and DESE-bis 10 (:rfc:`1969#section-4`, :rfc:`2420#section-2`,
+#: takes, exactly or as a minimum, or a :class:`range` (:issue:`3929`) or a
+#: :class:`tuple` of the Lengths it takes. ECP's OUI at least 6
+#: (:rfc:`1968#section-4.1`), and DESE, 3DESE and DESE-bis 10
+#: (:rfc:`1969#section-4`, :rfc:`2420#section-2`,
 #: :rfc:`2419#section-4`); CCP's OUI at least 6 (:rfc:`1962#section-4.1`), Stac
 #: LZS 5 (:rfc:`1974#section-4`), Microsoft PPC 6 (:rfc:`2118#section-2`),
 #: Gandalf FZA at least 3 (:rfc:`1993#section-3`), BSD Compress 3
@@ -123,8 +124,12 @@ _SILENT_SHORT_LENGTH = {
 #: (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
 #: Length-Field-Present, Multi-Port and Allow-Odd-Frames 3, Transport-Mode and
 #: FCS-Type 4, Maximum-Frame-Size 7 and Flow-Expiration-Time 5
-#: (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID 4
-#: (:rfc:`3153#section-2`).
+#: (:rfc:`1963#section-4`); PPPMuxCP's Default-PID 4
+#: (:rfc:`3153#section-2`); and CBCP's No Callback 2, User-Specified Number at
+#: least 5, its Callback Delay and Address Type before an Address of at least
+#: its terminating zero, and Pre-Specified Number 2 or 3, its Callback Delay
+#: optional and no Callback Address ([MS-CBCP] sections 2.2.3, 2.2.4.1 and
+#: 2.2.4.2, :issue:`3962`), which gives List of Numbers no Length.
 _OPTION_LENGTH = {
     Enum_ECPOption: {
         Enum_ECPOption.OUI: (6, False),
@@ -213,7 +218,12 @@ _OPTION_LENGTH = {
         Enum_PPPMuxCPOption.Vendor_Specific: (6, False),
         Enum_PPPMuxCPOption.Default_PID: (4, True),
     },
-}  # type: dict[type, dict[int, tuple[int | range, bool]]]
+    Enum_CBCPOption: {
+        Enum_CBCPOption.No_Callback: (2, True),
+        Enum_CBCPOption.User_Specified_Number: (5, False),
+        Enum_CBCPOption.Pre_Specified_Number: ((2, 3), True),
+    },
+}  # type: dict[type, dict[int, tuple[int | range | tuple[int, ...], bool]]]
 
 #: The option Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names
 #: checks, by the control protocol whose options it reads and the option type,
@@ -226,8 +236,10 @@ _OPTION_LENGTH = {
 #: Wireshark's ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
 #: those the specifications give, but a Stac LZS option only below 5, as one of 6
-#: is Ascend's, and some no specification constrains, as ``dissect_vsncp`` checks
-#: 3GPP2's VSNCP options whatever the OUI, typed by number here, which
+#: is Ascend's, CBCP's No Callback not at all, its User-Specified Number only
+#: below 4 and its Pre-Specified Number against 4 (:issue:`3962`), and some no
+#: specification constrains, as ``dissect_vsncp`` checks 3GPP2's VSNCP
+#: options whatever the OUI, typed by number here, which
 #: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
 #: ``PPP_ECP`` checks none. Any other site is as unset.
 _MIMIC_OPTION_LENGTH = {
@@ -266,6 +278,7 @@ _MIMIC_OPTION_LENGTH = {
     (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Unassigned_25): {'wireshark': (3, True, None)},
     (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.V_44_LZJH_Compression_Protocol):
         {'wireshark': (4, False, None)},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.No_Callback): {'wireshark': 'accept'},
     (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': (4, False, ())},
     (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.Pre_Specified_Number): {'wireshark': (4, True, (2, 3))},
     (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers): {'wireshark': (4, False, ())},
