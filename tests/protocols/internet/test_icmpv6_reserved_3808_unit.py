@@ -177,6 +177,8 @@ CASES = {
     # RFC 4861 sections 4.6.2 to 4.6.4, the PIO flags of RFC 8425 section 4.
     'pio flags': (RA + bytes.fromhex('0304' '40' 'f3' '00278d00' '00093a80' '00000000') + PREFIX[:4] + bytes(12),
                   ['[OptNo 3] invalid reserved1: reserved bits 0x3, not 0'], READ),
+    'pio flags upper': (RA + bytes.fromhex('0304' '40' 'fc' '00278d00' '00093a80' '00000000') + PREFIX[:4] + bytes(12),
+                        ['[OptNo 3] invalid reserved1: reserved bits 0xc, not 0'], READ),
     'pio reserved2': (RA + bytes.fromhex('0304' '40' 'c0' '00278d00' '00093a80' 'a1a2a3a4') + PREFIX[:4] + bytes(12),
                       ['[OptNo 3] invalid reserved2: reserved bits 0xa1a2a3a4, not 0'], READ),
     'pio prefix': (RA + bytes.fromhex('0304' '20' 'c0' '00278d00' '00093a80' '00000000') + PADDED[:6] + bytes(10),
@@ -271,6 +273,13 @@ class WhereTests(unittest.TestCase):
                     32: [f'[TypeNo 157] invalid prefix: reserved bits {1 << 80:#x}, not 0'],
                     15: ['[TypeNo 157] invalid Prefix Length: 15, not 16 to 120'],
                     121: ['[TypeNo 157] invalid Prefix Length: 121, not 16 to 120']})
+
+    def test_a_prefix_length_past_128_leaves_no_prefix_bit_reserved(self) -> None:
+        # No Prefix bit lies past a Prefix Length over 128, so a PIO or RIO reads on with none set.
+        self.check({(kind, length): RA + bytes([kind, 4 if kind == 3 else 3, length]) + fixed + b'\xff' * 16
+                    for kind, fixed in ((3, bytes.fromhex('c0' '00278d00' '00093a80' '00000000')),
+                                        (24, bytes.fromhex('08' '00000e10')))
+                    for length in (129, 255)}, {})
 
 
 class CutTests(unittest.TestCase):
