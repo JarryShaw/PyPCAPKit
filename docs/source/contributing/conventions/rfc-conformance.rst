@@ -41,6 +41,9 @@ scope and the warning settled on :issue:`3234`:
    handled refusal (:issue:`2588`).
 *  **A version field whose other values name another layout counts as structural**
    (:issue:`3234`), since the octets after it cannot be read as this layout.
+*  **Padding its specification calls zero is a value rule**, ruled by the owner on
+   :issue:`3945`: other octets warn on a parse and are refused on a fresh
+   construction, through :func:`~pcapkit.corekit.schema.padding.check_padding`.
 
 A reader applies them through :mod:`pcapkit.utilities.conformance`:
 :func:`~pcapkit.utilities.conformance.nonconforming` at a format or value rule, and
@@ -76,6 +79,15 @@ not (:issue:`3214`).
 *  **A fresh construction builds a value the RFC refuses only when a value is set
    and its engine accepts that value**; otherwise construction refuses
    (:issue:`3234`).
+*  **A site's verdicts are one table, read through one path**, ruled by the owner on
+   :issue:`3945`: a table maps each site to its engines' verdicts,
+   ``{site: {engine: verdict}}``, which
+   :func:`~pcapkit.utilities.conformance.engine_verdict` reads, and
+   :func:`~pcapkit.utilities.conformance.report` reports a value from that verdict
+   and the specification's, the two cases above included. An option's Length is
+   checked through :func:`~pcapkit.corekit.schema.option_length.check_length`,
+   which reads the engines' rules from such a table, refuses a Length that leaves
+   nothing to decode as a structural failure, and keeps its protocol's wording.
 *  **The** ``scapy`` **rows follow Scapy 2.8.0**, the release CI installs: every
    workflow job that installs Scapy reads the ``scapy==2.8.*`` pin in
    :file:`.github/constraints.txt` through ``PIP_CONSTRAINT`` (:issue:`3404`). A

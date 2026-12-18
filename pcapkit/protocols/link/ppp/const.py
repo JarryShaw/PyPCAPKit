@@ -28,6 +28,8 @@ from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
 if TYPE_CHECKING:
     from typing import Container, Optional
 
+    from typing_extensions import Literal
+
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH',
            'PPP_CBCP_CODES']
 
@@ -214,66 +216,68 @@ _OPTION_LENGTH = {
 }  # type: dict[type, dict[int, tuple[int | range, bool]]]
 
 #: The option Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names
-#: flags, by the control protocol whose options it reads and the option type,
+#: checks, by the control protocol whose options it reads and the option type,
 #: as :ref:`mimic-mode-ppp` has them (:issue:`3885`, :issue:`3874`): each
-#: ``(length, exact, allowed)``, the Length the engine checks the option
-#: against, exactly or as a minimum, and the flagged Lengths the option's
-#: specification gives, :data:`None` for every one. Wireshark's
-#: ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
+#: ``(length, exact, allowed)``, the fields of a
+#: :class:`~pcapkit.corekit.schema.option_length.Length` -- the Length the engine
+#: checks the option against, exactly or as a minimum, and the flagged Lengths the
+#: option's specification gives, :data:`None` for every one -- or ``'accept'``
+#: where the engine checks none of a type the specification constrains.
+#: Wireshark's ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
-#: those the specifications give, but a Stac LZS option only below 5, as one
-#: of 6 is Ascend's, and some no specification constrains, as ``dissect_vsncp``
-#: checks 3GPP2's VSNCP options whatever the OUI, typed by number here, which
+#: those the specifications give, but a Stac LZS option only below 5, as one of 6
+#: is Ascend's, and some no specification constrains, as ``dissect_vsncp`` checks
+#: 3GPP2's VSNCP options whatever the OUI, typed by number here, which
 #: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
-#: ``PPP_ECP`` checks none. Any other protocol's options are as unset.
+#: ``PPP_ECP`` checks none. Any other site is as unset.
 _MIMIC_OPTION_LENGTH = {
-    'wireshark': {
-        Enum_Protocol.OSI_Network_Layer_Control_Protocol: {Enum_OSINLCPOption.Align_NPDU: (3, True, ())},
-        Enum_Protocol.Bridging_NCP: {
-            Enum_BCPOption.Bridge_Identification: (4, True, ()),
-            Enum_BCPOption.Line_Identification: (4, True, ()),
-            Enum_BCPOption.MAC_Support: (3, True, ()),
-            Enum_BCPOption.Tinygram_Compression: (3, True, ()),
-            Enum_BCPOption.LAN_Identification: (3, True, None),
-            Enum_BCPOption.MAC_Address: (8, True, ()),
-            Enum_BCPOption.IEEE_802_Tagged_Frame: (3, True, ()),
-            Enum_BCPOption.Management_Inline: (3, True, (2,)),
-            Enum_BCPOption.Bridge_Control_Packet_Indicator: (3, True, (2,)),
-        },
-        Enum_Protocol.PPP_Muxing_Control_Protocol: {Enum_PPPMuxCPOption.Default_PID: (4, True, ())},
-        # 3GPP2's PDN Identifier 1, PDN Type 3, PDN Address 4, Error Code 6, Attach Type 7,
-        # IPv4 Default Router Address 8, Address Allocation Cause 9, IPv6 HSGW LLA IID 11.
-        Enum_Protocol.Vendor_Specific_Network_Control_Protocol: {
-            1: (3, True, None), 3: (3, True, None), 4: (3, False, None), 6: (3, False, None),
-            7: (3, True, None), 8: (6, True, None), 9: (3, True, None), 11: (10, True, None),
-        },
-        Enum_Protocol.Compression_Control_Protocol: {
-            Enum_CCPOption.OUI: (6, False, ()),
-            Enum_CCPOption.Stac_Electronics_LZS: (5, False, ()),
-            Enum_CCPOption.Microsoft_PPC: (6, True, ()),
-            Enum_CCPOption.Gandalf_FZA: (3, False, ()),
-            Enum_CCPOption.BSD_Compress: (3, True, ()),
-            Enum_CCPOption.LZS_DCP: (6, True, ()),
-            Enum_CCPOption.MVRCA: (4, True, ()),
-            Enum_CCPOption.Deflate: (4, True, ()),
-            Enum_CCPOption.Unassigned_25: (3, True, None),
-            Enum_CCPOption.V_44_LZJH_Compression_Protocol: (4, False, None),
-        },
-        Enum_Protocol.CallBack_Control_Protocol: {
-            Enum_CBCPOption.User_Specified_Number: (4, False, ()),
-            Enum_CBCPOption.Pre_Specified_Number: (4, True, (2, 3)),
-            Enum_CBCPOption.List_of_Numbers: (4, False, ()),
-        },
-        Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: {
-            Enum_BACPOption.Favored_Peer: (6, True, ()),
-        },
-        Enum_Protocol.BAP: {
-            Enum_BAPOption.Link_Type: (5, True, range(4, 0x100)),
-            Enum_BAPOption.Phone_Delta: (4, False, ()),
-            Enum_BAPOption.No_Phone_Number_Needed: (2, True, ()),
-            Enum_BAPOption.Link_Discriminator: (4, True, ()),
-            Enum_BAPOption.Call_Status: (4, True, ()),
-        },
-    },
-    'scapy': {Enum_Protocol.Encryption_Control_Protocol: {}},
-}  # type: dict[str, dict[int, dict[int, tuple[int | range, bool, Optional[Container[int]]]]]]
+    (Enum_Protocol.OSI_Network_Layer_Control_Protocol, Enum_OSINLCPOption.Vendor_Specific): {'wireshark': 'accept'},
+    (Enum_Protocol.OSI_Network_Layer_Control_Protocol, Enum_OSINLCPOption.Align_NPDU): {'wireshark': (3, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Vendor_Specific): {'wireshark': 'accept'},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Bridge_Identification): {'wireshark': (4, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Line_Identification): {'wireshark': (4, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.MAC_Support): {'wireshark': (3, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Tinygram_Compression): {'wireshark': (3, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.LAN_Identification): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.MAC_Address): {'wireshark': (8, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.IEEE_802_Tagged_Frame): {'wireshark': (3, True, ())},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Management_Inline): {'wireshark': (3, True, (2,))},
+    (Enum_Protocol.Bridging_NCP, Enum_BCPOption.Bridge_Control_Packet_Indicator): {'wireshark': (3, True, (2,))},
+    (Enum_Protocol.PPP_Muxing_Control_Protocol, Enum_PPPMuxCPOption.Vendor_Specific): {'wireshark': 'accept'},
+    (Enum_Protocol.PPP_Muxing_Control_Protocol, Enum_PPPMuxCPOption.Default_PID): {'wireshark': (4, True, ())},
+    # 3GPP2's PDN Identifier 1, PDN Type 3, PDN Address 4, Error Code 6, Attach Type 7,
+    # IPv4 Default Router Address 8, Address Allocation Cause 9, IPv6 HSGW LLA IID 11.
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 1): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 3): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 4): {'wireshark': (3, False, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 6): {'wireshark': (3, False, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 7): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 8): {'wireshark': (6, True, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 9): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 11): {'wireshark': (10, True, None)},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.OUI): {'wireshark': (6, False, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Stac_Electronics_LZS): {'wireshark': (5, False, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Microsoft_PPC): {'wireshark': (6, True, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Gandalf_FZA): {'wireshark': (3, False, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.BSD_Compress): {'wireshark': (3, True, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.LZS_DCP): {'wireshark': (6, True, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.MVRCA): {'wireshark': (4, True, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Deflate): {'wireshark': (4, True, ())},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.Unassigned_25): {'wireshark': (3, True, None)},
+    (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.V_44_LZJH_Compression_Protocol):
+        {'wireshark': (4, False, None)},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': (4, False, ())},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.Pre_Specified_Number): {'wireshark': (4, True, (2, 3))},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers): {'wireshark': (4, False, ())},
+    (Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol, Enum_BACPOption.Favored_Peer):
+        {'wireshark': (6, True, ())},
+    (Enum_Protocol.BAP, Enum_BAPOption.Link_Type): {'wireshark': (5, True, range(4, 0x100))},
+    (Enum_Protocol.BAP, Enum_BAPOption.Phone_Delta): {'wireshark': (4, False, ())},
+    (Enum_Protocol.BAP, Enum_BAPOption.No_Phone_Number_Needed): {'wireshark': (2, True, ())},
+    (Enum_Protocol.BAP, Enum_BAPOption.Link_Discriminator): {'wireshark': (4, True, ())},
+    (Enum_Protocol.BAP, Enum_BAPOption.Call_Status): {'wireshark': (4, True, ())},
+    (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.OUI): {'scapy': 'accept'},
+    (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.Deprecated): {'scapy': 'accept'},
+    (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.ECPOption_3DESE): {'scapy': 'accept'},
+    (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.DESE_bis): {'scapy': 'accept'},
+}  # type: dict[tuple[int, int], dict[str, tuple[int | range, bool, Optional[Container[int]]] | Literal['accept']]]

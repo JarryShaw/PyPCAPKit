@@ -24,5 +24,6 @@ from it load no other group: import each helper from its own module.
    ext_len
    ipaddress
    jumbogram
+   option_length
    padding
    short_read
