@@ -13,7 +13,7 @@
         <mxCell id="W" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Worker: commits on&lt;br&gt;top in its worktree,&lt;br&gt;new tests, each sha&lt;br&gt;sent, then a report" vertex="1">
           <mxGeometry height="100" width="216" x="222" y="170.5" as="geometry" />
         </mxCell>
-        <mxCell id="K" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Only docs or tests,&lt;br&gt;no change to code&lt;br&gt;or behaviour?" vertex="1">
+        <mxCell id="K" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Only docs, tests&lt;br&gt;or util/, no pcapkit/ code&lt;br&gt;or workflow change?" vertex="1">
           <mxGeometry height="155" width="320" x="170" y="300" as="geometry" />
         </mxCell>
         <mxCell id="Q" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Actions queue&lt;br&gt;under 20?" vertex="1">

@@ -316,6 +316,12 @@ applies only to DictDumper, or ports a change made here, is left alone. DictDump
 own issues and pull requests are cited as ``JarryShaw/DictDumper#NNN``, in plain text,
 since a bare ``#NNN`` and the ``:issue:`` and ``:pr:`` roles name this repository's.
 
+DictDumper's process docs (:file:`CONTRIBUTING.md` and the contributing pages) and its
+workflow, CI and release changes are classified and ported as they appear, without
+waiting behind an open cycle. The workflow changes cover :file:`.github/`, the
+:file:`util/` scripts its workflows run, the :file:`Makefile` and tool config. An item
+held behind a change here is ported once that change lands.
+
 Label State Machines
 --------------------
 
@@ -674,11 +680,12 @@ ruled on :issue:`3062`: they catch upstream drift, which both branches share, an
 
 **What may go straight to** ``main`` **or** ``develop`` (:issue:`3776`). A change that
 only touches docs -- pages, docstrings and comments, under :file:`pcapkit/` as anywhere
-else, conventions and process pages included -- or only tests, or only both, needs no
-issue and no pull request, unless it needs the owner's review, as a rule the owner has
-not ruled on does. It is pushed straight to
-the branch it targets: ``main`` for the released line, ``develop`` for the next minor.
-A pull request is for a change to code or behaviour, and for any change to the
+else, conventions and process pages included -- or only tests, or only
+:file:`util/`, or any mix of the three, needs no issue and no pull request, unless
+it needs the owner's review, as a rule the owner has not ruled on does. It is pushed
+straight to the branch it targets: ``main`` for the released line, ``develop`` for the
+next minor. A pull request is for a change to code or behaviour under
+:file:`pcapkit/` or in a workflow under :file:`.github/`, and for any change to the
 changelog (:ref:`release-lines`). A fix for a red ``main`` goes
 direct, whatever it touches, freeze or not. Every other direct push to ``main`` waits
 out the release freeze below, which does not hold for ``develop``. Every direct push, to
@@ -926,8 +933,8 @@ Post-Merge Sweep Runner
 *  Asserts in each process that :mod:`pcapkit` imports from the scratch tree, and
    prints each module's summary line with its exit code. A red one is fixed on that
    branch. On ``main`` it is pushed straight to it. On ``develop`` it is pushed straight
-   to it when it touches only docs or tests, and goes through a pull request into
-   ``develop`` otherwise.
+   to it when it touches only docs, tests or :file:`util/`, and goes through a pull
+   request into ``develop`` otherwise.
 
 Worktree Pruner
 ~~~~~~~~~~~~~~~

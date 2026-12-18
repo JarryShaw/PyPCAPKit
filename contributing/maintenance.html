@@ -1096,6 +1096,11 @@ issue of its own labelled <code class="docutils literal notranslate"><span class
 applies only to DictDumper, or ports a change made here, is left alone. DictDumper’s
 own issues and pull requests are cited as <code class="docutils literal notranslate"><span class="pre">JarryShaw/DictDumper#NNN</span></code>, in plain text,
 since a bare <code class="docutils literal notranslate"><span class="pre">#NNN</span></code> and the <code class="docutils literal notranslate"><span class="pre">:issue:</span></code> and <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> roles name this repository’s.</p>
+<p>DictDumper’s process docs (<code class="file docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code> and the contributing pages) and its
+workflow, CI and release changes are classified and ported as they appear, without
+waiting behind an open cycle. The workflow changes cover <code class="file docutils literal notranslate"><span class="pre">.github/</span></code>, the
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code> scripts its workflows run, the <code class="file docutils literal notranslate"><span class="pre">Makefile</span></code> and tool config. An item
+held behind a change here is ported once that change lands.</p>
 </section>
 </section>
 <section id="label-state-machines">
@@ -1413,11 +1418,12 @@ ruled on <a class="extlink-issue reference external" href="https://github.com/Ja
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own push and pull-request CI covers its changes.</p>
 <p id="maintenance-direct-changes"><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>or</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3776">#3776</a>). A change that
 only touches docs – pages, docstrings and comments, under <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> as anywhere
-else, conventions and process pages included – or only tests, or only both, needs no
-issue and no pull request, unless it needs the owner’s review, as a rule the owner has
-not ruled on does. It is pushed straight to
-the branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the next minor.
-A pull request is for a change to code or behaviour, and for any change to the
+else, conventions and process pages included – or only tests, or only
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code>, or any mix of the three, needs no issue and no pull request, unless
+it needs the owner’s review, as a rule the owner has not ruled on does. It is pushed
+straight to the branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the
+next minor. A pull request is for a change to code or behaviour under
+<code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> or in a workflow under <code class="file docutils literal notranslate"><span class="pre">.github/</span></code>, and for any change to the
 changelog (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). A fix for a red <code class="docutils literal notranslate"><span class="pre">main</span></code> goes
 direct, whatever it touches, freeze or not. Every other direct push to <code class="docutils literal notranslate"><span class="pre">main</span></code> waits
 out the release freeze below, which does not hold for <code class="docutils literal notranslate"><span class="pre">develop</span></code>. Every direct push, to
@@ -1677,8 +1683,8 @@ checks – each in its own process with a time limit and the file-size cap.</p><
 <li><p>Asserts in each process that <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> imports from the scratch tree, and
 prints each module’s summary line with its exit code. A red one is fixed on that
 branch. On <code class="docutils literal notranslate"><span class="pre">main</span></code> it is pushed straight to it. On <code class="docutils literal notranslate"><span class="pre">develop</span></code> it is pushed straight
-to it when it touches only docs or tests, and goes through a pull request into
-<code class="docutils literal notranslate"><span class="pre">develop</span></code> otherwise.</p></li>
+to it when it touches only docs, tests or <code class="file docutils literal notranslate"><span class="pre">util/</span></code>, and goes through a pull
+request into <code class="docutils literal notranslate"><span class="pre">develop</span></code> otherwise.</p></li>
 </ul>
 </section>
 <section id="worktree-pruner">
