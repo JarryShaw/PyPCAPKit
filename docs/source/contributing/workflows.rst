@@ -2696,9 +2696,9 @@ builds the dispatched commit, or a pull request's merge commit, at build ``0`` f
 its committed :file:`conda/requirements.txt`, a dev version too, and the
 ``conda-test`` jobs install that package on every platform and CPython.
 :file:`tests/project/test_conda_dry_run.py` holds each job to Create Release's, so a
-change to one goes in both, and fails a step that tags, uploads to an index or a
-release, posts or reads a secret, a job naming an environment, and a scope beyond
-``contents: read``. Conda Update's build-only dispatch is no dry run: it builds the
+change to one goes in both, and fails anything, in a step or outside one, that tags,
+uploads to an index or a release, posts or reads a secret or the job's token, a job
+naming an environment or passing on secrets, and a scope beyond ``contents: read``. Conda Update's build-only dispatch is no dry run: it builds the
 commit with :file:`conda/requirements.txt` re-vendored to the newest releases, at a
 bumped build where that changed, after Cron Head's full test gate.
 
