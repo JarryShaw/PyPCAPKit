@@ -4379,8 +4379,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 try:
                     next_ = klass._from_parent(file_, length, **stops, **state)  # pylint: disable=protected-access
                 except Exception:
-                    # NOTE: Under ``beholder`` the layer is replaced and its warnings
-                    # go with it; outside it, they leave with the error (#2308).
+                    # NOTE: Under ``beholder`` the layer is replaced and its warnings go with it; outside
+                    # it, only a class that opts out of holding lets them leave with the error (#2308).
                     held.discard = beholding.get()
                     raise
 
