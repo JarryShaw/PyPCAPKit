@@ -33,19 +33,10 @@ HEADERS = (
 )
 
 #: ``(helper, packet, message after the prefix, error)`` for every ``raise`` in
-#: the helpers whose packet alone triggers it. An ``Opt Data Len`` too short is a
-#: ``ProtocolError``, so that a header refused for it is refused quietly (#2727).
+#: the helpers whose packet alone triggers it. An ``Opt Data Len`` too short for the
+#: fields raises none, for the option list to compare (#3911).
 ERRORS = (
     ('mpl_opt_seed_id_len', {'flags': {'type': 4}}, 'invalid MPL Seed-ID type: 4', 'FieldValueError'),
-    ('smf_i_dpd_id_len', {'len': 0, 'info': {'type': 0, 'len': 0}},
-     'invalid SMF I-DPD option length: 0', 'ProtocolError'),
-    ('smf_i_dpd_id_len', {'len': 3, 'info': {'type': 2, 'len': 3}},
-     'invalid SMF I-DPD option length: 3', 'ProtocolError'),
-    ('smf_dpd_data_selector', {'test': {'len': 0, 'mode': 0}},
-     'invalid SMF DPD option length: 0', 'ProtocolError'),
-    ('calipso_pad_len', {'len': 11, 'cmpt_len': 1}, 'invalid CALIPSO option length: 11', 'ProtocolError'),
-    ('mpl_opt_pad_len', {'len': 3, 'flags': {'type': 1}}, 'invalid MPL option length: 3', 'ProtocolError'),
-    ('mpl_opt_pad_len', {'len': 1, 'flags': {'type': 0}}, 'invalid MPL option length: 1', 'ProtocolError'),
 )
 
 #: The helpers each header binds, and the keywords it binds them with beyond
@@ -123,6 +114,10 @@ class TestIPv6OptionHelpers(unittest.TestCase):
         self.assertEqual(shared.calipso_pad_len({'len': 14, 'cmpt_len': 1}, prefix='X'), 2)
         self.assertEqual(shared.mpl_opt_pad_len({'len': 6, 'flags': {'type': 0}}, prefix='X'), 4)
         self.assertEqual(shared.mpl_opt_pad_len({'len': 6, 'flags': {'type': 1}}, prefix='X'), 2)
+        # A length too short for the fields gives zero, for the option list to report (#3911).
+        self.assertEqual(shared.smf_i_dpd_id_len({'len': 3, 'info': {'type': 2, 'len': 3}}, prefix='X'), 0)
+        self.assertEqual(shared.calipso_pad_len({'len': 11, 'cmpt_len': 1}, prefix='X'), 0)
+        self.assertEqual(shared.mpl_opt_pad_len({'len': 3, 'flags': {'type': 1}}, prefix='X'), 0)
 
     def test_shared_tid_selector_fields_and_type_update(self) -> None:
         from pcapkit.const.ipv6.tagger_id import TaggerID
@@ -154,6 +149,10 @@ class TestIPv6OptionHelpers(unittest.TestCase):
                                                          prefix='X', base=module.SMFDPDOption)
                     self.assertIs(field.schema, schema)
                     self.assertEqual(field.length, 6)
+                    # the octet of its mode bit runs past an Opt Data Len of 0 (#3911)
+                    field = shared.smf_dpd_data_selector({'test': {'len': 0, 'mode': mode}},
+                                                         prefix='X', base=module.SMFDPDOption)
+                    self.assertEqual((field.schema, field.length), (schema, 3))
                 for func, schema, length in ((0, module.QuickStartRequestOption, 8),
                                              (8, module.QuickStartReportOption, 8),
                                              (1, module.UnassignedOption, 5)):

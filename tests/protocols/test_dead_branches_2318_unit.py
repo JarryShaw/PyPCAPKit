@@ -5,10 +5,10 @@ A guard is worth keeping only where some route reaches it. The guards removed
 here are unreachable, because something earlier raises first:
 ``Header.read``'s ``FileError`` on an unknown magic number, which the schema's
 :func:`~pcapkit.protocols.misc.pcap.header.schema.magic_number_callback` beats
-to it; and the ``Opt Data Len`` guards of ``_read_opt_calipso``, which
-:func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len` beats to
-it whether the option is unpacked off the wire or packed from a caller's own
-schema. For each, a test feeds the input that would have reached it, pins what
+to it; and the ``Opt Data Len`` guards of ``_read_opt_calipso``, which the option
+list's comparison of the Length with the fields beats to it whether the option is
+unpacked off the wire or built from octets (#3911). For each, a test feeds the input
+that would have reached it, pins what
 is raised -- or parsed -- instead, and pins the source as holding no such
 guard.
 
@@ -366,39 +366,42 @@ class RegisteredQuickStartFunctionTests(unittest.TestCase):
 
 
 class CALIPSOLengthTests(unittest.TestCase):
-    """A CALIPSO option too short for its bitmap is rejected either way round.
+    """A CALIPSO option too short for its bitmap never reaches a guard of the reader's.
 
-    ``calipso_pad_len`` sizes ``pad`` on both routes that reach the reader --
-    a parse, where the option is unpacked off the wire, and a construction,
-    where the caller's own option schema is packed -- so each is pinned. It
-    rejects one with a ``ProtocolError``, so that a header refused for it is
-    refused quietly (#2727).
+    On a parse, ``OptionField`` compares the Length with the fields first, and reads
+    the option within its Length; on a construction from octets, it refuses it. A
+    caller's own option schema is packed as given, as any option's is (#3911).
 
     """
 
-    def test_short_option_raises_from_the_pad_length(self) -> None:
+    def test_a_short_option_is_read_within_its_length(self) -> None:
+        from pcapkit.const.ipv6.option import Option
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
         from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         for length, cmpt_len in ((7, 0), (5, 0), (8, 1), (11, 1)):
             option = (bytes([7, length]) + bytes(4) + bytes([cmpt_len, 0]) + b'\xab\xcd'
                       + bytes(max(0, length - 8)))
             for protocol in (HOPOPT, IPv6_Opts):
                 with self.subTest(protocol=protocol.__name__, length=length):
-                    with self.assertRaises(ProtocolError) as caught:
-                        protocol(hopopt_bytes(option))
-                    self.assertIn(f'invalid CALIPSO option length: {length}', str(caught.exception))
+                    if length == 5:
+                        # the checksum past it reads as an option running past the header
+                        with self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
+                            protocol(hopopt_bytes(option))
+                        continue
+                    with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+                        parsed = protocol(hopopt_bytes(option))
+                    self.assertEqual(parsed.info.options[Option.CALIPSO].length, length + 2)
 
-    def test_a_constructed_option_raises_from_the_pad_length(self) -> None:
-        """``make`` rejects the same option, before any reader runs.
+    def test_a_constructed_option_is_refused_from_its_octets(self) -> None:
+        """``make`` refuses the same option's octets, before any reader runs.
 
-        Construction packs the caller's own option schema, so
-        :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`
-        sizes ``pad`` there too and raises out of ``schema.pack()`` while the
-        header is being made. ``_read_opt_calipso`` never sees the option, so
-        a length guard of its own would be unreachable on this route as well
-        as on a parse.
+        ``_read_opt_calipso`` never sees the option, so a length guard of its own
+        would be unreachable on this route as well as on a parse. The schema itself
+        packs as given, as :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`
+        sizes ``pad`` as zero.
 
         """
         from pcapkit.const.ipv6.option import Option
@@ -418,12 +421,10 @@ class CALIPSOLengthTests(unittest.TestCase):
                         type=Option.CALIPSO, len=length, domain=0x12345678,
                         cmpt_len=cmpt_len, level=5, checksum=b'\xab\xcd',
                         bitmap=bitmap, pad=b'')
-                    with self.assertRaises(ProtocolError) as caught:
-                        option.pack()
-                    self.assertIn(f'invalid CALIPSO option length: {length}', str(caught.exception))
-                    with self.assertRaises(ProtocolError) as caught:
-                        protocol.from_fields(options=[option], next=59, payload=b'')
-                    self.assertIn(f'invalid CALIPSO option length: {length}', str(caught.exception))
+                    packed = option.pack()
+                    self.assertEqual(len(packed), 10 + cmpt_len * 4)
+                    with self.assertRaisesRegex(ProtocolError, 'Length disagrees with its fields'):
+                        protocol.from_fields(options=[packed], next=59, payload=b'')
 
     def test_the_reader_keeps_no_length_guard(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT

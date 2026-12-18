@@ -16,8 +16,8 @@ not reproduce:
   zeroed.
 * #1237: an unassigned Quick-Start function could not be read.
 
-#1200 is the other direction: a zero-length ``SMF_DPD`` option is rejected,
-rather than parsed as H-DPD by reading the next option's type octet.
+#1200 is the other direction: a zero-length ``SMF_DPD`` option does not take the
+next option's type octet, which its mode bit is read from, past its Length.
 
 Every case builds its own octets in memory and reads no capture. The classes
 are imported inside each test, so that they belong to the
@@ -104,17 +104,19 @@ class TestIPv6OptionsRoundTrip(unittest.TestCase):
                                             Data_IPv6_Opts_UnassignedOption))
                 self.assertEqual(opt.data, bytes.fromhex('534012345678'))
 
-    def test_zero_length_smf_dpd_is_rejected_in_both_modes(self) -> None:
-        # a ``ProtocolError``, so that a header refused for it is refused quietly (#2727)
-        from pcapkit.utilities.exceptions import ProtocolError
+    def test_zero_length_smf_dpd_ends_at_its_length(self) -> None:
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         for cls in self._protocols():
-            # the octet after ``Opt Data Len`` 0 is the next option's type, so its
-            # top bit must not be taken as the H-DPD (``80``) or I-DPD mode bit
-            for mode, hexstr in (('H-DPD', '3b00080080000000'), ('I-DPD', '3b00080000000000')):
+            # the octet after ``Opt Data Len`` 0 is the next option's type, which the
+            # mode bit of either mode, and an I-DPD one's ``info``, run past the Length
+            # into, as the option list reports (#3911)
+            for mode, raw in (('H-DPD', '3b00080080000000'), ('I-DPD', '3b00080000000000')):
                 with self.subTest(protocol=cls.__name__, mode=mode):
-                    with self.assertRaisesRegex(ProtocolError, 'invalid SMF DPD option length: 0'):
-                        self._parse(cls, bytes.fromhex(hexstr))
+                    with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+                        layer = self._parse(cls, bytes.fromhex(raw))
+                    self.assertEqual(next(iter(layer.info.options.values())).length, 2)
+                    self.assertEqual(cls.from_data(layer.info).data.hex(), raw)
 
     def test_ip_dff_data_length_is_three(self) -> None:
         from pcapkit.const.ipv6.option import Option

@@ -33,8 +33,9 @@ __tier__ = 'LATEST'
 #: The codes whose Length, one off either way, each list reports, by family.
 FIXED = {
     'hopopt-option': {
-        'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'PDM', 'Quick_Start',
-        'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'Tunnel_Encapsulation_Limit',
+        'CALIPSO', 'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'MPL_Option',
+        'PDM', 'Quick_Start', 'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'SMF_DPD',
+        'Tunnel_Encapsulation_Limit',
     },
     'mh-option': {
         'Access_Technology_Type_Option', 'Alternate_Care_of_Address', 'Alternate_IPv4_Care_of_Address',
