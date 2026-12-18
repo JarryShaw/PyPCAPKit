@@ -234,24 +234,30 @@ class NestedHoldTests(unittest.TestCase):
 
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.toolkit.pypcapfile import _default_accepts
+        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning, warn
 
-        def ipv4(options: bytes) -> bytes:
-            return struct.pack('!BBHHHBBH4s4s', 0x45 + len(options) // 4, 0, 20 + len(options),
-                               0, 0, 64, 6, 0, bytes([127, 0, 0, 1]), bytes([127, 0, 0, 2])) + options
+        read = IPv4.read
+        header = struct.pack('!BBHHHBBH4s4s', 0x45, 0, 20, 0, 0, 64, 6, 0, bytes([127, 0, 0, 1]), bytes([127, 0, 0, 2]))
+
+        def warning_read(refuse: bool) -> 'Any':
+            def patched(self: 'Any', *args: 'Any', **kwargs: 'Any') -> 'Any':
+                warn('hold 3945: trial', ProtocolWarning)
+                if refuse:
+                    raise ProtocolError('hold 3945: refused')
+                return read(self, *args, **kwargs)
+            return patched
 
         # NOTE: Opted out, IPv4 holds nothing itself, so the trial's own hold is all that drops a
-        # rejected header's warnings (#2526) and reports a kept one's (#3945).
-        rejected = ipv4(bytes.fromhex('8205ab0000' '072804'))  # Security warns, then Record Route overruns
-        kept = ipv4(bytes.fromhex('8205ab0000') + bytes(3))
-        with unittest.mock.patch.object(IPv4, '__hold_warnings__', False):
-            for header, answer, reported in ((rejected, False, []),
-                                             (kept, True, ['IPv4: [OptNo 130] invalid format: remaining data'])):
-                with self.subTest(answer=answer):
-                    _default_accepts.cache_clear()
-                    with warnings.catch_warnings(record=True) as caught:
-                        warnings.simplefilter('always')
-                        self.assertIs(_default_accepts('IPv4', header), answer)
-                    self.assertEqual(messages(caught, 'IPv4: '), reported)
+        # rejected header's warnings (#2526) and reports a kept one's.
+        for refuse, answer, reported in ((True, False, []), (False, True, ['hold 3945: trial'])):
+            with self.subTest(refuse=refuse), unittest.mock.patch.object(IPv4, '__hold_warnings__', False), \
+                    unittest.mock.patch.object(IPv4, 'read', warning_read(refuse)):
+                _default_accepts.cache_clear()
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    self.assertIs(_default_accepts('IPv4', header), answer)
+                self.assertEqual(messages(caught, 'hold 3945'), reported)
         _default_accepts.cache_clear()
 
 
