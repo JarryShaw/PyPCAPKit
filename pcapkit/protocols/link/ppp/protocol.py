@@ -1699,8 +1699,9 @@ class PPP(Link[Data_PPP, Schema_PPP],
            IPXCP, BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its
            specification does not allow is warned of on a parse and refused on
            a construction (:issue:`3904`), as are BAP's Link-Type and
-           Phone-Delta below 4 and NBFCP's Name-Projection other than 2 plus 17
-           per NetBIOS name (:issue:`3929`).
+           Phone-Delta below 4, NBFCP's Name-Projection other than 2 plus 17
+           per NetBIOS name (:issue:`3929`), and a CBCP option Length [MS-CBCP]
+           does not allow, with no engine set (:issue:`3962`).
 
         """
         if getattr(self.__header__, '__short_read__', None) is None:
