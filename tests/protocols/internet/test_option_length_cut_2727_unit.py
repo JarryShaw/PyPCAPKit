@@ -17,8 +17,7 @@ CALIPSO, SMF_DPD and MPL are kept, MPL's parser leaving a length or S field the 
 ends before to the short read too, and its maker writing the length captured back
 (#3836). A Line Identification option cut after its length is kept as well, read
 within that length as a whole one is (#3856, #3871). A length on the wire too short
-is refused with a ``ProtocolError``, which a handled refusal keeps quiet (#2588),
-where a ``FieldValueError`` logged.
+for the fields is read within it and warned of, as any option's is (#3911).
 
 Every case builds its own octets and reads no capture. Classes are imported inside
 each test.
@@ -30,7 +29,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import collect_logs_and_warnings, time_limit
+from tests._support import collect_logs_and_warnings, mimic, time_limit
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -214,28 +213,17 @@ class OptionLengthCutTests(unittest.TestCase):
 
     def test_an_mpl_option_cut_before_its_s_field_reads_short(self) -> None:
         # whatever its Opt Data Len, an MPL option cut after it, or after its type, is a
-        # short read, on its own and behind a PadN inside IPv6, unless the length cannot
-        # hold the S field it reads as zero (#3836)
+        # short read, on its own and behind a PadN inside IPv6 (#3836, #3911); one of 0,
+        # ending the data at its Length, is #3258's (see the test below)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
-        from pcapkit.protocols.misc.raw.protocol import Raw
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for cls, next_header, key in self.headers():
-            for length in (None, *range(256)):
+            for length in (None, *range(1, 256)):
                 body = bytes([0x6D]) + (b'' if length is None else bytes([length]))
                 for lead in (b'', PADN):
                     raw = cut_header(lead + body, len(lead) + 2 + (length or 0))
                     packet = ipv6(next_header, raw, (raw[1] + 1) * 8)
                     with self.subTest(header=cls.__name__, raw=raw.hex()):
-                        if length in (0, 1):
-                            with collect_logs_and_warnings(), self.assertRaisesRegex(
-                                    ProtocolError, f'invalid MPL option length: {length}$'):
-                                cls(raw)
-                            ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
-                            self.assertEqual((ip6.data, messages), (packet, []))
-                            self.assertIs(type(ip6.payload), Raw)
-                            continue
-
                         header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
                         self.assertEqual((header.data, messages), (raw, []))
                         self.assertEqual(header.info.get('__short_read__'), ('options', len(raw) - 2))
@@ -249,8 +237,36 @@ class OptionLengthCutTests(unittest.TestCase):
                             self.assertEqual(kept.info.get('__short_read__'), ('options', len(raw) - 2))
                         self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
 
+    def test_a_short_mpl_option_ending_the_data_reads_as_the_whole_one_does(self) -> None:
+        # the data ending at an Opt Data Len of 0 leaves its fields past both, which each
+        # value takes as it takes a Router Alert's (#3258); cut after an S field whose
+        # Seed-ID a Length of 2 is short of, read within it, as the whole one is (#3871)
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        cases = (('6d00', b''), ('0500', b''), ('6d0240', PADN))
+        for cls, _, _ in self.headers():
+            for option, lead in cases:
+                body = bytes.fromhex(option)
+                raw = cut_header(lead + body, len(lead) + 2 + body[1])
+                for engine in (None, 'wireshark', 'dpkt', 'scapy'):
+                    with self.subTest(header=cls.__name__, raw=raw.hex(), engine=engine):
+                        if engine == 'wireshark' and not lead:
+                            # as reading the fields past the data throws
+                            with mimic(engine), collect_logs_and_warnings(), self.assertRaisesRegex(
+                                    ProtocolError, 'Length disagrees with its fields'):
+                                cls(raw)
+                            continue
+                        with mimic(engine):
+                            header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
+                        warned = [text for text in messages if text.startswith('warned: ')]
+                        self.assertEqual(len(warned), int(engine is None), messages)
+                        self.assertEqual(header.info.get('__short_read__'), ('options', len(raw) - 2))
+                        self.assertEqual(list(header.info.options.values())[-1].length, body[1] + 2)
+                        with mimic(engine):
+                            self.assertEqual(cls.from_data(header.info).data, raw)
+
     def test_an_mpl_option_whose_s_field_and_length_disagree_is_refused_quietly(self) -> None:
-        # an S field read whose Seed-ID the Opt Data Len read does not take is refused,
+        # an S field read whose Seed-ID the Opt Data Len read is longer than is refused,
         # the data ending right after it, as a whole option is, and kept as Raw inside
         # IPv6, quietly
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -260,7 +276,6 @@ class OptionLengthCutTests(unittest.TestCase):
         cases = (
             ('6d0400', r'\[OptNo 109\] invalid seed-id length: 2'),
             ('6d0a40', r'\[OptNo 109\] invalid seed-id length: 8'),
-            ('6d0240', 'invalid MPL option length: 2'),
         )
         for cls, next_header, _ in self.headers():
             for option, error in cases:
@@ -305,48 +320,43 @@ class OptionLengthCutTests(unittest.TestCase):
                             self.assertEqual(kept.info.get('__short_read__'), ('options', len(raw) - 2))
                         self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
 
-    def test_a_length_on_the_wire_too_short_is_refused_quietly(self) -> None:
+    def test_a_length_on_the_wire_too_short_is_read_within_it(self) -> None:
         # whole headers whose option declares an ``Opt Data Len`` too short for its
-        # fields: refused with a ProtocolError, and kept as Raw inside IPv6 quietly
-        from pcapkit.protocols.internet.ipv6.protocol import IPv6
-        from pcapkit.protocols.misc.raw.protocol import Raw
-        from pcapkit.utilities.exceptions import ProtocolError
-
+        # fields: read within it and warned of, as any option is (#3911)
         cases = (
             # CALIPSO of Opt Data Len 0, and of 8 with a compartment word declared
-            ('3b0007000000000000000000000000', 'invalid CALIPSO option length: 0'),
-            ('3b01070800000000010000000000000000', 'invalid CALIPSO option length: 8'),
+            '3b0007000000000000000000000000',
+            '3b01070800000000010000000000000000',
             # MPL of Opt Data Len 0, and of 3 with a 16-bit Seed-ID
-            ('3b006d0000000000', 'invalid MPL option length: 0'),
-            ('3b016d03400000000000000000000000', 'invalid MPL option length: 3'),
-            # SMF_DPD of Opt Data Len 0 before an octet with the mode bit clear and
-            # one with it set, and in the last two octets of the header (#1195)
-            ('3b00080000000000', 'invalid SMF DPD option length: 0'),
-            ('3b00080080000000', 'invalid SMF DPD option length: 0'),
-            ('3b00010200000800', 'invalid SMF DPD option length: 0'),
-            # SMF I-DPD of Opt Data Len 3 with an IPv4 TaggerID
-            ('3b010803230000000000000000000000', 'invalid SMF I-DPD option length: 3'),
+            '3b006d0000000000',
+            '3b016d03400000000000000000000000',
+            # SMF_DPD of Opt Data Len 0 before an octet with the mode bit clear and one
+            # with it set, and in the last two octets of the header (#1195), and SMF
+            # I-DPD of 3 with an IPv4 TaggerID
+            '3b00080000000000',
+            '3b00080080000000',
+            '3b00010200000800',
+            '3b010803230000000000000000000000',
         )
-        for cls, next_header, _ in self.headers():
-            for whole, error in cases:
+        for cls, _, _ in self.headers():
+            for whole in cases:
                 raw = bytes.fromhex(whole)
+                start = 6 if raw[2] == 1 else 2
                 with self.subTest(header=cls.__name__, raw=whole):
-                    with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
-                        cls(raw)
-
-                    packet = ipv6(next_header, raw)
-                    ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
-                    self.assertEqual((ip6.data, messages), (packet, []))
-                    self.assertIs(type(ip6.payload), Raw)
-                    self.assertRebuildsQuietly(IPv6, ip6, packet)
+                    header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
+                    warned = [text for text in messages if text.startswith('warned: ')]
+                    self.assertEqual(len(warned), 1, messages)
+                    self.assertIn('Length disagrees with its fields', warned[0])
+                    self.assertEqual(header.info.options[raw[start]].length, raw[start + 1] + 2)
+                    self.assertEqual(cls.from_data(header.info).data, raw)
 
     def test_the_helpers_leave_a_cut_length_to_the_short_read(self) -> None:
         # a packet whose short read names ``len`` was cut before it; one naming a
-        # later field, or none, holds a length read off the wire
+        # later field, or none, holds a length read off the wire, which, too short for
+        # the fields, gives zero too, for the option list to compare (#3911)
         from pcapkit.corekit.fields.misc import SchemaField
         from pcapkit.protocols.internet.hopopt import schema as hopopt
         from pcapkit.protocols.internet.ipv6_ext import schema as ipv6_option
-        from pcapkit.utilities.exceptions import ProtocolError
 
         helpers = (
             (ipv6_option.calipso_pad_len, {'len': 0, 'cmpt_len': 0}, 'domain'),
@@ -354,23 +364,19 @@ class OptionLengthCutTests(unittest.TestCase):
             (ipv6_option.smf_i_dpd_id_len, {'len': 0, 'info': {'type': 0, 'len': 0}}, 'info'),
         )
         for helper, packet, later in helpers:
-            with self.subTest(helper=helper.__name__):
-                self.assertEqual(helper({**packet, '__short_read__': ('len', 0)}, prefix='X'), 0)
-                for record in ((later, 0), None):
-                    with self.assertRaisesRegex(ProtocolError, r'^X: invalid .* option length: 0$'):
-                        helper({**packet, '__short_read__': record}, prefix='X')
+            for record in (('len', 0), (later, 0), None):
+                with self.subTest(helper=helper.__name__, record=record):
+                    self.assertEqual(helper({**packet, '__short_read__': record}, prefix='X'), 0)
 
-        # the forward match of an SMF_DPD option, ended before its second octet, and
-        # after it
+        # the forward match of an I-DPD option, ended before its second octet, then
+        # after it, where its TaggerID's octet runs past the Length
         select = ipv6_option.smf_dpd_data_selector
-        field = select({'test': {'len': 0, 'mode': 0}, '__short_read__': ('test', 1)},
-                       prefix='X', base=hopopt.SMFDPDOption)
-        self.assertIsInstance(field, SchemaField)
-        self.assertEqual((field.length, field.schema), (2, hopopt.SMFIdentificationBasedDPDOption))
-        for record in (('test', 2), None):
-            with self.assertRaisesRegex(ProtocolError, '^X: invalid SMF DPD option length: 0$'):
-                select({'test': {'len': 0, 'mode': 0}, '__short_read__': record},
-                       prefix='X', base=hopopt.SMFDPDOption)
+        for record, length in ((('test', 1), 2), (('test', 2), 3), (None, 3)):
+            with self.subTest(record=record):
+                field = select({'test': {'len': 0, 'mode': 0}, '__short_read__': record},
+                               prefix='X', base=hopopt.SMFDPDOption)
+                self.assertIsInstance(field, SchemaField)
+                self.assertEqual((field.length, field.schema), (length, hopopt.SMFIdentificationBasedDPDOption))
 
 
 class SchemaShortReadContextTests(unittest.TestCase):

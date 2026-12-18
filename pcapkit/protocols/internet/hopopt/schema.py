@@ -112,6 +112,10 @@ if SPHINX_TYPE_CHECKING:  # pragma: no cover
         len: int
         #: DPD mode.
         mode: int
+        #: TaggerID type, of an I-DPD option.
+        tid_type: int
+        #: TaggerID length, of an I-DPD option.
+        tid_len: int
 
     class QSTestFlags(TypedDict):
         """Quick start test flag."""
@@ -334,6 +338,8 @@ class _SMFDPDOption(Schema):
     test: 'SMFDPDTestFlag' = ForwardMatchField(BitField(length=3, namespace={
         'len': (8, 8),
         'mode': (16, 1),
+        'tid_type': (17, 3),
+        'tid_len': (20, 4),
     }))
     #: SMF DPD data.
     data: 'SMFIdentificationBasedDPDOption | SMFHashBasedDPDOption' = SwitchField(
