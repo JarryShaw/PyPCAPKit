@@ -116,7 +116,8 @@ def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut
 
     Args:
         holder: A schema just parsed, the packet its fields read, the info a
-            protocol is rebuilt from, or the protocol being rebuilt.
+            protocol is rebuilt from, the protocol being rebuilt, or any other
+            mapping, as the view of the fields a builder is handed.
 
     Returns:
         Its :class:`Cut`, or :data:`None` where the data held it whole. A
@@ -125,10 +126,12 @@ def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut
     .. versionadded:: 1.13.0
 
     """
-    if isinstance(holder, dict):
+    # NOTE: A schema, an info and a protocol keep the record in their own dict, which a schema's items
+    # hide; any other mapping holds it as an item. Schema is not imported here, as it imports this module.
+    mapping = isinstance(holder, collections.abc.Mapping)
+    record = vars(holder).get('__short_read__') if not mapping or hasattr(holder, '__dict__') else None
+    if record is None and mapping:
         record = holder.get('__short_read__')
-    else:  # NOTE: A schema's attribute lookup falls back to its fields, so its own dict is read.
-        record = vars(holder).get('__short_read__')
     if record is None or isinstance(record, Cut):
         return record
     return Cut(*record)
