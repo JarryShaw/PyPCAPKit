@@ -98,7 +98,8 @@ HEADER = re.compile(r'(?P<name>[\w ]+?) *: *$')
 #: The Google sections napoleon writes as fields whose body holds each entry's text.
 FIELDS = ('args', 'arguments', 'attributes', 'keyword args', 'keyword arguments', 'other parameters',
           'parameters', 'raise', 'raises', 'receive', 'receives', 'warn', 'warns')
-#: The sections of :data:`FIELDS` whose entry's text follows its name and ``--``, so opens nothing.
+#: The sections of :data:`FIELDS` whose entry's text napoleon writes after its name and ``--``
+#: (:func:`dashed`).
 WARNS = ('warn', 'warns')
 #: The sections of :data:`FIELDS` napoleon writes without ``_fix_field_desc``, which elsewhere indents
 #: an entry's block into its literal block when the block's first line is at its least indent.
@@ -219,6 +220,16 @@ def partition(line: 'str') -> 'int | None':
     return None
 
 
+def dashed(lines: 'list[str]', index: 'int', column: 'int') -> 'bool':
+    """Whether napoleon writes a :data:`WARNS` entry's text, opening on ``lines[index]`` at ``column``,
+    after the entry's name and ``--``, where it opens nothing: unless that line ends ``::`` or the next
+    line that is not blank is deeper, as ``_fix_field_desc`` and ``_is_list`` start it on its own line."""
+    if lines[index].rstrip().endswith('::'):
+        return False
+    below = next((line for line in lines[index + 1:] if line.strip()), '')
+    return len(below) - len(below.lstrip()) <= column
+
+
 def prose(text: 'str') -> 'tuple[dict[int, int], dict[int, int]]':
     """Each line of the module ``text`` holding reST, by the first line of the text it is in: a string
     spanning lines, or a run of ``#:`` doc-comments alone on their lines at one column; and by that
@@ -304,10 +315,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     row, opens none. In a ``.py`` file both lines are in one string or run, whose first line's edge
     Sphinx takes from the lines after. A docstring's first line, with any line it goes on to past a
     backslash, is read as Sphinx takes it (:func:`openers`), and an entry of a Google section in
-    :data:`FIELDS` outside :data:`WARNS`, or a :data:`RETURNS` section's first line, past its colon
-    (:func:`partition`). A ``.py`` file's ``#:`` doc-comment is read without its marker, and one after
-    an assignment (:func:`after`) apart from the code before it. Tabs expand to every :data:`TAB_WIDTH`
-    columns, from the line's start, or for a doc-comment before an assignment from its text's.
+    :data:`FIELDS`, or a :data:`RETURNS` section's first line, past its colon (:func:`partition`), but
+    not a :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), on
+    its line or the next one that is not blank. A ``.py`` file's ``#:`` doc-comment is read without its
+    marker, and one after an assignment (:func:`after`) apart from the code before it. Tabs expand to
+    every :data:`TAB_WIDTH` columns, from the line's start, or for a doc-comment before an assignment
+    from its text's.
 
     """
     found: 'list[tuple[str, str]]' = []
@@ -338,6 +351,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         para: 'tuple[int, int] | None' = None  # the edge and the text of a paragraph a line may continue
         section: 'tuple[int, int, str] | None' = None  # the text, entry indent and name of a FIELDS section
         returns = 0  # the line of a RETURNS section's first line
+        opens = 0  # the line a WARNS entry's text opens on, below an entry with none on its own line
         for number, line in enumerate(lines, start=1):
             if number in extra:
                 doc = extra[number]
@@ -365,6 +379,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             if entry:  # napoleon writes it as a field, its text past the colon
                 begin = partition(line)
                 start, field = len(line) if begin is None else begin, indent
+                if section[2] in WARNS and not line[start:].strip():  # as napoleon's _strip_empty opens it
+                    opens = next((n + 1 for n in range(number, len(lines)) if lines[n].strip()), 0)
             header = HEADER.match(line, indent) if module and unit is not None else None
             if header is not None and header['name'].lower() in FIELDS + RETURNS:
                 below = next((n for n in range(number, len(lines)) if lines[n].strip()), number - 1)
@@ -376,8 +392,10 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             if continuing:
                 para = None if UNDERLINE.match(line, indent) else para
             else:
-                for begin in (None if entry and section[2] in WARNS else start,
-                              partition(line) if number == returns else None):
+                glued = (entry and section[2] in WARNS and dashed(lines, number - 1, body(lines, number - 1, field))
+                         or number == opens and section is not None and start == indent
+                         and dashed(lines, number - 1, indent))
+                for begin in (None if glued else start, partition(line) if number == returns else None):
                     match = None if begin is None else DIRECTIVE.match(line, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
@@ -835,6 +853,23 @@ class ReadingTests(unittest.TestCase):
             '            .. deprecated:: 9.9.9', '', '        RuntimeWarning: .. deprecated:: 9.9.8',      # 17
             '    """',                                                                                    # 20
         ), [('module.py:9: deprecated', '1.0.0rc1')])
+
+    def test_a_warns_entry_s_text_below_its_name_follows_the_name(self) -> 'None':
+        """napoleon's ``_strip_empty`` opens an empty ``Warns`` entry's text on its next line that is not
+        blank, after the name and ``--``, so a directive there runs nowhere, unless ``_is_list`` or a
+        ``::`` starts it on its own line, as a deeper next line does on the entry's line too."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Warns:', '        UserWarning:',                      # 1
+            '            .. deprecated:: 1.0.0rc1', '        RuntimeWarning:', '',                           # 6
+            '            .. deprecated:: 1.0.0rc2', '    """', '',                                           # 9
+            'def g():', '    """Summary.', '', '    Warns:', '        UserWarning:',                      # 12
+            '            .. deprecated:: 9.9.9', '                Content.', '    """', '',                # 17
+            'def h():', '    """Summary.', '', '    Warns:', '        UserWarning: .. deprecated:: 9.9.8',  # 21
+            '                Content.', '            Edge.', '        RuntimeWarning:',                     # 26
+            '            .. deprecated::', '    """',                                                       # 29
+        ), [('module.py:17: deprecated', '9.9.9'), ('module.py:25: deprecated', '9.9.8'),
+            ('module.py:29: deprecated', '')])
 
     def test_code_or_a_plain_comment_opens_no_literal_block(self) -> 'None':
         """In a module only a docstring or a ``#:`` doc-comment holds reST, so code or a plain comment ending
