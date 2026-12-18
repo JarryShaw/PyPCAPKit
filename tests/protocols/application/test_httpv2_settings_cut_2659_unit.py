@@ -109,6 +109,21 @@ class SettingsCutTests(unittest.TestCase):
         data = HTTPv2(_frame(0x0, 0x1, 1, b'hello')[:9 + 2], 9 + 5)
         self.assertEqual(data.info.data, b'he\x00\x00\x00')
 
+    def test_a_setting_the_cut_lands_inside_is_not_range_checked(self) -> None:
+        """RFC 9113 section 6.5.2: only the settings the data holds whole are checked; past the cut
+        the zeros are no value sent (#2756, #3890)."""
+        from pcapkit.protocols.application.httpv2.protocol import HTTPv2
+
+        # NOTE: ``SETTINGS_MAX_FRAME_SIZE`` (0x5) of 2^14, its lowest; cut, its zeros fall below it.
+        frame = _frame(0x4, 0x0, 0, bytes.fromhex('000500004000'))
+        for keep in range(2, 6):
+            with self.subTest(keep=keep):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    http = HTTPv2(frame[:9 + keep], len(frame))
+                self.assertEqual(http.info['__short_read__'], ('frame', keep))
+                self.assertEqual(caught, [])
+
     def test_whole_frame_is_the_control(self) -> None:
         from pcapkit.const.http.setting import Setting
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
