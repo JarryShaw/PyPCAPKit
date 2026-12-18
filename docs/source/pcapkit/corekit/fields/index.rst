@@ -33,8 +33,8 @@ parsing or formatting a field value:
            the base of NumberField, _TextField, _IPField and user customisation.
            FieldBase is also the base of the container fields, ListField and its
            subclass OptionField, and of the miscellaneous fields NoValueField,
-           ConditionalField, PayloadField, SwitchField, SchemaField and
-           ForwardMatchField.
+           ConditionalField, PayloadField, SwitchField, SchemaField, with its subclass
+           RefusableSchemaField, and ForwardMatchField.
        }
 
        A{{FieldMeta}} -.->|metaclass| B(FieldBase)

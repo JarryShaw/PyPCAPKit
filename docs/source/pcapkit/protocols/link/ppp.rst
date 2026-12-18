@@ -37,7 +37,7 @@ number then decides what follows:
            ppp.control_packet, the rest kept Raw. Multi-Link, 0x003D, gives
            ppp.multilink in PPPContext's format, and the packet as PPP where B and E are
            set and no 0xFF 0x03 is next, else Raw, and any other protocol goes to
-           PPP.__proto__, for IPv4, IPX, IPv6 or EAP, else Raw.
+           PPP.__proto__, for IPv4, IPX, IPv6, MPLS or EAP, else Raw.
        }
 
        P["ppp.protocol"] --> C{"a ControlPacket layout<br/>registered for it?"}
