@@ -46,6 +46,7 @@ from pcapkit.protocols.link.eap.data import Nak as Data_Nak
 from pcapkit.protocols.link.eap.data import Text as Data_Text
 from pcapkit.protocols.link.eap.schema import EAP as Schema_EAP
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.protocol import _layout
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -268,7 +269,8 @@ class EAP(Link[Data_EAP, Schema_EAP],
                 ``data`` does not fit; or if ``total_length`` is not the length
                 of the packet.
             UnexpectedKeyword: If ``data`` holds a field its constructor never
-                reads (:issue:`3572`).
+                reads (:issue:`3572`), as an Expanded Nak's an Expanded Type's
+                (:issue:`3883`).
 
         Note:
             A Request or a Response with no Type, a Success or a Failure with
@@ -276,6 +278,11 @@ class EAP(Link[Data_EAP, Schema_EAP],
             are not checked here but by :meth:`read`, so :meth:`from_fields`
             and a call of the class refuse them, while a direct call of this
             method or of :meth:`pack`, which reads nothing back, makes them.
+
+        .. versionchanged:: 1.12.1
+
+           An Expanded Nak given a field of an Expanded Type is refused
+           (:issue:`3883`).
 
         """
         code_ = self._make_index(code, Enum_Code, bits=8, name='code')
@@ -712,6 +719,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
             raise ProtocolError(f'{self.alias}: [Type {type}] value size {size} is not its value\'s {len(value)}')
         return bytes((size,)) + bytes(value) + bytes(name)
 
+    @_layout(lambda data: Data_ExpandedNak if data.get('types') is not None else Data_Expanded)
     def _make_type_expanded(self, type: 'Enum_MethodType',  # pylint: disable=redefined-builtin
                             data: 'Data_Expanded | Data_ExpandedNak | Mapping[str, Any]') -> 'bytes':
         """Make the Expanded Type.

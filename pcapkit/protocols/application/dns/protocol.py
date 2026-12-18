@@ -79,6 +79,7 @@ from pcapkit.protocols.application.dns.data import ResourceRecord as Data_Resour
 from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepalive
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
+from pcapkit.protocols.protocol import _layout
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -536,11 +537,18 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         Raises:
             ProtocolError: If a field does not fit its width, an enumeration
                 field is a name or a :obj:`bool` for a field wider than a bit,
-                a name is malformed, or ``rdata`` is a mapping for a type with
-                no constructor.
+                a name is malformed, ``rdata`` is a mapping for a type with
+                no constructor, or a record is a data model holding a field
+                of the other layout.
             UnexpectedKeyword: If a question entry, a record or an EDNS(0)
                 option holds a key that is no field of its data model
-                (:issue:`3600`).
+                (:issue:`3600`), a record's being that of its layout: of the
+                OPT pseudo-record, or of a resource record.
+
+        .. versionchanged:: 1.12.1
+
+           A record holding a field only the other layout has is refused
+           (:issue:`3883`).
 
         """
         table = {} if compress else None  # type: Optional[dict[tuple[bytes, ...], int]]
@@ -920,6 +928,9 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             'rdata': value,
         }), start + rdlength
 
+    # NOTE: An OPT pseudo-record given a ``class`` takes the generic form of a resource record.
+    @_layout(lambda record: Data_OPT if record.get('type') == Enum_RRType.OPT and 'class' not in record
+             else Data_ResourceRecord)
     def _make_dns_record(self, record: 'Mapping[str, Any]', *, offset: 'int',
                          table: 'Optional[dict[tuple[bytes, ...], int]]') -> 'bytes':
         """Make a resource record, or the OPT pseudo-record.

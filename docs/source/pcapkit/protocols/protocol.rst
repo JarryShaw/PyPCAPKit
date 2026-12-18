@@ -153,6 +153,7 @@ The built-in families, those bases included, derive from
    .. automethod:: _check_keywords
    .. automethod:: _check_builder
    .. automethod:: _read_fields
+   .. automethod:: _check_model
    .. automethod:: _lookup_next_layer
    .. automethod:: _decode_next_layer
    .. automethod:: _import_next_layer
@@ -449,6 +450,7 @@ Internal Definitions
                   _check_keywords
                   _check_builder
                   _read_fields
+                  _check_model
                   _lookup_next_layer
                   _decode_next_layer
                   _import_next_layer
@@ -495,7 +497,7 @@ Internal Definitions
       :meth:`~Protocol._make_float_code`,
       :meth:`~Protocol._lookup_registry`, :meth:`~Protocol._check_keywords`,
       :meth:`~Protocol._check_builder`, :meth:`~Protocol._read_fields`,
-      :meth:`~Protocol._lookup_next_layer`,
+      :meth:`~Protocol._check_model`, :meth:`~Protocol._lookup_next_layer`,
       :meth:`~Protocol._decode_next_layer`,
       :meth:`~Protocol._import_next_layer`,
       :meth:`~Protocol._parse_next_layer`, :meth:`~Protocol._analyze_from_parent`,
@@ -564,6 +566,8 @@ Internal Definitions
 .. autofunction:: pcapkit.protocols.protocol._declared_keywords
 
 .. autofunction:: pcapkit.protocols.protocol._forwards_keywords
+
+.. autofunction:: pcapkit.protocols.protocol._layout
 
 .. autofunction:: pcapkit.protocols.protocol._ships_builder
 
