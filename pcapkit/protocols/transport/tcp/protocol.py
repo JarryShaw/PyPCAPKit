@@ -1733,7 +1733,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         after the length are reserved (section 3.2.5.2.5). An escape the option
         ends inside keeps ``255``, or ``511`` past an octet of ``255``. Under
         :envvar:`PCAPKIT_MIMIC` ``wireshark``, ``255`` escapes nothing, as
-        ``dissect_tcpopt_scps`` reads it.
+        ``dissect_tcpopt_scps`` reads it. Parsed on its own, the walk stops where
+        the data ends, leaving a capability the data ends inside to the short
+        read (:issue:`3845`).
 
         Arguments:
             schema: parsed option schema
@@ -1743,7 +1745,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             Parsed option data, standard at a Length of 4 and extended at another.
 
         Raises:
-            ProtocolError: If an extended capability runs past the option.
+            ProtocolError: If an extended capability runs past the option, as
+                its octets captured tell.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, and refused on a
@@ -1782,11 +1785,19 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                                          sn1=bool(vector & 0x40), sn2=bool(vector & 0x20), com=bool(vector & 0x10),
                                          nlts=bool(vector & 0x08), reserved=vector & 0x07, connection_id=contents[1])
 
+        # NOTE: Parsed on its own, the walk stops where the data ends (#3845): a capability the cut ends
+        # inside is the short read's, unless its captured octets run it past the option.
+        whole = len(contents)
+        record = cut_at(schema)
+        if record is not None and cut_on_its_own(schema, 'contents'):
+            contents = contents[:record.count] if record.field == 'contents' else b''
         capabilities = []  # type: list[Data_SCPSExtendedCapability]
         index = 0
         while index < len(contents):
             at = f'{where} invalid extended capability at octet {index}'
             if index + 1 == len(contents):
+                if len(contents) < whole:
+                    break
                 raise ProtocolError(f'{at}: running past the option')
             binding, nibble = contents[index], contents[index + 1] & 0x0F
             start, end = index + 2, index + 2 + 2 * (contents[index + 1] >> 4)
@@ -1796,11 +1807,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 count = 2 if contents[start:start + 1] == b'\xff' else 1
                 if start + count <= len(contents):
                     binding = 256 * count + contents[start + count - 1]
-                elif start == end:
+                elif start == end and len(contents) == whole:
                     problems.append(f'{at}: escaped, with the option ending inside its identifier')
                     binding, count = 255 + 256 * (len(contents) - start), len(contents) - start
                 start, end = start + count, end + count
             if end > len(contents):
+                if end <= whole:
+                    break
                 raise ProtocolError(f'{at}: running past the option')
             capabilities.append(Data_SCPSExtendedCapability(binding=binding, nibble=nibble, data=contents[start:end]))
             index = end
