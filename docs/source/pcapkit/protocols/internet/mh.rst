@@ -76,6 +76,7 @@ Octets      Bits        Name                    Description
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: unpack
    .. automethod:: register_message
    .. automethod:: register_option
    .. automethod:: register_extension
