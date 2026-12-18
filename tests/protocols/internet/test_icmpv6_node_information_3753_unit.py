@@ -352,6 +352,31 @@ class QueryTests(NodeInformationTestCase):
                     else:
                         self.refused(packet)
 
+    def test_a_cut_name_unset_refuses_rebuilds_as_captured(self) -> None:
+        # A capture cut is a short read, which rebuilds as captured behind IPv6 too (#2880), at any octet of a
+        # pointer loop, a label past the Data or a reserved label type; whole, each reads as
+        # ``test_a_name_unset_refuses`` has its kind read (#3875).
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for case, data in (('loop', b'\xc0\x00\x00\x00'), ('past', b'\x09abc'), ('reserved', b'\x80\xab\x00')):
+            packet = message(139, 1, 2, data)
+            for cut in range(17, len(packet) + 1):
+                for value in VALUES:
+                    with self.subTest(case=case, cut=cut, mimic=value), mimic(value):
+                        if cut < len(packet):
+                            layer = self.behind(packet[:cut], len(packet))
+                            self.assertIsInstance(layer, ICMPv6)
+                            held = packet[16:cut] + bytes(len(packet) - cut)
+                            self.assertEqual((layer.info.subject, layer.info.data), (None, held))
+                            self.assertEqual(ICMPv6.from_data(layer.info).data.hex(), packet[:cut].hex())
+                        elif value == 'scapy':
+                            body = self.reads(packet)
+                            self.assertEqual((body.subject, body.data), (None, data))
+                        elif value == 'wireshark' and case == 'loop':
+                            self.assertIsNone(self.reads(packet).subject.name)
+                        else:
+                            self.refused(packet)
+
     def test_scapy_reads_another_qtype_as_raw(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
@@ -467,6 +492,24 @@ class ReplyTests(NodeInformationTestCase):
                     with reported() as messages:
                         ICMPv6.from_data(parse(packet).info)
                     self.assertEqual(messages, [])
+
+    def test_a_cut_name_the_others_refuse_rebuilds_as_captured(self) -> None:
+        # A capture cut is a short read, which rebuilds as captured behind IPv6 too (#2880), at any octet past the
+        # Nonce of Data holding a pointer loop, a label past the Data or a reserved label type (#3753, #3880).
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for case, data in (('loop', b'\xc0\x04\x00\x00'), ('past', b'\x09abc'), ('reserved', b'\x80\xab\x00')):
+            packet = message(140, 0, 2, T0 + data)
+            for cut in range(17, len(packet)):
+                held = packet[16:cut] + bytes(len(packet) - cut)
+                for value in VALUES:
+                    with self.subTest(case=case, cut=cut, mimic=value), mimic(value):
+                        layer = self.behind(packet[:cut], len(packet))
+                        self.assertIsInstance(layer, ICMPv6)
+                        # Scapy 2.8.0 reads the TTL it holds, and keeps the name it fails to read as its octets
+                        read = (0, (), held[4:]) if value == 'scapy' and cut >= 20 else (None, (), held)
+                        self.assertEqual((layer.info.ttl, layer.info.names, layer.info.data), read)
+                        self.assertEqual(ICMPv6.from_data(layer.info).data.hex(), packet[:cut].hex())
 
     def test_an_address_reply(self) -> None:
         # RFC 4620 sections 6.3 and 6.4: each TTL "MUST be zero", and the pairs fill the Data.
