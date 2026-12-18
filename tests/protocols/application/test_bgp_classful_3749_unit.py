@@ -475,14 +475,6 @@ class ClassfulMakeTests(ClassfulTestCase):
         self.assertMakes(notification(3, 7, b'x'), type=3, message={'code': 3, 'subcode': 7, 'data': b'x'})
         self.assertMakes(KEEPALIVE + KEEPALIVE, total_length=19, payload=KEEPALIVE)
 
-    def test_a_member_or_an_integer(self) -> None:
-        from pcapkit.const.bgpv2.error_code import ErrorCode
-        from pcapkit.const.bgpv2.message_type import MessageType
-
-        for kind in (int, lambda value: value):
-            self.assertMakes(notification(4), type=kind(MessageType.NOTIFICATION),
-                             message={'code': kind(ErrorCode.Hold_Timer_Expired)})
-
     def test_a_data_model_makes_its_message(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
@@ -504,7 +496,20 @@ class ClassfulMakeTests(ClassfulTestCase):
                 BGPv2.from_fields(**fields)
             self.assertEqual(str(caught.exception), f'BGP-2: {message}')
 
+
+class ClassfulFitTests(ClassfulTestCase):
+    """What each member builds alike: a field of a member or an integer, and the fields :meth:`make` refuses."""
+
+    def test_a_member_or_an_integer(self) -> None:
+        from pcapkit.const.bgpv2.error_code import ErrorCode
+        from pcapkit.const.bgpv2.message_type import MessageType
+
+        for kind in (int, lambda value: value):
+            self.assertMakes(notification(4), type=kind(MessageType.NOTIFICATION),
+                             message={'code': kind(ErrorCode.Hold_Timer_Expired)})
+
     def test_what_does_not_fit_is_refused(self) -> None:
+        opener, own, other = OPENERS[self.version][0], {2: OPEN, 3: OPEN3}[self.version], 5 - self.version
         for message, fields in (
             (f'invalid marker: must be 16 octets, not {MARKER[:15]!r}', {'marker': MARKER[:15]}),
             ("invalid type: 'OPEN'", {'type': 'OPEN'}),
@@ -514,21 +519,27 @@ class ClassfulMakeTests(ClassfulTestCase):
             ("[Type 2] invalid message: 'x'", {'type': 2, 'message': 'x'}),
             ('invalid message type: 5', {'type': 5}),
             ('[Type 4] invalid length: 20', {'type': 4, 'message': b'\x00'}),
-            (f'[Type 1] {ZERO_MARKER}', {'marker': ZEROS, 'type': 1, 'message': open2()[19:]}),
-            ('[Type 1] unsupported version: 4', {'type': 1, 'message': open2(version=4)[19:]}),
+            (f'[Type 1] {ZERO_MARKER}', {'marker': ZEROS, 'type': 1, 'message': opener()[19:]}),
+            ('[Type 1] unsupported version: 4', {'type': 1, 'message': opener(version=4)[19:]}),
             ('invalid [Type 1] version: 256', {'type': 1, 'message': {'version': 256}}),
             ('invalid [Type 1] My Autonomous System: 65536', {'type': 1, 'message': {'my_as': 65536}}),
             ('invalid [Type 1] Hold Time: -1', {'type': 1, 'message': {'hold_time': -1}}),
             ('invalid [Type 1] Authentication Code: 256', {'type': 1, 'message': {'authentication_code': 256}}),
             ("[Type 1] Authentication Data invalid: 'x'", {'type': 1, 'message': {'authentication_data': 'x'}}),
-            ('[Type 1] unsupported version: 3', {'type': 1, 'message': {'version': 3}}),
-            ('[Type 1] invalid length: 20', {'type': 1, 'message': b'\x02'}),
+            (f'[Type 1] unsupported version: {other}', {'type': 1, 'message': {**own, 'version': other}}),
+            ('[Type 1] invalid length: 20', {'type': 1, 'message': bytes((self.version,))}),
             ("invalid [Type 3] error code: 'Cease'", {'type': 3, 'message': {'code': 'Cease'}}),
             ('invalid [Type 3] error code: 256', {'type': 3, 'message': {'code': 256}}),
             ('invalid [Type 3] error subcode: 256', {'type': 3, 'message': {'subcode': 256}}),
             ("[Type 3] data invalid: 'x'", {'type': 3, 'message': {'data': 'x'}}),
         ):
             self.assertRefuses(message, **fields)
+
+
+class BGPv3FitTests(ClassfulFitTests):
+    """The fields on BGP-3."""
+
+    version = 3
 
 
 class ClassfulDispatchTests(ClassfulTestCase):
@@ -776,19 +787,10 @@ class BGPv3Tests(ClassfulTestCase):
             info = BGPv3(raw).info
             self.assertMakes(raw, type=info.type, message=info.message)
         self.assertRefuses('[Type 1] BGP Identifier is no host address: 0.0.0.0', type=1)
-        self.assertRefuses('[Type 1] invalid length: 20', type=1, message=b'\x03')
         self.assertRefuses('[Type 2] invalid length: 19', type=2)
         self.assertRefuses('[Type 1] unsupported version: 2', type=1, message=open3(version=2)[19:])
-        for message, fields in (
-            ('invalid [Type 1] version: 256', {'version': 256}),
-            ('invalid [Type 1] My Autonomous System: 65536', {'my_as': 65536}),
-            ('invalid [Type 1] Hold Time: -1', {'hold_time': -1}),
-            ("invalid [Type 1] BGP Identifier: '10.0.0.1'", {'bgp_identifier': '10.0.0.1'}),
-            ('invalid [Type 1] BGP Identifier: 4294967296', {'bgp_identifier': 2 ** 32}),
-            ('invalid [Type 1] Authentication Code: 256', {'authentication_code': 256}),
-            ("[Type 1] Authentication Data invalid: 'x'", {'authentication_data': 'x'}),
-            ('[Type 1] unsupported version: 2', {**OPEN3, 'version': 2}),
-        ):
+        for message, fields in (("invalid [Type 1] BGP Identifier: '10.0.0.1'", {'bgp_identifier': '10.0.0.1'}),
+                                ('invalid [Type 1] BGP Identifier: 4294967296', {'bgp_identifier': 2 ** 32})):
             self.assertRefuses(message, type=1, message=fields)
         with self.assertRaises(UnexpectedKeyword) as caught:
             BGPv3.from_fields(type=1, message={'identifier': 1})
