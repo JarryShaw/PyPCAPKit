@@ -188,7 +188,7 @@ class HandoverTests(DeclaredShortTestCase):
                         continue
                     made = ICMPv6.from_fields(type=154, code=whole[1], checksum=whole[2:4], body=body)
                     self.assertEqual(bytes(made).hex(), whole.hex())
-                    self.assertEqual(messages, [])
+                self.assertEqual(messages, [])
 
     def test_an_hi_reserved_past_six_bits_is_refused(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
