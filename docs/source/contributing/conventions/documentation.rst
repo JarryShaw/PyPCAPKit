@@ -411,10 +411,13 @@ takeover. Ruled on :issue:`2530`.
 release that brought a regression and the one that fixed it get one each: the owner's
 ruling on JarryShaw/DictDumper#377, ported on :issue:`3892`.
 
-**A directive names a final or post release**, never a pre-release or a development
-release, which pip installs only when asked for one (JarryShaw/DictDumper#227,
-:issue:`3892`). :file:`tests/project/test_docs_version_directives_3892_unit.py` fails on
-any other in a :mod:`pcapkit` module or on a page under :file:`docs/source/`.
+**A directive names a release**: a changelog page's, a post-release its *Also released*
+paragraph dates, the release ``__version__`` leads up to or the patch, minor or major
+one after it, or one from before the changelog that the test lists; never a pre-release,
+a development release or a version that never shipped (JarryShaw/DictDumper#227,
+:issue:`3892`, :issue:`3914`).
+:file:`tests/project/test_docs_version_directives_3892_unit.py` fails on any other in a
+:mod:`pcapkit` module or on a page under :file:`docs/source/`.
 
 Format and Mechanics
 ~~~~~~~~~~~~~~~~~~~~

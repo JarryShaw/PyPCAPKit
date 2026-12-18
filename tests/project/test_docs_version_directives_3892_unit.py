@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
-"""#3892, #3901, #3913: every version directive names a final or post release.
+"""#3892, #3901, #3913, #3914: every version directive names a release.
 
 A ``versionadded``, ``versionchanged``, ``versionremoved`` or ``deprecated`` directive, or its
 hyphenated alias, in a :mod:`pcapkit` module or on a page under :file:`docs/source/` names a
-release pip installs without being asked for a pre-release: a final release or a post-release,
-never an alpha, beta, release candidate or development release.
+release pip installs without being asked for a pre-release, never an alpha, beta, release
+candidate or development release, nor a version that never shipped. CI checks out no tags, so the
+releases come from the tree (:func:`releases`): each page under :file:`docs/source/changelog/`, a
+post-release a page's *Also released* paragraph dates, and the release ``pcapkit.__version__``
+leads up to, or the patch, minor or major release after it. The changelog starts at 0.13.0, so a
+release before it counts only if :data:`EARLIER` lists it.
 
 A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf,
 JarryShaw/DictDumper@ce4a8d5, JarryShaw/DictDumper@379ae0b, JarryShaw/DictDumper@95f3927 and
@@ -46,6 +50,21 @@ __tier__ = 'LATEST'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: Where the directives are written: the package's modules and the documentation's pages.
 SOURCES = ((ROOT / 'pcapkit', '*.py'), (ROOT / 'docs' / 'source', '*.rst'))
+#: ``__version__`` as :file:`pcapkit/__init__.py` assigns it.
+DUNDER = re.compile(r"^__version__ = '(?P<version>[^']+)'$", re.MULTILINE)
+#: A changelog page's *Also released* paragraph, naming the post-releases of the page's release.
+ALSO = re.compile(r'^\*Also released:\*(?P<text>.*(?:\n.+)*)', re.MULTILINE)
+#: A post-release in double backquotes, capturing it.
+POST = re.compile(r'``(\d+(?:\.\d+)+\.post\d+)``')
+#: A run of post-releases sharing the date in parentheses after it, listed or as ``A`` through ``B``.
+DATED = re.compile(rf'(?P<run>{POST.pattern}(?:(?:,\s+|\s+through\s+){POST.pattern})*)'
+                   r'\s+\((?:through\s+)?\d{4}-\d{2}-\d{2}\)')
+#: ``A`` through ``B`` in a run, every post-release of their release from ``A`` to ``B``.
+RANGE = re.compile(rf'{POST.pattern}\s+through\s+{POST.pattern}')
+# NOTE: 0.8.0 shipped as ``jspcap`` on PyPI before the rename, and the changelog starts at 0.13.0,
+# so no page vouches for it (#3914).
+#: The releases before the changelog's first page that a directive names.
+EARLIER = frozenset({'0.8.0'})
 
 #: A version directive where a line's reST starts (:func:`opening`), capturing its name and the
 #: version it names; reST matches a directive's name in any case, takes spaces after the ``..``, at
@@ -302,9 +321,10 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int]]':
 def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple[str, str]]':
     """Each version directive in ``paths``, as ``path:line: name`` and the version it names.
 
-    A literal block's body, after a paragraph ending ``::`` or a :data:`CODE` directive, runs to the
-    last line indented past where that line's reST starts (:func:`opening`), or for a field or an
-    option past its :func:`body`, and is skipped, as is a paragraph's :func:`quoted` literal block; in
+    A literal block's body, after a paragraph ending ``::``, but for one line with a deeper line right
+    after it, a definition list's term, or a :data:`CODE` directive, runs to the last line indented
+    past where that line's reST starts (:func:`opening`), or for a field or an option past its
+    :func:`body`, and is skipped, as is a paragraph's :func:`quoted` literal block; in
     a Google entry outside :data:`UNFIXED`, or a :data:`RETURNS` section's first line, whose block opens
     at its body's edge, the body is the whole block, which napoleon indents. In a ``.py`` file only a
     string or a run of ``#:`` lines (:func:`prose`) opens one. A doctest block, up to a blank line or
@@ -348,10 +368,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         literal: 'int | None' = None  # the indent a literal block's body is past, while one is open
         quote = skip = rows = 0  # the index past a quoted literal block, a refused table and a table's rows
         doctest: 'int | None' = None  # the column of an open doctest block
+        verse: 'int | None' = None  # the column of a line block's line, whose text goes on past it
         para: 'tuple[int, int] | None' = None  # the edge and the text of a paragraph a line may continue
         section: 'tuple[int, int, str] | None' = None  # the text, entry indent and name of a FIELDS section
         returns = 0  # the line of a RETURNS section's first line
         opens = 0  # the line a WARNS entry's text opens on, below an entry with none on its own line
+        prior: 'tuple[int, int | None] | None' = None  # the edge a string's or run's line sets for the next
         for number, line in enumerate(lines, start=1):
             if number in extra:
                 doc = extra[number]
@@ -365,7 +387,9 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             indent = len(line) - len(line.lstrip())
             if doctest is not None and (not line.strip() or indent < doctest):
                 doctest = None
-            if (number <= quote or number <= skip or doctest is not None or not line.strip()
+            if verse is not None and (not line.strip() or indent <= verse):
+                verse = None
+            if (number <= quote or number <= skip or doctest is not None or verse is not None or not line.strip()
                     or (literal is not None and indent > literal)):
                 para = None
                 continue
@@ -391,20 +415,24 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     returns = below + 1
             if continuing:
                 para = None if UNDERLINE.match(line, indent) else para
+                prior = (indent, unit)
             else:
                 glued = (entry and section[2] in WARNS and dashed(lines, number - 1, body(lines, number - 1, field))
                          or number == opens and section is not None and start == indent
                          and dashed(lines, number - 1, indent))
-                # NOTE: docutils indents by spaces only, so past the margin Sphinx cuts, or a page's start,
-                # another space, such as a no-break space, opens a paragraph (#3913).
+                # NOTE: docutils indents by spaces only, so another space, such as a no-break space, opens a
+                # paragraph at a block's edge: the margin Sphinx cuts, a page's start or the line before's (#3913).
                 cut = (margins.get(unit) if module else 0) if unit != number else None
-                bare = (cut is not None and section is None and line[cut:cut + 1].isspace()
-                        and not line[cut:cut + 1].isascii())
-                for begin in (None if glued or bare else start, partition(line) if number == returns else None):
+                edges = (cut, prior[0] if cut is not None and prior is not None and prior[1] == unit else None)
+                bare = next((at for at in edges if at is not None and section is None and not line[:at].strip()
+                             and line[at:at + 1].isspace() and not line[at:at + 1].isascii()), None)
+                for begin in (None if glued or bare is not None else start,
+                              partition(line) if number == returns else None):
                     match = None if begin is None else DIRECTIVE.match(line, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
                 edge = start if field is None else body(lines, number - 1, field)
+                prior = None if unit == number else (edge if bare is None else bare, unit)
                 para = (None if unit is None or unit == number or not line[start:].strip()
                         or BREAK.match(line, start) else (edge, unit))
                 if unit is not None and unit != number and (markup := EXPLICIT.match(line, start)) is not None:
@@ -423,6 +451,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                         para = (margins[unit], unit)
                 if unit is not None and DOCTEST.match(line, start):
                     doctest = start
+                if unit is not None and field is None and line[start:start + 2] in ('|', '| '):
+                    verse = start  # as docutils' line_block_line reads it, up to a blank line
                 if unit is not None and number > rows and TOP.match(line, start):  # not a table's own border
                     limit = last[unit] - 1 if module else len(lines) - 1
                     if module and lines[limit].strip() in ('"""', "'''"):
@@ -431,9 +461,14 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     skip, rows = (end + 1, 0) if refused else (0, end + 1)
                 if number <= rows:  # a table's row, not a paragraph
                     para = None
-                elif (not module and start == 0 and field is None and UNDERLINE.match(line) and not MARKUP.match(line)
-                      and line.rstrip() != '__' and ''.join(lines[number:number + 1]).strip()):
-                    skip = number + 2  # a page's overline: its title and underline are the next two lines
+                elif (start == cut and field is None and UNDERLINE.match(line, start) and not MARKUP.match(line, start)
+                      and line[start:].rstrip() != '__' and ''.join(lines[number:number + 1]).strip()):
+                    if len(line[start:].rstrip()) > 3:
+                        skip = number + 2  # an overline at a page's or a docstring's margin, its title and underline
+                    else:
+                        # NOTE: docutils reads an overline under four characters as text: the lines at its edge go
+                        # on its paragraph, and a deeper one is a definition list's or a block quote's (#3913).
+                        para = (start, unit)
             # NOTE: a field marker's own colons, as in ``:F::``, open no literal block.
             paragraph = line[start:].rstrip().endswith('::') and (continuing or not MARKUP.match(line, start))
             if unit is not None and (paragraph or (not continuing and CODE.match(line, start))):
@@ -446,15 +481,43 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     literal = indent - 1  # the rest of the section, at the text's edge or past it
                 if paragraph and (quote := quoted(lines, number - 1, literal)) > number:
                     literal = None
+                elif (paragraph and not continuing and unit != number
+                      and (field is None or entry and section[2] not in UNFIXED) and number < len(lines)
+                      and lines[number].strip() and (units.get(number + 1) if module else 0) == unit
+                      and len(lines[number]) - len(lines[number].lstrip(' ')) > (start if field is None else field)):
+                    # NOTE: docutils reads a paragraph's one line ending ``::``, with a deeper line right after
+                    # it, as a definition list's term, as napoleon writes a field's text outside UNFIXED (#3913).
+                    literal = para = None
     return found
 
 
-def is_final_or_post(version: 'str') -> 'bool':
-    """Whether ``version`` is a final or post release under :pep:`440`."""
-    try:
-        return not Version(version).is_prerelease
-    except InvalidVersion:
-        return False
+def releases(root: 'pathlib.Path') -> 'set[str]':
+    """The releases a directive may name in the tree under ``root``: each changelog page's, the
+    post-releases its *Also released* paragraph dates, the base version of ``__version__`` with the
+    patch, minor and major release after it, since a directive may name the release in progress
+    before its page exists, and :data:`EARLIER`. A page whose name is no version, such as an index,
+    or is a pre-release or a development release names no release."""
+    found = set(EARLIER)
+    for page in (root / 'docs' / 'source' / 'changelog').glob('*.rst'):
+        try:
+            named = Version(page.stem)
+        except InvalidVersion:
+            continue
+        if named.is_prerelease:  # true of a development release too
+            continue
+        found.add(str(named))
+        for also in ALSO.finditer(page.read_text(encoding='utf-8')):
+            for run in DATED.finditer(also['text']):
+                found.update(POST.findall(run['run']))
+                for first, last in RANGE.findall(run['run']):
+                    found.update(f'{Version(first).base_version}.post{post}'
+                                 for post in range(Version(first).post, Version(last).post + 1))
+    match = DUNDER.search((root / 'pcapkit' / '__init__.py').read_text(encoding='utf-8'))
+    if match is not None:
+        version = Version(Version(match['version']).base_version)
+        major, minor, micro = (*version.release, 0, 0)[:3]
+        found.update((str(version), f'{major}.{minor}.{micro + 1}', f'{major}.{minor + 1}.0', f'{major + 1}.0.0'))
+    return found
 
 
 class ReadingTests(unittest.TestCase):
@@ -550,6 +613,26 @@ class ReadingTests(unittest.TestCase):
                                    '        \u00a0.. versionadded:: 1.0.0rc3', '', '        Text.', '    """'),
                          [('module.py:4: versionadded', '9.9.8')])
 
+    def test_a_non_breaking_space_at_the_edge_the_line_before_sets_makes_a_paragraph(self) -> 'None':
+        """A non-breaking space at the edge the line before sets, a field's, an item's, a quote's or a
+        directive's, makes a paragraph, after another too; past that edge, or where it sets the edge, the
+        directive is read, as it is past a docstring's first line, which sets none."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', ':Field: Text.', '   More.', '', '   \u00a0.. versionadded:: 9.9.1', '',         # 1
+            'Para.', '', '* Item', '', '  \u00a0.. versionadded:: 9.9.2', '', 'Para.', '', '* Item',      # 8
+            '  \u00a0.. versionadded:: 9.9.3', '', 'Para.', '', '   Quote.', '',                          # 17
+            '   \u00a0.. versionadded:: 9.9.4', '', 'Para.', '', '1. Item', '',                           # 23
+            '   \u00a0.. versionadded:: 9.9.5', '', 'Para.', '', '.. note:: Text.', '   More.', '',       # 29
+            '   \u00a0.. versionadded:: 9.9.6', '', 'Para.', '', ':Field: Text.', '',                     # 36
+            '   \u00a0.. versionadded:: 1.0.0rc1', '', 'Para.', '', '* Item', '',                         # 42
+            '    \u00a0.. versionadded:: 1.0.0rc2', '', 'Para.', '', '* Item', '',                        # 48
+            '  \u00a0.. versionadded:: 9.9.10', '', '  \u00a0.. versionadded:: 9.9.11',                   # 54
+        ), [('page.rst:42: versionadded', '1.0.0rc1'), ('page.rst:48: versionadded', '1.0.0rc2')])
+        self.assertEqual(self.read('module.py', 'def g():', '    """Summary.', '',
+                                   '    \u00a0.. deprecated:: 1.0.0rc6', '    """'),
+                         [('module.py:4: deprecated', '1.0.0rc6')])
+
     def test_a_code_block_is_not_read(self) -> 'None':
         """A ``code-block``, ``code`` or ``sourcecode`` directive's body is skipped, its options too."""
         self.assertEqual(self.read(
@@ -631,6 +714,82 @@ class ReadingTests(unittest.TestCase):
             '.. versionadded:: 9.9.9',                                                              # 9
         ), [('page.rst:9: versionadded', '9.9.9')])
 
+    def test_one_line_ending_with_a_deeper_line_right_after_it_is_a_term(self) -> 'None':
+        """docutils reads a paragraph's one line ending ``::``, with a deeper line right after it, as a
+        definition list's term, as napoleon writes a field's text outside :data:`UNFIXED`; a longer
+        paragraph's, a field's or an unfixed entry's opens a literal block or goes on."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Text::', '   .. versionadded:: 1.0.0rc3', '', '* Item::',                                    # 1
+            '    .. versionadded:: 1.0.0rc4', '', 'Some', 'text::', '   .. versionadded:: 9.9.7',         # 5
+            '', ':Field: Ex::', '   .. versionadded:: 9.9.8',                                             # 10
+        ), [('page.rst:2: versionadded', '1.0.0rc3'), ('page.rst:5: versionadded', '1.0.0rc4')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: Ex::',                            # 1
+            '            .. deprecated:: 1.0.0rc5', '', '    Warns:', '        UserWarning: Ex::',        # 6
+            '            .. deprecated:: 1.0.0rc6', '', '    Raises:', '        ValueError: Ex::',        # 10
+            '            .. deprecated:: 9.9.9', '', '    Returns:', '        Ex::',                      # 14
+            '            .. deprecated:: 1.0.0rc7', '    """',                                            # 18
+        ), [('module.py:6: deprecated', '1.0.0rc5'), ('module.py:10: deprecated', '1.0.0rc6'),
+            ('module.py:18: deprecated', '1.0.0rc7')])
+
+    def test_a_bare_marker_or_a_short_overline_with_an_indented_line_after_it_is_a_term(self) -> 'None':
+        """A paragraph's one line ending ``::`` with a line at its edge right after it goes on, but a bare
+        ``::``, or an overline under four characters, is text: a definition list's term, with an indented
+        line right after it, or a paragraph's first line, which a deeper line below it ends as a block
+        quote; a longer overline's title is not read, at a docstring's margin too, though in a list item
+        the line after one is."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', 'Text::', '.. versionadded:: 9.9.1', '', 'Para.', '', '* Item', '', '  ::',      # 1
+            '    .. versionadded:: 1.0.0rc1', '', 'Para.', '', '::',                                      # 11
+            '   .. versionadded:: 1.0.0rc2', '', 'Para.', '', '::', '.. versionadded:: 9.9.2', '',        # 16
+            'Para.', '', '::::', '   .. versionadded:: 9.9.3', '', 'Para.', '', ':::',                    # 23
+            '   .. versionadded:: 1.0.0rc3',                                                              # 31
+        ), [('page.rst:11: versionadded', '1.0.0rc1'), ('page.rst:16: versionadded', '1.0.0rc2'),
+            ('page.rst:31: versionadded', '1.0.0rc3')])
+        self.assertEqual(self.read('module.py', 'def f():', '    """Summary.', '',
+                                   '    ::', '        .. deprecated:: 1.0.0rc5', '    """'),
+                         [('module.py:5: deprecated', '1.0.0rc5')])
+        self.assertEqual(self.read(
+            'module.py',
+            '"""Summary.', '', 'Para.', '', '::::', '    .. versionadded:: 9.9.1', '"""', '', '',         # 1
+            'class C:', '    """Summary.', '', '    Para.', '', '    ::::',                               # 10
+            '        .. versionadded:: 9.9.2', '    """', '', '', 'def f():', '    """Summary.', '',      # 16
+            '    Para.', '', '    ::::', '        .. versionadded:: 9.9.3', '    """', '', '',            # 23
+            'def g():', '    """Summary.', '', '    Para.', '', '    :::',                                # 30
+            '        .. versionadded:: 1.0.0rc1', '    """', '', '', 'def h():', '    """Summary.',       # 36
+            '', '    Para.', '', '    ::', '        .. versionadded:: 1.0.0rc2', '    """', '', '',       # 42
+            'def i():', '    """Summary.', '', '    * Item', '', '      ::::',                            # 50
+            '          .. versionadded:: 1.0.0rc3', '    """',                                            # 56
+        ), [('module.py:36: versionadded', '1.0.0rc1'), ('module.py:46: versionadded', '1.0.0rc2'),
+            ('module.py:56: versionadded', '1.0.0rc3')])
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', '::', 'Title', '   .. versionadded:: 1.0.0rc1', '', 'Para.', '', ':::',          # 1
+            'Title', '   .. versionadded:: 1.0.0rc2', '', 'Para.', '', '::::', 'Title',                   # 10
+            '   .. versionadded:: 9.9.1',                                                                 # 17
+        ), [('page.rst:5: versionadded', '1.0.0rc1'), ('page.rst:11: versionadded', '1.0.0rc2')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Para.', '', '    ::', '    Title',                    # 1
+            '        .. versionadded:: 1.0.0rc3', '    """', '', '', 'def g():', '    """Summary.',       # 8
+            '', '    Para.', '', '    ::::', '    Title', '        .. versionadded:: 9.9.2',              # 14
+            '    """',                                                                                    # 20
+        ), [('module.py:8: versionadded', '1.0.0rc3')])
+
+    def test_a_line_block_s_line_holds_the_lines_indented_past_it(self) -> 'None':
+        """A line block's line goes on on the lines indented past its ``|``, up to a blank line or one at
+        or left of the ``|``, as docutils' ``line_block_line`` reads it."""
+        self.assertEqual(self.read('page.rst', '| x::', '   .. versionadded:: 9.9.4', '', 'Para.', '',
+                                   '| x::', '', '   .. versionadded:: 1.0.0rc4'),
+                         [('page.rst:8: versionadded', '1.0.0rc4')])
+        self.assertEqual(self.read('page.rst', '| x', '.. versionadded:: 1.0.0rc4', '', 'Para.', '',
+                                   '| x', '| y', '  .. versionadded:: 9.9.4', '', 'Para.', '',
+                                   '* | x', '  .. versionadded:: 1.0.0rc5'),
+                         [('page.rst:2: versionadded', '1.0.0rc4'), ('page.rst:13: versionadded', '1.0.0rc5')])
+
     def test_a_directive_opening_a_list_item_or_a_field_is_read(self) -> 'None':
         """docutils runs a directive past a bullet, an enumerator or a field marker on its line; a note there
         holds reST, not a literal block, and a code block there holds the lines indented past it."""
@@ -664,12 +823,12 @@ class ReadingTests(unittest.TestCase):
     def test_a_hyphenated_alias_is_read(self) -> 'None':
         """Sphinx runs each directive under a hyphenated alias too, so each is read, in any case and as
         written, and a pre-release one is refused."""
-        found = self.read('page.rst', '.. version-added:: 9.9.9', '.. version-changed:: 9.9.8',
-                          '.. Version-Deprecated:: 9.9.7', '.. version-removed:: 1.0.0rc1')
-        self.assertEqual(found, [('page.rst:1: version-added', '9.9.9'), ('page.rst:2: version-changed', '9.9.8'),
-                                 ('page.rst:3: Version-Deprecated', '9.9.7'),
+        found = self.read('page.rst', '.. version-added:: 1.0.0', '.. version-changed:: 1.1.0',
+                          '.. Version-Deprecated:: 1.2.0', '.. version-removed:: 1.0.0rc1')
+        self.assertEqual(found, [('page.rst:1: version-added', '1.0.0'), ('page.rst:2: version-changed', '1.1.0'),
+                                 ('page.rst:3: Version-Deprecated', '1.2.0'),
                                  ('page.rst:4: version-removed', '1.0.0rc1')])
-        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+        self.assertEqual([where for where, version in found if version not in releases(ROOT)],
                          ['page.rst:4: version-removed'])
 
     def test_an_inline_literal_is_not_read(self) -> 'None':
@@ -738,7 +897,7 @@ class ReadingTests(unittest.TestCase):
     def test_a_spaced_pre_release_is_refused(self) -> 'None':
         """One space before the ``::`` hides no pre-release from :class:`DirectiveTests`' rule."""
         found = self.read('page.rst', '.. versionadded :: 1.0.0rc1')
-        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+        self.assertEqual([where for where, version in found if version not in releases(ROOT)],
                          ['page.rst:1: versionadded'])
 
     def test_a_directive_continuing_a_paragraph_is_not_read(self) -> 'None':
@@ -1005,33 +1164,93 @@ class ReadingTests(unittest.TestCase):
         ), [('page.rst:4: versionadded', '9.9.9'), ('page.rst:9: versionchanged', '9.9.8')])
 
 
-class DirectiveTests(unittest.TestCase):
-    """Every version directive names a final or post release."""
+class ReleaseTests(unittest.TestCase):
+    """The releases a tree's changelog and ``__version__`` give."""
 
-    def test_every_directive_names_a_final_or_post_release(self) -> 'None':
+    def releases(self, pages: 'dict[str, str]', init: 'str') -> 'set[str]':
+        """:func:`releases` over a tree whose changelog holds ``pages`` and whose package's
+        :file:`__init__.py` holds ``init``."""
+        with tempfile.TemporaryDirectory() as scratch:
+            root = pathlib.Path(scratch)
+            changelog = root / 'docs' / 'source' / 'changelog'
+            changelog.mkdir(parents=True)
+            for release, text in pages.items():
+                (changelog / f'{release}.rst').write_text(text, encoding='utf-8')
+            (root / 'pcapkit').mkdir()
+            (root / 'pcapkit' / '__init__.py').write_text(init, encoding='utf-8')
+            return releases(root)
+
+    def test_a_page_and_each_post_release_it_dates_count(self) -> 'None':
+        """A page's release counts, and each post-release its *Also released* paragraph dates, listed, as a
+        range or wrapped, after the bullets too; not one it names with no date, one a bullet dates, a
+        pre-release, nor a page whose name is no version, a pre-release or a development release."""
+        self.assertEqual(self.releases({'1.2.3': '\n'.join((
+            '1.2.3 -- 2020-01-01', '===================', '', 'Preceded by ``1.2.3rc1`` (2019-12-31).', '',
+            '* **Fixed** -- a bug, also shipped in ``1.2.3.post9`` (2020-01-05).', '',
+            '*Also released:* ``1.2.3.post1``, ``1.2.3.post2`` (through 2020-01-02), ``1.2.3.post4``',
+            'through ``1.2.3.post6`` (through 2020-01-03), and ``1.2.3.post8`` (2020-01-04);',
+            '``1.2.3.post7`` was never published.', '',
+        )), 'index': 'Changelog\n=========\n\n.. toctree::\n\n   1.2.3\n',
+            '1.2.3rc1': '1.2.3rc1 -- 2019-12-31\n======================\n',
+            '1.2.3.dev1': '1.2.3.dev1 -- 2019-12-30\n========================\n'}, ''),
+            EARLIER | {'1.2.3', '1.2.3.post1', '1.2.3.post2', '1.2.3.post4', '1.2.3.post5', '1.2.3.post6',
+                       '1.2.3.post8'})
+
+    def test_the_release_in_progress_and_the_next_ones_count(self) -> 'None':
+        """``__version__``'s base version counts before its page, and so do the patch, minor and major
+        releases after it, but not the pre-release itself; with no assignment, none of them do."""
+        page = {'0.1.0': '0.1.0 -- 2020-01-01\n===================\n\n* **Added** -- A dissector.\n'}
+        self.assertEqual(self.releases(page, "__version__ = '0.2.0a1'\n"),
+                         EARLIER | {'0.1.0', '0.2.0', '0.2.1', '0.3.0', '1.0.0'})
+        self.assertEqual(self.releases(page, "__all__ = []\n"), EARLIER | {'0.1.0'})
+
+    def test_the_tree_gives_every_kind_of_release(self) -> 'None':
+        """The tree's pages count, each form of its *Also released* paragraphs, and ``__version__``'s
+        base version."""
+        known = releases(ROOT)
+        self.assertLessEqual({page.stem for page in (ROOT / 'docs' / 'source' / 'changelog').glob('*.rst')}, known)
+        self.assertLessEqual({'0.13.0.post2', '0.15.1.post1', '1.3.5.post42'}, known)
+        match = DUNDER.search((ROOT / 'pcapkit' / '__init__.py').read_text(encoding='utf-8'))
+        assert match is not None
+        self.assertIn(Version(match['version']).base_version, known)
+
+
+class DirectiveTests(unittest.TestCase):
+    """Every version directive names a release."""
+
+    def test_every_directive_names_a_release(self) -> 'None':
         paths = sorted(path for directory, pattern in SOURCES for path in directory.rglob(pattern))
         found = directives(paths, ROOT)
         self.assertTrue(found, 'no version directive found, so this guards nothing')
-        self.assertEqual([f'{where} {version!r}' for where, version in found if not is_final_or_post(version)], [],
-                         'pip skips a pre-release unless asked for one, so a directive names a final or post release')
+        known = releases(ROOT)
+        self.assertEqual([f'{where} {version!r}' for where, version in found if version not in known], [],
+                         'a directive names a release a reader can install, which the changelog records or '
+                         '__version__ leads up to')
 
     def test_each_other_version_is_named(self) -> 'None':
-        """A pre-release, a development release, a malformed and an empty version are refused; a final and
-        a post release pass, after any whitespace reST allows, and another directive is not read."""
+        """A pre-release, a development release, a version that never shipped, a malformed and an empty
+        version are refused; a released final and post release pass, after any whitespace reST allows,
+        and so does one before the changelog's first page that :data:`EARLIER` lists, but not one it does
+        not; another directive is not read."""
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             page = root / 'page.rst'
             page.write_text('\n'.join((
-                '.. versionadded:: 1.2.0', '', '   .. versionchanged:: 1.2.0.post3', '..  deprecated:: 1.3.0',
+                '.. versionadded:: 1.2.0', '', '   .. versionchanged:: 1.2.1.post2', '..  deprecated:: 1.3.0',
                 '.. versionadded:: 1.2.0b1', '.. versionchanged:: 1.3.0rc1', '.. versionremoved:: 1.3.0.dev2',
-                '.. versionadded:: next', '.. deprecated::', '.. note:: 1.0.0b1',
+                '.. versionadded:: next', '.. deprecated::', '.. note:: 1.0.0b1', '.. versionadded:: 9.9.9',
+                '.. versionchanged:: 1.1.20', '.. versionchanged:: 1.2.0.post3', '.. deprecated:: 0.8.0',
+                '.. deprecated:: 0.8.1',
             )), encoding='utf-8')
             found = directives([page], root)
-            self.assertEqual(len(found), 8)
-            self.assertEqual([(where, version) for where, version in found if not is_final_or_post(version)], [
+            self.assertEqual(len(found), 13)
+            known = releases(ROOT)
+            self.assertEqual([(where, version) for where, version in found if version not in known], [
                 ('page.rst:5: versionadded', '1.2.0b1'), ('page.rst:6: versionchanged', '1.3.0rc1'),
                 ('page.rst:7: versionremoved', '1.3.0.dev2'), ('page.rst:8: versionadded', 'next'),
-                ('page.rst:9: deprecated', ''),
+                ('page.rst:9: deprecated', ''), ('page.rst:11: versionadded', '9.9.9'),
+                ('page.rst:12: versionchanged', '1.1.20'), ('page.rst:13: versionchanged', '1.2.0.post3'),
+                ('page.rst:15: deprecated', '0.8.1'),
             ])
 
 
