@@ -1101,7 +1101,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         while pending:
             data, tag, entry = pending.pop(0)
             name = type(data).__name__
-            where = RESERVED_WHERE.get(name, {})  # type: dict[str, tuple[str, Any]]
+            where = cast('dict[str, tuple[str, Any]]', RESERVED_WHERE.get(name, {}))
             mimic = 'accept' if name in readers else None  # type: Optional[Literal["accept"]]
             for table, report in ((RESERVED_BITS, nonconforming), (SPARE_BITS, anomalous)):
                 for field, spec in cast('dict[str, Optional[int | bytes | str]]', table.get(name, {})).items():
