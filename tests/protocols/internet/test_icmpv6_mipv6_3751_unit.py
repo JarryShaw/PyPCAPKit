@@ -30,10 +30,10 @@ if TYPE_CHECKING:
 #: sweep of every declared length, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: 2001:db8::1, and a Prefix Information option, /64 with the L and A flags (RFC 4861 section
-#: 4.6.2).
-ADDRESS = ipaddress.IPv6Address('2001:db8::1')
-PIO = bytes.fromhex('0304' '40' 'c0' '00000e10' '00000708' '00000000') + ADDRESS.packed
+#: 2001:db8::1, and a Prefix Information option, /64 with the L and A flags, its Prefix zero
+#: past that length (RFC 4861 section 4.6.2).
+ADDRESS, PREFIX = ipaddress.IPv6Address('2001:db8::1'), ipaddress.IPv6Address('2001:db8::')
+PIO = bytes.fromhex('0304' '40' 'c0' '00000e10' '00000708' '00000000') + PREFIX.packed
 
 #: Type -> the message, its checksum ``abcd``; the data model it reads into, and its fields.
 MESSAGES = {
@@ -53,7 +53,7 @@ FIELDS = {
     146: {'id': 0x1234},
     147: {'id': 0x1234, 'm_flag': True, 'o_flag': True, 'options': [
         (3, {'prefix_length': 64, 'l_flag': True, 'a_flag': True, 'valid_lifetime': 3600,
-             'preferred_lifetime': 1800, 'prefix': '2001:db8::1'})]},
+             'preferred_lifetime': 1800, 'prefix': '2001:db8::'})]},
 }
 
 #: Type -> the Types of the options it reads.
@@ -97,7 +97,7 @@ class LayoutTests(DeclaredShortTestCase):
     def test_the_prefix_information_option_is_decoded(self) -> None:
         option = parse(MESSAGES[147][0]).info.options[3]
         self.assertEqual((option.prefix_length, option.l_flag, option.a_flag, option.valid_lifetime,
-                          option.preferred_lifetime, option.prefix), (64, True, True, 3600, 1800, ADDRESS))
+                          option.preferred_lifetime, option.prefix), (64, True, True, 3600, 1800, PREFIX))
 
     def test_each_maker_builds_its_message(self) -> None:
         from pcapkit.const.icmpv6.type import Type

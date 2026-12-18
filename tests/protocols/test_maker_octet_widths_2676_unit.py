@@ -33,6 +33,8 @@ import pathlib
 import unittest
 import warnings
 
+from tests._support import mimic
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: Fixed-size octet fields a maker writes without ``_make_octets``, and why.
@@ -464,7 +466,9 @@ class OtherMakerTests(_Case):
                                                                              checksum=value).data,
                              rebuild, offset=2)
             for kind, key, name, size, offset in rows:
-                with self.subTest(protocol=alias, type=kind, key=key):
+                # 0xFF octets set the ICMPv6 Unused, reserved bits Wireshark reads and builds silently (#3808)
+                engine = 'wireshark' if cls is ICMPv6 else None
+                with self.subTest(protocol=alias, type=kind, key=key), mimic(engine):
                     self.assertWidth(alias, name, size,
                                      lambda value, cls=cls, kind=kind, key=key: cls.from_fields(type=kind, body={key: value}).data,
                                      rebuild, offset=offset)

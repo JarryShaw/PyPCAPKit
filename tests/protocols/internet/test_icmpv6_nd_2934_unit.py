@@ -15,6 +15,8 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, cast
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any, Iterable, Optional
 
@@ -467,7 +469,9 @@ class NDRoundTripTests(NDCutMixin, unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         for name, packet in MESSAGES.items():
-            with self.subTest(message=name), warnings.catch_warnings():
+            # The PIO's Reserved1 and the NA's Reserved are set, which Wireshark builds silently (#3808).
+            engine = 'wireshark' if name in ('ra', 'na') else None
+            with self.subTest(message=name), warnings.catch_warnings(), mimic(engine):
                 warnings.simplefilter('ignore')
                 info = parse(packet).info
                 self.assertEqual(type(info).__name__, MODELS[name])

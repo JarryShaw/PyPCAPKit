@@ -75,6 +75,9 @@ its Code Suffix, see
    The Duplicate Address Request and Confirmation of :rfc:`6775`, :rfc:`8505`,
    :rfc:`9685` and :rfc:`9926` are read and made (:issue:`3753`).
 
+   A reserved bit set is warned of, and refused on a construction
+   (:issue:`3808`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.protocol.ICMPv6
    :no-members:
    :show-inheritance:
@@ -109,6 +112,7 @@ its Code Suffix, see
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _check_reserved
    .. automethod:: _fixed_part
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_destination_unreachable
@@ -1322,7 +1326,8 @@ Data there.
        as its zeros are the cut's (:issue:`2880`). The Code Prefix, reserved
        bits and Prefix padding a receiver ignores are kept as read
        (:rfc:`8505#section-4.2`, :rfc:`9010#section-8` by inference,
-       :rfc:`9685#section-7.2`, :rfc:`9926#section-7.3`)
+       :rfc:`9685#section-7.2`, :rfc:`9926#section-7.3`), checked as a
+       reserved bit set is below
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` checks none of
@@ -1480,6 +1485,37 @@ Data there.
        and 6 octets or fewer so, and the class it guesses for 7, or for Code 1
        or 2, fails to dissect it. A Reply whose Code is not 0, 1 or 2 is
        refused, as for a Query's Qtype (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a reserved or unassigned bit set, in a message or an option or
+       entry it holds, :meth:`ICMPv6._check_reserved
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._check_reserved>`
+     - unset
+     - one of :data:`~pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS`,
+       which a sender zeroes, is warned of on a parse and a rebuild and
+       refused on a construction (:issue:`3234`); one of
+       :data:`~pcapkit.protocols.internet.icmpv6.const.SPARE_BITS`, which no
+       RFC zeroes, is warned of on a construction too, and built. Either is
+       kept as read, as a receiver ignores it (:rfc:`4861#section-6.1.1`); a
+       message the capture cuts is checked for the bits captured, as the
+       zeros the cut leaves warn of nothing (:issue:`2880`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads each such
+       field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
+       shows the Reserved of a type 146, 147 or 149 message set with no
+       expert info
+   * -
+     - ``dpkt``
+     - it is read and built silently in a Destination Unreachable or Time
+       Exceeded, whose second word ``ICMP6.Error`` reads as ``pad``, and as
+       unset elsewhere, as ``ICMP6`` reads no other message holding such a
+       field (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0 reads each such field
+       with no check, but as unset in a Router Renumbering, Certification
+       Path Advertisement, Experimental Mobility, ILNPv6 Locator Update,
+       Duplicate Address or Extended Echo message, which it reads none of
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -2044,6 +2080,11 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_WHERE
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.SPARE_BITS
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_READERS
+   :no-value:
 
 .. rubric:: Footnotes
 

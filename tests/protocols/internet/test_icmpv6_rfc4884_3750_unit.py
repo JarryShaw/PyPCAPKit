@@ -133,8 +133,10 @@ class ExtensionTests(unittest.TestCase):
             with self.subTest(case=case):
                 made = ICMPv6.from_fields(type=1, code=0, body={'data': data, 'extension': extension})
                 self.assertEqual(made.data.hex(), error(structure(MPLS), kind=1, words=words, field=field).hex())
-        # With no extension the attribute is zero and the field is not padded.
-        made = ICMPv6.from_fields(type=3, code=0, body={'data': QUOTED, 'unused': b'abc'})
+        # With no extension the attribute is zero and the field is not padded; the Unused set is
+        # reserved bits, which Wireshark builds silently (#3808).
+        with mimic('wireshark'):
+            made = ICMPv6.from_fields(type=3, code=0, body={'data': QUOTED, 'unused': b'abc'})
         self.assertEqual(made.data.hex(), (bytes([3, 0, 0, 0, 0]) + b'abc' + QUOTED).hex())
 
     def test_a_zero_attribute_reads_no_extension(self) -> None:
@@ -317,9 +319,11 @@ class EchoTests(unittest.TestCase):
         # RFC 8335 section 3: State, two reserved bits, then the A, 4 and 6 bits; nothing after them.
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for flags, data, fields in (
-                (0b001_00_101, b'', (1, 0, True, False, True)),
-                (0b100_11_010, b'\xab\xcd', (4, 3, False, True, False)),
+        for flags, data, fields, warned in (
+                (0b001_00_101, b'', (1, 0, True, False, True), []),
+                # reserved bits set, which Wireshark builds silently (#3808)
+                (0b100_11_010, b'\xab\xcd', (4, 3, False, True, False),
+                 ['ICMPv6: [TypeNo 161] invalid reserved: reserved bits 0x3, not 0']),
         ):
             packet = bytes([161, 2, 0, 0, 0x12, 0x34, 1, flags]) + data
             with self.subTest(flags=bin(flags)):
@@ -328,9 +332,10 @@ class EchoTests(unittest.TestCase):
                     info = layer.info
                     self.assertEqual((info.code, info.id, info.seq, info.state, info.reserved, info.active, info.ipv4,
                                       info.ipv6, info.data), (2, 0x1234, 1, *fields, data))
-                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                     (packet.hex(), packet.hex()))
-                self.assertEqual(messages, [])
+                    self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
+                    with mimic('wireshark' if warned else None):
+                        self.assertEqual(construct(layer).data.hex(), packet.hex())
+                self.assertEqual(messages, warned * 2)
         made = ICMPv6.from_fields(type=161, code=0, body={'id': 0x1234, 'seq': 1, 'active': True, 'ipv6': True})
         self.assertEqual(made.data.hex(), bytes([161, 0, 0, 0, 0x12, 0x34, 1, 0b000_00_101]).hex())
 

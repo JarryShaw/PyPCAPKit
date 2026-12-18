@@ -51,10 +51,14 @@ SPECIAL = {
     # RFC 3971 sections 6.4.1 and 6.4.2: code 0 alone, a Solicitation's Identifier not zero.
     ('ICMPv6', 148): (0, {'id': 0x1234}),
     ('ICMPv6', 149): (0, {}),
+    # RFC 9777 section 5.2.1 and RFC 4286 sections 4.1.2 and 5.1.2: the code is Reserved (#3808).
+    **{('ICMPv6', kind): (0, {}) for kind in (143, 152, 153)},
     # RFC 4286 section 3.2: the code is the Advertisement Interval, 4 to 180 seconds.
     ('ICMPv6', 151): (180, {}),
     # RFC 6743 section 2: a Locator Update of one locator.
     ('ICMPv6', 156): (255, bytes([1, 1, 0, 0]) + bytes(7) + b'\x01' + bytes.fromhex('000a' '0e10')),
+    # RFC 8505 section 4.2: the Code Prefix is reserved, the Code Suffix not (#3808).
+    **{('ICMPv6', kind): (0x0f, {}) for kind in (157, 158)},
     ('ICMPv6', 160): (255, PROBE),
 }
 

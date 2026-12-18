@@ -51,6 +51,7 @@ from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import hoist_short_read
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -61,7 +62,9 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN,
                                                      MLD_FIXED_LENGTH, MLDV2_QUERY_SOURCES_OFFSET,
                                                      MPL_SEED_ID_LENGTH, ND_MESSAGE_TYPES,
                                                      ND_OPTIONS_OFFSET, NI_FLAGS,
-                                                     PREF64_PREFIX_LENGTH, SEND_OPTIONS_OFFSET)
+                                                     PREF64_PREFIX_LENGTH, RESERVED_BITS,
+                                                     RESERVED_READERS, RESERVED_WHERE,
+                                                     SEND_OPTIONS_OFFSET, SPARE_BITS)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -793,6 +796,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed packet data.
 
+        Raises:
+            ProtocolError: On a construction, if a reserved bit is set, as
+                :meth:`_check_reserved` checks.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a reserved or
+                unassigned bit is set, as :meth:`_check_reserved` checks.
+
+        .. versionchanged:: 1.13.0
+
+           A reserved bit set is warned of, and refused on a construction
+           (:issue:`3808`).
+
         """
         if length is None:
             length = len(self)
@@ -807,6 +823,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         else:
             meth = name[0]
         icmpv6 = meth(schema.data, header=schema, length=length)
+        self._check_reserved(icmpv6)
 
         body = schema.data
         if isinstance(body, Schema_MLDQuery):
@@ -1066,6 +1083,66 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             'checksum': data.checksum,
             'body': data,
         }
+
+    def _check_reserved(self, message: 'Data_ICMPv6') -> 'None':
+        """Check the reserved bits of a message, and of the options and entries it holds.
+
+        A bit :data:`~pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS`
+        gives, where :data:`~pcapkit.protocols.internet.icmpv6.const.RESERVED_WHERE`
+        holds, is one a sender zeroes, so one set breaks a value rule; one
+        :data:`~pcapkit.protocols.internet.icmpv6.const.SPARE_BITS` gives, which
+        no RFC zeroes, is an anomaly (:issue:`3234`). A receiver ignores both
+        (:rfc:`4861#section-6.1.1`), so a parse only warns, reading the message
+        on. The warning calls the bits of a Flags field, which a registry
+        assigns, unassigned, and any other reserved.
+
+        Args:
+            message: parsed message data
+
+        Raises:
+            ProtocolError: On a construction, if a bit of ``RESERVED_BITS`` is
+                set, unless :data:`~pcapkit.utilities.config.MIMIC` names an
+                engine :data:`~pcapkit.protocols.internet.icmpv6.const.RESERVED_READERS`
+                gives as reading its field, which reads and builds it silently.
+
+        Warns:
+            ProtocolWarning: If a bit of ``RESERVED_BITS`` is set, on a parse
+                or a rebuild, or one of ``SPARE_BITS``, on a construction too,
+                unless that engine reads its field.
+
+        .. versionadded:: 1.13.0
+
+        """
+        readers = RESERVED_READERS.get(cast('str', config.MIMIC), frozenset())
+        pending = [(message, f'[TypeNo {message.type}]', '')]  # type: list[tuple[Data, str, str]]
+        while pending:
+            data, tag, entry = pending.pop(0)
+            name = type(data).__name__
+            where = cast('dict[str, tuple[str, Any]]', RESERVED_WHERE.get(name, {}))
+            mimic = 'accept' if name in readers else None  # type: Optional[Literal["accept"]]
+            for table, report in ((RESERVED_BITS, nonconforming), (SPARE_BITS, anomalous)):
+                for field, spec in cast('dict[str, Optional[int | bytes | str]]', table.get(name, {})).items():
+                    kind = 'unassigned' if field in ('flags', 'bits') else 'reserved'
+                    value, limit = data.get(field), where.get(field)
+                    if value is None or limit is not None and data.get(limit[0]) not in limit[1]:
+                        continue
+                    if isinstance(spec, str):  # a prefix, held as given on a construction
+                        value = ipaddress.IPv6Address(value)
+                    elif isinstance(spec, bytes):
+                        value = value.ljust(len(spec), b'\x00')[:len(spec)]
+                    bits = int.from_bytes(value, 'big') if isinstance(value, bytes) else int(value)
+                    if isinstance(spec, str):
+                        bits &= (1 << 128 - min(data[spec], 128)) - 1
+                    elif spec is not None:
+                        bits &= int.from_bytes(spec, 'big') if isinstance(spec, bytes) else spec
+                    if bits:
+                        report(f'{self.alias}: {tag} invalid {entry}{field}: {kind} bits {bits:#x}, not 0',
+                               mimic=mimic)
+            for value in data.values():
+                items = ([item for _, item in value.items(multi=True)] if isinstance(value, OrderedMultiDict)
+                         else value if isinstance(value, tuple) else (value,))
+                pending.extend((item, f'[OptNo {item.type}]', '') if isinstance(item, Data_NDOption)
+                               else (item, tag, f'{type(item).__name__} ') for item in items if isinstance(item, Data))
 
     @staticmethod
     def _fixed_part(kind: 'Optional[int]', data: 'bytes') -> 'int':
