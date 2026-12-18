@@ -316,6 +316,12 @@ applies only to DictDumper, or ports a change made here, is left alone. DictDump
 own issues and pull requests are cited as ``JarryShaw/DictDumper#NNN``, in plain text,
 since a bare ``#NNN`` and the ``:issue:`` and ``:pr:`` roles name this repository's.
 
+DictDumper's process docs (:file:`CONTRIBUTING.md` and the contributing pages) and its
+workflow, CI and release changes are classified and ported as they appear, without
+waiting behind an open cycle. The workflow changes cover :file:`.github/`, the
+:file:`util/` scripts its workflows run, the :file:`Makefile` and tool config. An item
+held behind a change here is ported once that change lands.
+
 Label State Machines
 --------------------
 
