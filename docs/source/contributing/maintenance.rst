@@ -380,9 +380,10 @@ reporting the pull request as ready.
            dispatched, or at review: pending without one, which moves to running once a
            reviewer is dispatched on its head. GOOD TO GO moves running to review:
            good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
-           mid-review returns running to pending. A fix round pushed and verified
-           returns needs-changes to pending, as a new head that changes the patch
-           returns good-to-go. The owner merges from good-to-go.
+           mid-review returns running to pending. A fix round pushed and verified, its
+           delta review dispatched, moves needs-changes, or good-to-go for a red job, to
+           running, and any other new head that changes the patch returns good-to-go to
+           pending. The owner merges from good-to-go.
        }
 
        direction TB
@@ -396,8 +397,9 @@ reporting the pull request as ready.
        RR --> RG : GOOD<br/>TO GO
        RR --> RN : NEEDS<br/>CHANGES
        RR --> RP : head<br/>moved<br/>mid-review
-       RN --> RP : fix round<br/>pushed<br/>and<br/>verified
-       RG --> RP : new head,<br/>patch<br/>changed
+       RN --> RR : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RG --> RR : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RG --> RP : any other<br/>new head,<br/>patch<br/>changed
        RG --> [*] : owner<br/>merges
 
 The Pull Request Lifecycle
@@ -462,6 +464,9 @@ The steps that the graphs compress:
    KTLO leg ends green whatever its tests did. A merge wave supersedes every GraalPy
    run on the base branch, so a pull request's GraalPy leg may be the only full run
    there is.
+*  **A fix round's squashed push**, once verified, is labelled ``review: running`` for
+   the delta review begun on the round's first sha, or for one dispatched on its head
+   where none was begun (:ref:`process`).
 *  **A green, conflict-free pull request can still break its base branch**: after a
    merge wave, merge it into the current head of its base (usually ``develop``) in a
    scratch tree and run the affected tests before calling it ready.
