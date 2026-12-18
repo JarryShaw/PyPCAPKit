@@ -146,10 +146,11 @@ concurrency:
 # combination as a quiet, deliberate no-op instead.
 #
 # #3861: every job is capped. One that publishes, or that a publish waits on,
-# has 30 minutes, where the slowest over the v1.10.2 to v1.12.0 releases took
-# 3.57 (``conda-test``, job 153000927773), since a cap that fires mid-publish
-# leaves a partial release. ``version_check`` and ``release_status``, which
-# publish nothing, have 10 and 5, against 1.22 and 0.22.
+# has 30 minutes, where the slowest took 7.20 (``pypi``, job 152017814666), the
+# per-platform conda builds #3145 replaced aside, since a cap that fires
+# mid-publish leaves a partial release. ``version_check`` and
+# ``release_status``, which publish nothing, have 15 and 10, against 4.12 (job
+# 126197296577) and 2.68 (job 118145008170).
 
 jobs:
   # #1748: a Vendor Update raised by a Unit Tests verdict for another commit
@@ -173,7 +174,8 @@ jobs:
     if: >-
       ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event != 'workflow_dispatch' }}
-    timeout-minutes: 5
+    # #3861: over three times the slowest seen, 4.13 minutes (job 124211834104).
+    timeout-minutes: 15
     permissions:
       actions: read
     outputs:
@@ -208,7 +210,7 @@ jobs:
   version_check:
     name: Check Version
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     # Read-only -- it installs the package and reads public endpoints -- so
     # running it ahead of the test gate risks nothing (#1052).
     #
@@ -1189,7 +1191,7 @@ jobs:
   release_status:
     name: Release status
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, pypi-ktlo, conda-build, conda-test, conda-test-ktlo, conda ]
     if: ${{ !cancelled() }}
     permissions:

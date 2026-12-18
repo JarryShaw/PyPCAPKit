@@ -261,6 +261,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
     # Defaults.
     ##########################################################################
 
+    #: The option list hands on the warnings of each option it keeps, which a
+    #: refusal after it drops, as a trial parse drops those of a layer it
+    #: replaces (:issue:`3791`, :issue:`3884`).
+    __hold_warnings__ = True
+
     #: Option code to method mapping, see :meth:`_read_hopopt_options` and/or
     #: :meth:`_make_hopopt_options`. A :obj:`str` value names the methods
     #: ``_read_opt_${name}`` and ``_make_opt_${name}``, falling back to

@@ -42,6 +42,7 @@ Octets      Bits        Name                    Description
    .. automethod:: register_option
    .. automethod:: id
    .. automethod:: index_member
+   .. automethod:: unpack
 
    .. rubric:: Data Models
 

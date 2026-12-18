@@ -98,7 +98,7 @@ class _HoldNothing:
 
 @contextlib.contextmanager
 def _holding_nothing() -> 'Iterator[None]':
-    """Hold nothing, in a trial parse or in a header holding its options' warnings (#3828, #3830, #3868)."""
+    """Hold nothing, in a trial parse or in a header holding its options' warnings (#3828, #3830, #3868, #3884)."""
     import pcapkit.protocols.protocol as protocol_module
 
     # NOTE: A header holds in ``Protocol.unpack``, as its class declares ``__hold_warnings__`` (#3890).
@@ -281,19 +281,17 @@ class TestTrialParseWarnings(unittest.TestCase):
     def test_layer_that_cannot_be_replaced_holds_nothing(self) -> None:
         """HOPOPT of 8 octets, past its hint and outside ``beholder``, holds nothing.
 
-        Nothing replaces it when it raises, so even a discarding block cannot
-        drop its warnings: they are reported as they are raised. Under
-        ``beholder`` the same layer is held and dropped with its warnings (#2516).
-        Its Router Alert's Length of 1 warns as it is read on (#3236, #3258), and
-        the PadN after it runs past the options, which the list refuses quietly
-        (#3791). A TCP or IPv4 refused so drops its options' warnings itself
-        (#3830, #3868).
+        Nothing replaces it, so even a discarding block cannot drop the warnings
+        it keeps, such as its Router Alert's of Length 1, read on (#3236, #3258):
+        a ``hand_on`` block hands them on only to a block that holds, which its
+        trial's is not (#3791, #3884). Under ``beholder`` the same layer is held,
+        and one whose PadN runs past the options is dropped with its warnings
+        (#2516).
         """
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.protocols.protocol import ProtocolBase, _short_of_hint
-        from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import hold_warnings
 
         class NeedsAnInstance:
@@ -306,21 +304,22 @@ class TestTrialParseWarnings(unittest.TestCase):
                           _short_of_hint(Raw, 0), _short_of_hint(NeedsAnInstance, 10 ** 6)],  # type: ignore[arg-type]
                          [True, False, False, True])
 
-        # HOPOPT of 8 octets, past its hint, raises.
-        frame = (MACS + b'\x86\xdd' + bytes.fromhex('6000000000080040') + bytes(15) + b'\x01' + bytes(15) + b'\x02'
-                 + bytes.fromhex('3b00' '050100' '010500'))
-        header = frame[54:]
+        # HOPOPT of 8 octets, past its hint, kept: its PadN of Length 1 fits.
+        header = bytes.fromhex('3b00' '050100' '010100')
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
-            with self.assertRaises(ProtocolError):
-                with hold_warnings() as outer:
-                    outer.discard = True
-                    ProtocolBase._parse_next_layer(HOPOPT, header, len(header))  # pylint: disable=protected-access
+            with hold_warnings() as outer:
+                outer.discard = True
+                kept = ProtocolBase._parse_next_layer(HOPOPT, header, len(header))  # pylint: disable=protected-access
+        self.assertIsInstance(kept, HOPOPT)
         self.assertEqual(self._reported(caught), [
             'Field options has an option whose Length disagrees with its fields: '
             '<Option.Router_Alert: 5> at offset 0 of 6 declares 3 octet(s), fewer than its fields take',
         ])
 
+        # Behind IPv6, the PadN of Length 5 runs past the options.
+        frame = (MACS + b'\x86\xdd' + bytes.fromhex('6000000000080040') + bytes(15) + b'\x01' + bytes(15) + b'\x02'
+                 + bytes.fromhex('3b00' '050100' '010500'))
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             parsed = ProtocolBase._parse_next_layer(Ethernet, frame, len(frame))  # pylint: disable=protected-access

@@ -2451,7 +2451,7 @@ Every workflow follows these rules, which
   ``gh auth setup-git``, which makes :program:`gh` git's credential helper, reading
   the token from ``GH_TOKEN`` rather than from disk.
 * **A cap on every job.** Each job that runs steps sets ``timeout-minutes``, measured
-  from recent runs, where GitHub's default is six hours. A job that publishes, or
+  from its past runs, where GitHub's default is six hours. A job that publishes, or
   that a publish waits on, has a generous cap, since one that fires mid-publish
   leaves a partial release. A job-level ``uses:`` cannot take one, so it calls a
   workflow held to the same rule.

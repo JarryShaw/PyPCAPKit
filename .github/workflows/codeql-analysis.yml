@@ -40,8 +40,8 @@ jobs:
   analyze:
     name: Analyze
     runs-on: ubuntu-latest
-    # #3861: about three times the slowest seen, 3.18 minutes (job 120750012762).
-    timeout-minutes: 10
+    # #3861: about three times the slowest seen, 17.47 minutes (job 105325334243).
+    timeout-minutes: 50
     permissions:
       actions: read
       contents: read

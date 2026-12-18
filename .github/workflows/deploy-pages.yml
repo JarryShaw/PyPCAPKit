@@ -80,8 +80,8 @@ jobs:
       ))
     concurrency: ci-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
     runs-on: macos-latest
-    # #3861: near three times the slowest seen, 9.17 minutes (job 154422624062).
-    timeout-minutes: 25
+    # #3861: near three times the slowest seen, 17.45 minutes (job 93529610129).
+    timeout-minutes: 50
     # A pull request's tree is built here, so it holds no write scope.
     permissions:
       contents: read
