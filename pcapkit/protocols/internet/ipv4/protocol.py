@@ -110,6 +110,7 @@ from pcapkit.protocols.internet.ipv4.schema import TROption as Schema_TROption
 from pcapkit.protocols.internet.ipv4.schema import TSOption as Schema_TSOption
 from pcapkit.protocols.internet.ipv4.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.internet.ipv4.schema import option_length
+from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -1956,6 +1957,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             mtu=self._make_uint(mtu, bits=16, name='MTU'),
         )
 
+    @_layout(lambda option: Data_QuickStartReportOption
+             if option.get('func') == Enum_QSFunction.Report_of_Approved_Rate else Data_QuickStartRequestOption)
     def _make_opt_qs(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,
                      func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
                      rate: 'int' = 0,

@@ -49,9 +49,12 @@ def _dns_rdata_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _dns_rdata_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
+    from pcapkit.const.dns.rr_class import RRClass as Enum_RRClass
     from pcapkit.protocols.application.dns.protocol import DNS
-    return DNS.from_fields(id=1, qr=True, answer=({'name': 'example.com', 'type': code, 'ttl': 300,
-                                                   'rdata': dict(kwargs)},), compress=True)
+
+    # NOTE: Given a class, an OPT record takes the generic form, which writes its TTL and RDATA (#3883).
+    return DNS.from_fields(id=1, qr=True, answer=({'name': 'example.com', 'type': code, 'class': Enum_RRClass.IN,
+                                                   'ttl': 300, 'rdata': dict(kwargs)},), compress=True)
 
 
 def _dns_parse(octets: 'bytes') -> 'Any':

@@ -30,6 +30,13 @@ HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME
 NONCE = 0xDEADBEE0 >> 2
 
 
+def _ttl(func: 'int') -> 'dict[str, int]':
+    """A TTL for a Quick-Start Request alone, as a Report of Approved Rate refuses one (#3883)."""
+    from pcapkit.const.ipv6.qs_function import QSFunction as Enum_QSFunction
+
+    return {'ttl': 5} if func == Enum_QSFunction.Quick_Start_Request else {}
+
+
 def _families() -> 'list[tuple]':
     from pcapkit.const.ipv4.option_number import OptionNumber as Enum_IPv4Option
     from pcapkit.const.ipv6.option import Option as Enum_IPv6Option
@@ -57,7 +64,7 @@ class QuickStartRoundTripTests(unittest.TestCase):
                 with self.subTest(family=name, func=func.name):
                     with warnings.catch_warnings():
                         warnings.simplefilter('error')
-                        built = cls.from_fields(options=[(code, dict(func=func, rate=80, ttl=5, nonce=NONCE))],
+                        built = cls.from_fields(options=[(code, dict(func=func, rate=80, nonce=NONCE, **_ttl(func)))],
                                                 **base)
                         again = cls(built.data)
                     self.assertEqual(again.data, built.data)
@@ -83,8 +90,8 @@ class QuickStartRoundTripTests(unittest.TestCase):
                          Enum_QSFunction.Report_of_Approved_Rate):
                 for rate in (0, 80, 640):
                     with self.subTest(family=name, func=func.name, rate=rate):
-                        built = cls.from_fields(options=[(code, dict(func=func, rate=rate, ttl=5,
-                                                                     nonce=NONCE))], **base)
+                        built = cls.from_fields(options=[(code, dict(func=func, rate=rate, nonce=NONCE,
+                                                                     **_ttl(func)))], **base)
                         option = list(cls(built.data).info.options.values())[0]
                         self.assertIs(type(option.rate), int)
                         self.assertEqual(option.rate, rate)

@@ -512,14 +512,19 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 8 bits; if ``present`` is empty or any of its words does not
                 fit in 32 bits; if ``fields`` is neither :class:`bytes` nor
                 fields; if the fields do not match the bits of ``present``,
-                a word but the last of which ends the chain, or a value does
-                not fit its subfield; if a TLV item's ``__short_read__`` names
-                no field and an octet count, or cuts short a vendor header that
-                data follows; or if ``it_len`` is given and does not fit in 16
-                bits.
+                a word but the last of which ends the chain, a value does not
+                fit its subfield, or a field is a data model of another type;
+                if a TLV item's ``__short_read__`` names no field and an octet
+                count, or cuts short a vendor header that data follows; or if
+                ``it_len`` is given and does not fit in 16 bits.
             UnexpectedKeyword: If a field, a TLV item or its data, given as a
                 mapping, holds a key that is no field of its data model
                 (:issue:`3600`).
+
+        .. versionchanged:: 1.12.1
+
+           A field given as a data model of another type is refused
+           (:issue:`3883`).
 
         """
         for name, value in (('it_version', it_version), ('it_pad', it_pad)):
@@ -749,8 +754,9 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
 
         Raises:
             ProtocolError: If the fields do not match the bits of ``present``,
-                a word but the last of which ends the chain, or a value does
-                not fit its subfield.
+                a word but the last of which ends the chain, a value does not
+                fit its subfield, or a field is a data model of another type
+                (:issue:`3883`).
             UnexpectedKeyword: If a field, a TLV item or its data, given as a
                 mapping, holds a key that is no field of its data model
                 (:issue:`3600`).
@@ -798,22 +804,23 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 break
             if index == Enum_FieldType.Radiotap_Namespace:
                 # NOTE: The field carries no data, so only its keys are checked.
-                with self._read_fields(entry, self._make_radiotap_fields, name=name, model=Data_RadiotapNamespace):
+                with self._read_fields(entry, self._make_radiotap_fields, name=name, model=Data_RadiotapNamespace,
+                                       typed=True):
                     pass
                 continue
 
             pos = start + len(out)
             if index == Enum_FieldType.Vendor_Namespace:
-                with self._read_fields(entry, self._make_vendor_namespace, name=name) as checked:
+                with self._read_fields(entry, self._make_vendor_namespace, name=name, typed=True) as checked:
                     out += self._make_vendor_namespace(checked, pos)
             elif index == Enum_FieldType.TLV_fields_in_radiotap:
-                with self._read_fields(entry, self._make_tlv_fields, name=name) as checked:
+                with self._read_fields(entry, self._make_tlv_fields, name=name, typed=True) as checked:
                     out += self._make_tlv_fields(checked, pos)
                 break
             else:
                 _, constructor, schema = layout  # type: ignore[misc]
                 out += bytes(pad_length(pos, schema.__align__))
-                with self._read_fields(entry, constructor, name=name) as checked:
+                with self._read_fields(entry, constructor, name=name, typed=True) as checked:
                     out += constructor(expected, checked).pack()
 
         left = sum(1 for _ in given)

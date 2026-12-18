@@ -96,6 +96,7 @@ from pcapkit.protocols.internet.hopopt.schema import UnassignedOption as Schema_
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
@@ -1791,6 +1792,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             schema.checksum = calipso_checksum(schema.pack())
         return schema
 
+    @_layout(lambda opt: Data_SMFHashBasedDPDOption if opt.get('mode', opt.get('dpd_type')) == Enum_SMFDPDMode.H_DPD
+             else Data_SMFIdentificationBasedDPDOption)
     @keyword_aliases({'dpd_type': 'mode'})
     def _make_opt_smf_dpd(self, code: 'Enum_Option', opt: 'Optional[Data_SMFIdentificationBasedDPDOption | Data_SMFHashBasedDPDOption]' = None, *,
                           mode: 'Enum_SMFDPDMode | int' = Enum_SMFDPDMode.I_DPD,
@@ -2053,7 +2056,9 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             sub_tlvs=sub_tlvs,
         )
 
-    def _make_opt_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartOption | Data_UnassignedOption]' = None, *,  # pylint: disable=line-too-long
+    @_layout(lambda opt: Data_QuickStartReportOption if opt.get('func') == Enum_QSFunction.Report_of_Approved_Rate
+             else Data_QuickStartRequestOption)
+    def _make_opt_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,  # pylint: disable=line-too-long
                      func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
                      rate: 'int' = 0,
                      ttl: 'timedelta | int' = 0,

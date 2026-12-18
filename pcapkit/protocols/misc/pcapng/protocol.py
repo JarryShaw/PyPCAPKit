@@ -1567,9 +1567,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 ``block`` is none of the forms this maker reads -- raw
                 :obj:`bytes`, a :obj:`dict` of block arguments, a
                 :class:`~pcapkit.protocols.misc.pcapng.data.PCAPNG` data model
-                or a :class:`~pcapkit.protocols.schema.Schema`.
+                of the block type or a
+                :class:`~pcapkit.protocols.schema.Schema`.
             UnexpectedKeyword: If ``block`` is a :obj:`dict` holding a key that
                 the block type's builder does not take (:issue:`3600`).
+
+        .. versionchanged:: 1.12.1
+
+           A data model of another block type is refused (:issue:`3883`).
 
         """
         type_val = self._make_index(type, Enum_BlockType, bits=32, name='block type', alias='PCAP-NG')
@@ -1593,8 +1598,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, block, name=f'[Type {type_val}]', positional=0, alias='PCAP-NG', typed=True)
             if isinstance(block, dict):
-                self._check_builder(meth, block, name=f'[Type {type_val}]', positional=0, alias='PCAP-NG')
                 block_val = meth(**block)
             else:
                 block_val = meth(block)
