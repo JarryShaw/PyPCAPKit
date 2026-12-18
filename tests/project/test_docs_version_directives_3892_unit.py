@@ -302,9 +302,10 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int]]':
 def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple[str, str]]':
     """Each version directive in ``paths``, as ``path:line: name`` and the version it names.
 
-    A literal block's body, after a paragraph ending ``::`` or a :data:`CODE` directive, runs to the
-    last line indented past where that line's reST starts (:func:`opening`), or for a field or an
-    option past its :func:`body`, and is skipped, as is a paragraph's :func:`quoted` literal block; in
+    A literal block's body, after a paragraph ending ``::``, but for one line with a deeper line right
+    after it, a definition list's term, or a :data:`CODE` directive, runs to the last line indented
+    past where that line's reST starts (:func:`opening`), or for a field or an option past its
+    :func:`body`, and is skipped, as is a paragraph's :func:`quoted` literal block; in
     a Google entry outside :data:`UNFIXED`, or a :data:`RETURNS` section's first line, whose block opens
     at its body's edge, the body is the whole block, which napoleon indents. In a ``.py`` file only a
     string or a run of ``#:`` lines (:func:`prose`) opens one. A doctest block, up to a blank line or
@@ -348,10 +349,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         literal: 'int | None' = None  # the indent a literal block's body is past, while one is open
         quote = skip = rows = 0  # the index past a quoted literal block, a refused table and a table's rows
         doctest: 'int | None' = None  # the column of an open doctest block
+        verse: 'int | None' = None  # the column of a line block's line, whose text goes on past it
         para: 'tuple[int, int] | None' = None  # the edge and the text of a paragraph a line may continue
         section: 'tuple[int, int, str] | None' = None  # the text, entry indent and name of a FIELDS section
         returns = 0  # the line of a RETURNS section's first line
         opens = 0  # the line a WARNS entry's text opens on, below an entry with none on its own line
+        prior: 'tuple[int, int | None] | None' = None  # the edge a string's or run's line sets for the next
         for number, line in enumerate(lines, start=1):
             if number in extra:
                 doc = extra[number]
@@ -365,7 +368,9 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             indent = len(line) - len(line.lstrip())
             if doctest is not None and (not line.strip() or indent < doctest):
                 doctest = None
-            if (number <= quote or number <= skip or doctest is not None or not line.strip()
+            if verse is not None and (not line.strip() or indent <= verse):
+                verse = None
+            if (number <= quote or number <= skip or doctest is not None or verse is not None or not line.strip()
                     or (literal is not None and indent > literal)):
                 para = None
                 continue
@@ -391,20 +396,24 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     returns = below + 1
             if continuing:
                 para = None if UNDERLINE.match(line, indent) else para
+                prior = (indent, unit)
             else:
                 glued = (entry and section[2] in WARNS and dashed(lines, number - 1, body(lines, number - 1, field))
                          or number == opens and section is not None and start == indent
                          and dashed(lines, number - 1, indent))
-                # NOTE: docutils indents by spaces only, so past the margin Sphinx cuts, or a page's start,
-                # another space, such as a no-break space, opens a paragraph (#3913).
+                # NOTE: docutils indents by spaces only, so another space, such as a no-break space, opens a
+                # paragraph at a block's edge: the margin Sphinx cuts, a page's start or the line before's (#3913).
                 cut = (margins.get(unit) if module else 0) if unit != number else None
-                bare = (cut is not None and section is None and line[cut:cut + 1].isspace()
-                        and not line[cut:cut + 1].isascii())
-                for begin in (None if glued or bare else start, partition(line) if number == returns else None):
+                edges = (cut, prior[0] if cut is not None and prior is not None and prior[1] == unit else None)
+                bare = next((at for at in edges if at is not None and section is None and not line[:at].strip()
+                             and line[at:at + 1].isspace() and not line[at:at + 1].isascii()), None)
+                for begin in (None if glued or bare is not None else start,
+                              partition(line) if number == returns else None):
                     match = None if begin is None else DIRECTIVE.match(line, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
                 edge = start if field is None else body(lines, number - 1, field)
+                prior = None if unit == number else (edge if bare is None else bare, unit)
                 para = (None if unit is None or unit == number or not line[start:].strip()
                         or BREAK.match(line, start) else (edge, unit))
                 if unit is not None and unit != number and (markup := EXPLICIT.match(line, start)) is not None:
@@ -423,6 +432,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                         para = (margins[unit], unit)
                 if unit is not None and DOCTEST.match(line, start):
                     doctest = start
+                if unit is not None and field is None and line[start:start + 2] in ('|', '| '):
+                    verse = start  # as docutils' line_block_line reads it, up to a blank line
                 if unit is not None and number > rows and TOP.match(line, start):  # not a table's own border
                     limit = last[unit] - 1 if module else len(lines) - 1
                     if module and lines[limit].strip() in ('"""', "'''"):
@@ -431,9 +442,14 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     skip, rows = (end + 1, 0) if refused else (0, end + 1)
                 if number <= rows:  # a table's row, not a paragraph
                     para = None
-                elif (not module and start == 0 and field is None and UNDERLINE.match(line) and not MARKUP.match(line)
-                      and line.rstrip() != '__' and ''.join(lines[number:number + 1]).strip()):
-                    skip = number + 2  # a page's overline: its title and underline are the next two lines
+                elif (start == cut and field is None and UNDERLINE.match(line, start) and not MARKUP.match(line, start)
+                      and line[start:].rstrip() != '__' and ''.join(lines[number:number + 1]).strip()):
+                    if len(line[start:].rstrip()) > 3:
+                        skip = number + 2  # an overline at a page's or a docstring's margin, its title and underline
+                    else:
+                        # NOTE: docutils reads an overline under four characters as text: the lines at its edge go
+                        # on its paragraph, and a deeper one is a definition list's or a block quote's (#3913).
+                        para = (start, unit)
             # NOTE: a field marker's own colons, as in ``:F::``, open no literal block.
             paragraph = line[start:].rstrip().endswith('::') and (continuing or not MARKUP.match(line, start))
             if unit is not None and (paragraph or (not continuing and CODE.match(line, start))):
@@ -446,6 +462,13 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     literal = indent - 1  # the rest of the section, at the text's edge or past it
                 if paragraph and (quote := quoted(lines, number - 1, literal)) > number:
                     literal = None
+                elif (paragraph and not continuing and unit != number
+                      and (field is None or entry and section[2] not in UNFIXED) and number < len(lines)
+                      and lines[number].strip() and (units.get(number + 1) if module else 0) == unit
+                      and len(lines[number]) - len(lines[number].lstrip(' ')) > (start if field is None else field)):
+                    # NOTE: docutils reads a paragraph's one line ending ``::``, with a deeper line right after
+                    # it, as a definition list's term, as napoleon writes a field's text outside UNFIXED (#3913).
+                    literal = para = None
     return found
 
 
@@ -550,6 +573,26 @@ class ReadingTests(unittest.TestCase):
                                    '        \u00a0.. versionadded:: 1.0.0rc3', '', '        Text.', '    """'),
                          [('module.py:4: versionadded', '9.9.8')])
 
+    def test_a_non_breaking_space_at_the_edge_the_line_before_sets_makes_a_paragraph(self) -> 'None':
+        """A non-breaking space at the edge the line before sets, a field's, an item's, a quote's or a
+        directive's, makes a paragraph, after another too; past that edge, or where it sets the edge, the
+        directive is read, as it is past a docstring's first line, which sets none."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', ':Field: Text.', '   More.', '', '   \u00a0.. versionadded:: 9.9.1', '',         # 1
+            'Para.', '', '* Item', '', '  \u00a0.. versionadded:: 9.9.2', '', 'Para.', '', '* Item',      # 8
+            '  \u00a0.. versionadded:: 9.9.3', '', 'Para.', '', '   Quote.', '',                          # 17
+            '   \u00a0.. versionadded:: 9.9.4', '', 'Para.', '', '1. Item', '',                           # 23
+            '   \u00a0.. versionadded:: 9.9.5', '', 'Para.', '', '.. note:: Text.', '   More.', '',       # 29
+            '   \u00a0.. versionadded:: 9.9.6', '', 'Para.', '', ':Field: Text.', '',                     # 36
+            '   \u00a0.. versionadded:: 1.0.0rc1', '', 'Para.', '', '* Item', '',                         # 42
+            '    \u00a0.. versionadded:: 1.0.0rc2', '', 'Para.', '', '* Item', '',                        # 48
+            '  \u00a0.. versionadded:: 9.9.10', '', '  \u00a0.. versionadded:: 9.9.11',                   # 54
+        ), [('page.rst:42: versionadded', '1.0.0rc1'), ('page.rst:48: versionadded', '1.0.0rc2')])
+        self.assertEqual(self.read('module.py', 'def g():', '    """Summary.', '',
+                                   '    \u00a0.. deprecated:: 1.0.0rc6', '    """'),
+                         [('module.py:4: deprecated', '1.0.0rc6')])
+
     def test_a_code_block_is_not_read(self) -> 'None':
         """A ``code-block``, ``code`` or ``sourcecode`` directive's body is skipped, its options too."""
         self.assertEqual(self.read(
@@ -630,6 +673,82 @@ class ReadingTests(unittest.TestCase):
             ':Field: Text::', '        > quoted', '        .. versionadded:: 1.0.0rc2', '',          # 5
             '.. versionadded:: 9.9.9',                                                              # 9
         ), [('page.rst:9: versionadded', '9.9.9')])
+
+    def test_one_line_ending_with_a_deeper_line_right_after_it_is_a_term(self) -> 'None':
+        """docutils reads a paragraph's one line ending ``::``, with a deeper line right after it, as a
+        definition list's term, as napoleon writes a field's text outside :data:`UNFIXED`; a longer
+        paragraph's, a field's or an unfixed entry's opens a literal block or goes on."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Text::', '   .. versionadded:: 1.0.0rc3', '', '* Item::',                                    # 1
+            '    .. versionadded:: 1.0.0rc4', '', 'Some', 'text::', '   .. versionadded:: 9.9.7',         # 5
+            '', ':Field: Ex::', '   .. versionadded:: 9.9.8',                                             # 10
+        ), [('page.rst:2: versionadded', '1.0.0rc3'), ('page.rst:5: versionadded', '1.0.0rc4')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: Ex::',                            # 1
+            '            .. deprecated:: 1.0.0rc5', '', '    Warns:', '        UserWarning: Ex::',        # 6
+            '            .. deprecated:: 1.0.0rc6', '', '    Raises:', '        ValueError: Ex::',        # 10
+            '            .. deprecated:: 9.9.9', '', '    Returns:', '        Ex::',                      # 14
+            '            .. deprecated:: 1.0.0rc7', '    """',                                            # 18
+        ), [('module.py:6: deprecated', '1.0.0rc5'), ('module.py:10: deprecated', '1.0.0rc6'),
+            ('module.py:18: deprecated', '1.0.0rc7')])
+
+    def test_a_bare_marker_or_a_short_overline_with_an_indented_line_after_it_is_a_term(self) -> 'None':
+        """A paragraph's one line ending ``::`` with a line at its edge right after it goes on, but a bare
+        ``::``, or an overline under four characters, is text: a definition list's term, with an indented
+        line right after it, or a paragraph's first line, which a deeper line below it ends as a block
+        quote; a longer overline's title is not read, at a docstring's margin too, though in a list item
+        the line after one is."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', 'Text::', '.. versionadded:: 9.9.1', '', 'Para.', '', '* Item', '', '  ::',      # 1
+            '    .. versionadded:: 1.0.0rc1', '', 'Para.', '', '::',                                      # 11
+            '   .. versionadded:: 1.0.0rc2', '', 'Para.', '', '::', '.. versionadded:: 9.9.2', '',        # 16
+            'Para.', '', '::::', '   .. versionadded:: 9.9.3', '', 'Para.', '', ':::',                    # 23
+            '   .. versionadded:: 1.0.0rc3',                                                              # 31
+        ), [('page.rst:11: versionadded', '1.0.0rc1'), ('page.rst:16: versionadded', '1.0.0rc2'),
+            ('page.rst:31: versionadded', '1.0.0rc3')])
+        self.assertEqual(self.read('module.py', 'def f():', '    """Summary.', '',
+                                   '    ::', '        .. deprecated:: 1.0.0rc5', '    """'),
+                         [('module.py:5: deprecated', '1.0.0rc5')])
+        self.assertEqual(self.read(
+            'module.py',
+            '"""Summary.', '', 'Para.', '', '::::', '    .. versionadded:: 9.9.1', '"""', '', '',         # 1
+            'class C:', '    """Summary.', '', '    Para.', '', '    ::::',                               # 10
+            '        .. versionadded:: 9.9.2', '    """', '', '', 'def f():', '    """Summary.', '',      # 16
+            '    Para.', '', '    ::::', '        .. versionadded:: 9.9.3', '    """', '', '',            # 23
+            'def g():', '    """Summary.', '', '    Para.', '', '    :::',                                # 30
+            '        .. versionadded:: 1.0.0rc1', '    """', '', '', 'def h():', '    """Summary.',       # 36
+            '', '    Para.', '', '    ::', '        .. versionadded:: 1.0.0rc2', '    """', '', '',       # 42
+            'def i():', '    """Summary.', '', '    * Item', '', '      ::::',                            # 50
+            '          .. versionadded:: 1.0.0rc3', '    """',                                            # 56
+        ), [('module.py:36: versionadded', '1.0.0rc1'), ('module.py:46: versionadded', '1.0.0rc2'),
+            ('module.py:56: versionadded', '1.0.0rc3')])
+        self.assertEqual(self.read(
+            'page.rst',
+            'Para.', '', '::', 'Title', '   .. versionadded:: 1.0.0rc1', '', 'Para.', '', ':::',          # 1
+            'Title', '   .. versionadded:: 1.0.0rc2', '', 'Para.', '', '::::', 'Title',                   # 10
+            '   .. versionadded:: 9.9.1',                                                                 # 17
+        ), [('page.rst:5: versionadded', '1.0.0rc1'), ('page.rst:11: versionadded', '1.0.0rc2')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Para.', '', '    ::', '    Title',                    # 1
+            '        .. versionadded:: 1.0.0rc3', '    """', '', '', 'def g():', '    """Summary.',       # 8
+            '', '    Para.', '', '    ::::', '    Title', '        .. versionadded:: 9.9.2',              # 14
+            '    """',                                                                                    # 20
+        ), [('module.py:8: versionadded', '1.0.0rc3')])
+
+    def test_a_line_block_s_line_holds_the_lines_indented_past_it(self) -> 'None':
+        """A line block's line goes on on the lines indented past its ``|``, up to a blank line or one at
+        or left of the ``|``, as docutils' ``line_block_line`` reads it."""
+        self.assertEqual(self.read('page.rst', '| x::', '   .. versionadded:: 9.9.4', '', 'Para.', '',
+                                   '| x::', '', '   .. versionadded:: 1.0.0rc4'),
+                         [('page.rst:8: versionadded', '1.0.0rc4')])
+        self.assertEqual(self.read('page.rst', '| x', '.. versionadded:: 1.0.0rc4', '', 'Para.', '',
+                                   '| x', '| y', '  .. versionadded:: 9.9.4', '', 'Para.', '',
+                                   '* | x', '  .. versionadded:: 1.0.0rc5'),
+                         [('page.rst:2: versionadded', '1.0.0rc4'), ('page.rst:13: versionadded', '1.0.0rc5')])
 
     def test_a_directive_opening_a_list_item_or_a_field_is_read(self) -> 'None':
         """docutils runs a directive past a bullet, an enumerator or a field marker on its line; a note there
