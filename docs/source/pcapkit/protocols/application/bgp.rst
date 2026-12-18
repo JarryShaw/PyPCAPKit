@@ -380,10 +380,11 @@ payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
        layout BGP-4 gives their Type: an OPEN's Authentication Code and Data as
        a BGP Identifier and Optional Parameters, throwing on one of no
        Authentication Data; an UPDATE's Total Path Attributes Length as its
-       Withdrawn Routes Length, which it flags; the Data of a NOTIFICATION by
-       subcodes :rfc:`1163` does not define; and messages of Types 5, 6 and
-       128; :mod:`pcapkit` does not follow it, as those are not the fields
-       :rfc:`1163#section-4` lays out (:file:`dissectors/packet-bgp.c`)
+       Withdrawn Routes Length, flagging or throwing on what follows; the Data
+       of a NOTIFICATION by subcodes :rfc:`1163` does not define; and messages
+       of Types 5, 6 and 128; :mod:`pcapkit` does not follow it, as those are
+       not the fields :rfc:`1163#section-4` lays out
+       (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
