@@ -1028,8 +1028,10 @@ tally, but its failing test ids are diffed against the base branch’s, because 
 leg can read green while its tests fail. Re-read the checks once they complete: a
 verdict given while CI ran says nothing about how it ended.</p></li>
 <li><p><strong>Dispatch to fill every gap</strong>: a reviewer for each pull request at
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head; a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue or same-lane
-pair, and for each <code class="docutils literal notranslate"><span class="pre">blocked</span></code> follow-up whose parent pull request is at
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> on its head, or at <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> for a review lost
+without a verdict or stopped past its budget, which first returns the label to
+<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>); a worker for each <code class="docutils literal notranslate"><span class="pre">pending</span></code> issue or
+same-lane pair, and for each <code class="docutils literal notranslate"><span class="pre">blocked</span></code> follow-up whose parent pull request is at
 <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code>, stacked on that parent’s head (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>), with the
 label moved in the same pass; and a fix worker for each <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> pull
 request whose required check went red. Holds: <a class="reference internal" href="#throttles-and-guards">Throttles and Guards</a>.</p></li>
@@ -1042,11 +1044,12 @@ across several runs before deciding which.</p></li>
 <li><p><strong>Keep the loops scheduled</strong>, re-creating any that expired.</p></li>
 <li><p><strong>Rebase every conflicting pull request unasked</strong>, and post a rebase note: old and
 new heads, whether the patch id is unchanged, the CI tally on the old head, and the
-verdict – which stands when the patch is unchanged and is reset to
-<code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>, with a re-review dispatched, when it is not. A rebase pushed
-while a review runs returns <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> whatever the
-patch, with the next review dispatched on the new head (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). A stacked
-child moves with <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">rebase</span> <span class="pre">--onto</span> <span class="pre">&lt;new-parent&gt;</span> <span class="pre">&lt;old-parent-sha&gt;</span></code>, checked with
+verdict – which stands when the patch is unchanged and, when it is not, is reset
+to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> until a re-review is dispatched on the new head. A rebase
+pushed while a review runs returns <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>
+whatever the patch, with the next review dispatched on the new head
+(<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). A stacked child moves with
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">rebase</span> <span class="pre">--onto</span> <span class="pre">&lt;new-parent&gt;</span> <span class="pre">&lt;old-parent-sha&gt;</span></code>, checked with
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">patch-id</span> <span class="pre">--stable</span></code> and <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">range-diff</span></code>. <code class="docutils literal notranslate"><span class="pre">UNKNOWN</span></code> mergeability is not
 an answer; query again until it settles.</p></li>
 <li><p><strong>Keep the changelog central</strong>: a pull request whose file list touches the
@@ -1144,8 +1147,9 @@ the sidebar’s Development section does (<a class="extlink-issue reference exte
 pull request’s <code class="docutils literal notranslate"><span class="pre">review:</span></code> label, so that label’s Project Status run already sees the
 link. <strong>An issue’s own status is never set by hand</strong> (<a class="reference internal" href="conventions/process.html#process-issue-status"><span class="std std-ref">the issue status</span></a>): where it drifts, the coordinator dispatches Project Status
 rather than correcting it.</p>
-<p><code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> goes on when the verdict lands; the CI gate belongs to
-reporting the pull request as ready.</p>
+<p><code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">good-to-go</span></code> goes on when the verdict lands, or for a held delta verdict
+when its push does, where the pushed patch matches the commits it reviewed; the CI gate
+belongs to reporting the pull request as ready.</p>
 <pre  class="mermaid">
         stateDiagram-v2
     accTitle: Pull Request Review Labels
@@ -1154,10 +1158,16 @@ reporting the pull request as ready.</p>
         dispatched, or at review: pending without one, which moves to running once a
         reviewer is dispatched on its head. GOOD TO GO moves running to review:
         good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
-        mid-review returns running to pending. A fix round pushed and verified, its
-        delta review dispatched, moves needs-changes, or good-to-go for a red job, to
-        running, and any other new head that changes the patch returns good-to-go to
-        pending. The owner merges from good-to-go.
+        mid-review, a verdict on a stack the pushed patch does not match, or a
+        review lost without a verdict or stopped past its budget, returns running
+        to pending. A fix round pushed and verified, its delta review
+        still running, moves needs-changes, or good-to-go for a red job, to running.
+        One whose delta verdict was held for it on its patch moves needs-changes to
+        good-to-go on GOOD TO GO, and a red job's good-to-go to needs-changes on
+        NEEDS CHANGES. One whose delta review ended with no verdict held on its patch
+        moves needs-changes, or a red job's good-to-go, to pending. Any other new
+        head that changes the patch returns good-to-go to pending. The owner merges
+        from good-to-go.
     }
 
     direction TB
@@ -1171,8 +1181,14 @@ reporting the pull request as ready.</p>
     RR --&gt; RG : GOOD&lt;br/&gt;TO GO
     RR --&gt; RN : NEEDS&lt;br/&gt;CHANGES
     RR --&gt; RP : head&lt;br/&gt;moved&lt;br/&gt;mid-review
-    RN --&gt; RR : fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;dispatched
-    RG --&gt; RR : red job's&lt;br/&gt;fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;dispatched
+    RR --&gt; RP : verdict on&lt;br/&gt;a stack the&lt;br/&gt;pushed patch&lt;br/&gt;does not&lt;br/&gt;match
+    RR --&gt; RP : review lost&lt;br/&gt;without a&lt;br/&gt;verdict, or&lt;br/&gt;stopped past&lt;br/&gt;its budget
+    RN --&gt; RR : fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;still running
+    RN --&gt; RG : fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta GOOD&lt;br/&gt;TO GO held&lt;br/&gt;on its patch
+    RN --&gt; RP : fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;ended, no&lt;br/&gt;verdict held&lt;br/&gt;on its patch
+    RG --&gt; RR : red job's&lt;br/&gt;fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;still running
+    RG --&gt; RN : red job's&lt;br/&gt;fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta NEEDS&lt;br/&gt;CHANGES held&lt;br/&gt;on its patch
+    RG --&gt; RP : red job's&lt;br/&gt;fix round&lt;br/&gt;pushed and&lt;br/&gt;verified, its&lt;br/&gt;delta review&lt;br/&gt;ended, no&lt;br/&gt;verdict held&lt;br/&gt;on its patch
     RG --&gt; RP : any other&lt;br/&gt;new head,&lt;br/&gt;patch&lt;br/&gt;changed
     RG --&gt; [*] : owner&lt;br/&gt;merges
     </pre></section>
@@ -1181,8 +1197,8 @@ reporting the pull request as ready.</p>
 <img alt="Flowchart from an issue labelled pending through a dispatched worker's commits, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or labels the pull request, whose cross-review began on the first sha" class="only-light" src="../_images/maintenance-issue-to-review.svg" />
 <img alt="Flowchart from an issue labelled pending through a dispatched worker's commits, the docs-only and Actions-queue checks and the pushed pull request, to the coordinator's verification, which sends the work back, pushes it straight to its branch or labels the pull request, whose cross-review began on the first sha" class="only-dark" src="../_images/maintenance-issue-to-review-dark.svg" />
 <p>From the cross-review to the merge:</p>
-<img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-light" src="../_images/maintenance-review-to-merge.svg" />
-<img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, and good to go waits for the required checks before the owner merges and the post-merge routine runs" class="only-dark" src="../_images/maintenance-review-to-merge-dark.svg" />
+<img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, good to go waits for the required checks before the owner merges and the post-merge routine runs, and either verdict on a stack the pushed patch does not match returns it to review: pending" class="only-light" src="../_images/maintenance-review-to-merge.svg" />
+<img alt="Flowchart from the cross-review's verdict: needs changes sends the pull request back to its original worker for another round, good to go waits for the required checks before the owner merges and the post-merge routine runs, and either verdict on a stack the pushed patch does not match returns it to review: pending" class="only-dark" src="../_images/maintenance-review-to-merge-dark.svg" />
 <p>The steps that the graphs compress:</p>
 <ul class="simple">
 <li><p><strong>Verifying a worker</strong> means reading its diff with three dots against the merge
@@ -1196,9 +1212,9 @@ user-visible change and keeps <code class="file docutils literal notranslate"><s
 <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> out of its diff, as <code class="docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code>’s <em>Changelog Entries</em>
 asks. Where nothing is user-visible, or the pull request carries the entry itself,
 as the central changelog pull request does (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>), the box is left
-unticked and marked N/A with the reason. The coordinator gives it its type label
-(<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>) once it opens. Comments of 8 lines or fewer and
-bodies of 15 or fewer are recommendations, not hard limits.</p></li>
+unticked and marked N/A with the reason. The coordinator gives every pull request
+its type label once it opens, except Dependabot’s (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). Comments of 8
+lines or fewer and bodies of 15 or fewer are recommendations, not hard limits.</p></li>
 <li><p><strong>At push time the coordinator checks the work against its base branch’s head
 with</strong> <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">merge-tree</span></code> and rebases it only on a conflict, so a worker never
 restacks mid-round (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>). A push to an existing branch uses
@@ -1209,14 +1225,26 @@ appendix. A verdict superseded by a new patch is said to be, so a stale one neve
 reads as current. A reviewer’s correction of an earlier number is itself a claim,
 re-derived before it is relayed.</p></li>
 <li><p><strong>The verdict and its label go up</strong> once the review is in and every Project tests
-cell, Lint and deploy-pages are green, never held for a slow non-blocking leg.
-Once that leg finishes its failing test ids are re-read, since an experimental or
-KTLO leg ends green whatever its tests did. A merge wave supersedes every GraalPy
-run on the base branch, so a pull request’s GraalPy leg may be the only full run
-there is.</p></li>
-<li><p><strong>A fix round’s squashed push</strong>, once verified, is labelled <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> for
-the delta review begun on the round’s first sha, or for one dispatched on its head
-where none was begun (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>).</p></li>
+cell, Lint and deploy-pages are green, never held for a slow non-blocking leg, but
+a fix round’s delta verdict that lands before the round’s squashed push is held for
+that push. The label is the verdict only where the pushed patch’s
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">patch-id</span> <span class="pre">--stable</span></code> matches the commits it reviewed, and <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>
+otherwise, so the sweep dispatches a review on the head. Once the slow leg finishes
+its failing test ids are re-read, since an experimental or KTLO leg ends green
+whatever its tests did. A merge wave supersedes every GraalPy run on the base
+branch, so a pull request’s GraalPy leg may be the only full run there is.</p></li>
+<li><p><strong>A fix round’s squashed push</strong>, once verified, takes the delta verdict held for it
+where its <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">patch-id</span> <span class="pre">--stable</span></code> matches the commits that verdict reviewed, and
+is otherwise labelled <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">running</span></code> while the delta review begun on the round’s
+first sha is still in flight, or <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> once it has ended, so the sweep
+dispatches a review on the pushed head (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). A delta verdict that lands
+after the push takes the label by the same test, as does a first cross-review’s,
+begun on a sha the pushed head may have moved past; where the patch does not match,
+the label goes to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>.</p></li>
+<li><p><strong>A review lost without a verdict</strong>, or stopped past its budget, returns the label
+to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>, so the sweep dispatches another (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). During a
+fix round the label stays the round’s verdict, so a lost delta review leaves it
+there until the squashed push, which takes <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code>.</p></li>
 <li><p><strong>A green, conflict-free pull request can still break its base branch</strong>: after a
 merge wave, merge it into the current head of its base (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>) in a
 scratch tree and run the affected tests before calling it ready.</p></li>
@@ -1354,7 +1382,9 @@ superseded runs on <a class="extlink-issue reference external" href="https://git
 run of the sha the other was given on, is cancelled except the board-sync ones, Project
 Status and Milestone, since the pull request is going to be closed or the sha replaced.
 A sha pushed after the verdict keeps its runs, since they test the fix round
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). Experimental Tests lets a newer commit supersede its run,
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). A <code class="docutils literal notranslate"><span class="pre">NEEDS</span> <span class="pre">CHANGES</span></code> on a stack the pushed patch does not match goes
+to <code class="docutils literal notranslate"><span class="pre">review:</span> <span class="pre">pending</span></code> and cancels nothing, since the cancel follows the label
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3919">#3919</a>). Experimental Tests lets a newer commit supersede its run,
 which it skips or stops rather than cancels (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p>
 <pre  class="mermaid">
         flowchart TD

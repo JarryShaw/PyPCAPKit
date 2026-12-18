@@ -846,15 +846,26 @@ the area: here, a short read within that Length, warned of once the
 octets read size its fields (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
-<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> flags the octets a long one leaves and
-goes on at a short one’s Length, which <code class="docutils literal notranslate"><span class="pre">ei_ipv6_opt_invalid_len</span></code>
-flags, reading its fields past the header into what follows it
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>); one whose fields run past the end of the data is
-refused, as reading them throws, and a Line Identification option
-with data is read and built silently, as <code class="docutils literal notranslate"><span class="pre">dissect_opt_lio</span></code> clamps
-its Line ID to the Length. This follows <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> as of
-Wireshark commit <code class="docutils literal notranslate"><span class="pre">db604f140fd1</span></code>; Wireshark 4.6.10 instead goes on
-where a short option’s fields end (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> flags the octets a long one leaves
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>). A short one is framed by its fields, the next option
+read where they end, and is warned of on a parse and refused on a
+construction, as <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> goes on where the option’s dissector
+stops, which flags its Length as <code class="docutils literal notranslate"><span class="pre">ei_ipv6_opt_invalid_len</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3850">#3850</a>); a short MPL or SMF I-DPD option, or a CALIPSO option
+of an <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> of at least 8, is so framed silently, as
+<code class="docutils literal notranslate"><span class="pre">dissect_opt_mpl</span></code> and <code class="docutils literal notranslate"><span class="pre">dissect_opt_smf_dpd</span></code> check no Length and
+<code class="docutils literal notranslate"><span class="pre">dissect_opt_calipso</span></code> flags one below 8 alone, and an SMF H-DPD
+option of an <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> of 0 ends at it silently, as
+<code class="docutils literal notranslate"><span class="pre">dissect_opt_smf_dpd</span></code> reads it no Hash Assist Value (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>). One
+whose fields run past the header ends at its
+Length, and one whose Length does is refused, as unset, though
+<code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> reads either on into what follows: those octets are
+the next header’s, which a rebuild would write twice. One whose fields
+run past the end of the data is refused, as reading them throws. A
+Line Identification option is read and built silently where it has
+data, as <code class="docutils literal notranslate"><span class="pre">dissect_opt_lio</span></code> clamps its Line ID to the Length, and as
+unset where it has none, which it flags and reads nothing of
+(<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ipv6.c</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
 <td><p>it is read and built silently, as <code class="docutils literal notranslate"><span class="pre">IP6OptsHeader.unpack</span></code> steps over
@@ -991,18 +1002,26 @@ list ends each option there (<a class="extlink-issue reference external" href="h
 <dd class="field-even"><p>meth:<cite>OptionField._mimic_length
 &lt;pcapkit.corekit.fields.collections.OptionField._mimic_length&gt;</cite> frames
 and reports an option of HOPOPT or IPv6-Opts, as <a class="reference internal" href="#mimic-mode-ipv6-option"><span class="std std-ref">Mimic Mode</span></a>
-lists for each engine: Wireshark flags it, refusing one whose fields it
-reads past the data, and Scapy frames an option it has a class for by
-its fields (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>). This follows <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> as of
-Wireshark commit <code class="docutils literal notranslate"><span class="pre">db604f140fd1</span></code>, which goes on at a short option’s
-Length; Wireshark 4.6.10 instead goes on where its fields end.</p>
+lists for each engine: Wireshark flags it, framing a short one by its
+fields within the header and refusing one whose fields it reads past
+the data, and Scapy frames an option it has a class for by its fields
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3296">#3296</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3850">#3850</a>).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'accept'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'fields'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'refuse'</span></span></code></span>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'accept'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'fields'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'fields-flagged'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'refuse'</span></span></code></span>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Under Wireshark, a short option is framed by its fields within the
+header, as <code class="docutils literal notranslate"><span class="pre">dissect_opts</span></code> goes on where they end, and a Line
+Identification option of no data is as unset where its fields would run
+past the data, not refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3850">#3850</a>). A short MPL or SMF I-DPD
+option is so framed silently, as is a CALIPSO option of an <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span>
+<span class="pre">Len</span></code> of at least 8, and an SMF H-DPD option of an <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> of
+0 ends at it silently (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -1014,21 +1033,17 @@ Length; Wireshark 4.6.10 instead goes on where its fields end.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>pkt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – CALIPSO option unpacked schema.</p></li>
-<li><p><strong>prefix</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the extension header, leading the error message.</p></li>
+<li><p><strong>prefix</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the extension header, as the other helpers here take
+it; nothing is raised for it to lead.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>CALIPSO option padding length, or zero if the data ends before
-<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>, which leaves the option to the short read.</p>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> on the wire is too short to hold
-    the fixed header and the compartment bitmap declared by
-    <code class="docutils literal notranslate"><span class="pre">cmpt_len</span></code>, which would otherwise underflow the padding length
-    below zero.</p>
+<dd class="field-odd"><p>CALIPSO option padding length, or zero where <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is too
+short to hold the fixed fields and the compartment bitmap declared by
+<code class="docutils literal notranslate"><span class="pre">cmpt_len</span></code>, which then run past it.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1036,6 +1051,11 @@ Length; Wireshark 4.6.10 instead goes on where its fields end.</p>
 short raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> rather
 than <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FieldValueError</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2727">#2727</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A length too short gives zero, where it raised, so that
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> compares it
+with the fields (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -1054,13 +1074,9 @@ than <a class="reference internal" href="../../utilities/exceptions.html#pcapkit
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>MPL option padding length, or zero if the data ends before
-<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>, which leaves the option to the short read.</p>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> on the wire is too short to hold
-    the fixed header and the Seed-ID declared by <code class="docutils literal notranslate"><span class="pre">flags.type</span></code>, which
-    would otherwise underflow the padding length below zero.</p>
+<dd class="field-odd"><p>MPL option padding length, or zero where <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is too
+short to hold the fixed fields and the Seed-ID declared by
+<code class="docutils literal notranslate"><span class="pre">flags.type</span></code>, which then run past it.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1068,6 +1084,11 @@ than <a class="reference internal" href="../../utilities/exceptions.html#pcapkit
 short raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> rather
 than <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FieldValueError</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2727">#2727</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A length too short gives zero, where it raised, so that
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> compares it
+with the fields (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -1098,10 +1119,7 @@ wrapped <code class="docutils literal notranslate"><span class="pre">SMFHashBase
 </p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><ul class="simple">
-<li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is <code class="docutils literal notranslate"><span class="pre">0</span></code> on the wire.</p></li>
-<li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><strong>FieldValueError</strong></a> – If no schema is registered for the DPD mode.</p></li>
-</ul>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><strong>FieldValueError</strong></a> – If no schema is registered for the DPD mode.</p>
 </dd>
 </dl>
 <div class="admonition note">
@@ -1113,7 +1131,11 @@ the option’s <code class="docutils literal notranslate"><span class="pre">type
 themselves. Sizing the field at <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> would hand them an area two
 octets short of the option they read, which
 <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> would then
-mis-count against the option area.</p>
+mis-count against the option area. The field takes at least the octet
+of the mode bit, and an I-DPD option’s its TaggerID, which a shorter
+<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> leaves to run past it, for
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> to compare
+with the fields.</p>
 <p>Where the data ends before <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>, the forward match reads
 it as zero, and the option is the short read of the schema chosen by
 the mode bit, likewise zero, read as ending with the data: its fields
@@ -1128,7 +1150,9 @@ rather than <a class="reference internal" href="../../utilities/exceptions.html#
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.12.1: </span>A schema chosen by a length the data ends before is read as ending with
 the data, where its fields past the cut warned <code class="docutils literal notranslate"><span class="pre">packet</span> <span class="pre">length</span> <span class="pre">&lt;</span> <span class="pre">0</span></code>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3829">#3829</a>).</p>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3829">#3829</a>). An option’s mode bit, and an I-DPD one’s TaggerID, run
+past an <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> too short for them, a zero included, where
+they were cut there or raised (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -1179,20 +1203,16 @@ warns of it (<a class="extlink-issue reference external" href="https://github.co
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>pkt</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>]</span>) – SMF identification-based DPD option unpacked schema.</p></li>
-<li><p><strong>prefix</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the extension header, leading the error message.</p></li>
+<li><p><strong>prefix</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the extension header, as the other SMF helpers here
+take it; nothing is raised for it to lead.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>SMF I-DPD identifier length, or zero if the data ends before
-<code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>, which leaves the option to the short read.</p>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> on the wire is too short to hold
-    the TaggerID it declares, which would otherwise underflow the
-    identifier length below zero.</p>
+<dd class="field-odd"><p>SMF I-DPD identifier length, or zero where <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is too
+short to hold the TaggerID it declares, which then runs past it.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1200,6 +1220,11 @@ warns of it (<a class="extlink-issue reference external" href="https://github.co
 short raises <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> rather
 than <a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.FieldValueError" title="pcapkit.utilities.exceptions.FieldValueError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">FieldValueError</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2727">#2727</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A length too short gives zero, where it raised, so that
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> compares it
+with the fields (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 

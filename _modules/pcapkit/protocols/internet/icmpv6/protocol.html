@@ -1185,6 +1185,12 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            Parsed packet data.</span>
 
+<span class="sd">        The warnings of the message's options are held until it is kept, so</span>
+<span class="sd">        that a message refused raises its</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),</span>
+<span class="sd">        and one kept reports them, or hands them to an enclosing</span>
+<span class="sd">        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.</span>
+
 <span class="sd">        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, a Neighbor</span>
 <span class="sd">        Discovery message the capture cuts short of ``length`` reads an RDNSS,</span>
 <span class="sd">        Source Address List or Target Address List option the cut lands in by</span>
@@ -1260,6 +1266,8 @@
 
 <span class="sd">        .. versionadded:: 1.10.0</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
 <span class="sd">        """</span>
         <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data</span>
         <span class="n">kind</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">data</span> <span class="k">else</span> <span class="kc">None</span>
@@ -1277,29 +1285,38 @@
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">fixed</span> <span class="ow">and</span> <span class="p">(</span><span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">or</span> <span class="n">declared</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">==</span> <span class="s1">'wireshark'</span><span class="p">):</span>
             <span class="n">nonconforming</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [TypeNo </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1">] ICMP length </span><span class="si">{</span><span class="n">length</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">declared</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s1"> '</span>
                           <span class="sa">f</span><span class="s1">'is short of the </span><span class="si">{</span><span class="n">fixed</span><span class="si">}</span><span class="s1">-octet fixed part'</span><span class="p">)</span>
-        <span class="n">whole</span> <span class="o">=</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">length</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'scapy'</span> <span class="ow">or</span> <span class="n">whole</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">!=</span> <span class="s1">'data'</span>
-                <span class="ow">or</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ND_MESSAGE_TYPES</span><span class="p">):</span>
-            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">header</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span>
-        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">()</span> <span class="k">as</span> <span class="n">trial</span><span class="p">:</span>
-            <span class="n">reader</span> <span class="o">=</span> <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">set</span><span class="p">((</span><span class="k">lambda</span> <span class="n">option</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_nd_options</span><span class="p">([</span><span class="n">option</span><span class="p">]))</span> <span class="k">if</span> <span class="n">whole</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="c1"># NOTE: A refusal drops the warnings its options gave before it, which the option list hands on</span>
+        <span class="c1"># (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
-                    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">__packet__</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})))</span>
-            <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
-                <span class="n">trial</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">finally</span><span class="p">:</span>
-                <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span> <span class="o">=</span> <span class="n">header</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">whole</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="n">token</span> <span class="o">=</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="k">finally</span><span class="p">:</span>
-            <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">token</span><span class="p">)</span></div>
+                <span class="n">whole</span> <span class="o">=</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">length</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="o">!=</span> <span class="s1">'scapy'</span> <span class="ow">or</span> <span class="n">whole</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">frame_depth</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="ow">and</span> <span class="n">constructing</span><span class="o">.</span><span class="n">get</span><span class="p">()</span> <span class="o">!=</span> <span class="s1">'data'</span>
+                        <span class="ow">or</span> <span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ND_MESSAGE_TYPES</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                <span class="n">header</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span>
+                <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">()</span> <span class="k">as</span> <span class="n">trial</span><span class="p">:</span>
+                    <span class="n">reader</span> <span class="o">=</span> <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">set</span><span class="p">(</span>
+                        <span class="p">(</span><span class="k">lambda</span> <span class="n">option</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_nd_options</span><span class="p">([</span><span class="n">option</span><span class="p">]))</span> <span class="k">if</span> <span class="n">whole</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="k">with</span> <span class="n">CaughtByCaller</span><span class="p">(</span><span class="n">ProtocolError</span><span class="p">):</span>
+                            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span>
+                                <span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="nb">dict</span><span class="p">(</span><span class="n">kwargs</span><span class="p">,</span> <span class="n">__packet__</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__packet__'</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})))</span>
+                    <span class="k">except</span> <span class="n">ProtocolError</span><span class="p">:</span>
+                        <span class="n">trial</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">finally</span><span class="p">:</span>
+                        <span class="n">scapy_nd_option_reader</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">reader</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span> <span class="o">=</span> <span class="n">header</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">whole</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                <span class="n">token</span> <span class="o">=</span> <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+                <span class="k">finally</span><span class="p">:</span>
+                    <span class="n">scapy_reads_captured</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+                <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">raise</span></div>
 
 
 <div class="viewcode-block" id="ICMPv6.read">

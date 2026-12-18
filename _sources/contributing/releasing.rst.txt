@@ -7,11 +7,13 @@ Release Process
    by hand, what the workflow does unattended, and the precautions that follow.
 
    **A final release's manual steps are the central changelog pull request, the docs
-   sweep, the version bump and the** ``github-release`` **approval.** A minor release
-   adds the test-suite audit, the merge of ``develop`` into ``main``, and its
-   milestones: the next line's opened before the release is published, and its own
-   closed once it is (`Release Lines`_). The bump moves :data:`pcapkit.__version__`,
-   with :file:`CITATION.cff` moved to match (`The Version Bump`_). Everything else --
+   sweep, the version bump, the Conda Dry Run dispatch and the** ``github-release``
+   **approval.** A minor release adds the test-suite audit, the merge of ``develop``
+   into ``main``, and its milestones: the next line's opened before the release is
+   published, and its own closed once it is (`Release Lines`_). The bump moves
+   :data:`pcapkit.__version__`, with :file:`CITATION.cff` moved to match (`The Version
+   Bump`_), and Conda Dry Run, dispatched on ``main`` at the bump, must be green before
+   the approval (`Release Lines`_). Everything else --
    the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*``
    tag and its commit to ``main`` -- is produced by
    ``.github/workflows/create-release.yml`` and is never hand-made.
@@ -79,6 +81,11 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    (`The Version Bump`_), starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
+#. **A Conda Dry Run dispatch on** ``main`` **at the bump**, as
+   ``gh workflow run conda-dry-run.yml --ref main``, **then the** ``github-release``
+   **approval once its run is green**: Create Release builds and install-tests the
+   conda package only after the approval, once the release's tags exist
+   (:issue:`3917`, :doc:`workflows`).
 #. **At a minor release, the milestone closes once the release is published**
    (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
    that moves the next line's issues to *Todo* (:doc:`workflows`).
@@ -520,6 +527,9 @@ a version whose tag names another commit (`One Commit per Release`_):
   (:issue:`3691`), are not counted. This job is
   already idempotent (``skip-existing: true`` on every upload step), so the
   check exists only to save the cost of the build matrix, not for correctness.
+  After the GitHub upload, :file:`util/index_listed.py` reads PyPI's simple
+  API, retrying for its lag, and fails a leg whose files it does not list by
+  name: ``skip-existing`` passes a refused upload too (:issue:`3893`).
 * ``conda`` compares Anaconda's count against the expected one -- the one
   ``noarch`` file (:issue:`3133`) -- as the same kind of job-level cost saver,
   which ``conda-build`` reads too, so a complete release builds and installs
@@ -531,7 +541,8 @@ a version whose tag names another commit (`One Commit per Release`_):
 
 These evidence checks all run inside ``version_check``, curling PyPI's and
 Anaconda's public, unauthenticated JSON APIs; the second Anaconda check runs
-inside ``conda`` itself, against the same Anaconda endpoint.
+inside ``conda`` itself, against the same Anaconda endpoint, and the PyPI
+listing check inside ``pypi``.
 
 The PyPI and Anaconda counts are of the tiers the version was released with.
 Until its ``v*`` tag exists, that is this run's

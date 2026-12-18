@@ -865,7 +865,15 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Vendor Update</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-even"><td><p>Project Status</p></td>
+<tr class="row-even"><td><p>Conda Dry Run</p></td>
+<td><p><code class="file docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code></p></td>
+<td><p>–</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">main</span></code>, <code class="docutils literal notranslate"><span class="pre">develop</span></code></p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Project Status</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">project-status.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -873,7 +881,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Project Status on Release</p></td>
+<tr class="row-even"><td><p>Project Status on Release</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">project-status-on-release.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -881,7 +889,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">release</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Milestone</p></td>
+<tr class="row-odd"><td><p>Milestone</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">milestone.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -889,7 +897,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">issues</span></code>, <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>, <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Coverage Comment</p></td>
+<tr class="row-even"><td><p>Coverage Comment</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -897,7 +905,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Unit Tests</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-even"><td><p>CI Reports</p></td>
+<tr class="row-odd"><td><p>CI Reports</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">ci-reports.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -905,7 +913,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Experimental Tests</strong>, <strong>Python Compatibility</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-odd"><td><p>CI Timing</p></td>
+<tr class="row-even"><td><p>CI Timing</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">ci-timing.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -913,7 +921,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Python Versions</p></td>
+<tr class="row-odd"><td><p>Python Versions</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -921,7 +929,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Issue and PR Kinds</p></td>
+<tr class="row-even"><td><p>Issue and PR Kinds</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -929,7 +937,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Sync Develop</p></td>
+<tr class="row-odd"><td><p>Sync Develop</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">sync-develop.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -937,7 +945,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Stable Branch</p></td>
+<tr class="row-even"><td><p>Stable Branch</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">stable-branch.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -945,7 +953,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Engine Benchmark</p></td>
+<tr class="row-odd"><td><p>Engine Benchmark</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">benchmark.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -1964,7 +1972,8 @@ Every job holding KTLO legs works the same way:</p>
 Its <code class="docutils literal notranslate"><span class="pre">outcome</span></code> is then <code class="docutils literal notranslate"><span class="pre">failure</span></code> but its <code class="docutils literal notranslate"><span class="pre">conclusion</span></code> <code class="docutils literal notranslate"><span class="pre">success</span></code>, so the job, its check run
 and <code class="docutils literal notranslate"><span class="pre">required-checks</span></code> read <code class="docutils literal notranslate"><span class="pre">success</span></code>. A step that needs an earlier one’s work
 waits on that step’s <code class="docutils literal notranslate"><span class="pre">outcome</span></code>: a leg that cannot install stops there, and a
-<code class="docutils literal notranslate"><span class="pre">pypi</span></code> leg stops at its first failure.</p></li>
+<code class="docutils literal notranslate"><span class="pre">pypi</span></code> leg stops at its first failure but for its PyPI listing check, which
+waits on the PyPI upload alone.</p></li>
 <li><p>The last step but the job summary’s (see <a class="reference internal" href="#ci-reports">CI Reports</a>), <code class="docutils literal notranslate"><span class="pre">KTLO</span> <span class="pre">summary</span></code>,
 runs on KTLO legs only and reports each failed <code class="docutils literal notranslate"><span class="pre">outcome</span></code> as a warning and a
 job-summary line, through
@@ -2789,25 +2798,30 @@ and <code class="docutils literal notranslate"><span class="pre">Check</span> <s
 so <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>) and <code class="docutils literal notranslate"><span class="pre">conda</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1640">#1640</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_status.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/index_listed.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">PyPI</span> <span class="pre">lists</span> <span class="pre">this</span> <span class="pre">leg's</span> <span class="pre">files</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code>
+(and so <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>), at the job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3893">#3893</a>).</p></td>
+<td><p>❌</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_status.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">why</span> <span class="pre">this</span> <span class="pre">run</span> <span class="pre">did</span> <span class="pre">or</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">release</span> <span class="pre">anything</span></code> in
 <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">release_status</span></code>, on the image’s <code class="docutils literal notranslate"><span class="pre">python3</span></code>
 after a checkout of <code class="file docutils literal notranslate"><span class="pre">util/</span></code> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tiers.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tiers.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Read</span> <span class="pre">the</span> <span class="pre">released</span> <span class="pre">Python</span> <span class="pre">versions</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, on setup-python’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1660">#1660</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_published.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_published.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">PyPI</span> <span class="pre">publish</span> <span class="pre">completeness</span></code> and <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">Anaconda</span> <span class="pre">publish</span>
 <span class="pre">completeness</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, as
 <code class="docutils literal notranslate"><span class="pre">release_published.py</span> <span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">anaconda</span></code>, on setup-python’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_conda.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_conda.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">whether</span> <span class="pre">this</span> <span class="pre">leg</span> <span class="pre">is</span> <span class="pre">already</span> <span class="pre">on</span> <span class="pre">Anaconda</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">conda</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">leg</span></code>; <code class="docutils literal notranslate"><span class="pre">Find</span> <span class="pre">the</span> <span class="pre">conda</span> <span class="pre">package</span></code> in that
 job and in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span>
@@ -2815,7 +2829,7 @@ job and in <code class="docutils literal notranslate"><span class="pre">cron-con
 as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">build</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1822">#1822</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">Build</span> <span class="pre">Number</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">tag</span></code>, on the image’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>).
 <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">Tag</span></code> before it stays inline.</p></td>
@@ -3374,6 +3388,35 @@ ref, and a run in progress is never cancelled.
 and deletions, with the release App as its only bypass actor, so nothing else moves
 the mirror. A change meant for <code class="docutils literal notranslate"><span class="pre">stable</span></code> goes to <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p>
 </section>
+<section id="conda-dry-run-3917">
+<h2>Conda Dry Run (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3917">#3917</a>)<a class="headerlink" href="#conda-dry-run-3917" title="Link to this heading">¶</a></h2>
+<p><strong>Conda Dry Run</strong> (<code class="file docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code>) runs Create Release’s conda build and
+install test before the release, publishing nothing (<a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;be00795">JarryShaw/DictDumper<span>&#64;</span>be00795</a>).
+Its jobs are Create Release’s <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and
+<code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code>, less what reads the release: the <code class="docutils literal notranslate"><span class="pre">needs:</span></code> on jobs a dry run
+lacks, the <code class="docutils literal notranslate"><span class="pre">if:</span></code>s reading those or the event that started the release, and the
+steps reading the release tags or the indexes, with their outputs. So <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>
+builds the dispatched commit, or a pull request’s merge commit, at build <code class="docutils literal notranslate"><span class="pre">0</span></code> from
+its committed <code class="file docutils literal notranslate"><span class="pre">conda/requirements.txt</span></code>, a dev version too, and the
+<code class="docutils literal notranslate"><span class="pre">conda-test</span></code> jobs install that package on every platform and CPython.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_conda_dry_run.py</span></code> holds each job to Create Release’s, so a
+change to one goes in both, and fails a step that tags, uploads to an index or a
+release, posts or reads a secret, a job naming an environment, and a scope beyond
+<code class="docutils literal notranslate"><span class="pre">contents:</span> <span class="pre">read</span></code>. Conda Update’s build-only dispatch is no dry run: it builds the
+commit with <code class="file docutils literal notranslate"><span class="pre">conda/requirements.txt</span></code> re-vendored to the newest releases, at a
+bumped build where that changed, after Cron Head’s full test gate.</p>
+<p>It runs on a dispatch, which <a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a> asks for before the approval, and on a
+pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> or <code class="docutils literal notranslate"><span class="pre">develop</span></code> changing a file its jobs read:
+<code class="file docutils literal notranslate"><span class="pre">conda/</span></code>, the <code class="file docutils literal notranslate"><span class="pre">LICENSE</span></code> the recipe names, <code class="file docutils literal notranslate"><span class="pre">pyproject.toml</span></code>, which
+the recipe’s <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> builds, <code class="file docutils literal notranslate"><span class="pre">pcapkit/__init__.py</span></code>, whose
+<code class="docutils literal notranslate"><span class="pre">__version__</span></code> the package is built at, either workflow, and the <code class="file docutils literal notranslate"><span class="pre">util/</span></code>
+scripts the jobs run with the modules they import and the files they name. Left out
+are the rest of the package, which Unit Tests builds and imports on the same pull
+requests, <code class="file docutils literal notranslate"><span class="pre">README.md</span></code>, which the build reads only as the package’s
+description, and the scripts only the left-out steps run. No ruleset requires its
+checks, as a pull request the filter skips would wait on them (<a class="reference internal" href="#light-pull-requests-2243">Light Pull Requests
+(#2243)</a>).</p>
+</section>
 <section id="deployment-environment">
 <h2>Deployment <code class="docutils literal notranslate"><span class="pre">environment:</span></code><a class="headerlink" href="#deployment-environment" title="Link to this heading">¶</a></h2>
 <p>These jobs of <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code> declare a deployment <code class="docutils literal notranslate"><span class="pre">environment:</span></code>, and
@@ -3651,6 +3694,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#issue-and-pr-kinds-2561">Issue and PR Kinds (#2561)</a></li>
 <li><a class="reference internal" href="#sync-develop-2942">Sync Develop (#2942)</a></li>
 <li><a class="reference internal" href="#stable-branch-3077">Stable Branch (#3077)</a></li>
+<li><a class="reference internal" href="#conda-dry-run-3917">Conda Dry Run (#3917)</a></li>
 <li><a class="reference internal" href="#deployment-environment">Deployment <code class="docutils literal notranslate"><span class="pre">environment:</span></code></a></li>
 <li><a class="reference internal" href="#documentation-hosting-3077">Documentation Hosting (#3077)</a></li>
 </ul>

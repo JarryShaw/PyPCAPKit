@@ -791,7 +791,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.context</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolContext</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.link</span><span class="w"> </span><span class="kn">import</span> <span class="n">Link</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.const</span><span class="w"> </span><span class="kn">import</span> <span class="n">PPP_BAP_RESPONSES</span><span class="p">,</span> <span class="n">PPP_CONFIGURE_CODES</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.const</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_MIMIC_OPTION_LENGTH</span><span class="p">,</span> <span class="n">_OPTION_LENGTH</span><span class="p">,</span>
+                                              <span class="n">PPP_BAP_RESPONSES</span><span class="p">,</span> <span class="n">PPP_CONFIGURE_CODES</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">PPP</span> <span class="k">as</span> <span class="n">Data_PPP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">BAPPacket</span> <span class="k">as</span> <span class="n">Data_BAPPacket</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">ControlPacket</span> <span class="k">as</span> <span class="n">Data_ControlPacket</span>
@@ -806,7 +807,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">LinkQualityReport</span> <span class="k">as</span> <span class="n">Schema_LinkQualityReport</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.link.ppp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">Schema_Option</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">anomalous</span><span class="p">,</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
 
@@ -939,7 +940,11 @@
 <span class="sd">    The data of an option is kept as octets. An option Length below the Type</span>
 <span class="sd">    and Length fields it counts, options overrunning their packet's Length, a</span>
 <span class="sd">    BAP datagram Type :rfc:`2125` does not define and a Response datagram short</span>
-<span class="sd">    of its Response Code are refused, as nothing more can be read.</span>
+<span class="sd">    of its Response Code are refused, as nothing more can be read. An option</span>
+<span class="sd">    Length its specification does not allow warns on a parse and is refused on</span>
+<span class="sd">    a construction, but in a Configure-Reject, which echoes the options it</span>
+<span class="sd">    rejects unmodified (:rfc:`1661#section-5.4`), and as :ref:`mimic-mode-ppp`</span>
+<span class="sd">    has it.</span>
 
 <span class="sd">    A Multilink fragment's header is read in the format a :class:`PPPContext`</span>
 <span class="sd">    names (:rfc:`1990#section-3`). A fragment both beginning and ending a</span>
@@ -1112,7 +1117,8 @@
 <span class="sd">                Length is below its fixed fields; its data is then empty, as</span>
 <span class="sd">                :func:`~pcapkit.utilities.conformance.nonconforming` reads on.</span>
 <span class="sd">                Likewise for a Multilink header's reserved bits other than zero,</span>
-<span class="sd">                but as :ref:`mimic-mode-ppp` has it.</span>
+<span class="sd">                but as :ref:`mimic-mode-ppp` has it, and for an option Length its</span>
+<span class="sd">                specification does not allow, as :meth:`_read_options` says.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.0</span>
 
@@ -1885,7 +1891,8 @@
             <span class="n">identifier</span><span class="o">=</span><span class="n">packet</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span>
             <span class="n">length</span><span class="o">=</span><span class="n">packet</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">options</span><span class="o">=</span><span class="p">(</span><span class="kc">None</span> <span class="k">if</span> <span class="n">packet</span><span class="o">.</span><span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span>
-                     <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_options</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">namespace</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">))),</span>
+                     <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_options</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">options</span><span class="p">,</span> <span class="n">namespace</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">packet</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
+                                             <span class="n">rejected</span><span class="o">=</span><span class="n">packet</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="n">Enum_Code</span><span class="o">.</span><span class="n">Configure_Reject</span><span class="p">)),</span>
             <span class="n">data</span><span class="o">=</span><span class="n">packet</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
         <span class="p">)</span></div>
 
@@ -1938,13 +1945,15 @@
 <div class="viewcode-block" id="PPP._read_options">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/link/ppp.html#pcapkit.protocols.link.ppp.protocol.PPP._read_options">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">_read_options</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">options</span><span class="p">:</span> <span class="s1">'list[Schema_Option]'</span><span class="p">,</span> <span class="n">namespace</span><span class="p">:</span> <span class="s1">'Optional[OptionNamespace]'</span><span class="p">,</span>
-                      <span class="n">size</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Data_Option, ...]'</span><span class="p">:</span>
+                      <span class="n">size</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">rejected</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'tuple[Data_Option, ...]'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Read the options of a control packet.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            options: parsed options</span>
 <span class="sd">            namespace: enumeration of their types, :data:`None` for numbers</span>
 <span class="sd">            size: octets the packet's Length leaves them</span>
+<span class="sd">            rejected: whether the packet is a Configure-Reject, which echoes</span>
+<span class="sd">                the options it rejects unmodified (:rfc:`1661#section-5.4`)</span>
 
 <span class="sd">        Returns:</span>
 <span class="sd">            The options.</span>
@@ -1954,6 +1963,19 @@
 <span class="sd">                fields it counts (:rfc:`1661#section-6`), but in a capture cut</span>
 <span class="sd">                short, whose zero-filled octets may read so; or if the options'</span>
 <span class="sd">                Lengths run past ``size``, octets their packet does not hold.</span>
+<span class="sd">                On a construction, if an option's Length is one its</span>
+<span class="sd">                specification does not allow, but in a Configure-Reject and</span>
+<span class="sd">                as :ref:`mimic-mode-ppp` has it.</span>
+
+<span class="sd">        Warns:</span>
+<span class="sd">            ProtocolWarning: On a parse and a rebuild, of an option Length its</span>
+<span class="sd">                specification does not allow, which reads on, but in a</span>
+<span class="sd">                Configure-Reject and as :ref:`mimic-mode-ppp` has it.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           An option Length its specification does not allow is warned of on</span>
+<span class="sd">           a parse and refused on a construction (:issue:`3885`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="p">,</span> <span class="s1">'__short_read__'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1964,11 +1986,25 @@
         <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">size</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: options overrun the </span><span class="si">{</span><span class="n">size</span><span class="si">}</span><span class="s1"> octet(s) the packet '</span>
                                 <span class="s1">'length leaves them'</span><span class="p">)</span>
-        <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">Data_Option</span><span class="p">(</span>
+        <span class="n">read</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">Data_Option</span><span class="p">(</span>
             <span class="nb">type</span><span class="o">=</span><span class="n">option</span><span class="o">.</span><span class="n">type</span> <span class="k">if</span> <span class="n">namespace</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">namespace</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">option</span><span class="o">.</span><span class="n">type</span><span class="p">),</span>
             <span class="n">length</span><span class="o">=</span><span class="n">option</span><span class="o">.</span><span class="n">length</span><span class="p">,</span>
             <span class="n">data</span><span class="o">=</span><span class="n">option</span><span class="o">.</span><span class="n">data</span><span class="p">,</span>
-        <span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">)</span></div>
+        <span class="p">)</span> <span class="k">for</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="p">)</span>
+        <span class="n">checks</span> <span class="o">=</span> <span class="n">_MIMIC_OPTION_LENGTH</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">protocol</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">checks</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="c1"># NOTE: A Configure-Reject echoes the options it rejects unmodified (RFC 1661 Section 5.4).</span>
+            <span class="n">rules</span> <span class="o">=</span> <span class="p">{}</span> <span class="k">if</span> <span class="n">namespace</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">rejected</span> <span class="k">else</span> <span class="n">_OPTION_LENGTH</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">namespace</span><span class="p">,</span> <span class="p">{})</span>
+            <span class="n">checks</span> <span class="o">=</span> <span class="p">{</span><span class="n">type_</span><span class="p">:</span> <span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">exact</span><span class="p">,</span> <span class="p">())</span> <span class="k">for</span> <span class="n">type_</span><span class="p">,</span> <span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">exact</span><span class="p">)</span> <span class="ow">in</span> <span class="n">rules</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">read</span><span class="p">:</span>
+            <span class="c1"># NOTE: A Length below 2 is refused above, or is a cut's zeros.</span>
+            <span class="k">if</span> <span class="n">item</span><span class="o">.</span><span class="n">type</span> <span class="ow">in</span> <span class="n">checks</span> <span class="ow">and</span> <span class="n">item</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;=</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="n">length</span><span class="p">,</span> <span class="n">exact</span><span class="p">,</span> <span class="n">allowed</span> <span class="o">=</span> <span class="n">checks</span><span class="p">[</span><span class="n">item</span><span class="o">.</span><span class="n">type</span><span class="p">]</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">length</span> <span class="o">!=</span> <span class="n">length</span><span class="p">)</span> <span class="k">if</span> <span class="n">exact</span> <span class="k">else</span> <span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="n">length</span><span class="p">):</span>
+                    <span class="n">report</span> <span class="o">=</span> <span class="n">anomalous</span> <span class="k">if</span> <span class="n">rejected</span> <span class="ow">or</span> <span class="n">item</span><span class="o">.</span><span class="n">length</span> <span class="ow">in</span> <span class="n">allowed</span> <span class="k">else</span> <span class="n">nonconforming</span>
+                    <span class="n">report</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">type</span><span class="si">!r}</span><span class="s1"> option length </span><span class="si">{</span><span class="n">item</span><span class="o">.</span><span class="n">length</span><span class="si">}</span><span class="s1"> is '</span>
+                           <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="s2">"not"</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">exact</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">"below"</span><span class="si">}</span><span class="s1"> </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">read</span></div>
 
 
 <div class="viewcode-block" id="PPP._make_options">
@@ -1993,6 +2029,12 @@
 <span class="sd">                option has no ``type``, a type or a length that does not fit,</span>
 <span class="sd">                data that are not :class:`bytes`, or another length.</span>
 <span class="sd">            UnexpectedKeyword: If a mapping holds a field the option has not.</span>
+
+<span class="sd">        Note:</span>
+<span class="sd">            An option Length its specification does not allow is not checked</span>
+<span class="sd">            here but by :meth:`_read_options`, so :meth:`from_fields` and a</span>
+<span class="sd">            call of the class refuse it, while a direct call of :meth:`make`</span>
+<span class="sd">            or of :meth:`pack`, which reads nothing back, makes it.</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">options</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>

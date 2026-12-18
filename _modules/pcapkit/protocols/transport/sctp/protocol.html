@@ -932,7 +932,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.transport</span><span class="w"> </span><span class="kn">import</span> <span class="n">Transport</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">CaughtByCaller</span><span class="p">,</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">hold_warnings</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">IPv4Address</span><span class="p">,</span> <span class="n">IPv6Address</span>
@@ -1703,6 +1703,36 @@
         <span class="k">if</span> <span class="n">chksum</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">schema</span><span class="o">.</span><span class="n">chksum</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">calculate_checksum</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">schema</span></div>
+
+
+<div class="viewcode-block" id="SCTP.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/sctp.html#pcapkit.protocols.transport.sctp.protocol.SCTP.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_SCTP'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack (parse) packet data.</span>
+
+<span class="sd">        The warnings of the header's chunks are held until it is kept, so</span>
+<span class="sd">        that a header refused raises its</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),</span>
+<span class="sd">        and one kept reports them, or hands them to an enclosing</span>
+<span class="sd">        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            length: Length of packet data.</span>
+<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Parsed packet data.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: A refusal drops the warnings its chunks gave before it, which the parameter lists hand</span>
+        <span class="c1"># on (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">info</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">info</span></div>
 
 
 <div class="viewcode-block" id="SCTP.analyze">

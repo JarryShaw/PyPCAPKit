@@ -1438,13 +1438,18 @@ is a valid two-octet padding option [<span class="target" id="index-5"></span><a
 <p><code class="docutils literal notranslate"><span class="pre">Cmpt</span> <span class="pre">Length</span></code> counts 32-bit words and may be odd
 [<span class="target" id="index-9"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.2"><strong>RFC 5570 Section 5.2</strong></a>]; it only has to fit inside <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span>
 <span class="pre">Len</span></code>, which
-<a class="reference internal" href="ipv6_option.html#pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len" title="pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len"><code class="xref py py-func docutils literal notranslate"><span class="pre">calipso_pad_len()</span></code></a>
-has already checked while the option was unpacked.</p>
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> has
+already compared with the fields while the option was unpacked.</p>
 </div>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.11.0: </span>The checksum, the CRC-16 of <span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5570.html#section-5.1.7"><strong>RFC 5570 Section 5.1.7</strong></a>, is verified
 under <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.CHECKSUM_VERIFY" title="pcapkit.utilities.config.CHECKSUM_VERIFY"><code class="xref py py-data docutils literal notranslate"><span class="pre">CHECKSUM_VERIFY</span></code></a>, and the
 outcome recorded as <code class="docutils literal notranslate"><span class="pre">checksum_status</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2970">#2970</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option whose <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is too short for its fields is read
+as <a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> frames
+it, where the header was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -1671,13 +1676,16 @@ returning early.</p>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is malformed, its <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> and
-    <code class="docutils literal notranslate"><span class="pre">S</span></code> field read from the data disagreeing.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the option is malformed, its <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code>
+    longer than the <code class="docutils literal notranslate"><span class="pre">S</span></code> field read from the data gives it.</p>
 </dd>
 </dl>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option the data ends before the <code class="docutils literal notranslate"><span class="pre">S</span></code> field of reads as the short
-read, where the zeros the cut left there were refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3836">#3836</a>).</p>
+read, where the zeros the cut left there were refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3836">#3836</a>).
+One whose <code class="docutils literal notranslate"><span class="pre">Opt</span> <span class="pre">Data</span> <span class="pre">Len</span></code> is too short for its fields is read as
+<a class="reference internal" href="../../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> frames it,
+not refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3911">#3911</a>).</p>
 </div>
 </dd></dl>
 
@@ -3138,6 +3146,18 @@ conforms to <span class="target" id="index-31"></span><a class="rfc reference ex
 <dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.mode">
 <span class="sig-name descname"><span class="pre">mode</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.mode" title="Link to this definition">¶</a></dt>
 <dd><p>DPD mode.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.tid_type">
+<span class="sig-name descname"><span class="pre">tid_type</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.tid_type" title="Link to this definition">¶</a></dt>
+<dd><p>TaggerID type, of an I-DPD option.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.tid_len">
+<span class="sig-name descname"><span class="pre">tid_len</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><a class="headerlink" href="#pcapkit.protocols.internet.ipv6_opts.schema.SMFDPDTestFlag.tid_len" title="Link to this definition">¶</a></dt>
+<dd><p>TaggerID length, of an I-DPD option.</p>
 </dd></dl>
 
 </dd></dl>

@@ -44,7 +44,7 @@ layer's are reported as above when the trial ends (:issue:`1580`, :issue:`2308`,
 .. autofunction:: pcapkit.utilities.warnings.warn
 
 .. autoclass:: pcapkit.utilities.warnings.hold_warnings
-   :members: discard, holding, hand_on
+   :members: discard, holding, hand_on, discard_on_error
 
 A feature whose optional extra is not installed is reported by
 :func:`~pcapkit.utilities.warnings.warn_missing_extra`, once per process for each

@@ -835,15 +835,19 @@ any other Code’s data kept as octets;</p></li>
 <li><p>Link-Quality-Reports, whose fields fill 48 octets and have no Length
 (<span class="target" id="index-10"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p></li>
 </ul>
-<p>The data of an option is kept as octets. A packet whose Length is below its fixed
-fields, which it counts, is read with empty data and warned of, and refused on
-construction (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3235">#3235</a>). LCP discards such a packet (<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>),
-as the protocols sharing its format do, and PAP, CHAP and BAP count the same
-fields (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>, <span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>). An option Length below
-its Type and Length fields, options overrunning their packet’s Length, a BAP Type
-<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not define and a Response datagram short of its Response Code
-are refused, as nothing more can be read.</p>
-<p>A Multilink fragment’s header (<span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>) is in the long sequence
+<p>The data of an option is kept as octets. An option Length its specification does
+not allow is warned of and read on, and refused on construction (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3885">#3885</a>),
+but in a Configure-Reject, which echoes the options it rejects unmodified
+(<span class="target" id="index-11"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.4"><strong>RFC 1661 Section 5.4</strong></a>), and as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it. A packet whose
+Length is below its fixed fields, which it counts, is read with empty data and
+warned of, and refused on construction (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3235">#3235</a>). LCP discards such a
+packet (<span class="target" id="index-12"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), as the protocols sharing its format do, and PAP,
+CHAP and BAP count the same fields (<span class="target" id="index-13"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>,
+<span class="target" id="index-14"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>). An option Length below its Type and Length fields,
+options overrunning their packet’s Length, a BAP Type <span class="target" id="index-15"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not
+define and a Response datagram short of its Response Code are refused, as
+nothing more can be read.</p>
+<p>A Multilink fragment’s header (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>) is in the long sequence
 number format, or in the short one LCP negotiated, which the fragment does not
 say. <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPPContext" title="pcapkit.protocols.link.ppp.protocol.PPPContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPContext</span></code></a> names it, for every
 bundle of a parse, through <a class="reference internal" href="../../corekit/context.html#module-pcapkit.corekit.context" title="pcapkit.corekit.context"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.context</span></code></a>; without one, the long
@@ -875,9 +879,9 @@ as the payload of a PPPoE session and an L2TPv2 data message.</p>
 <p>The Address and Control fields are read where the frame opens with
 <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code>, and the Protocol field is one octet where its first octet is
 odd, as Address-and-Control-Field-Compression and
-Protocol-Field-Compression leave them (<span class="target" id="index-16"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>). Under
+Protocol-Field-Compression leave them (<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>). Under
 <code class="docutils literal notranslate"><span class="pre">LINKTYPE_PPP_HDLC</span></code> a frame not opening with <code class="docutils literal notranslate"><span class="pre">0xFF</span> <span class="pre">0x03</span></code> is Cisco HDLC
-(<span class="target" id="index-17"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1547.html#section-4.3.1"><strong>RFC 1547 Section 4.3.1</strong></a>), which is refused.</p>
+(<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1547.html#section-4.3.1"><strong>RFC 1547 Section 4.3.1</strong></a>), which is refused.</p>
 <p>A protocol number the
 <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a> registry holds a
 layout for is read as a control packet, and the rest of the frame is the
@@ -885,22 +889,26 @@ next layer as <a class="reference internal" href="../misc/raw.html#pcapkit.proto
 <ul class="simple">
 <li><p>LCP, IPCP, IPv6CP, PAP and CHAP at header level, their Code, Identifier
 and Length;</p></li>
-<li><p>ECP and its individual-link form (<span class="target" id="index-18"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>), CCP and its
-individual-link form (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>), MPLSCP
-(<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>) and BACP (<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>) in LCP’s
-packet format (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), a Configure packet’s
+<li><p>ECP and its individual-link form (<span class="target" id="index-19"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>), CCP and its
+individual-link form (<span class="target" id="index-20"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>), MPLSCP
+(<span class="target" id="index-21"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>) and BACP (<span class="target" id="index-22"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>) in LCP’s
+packet format (<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), a Configure packet’s
 Configuration Options typed by the protocol’s own option registry, and
 MPLSCP’s, which has none, kept as numbers;</p></li>
 <li><p>BAP datagrams, with their Response Code and BAP Datagram Options
-(<span class="target" id="index-23"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>);</p></li>
-<li><p>Link-Quality-Reports (<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p></li>
+(<span class="target" id="index-24"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>);</p></li>
+<li><p>Link-Quality-Reports (<span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p></li>
 </ul>
 <p>The data of an option is kept as octets. An option Length below the Type
 and Length fields it counts, options overrunning their packet’s Length, a
-BAP datagram Type <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not define and a Response datagram short
-of its Response Code are refused, as nothing more can be read.</p>
+BAP datagram Type <span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not define and a Response datagram short
+of its Response Code are refused, as nothing more can be read. An option
+Length its specification does not allow warns on a parse and is refused on
+a construction, but in a Configure-Reject, which echoes the options it
+rejects unmodified (<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.4"><strong>RFC 1661 Section 5.4</strong></a>), and as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a>
+has it.</p>
 <p>A Multilink fragment’s header is read in the format a <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPPContext" title="pcapkit.protocols.link.ppp.protocol.PPPContext"><code class="xref py py-class docutils literal notranslate"><span class="pre">PPPContext</span></code></a>
-names (<span class="target" id="index-26"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>). A fragment both beginning and ending a
+names (<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>). A fragment both beginning and ending a
 packet holds the whole of it, which is the next layer, PPP without the
 Address and Control fields; any other fragment is
 <a class="reference internal" href="../misc/raw.html#pcapkit.protocols.misc.raw.protocol.Raw" title="pcapkit.protocols.misc.raw.protocol.Raw"><code class="xref py py-class docutils literal notranslate"><span class="pre">Raw</span></code></a>, as is one opening with
@@ -999,7 +1007,7 @@ and <a class="reference internal" href="../../foundation/registry.html#pcapkit.f
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP.read">
 <span class="sig-name descname"><span class="pre">read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">alias</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP.read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP.read" title="Link to this definition">¶</a></dt>
 <dd><p>Read Point-to-Point Protocol.</p>
-<p>Structure of PPP frame [<span class="target" id="index-27"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html"><strong>RFC 1661</strong></a>][<span class="target" id="index-28"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html"><strong>RFC 1662</strong></a>]:</p>
+<p>Structure of PPP frame [<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html"><strong>RFC 1661</strong></a>][<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html"><strong>RFC 1662</strong></a>]:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>+----------+----------+----------+-------------+---------+
 |   Flag   | Address  | Control  |  Protocol   | Padding |
 | 01111110 | 11111111 | 00000011 | 8/16 bits   |    *    |
@@ -1029,12 +1037,12 @@ the link type.</p></li>
     Control fields under <code class="docutils literal notranslate"><span class="pre">LINKTYPE_PPP_HDLC</span></code>; if a control packet
     is refused as the class says; or, on a construction, if a
     control packet’s Length is below its fixed fields, which it
-    counts: LCP discards such a packet (<span class="target" id="index-29"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), as
-    the protocols sharing its format do (<span class="target" id="index-30"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1332.html#section-2"><strong>RFC 1332 Section 2</strong></a>,
-    <span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5072.html#section-3"><strong>RFC 5072 Section 3</strong></a>), and PAP, CHAP and BAP count the same
-    fields (<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>, <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>,
-    <span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>); or if a Multilink header’s reserved
-    bits are not zero (<span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>), but as
+    counts: LCP discards such a packet (<span class="target" id="index-31"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), as
+    the protocols sharing its format do (<span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1332.html#section-2"><strong>RFC 1332 Section 2</strong></a>,
+    <span class="target" id="index-33"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc5072.html#section-3"><strong>RFC 5072 Section 3</strong></a>), and PAP, CHAP and BAP count the same
+    fields (<span class="target" id="index-34"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>, <span class="target" id="index-35"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>,
+    <span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>); or if a Multilink header’s reserved
+    bits are not zero (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>), but as
     <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it.</p>
 </dd>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
@@ -1042,7 +1050,8 @@ the link type.</p></li>
 Length is below its fixed fields; its data is then empty, as
 <a class="reference internal" href="../../utilities/conformance.html#pcapkit.utilities.conformance.nonconforming" title="pcapkit.utilities.conformance.nonconforming"><code class="xref py py-func docutils literal notranslate"><span class="pre">nonconforming()</span></code></a> reads on.
 Likewise for a Multilink header’s reserved bits other than zero,
-but as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it.</p>
+but as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it, and for an option Length its
+specification does not allow, as <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_options" title="pcapkit.protocols.link.ppp.protocol.PPP._read_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_options()</span></code></a> says.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1321,7 +1330,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_ecp">
 <span class="sig-name descname"><span class="pre">_read_control_ecp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_ecp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_ecp" title="Link to this definition">¶</a></dt>
-<dd><p>Read an ECP packet (<span class="target" id="index-36"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>).</p>
+<dd><p>Read an ECP packet (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1342,7 +1351,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_ccp">
 <span class="sig-name descname"><span class="pre">_read_control_ccp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_ccp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_ccp" title="Link to this definition">¶</a></dt>
-<dd><p>Read a CCP packet (<span class="target" id="index-37"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>).</p>
+<dd><p>Read a CCP packet (<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1363,7 +1372,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_mplscp">
 <span class="sig-name descname"><span class="pre">_read_control_mplscp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_mplscp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_mplscp" title="Link to this definition">¶</a></dt>
-<dd><p>Read an MPLSCP packet (<span class="target" id="index-38"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>).</p>
+<dd><p>Read an MPLSCP packet (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1376,7 +1385,7 @@ says.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>The packet, its options typed by number, as MPLSCP defines none
-(<span class="target" id="index-39"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.4"><strong>RFC 3032 Section 4.4</strong></a>).</p>
+(<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.4"><strong>RFC 3032 Section 4.4</strong></a>).</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1384,7 +1393,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_lqr">
 <span class="sig-name descname"><span class="pre">_read_control_lqr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_lqr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_lqr" title="Link to this definition">¶</a></dt>
-<dd><p>Read a Link-Quality-Report packet (<span class="target" id="index-40"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
+<dd><p>Read a Link-Quality-Report packet (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1404,7 +1413,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_bacp">
 <span class="sig-name descname"><span class="pre">_read_control_bacp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_bacp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_bacp" title="Link to this definition">¶</a></dt>
-<dd><p>Read a BACP packet (<span class="target" id="index-41"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>).</p>
+<dd><p>Read a BACP packet (<span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1425,7 +1434,7 @@ says.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_control_bap">
 <span class="sig-name descname"><span class="pre">_read_control_bap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">protocol</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">packet</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_control_bap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_control_bap" title="Link to this definition">¶</a></dt>
-<dd><p>Read a BAP datagram (<span class="target" id="index-42"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
+<dd><p>Read a BAP datagram (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1441,7 +1450,7 @@ says.</p>
 <a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.bap_option.BAPOption" title="pcapkit.const.ppp.bap_option.BAPOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">BAPOption</span></code></a>.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If its Type is one <span class="target" id="index-43"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not define, or a
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If its Type is one <span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html"><strong>RFC 2125</strong></a> does not define, or a
     Response datagram’s Length leaves out its Response Code, but in
     a capture cut short.</p>
 </dd>
@@ -1617,7 +1626,7 @@ optionally its <code class="docutils literal notranslate"><span class="pre">leng
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_lcp_format">
 <span class="sig-name descname"><span class="pre">_read_lcp_format</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">packet</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">namespace</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_lcp_format"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_lcp_format" title="Link to this definition">¶</a></dt>
-<dd><p>Read a packet in LCP’s packet format (<span class="target" id="index-44"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>).</p>
+<dd><p>Read a packet in LCP’s packet format (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1666,7 +1675,7 @@ default that of its fields.</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.protocol.PPP._read_options">
-<span class="sig-name descname"><span class="pre">_read_options</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">options</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">namespace</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_options"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_options" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">_read_options</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">options</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">namespace</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rejected</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/protocol.html#PPP._read_options"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_options" title="Link to this definition">¶</a></dt>
 <dd><p>Read the options of a control packet.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1674,6 +1683,8 @@ default that of its fields.</p></li>
 <li><p><strong>options</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a>[<a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.Option" title="pcapkit.protocols.link.ppp.schema.Option"><code class="xref py py-class docutils literal notranslate"><span class="pre">Option</span></code></a>]</span>) – parsed options</p></li>
 <li><p><strong>namespace</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Type</span></code></a>[<a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.ccp_option.CCPOption" title="pcapkit.const.ppp.ccp_option.CCPOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">CCPOption</span></code></a> | <a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.ecp_option.ECPOption" title="pcapkit.const.ppp.ecp_option.ECPOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">ECPOption</span></code></a> | <a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.bacp_option.BACPOption" title="pcapkit.const.ppp.bacp_option.BACPOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">BACPOption</span></code></a> | <a class="reference internal" href="../../const/ppp.html#pcapkit.const.ppp.bap_option.BAPOption" title="pcapkit.const.ppp.bap_option.BAPOption"><code class="xref py py-class docutils literal notranslate"><span class="pre">BAPOption</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – enumeration of their types, <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">None</span></code></a> for numbers</p></li>
 <li><p><strong>size</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a></span>) – octets the packet’s Length leaves them</p></li>
+<li><p><strong>rejected</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – whether the packet is a Configure-Reject, which echoes
+the options it rejects unmodified (<span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.4"><strong>RFC 1661 Section 5.4</strong></a>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1684,11 +1695,23 @@ default that of its fields.</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If an option’s Length is below the Type and Length
-    fields it counts (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>), but in a capture cut
+    fields it counts (<span class="target" id="index-48"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a>), but in a capture cut
     short, whose zero-filled octets may read so; or if the options’
-    Lengths run past <code class="docutils literal notranslate"><span class="pre">size</span></code>, octets their packet does not hold.</p>
+    Lengths run past <code class="docutils literal notranslate"><span class="pre">size</span></code>, octets their packet does not hold.
+    On a construction, if an option’s Length is one its
+    specification does not allow, but in a Configure-Reject and
+    as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it.</p>
+</dd>
+<dt class="field-odd">Warns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – On a parse and a rebuild, of an option Length its
+specification does not allow, which reads on, but in a
+Configure-Reject and as <a class="reference internal" href="#mimic-mode-ppp"><span class="std std-ref">Mimic Mode</span></a> has it.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option Length its specification does not allow is warned of on
+a parse and refused on a construction (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3885">#3885</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1721,6 +1744,13 @@ but in a rebuild of a packet a capture cut short; none if
 </ul>
 </dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>An option Length its specification does not allow is not checked
+here but by <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_options" title="pcapkit.protocols.link.ppp.protocol.PPP._read_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">_read_options()</span></code></a>, so <code class="xref py py-meth docutils literal notranslate"><span class="pre">from_fields()</span></code> and a
+call of the class refuse it, while a direct call of <a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP.make" title="pcapkit.protocols.link.ppp.protocol.PPP.make"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make()</span></code></a>
+or of <code class="xref py py-meth docutils literal notranslate"><span class="pre">pack()</span></code>, which reads nothing back, makes it.</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1760,7 +1790,7 @@ but in a rebuild of a packet a capture cut short; none if
 <p>The Multilink header format of the bundles of a parse, which a fragment does not name.</p>
 <p>A Multilink fragment’s header is in the long sequence number format, or in
 the short one where LCP’s Short Sequence Number Header Format option
-negotiated it (<span class="target" id="index-46"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>, <span class="target" id="index-47"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-5.1.2"><strong>RFC 1990 Section 5.1.2</strong></a>), and the
+negotiated it (<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>, <span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-5.1.2"><strong>RFC 1990 Section 5.1.2</strong></a>), and the
 fragment does not say which. One context covers every bundle of a parse or
 an extraction, so the format is the caller’s to give; without one, a header
 is read in the long format. A construction takes it as the default of the
@@ -1800,7 +1830,7 @@ number format.</p>
 
 <section id="mimic-mode">
 <span id="mimic-mode-ppp"></span><h2>Mimic Mode<a class="headerlink" href="#mimic-mode" title="Link to this heading">¶</a></h2>
-<p>Under <span class="target" id="index-48"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
+<p>Under <span class="target" id="index-51"></span><a class="reference internal" href="../../utilities/config.html#envvar-PCAPKIT_MIMIC"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">PCAPKIT_MIMIC</span></code></a>, each site below follows the engine it names,
 by the rules on <a class="reference internal" href="../../foundation/engines/index.html#mimic-mode"><span class="std std-ref">Engine Support</span></a>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
@@ -1820,11 +1850,11 @@ by the rules on <a class="reference internal" href="../../foundation/engines/ind
 <td><p>unset</p></td>
 <td><p>other than zero, they are warned of on a parse and read on, rebuilt
 byte-exactly, and refused on a fresh construction, as
-<span class="target" id="index-49"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a> has them zero</p></td>
+<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a> has them zero</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
 <td><p>read and built silently, as <code class="docutils literal notranslate"><span class="pre">dissect_mp</span></code> reads the six bits as the
-<span class="target" id="index-50"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2686.html"><strong>RFC 2686</strong></a> Class and two reserved bits, flagging neither
+<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2686.html"><strong>RFC 2686</strong></a> Class and two reserved bits, flagging neither
 (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ppp.c</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
@@ -1834,6 +1864,49 @@ byte-exactly, and refused on a fresh construction, as
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
 <td><p>as unset, since Scapy 2.8.0 binds nothing to <code class="docutils literal notranslate"><span class="pre">PPP</span></code> at <code class="docutils literal notranslate"><span class="pre">0x003D</span></code>
 (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ppp.py</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td rowspan="4"><p>PPP, an option Length its specification does not allow,
+<a class="reference internal" href="#pcapkit.protocols.link.ppp.protocol.PPP._read_options" title="pcapkit.protocols.link.ppp.protocol.PPP._read_options"><code class="xref py py-meth docutils literal notranslate"><span class="pre">PPP._read_options</span></code></a></p></td>
+<td><p>unset</p></td>
+<td><p>warned of on a parse and read on, its data kept as octets, rebuilt
+byte-exactly, and refused on a fresh construction, as
+<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a> has a receiver Configure-Nak it: ECP’s and CCP’s
+OUI below 6 (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-4.1"><strong>RFC 1968 Section 4.1</strong></a>, <span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-4.1"><strong>RFC 1962 Section 4.1</strong></a>); ECP’s
+DESE, 3DESE and DESE-bis other than 10 (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1969.html#section-4"><strong>RFC 1969 Section 4</strong></a>,
+<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2420.html#section-2"><strong>RFC 2420 Section 2</strong></a>, <span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2419.html#section-4"><strong>RFC 2419 Section 4</strong></a>); CCP’s Stac LZS other
+than 5 (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1974.html#section-4"><strong>RFC 1974 Section 4</strong></a>), Microsoft PPC and LZS-DCP other than 6
+(<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2118.html#section-2"><strong>RFC 2118 Section 2</strong></a>, <span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1967.html#section-4"><strong>RFC 1967 Section 4</strong></a>), Gandalf FZA below 3
+(<span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1993.html#section-3"><strong>RFC 1993 Section 3</strong></a>), BSD Compress other than 3
+(<span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1977.html#section-3"><strong>RFC 1977 Section 3</strong></a>), MVRCA other than 4 (<span class="target" id="index-65"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1975.html"><strong>RFC 1975</strong></a>) and Deflate
+other than 4 (<span class="target" id="index-66"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1979.html#section-3"><strong>RFC 1979 Section 3</strong></a>, as verified erratum 527 corrects
+its 3); BACP’s Favored-Peer other than 6 (<span class="target" id="index-67"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-4.1"><strong>RFC 2125 Section 4.1</strong></a>); and
+BAP’s No-Phone-Number-Needed other than 2, and Link-Discriminator and
+Call-Status other than 4 (<span class="target" id="index-68"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-6"><strong>RFC 2125 Section 6</strong></a>). In a Configure-Reject,
+which echoes the options it rejects unmodified (<span class="target" id="index-69"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.4"><strong>RFC 1661 Section 5.4</strong></a>),
+such a Length is read and built silently. In a capture cut short, an
+option is checked where its Length octet is captured, as one the cut
+leaves out reads 0</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">wireshark</span></code></p></td>
+<td><p>as unset, as <code class="docutils literal notranslate"><span class="pre">dissect_ccp</span></code>, <code class="docutils literal notranslate"><span class="pre">dissect_bacp</span></code> and <code class="docutils literal notranslate"><span class="pre">dissect_bap</span></code> flag
+each such Length and read on, but a Stac LZS option above 5, which
+<code class="docutils literal notranslate"><span class="pre">dissect_ccp_stac_opt</span></code> reads unflagged, as Ascend’s at 6, is read and
+built silently, and a Length Wireshark flags in a Configure-Reject is
+warned of on a parse, a rebuild and a construction, and built, as the
+Reject echoes it. ECP and the individual-link ECP and CCP have no
+dissector, and are as unset (<code class="file docutils literal notranslate"><span class="pre">dissectors/packet-ppp.c</span></code>)</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dpkt</span></code></p></td>
+<td><p>as unset, since DPKT’s <code class="docutils literal notranslate"><span class="pre">PPP</span></code> dissects IPv4 and IPv6 alone
+(<code class="file docutils literal notranslate"><span class="pre">dpkt/ppp.py</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scapy</span></code></p></td>
+<td><p>read and built silently in ECP, as <code class="docutils literal notranslate"><span class="pre">PPP_ECP_Option</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PPP_ECP_Option_OUI</span></code> check no Length, an OUI option below 6 read by
+its Length where Scapy misreads past it, as third-party engines are best
+effort (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1687">#1687</a>); as unset otherwise, since Scapy 2.8.0 binds none
+of the individual-link ECP, CCP and its individual-link form, BACP and
+BAP to <code class="docutils literal notranslate"><span class="pre">PPP</span></code> (<code class="file docutils literal notranslate"><span class="pre">scapy/layers/ppp.py</span></code>)</p></td>
 </tr>
 </tbody>
 </table>
@@ -1850,7 +1923,7 @@ byte-exactly, and refused on a fresh construction, as
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.PPP.test">
 <span class="sig-name descname"><span class="pre">test</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ForwardMatchField</span> <span class="pre">test&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.PPP.test" title="Link to this definition">¶</a></dt>
 <dd><p>First two octets, matched forward, <code class="docutils literal notranslate"><span class="pre">0xFF03</span></code> opening the Address and
-Control fields of HDLC-like framing (<span class="target" id="index-51"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html#section-3.1"><strong>RFC 1662 Section 3.1</strong></a>).</p>
+Control fields of HDLC-like framing (<span class="target" id="index-70"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1662.html#section-3.1"><strong>RFC 1662 Section 3.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1880,7 +1953,7 @@ Control fields of HDLC-like framing (<span class="target" id="index-51"></span><
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.PPP.multilink">
 <span class="sig-name descname"><span class="pre">multilink</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.MultilinkFields" title="pcapkit.protocols.link.ppp.schema.MultilinkFields"><span class="pre">MultilinkFields</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">&lt;ConditionalField</span> <span class="pre">multilink&gt;</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.PPP.multilink" title="Link to this definition">¶</a></dt>
-<dd><p>Multilink header, in the long sequence number format (<span class="target" id="index-52"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>).</p>
+<dd><p>Multilink header, in the long sequence number format (<span class="target" id="index-71"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1946,8 +2019,8 @@ layer rather than read as a control packet.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">ControlHeader</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#ControlHeader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.ControlHeader" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a></p>
 <p>Header schema for a control packet read at header level.</p>
-<p>LCP and the NCPs (<span class="target" id="index-53"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), PAP (<span class="target" id="index-54"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>)
-and CHAP (<span class="target" id="index-55"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>) open their packets with the same fixed
+<p>LCP and the NCPs (<span class="target" id="index-72"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>), PAP (<span class="target" id="index-73"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1334.html#section-2.2"><strong>RFC 1334 Section 2.2</strong></a>)
+and CHAP (<span class="target" id="index-74"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1994.html#section-4"><strong>RFC 1994 Section 4</strong></a>) open their packets with the same fixed
 fields; what follows them is kept as octets.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.ControlHeader.code">
@@ -1980,10 +2053,10 @@ fields; what follows them is kept as octets.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">LCPFormatPacket</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">code</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#LCPFormatPacket"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.LCPFormatPacket" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a></p>
 <p>Header schema for a packet of a control protocol in LCP’s packet format.</p>
-<p>ECP (<span class="target" id="index-56"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>), CCP (<span class="target" id="index-57"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>), MPLSCP
-(<span class="target" id="index-58"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>) and BACP (<span class="target" id="index-59"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>) are LCP but for
+<p>ECP (<span class="target" id="index-75"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1968.html#section-2"><strong>RFC 1968 Section 2</strong></a>), CCP (<span class="target" id="index-76"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1962.html#section-2"><strong>RFC 1962 Section 2</strong></a>), MPLSCP
+(<span class="target" id="index-77"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc3032.html#section-4.2"><strong>RFC 3032 Section 4.2</strong></a>) and BACP (<span class="target" id="index-78"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-3"><strong>RFC 2125 Section 3</strong></a>) are LCP but for
 their protocol numbers, their Codes and their Configuration Options, so
-their packets have LCP’s format (<span class="target" id="index-60"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>): the Configure
+their packets have LCP’s format (<span class="target" id="index-79"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5"><strong>RFC 1661 Section 5</strong></a>): the Configure
 packets carry Configuration Options, and any other Code data.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.0.</span></p>
@@ -2024,7 +2097,7 @@ packets carry Configuration Options, and any other Code data.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.BAPPacket">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">BAPPacket</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">identifier</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">response_code</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#BAPPacket"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.BAPPacket" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a></p>
-<p>Header schema for a Bandwidth Allocation Protocol datagram (<span class="target" id="index-61"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
+<p>Header schema for a Bandwidth Allocation Protocol datagram (<span class="target" id="index-80"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.0.</span></p>
 </div>
@@ -2068,7 +2141,7 @@ it (<a class="extlink-issue reference external" href="https://github.com/JarrySh
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.schema.LinkQualityReport">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">LinkQualityReport</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">magic_number</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last_out_lqrs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last_out_packets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last_out_octets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_in_lqrs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_in_packets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_in_discards</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_in_errors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_in_octets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_out_lqrs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_out_packets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peer_out_octets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#LinkQualityReport"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.LinkQualityReport" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="#pcapkit.protocols.link.ppp.schema.ControlPacket" title="pcapkit.protocols.link.ppp.schema.ControlPacket"><code class="xref py py-class docutils literal notranslate"><span class="pre">ControlPacket</span></code></a></p>
-<p>Header schema for a Link-Quality-Report packet (<span class="target" id="index-62"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
+<p>Header schema for a Link-Quality-Report packet (<span class="target" id="index-81"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
 <p>It has no Length field: its fields fill 48 octets, and the octets past them
 are padding.</p>
 <div class="versionadded">
@@ -2153,8 +2226,8 @@ are padding.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.schema.</span></span><span class="sig-name descname"><span class="pre">Option</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">NO_VALUE</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">__packet__</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/schema.html#Option"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.schema.Option" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.schema.Schema" title="pcapkit.protocols.schema.Schema"><code class="xref py py-class docutils literal notranslate"><span class="pre">Schema</span></code></a></p>
 <p>Header schema for a Configuration Option or a BAP Datagram Option.</p>
-<p>Both have the format <span class="target" id="index-63"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a> gives a Configuration Option,
-as <span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-6"><strong>RFC 2125 Section 6</strong></a> has the BAP Datagram Options follow it.</p>
+<p>Both have the format <span class="target" id="index-82"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6"><strong>RFC 1661 Section 6</strong></a> gives a Configuration Option,
+as <span class="target" id="index-83"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-6"><strong>RFC 2125 Section 6</strong></a> has the BAP Datagram Options follow it.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.0.</span></p>
 </div>
@@ -2283,7 +2356,7 @@ by a Length captured (<a class="extlink-issue reference external" href="https://
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A one-octet field where the first octet of the Protocol field is odd,
-as Protocol-Field-Compression leaves it (<span class="target" id="index-65"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6.5"><strong>RFC 1661 Section 6.5</strong></a>);
+as Protocol-Field-Compression leaves it (<span class="target" id="index-84"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-6.5"><strong>RFC 1661 Section 6.5</strong></a>);
 otherwise a two-octet one.</p>
 </dd>
 </dl>
@@ -2305,7 +2378,7 @@ otherwise a two-octet one.</p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Whether the Protocol field names a Multilink fragment
-(<span class="target" id="index-66"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>), in the sequence number format the field holds.</p>
+(<span class="target" id="index-85"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>), in the sequence number format the field holds.</p>
 </dd>
 </dl>
 <div class="versionadded">
@@ -2424,7 +2497,7 @@ then warns of.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.data.MultilinkHeader">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.data.</span></span><span class="sig-name descname"><span class="pre">MultilinkHeader</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">begin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reserved</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sequence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">short_sequence</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/link/ppp/data.html#MultilinkHeader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.link.ppp.data.MultilinkHeader" title="Link to this definition">¶</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../index.html#pcapkit.protocols.data.Data" title="pcapkit.protocols.data.Data"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data</span></code></a></p>
-<p>Data model for the Multilink header of a fragment (<span class="target" id="index-67"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>).</p>
+<p>Data model for the Multilink header of a fragment (<span class="target" id="index-86"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1990.html#section-3"><strong>RFC 1990 Section 3</strong></a>).</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.12.0.</span></p>
 </div>
@@ -2693,21 +2766,21 @@ Indication.</p>
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.const.PPP_CONFIGURE_CODES">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.const.</span></span><span class="sig-name descname"><span class="pre">PPP_CONFIGURE_CODES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(&lt;Code.Configure_Request:</span> <span class="pre">1&gt;,</span> <span class="pre">&lt;Code.Configure_Ack:</span> <span class="pre">2&gt;,</span> <span class="pre">&lt;Code.Configure_Nak:</span> <span class="pre">3&gt;,</span> <span class="pre">&lt;Code.Configure_Reject:</span> <span class="pre">4&gt;)</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.const.PPP_CONFIGURE_CODES" title="Link to this definition">¶</a></dt>
 <dd><p>The Codes of the Configure packets, whose data is Configuration Options
-(<span class="target" id="index-68"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.1"><strong>RFC 1661 Section 5.1</strong></a>).</p>
+(<span class="target" id="index-87"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1661.html#section-5.1"><strong>RFC 1661 Section 5.1</strong></a>).</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.const.PPP_BAP_RESPONSES">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.const.</span></span><span class="sig-name descname"><span class="pre">PPP_BAP_RESPONSES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(&lt;BAPType.Call_Response:</span> <span class="pre">2&gt;,</span> <span class="pre">&lt;BAPType.Callback_Response:</span> <span class="pre">4&gt;,</span> <span class="pre">&lt;BAPType.Link_Drop_Query_Response:</span> <span class="pre">6&gt;,</span> <span class="pre">&lt;BAPType.Call_Status_Response:</span> <span class="pre">8&gt;)</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.const.PPP_BAP_RESPONSES" title="Link to this definition">¶</a></dt>
 <dd><p>The Types of the BAP Response datagrams, which open their data with a
-Response Code (<span class="target" id="index-69"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
+Response Code (<span class="target" id="index-88"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2125.html#section-5.5"><strong>RFC 2125 Section 5.5</strong></a>).</p>
 </dd></dl>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="pcapkit.protocols.link.ppp.const.PPP_LQR_LENGTH">
 <span class="sig-prename descclassname"><span class="pre">pcapkit.protocols.link.ppp.const.</span></span><span class="sig-name descname"><span class="pre">PPP_LQR_LENGTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">48</span></span><a class="headerlink" href="#pcapkit.protocols.link.ppp.const.PPP_LQR_LENGTH" title="Link to this definition">¶</a></dt>
 <dd><p>The octets of a Link-Quality-Report packet, twelve four-octet fields
-(<span class="target" id="index-70"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
+(<span class="target" id="index-89"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1989.html#section-2.6"><strong>RFC 1989 Section 2.6</strong></a>).</p>
 </dd></dl>
 
 <p class="rubric">Footnotes</p>

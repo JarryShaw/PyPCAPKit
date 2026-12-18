@@ -778,7 +778,7 @@
 
     <span class="c1">#: How an engine frames and reports an option whose Length disagrees with</span>
     <span class="c1">#: its fields, as :meth:`OptionField._mimic_length` returns it.</span>
-    <span class="n">LengthMimic</span> <span class="o">=</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'fields'</span><span class="p">,</span> <span class="s1">'refuse'</span><span class="p">]]</span>
+    <span class="n">LengthMimic</span> <span class="o">=</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Literal</span><span class="p">[</span><span class="s1">'accept'</span><span class="p">,</span> <span class="s1">'fields'</span><span class="p">,</span> <span class="s1">'fields-flagged'</span><span class="p">,</span> <span class="s1">'refuse'</span><span class="p">]]</span>
 
 <span class="n">_TL</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_TL'</span><span class="p">,</span> <span class="s1">'Schema'</span><span class="p">,</span> <span class="s1">'FieldBase'</span><span class="p">,</span> <span class="s1">'bytes'</span><span class="p">)</span>
 <span class="n">_TS</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s1">'_TS'</span><span class="p">,</span> <span class="n">bound</span><span class="o">=</span><span class="s1">'Schema'</span><span class="p">)</span>
@@ -1682,7 +1682,8 @@
 <span class="sd">            ``cut_by_length``, which :meth:`_frame_cut` takes (:issue:`3871`).</span>
 <span class="sd">            Under an engine that frames it by its fields, as</span>
 <span class="sd">            :meth:`_mimic_length` tells, ``option`` as its fields read it, the</span>
-<span class="sd">            next item read where they end (:issue:`3296`).</span>
+<span class="sd">            next item read where they end (:issue:`3296`), and reported where</span>
+<span class="sd">            that engine flags it (:issue:`3850`).</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the Length declares no octet, more than the area</span>
@@ -1710,6 +1711,8 @@
 <span class="sd">           Drops what the fields warned of past the area when the option is read</span>
 <span class="sd">           again within its Length, and hands an option the capture cuts after</span>
 <span class="sd">           it to :meth:`_frame_cut` under ``cut_by_length`` (:issue:`3871`).</span>
+<span class="sd">           Reports an option framed by its fields where the engine flags it</span>
+<span class="sd">           (:issue:`3850`).</span>
 
 <span class="sd">        """</span>
         <span class="n">measure</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'Callable[[_TS], int]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_length</span><span class="p">)</span>
@@ -1744,13 +1747,15 @@
         <span class="c1"># NOTE: An engine that frames the option by its fields reads the next one where they end, and a</span>
         <span class="c1"># rebuild writes the Length back through ``declared_octets`` (#3296).</span>
         <span class="n">mimic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">or</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields-flagged'</span><span class="p">:</span>  <span class="c1"># pylint: disable=consider-using-in</span>
             <span class="k">if</span> <span class="n">past</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">option</span>
             <span class="k">if</span> <span class="n">read</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Field </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1"> has an option whose fields run past its area: '</span>
                                     <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s1"> reads </span><span class="si">{</span><span class="n">read</span><span class="si">}</span><span class="s1"> octet(s), with </span><span class="si">{</span><span class="n">length</span><span class="si">}</span><span class="s1"> left'</span><span class="p">)</span>
             <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__fields_framed__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">if</span> <span class="n">mimic</span> <span class="o">==</span> <span class="s1">'fields-flagged'</span><span class="p">:</span>
+                <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">option</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="n">declared</span><span class="p">:</span>
@@ -1809,13 +1814,13 @@
 <span class="sd">            take its Length as the zeros the cut left read them, or where</span>
 <span class="sd">            :meth:`unpack` keeps no option the data ends inside. Under an engine</span>
 <span class="sd">            framing it by its fields, as :meth:`_mimic_length` tells, ``option``</span>
-<span class="sd">            as they read it, marked ``__fields_framed__`` as a whole option is</span>
-<span class="sd">            (:issue:`3296`). Otherwise, as a whole option is, ``option`` read</span>
-<span class="sd">            again within its Length as a short read, holding an empty</span>
-<span class="sd">            ``__remainder__`` so that its data keeps the octets read for a</span>
-<span class="sd">            rebuild (:issue:`3871`). Either way the engine is told of the</span>
-<span class="sd">            option as it would read the whole one, its fields running past the</span>
-<span class="sd">            data only where they run past the area.</span>
+<span class="sd">            as they read it, marked ``__fields_framed__`` and reported as a</span>
+<span class="sd">            whole option is (:issue:`3296`, :issue:`3850`). Otherwise, as a</span>
+<span class="sd">            whole option is, ``option`` read again within its Length as a short</span>
+<span class="sd">            read, holding an empty ``__remainder__`` so that its data keeps the</span>
+<span class="sd">            octets read for a rebuild (:issue:`3871`). Either way the engine is</span>
+<span class="sd">            told of the option as it would read the whole one, its fields running</span>
+<span class="sd">            past the data only where they run past the area.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: As :meth:`_read_by_length` refuses the whole option:</span>
@@ -1849,8 +1854,10 @@
             <span class="n">mismatch</span> <span class="o">=</span> <span class="n">LengthMismatch</span><span class="p">(</span><span class="n">declared</span><span class="p">,</span> <span class="n">fields</span><span class="p">,</span> <span class="n">fields</span> <span class="o">&gt;</span> <span class="n">length</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">_data_after</span><span class="p">,</span>
                                       <span class="bp">self</span><span class="o">.</span><span class="n">_length</span> <span class="o">-</span> <span class="n">length</span><span class="p">,</span> <span class="n">length</span><span class="p">)</span>
             <span class="n">engine</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_mimic_length</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'fields'</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'fields'</span> <span class="ow">or</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'fields-flagged'</span><span class="p">:</span>  <span class="c1"># pylint: disable=consider-using-in</span>
                 <span class="n">option</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">[</span><span class="s1">'__fields_framed__'</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="k">if</span> <span class="n">engine</span> <span class="o">==</span> <span class="s1">'fields-flagged'</span><span class="p">:</span>
+                    <span class="n">nonconforming</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
                 <span class="k">return</span> <span class="n">option</span>
             <span class="n">mimic</span> <span class="o">=</span> <span class="n">engine</span>
         <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="n">length</span><span class="p">:</span>
@@ -1956,9 +1963,17 @@
 <span class="sd">            * ``'fields'`` -- it ends where its fields do, the next option read</span>
 <span class="sd">              from there and the Length kept for a rebuild, read and built</span>
 <span class="sd">              silently;</span>
+<span class="sd">            * ``'fields-flagged'`` -- it ends as for ``'fields'``, and is</span>
+<span class="sd">              reported as for :data:`None`, as an engine that flags it is</span>
+<span class="sd">              (:issue:`3850`);</span>
 <span class="sd">            * ``'refuse'`` -- it is refused on a parse and on a construction.</span>
 
 <span class="sd">        .. versionadded:: 1.10.0</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           An engine may frame an option by its fields and flag it, as</span>
+<span class="sd">           ``'fields-flagged'`` (:issue:`3850`).</span>
 
 <span class="sd">        """</span>
         <span class="n">engine</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">MIMIC</span>

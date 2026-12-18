@@ -1124,14 +1124,23 @@ directives merge. <strong>A body that only names the thing added and cites its i
 request is dropped</strong>, leaving the bare tag, since the summary already names it. A body
 with content of its own stays, such as a move (<em>Moved here from</em> …), a rename or a
 takeover. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2530">#2530</a>.</p>
+<p><strong>A name shipped with a leading underscore counts as new in the release that publishes
+it without one</strong>, since the underscore kept it out of the public contract even where a
+release documented it. So it takes no <code class="docutils literal notranslate"><span class="pre">versionchanged</span></code> for that release or an earlier
+one and no earlier <code class="docutils literal notranslate"><span class="pre">versionadded</span></code>, and where it moved as well, its move note says it
+is public, in place of a <code class="docutils literal notranslate"><span class="pre">versionadded</span></code> of its own (<a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;71134bd">JarryShaw/DictDumper<span>&#64;</span>71134bd</a>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3920">#3920</a>).</p>
 <p><strong>A change to a documented object’s output or behaviour gives it a</strong> <code class="docutils literal notranslate"><span class="pre">versionchanged</span></code>
 <strong>for its release</strong>, a changelog <em>Fixed</em> entry as much as a <em>Changed</em> one, so the
 release that brought a regression and the one that fixed it get one each: the owner’s
 ruling on JarryShaw/DictDumper#377, ported on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>.</p>
-<p><strong>A directive names a final or post release</strong>, never a pre-release or a development
-release, which pip installs only when asked for one (JarryShaw/DictDumper#227,
-<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>). <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_version_directives_3892_unit.py</span></code> fails on
-any other in a <a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> module or on a page under <code class="file docutils literal notranslate"><span class="pre">docs/source/</span></code>.</p>
+<p><strong>A directive names a release</strong>: a changelog page’s, a post-release its <em>Also released</em>
+paragraph dates, the release <code class="docutils literal notranslate"><span class="pre">__version__</span></code> leads up to or the patch, minor or major
+one after it, or one from before the changelog that the test lists; never a pre-release,
+a development release or a version that never shipped (JarryShaw/DictDumper#227,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3914">#3914</a>).
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_version_directives_3892_unit.py</span></code> fails on any other in a
+<a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> module or on a page under <code class="file docutils literal notranslate"><span class="pre">docs/source/</span></code>.</p>
 </section>
 <section id="format-and-mechanics">
 <h2>Format and Mechanics<a class="headerlink" href="#format-and-mechanics" title="Link to this heading">¶</a></h2>

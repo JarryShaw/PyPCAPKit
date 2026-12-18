@@ -1137,8 +1137,8 @@ exist; any other value is a <code class="docutils literal notranslate"><span cla
     <a class="reference internal" href="../../utilities/config.html#pcapkit.utilities.config.MIMIC" title="pcapkit.utilities.config.MIMIC"><code class="xref py py-data docutils literal notranslate"><span class="pre">MIMIC</span></code></a> <code class="docutils literal notranslate"><span class="pre">'wireshark'</span></code>, if the
     Total Length is longer than the packet. Parsed on its own, a
     version the cut left as zero and the end of the data inside the
-    header are the short read’s, whose rebuild cuts back to it,
-    unless the data ends inside an option (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+    header are the short read’s, whose rebuild cuts back to it
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>), inside an option too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </dd>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If the Total Length is below the header length, which
@@ -1159,6 +1159,11 @@ packet parsed on its own is not checked, its data’s end being a
 cut.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a header the data ends inside an option of reads
+short and rebuilds as captured, rather than being refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1247,6 +1252,11 @@ together (<a class="extlink-issue reference external" href="https://github.com/J
 <p>The Version field is checked before the header schema is parsed, so
 octets of another version are refused as such, rather than by whichever
 field of this header they break first, as an IPv6 header does with the IHL of <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">4</span></code> it reads (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2574">#2574</a>).</p>
+<p>The warnings of the header’s options are held until it is kept, so
+that a header refused raises its
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>),
+and one kept reports them, or hands them to an enclosing
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block that holds.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1264,6 +1274,9 @@ field of this header they break first, as an IPv6 header does with the IHL of <c
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the Version field is not <code class="docutils literal notranslate"><span class="pre">4</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A header refused reports none of its options’ warnings (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1379,7 +1392,7 @@ and the ICV of an Authentication Header it carries over this layer, see
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the parsed options total more than <code class="docutils literal notranslate"><span class="pre">length</span></code> octets,
-    or the capture cut an option before its Length.</p>
+    the Length of the one the data ends inside counted if read whole.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1388,6 +1401,11 @@ list warns of, is read from its fields, and its data keeps the octets
 that Length declares for the rebuild to write, through
 <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.keep_declared" title="pcapkit.corekit.schema.declared_length.keep_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">keep_declared()</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>The data of the option the data ends inside keeps the octets captured
+for the rebuild to write, one cut before its Length included, which
+was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </div>
 </dd></dl>
 
@@ -1460,9 +1478,13 @@ octets for options.</p>
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">length</span></code> is <strong>LESS THAN</strong> <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">length</span></code> is <strong>LESS THAN</strong> <code class="docutils literal notranslate"><span class="pre">2</span></code>, unless the cut
+    left it as zero, parsed on its own.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Length the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1798,6 +1820,10 @@ it names reads one silently; the option is read on through
 <p>Per <span class="target" id="index-25"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc1108.html#section-2.4"><strong>RFC 1108 Section 2.4</strong></a>, the low-order bit of each protection
 authority octet is the field termination indicator: <code class="docutils literal notranslate"><span class="pre">0</span></code> on the
 final octet, <code class="docutils literal notranslate"><span class="pre">1</span></code> when more octets follow.</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, an octet past the cut does not warn as ending
+the field early (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </div>
 </dd></dl>
 

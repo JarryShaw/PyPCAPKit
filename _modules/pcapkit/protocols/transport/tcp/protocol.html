@@ -802,7 +802,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">declared_octets</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.ipaddress</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_ip_address</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span><span class="p">,</span> <span class="n">ends_inside_option</span><span class="p">,</span> <span class="n">fill_short_options</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span><span class="p">,</span> <span class="n">fill_short_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">_forwards_keywords</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.tcp.data</span><span class="w"> </span><span class="kn">import</span> <span class="n">CC</span> <span class="k">as</span> <span class="n">Data_CC</span>
@@ -891,7 +891,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">keyword_aliases</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">hold_warnings</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
@@ -1391,8 +1391,14 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If the Data Offset declares more header than the</span>
 <span class="sd">                data holds. Parsed on its own, the end of the data is a cut and</span>
-<span class="sd">                the short read's, whose rebuild cuts back to it, unless it ends</span>
-<span class="sd">                inside an option (:issue:`2880`).</span>
+<span class="sd">                the short read's, whose rebuild cuts back to it (:issue:`2880`),</span>
+<span class="sd">                inside an option too (:issue:`3830`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Parsed on its own, a header the data ends inside an option of reads</span>
+<span class="sd">           short and rebuilds as captured, rather than being refused</span>
+<span class="sd">           (:issue:`3830`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1451,8 +1457,6 @@
             <span class="c1"># NOTE: Post-EOOL octets are kept so ``make`` rebuilds the parsed Data Offset;</span>
             <span class="c1"># sliced as IPv4 does, since a built schema keeps them in ``options`` (#2769).</span>
             <span class="n">options</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_tcp_options</span><span class="p">(</span><span class="n">_optl</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">overrun</span> <span class="ow">and</span> <span class="n">ends_inside_option</span><span class="p">(</span><span class="n">options</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-</span> <span class="n">TCP_MIN_HEADER_LEN</span><span class="p">):</span>
-                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
             <span class="n">_used</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">opt</span><span class="o">.</span><span class="n">length</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">opt</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
             <span class="n">tcp</span><span class="o">.</span><span class="n">__update__</span><span class="p">({</span>
                 <span class="s1">'options'</span><span class="p">:</span> <span class="n">options</span><span class="p">,</span>
@@ -1596,6 +1600,33 @@
         <span class="k">return</span> <span class="n">schema</span></div>
 
 
+<div class="viewcode-block" id="TCP.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_TCP'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack (parse) packet data.</span>
+
+<span class="sd">        The warnings of the header's options are held until it is kept, so</span>
+<span class="sd">        that a header refused raises its</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3868`),</span>
+<span class="sd">        and one kept reports them, or hands them to an enclosing</span>
+<span class="sd">        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            length: Length of packet data.</span>
+<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Parsed packet data.</span>
+
+<span class="sd">        .. versionadded:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: The option list hands on the warnings of each option it keeps, which a refusal</span>
+        <span class="c1"># after it drops, as a trial parse drops those of a layer it replaces (#3791, #3828).</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">discard_on_error</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="TCP.register_option">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP.register_option">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -1734,8 +1765,8 @@
 <span class="sd">            Extracted TCP options.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the options run past ``size``, or the capture cut</span>
-<span class="sd">                an option before its Length.</span>
+<span class="sd">            ProtocolError: If the options run past ``size``, the Length of the</span>
+<span class="sd">                one the data ends inside counted if read whole.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.0</span>
 
@@ -1744,6 +1775,12 @@
 <span class="sd">           that Length declares for the rebuild to write, through</span>
 <span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
 <span class="sd">           (:issue:`3258`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           The data of the option the data ends inside keeps the octets captured</span>
+<span class="sd">           for the rebuild to write, one cut before its Length included, which</span>
+<span class="sd">           was refused (:issue:`3830`).</span>
 
 <span class="sd">        """</span>
         <span class="n">counter</span> <span class="o">=</span> <span class="mi">0</span>                   <span class="c1"># length of read option list</span>
@@ -1760,16 +1797,17 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
 
-            <span class="c1"># NOTE: The zero a cut leaves of a Length declares nothing to read the option by.</span>
-            <span class="n">record</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s1">'length'</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1">] option cut before its length'</span><span class="p">)</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
 
-            <span class="c1"># record option data</span>
+            <span class="c1"># NOTE: The option the data ends inside rebuilds as the octets captured, not as its maker writes the zeros</span>
+            <span class="c1"># past the cut (#3830); its Length, if read whole, counts against the area as a whole option's does.</span>
             <span class="n">declared</span> <span class="o">=</span> <span class="n">declared_octets</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">option_length</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="s1">'__short_read__'</span> <span class="ow">in</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">:</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="ow">or</span> <span class="kc">None</span>
+                <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">)</span> <span class="k">else</span> <span class="n">option_length</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
             <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">declared</span><span class="p">))</span>
-            <span class="n">counter</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
 
             <span class="c1"># break when End of Option List (EOOL) triggered</span>
             <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">Enum_Option</span><span class="o">.</span><span class="n">End_of_Option_List</span><span class="p">:</span>
@@ -2099,10 +2137,16 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If length is **NOT** a multiple of ``8`` plus ``2``.</span>
+<span class="sd">            ProtocolError: If length is **NOT** a multiple of ``8`` plus ``2``,</span>
+<span class="sd">                unless the cut left it as zero, parsed on its own.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A Length the cut left as zero is the short read's (:issue:`3830`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="o">%</span> <span class="mi">8</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="c1"># NOTE: A Length the cut left as zero declares nothing to check (#3830).</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">-</span> <span class="mi">2</span><span class="p">)</span> <span class="o">%</span> <span class="mi">8</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_SACK</span><span class="p">(</span>
@@ -2553,10 +2597,16 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If length is **NOT** larger than or equal to ``4``.</span>
+<span class="sd">            ProtocolError: If length is **NOT** larger than or equal to ``4``,</span>
+<span class="sd">                unless the cut left it as zero, parsed on its own.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A Length the cut left as zero is the short read's (:issue:`3830`).</span>
 
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+        <span class="c1"># NOTE: A Length the cut left as zero declares nothing to check (#3830).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_Authentication</span><span class="p">(</span>
@@ -2666,12 +2716,17 @@
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If length is above ``24``, the longest of the</span>
 <span class="sd">                lengths :rfc:`8684#section-3.1` defines; one below it is the</span>
-<span class="sd">                option list's to report (:issue:`3258`).</span>
+<span class="sd">                option list's to report (:issue:`3258`). Parsed on its own, a</span>
+<span class="sd">                subtype the cut left as zero, this one's, bounds no length.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A subtype the cut left as zero bounds no length (:issue:`3830`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># NOTE: :rfc:`8684` section 3.1 defines the lengths 4, 12, 20, 22 and 24, and the schema's</span>
         <span class="c1"># field conditions follow from them, so the option list reports one between them (#3258).</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mi">24</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="mi">24</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'test'</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_MPTCPCapable</span><span class="p">(</span>
@@ -2757,7 +2812,8 @@
 <span class="sd">            ProtocolError: If the length is above the one the ``A``, ``a``, ``M``</span>
 <span class="sd">                and ``m`` flags give, and is not, with ``M`` set, that plus the</span>
 <span class="sd">                2-octet checksum; one below it is the option list's to report</span>
-<span class="sd">                (:issue:`3258`).</span>
+<span class="sd">                (:issue:`3258`). Parsed on its own, flags the cut left as zero</span>
+<span class="sd">                give no length.</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            The reserved field spans the 4 low bits of the subtype octet and the</span>
@@ -2775,11 +2831,17 @@
 <span class="sd">           A length below the one the flags give is the option list's to report,</span>
 <span class="sd">           and is read on (:issue:`3258`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           Flags the cut left as zero give no length (:issue:`3830`).</span>
+
 <span class="sd">        """</span>
         <span class="n">flags</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="n">flags</span>
         <span class="n">size</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">+</span> <span class="p">((</span><span class="mi">8</span> <span class="k">if</span> <span class="n">flags</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="k">else</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">flags</span><span class="p">[</span><span class="s1">'A'</span><span class="p">]</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span> \
             <span class="o">+</span> <span class="p">((</span><span class="mi">8</span> <span class="k">if</span> <span class="n">flags</span><span class="p">[</span><span class="s1">'m'</span><span class="p">]</span> <span class="k">else</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mi">6</span> <span class="k">if</span> <span class="n">flags</span><span class="p">[</span><span class="s1">'M'</span><span class="p">]</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="n">size</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">flags</span><span class="p">[</span><span class="s1">'M'</span><span class="p">]</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">==</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">2</span><span class="p">):</span>
+        <span class="c1"># NOTE: Flags the cut left as zero give no length to check (#3830).</span>
+        <span class="k">if</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&gt;</span> <span class="n">size</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">flags</span><span class="p">[</span><span class="s1">'M'</span><span class="p">]</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">==</span> <span class="n">size</span> <span class="o">+</span> <span class="mi">2</span><span class="p">)</span> \
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'flags'</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="n">data</span> <span class="o">=</span> <span class="n">Data_MPTCPDSS</span><span class="p">(</span>
@@ -3084,7 +3146,8 @@
 
 <span class="sd">        Raises:</span>
 <span class="sd">            ProtocolError: If length is neither ``2`` nor even from ``6`` to</span>
-<span class="sd">                ``18`` (:rfc:`7413#section-4.1.1`).</span>
+<span class="sd">                ``18`` (:rfc:`7413#section-4.1.1`), unless the cut left it as</span>
+<span class="sd">                zero, parsed on its own.</span>
 
 <span class="sd">        .. versionchanged:: 1.10.0</span>
 
@@ -3092,8 +3155,14 @@
 <span class="sd">           RFC sizes it, so the option list reports no Length of ``3`` to ``5``,</span>
 <span class="sd">           which this refuses as it refuses any other (:issue:`3258`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A Length the cut left as zero is the short read's (:issue:`3830`).</span>
+
 <span class="sd">        """</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">or</span> <span class="p">(</span><span class="mi">6</span> <span class="o">&lt;=</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">18</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)):</span>
+        <span class="c1"># NOTE: A Length the cut left as zero declares nothing to check (#3830).</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">or</span> <span class="p">(</span><span class="mi">6</span> <span class="o">&lt;=</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">&lt;=</span> <span class="mi">18</span> <span class="ow">and</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">))</span> \
+                <span class="ow">and</span> <span class="ow">not</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">):</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">kind</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
 
         <span class="c1"># a length of 2 is a cookie request (RFC 7413 Section 4.1.1),</span>

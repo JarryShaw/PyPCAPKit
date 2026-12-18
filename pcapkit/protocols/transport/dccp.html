@@ -1041,8 +1041,9 @@ Reset Code and Data octets of a DCCP-Reset, then the options.</p>
 </dl>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a header the data ends inside the options of reads
-short and rebuilds as captured, rather than being refused, unless the
-data ends between an option’s type and length octets (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3799">#3799</a>).</p>
+short and rebuilds as captured, rather than being refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3799">#3799</a>), between an option’s type and length octets too
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3832">#3832</a>).</p>
 </div>
 </dd></dl>
 
@@ -1102,6 +1103,34 @@ replaced by this packet’s own.</p></li>
     or <code class="docutils literal notranslate"><span class="pre">reset_data</span></code> is not three.</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.transport.dccp.protocol.DCCP.unpack">
+<span class="sig-name descname"><span class="pre">unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/dccp/protocol.html#DCCP.unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.unpack" title="Link to this definition">¶</a></dt>
+<dd><p>Unpack (parse) packet data.</p>
+<p>The warnings of the header’s options are held until it is kept, so
+that a header refused raises its
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3895">#3895</a>),
+and one kept reports them, or hands them to an enclosing
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block that holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Length of packet data.</p></li>
+<li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.transport.dccp.data.DCCP" title="pcapkit.protocols.transport.dccp.data.DCCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">DCCP</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Parsed packet data.</p>
+</dd>
+</dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1.</span></p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1181,6 +1210,12 @@ allow its type is warned of, and refused on a construction, whichever
 parser <a class="reference internal" href="#pcapkit.protocols.transport.dccp.protocol.DCCP.__option__" title="pcapkit.protocols.transport.dccp.protocol.DCCP.__option__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__option__</span></code></a> names for it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3318">#3318</a>,
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3335">#3335</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>The data of an option the data ends before the Length of keeps its
+type octet for the rebuild to write, through
+<a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.keep_declared" title="pcapkit.corekit.schema.declared_length.keep_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">keep_declared()</span></code></a>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3832">#3832</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1202,7 +1237,10 @@ parser <a class="reference internal" href="#pcapkit.protocols.transport.dccp.pro
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the type of an option, given in a <code class="docutils literal notranslate"><span class="pre">(type,</span>
 &#160;&#160;&#160; <span class="pre">kwargs)</span></code> pair or as the key of a container, is a name, a
     <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bool</span></code></a> or a code its field cannot carry, or if an option
-    given as raw octets is empty (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>).</p></li>
+    given as raw octets is empty (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2723">#2723</a>); or, on a
+    construction, if an option’s <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> octets read as
+    other fields than its own, through
+    <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a keyword given for an option is none its
     builder declares (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>).</p></li>
 </ul>
@@ -1214,6 +1252,10 @@ parser <a class="reference internal" href="#pcapkit.protocols.transport.dccp.pro
 that a parsed option list re-emits the same octets. Padding
 options are added after them only when the list does not end on a
 32-bit boundary (<span class="target" id="index-8"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc4340.html#section-5.8"><strong>RFC 4340 Section 5.8</strong></a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option of a container is written as the <code class="docutils literal notranslate"><span class="pre">__declared__</span></code> octets
+its data holds, where it holds them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3832">#3832</a>).</p>
 </div>
 </dd></dl>
 
@@ -2036,11 +2078,14 @@ lacks passes</p>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.ProtocolWarning" title="pcapkit.utilities.warnings.ProtocolWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolWarning</span></code></a> – If, on a parse or a rebuild, the Length is none
 that <a class="reference internal" href="#pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS" title="pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS"><code class="xref py py-data docutils literal notranslate"><span class="pre">OPTION_LENGTHS</span></code></a>
-gives the type.</p>
+gives the type, unless the cut left it as zero, parsed on its own.</p>
 </dd>
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.10.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Length the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3832">#3832</a>).</p>
 </div>
 </dd></dl>
 

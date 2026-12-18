@@ -768,11 +768,13 @@
 <p>The <strong>operational contract</strong> for cutting a release: what a maintainer touches
 by hand, what the workflow does unattended, and the precautions that follow.</p>
 <p><strong>A final release’s manual steps are the central changelog pull request, the docs
-sweep, the version bump and the</strong> <code class="docutils literal notranslate"><span class="pre">github-release</span></code> <strong>approval.</strong> A minor release
-adds the test-suite audit, the merge of <code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">main</span></code>, and its
-milestones: the next line’s opened before the release is published, and its own
-closed once it is (<a class="reference internal" href="#id1">Release Lines</a>). The bump moves <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>,
-with <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> moved to match (<a class="reference internal" href="#the-version-bump">The Version Bump</a>). Everything else –
+sweep, the version bump, the Conda Dry Run dispatch and the</strong> <code class="docutils literal notranslate"><span class="pre">github-release</span></code>
+<strong>approval.</strong> A minor release adds the test-suite audit, the merge of <code class="docutils literal notranslate"><span class="pre">develop</span></code>
+into <code class="docutils literal notranslate"><span class="pre">main</span></code>, and its milestones: the next line’s opened before the release is
+published, and its own closed once it is (<a class="reference internal" href="#id1">Release Lines</a>). The bump moves
+<a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>, with <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> moved to match (<a class="reference internal" href="#the-version-bump">The Version
+Bump</a>), and Conda Dry Run, dispatched on <code class="docutils literal notranslate"><span class="pre">main</span></code> at the bump, must be green before
+the approval (<a class="reference internal" href="#id1">Release Lines</a>). Everything else –
 the <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag, the GitHub Release, the PyPI and Anaconda uploads, the <code class="docutils literal notranslate"><span class="pre">conda-*</span></code>
 tag and its commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> – is produced by
 <code class="docutils literal notranslate"><span class="pre">.github/workflows/create-release.yml</span></code> and is never hand-made.</p>
@@ -833,6 +835,11 @@ it (<code class="docutils literal notranslate"><span class="pre">target_mileston
 (<a class="reference internal" href="#the-version-bump">The Version Bump</a>), starts the release. The changelog
 pull request merges no later than that push, since the release ships its run’s
 commit, whose <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> leads the release body.</p></li>
+<li><p><strong>A Conda Dry Run dispatch on</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>at the bump</strong>, as
+<code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">workflow</span> <span class="pre">run</span> <span class="pre">conda-dry-run.yml</span> <span class="pre">--ref</span> <span class="pre">main</span></code>, <strong>then the</strong> <code class="docutils literal notranslate"><span class="pre">github-release</span></code>
+<strong>approval once its run is green</strong>: Create Release builds and install-tests the
+conda package only after the approval, once the release’s tags exist
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3917">#3917</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
 <li><p><strong>At a minor release, the milestone closes once the release is published</strong>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>, <a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). The published release also dispatches the reconcile
 that moves the next line’s issues to <em>Todo</em> (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
@@ -1243,7 +1250,10 @@ exists.</p></li>
 <a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> legs’ wheels (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1633">#1633</a>), <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>’s
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3691">#3691</a>), are not counted. This job is
 already idempotent (<code class="docutils literal notranslate"><span class="pre">skip-existing:</span> <span class="pre">true</span></code> on every upload step), so the
-check exists only to save the cost of the build matrix, not for correctness.</p></li>
+check exists only to save the cost of the build matrix, not for correctness.
+After the GitHub upload, <code class="file docutils literal notranslate"><span class="pre">util/index_listed.py</span></code> reads PyPI’s simple
+API, retrying for its lag, and fails a leg whose files it does not list by
+name: <code class="docutils literal notranslate"><span class="pre">skip-existing</span></code> passes a refused upload too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3893">#3893</a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conda</span></code> compares Anaconda’s count against the expected one – the one
 <code class="docutils literal notranslate"><span class="pre">noarch</span></code> file (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>) – as the same kind of job-level cost saver,
 which <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> reads too, so a complete release builds and installs
@@ -1255,7 +1265,8 @@ rather than being absorbed.</p></li>
 </ul>
 <p>These evidence checks all run inside <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, curling PyPI’s and
 Anaconda’s public, unauthenticated JSON APIs; the second Anaconda check runs
-inside <code class="docutils literal notranslate"><span class="pre">conda</span></code> itself, against the same Anaconda endpoint.</p>
+inside <code class="docutils literal notranslate"><span class="pre">conda</span></code> itself, against the same Anaconda endpoint, and the PyPI
+listing check inside <code class="docutils literal notranslate"><span class="pre">pypi</span></code>.</p>
 <p>The PyPI and Anaconda counts are of the tiers the version was released with.
 Until its <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag exists, that is this run’s
 <code class="file docutils literal notranslate"><span class="pre">.github/python-versions.toml</span></code>; once it does, <code class="docutils literal notranslate"><span class="pre">version_check</span></code> reads the

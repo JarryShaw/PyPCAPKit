@@ -794,6 +794,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.reg.transtype</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransType</span> <span class="k">as</span> <span class="n">Enum_TransType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.multidict</span><span class="w"> </span><span class="kn">import</span> <span class="n">OrderedMultiDict</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.declared_length</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_declared</span><span class="p">,</span> <span class="n">keep_declared</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.padding</span><span class="w"> </span><span class="kn">import</span> <span class="n">pad_length</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.schema.short_read</span><span class="w"> </span><span class="kn">import</span> <span class="n">cut_on_its_own</span><span class="p">,</span> <span class="n">fill_short_options</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Schema</span>
@@ -838,7 +839,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities</span><span class="w"> </span><span class="kn">import</span> <span class="n">config</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.conformance</span><span class="w"> </span><span class="kn">import</span> <span class="n">nonconforming</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProtocolError</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">warn</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.utilities.warnings</span><span class="w"> </span><span class="kn">import</span> <span class="n">RegistryWarning</span><span class="p">,</span> <span class="n">hold_warnings</span><span class="p">,</span> <span class="n">warn</span>
 
 <span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">ClassVar</span><span class="p">,</span> <span class="n">DefaultDict</span><span class="p">,</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Type</span>
@@ -1072,8 +1073,9 @@
 <span class="sd">        .. versionchanged:: 1.12.1</span>
 
 <span class="sd">           Parsed on its own, a header the data ends inside the options of reads</span>
-<span class="sd">           short and rebuilds as captured, rather than being refused, unless the</span>
-<span class="sd">           data ends between an option's type and length octets (:issue:`3799`).</span>
+<span class="sd">           short and rebuilds as captured, rather than being refused</span>
+<span class="sd">           (:issue:`3799`), between an option's type and length octets too</span>
+<span class="sd">           (:issue:`3832`).</span>
 
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">length</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -1255,6 +1257,36 @@
         <span class="k">return</span> <span class="n">schema</span></div>
 
 
+<div class="viewcode-block" id="DCCP.unpack">
+<a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP.unpack">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">unpack</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'Optional[int]'</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Data_DCCP'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Unpack (parse) packet data.</span>
+
+<span class="sd">        The warnings of the header's options are held until it is kept, so</span>
+<span class="sd">        that a header refused raises its</span>
+<span class="sd">        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3895`),</span>
+<span class="sd">        and one kept reports them, or hands them to an enclosing</span>
+<span class="sd">        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            length: Length of packet data.</span>
+<span class="sd">            **kwargs: Arbitrary keyword arguments.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Parsed packet data.</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="c1"># NOTE: A refusal drops the warnings its options gave before it, as a trial parse drops those</span>
+        <span class="c1"># of a layer it replaces (#1580, #3895).</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">info</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">unpack</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="n">info</span></div>
+
+
 <div class="viewcode-block" id="DCCP.register_option">
 <a class="viewcode-back" href="../../../../../pcapkit/protocols/transport/dccp.html#pcapkit.protocols.transport.dccp.protocol.DCCP.register_option">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -1372,6 +1404,13 @@
 <span class="sd">           parser :attr:`__option__` names for it (:issue:`3318`,</span>
 <span class="sd">           :issue:`3335`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           The data of an option the data ends before the Length of keeps its</span>
+<span class="sd">           type octet for the rebuild to write, through</span>
+<span class="sd">           :func:`~pcapkit.corekit.schema.declared_length.keep_declared`</span>
+<span class="sd">           (:issue:`3832`).</span>
+
 <span class="sd">        """</span>
         <span class="n">options</span> <span class="o">=</span> <span class="n">OrderedMultiDict</span><span class="p">()</span>  <span class="c1"># type: Option</span>
         <span class="k">for</span> <span class="n">schema</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__header__</span><span class="o">.</span><span class="n">options</span><span class="p">:</span>
@@ -1384,7 +1423,10 @@
                             <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'_read_opt_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_read_opt_unassigned</span><span class="p">))</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">meth</span> <span class="o">=</span> <span class="n">name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">))</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">meth</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+            <span class="c1"># NOTE: An option the data ends before the Length of rebuilds as its type octet, not as its</span>
+            <span class="c1"># maker writes a Length (#3832).</span>
+            <span class="n">options</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">keep_declared</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span> <span class="k">if</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">options</span></div>
 
 
@@ -1403,7 +1445,10 @@
 <span class="sd">            ProtocolError: If the type of an option, given in a ``(type,</span>
 <span class="sd">                kwargs)`` pair or as the key of a container, is a name, a</span>
 <span class="sd">                :obj:`bool` or a code its field cannot carry, or if an option</span>
-<span class="sd">                given as raw octets is empty (:issue:`2723`).</span>
+<span class="sd">                given as raw octets is empty (:issue:`2723`); or, on a</span>
+<span class="sd">                construction, if an option's ``__declared__`` octets read as</span>
+<span class="sd">                other fields than its own, through</span>
+<span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 <span class="sd">            UnexpectedKeyword: If a keyword given for an option is none its</span>
 <span class="sd">                builder declares (:issue:`3572`).</span>
 
@@ -1412,6 +1457,11 @@
 <span class="sd">            that a parsed option list re-emits the same octets. Padding</span>
 <span class="sd">            options are added after them only when the list does not end on a</span>
 <span class="sd">            32-bit boundary (:rfc:`4340#section-5.8`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           An option of a container is written as the ``__declared__`` octets</span>
+<span class="sd">           its data holds, where it holds them (:issue:`3832`).</span>
 
 <span class="sd">        """</span>
         <span class="n">options_list</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[Schema_Option | bytes]</span>
@@ -1430,7 +1480,12 @@
         <span class="k">else</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
                 <span class="n">code</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">Enum_Option</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'option type'</span><span class="p">)</span>
-                <span class="n">options_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_option_maker</span><span class="p">(</span><span class="n">code</span><span class="p">)(</span><span class="n">code</span><span class="p">,</span> <span class="n">option</span><span class="p">))</span>
+                <span class="n">maker</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_option_maker</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
+                <span class="c1"># NOTE: An option the data ended before the Length of is its type octet captured (#3832),</span>
+                <span class="c1"># which a construction reads again (#3519).</span>
+                <span class="n">declared</span> <span class="o">=</span> <span class="n">check_declared</span><span class="p">(</span><span class="n">option</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [Opt </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s1">]'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_reread_option</span><span class="p">,</span>
+                                          <span class="k">lambda</span> <span class="n">read</span><span class="p">,</span> <span class="n">maker</span><span class="o">=</span><span class="n">maker</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">:</span> <span class="n">maker</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">read</span><span class="p">)</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
+                <span class="n">options_list</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">maker</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">option</span><span class="p">)</span> <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">declared</span><span class="p">)</span>
 
         <span class="n">total_length</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">pack</span><span class="p">())</span>
                            <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">options_list</span><span class="p">)</span>
@@ -2447,6 +2502,23 @@
             <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="s1">'OptionConstructor'</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="sa">f</span><span class="s1">'_make_opt_</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_opt_unassigned</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_reread_option</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">octets</span><span class="p">:</span> <span class="s1">'bytes'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Optional[Data_Option]'</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Read the octets of one option as a packet holding them alone reads them.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            octets: Octets of the option.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            The first option they read as, or :data:`None` where they</span>
+<span class="sd">            read as none.</span>
+
+<span class="sd">        .. versionadded:: 1.12.1</span>
+
+<span class="sd">        """</span>
+        <span class="n">packet</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)(</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)()</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="n">options</span><span class="o">=</span><span class="p">[</span><span class="n">octets</span><span class="p">]))</span>
+        <span class="n">options</span> <span class="o">=</span> <span class="n">packet</span><span class="o">.</span><span class="n">info</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'options'</span><span class="p">,</span> <span class="n">OrderedMultiDict</span><span class="p">())</span>
+        <span class="k">return</span> <span class="nb">next</span><span class="p">((</span><span class="n">option</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">option</span> <span class="ow">in</span> <span class="n">options</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="n">multi</span><span class="o">=</span><span class="kc">True</span><span class="p">)),</span> <span class="kc">None</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_option_length</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Enum_Option'</span><span class="p">,</span> <span class="n">length</span><span class="p">:</span> <span class="s1">'int'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Check an option length fits its octet.</span>
 
@@ -2488,13 +2560,18 @@
 <span class="sd">        Warns:</span>
 <span class="sd">            ProtocolWarning: If, on a parse or a rebuild, the Length is none</span>
 <span class="sd">                that :data:`~pcapkit.protocols.transport.dccp.const.OPTION_LENGTHS`</span>
-<span class="sd">                gives the type.</span>
+<span class="sd">                gives the type, unless the cut left it as zero, parsed on its own.</span>
 
 <span class="sd">        .. versionadded:: 1.10.0</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A Length the cut left as zero is the short read's (:issue:`3832`).</span>
+
 <span class="sd">        """</span>
         <span class="n">lengths</span> <span class="o">=</span> <span class="n">OPTION_LENGTHS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">lengths</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="ow">in</span> <span class="n">lengths</span><span class="p">:</span>
+        <span class="c1"># NOTE: A Length the cut left as zero declares nothing to check (#3832).</span>
+        <span class="k">if</span> <span class="n">lengths</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">schema</span><span class="o">.</span><span class="n">length</span> <span class="ow">in</span> <span class="n">lengths</span> <span class="ow">or</span> <span class="n">cut_on_its_own</span><span class="p">(</span><span class="n">schema</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">):</span>
             <span class="k">return</span>
         <span class="o">*</span><span class="n">head</span><span class="p">,</span> <span class="n">last</span> <span class="o">=</span> <span class="n">lengths</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">head</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">last</span> <span class="o">-</span> <span class="n">head</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">head</span><span class="p">):</span>

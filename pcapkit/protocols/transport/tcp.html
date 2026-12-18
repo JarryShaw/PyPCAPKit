@@ -1324,10 +1324,15 @@ pair of callables.</p>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the Data Offset declares more header than the
     data holds. Parsed on its own, the end of the data is a cut and
-    the short read’s, whose rebuild cuts back to it, unless it ends
-    inside an option (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>).</p>
+    the short read’s, whose rebuild cuts back to it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2880">#2880</a>),
+    inside an option too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Parsed on its own, a header the data ends inside an option of reads
+short and rebuilds as captured, rather than being refused
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1382,6 +1387,34 @@ replaced by this segment’s own.</p></li>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.5.0: </span>An out-of-range <code class="docutils literal notranslate"><span class="pre">srcport</span></code> or <code class="docutils literal notranslate"><span class="pre">dstport</span></code> raises
 <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ValueError</span></code></a> rather than being accepted (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/758">#758</a>).</p>
+</div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.protocols.transport.tcp.protocol.TCP.unpack">
+<span class="sig-name descname"><span class="pre">unpack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/protocols/transport/tcp/protocol.html#TCP.unpack"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.transport.tcp.protocol.TCP.unpack" title="Link to this definition">¶</a></dt>
+<dd><p>Unpack (parse) packet data.</p>
+<p>The warnings of the header’s options are held until it is kept, so
+that a header refused raises its
+<a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ProtocolError</span></code></a> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>),
+and one kept reports them, or hands them to an enclosing
+<a class="reference internal" href="../../utilities/warnings.html#pcapkit.utilities.warnings.hold_warnings" title="pcapkit.utilities.warnings.hold_warnings"><code class="xref py py-class docutils literal notranslate"><span class="pre">hold_warnings</span></code></a> block that holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>length</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – Length of packet data.</p></li>
+<li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a></span>) – Arbitrary keyword arguments.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#pcapkit.protocols.transport.tcp.data.TCP" title="pcapkit.protocols.transport.tcp.data.TCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">TCP</span></code></a></span></p>
+</dd>
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Parsed packet data.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
 </div>
 </dd></dl>
 
@@ -1478,8 +1511,8 @@ so an override can be undone (<a class="extlink-issue reference external" href="
 <dd class="field-odd"><p>Extracted TCP options.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the options run past <code class="docutils literal notranslate"><span class="pre">size</span></code>, or the capture cut
-    an option before its Length.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the options run past <code class="docutils literal notranslate"><span class="pre">size</span></code>, the Length of the
+    one the data ends inside counted if read whole.</p>
 </dd>
 </dl>
 <div class="versionchanged">
@@ -1488,6 +1521,11 @@ list warns of, is read from its fields, and its data keeps the octets
 that Length declares for the rebuild to write, through
 <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.keep_declared" title="pcapkit.corekit.schema.declared_length.keep_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">keep_declared()</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>The data of the option the data ends inside keeps the octets captured
+for the rebuild to write, one cut before its Length included, which
+was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </div>
 </dd></dl>
 
@@ -1729,9 +1767,13 @@ already ends with <code class="docutils literal notranslate"><span class="pre">E
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is <strong>NOT</strong> a multiple of <code class="docutils literal notranslate"><span class="pre">8</span></code> plus <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is <strong>NOT</strong> a multiple of <code class="docutils literal notranslate"><span class="pre">8</span></code> plus <code class="docutils literal notranslate"><span class="pre">2</span></code>,
+    unless the cut left it as zero, parsed on its own.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Length the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2122,9 +2164,13 @@ already ends with <code class="docutils literal notranslate"><span class="pre">E
 <dd class="field-odd"><p>Parsed option data.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is <strong>NOT</strong> larger than or equal to <code class="docutils literal notranslate"><span class="pre">4</span></code>.</p>
+<dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is <strong>NOT</strong> larger than or equal to <code class="docutils literal notranslate"><span class="pre">4</span></code>,
+    unless the cut left it as zero, parsed on its own.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Length the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2216,9 +2262,13 @@ already ends with <code class="docutils literal notranslate"><span class="pre">E
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is above <code class="docutils literal notranslate"><span class="pre">24</span></code>, the longest of the
     lengths <span class="target" id="index-32"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8684.html#section-3.1"><strong>RFC 8684 Section 3.1</strong></a> defines; one below it is the
-    option list’s to report (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+    option list’s to report (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>). Parsed on its own, a
+    subtype the cut left as zero, this one’s, bounds no length.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A subtype the cut left as zero bounds no length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -2285,7 +2335,8 @@ already ends with <code class="docutils literal notranslate"><span class="pre">E
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If the length is above the one the <code class="docutils literal notranslate"><span class="pre">A</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span></code>, <code class="docutils literal notranslate"><span class="pre">M</span></code>
     and <code class="docutils literal notranslate"><span class="pre">m</span></code> flags give, and is not, with <code class="docutils literal notranslate"><span class="pre">M</span></code> set, that plus the
     2-octet checksum; one below it is the option list’s to report
-    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+    (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>). Parsed on its own, flags the cut left as zero
+    give no length.</p>
 </dd>
 </dl>
 <div class="admonition note">
@@ -2302,6 +2353,9 @@ missing fields as zeros or the extra octets dropped (<a class="extlink-issue ref
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.0: </span>A length below the one the flags give is the option list’s to report,
 and is read on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Flags the cut left as zero give no length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </div>
 </dd></dl>
 
@@ -2550,13 +2604,17 @@ schema reading the 12 reserved bits along with the subtype.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If length is neither <code class="docutils literal notranslate"><span class="pre">2</span></code> nor even from <code class="docutils literal notranslate"><span class="pre">6</span></code> to
-    <code class="docutils literal notranslate"><span class="pre">18</span></code> (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7413.html#section-4.1.1"><strong>RFC 7413 Section 4.1.1</strong></a>).</p>
+    <code class="docutils literal notranslate"><span class="pre">18</span></code> (<span class="target" id="index-45"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc7413.html#section-4.1.1"><strong>RFC 7413 Section 4.1.1</strong></a>), unless the cut left it as
+    zero, parsed on its own.</p>
 </dd>
 </dl>
 <div class="versionchanged">
 <p><span class="versionmodified changed">Changed in version 1.10.0: </span>The cookie is the <code class="docutils literal notranslate"><span class="pre">Length</span> <span class="pre">-</span> <span class="pre">2</span></code> octets past a Length of <code class="docutils literal notranslate"><span class="pre">2</span></code>, as the
 RFC sizes it, so the option list reports no Length of <code class="docutils literal notranslate"><span class="pre">3</span></code> to <code class="docutils literal notranslate"><span class="pre">5</span></code>,
 which this refuses as it refuses any other (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3258">#3258</a>).</p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Length the cut left as zero is the short read’s (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
 </div>
 </dd></dl>
 
@@ -5060,14 +5118,21 @@ Multipath TCP subtype by its own lengths (<a class="extlink-issue reference exte
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>A <a class="reference internal" href="../../corekit/fields/misc.html#pcapkit.corekit.fields.misc.SchemaField" title="pcapkit.corekit.fields.misc.SchemaField"><code class="xref py py-class docutils literal notranslate"><span class="pre">SchemaField</span></code></a> wrapped
 <a class="reference internal" href="#pcapkit.protocols.transport.tcp.schema.MPTCP" title="pcapkit.protocols.transport.tcp.schema.MPTCP"><code class="xref py py-class docutils literal notranslate"><span class="pre">MPTCP</span></code></a> subclass
-instance.</p>
+instance, read as ending with the data where the data ends inside the
+option.</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.ProtocolError" title="pcapkit.utilities.exceptions.ProtocolError"><strong>ProtocolError</strong></a> – If an MP_JOIN option is carried by a segment with
     neither SYN nor ACK set, for which <span class="target" id="index-64"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc8684.html#section-3.2"><strong>RFC 8684 Section 3.2</strong></a> defines
-    no layout.</p>
+    no layout, or if the Length is <code class="docutils literal notranslate"><span class="pre">1</span></code>, ending inside the option’s
+    own header.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>An option the data ends inside is read as ending with the data, where
+its fields past the cut warned <code class="docutils literal notranslate"><span class="pre">packet</span> <span class="pre">length</span> <span class="pre">&lt;</span> <span class="pre">0</span></code>, or, ending before
+its Length, was refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3830">#3830</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">

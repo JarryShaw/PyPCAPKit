@@ -87,15 +87,26 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        octets read size its fields (:issue:`3871`)
    * -
      - ``wireshark``
-     - as unset, as ``dissect_opts`` flags the octets a long one leaves and
-       goes on at a short one's Length, which ``ei_ipv6_opt_invalid_len``
-       flags, reading its fields past the header into what follows it
-       (:issue:`3316`); one whose fields run past the end of the data is
-       refused, as reading them throws, and a Line Identification option
-       with data is read and built silently, as ``dissect_opt_lio`` clamps
-       its Line ID to the Length. This follows ``dissect_opts`` as of
-       Wireshark commit ``db604f140fd1``; Wireshark 4.6.10 instead goes on
-       where a short option's fields end (:file:`dissectors/packet-ipv6.c`)
+     - as unset, as ``dissect_opts`` flags the octets a long one leaves
+       (:issue:`3316`). A short one is framed by its fields, the next option
+       read where they end, and is warned of on a parse and refused on a
+       construction, as ``dissect_opts`` goes on where the option's dissector
+       stops, which flags its Length as ``ei_ipv6_opt_invalid_len``
+       (:issue:`3850`); a short MPL or SMF I-DPD option, or a CALIPSO option
+       of an ``Opt Data Len`` of at least 8, is so framed silently, as
+       ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length and
+       ``dissect_opt_calipso`` flags one below 8 alone, and an SMF H-DPD
+       option of an ``Opt Data Len`` of 0 ends at it silently, as
+       ``dissect_opt_smf_dpd`` reads it no Hash Assist Value (:issue:`3911`). One
+       whose fields run past the header ends at its
+       Length, and one whose Length does is refused, as unset, though
+       ``dissect_opts`` reads either on into what follows: those octets are
+       the next header's, which a rebuild would write twice. One whose fields
+       run past the end of the data is refused, as reading them throws. A
+       Line Identification option is read and built silently where it has
+       data, as ``dissect_opt_lio`` clamps its Line ID to the Length, and as
+       unset where it has none, which it flags and reads nothing of
+       (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
      - it is read and built silently, as ``IP6OptsHeader.unpack`` steps over

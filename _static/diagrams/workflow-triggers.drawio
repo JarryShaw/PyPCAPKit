@@ -112,6 +112,9 @@
         <mxCell id="LT" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;fillColor=#ECECFF;strokeColor=#9370DB;" value="Lint&lt;br&gt;lint.yml" vertex="1">
           <mxGeometry height="61" width="270" x="402" y="1273" as="geometry" />
         </mxCell>
+        <mxCell id="CDR" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;fillColor=#ECECFF;strokeColor=#9370DB;" value="Conda Dry Run&lt;br&gt;conda-dry-run.yml" vertex="1">
+          <mxGeometry height="61" width="270" x="402" y="1371" as="geometry" />
+        </mxCell>
         <mxCell id="e0" edge="1" parent="1" source="TAG" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;labelBackgroundColor=#E8E8E8;" target="CR" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -338,6 +341,22 @@
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="358" y="969.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e41" edge="1" parent="1" source="PR" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#E8E8E8;" target="CDR" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="358" y="1401.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e42" edge="1" parent="1" source="DISPATCH" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;labelBackgroundColor=#E8E8E8;" target="CDR" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="358" y="1030" />
+              <mxPoint x="688" y="1030" />
+              <mxPoint x="688" y="1401.5" />
             </Array>
           </mxGeometry>
         </mxCell>

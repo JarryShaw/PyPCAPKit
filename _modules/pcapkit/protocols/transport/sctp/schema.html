@@ -1551,6 +1551,13 @@
 <span class="sd">                :meth:`_mimic_length` accepts or, but on a construction, refuses</span>
 <span class="sd">                it (:issue:`3350`).</span>
 
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A list kept hands its items' warnings to an enclosing</span>
+<span class="sd">           :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds,</span>
+<span class="sd">           as :class:`~pcapkit.corekit.fields.collections.OptionField` hands on an</span>
+<span class="sd">           option's, so a chunk refused after it drops them (:issue:`3895`).</span>
+
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">buffer</span>
@@ -1562,7 +1569,7 @@
         <span class="n">area</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_area</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">packet</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'length'</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_base</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_mismatched</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_overrun</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[tuple[str, LengthMimic]]</span>
-        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">()</span> <span class="k">as</span> <span class="n">trial</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">hold_warnings</span><span class="p">(</span><span class="n">hand_on</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">trial</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="c1"># NOTE: An item past the data, or holding part of a value, keeps the area raw</span>
                 <span class="c1"># below, so its error is quiet.</span>

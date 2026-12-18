@@ -875,7 +875,11 @@
         <span class="c1">#: Length.</span>
         <span class="nb">len</span><span class="p">:</span> <span class="nb">int</span>
         <span class="c1">#: DPD mode.</span>
-        <span class="n">mode</span><span class="p">:</span> <span class="nb">int</span></div>
+        <span class="n">mode</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="c1">#: TaggerID type, of an I-DPD option.</span>
+        <span class="n">tid_type</span><span class="p">:</span> <span class="nb">int</span>
+        <span class="c1">#: TaggerID length, of an I-DPD option.</span>
+        <span class="n">tid_len</span><span class="p">:</span> <span class="nb">int</span></div>
 
 
 <div class="viewcode-block" id="QSTestFlags">
@@ -1149,6 +1153,8 @@
     <span class="n">test</span><span class="p">:</span> <span class="s1">'SMFDPDTestFlag'</span> <span class="o">=</span> <span class="n">ForwardMatchField</span><span class="p">(</span><span class="n">BitField</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">namespace</span><span class="o">=</span><span class="p">{</span>
         <span class="s1">'len'</span><span class="p">:</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span>
         <span class="s1">'mode'</span><span class="p">:</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+        <span class="s1">'tid_type'</span><span class="p">:</span> <span class="p">(</span><span class="mi">17</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
+        <span class="s1">'tid_len'</span><span class="p">:</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
     <span class="p">}))</span>
     <span class="c1">#: SMF DPD data.</span>
     <span class="n">data</span><span class="p">:</span> <span class="s1">'SMFIdentificationBasedDPDOption | SMFHashBasedDPDOption'</span> <span class="o">=</span> <span class="n">SwitchField</span><span class="p">(</span>

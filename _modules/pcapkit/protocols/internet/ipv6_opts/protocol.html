@@ -1733,14 +1733,20 @@
 <span class="sd">            ``Cmpt Length`` counts 32-bit words and may be odd</span>
 <span class="sd">            [:rfc:`5570#section-5.2`]; it only has to fit inside ``Opt Data</span>
 <span class="sd">            Len``, which</span>
-<span class="sd">            :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`</span>
-<span class="sd">            has already checked while the option was unpacked.</span>
+<span class="sd">            :class:`~pcapkit.corekit.fields.collections.OptionField` has</span>
+<span class="sd">            already compared with the fields while the option was unpacked.</span>
 
 <span class="sd">        .. versionchanged:: 1.11.0</span>
 
 <span class="sd">           The checksum, the CRC-16 of :rfc:`5570#section-5.1.7`, is verified</span>
 <span class="sd">           under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, and the</span>
 <span class="sd">           outcome recorded as ``checksum_status`` (:issue:`2970`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           An option whose ``Opt Data Len`` is too short for its fields is read</span>
+<span class="sd">           as :class:`~pcapkit.corekit.fields.collections.OptionField` frames</span>
+<span class="sd">           it, where the header was refused (:issue:`3911`).</span>
 
 <span class="sd">        """</span>
         <span class="n">opt</span> <span class="o">=</span> <span class="n">Data_CALIPSOOption</span><span class="p">(</span>
@@ -2088,13 +2094,16 @@
 <span class="sd">            Parsed option data.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ProtocolError: If the option is malformed, its ``Opt Data Len`` and</span>
-<span class="sd">                ``S`` field read from the data disagreeing.</span>
+<span class="sd">            ProtocolError: If the option is malformed, its ``Opt Data Len``</span>
+<span class="sd">                longer than the ``S`` field read from the data gives it.</span>
 
 <span class="sd">        .. versionchanged:: 1.12.1</span>
 
 <span class="sd">           An option the data ends before the ``S`` field of reads as the short</span>
 <span class="sd">           read, where the zeros the cut left there were refused (:issue:`3836`).</span>
+<span class="sd">           One whose ``Opt Data Len`` is too short for its fields is read as</span>
+<span class="sd">           :class:`~pcapkit.corekit.fields.collections.OptionField` frames it,</span>
+<span class="sd">           not refused (:issue:`3911`).</span>
 
 <span class="sd">        """</span>
         <span class="c1"># NOTE: An unresolvable *string* key raises KeyError and an unassigned *wire* value</span>
@@ -2110,22 +2119,21 @@
 
         <span class="c1"># NOTE: A length or S field the data ends before is a zero the cut left, the short read's (#2727, #3836);</span>
         <span class="c1"># a payload rebuilt from a cut data model reads the option made from it, as its parse read it (#3433).</span>
+        <span class="c1"># A length short of the fields is ``OptionField``'s to compare (#3911).</span>
         <span class="n">record</span> <span class="o">=</span> <span class="n">schema</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'__short_read__'</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__short_read__</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">record</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">record</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'len'</span><span class="p">,</span> <span class="s1">'flags'</span><span class="p">):</span>
             <span class="k">pass</span>
-        <span class="k">elif</span> <span class="n">schema</span><span class="o">.</span><span class="n">len</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid format'</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="o">.</span><span class="n">IPV6_SOURCE_ADDRESS</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">clen</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">clen</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid seed-id length: </span><span class="si">{</span><span class="n">clen</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="o">.</span><span class="n">SEEDID_16_BIT_UNSIGNED_INTEGER</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">clen</span> <span class="o">!=</span> <span class="mi">4</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">clen</span> <span class="o">&gt;</span> <span class="mi">4</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid seed-id length: </span><span class="si">{</span><span class="n">clen</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="o">.</span><span class="n">SEEDID_64_BIT_UNSIGNED_INTEGER</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">clen</span> <span class="o">!=</span> <span class="mi">10</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">clen</span> <span class="o">&gt;</span> <span class="mi">10</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid seed-id length: </span><span class="si">{</span><span class="n">clen</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">elif</span> <span class="n">kind</span> <span class="o">==</span> <span class="n">kind</span><span class="o">.</span><span class="n">SEEDID_128_BIT_UNSIGNED_INTEGER</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">clen</span> <span class="o">!=</span> <span class="mi">18</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">clen</span> <span class="o">&gt;</span> <span class="mi">18</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid seed-id length: </span><span class="si">{</span><span class="n">clen</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ProtocolError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">alias</span><span class="si">}</span><span class="s1">: [OptNo </span><span class="si">{</span><span class="n">schema</span><span class="o">.</span><span class="n">type</span><span class="si">}</span><span class="s1">] invalid seed-id type: </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>

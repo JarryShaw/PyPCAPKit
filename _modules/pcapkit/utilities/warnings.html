@@ -989,6 +989,8 @@
 <span class="sd">        hand_on: Hand the warnings the block keeps to the enclosing block that</span>
 <span class="sd">            holds, to be reported or dropped with its own, rather than report</span>
 <span class="sd">            them when it is left.</span>
+<span class="sd">        discard_on_error: Drop the warnings when an :exc:`Exception` leaves the</span>
+<span class="sd">            block, as :attr:`discard` does, keeping them only when it ends.</span>
 
 <span class="sd">    Every :func:`warn` call inside the block is held, with the frame it is</span>
 <span class="sd">    attributed to. On leaving the block they are reported in order, with the</span>
@@ -1034,19 +1036,23 @@
 <span class="sd">       :class:`~pcapkit.corekit.fields.collections.OptionField` does for an option</span>
 <span class="sd">       it keeps, whose warnings an enclosing trial parse keeps or drops with its</span>
 <span class="sd">       layer (:issue:`3791`), and drops what it holds so far with :meth:`clear`</span>
-<span class="sd">       (:issue:`3871`).</span>
+<span class="sd">       (:issue:`3871`). With ``discard_on_error``, an :exc:`Exception` leaving the</span>
+<span class="sd">       block drops the warnings the block holds, as the ``unpack`` of HIP, TCP and</span>
+<span class="sd">       IPv4 does for a header it refuses (:issue:`3868`).</span>
 
 <span class="sd">    """</span>
 
-    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'discard'</span><span class="p">,</span> <span class="s1">'holding'</span><span class="p">,</span> <span class="s1">'hand_on'</span><span class="p">,</span> <span class="s1">'_held'</span><span class="p">,</span> <span class="s1">'_outer'</span><span class="p">,</span> <span class="s1">'_token'</span><span class="p">,</span> <span class="s1">'_open'</span><span class="p">)</span>
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'discard'</span><span class="p">,</span> <span class="s1">'holding'</span><span class="p">,</span> <span class="s1">'hand_on'</span><span class="p">,</span> <span class="s1">'discard_on_error'</span><span class="p">,</span> <span class="s1">'_held'</span><span class="p">,</span> <span class="s1">'_outer'</span><span class="p">,</span> <span class="s1">'_token'</span><span class="p">,</span> <span class="s1">'_open'</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hold</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hand_on</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hold</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">hand_on</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">discard_on_error</span><span class="p">:</span> <span class="s1">'bool'</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
         <span class="c1">#: Drop the held warnings on leaving the block, rather than report them.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">discard</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="c1">#: Whether warnings reported inside the block are held.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">holding</span> <span class="o">=</span> <span class="n">hold</span>
         <span class="c1">#: Whether the warnings kept go to the enclosing block that holds.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">hand_on</span> <span class="o">=</span> <span class="n">hand_on</span>
+        <span class="c1">#: Whether an :exc:`Exception` leaving the block drops the held warnings.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">discard_on_error</span> <span class="o">=</span> <span class="n">discard_on_error</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: List[HeldWarning]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_outer</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># type: Optional[hold_warnings]</span>
@@ -1078,7 +1084,7 @@
                 <span class="n">_HELD</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">outer</span><span class="p">)</span>
 
         <span class="n">held</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_held</span><span class="p">,</span> <span class="p">[]</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">discard</span> <span class="ow">or</span> <span class="p">(</span><span class="n">exc_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">exc_type</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">)):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">discard</span> <span class="ow">or</span> <span class="p">(</span><span class="n">exc_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">discard_on_error</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">exc_type</span><span class="p">,</span> <span class="ne">Exception</span><span class="p">))):</span>
             <span class="k">return</span>
         <span class="n">outer</span> <span class="o">=</span> <span class="n">_open_block</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_outer</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">hand_on</span> <span class="ow">and</span> <span class="n">outer</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">outer</span><span class="o">.</span><span class="n">holding</span><span class="p">:</span>

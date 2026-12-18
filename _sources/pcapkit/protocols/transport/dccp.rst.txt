@@ -58,6 +58,7 @@ header 12 octets long. The fields of the packet type, then the options, follow.
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: unpack
    .. automethod:: register_option
    .. automethod:: index_member
 
