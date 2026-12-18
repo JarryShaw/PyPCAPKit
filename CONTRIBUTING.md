@@ -178,16 +178,18 @@ to stdout, which is why CI uses it. Running the lot before you push saves a revi
 
 ### Format of the Commit Message
 
-The subject line says what changed, and the body says why. A real one from the history, with its
-body abridged and its line anchors replaced by names:
+The subject line says what changed, and the body says why. A real breaking one from the history,
+with its body and footer abridged:
 
 ```
-fix(tcp): resolve the connection flags before building the options (#587) (#597)
+refactor(protocols)!: construct a protocol with from_fields (#2840) (#3069)
 
-Building any MP_JOIN option raised `AttributeError: 'TCP' object has no
-attribute '_flags'`. `TCP.make` built the options before it assigned
-`self._flags`, but `_make_mptcp_join` branches on that attribute to choose
-between RFC 8684 s3.2's three MP_JOIN layouts [...]
+- ProtocolBase.from_fields(*, context=None, **fields) builds a protocol:
+  _construction_member picks a versioned family's member, the keyword check
+  runs, and _initialise sets the stops and the context before __post_init__. [...]
+
+BREAKING-CHANGE: every protocol make() takes its fields as keywords only, so
+  a positional call such as TCP.make(80, 443) raises TypeError; [...]
 ```
 
 The format is:

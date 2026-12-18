@@ -75,7 +75,8 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    (``started_milestones`` in :file:`util/project_status.py`), and Milestone creates
    no milestone: once this line's closes, it gives new items the lowest open one above
    it (``target_milestone`` in :file:`util/milestone.py`).
-#. **The version-bump push** (`The Version Bump`_) starts the release. The changelog
+#. **The version-bump push, which dates the release's changelog entry**
+   (`The Version Bump`_), starts the release. The changelog
    pull request merges no later than that push, since the release ships its run's
    commit, whose :file:`CHANGELOG.md` leads the release body.
 #. **At a minor release, the milestone closes once the release is published**
@@ -116,6 +117,20 @@ The steps of a ``vendor-update`` run, from the crawl to the push:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Steps of a vendor-update Run
+       accDescr {
+           Flowchart: Update Vendor crawls the registries, and the regenerated tree is
+           tested. A test that finishes sends its failing modules back to HEAD's copy,
+           and one that fails or times out discards the untested const changes. Verify
+           Changed files then commits nothing where nothing changed. Otherwise Classify
+           Changed files runs vendor_code_changed.py: a change to comments and
+           docstrings alone is committed as documentation with no bump, or held,
+           committing nothing, when its own documentation commit raised it, and any
+           other change, or the step failing, runs Bump Version, util/bump_version.py,
+           then Commit changes, new const modules included. Push changes pushes either
+           commit to main, except on a manual run.
+       }
+
        CRAWL["Update Vendor<br/>crawls the registries"] --> TEST{"Test the regenerated<br/>tree: finished?"}
        TEST -->|"yes: failing modules go<br/>back to HEAD's copy"| VERIFY
        TEST -->|"no: failed or timed out"| DISCARD["Discard untested const changes"]
@@ -142,6 +157,27 @@ advances a ``devN``, pre-release or ``postN`` counter, and gives a final release
 commit to ``main`` that sets ``__version__`` in :file:`pcapkit/__init__.py` and
 :file:`CITATION.cff`'s ``version`` and ``date-released``, the latter to the commit's
 UTC date, and checks that :file:`conda/build` reads ``0``, as the script would leave it.
+
+**The same commit dates the release's changelog entry**, which reads ``unreleased``
+until then, with the commit's UTC date, as ``date-released`` (JarryShaw/DictDumper#268,
+:issue:`3892`):
+
+* :file:`docs/source/changelog/<version>.rst`'s title goes from
+  ``<version> -- unreleased`` to ``<version> -- YYYY-MM-DD``;
+* the version's line in :file:`docs/source/changelog.rst` goes from ``(unreleased)`` to
+  ``(YYYY-MM-DD)``;
+* ``python util/changelog_md.py`` regenerates :file:`CHANGELOG.md` from the entry.
+
+The entry is dated before the release starts, since the release ships its run's commit,
+whose :file:`CHANGELOG.md` the source distribution carries and the release body leads
+with. Nothing fails an undated entry, as ``github``'s "Select release body" step only
+warns (below), but :file:`tests/project/test_changelog_md.py` fails a half-dated one,
+where a version's line disagrees with its page's title or :file:`CHANGELOG.md` is stale.
+
+**An** ``X.Y.0`` **release's commit also moves the supported versions in**
+:file:`SECURITY.md` (:issue:`3892`): the ``current stable`` row names the new ``X.Y.x``
+line, and the ``no longer patched`` row the line before it and older. A patch release
+leaves the table as it is.
 
 The script is the manual entry point for the next counter: run
 ``python util/bump_version.py`` and commit the result to ``main``. While ``main``'s

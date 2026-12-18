@@ -118,6 +118,22 @@ Parse Ownership
        wrappingWidth: 280
    ---
    flowchart TD
+       accTitle: Reassembly's Path to a Parse Method
+       accDescr {
+           Flowchart: an already-parsed frame from pcapkit.foundation.engines goes to
+           the pcapkit.toolkit adapter the engine's __reassembly__ names, such as
+           toolkit.pcap.dtls_reassembly, then to each enabled reassembler the Extractor
+           holds, by its registered name, advanced to the frame's timestamp. Each defers
+           a datagram's packet, which on first read the parse method of the reassembly's
+           __protocol_type__ in pcapkit.protocols parses: Protocol.analyze for IPv4 and
+           IPv6, Transport.analyze for TCP, DTLS.analyze_handshake, SCTP.analyze for
+           SCTP, and TLS.analyze_record. The public wrappers of
+           pcapkit.foundation.analysis, ip_datagram, tcp_datagram, dtls_handshake,
+           sctp_message and tls_record, parse nothing and call the same methods.
+           pcapkit.protocols reaches pcapkit.foundation.registry.protocols only to
+           register a class.
+       }
+
        ENG["pcapkit.foundation.engines<br/>an already-parsed frame"]
        TK["the pcapkit.toolkit.&lt;engine&gt; adapter the engine's<br/>__reassembly__ names, e.g. toolkit.pcap.dtls_reassembly"]
        RE["each enabled reassembler the Extractor holds,<br/>by its registered name, advanced to the frame's timestamp"]

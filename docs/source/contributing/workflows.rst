@@ -411,6 +411,14 @@ publishes or names an environment requires its ``publishes`` output to be
 .. mermaid::
 
    flowchart TD
+       accTitle: When Conda Update Publishes
+       accDescr {
+           Flowchart: a run that is not manual, a schedule or a workflow_run, publishes:
+           'true'. A manual run without publish is build-only, publishes: 'false'. A
+           manual run with publish publishes when dispatched on main, and otherwise
+           raises an ::error, so the run fails and conda-update never starts.
+       }
+
        EV{"mode: a manual run?"}
        PUB{"publish set?"}
        REF{"dispatched on main?"}
@@ -502,6 +510,16 @@ version_check ]``, and ``conda`` needs what ``conda-build`` does, plus
 .. mermaid::
 
    flowchart TD
+       accTitle: The Skip Cascade
+       accDescr {
+           Flowchart: when Vendor Update completes with a conclusion other than success,
+           or with vendor-update skipped, version_check's if is false, and each job that
+           needs a skipped one skips in turn: unit-tests after version_check, github
+           after unit-tests, tag, pypi, pypi-ktlo and conda-build after github,
+           conda-build after tag as well, conda-test and conda-test-ktlo after
+           conda-build, and conda after conda-test.
+       }
+
        WR["Vendor Update completed<br/>conclusion != success,<br/>or vendor-update skipped"]
        VC["version_check<br/>SKIPPED"]
        UTX["unit-tests (uses: unit-tests.yml)<br/>SKIPPED"]
@@ -972,6 +990,16 @@ one runs everything:
 .. mermaid::
 
    flowchart TD
+       accTitle: Code, Test-Only and Docs-Only Runs
+       accDescr {
+           Flowchart: any run but the workflow's own pull_request run is code: true and
+           test-only: false. That run lists the diff of HEAD^1..HEAD, and a listing that
+           fails or comes back empty is code too. A listed diff with any code file is
+           code, one with none and a file under tests/ is test-only, code: true and
+           test-only: true, and one with neither is docs-only, code: false and
+           test-only: false.
+       }
+
        OWN{"the workflow's own<br/>pull_request run?"}
        LIST{"the diff of<br/>HEAD^1..HEAD listed?"}
        ANY{"any file code?"}
@@ -1549,6 +1577,20 @@ warnings:
   .. mermaid::
 
      flowchart TD
+         accTitle: GraalPy's Shards in Run Order
+         accDescr {
+             Flowchart: part 1's job runs the shards of tests/const, tests/corekit,
+             tests/foundation and tests/protocols/internet, then
+             tests/protocols/application/test_[o-s]*, where the part break in SHARDS
+             falls. Part 2's job runs tests/protocols/application/test_tls* and the rest
+             of its directory, then the shards of tests/protocols/link, misc and
+             transport, then tests/protocols/test_[a-o]*, in the runs drawn below,
+             tests/protocols/test_protocol_[a-m]*, tests/protocols/test_p*,
+             tests/protocols/test_q* and tests/protocols/test_t*, then tests/protocols'
+             schema/ and the names no range takes, and last tests/toolkit, then the
+             rest.
+         }
+
          subgraph P1 ["part 1's job"]
              E["the shards of tests/const, tests/corekit,<br/>tests/foundation and tests/protocols/internet"]
              E --> OS["tests/protocols/application/test_[o-s]*"]
@@ -1589,6 +1631,13 @@ warnings:
          wrappingWidth: 400
      ---
      flowchart TD
+         accTitle: The tests/protocols/internet Runs in Order
+         accDescr {
+             Flowchart: tests/protocols/internet runs test_ipv4*, then test_ipv6*,
+             test_igmp*, test_[a-h]*, test_icmp* and test_mh_[a-m]*, and last the names
+             no glob takes.
+         }
+
          V4["tests/protocols/internet/test_ipv4*"]
          V4 --> V6["tests/protocols/internet/test_ipv6*"]
          V6 --> IG["tests/protocols/internet/test_igmp*"]
@@ -1622,6 +1671,13 @@ warnings:
          wrappingWidth: 400
      ---
      flowchart TD
+         accTitle: The tests/protocols/test_[a-o]* Runs in Order
+         accDescr {
+             Flowchart: tests/protocols/test_[a-n]* runs first, then
+             tests/protocols/test_option_length_[a-m]*, then the tests/protocols/test_o*
+             names test_option_length_[a-m]* leaves.
+         }
+
          AN["tests/protocols/test_[a-n]*"]
          AN --> OL["tests/protocols/test_option_length_[a-m]*"]
          OL --> O["tests/protocols/test_o*: the names test_option_length_[a-m]* leaves"]
@@ -2772,6 +2828,16 @@ which it injects only into the pages it serves, switches versions.
 .. mermaid::
 
    flowchart TD
+       accTitle: The Version Switch's Links
+       accDescr {
+           Flowchart: a build carrying the switch, on GitHub Pages or Read the Docs'
+           stable, latest or a tag, links each other version to the same page in that
+           version, stable on the other host and the rest on Read the Docs, and links
+           all releases to the changelog. Each changelog entry's link leads to its
+           release's build, /en/vX.Y.Z/ on Read the Docs, where a tag older than the
+           switch switches versions with Read the Docs' flyout.
+       }
+
        B["A build carrying the switch:<br/>GitHub Pages, or Read the Docs'<br/>stable, latest or a tag"]
        B -->|"each other version"| V["The same page in that version:<br/>stable on the other host,<br/>the rest on Read the Docs"]
        B -->|"all releases"| C["The changelog"]
