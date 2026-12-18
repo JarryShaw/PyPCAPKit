@@ -8,7 +8,7 @@ BGPv3 - Border Gateway Protocol 3
 :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3`, the extractor for the
 Border Gateway Protocol 3 (BGP-3) message of :rfc:`1267`, a member of the
 :class:`~pcapkit.protocols.application.bgp.protocol.BGP` family, whose base reads
-and builds its header and NOTIFICATION. The message header is:
+and builds the messages but the OPEN. The message header is:
 
 .. table::
 

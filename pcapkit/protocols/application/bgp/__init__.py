@@ -19,7 +19,14 @@ Its data classes are importable as ``Data_*``.
 from pcapkit.protocols.application.bgp.protocol import BGP
 
 # Data Models
+from pcapkit.protocols.application.bgp.data import Address as Data_Address
+from pcapkit.protocols.application.bgp.data import ASPath as Data_ASPath
+from pcapkit.protocols.application.bgp.data import AttributeValue as Data_AttributeValue
+from pcapkit.protocols.application.bgp.data import Integer as Data_Integer
 from pcapkit.protocols.application.bgp.data import Message as Data_Message
 from pcapkit.protocols.application.bgp.data import Notification as Data_Notification
+from pcapkit.protocols.application.bgp.data import Origin as Data_Origin
+from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAttribute
+from pcapkit.protocols.application.bgp.data import Update as Data_Update
 
 __all__ = ['BGP']

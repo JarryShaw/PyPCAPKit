@@ -57,15 +57,17 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
     """This class implements the Border Gateway Protocol of :rfc:`1163`, BGP-2.
 
     A message is its header, the Marker, Length and Type, then the octets its
-    Length leaves (:rfc:`1163#section-4.1`): an OPEN (:rfc:`1163#section-4.2`)
-    and a NOTIFICATION (:rfc:`1163#section-4.5`) read by their fields, and any
-    other Type kept as raw octets, none for a KEEPALIVE (:rfc:`1163#section-4.4`).
-    A Length below 19, a message shorter on the wire than its Length or than the
-    fixed fields of its Type (:rfc:`1163#section-4`), and an OPEN of a version
-    other than 2 are refused, as no layout is known past them. A message opening
-    its segment that the capture cut short, inside a frame whose lengths hold it,
-    is read, the octets past its header kept as captured, zeros past the cut, and
-    not by its Type, and rebuilt as captured, as
+    Length leaves (:rfc:`1163#section-4.1`): an OPEN (:rfc:`1163#section-4.2`),
+    an UPDATE (:rfc:`1163#section-4.3`) and a NOTIFICATION
+    (:rfc:`1163#section-4.5`) read by their fields, none for a KEEPALIVE
+    (:rfc:`1163#section-4.4`), and any other Type kept as raw octets. A Length
+    below 19, a message shorter on the wire than its Length or than the fixed
+    fields of its Type (:rfc:`1163#section-4`), an OPEN of a version other than
+    2, and path attributes or a path attribute running past what holds them are
+    refused, as no layout is known past them. A message opening its segment that
+    the capture cut short, inside a frame whose lengths hold it, is read, the
+    octets past its header kept as captured, zeros past the cut, and not by its
+    Type, and rebuilt as captured, as
     :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` reads one
     (:issue:`3842`); its header is checked as a whole message's is, and an
     OPEN's Version where the capture holds it.
@@ -73,11 +75,20 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
     A message breaking one of these format and value rules warns on a parse and
     is refused on a construction, as :ref:`rfc-conformance` has it:
 
-    * a Type other than 1 to 4, a Length over 4096, and that of a KEEPALIVE other
-      than 19 (:rfc:`1163#section-6.1`);
+    * a Type other than 1 to 4, a Length over 4096, that of a KEEPALIVE other
+      than 19, and that of an UPDATE below 37 (:rfc:`1163#section-6.1`);
     * in an OPEN, a Marker not all ones (:rfc:`1163#section-4.1`), and
       Authentication Data after an Authentication Code of zero
       (:rfc:`1163#section-6.2`);
+    * Attribute Flags whose unused bits are set, whose Optional, Transitive or
+      Partial bit conflicts with the Attribute Type Code, or whose Extended
+      Length bit is set for a value of up to 255 octets (:rfc:`1163#section-4.3`);
+    * an unrecognized attribute marked well-known, a value of a length its Type
+      Code does not take, kept as raw octets, an ORIGIN other than 0 to 2, an AS
+      appearing twice in an AS_PATH, a NEXT_HOP that is no host address, an
+      attribute appearing twice, a mandatory one missing, Networks of a length
+      no number of them takes, kept as raw octets, and a Network that is no
+      network number (:rfc:`1163#section-6.3`);
     * an Error code other than 1 to 6, and an Error subcode its code does not
       define, in a NOTIFICATION (:rfc:`1163#section-6.4`).
 
@@ -203,9 +214,8 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
                 message when :data:`None`, which it has to be when given.
             type: Type.
             message: The message past the header: raw octets, or the data model
-                of an OPEN or a NOTIFICATION or a mapping of its fields, of which
-                another Type has none; omitted (:data:`None`), the Type's own
-                default is built, as for ``{}``.
+                of its Type's format or a mapping of its fields; omitted
+                (:data:`None`), the Type's own default is built, as for ``{}``.
             payload: Octets after the message, e.g. the next one in the segment.
             **kwargs: Arbitrary keyword arguments.
 
@@ -216,10 +226,10 @@ class BGPv2(BGP[Data_BGPv2, Schema_BGPv2],
             ProtocolError: If ``type``, or a code among the fields, is a name or
                 a value its field cannot carry; if ``marker`` is not of 16
                 octets; if ``message`` is none of the forms above, or a field of
-                it does not fit; or if ``total_length`` is not the length of the
-                message.
-            UnexpectedKeyword: If ``message`` holds a key its builder never reads
-                (:issue:`3572`).
+                it does not fit or is not its own; or if ``total_length`` is not
+                the length of the message.
+            UnexpectedKeyword: If ``message``, or a mapping nested in it, holds a
+                key its builder never reads (:issue:`3572`).
 
         Note:
             The rules the class docstring lists are not checked here but by

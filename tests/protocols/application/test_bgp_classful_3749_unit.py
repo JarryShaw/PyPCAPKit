@@ -1,21 +1,22 @@
 # -*- coding: utf-8 -*-
 """BGP-2 and BGP-3 over TCP port 179 (#3749).
 
-A ``BGPv2`` layer reads as one message, its header and an OPEN and a NOTIFICATION by
-their fields, the octets past the header of another Type kept raw, each further
-message in its TCP segment as a further layer, and rebuilds byte for byte, from its
-data model and from the fields it is made of. A ``BGPv3`` layer reads alike, but for
-its OPEN, which adds a BGP Identifier (RFC 1267, Appendix 2), so the cases but an
-OPEN's run on both. Under ``PCAPKIT_MIMIC`` their header follows the engines, which
-read it as BGP-4's. Their base gives an OPEN the member of its Version, and another
-message the member a ``BGPContext`` names; through TCP, port 179 is bound to a member
-here where a message is cut before an OPEN's Version. Every octet string is built
-here.
+A ``BGPv2`` layer reads as one message, its header and an OPEN, an UPDATE and a
+NOTIFICATION by their fields, the octets past the header of another Type kept raw,
+each further message in its TCP segment as a further layer, and rebuilds byte for
+byte, from its data model and from the fields it is made of. A ``BGPv3`` layer reads
+alike, but for its OPEN, which adds a BGP Identifier (RFC 1267, Appendix 2), so the
+cases but an OPEN's run on both. Under ``PCAPKIT_MIMIC`` their header and the check
+of a BGP Identifier follow the engines, which read them as BGP-4's. Their base gives
+an OPEN the member of its Version, and another message the member a ``BGPContext``
+names; through TCP, port 179 is bound to a member here where a message is cut before
+an OPEN's Version. Every octet string is built here.
 
 """
 from __future__ import annotations
 
 import contextlib
+import ipaddress
 import os
 import re
 import struct
@@ -79,12 +80,40 @@ def port_179_to(version: int) -> 'Iterator[None]':
         yield
 
 
+def attr(flags: int, code: int, value: bytes) -> bytes:
+    """A path attribute (RFC 1163 section 4.3)."""
+    if flags & 0x10:
+        return bytes((flags, code)) + struct.pack('!H', len(value)) + value
+    return bytes((flags, code, len(value))) + value
+
+
+ORIGIN = attr(0x40, 1, b'\x00')
+AS_PATH = attr(0x40, 2, struct.pack('!HH', 65001, 65002))
+NEXT_HOP = attr(0x40, 3, bytes((10, 0, 0, 1)))
+BASE = ORIGIN + AS_PATH + NEXT_HOP
+NETWORK = bytes((192, 0, 2, 0))
 KEEPALIVE = msg(4)
 #: A BGP-4 OPEN of no Optional Parameters (RFC 4271 section 4.2).
 OPEN4 = msg(1, struct.pack('!BHHIB', 4, 65001, 180, 0x0A000001, 0))
-#: A BGP-2 or BGP-3 UPDATE, which no BGP-4 parser reads (RFC 1163 and RFC 1267,
-#: section 4.3).
-UPDATE = msg(2, bytes.fromhex('0007' '40010100' '400200') + bytes((192, 0, 2, 0)))
+
+
+def update(attrs: bytes = BASE, networks: bytes = NETWORK) -> bytes:
+    """An UPDATE, which no BGP-4 parser reads (RFC 1163 and RFC 1267, section 4.3)."""
+    return msg(2, struct.pack('!H', len(attrs)) + attrs + networks)
+
+
+def extra(*attrs: bytes) -> bytes:
+    """An UPDATE of the mandatory attributes, then ``attrs``."""
+    return update(BASE + b''.join(attrs))
+
+
+def network(*octets: int) -> bytes:
+    """An UPDATE of the mandatory attributes, of the one network ``octets``."""
+    return update(networks=bytes(octets))
+
+
+#: The UPDATE :func:`update` builds by default.
+UPDATE = update()
 NOTIFICATION = msg(3, bytes((6, 0)))
 MIMICS = (None, 'wireshark', 'dpkt', 'scapy')
 ZERO_MARKER = 'invalid marker: ' + '00' * 16
@@ -96,7 +125,13 @@ def notification(code: int, subcode: int = 0, data: bytes = b'') -> bytes:
 
 
 class Refused(str):
-    """The outcome of a parse refused, by its message."""
+    """The outcome of a parse refused, by its message, which it raises alone, as a protocol holding its warnings
+    drops them on a refusal (#3945)."""
+
+
+def past(field: str) -> 'Refused':
+    """A parse refused, as ``field`` runs past the message."""
+    return Refused(f'invalid format: {field} runs past the end of the buffer')
 
 
 def outcomes(unset: 'Outcome', *, wireshark: 'Optional[Outcome]' = None,
@@ -106,9 +141,17 @@ def outcomes(unset: 'Outcome', *, wireshark: 'Optional[Outcome]' = None,
             'scapy': unset if scapy is None else scapy}
 
 
+def loose(*codes: int) -> tuple[str, ...]:
+    """The warnings of the mandatory attributes ``codes`` missing."""
+    return tuple(f'[Type 2] missing well-known attribute {code}' for code in codes)
+
+
+#: The warning of a Type 5 message, which BGP-2 and BGP-3 do not assign.
+TYPE_5 = ('invalid message type: 5',)
+
 #: Each message both members read alike, and its outcome under each value of
-#: ``PCAPKIT_MIMIC``: the warnings of its parse, or its parse :class:`Refused` (RFC 1163
-#: and RFC 1267, sections 4.1, 4.4, 4.5 and 6.1 to 6.4).
+#: ``PCAPKIT_MIMIC``: the warnings of its parse, or its parse :class:`Refused`, alone
+#: (RFC 1163 and RFC 1267, sections 4.1, 4.3 to 4.5, 5 and 6.1 to 6.4).
 CASES = (
     ('keepalive', KEEPALIVE, outcomes(())),
     # Wireshark and Scapy find no message there; the RFCs require an OPEN's alone to be all ones.
@@ -117,17 +160,59 @@ CASES = (
     # Wireshark flags the Length of a KEEPALIVE, an OPEN and a Type 6 message alone; Scapy none.
     ('keepalive of 20', msg(4, b'\x00'), outcomes(('[Type 4] invalid length: 20',), scapy=())),
     ('type 6 of 4099', msg(6, bytes(4080)),
-     outcomes(('invalid message type: 6', '[Type 6] invalid length: 4099'),
-              wireshark=('[Type 6] invalid length: 4099',), scapy=())),
-    ('update of 4099', msg(2, bytes(4080)), outcomes(('[Type 2] invalid length: 4099',), wireshark=(), scapy=())),
-    # Neither flags a Type.
+     outcomes(('invalid message type: 6', '[Type 6] invalid length: 4099'), scapy=())),
+    ('update of 4099', update(networks=NETWORK * 1015),
+     outcomes(('[Type 2] invalid length: 4099',), wireshark=(), scapy=())),
+    ('update of 35', update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP, b''),
+     outcomes(('[Type 2] invalid length: 35',), wireshark=(), scapy=())),
+    # Wireshark and Scapy read an UPDATE by BGP-4's fixed fields, and throw short of its Total Path
+    # Attribute Length, below 23 octets.
+    ('update of 21', msg(2, bytes(2)),
+     outcomes(('[Type 2] invalid length: 21', *loose(1, 2, 3)), wireshark=Refused('[Type 2] invalid length: 21'),
+              scapy=Refused('[Type 2] invalid length: 21'))),
+    ('update of 22', msg(2, bytes(3)),
+     outcomes(('[Type 2] invalid length: 22', *loose(1, 2, 3), '[Type 2] 1 octet(s) of networks, not four each'),
+              wireshark=Refused('[Type 2] invalid length: 22'), scapy=Refused('[Type 2] invalid length: 22'))),
+    ('update of 23', msg(2, bytes(4)),
+     outcomes(('[Type 2] invalid length: 23', *loose(1, 2, 3), '[Type 2] 2 octet(s) of networks, not four each'),
+              wireshark=(*loose(1, 2, 3), '[Type 2] 2 octet(s) of networks, not four each'),
+              scapy=(*loose(1, 2, 3), '[Type 2] 2 octet(s) of networks, not four each'))),
+    # Its attributes take 15 octets, which the mandatory ones fill only by breaking a rule.
+    ('update of 36', update(attr(0x50, 1, b'\x00') + attr(0x40, 2, b'') + NEXT_HOP, b''),
+     outcomes(('[Type 2] invalid length: 36', '[Attribute 1] Extended Length for 1 octet(s)'),
+              wireshark=('[Attribute 1] Extended Length for 1 octet(s)',),
+              scapy=('[Attribute 1] Extended Length for 1 octet(s)',))),
+    # Neither flags a Type, but Wireshark reads Types 5, 6 and 128, and Scapy Type 5, as BGP-4's.
     ('type 0', msg(0), outcomes(('invalid message type: 0',), wireshark=(), scapy=())),
     ('type 5', msg(5, bytes.fromhex('00010001')), outcomes(('invalid message type: 5',), wireshark=(), scapy=())),
+    ('type 5 of 19', msg(5), outcomes(TYPE_5, wireshark=Refused(*TYPE_5), scapy=())),
+    ('type 5 of 22', msg(5, bytes.fromhex('000100')), outcomes(TYPE_5, wireshark=Refused(*TYPE_5),
+                                                                scapy=Refused(*TYPE_5))),
+    ('type 5 of an orf cut', msg(5, bytes.fromhex('0001000100')),
+     outcomes(TYPE_5, wireshark=Refused(*TYPE_5), scapy=Refused(*TYPE_5))),
+    ('type 5 of an orf', msg(5, bytes.fromhex('0001000101400000')), outcomes(TYPE_5, wireshark=(), scapy=())),
+    ('type 128 of 22', msg(128, bytes.fromhex('000100')),
+     outcomes(('invalid message type: 128',), wireshark=Refused('invalid message type: 128'), scapy=())),
+    ('type 128 of 23', msg(128, bytes.fromhex('00010001')),
+     outcomes(('invalid message type: 128',), wireshark=(), scapy=())),
+    ('type 6 of a capability cut', msg(6, b'\x00'),
+     outcomes(('invalid message type: 6',), wireshark=Refused('invalid message type: 6'), scapy=())),
+    ('type 6 of a capability', msg(6, bytes.fromhex('020000')),
+     outcomes(('invalid message type: 6',), wireshark=(), scapy=())),
+    ('type 6 of a flagged capability', msg(6, bytes.fromhex('4002000001')),
+     outcomes(('invalid message type: 6',), scapy=())),
     # No layout is known past these.
     ('header cut', KEEPALIVE[:18], outcomes(Refused('invalid format: 18 octet(s) for the header'))),
     ('length below 19', msg(4, length=18) + b'\x00', outcomes(Refused('invalid length: 18'))),
     ('length past the octets', msg(4, length=40), outcomes(Refused('length 40 past the 19 octet(s) on the wire'))),
     ('update short of its fixed fields', short(UPDATE, 2)[-1], outcomes(Refused('[Type 2] invalid length: 20'))),
+    # Unset and DPKT warn of these Lengths below 37 first, which the refused parse drops (#3945).
+    ('attributes past the message', msg(2, b'\x00\x10' + ORIGIN), outcomes(past('[Type 2] path attributes'))),
+    ('attribute cut', msg(2, b'\x00\x01\x40'),
+     outcomes(past('[Type 2] attribute at octet 0'), wireshark=Refused('[Type 2] invalid length: 22'),
+              scapy=Refused('[Type 2] invalid length: 22'))),
+    ('attribute length cut', msg(2, b'\x00\x03\x50\x01\x00'), outcomes(past('[Attribute 1] Attribute Length'))),
+    ('attribute value past', msg(2, b'\x00\x04\x40\x01\x05\x00'), outcomes(past('[Attribute 1] value'))),
     ('notification short of its fixed fields', short(NOTIFICATION, 2)[-1],
      outcomes(Refused('[Type 3] invalid length: 20'))),
     ('notification of no error', msg(3), outcomes(Refused('[Type 3] invalid length: 19'))),
@@ -143,8 +228,62 @@ CASES = (
     ('open subcode 6', notification(2, 6), outcomes(('[Type 3] invalid error subcode: 6',))),
     ('update subcode 11', notification(3, 11), outcomes(('[Type 3] invalid error subcode: 11',))),
     ('hold timer expired subcode 1', notification(4, 1), outcomes(('[Type 3] invalid error subcode: 1',))),
-    # The Type past its header kept as raw octets.
+    # An UPDATE by its fields and path attributes, whose checks no engine makes, as they read it as
+    # BGP-4's (RFC 1163 sections 4.3, 5 and 6.3).
     ('update', UPDATE, outcomes(())),
+    ('update of no networks', update(networks=b''), outcomes(())),
+    ('networks of class A and B', update(networks=bytes((10, 0, 0, 0, 172, 16, 0, 0))), outcomes(())),
+    ('a subnet', network(172, 16, 1, 0), outcomes(('[Type 2] network is no network number: 172.16.1.0',))),
+    ('a host', network(192, 0, 2, 1), outcomes(('[Type 2] network is no network number: 192.0.2.1',))),
+    ('network 0', network(0, 0, 0, 0), outcomes(('[Type 2] network is no network number: 0.0.0.0',))),
+    ('network 127', network(127, 0, 0, 0), outcomes(('[Type 2] network is no network number: 127.0.0.0',))),
+    ('a network of class D', network(224, 0, 0, 0),
+     outcomes(('[Type 2] network is no network number: 224.0.0.0',))),
+    ('networks of no whole number', update(networks=NETWORK[:3]),
+     outcomes(('[Type 2] 3 octet(s) of networks, not four each',))),
+    ('networks of one octet', update(networks=NETWORK[:1]),
+     outcomes(('[Type 2] 1 octet(s) of networks, not four each',))),
+    ('origin egp', update(attr(0x40, 1, b'\x01') + AS_PATH + NEXT_HOP), outcomes(())),
+    ('origin 3', update(attr(0x40, 1, b'\x03') + AS_PATH + NEXT_HOP), outcomes(('[Attribute 1] invalid ORIGIN: 3',))),
+    ('origin of 2 octets', update(attr(0x40, 1, bytes(2)) + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] invalid length: 2',))),
+    ('as path empty', update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP), outcomes(())),
+    ('as path of 3 octets', update(ORIGIN + attr(0x40, 2, bytes(3)) + NEXT_HOP),
+     outcomes(('[Attribute 2] invalid length: 3',))),
+    ('as routing loop', update(ORIGIN + attr(0x40, 2, struct.pack('!HHH', 1, 2, 1)) + NEXT_HOP),
+     outcomes(('[Attribute 2] AS routing loop: (1, 2, 1)',))),
+    ('next hop of 3 octets', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes(3))),
+     outcomes(('[Attribute 3] invalid length: 3',))),
+    ('next hop of host 0', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes((10, 0, 0, 0)))),
+     outcomes(('[Attribute 3] NEXT_HOP is no host address: 10.0.0.0',))),
+    ('next hop broadcast', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes((192, 0, 2, 255)))),
+     outcomes(('[Attribute 3] NEXT_HOP is no host address: 192.0.2.255',))),
+    ('unreachable', extra(attr(0x40, 4, b'')), outcomes(())),
+    ('unreachable of a value', extra(attr(0x40, 4, b'\x00')), outcomes(('[Attribute 4] invalid length: 1',))),
+    ('inter-as metric', extra(attr(0x80, 5, b'\x00\x0a')), outcomes(())),
+    ('inter-as metric of 3 octets', extra(attr(0x80, 5, bytes(3))), outcomes(('[Attribute 5] invalid length: 3',))),
+    ('inter-as metric transitive', extra(attr(0xC0, 5, b'\x00\x0a')),
+     outcomes(('[Attribute 5] invalid flags: 0xc0',))),
+    ('origin optional', update(attr(0xC0, 1, b'\x00') + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] invalid flags: 0xc0',))),
+    ('origin not transitive', update(attr(0x00, 1, b'\x00') + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] invalid flags: 0x00',))),
+    ('origin partial', update(attr(0x60, 1, b'\x00') + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] invalid flags: 0x60',))),
+    ('unused flags', update(attr(0x41, 1, b'\x00') + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] unused flags set: 0x1',))),
+    ('extended length of 1', update(attr(0x50, 1, b'\x00') + AS_PATH + NEXT_HOP),
+     outcomes(('[Attribute 1] Extended Length for 1 octet(s)',))),
+    ('unrecognized optional', extra(attr(0x80, 6, b'ab'), attr(0xC0, 7, b'ab'), attr(0xE0, 8, b'ab')), outcomes(())),
+    ('unrecognized of 256 octets', extra(attr(0xD0, 6, bytes(256))), outcomes(())),
+    ('extended length of 255', extra(attr(0xD0, 6, bytes(255))),
+     outcomes(('[Attribute 6] Extended Length for 255 octet(s)',))),
+    ('unrecognized well-known', extra(attr(0x40, 6, b'ab')),
+     outcomes(('[Attribute 6] unrecognized well-known attribute',))),
+    ('unrecognized partial', extra(attr(0xA0, 6, b'ab')), outcomes(('[Attribute 6] invalid flags: 0xa0',))),
+    ('an attribute twice', update(BASE + ORIGIN), outcomes(('[Type 2] attribute 1 more than once',))),
+    ('next hop missing', update(ORIGIN + AS_PATH, NETWORK * 2), outcomes(loose(3))),
+    ('no attributes', update(b'', NETWORK * 4), outcomes(loose(1, 2, 3))),
 )
 
 #: Each member's own messages, as :data:`CASES` holds them: its OPEN, and the OPEN
@@ -161,12 +300,17 @@ OWN = {
         ('open short of its fixed fields', short(open2(), 6)[-1], outcomes(Refused('[Type 1] invalid length: 24'))),
         ('open of version 3', open2(version=3), outcomes(Refused('[Type 1] unsupported version: 3'))),
         ('open of version 4', open2(version=4), outcomes(Refused('[Type 1] unsupported version: 4'))),
-        # An OPEN by its fields, whose checks no engine makes either.
-        ('open', open2(), outcomes(())),
-        ('open of an authentication code', open2(code=1, auth=b'ab'),
+        # An OPEN by its fields, whose checks no engine makes either, as each reads it by BGP-4's
+        # fixed fields, and throws short of them, below 29 octets.
+        ('open', open2(), outcomes((), wireshark=Refused('[Type 1] invalid length: 25'),
+                                   scapy=Refused('[Type 1] invalid length: 25'))),
+        ('open of 28', open2(code=1, auth=b'abc'),
+         outcomes(('[Type 1] unsupported Authentication Code: 1',), wireshark=Refused('[Type 1] invalid length: 28'),
+                  scapy=Refused('[Type 1] invalid length: 28'))),
+        ('open of an authentication code', open2(code=1, auth=b'abcd'),
          outcomes(('[Type 1] unsupported Authentication Code: 1',))),
-        ('open of authentication data', open2(auth=b'ab'),
-         outcomes(('[Type 1] 2 octet(s) of Authentication Data, with no Authentication Code',))),
+        ('open of authentication data', open2(auth=b'abcd'),
+         outcomes(('[Type 1] 4 octet(s) of Authentication Data, with no Authentication Code',))),
         ('authentication failure', notification(2, 4), outcomes(())),
         ('open subcode 5', notification(2, 5), outcomes(('[Type 3] invalid error subcode: 5',))),
     ),
@@ -214,6 +358,9 @@ ANOMALOUS = re.compile(r'unsupported Authentication Code: \d+$')
 OPEN = {'my_as': 65001, 'hold_time': 180}
 #: The fields of the OPEN :func:`open3` builds.
 OPEN3 = {**OPEN, 'bgp_identifier': 0x0A000001}
+#: The fields of the mandatory attributes, as :data:`BASE` holds them.
+MANDATORY = [{'type': 1, 'value': {'origin': 0}}, {'type': 2, 'value': {'asns': [65001, 65002]}},
+             {'type': 3, 'value': {'address': '10.0.0.1'}}]
 
 
 def segment(payload: bytes, srcport: int = 40000, dstport: int = 179) -> bytes:
@@ -241,9 +388,9 @@ class ClassfulTestCase(unittest.TestCase):
 
         klass, alias = self.member, f'BGP-{self.version}'
         if isinstance(expected, Refused):
-            with self.assertRaises(ProtocolError) as caught:
+            with collect_protocol_warnings() as parsed, self.assertRaises(ProtocolError) as caught:
                 klass(raw)
-            self.assertEqual(str(caught.exception), f'{alias}: {expected}')
+            self.assertEqual((str(caught.exception), tuple(parsed)), (f'{alias}: {expected}', ()))
             return
         messages = tuple(f'{alias}: {message}' for message in expected)
         with collect_protocol_warnings() as parsed:
@@ -298,6 +445,27 @@ class ClassfulOutcomeTests(ClassfulTestCase):
                 with self.subTest(case=label, mimic=value), mimic(value):
                     self.assertOutcome(raw, expected[value])
 
+    def test_an_engine_refuses_to_build_one_short_of_bgp_4(self) -> None:
+        """A message Wireshark and Scapy read past, by BGP-4's fixed fields, rebuilds with a warning under
+        each, and is refused on construction, as an engine's refusal is where the RFCs read on (#3296)."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for raw in (msg(2, bytes(2)), msg(2, bytes(3)), *((open2(),) if self.version == 2 else ())):
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                layer = self.member(raw)
+                fields = self.member._make_data(layer.info)  # pylint: disable=protected-access
+            message = f'BGP-{self.version}: [Type {raw[18]}] invalid length: {len(raw)}'
+            for value in ('wireshark', 'scapy'):
+                with self.subTest(type=raw[18], length=len(raw), mimic=value), mimic(value):
+                    with collect_protocol_warnings() as rebuilt:
+                        octets = self.member.from_data(layer.info).data
+                    self.assertEqual((octets, message in rebuilt), (raw, True))
+                    with warnings.catch_warnings(), self.assertRaises(ProtocolError) as caught:
+                        warnings.simplefilter('ignore')
+                        self.member.from_fields(**fields)
+                    self.assertEqual(str(caught.exception), message)
+
 
 class BGPv3OutcomeTests(ClassfulOutcomeTests):
     """The cases on BGP-3."""
@@ -318,8 +486,45 @@ class ClassfulMessageTests(ClassfulTestCase):
         message = info.message
         self.assertEqual((message.version, message.my_as, message.hold_time, message.authentication_code,
                           message.authentication_data), (2, 65001, 180, 1, b'ab'))
-        info = BGPv2(UPDATE).info
-        self.assertEqual((info.length, info.type, info.message), (32, MessageType.UPDATE, UPDATE[19:]))
+
+    def test_an_update(self) -> None:
+        """Its path attributes by their Type Codes, and its Networks as addresses, on both members."""
+        from pcapkit.const.bgp.origin import Origin
+        from pcapkit.const.bgpv2.path_attribute import PathAttribute
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+        from pcapkit.protocols.application.bgpv3.protocol import BGPv3
+
+        raw = update(BASE + attr(0x40, 4, b'') + attr(0x80, 5, b'\x00\x0a') + attr(0xD0, 6, bytes(256)),
+                     NETWORK + bytes((10, 0, 0, 0)))
+        for klass in (BGPv2, BGPv3):
+            with self.subTest(member=klass.__name__):
+                message = klass(raw).info.message
+                attributes = message.path_attributes
+                self.assertEqual((message.total_path_attribute_length, message.networks),
+                                 (286, (ipaddress.IPv4Address('192.0.2.0'), ipaddress.IPv4Address('10.0.0.0'))))
+                self.assertEqual([(item.optional, item.transitive, item.partial, item.extended_length, item.unused,
+                                   item.type, item.length) for item in attributes],
+                                 [(False, True, False, False, 0, PathAttribute.ORIGIN, 1),
+                                  (False, True, False, False, 0, PathAttribute.AS_PATH, 4),
+                                  (False, True, False, False, 0, PathAttribute.NEXT_HOP, 4),
+                                  (False, True, False, False, 0, PathAttribute.UNREACHABLE, 0),
+                                  (True, False, False, False, 0, PathAttribute.INTER_AS_METRIC, 2),
+                                  (True, True, False, True, 0, PathAttribute(6), 256)])
+                self.assertEqual((attributes[0].value.origin, attributes[1].value.asns, attributes[2].value.address,
+                                  attributes[3].value, attributes[4].value.value, attributes[5].value),
+                                 (Origin.IGP, (65001, 65002), ipaddress.IPv4Address('10.0.0.1'), b'', 10, bytes(256)))
+
+    def test_what_breaks_its_format_keeps_its_octets(self) -> None:
+        """Networks of no whole number of addresses, and a value of a length its Type Code does not take."""
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            self.assertEqual(BGPv2(update(networks=NETWORK[:3])).info.message.networks, NETWORK[:3])
+            for value in (attr(0x40, 1, bytes(2)), attr(0x40, 2, bytes(3))):
+                with self.subTest(value=value.hex()):
+                    self.assertEqual(BGPv2(update(value + NEXT_HOP)).info.message.path_attributes[0].value,
+                                     value[3:])
 
     def test_a_notification(self) -> None:
         """Its subcodes by its code, the OPEN Message Errors BGP-2's (RFC 1163 section 4.5)."""
@@ -348,7 +553,7 @@ class ClassfulMessageTests(ClassfulTestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         for klass, opener in ((BGPv2, open2()), (BGPv3, open3())):
-            for raw in (opener, msg(2, bytes.fromhex('0000')), notification(6)):
+            for raw in (opener, update(), notification(6)):
                 body = raw[19:]
                 for keep in range(len(body)):
                     with self.subTest(member=klass.__name__, type=raw[18], keep=keep):
@@ -441,6 +646,15 @@ class ClassfulFrameTests(ClassfulTestCase):
                 self.assertEqual((str(ipv4.protochain), parsed),
                                  (f'IPv4:TCP:{alias}', [f'{alias}: [Type 1] {ZERO_MARKER}']))
 
+    def test_an_update_below_37_octets(self) -> None:
+        """Warns, cut or whole, as its Length is in the header the capture holds; no engine checks it."""
+        raw, alias = update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP, b''), f'BGP-{self.version}'
+        for keep, value in ((keep, value) for keep in range(len(raw) - 18) for value in MIMICS):
+            with self.subTest(keep=keep, mimic=value), mimic(value):
+                ipv4, parsed = self.parse(raw, keep)
+                warned = [] if value in ('wireshark', 'scapy') else [f'{alias}: [Type 2] invalid length: 35']
+                self.assertEqual((str(ipv4.protochain), parsed), (f'IPv4:TCP:{alias}', warned))
+
     def test_a_cut_open_of_another_version(self) -> None:
         """Is refused as a whole one is, once the capture holds its Version (#3234)."""
         for version in sorted({1, 2, 3, 4} - {self.version}):
@@ -460,11 +674,11 @@ class ClassfulMakeTests(ClassfulTestCase):
     """Fields make each message, as :meth:`make` documents them."""
 
     def test_the_defaults(self) -> None:
-        """A KEEPALIVE, an OPEN of Version 2, a NOTIFICATION of Cease; an UPDATE refuses no octets past the header."""
+        """A KEEPALIVE, an OPEN of Version 2 and a NOTIFICATION of Cease, but no UPDATE, below 37 octets."""
         self.assertMakes(KEEPALIVE)
         self.assertMakes(msg(1, bytes((2, 0, 0, 0, 0, 0))), type=1)
         self.assertMakes(notification(6), type=3)
-        self.assertRefuses('[Type 2] invalid length: 19', type=2)
+        self.assertRefuses('[Type 2] invalid length: 21', type=2)
 
     def test_messages(self) -> None:
         self.assertMakes(open2(), type=1, message=OPEN)
@@ -472,13 +686,22 @@ class ClassfulMakeTests(ClassfulTestCase):
                          type=1, message={**OPEN, 'authentication_code': 1, 'authentication_data': b'ab'})
         self.assertMakes(open2(), type=1, message=open2()[19:])
         self.assertMakes(ZEROS + UPDATE[16:], marker=ZEROS, type=2, message=bytearray(UPDATE[19:]))
+        for networks in (['192.0.2.0'], [ipaddress.IPv4Address('192.0.2.0')], NETWORK):
+            self.assertMakes(update(), type=2, message={'path_attributes': MANDATORY, 'networks': networks})
+        self.assertMakes(extra(attr(0x40, 4, b''), attr(0x80, 5, b'\x00\x0a'), attr(0xC0, 6, b'ab'),
+                               attr(0xD0, 7, bytes(256)), attr(0xC0, 8, bytes(255))), type=2,
+                         message={'path_attributes': [*MANDATORY, {'type': 4, 'value': b''},
+                                                      {'type': 5, 'value': {'value': 10}},
+                                                      {'type': 6, 'value': b'ab'}, {'type': 7, 'value': bytes(256)},
+                                                      {'type': 8, 'value': bytes(255)}],
+                                  'networks': ['192.0.2.0'], 'total_path_attribute_length': 549})
         self.assertMakes(notification(3, 7, b'x'), type=3, message={'code': 3, 'subcode': 7, 'data': b'x'})
         self.assertMakes(KEEPALIVE + KEEPALIVE, total_length=19, payload=KEEPALIVE)
 
     def test_a_data_model_makes_its_message(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
-        for raw in (open2(), notification(2, 3)):
+        for raw in (open2(), update(), notification(2, 3)):
             info = BGPv2(raw).info
             self.assertMakes(raw, type=info.type, message=info.message)
 
@@ -490,6 +713,11 @@ class ClassfulMakeTests(ClassfulTestCase):
             ({'type': 1, 'message': {'hold': 1}}, "[Type 1] unexpected keyword(s): 'hold' (did you mean 'hold_time'?)"),
             ({'type': 1, 'message': {'bgp_identifier': 1}}, "[Type 1] unexpected keyword(s): 'bgp_identifier'"),
             ({'type': 4, 'message': {'x': 1}}, "[Type 4] unexpected keyword(s): 'x'"),
+            ({'type': 2, 'message': {'nlri': []}}, "[Type 2] unexpected keyword(s): 'nlri'"),
+            ({'type': 2, 'message': {'path_attributes': [{**MANDATORY[0], 'x': 1}]}},
+             "[Attribute 1] unexpected keyword(s): 'x'"),
+            ({'type': 2, 'message': {'path_attributes': [{'type': 1, 'value': {'origin': 0, 'y': 1}}]}},
+             "[Attribute 1] unexpected keyword(s): 'y'"),
             ({'type': 3, 'message': {'error': 1}}, "[Type 3] unexpected keyword(s): 'error'"),
         ):
             with self.subTest(message=message), self.assertRaises(UnexpectedKeyword) as caught:
@@ -501,14 +729,25 @@ class ClassfulFitTests(ClassfulTestCase):
     """What each member builds alike: a field of a member or an integer, and the fields :meth:`make` refuses."""
 
     def test_a_member_or_an_integer(self) -> None:
+        from pcapkit.const.bgp.origin import Origin
         from pcapkit.const.bgpv2.error_code import ErrorCode
         from pcapkit.const.bgpv2.message_type import MessageType
+        from pcapkit.const.bgpv2.path_attribute import PathAttribute
 
         for kind in (int, lambda value: value):
+            attributes = [{'type': kind(PathAttribute.ORIGIN), 'value': {'origin': kind(Origin.INCOMPLETE)}},
+                          *MANDATORY[1:]]
+            self.assertMakes(update(attr(0x40, 1, b'\x02') + AS_PATH + NEXT_HOP), type=kind(MessageType.UPDATE),
+                             message={'path_attributes': attributes, 'networks': ['192.0.2.0']})
             self.assertMakes(notification(4), type=kind(MessageType.NOTIFICATION),
                              message={'code': kind(ErrorCode.Hold_Timer_Expired)})
 
     def test_what_does_not_fit_is_refused(self) -> None:
+        from pcapkit.utilities.exceptions import FieldValueError
+
+        def attributes(*items: 'Any') -> 'dict[str, Any]':
+            return {'type': 2, 'message': {'path_attributes': list(items)}}
+
         opener, own, other = OPENERS[self.version][0], {2: OPEN, 3: OPEN3}[self.version], 5 - self.version
         for message, fields in (
             (f'invalid marker: must be 16 octets, not {MARKER[:15]!r}', {'marker': MARKER[:15]}),
@@ -529,12 +768,37 @@ class ClassfulFitTests(ClassfulTestCase):
             ("[Type 1] Authentication Data invalid: 'x'", {'type': 1, 'message': {'authentication_data': 'x'}}),
             (f'[Type 1] unsupported version: {other}', {'type': 1, 'message': {**own, 'version': other}}),
             ('[Type 1] invalid length: 20', {'type': 1, 'message': bytes((self.version,))}),
+            ('[Type 2] invalid length: 20', {'type': 2, 'message': b'\x00'}),
+            ("[Type 2] path attributes invalid: {'type': 1}", {'type': 2, 'message': {'path_attributes': {'type': 1}}}),
+            ('[Type 2] path attributes invalid entry: (1,)', attributes(1)),
+            ("[Type 2] invalid path attribute: {'value': b''}", attributes({'value': b''})),
+            ("invalid [Type 2] attribute type: 'ORIGIN'", attributes({'type': 'ORIGIN', 'value': b''})),
+            ('invalid [Type 2] attribute type: 256', attributes({'type': 256, 'value': b''})),
+            ("[Attribute 1] invalid value: 'x'", attributes({'type': 1, 'value': 'x'})),
+            ('[Attribute 6] invalid value: {}', attributes({'type': 6, 'value': {}})),
+            ('[Attribute 1] invalid length: 2, where the value is 1 octets', attributes({**MANDATORY[0], 'length': 2})),
+            ('invalid [Attribute 1] unused flags: 16', attributes({**MANDATORY[0], 'unused': 16})),
+            ('invalid [Attribute 1] optional flag: 2', attributes({**MANDATORY[0], 'optional': 2})),
+            ('invalid [Attribute 6] length: 65536', attributes({'type': 6, 'value': bytes(65536)})),
+            ("invalid [Attribute 1] origin: 'IGP'", attributes({'type': 1, 'value': {'origin': 'IGP'}})),
+            ('invalid [Attribute 1] origin: 256', attributes({'type': 1, 'value': {'origin': 256}})),
+            ("[Attribute 2] AS numbers invalid: 'x'", attributes({'type': 2, 'value': {'asns': 'x'}})),
+            ('invalid [Attribute 2] AS number: 65536', attributes({'type': 2, 'value': {'asns': [65536]}})),
+            ('invalid [Attribute 5] value: 65536', attributes({'type': 5, 'value': {'value': 65536}})),
+            ('[Type 2] total path attribute length 5 is not the 18 octet(s) of the path attributes',
+             {'type': 2, 'message': {'path_attributes': MANDATORY, 'total_path_attribute_length': 5}}),
+            ("[Type 2] networks invalid: '192.0.2.0'", {'type': 2, 'message': {'networks': '192.0.2.0'}}),
             ("invalid [Type 3] error code: 'Cease'", {'type': 3, 'message': {'code': 'Cease'}}),
             ('invalid [Type 3] error code: 256', {'type': 3, 'message': {'code': 256}}),
             ('invalid [Type 3] error subcode: 256', {'type': 3, 'message': {'subcode': 256}}),
             ("[Type 3] data invalid: 'x'", {'type': 3, 'message': {'data': 'x'}}),
         ):
             self.assertRefuses(message, **fields)
+        for name, fields in (('[Type 2] network', {'networks': ['192.0.2.300']}),
+                             ('[Attribute 3] address', {'path_attributes': [{'type': 3, 'value': {'address': 'x'}}]})):
+            pattern = rf'^BGP-{self.version}: {re.escape(name)}: '
+            with self.subTest(name=name), self.assertRaisesRegex(FieldValueError, pattern):
+                self.member.from_fields(type=2, message=fields)
 
 
 class BGPv3FitTests(ClassfulFitTests):
@@ -575,17 +839,17 @@ class ClassfulDispatchTests(ClassfulTestCase):
                     layer = BGP(notification(6) + KEEPALIVE, context=given)
                     self.assertEqual((type(layer), type(layer.payload), layer.data),
                                      (klass, klass, notification(6) + KEEPALIVE))
-        layer = BGP(UPDATE, context=BGPContext(version=2))
-        self.assertEqual((type(layer), BGP.from_data(layer.info).data), (BGPv2, UPDATE))
+        layer = BGP(update(), context=BGPContext(version=2))
+        self.assertEqual((type(layer), BGP.from_data(layer.info).data), (BGPv2, update()))
         with self.assertRaisesRegex(ProtocolError, r'^BGP-4: '):
-            BGP(UPDATE)
+            BGP(update())
 
     def test_the_version_keyword_over_both(self) -> None:
         from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
         from pcapkit.utilities.exceptions import ProtocolError
 
-        self.assertIs(type(BGP(UPDATE, version=2, context=BGPContext(version=4))), BGPv2)
+        self.assertIs(type(BGP(update(), version=2, context=BGPContext(version=4))), BGPv2)
         with self.assertRaisesRegex(ProtocolError, r'^BGP-2: \[Type 1\] unsupported version: 4$'):
             BGP(OPEN4, version=2)
         with self.assertRaisesRegex(ProtocolError, r'^BGP-3: \[Type 1\] invalid length: 25$'):
@@ -624,7 +888,7 @@ class ClassfulChainTests(ClassfulTestCase):
         for name in ('BGP', 'BGP-2', 'BGPv2', BGPv2):
             self.assertIs(tcp[name], tcp.payload)
         self.assertEqual([name in tcp for name in ('BGP-2', 'BGP-4', 'BGPv2', 'BGPv4')], [True, False, True, False])
-        tcp = TCP(segment(UPDATE), context=BGPContext(version=2))
+        tcp = TCP(segment(update()), context=BGPContext(version=2))
         self.assertEqual(str(tcp.protochain), 'TCP:BGP-2')
 
     def test_a_capture_cut_inside_a_frame(self) -> None:
@@ -651,7 +915,7 @@ class ClassfulChainTests(ClassfulTestCase):
     def test_messages_in_one_segment(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
 
-        raw = open2() + UPDATE + notification(6) + KEEPALIVE
+        raw = open2() + update() + notification(6) + KEEPALIVE
         layer = BGPv2(raw)
         self.assertEqual(str(layer.protochain), 'BGP-2:BGP-2:BGP-2:BGP-2')
         self.assertEqual((layer.data, BGPv2.from_data(layer.info).data), (raw, raw))
@@ -703,7 +967,7 @@ class ClassfulChainTests(ClassfulTestCase):
 
         for kwargs in ({'layer': 'Application'}, {'protocol': 'BGP'}, {'protocol': BGPv2}):
             with self.subTest(**kwargs):
-                self.assertEqual(str(BGPv2(UPDATE + KEEPALIVE, **kwargs).protochain), 'BGP-2:Raw')
+                self.assertEqual(str(BGPv2(update() + KEEPALIVE, **kwargs).protochain), 'BGP-2:Raw')
 
     def test_an_extraction_takes_the_version(self) -> None:
         """Of the messages but an OPEN, which are read as BGP-4 without one."""
@@ -715,7 +979,7 @@ class ClassfulChainTests(ClassfulTestCase):
         name = os.path.join(tmpdir.name, 'bgp.pcap')
         with open(name, 'wb') as file:
             file.write(struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 262144, 1))
-            for index, payload in enumerate((UPDATE, KEEPALIVE)):
+            for index, payload in enumerate((update(), KEEPALIVE)):
                 tcp = segment(payload)
                 header = struct.pack('!BBHHHBBH4s4s', 0x45, 0, 20 + len(tcp), index, 0, 64, 6, 0,
                                      bytes([192, 0, 2, 1]), bytes([192, 0, 2, 2]))
@@ -771,7 +1035,7 @@ class BGPv3Tests(ClassfulTestCase):
 
     def test_fields_make_each_message(self) -> None:
         """Its OPEN's default BGP Identifier of 0 is refused, as no host address (RFC 1267 section 6.2),
-        and an UPDATE of none, short of its fixed fields."""
+        and an UPDATE of none, below 37 octets."""
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
         from pcapkit.utilities.exceptions import UnexpectedKeyword
 
@@ -779,6 +1043,7 @@ class BGPv3Tests(ClassfulTestCase):
         self.assertMakes(notification(6), type=3)
         self.assertMakes(notification(2, 5, b'x'), type=3, message={'code': 2, 'subcode': 5, 'data': b'x'})
         self.assertMakes(UPDATE, type=2, message=UPDATE[19:])
+        self.assertMakes(update(), type=2, message={'path_attributes': MANDATORY, 'networks': ['192.0.2.0']})
         self.assertMakes(open3(), type=1, message=OPEN3)
         self.assertMakes(open3(code=1, auth=b'ab'), ('[Type 1] unsupported Authentication Code: 1',),
                          type=1, message={**OPEN3, 'authentication_code': 1, 'authentication_data': b'ab'})
@@ -788,7 +1053,7 @@ class BGPv3Tests(ClassfulTestCase):
             info = BGPv3(raw).info
             self.assertMakes(raw, type=info.type, message=info.message)
         self.assertRefuses('[Type 1] BGP Identifier is no host address: 0.0.0.0', type=1)
-        self.assertRefuses('[Type 2] invalid length: 19', type=2)
+        self.assertRefuses('[Type 2] invalid length: 21', type=2)
         self.assertRefuses('[Type 1] unsupported version: 2', type=1, message=open3(version=2)[19:])
         for message, fields in (("invalid [Type 1] BGP Identifier: '10.0.0.1'", {'bgp_identifier': '10.0.0.1'}),
                                 ('invalid [Type 1] BGP Identifier: 4294967296', {'bgp_identifier': 2 ** 32})):
@@ -803,7 +1068,7 @@ class BGPv3Tests(ClassfulTestCase):
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
         from pcapkit.protocols.transport.tcp.protocol import TCP
 
-        raw = open3() + UPDATE + notification(6) + KEEPALIVE
+        raw = open3() + update() + notification(6) + KEEPALIVE
         tcp = TCP(segment(raw))
         self.assertEqual((str(tcp.protochain), TCP.from_data(tcp.info).data), ('TCP' + ':BGP-3' * 4, tcp.data))
         for name in ('BGP', 'BGP-3', 'BGPv3', BGPv3):

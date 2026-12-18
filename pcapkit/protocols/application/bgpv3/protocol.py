@@ -179,9 +179,8 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
                 message when :data:`None`, which it has to be when given.
             type: Type.
             message: The message past the header: raw octets, or the data model
-                of an OPEN or a NOTIFICATION or a mapping of its fields, of which
-                another Type has none; omitted (:data:`None`), the Type's own
-                default is built, as for ``{}``.
+                of its Type's format or a mapping of its fields; omitted
+                (:data:`None`), the Type's own default is built, as for ``{}``.
             payload: Octets after the message, e.g. the next one in the segment.
             **kwargs: Arbitrary keyword arguments.
 
@@ -256,6 +255,7 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
             ProtocolWarning: On a parse or a rebuild, for a BGP Identifier that
                 is no host address, as
                 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._check_classful_address`
+                has it, under :envvar:`PCAPKIT_MIMIC` as :ref:`mimic-mode-bgp`
                 has it, and as
                 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._check_classful_open`
                 warns.
@@ -265,7 +265,9 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
         version = self._read_uint(data, size=1, what='[Type 1] Version')
         code = self._read_uint(data, 9, size=1, what='[Type 1] Authentication Code')
         identifier = int.from_bytes(data[5:9], 'big')
-        self._check_classful_address(ipaddress.IPv4Address(identifier), '[Type 1] BGP Identifier')
+        # NOTE: Wireshark and Scapy read a BGP-3 Identifier where BGP-4 lays its own out, and check none.
+        self._check_classful_address(ipaddress.IPv4Address(identifier), '[Type 1] BGP Identifier', network=False,
+                                     mimic=self._mimic(wireshark='accept'))
         self._check_classful_open(code, data[10:])
         return Data_Open(
             version=version,

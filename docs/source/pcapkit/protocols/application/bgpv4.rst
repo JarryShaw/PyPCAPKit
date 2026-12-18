@@ -1065,25 +1065,12 @@ Constants
 
 .. module:: pcapkit.protocols.application.bgpv4.const
 
-The header constants every member shares are the family's, on
-:ref:`its page <bgp-constants>`.
+The header and Attribute Flags constants every member shares, and the fixed
+fields of each BGP-4 message, are the family's, on :ref:`its page <bgp-constants>`.
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_VERSION
 
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_MINIMUM
-   :no-value:
-
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_EXTENDED_LENGTH
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_FLAG_OPTIONAL
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_FLAG_TRANSITIVE
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_FLAG_PARTIAL
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_FLAG_EXTENDED_LENGTH
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_FLAG_UNUSED
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_WELL_KNOWN
    :no-value:

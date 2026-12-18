@@ -115,7 +115,8 @@ MOVED_HELPERS = (
 FAMILIES = {
     # NBAP and F1AP extend the PDU of AP, whose criticality and conversion they share (#3012).
     'pcapkit.protocols.application.ap.protocol': ('application.f1ap', 'application.nbap'),
-    # BGP-2, BGP-3 and BGP-4 read the header constants of BGP (#3749), and BGP-4 its session context (#2981).
+    # BGP-2, BGP-3 and BGP-4 read the header and Attribute Flags constants of BGP (#3749), and
+    # BGP-4 its session context (#2981).
     'pcapkit.protocols.application.bgp.const': ('application.bgpv2', 'application.bgpv3', 'application.bgpv4'),
     'pcapkit.protocols.application.bgp.protocol': ('application.bgpv4',),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
