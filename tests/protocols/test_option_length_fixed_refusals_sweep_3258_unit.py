@@ -48,12 +48,14 @@ FIXED = {
         'E_SEC', 'LSR', 'MTUP', 'MTUR', 'QS', 'RR', 'RTRALT', 'SEC', 'SID', 'SSR', 'TR', 'TS',
     },
     'ipv6-opts-option': {
-        'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'PDM', 'Quick_Start',
-        'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'Tunnel_Encapsulation_Limit',
+        'CALIPSO', 'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'MPL_Option',
+        'PDM', 'Quick_Start', 'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'SMF_DPD',
+        'Tunnel_Encapsulation_Limit',
     },
     'hopopt-option': {
-        'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'PDM', 'Quick_Start',
-        'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'Tunnel_Encapsulation_Limit',
+        'CALIPSO', 'Home_Address', 'IP_DFF', 'Jumbo_Payload', 'Line_Identification_Option', 'MPL_Option',
+        'PDM', 'Quick_Start', 'RPL_Option_0x23', 'RPL_Option_0x63', 'Router_Alert', 'SMF_DPD',
+        'Tunnel_Encapsulation_Limit',
     },
     'icmpv6-nd-option': {
         'Advertisement_Interval_Option', 'Home_Agent_Information_Option', 'MTU', 'PREF64_option',

@@ -28,7 +28,7 @@ from pcapkit.corekit.fields.misc import NoValueField, PayloadField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
+from pcapkit.utilities.exceptions import FieldValueError
 
 __all__ = [
     'IPv6_Ext', 'rpl_opt_sub_tlv_len', 'mpl_opt_seed_id_len', 'smf_i_dpd_id_len',
@@ -74,23 +74,6 @@ class IPv6_Ext(Schema):
                      payload: 'bytes | ProtocolBase | Schema') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
-def _opt_data_len_cut(pkt: 'dict[str, Any]') -> 'bool':
-    """Whether the data ends before an option's ``Opt Data Len``.
-
-    Args:
-        pkt: Option unpacked schema.
-
-    Returns:
-        Whether the field :meth:`Schema.unpack
-        <pcapkit.protocols.schema.Schema.unpack>` gives as the one the
-        data ends inside is ``len``, so that its value is the zero a capture cut
-        leaves rather than a length read (:issue:`2727`).
-
-    """
-    record = pkt.get('__short_read__')
-    return record is not None and record[0] == 'len'
-
-
 def rpl_opt_sub_tlv_len(pkt: 'dict[str, Any]') -> 'int':
     """Return RPL option sub-TLV length.
 
@@ -132,21 +115,17 @@ def mpl_opt_seed_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
     raise FieldValueError(f'{prefix}: invalid MPL Seed-ID type: {s_type}')
 
 
-def smf_i_dpd_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
+def smf_i_dpd_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylint: disable=unused-argument
     """Return SMF I-DPD identifier length.
 
     Args:
         pkt: SMF identification-based DPD option unpacked schema.
-        prefix: Name of the extension header, leading the error message.
+        prefix: Name of the extension header, as the other SMF helpers here
+            take it; nothing is raised for it to lead.
 
     Returns:
-        SMF I-DPD identifier length, or zero if the data ends before
-        ``Opt Data Len``, which leaves the option to the short read.
-
-    Raises:
-        ProtocolError: If ``Opt Data Len`` on the wire is too short to hold
-            the TaggerID it declares, which would otherwise underflow the
-            identifier length below zero.
+        SMF I-DPD identifier length, or zero where ``Opt Data Len`` is too
+        short to hold the TaggerID it declares, which then runs past it.
 
     .. versionchanged:: 1.6.0
 
@@ -155,13 +134,14 @@ def smf_i_dpd_id_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
        than :exc:`~pcapkit.utilities.exceptions.FieldValueError`
        (:issue:`2727`).
 
+    .. versionchanged:: 1.12.1
+
+       A length too short gives zero, where it raised, so that
+       :class:`~pcapkit.corekit.fields.collections.OptionField` compares it
+       with the fields (:issue:`3911`).
+
     """
-    length = pkt['len'] - (1 if pkt['info']['type'] == 0 else (pkt['info']['len'] + 2))
-    if length < 0:
-        if _opt_data_len_cut(pkt):
-            return 0
-        raise ProtocolError(f'{prefix}: invalid SMF I-DPD option length: {pkt["len"]}')
-    return length
+    return max(pkt['len'] - (1 if pkt['info']['type'] == 0 else (pkt['info']['len'] + 2)), 0)
 
 
 def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
@@ -183,7 +163,6 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
           wrapped ``SMFHashBasedDPDOption`` instance.
 
     Raises:
-        ProtocolError: If ``Opt Data Len`` is ``0`` on the wire.
         FieldValueError: If no schema is registered for the DPD mode.
 
     Note:
@@ -194,7 +173,11 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
         themselves. Sizing the field at ``Opt Data Len`` would hand them an area two
         octets short of the option they read, which
         :class:`~pcapkit.corekit.fields.collections.OptionField` would then
-        mis-count against the option area.
+        mis-count against the option area. The field takes at least the octet
+        of the mode bit, and an I-DPD option's its TaggerID, which a shorter
+        ``Opt Data Len`` leaves to run past it, for
+        :class:`~pcapkit.corekit.fields.collections.OptionField` to compare
+        with the fields.
 
         Where the data ends before ``Opt Data Len``, the forward match reads
         it as zero, and the option is the short read of the schema chosen by
@@ -212,24 +195,30 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
 
        A schema chosen by a length the data ends before is read as ending with
        the data, where its fields past the cut warned ``packet length < 0``
-       (:issue:`3829`).
+       (:issue:`3829`). An option's mode bit, and an I-DPD one's TaggerID, run
+       past an ``Opt Data Len`` too short for them, a zero included, where
+       they were cut there or raised (:issue:`3911`).
 
     """
     # NOTE: With ``Opt Data Len`` 0 the forward-matched mode bit belongs to what follows the
     # option, unless the data ends before ``Opt Data Len``, which then reads as zero (#2727).
     record = pkt.get('__short_read__')
     cut = record is not None and record[0] == 'test' and record[1] < 2
-    if pkt['test']['len'] == 0 and not cut:
-        raise ProtocolError(f'{prefix}: invalid SMF DPD option length: 0')
+    test = pkt['test']
+    mode = Enum_SMFDPDMode.get(test['mode'])
 
-    mode = Enum_SMFDPDMode.get(pkt['test']['mode'])
     schema: 'Optional[Type[Schema]]' = base.registry[mode]
     if schema is None:
         raise FieldValueError(f'{prefix}: invalid SMF DPD mode: {mode}')
     # NOTE: A length the cut left as zero bounds nothing: the option ends with the data, and its
     # fields past the cut are the short read rather than an overrun (#3829).
-    return SchemaField(length=pkt['test']['len'] + 2, schema=schema,
-                       packet={'__data_end__': True} if cut else {})
+    length = test['len'] + 2
+    if not cut:
+        # NOTE: Its mode octet, and an I-DPD option's TaggerID, may run past a short Length, for ``OptionField``
+        # to compare (#3911); a ``test`` built without the TaggerID bits, as before, reads as a NULL one.
+        tid = test.get('tid_len', 0) + 1 if mode == Enum_SMFDPDMode.I_DPD and test.get('tid_type') else 0
+        length = max(length, 3 + tid)
+    return SchemaField(length=length, schema=schema, packet={'__data_end__': True} if cut else {})
 
 
 def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument
@@ -391,7 +380,10 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
        Under Wireshark, a short option is framed by its fields within the
        header, as ``dissect_opts`` goes on where they end, and a Line
        Identification option of no data is as unset where its fields would run
-       past the data, not refused (:issue:`3850`).
+       past the data, not refused (:issue:`3850`). A short MPL or SMF I-DPD
+       option is so framed silently, as is a CALIPSO option of an ``Opt Data
+       Len`` of at least 8, and an SMF H-DPD option of an ``Opt Data Len`` of
+       0 ends at it silently (:issue:`3911`).
 
     """
     if engine == 'wireshark':
@@ -401,9 +393,19 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
             return 'accept' if mismatch.declared > 2 else None
         if mismatch.past:
             return 'refuse'
+        # NOTE: ``dissect_opt_smf_dpd`` reads an H-bit past an Opt Data Len of 0, and no HAV (#3911).
+        if option['type'] == Enum_Option.SMF_DPD and getattr(option, 'mode', None) == Enum_SMFDPDMode.H_DPD:
+            return 'accept'
         # NOTE: Fields past the header would take octets of the next one, which reads them again,
         # so the option ends at its Length there.
-        return 'fields-flagged' if mismatch.declared < mismatch.fields <= mismatch.left else None
+        if not mismatch.declared < mismatch.fields <= mismatch.left:
+            return None
+        # NOTE: ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length, and
+        # ``dissect_opt_calipso`` flags one below 8 alone (#3911).
+        if option['type'] in (Enum_Option.MPL_Option, Enum_Option.SMF_DPD) or (
+                option['type'] == Enum_Option.CALIPSO and mismatch.declared >= 10):
+            return 'fields'
+        return 'fields-flagged'
     # NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.
     if engine == 'scapy' and mismatch.fields <= mismatch.left and option['type'] in (
             Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
@@ -412,22 +414,18 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     return 'accept'
 
 
-def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
+def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':  # pylint: disable=unused-argument
     """Return CALIPSO option padding length.
 
     Args:
         pkt: CALIPSO option unpacked schema.
-        prefix: Name of the extension header, leading the error message.
+        prefix: Name of the extension header, as the other helpers here take
+            it; nothing is raised for it to lead.
 
     Returns:
-        CALIPSO option padding length, or zero if the data ends before
-        ``Opt Data Len``, which leaves the option to the short read.
-
-    Raises:
-        ProtocolError: If ``Opt Data Len`` on the wire is too short to hold
-            the fixed header and the compartment bitmap declared by
-            ``cmpt_len``, which would otherwise underflow the padding length
-            below zero.
+        CALIPSO option padding length, or zero where ``Opt Data Len`` is too
+        short to hold the fixed fields and the compartment bitmap declared by
+        ``cmpt_len``, which then run past it.
 
     .. versionchanged:: 1.6.0
 
@@ -436,13 +434,14 @@ def calipso_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
        than :exc:`~pcapkit.utilities.exceptions.FieldValueError`
        (:issue:`2727`).
 
+    .. versionchanged:: 1.12.1
+
+       A length too short gives zero, where it raised, so that
+       :class:`~pcapkit.corekit.fields.collections.OptionField` compares it
+       with the fields (:issue:`3911`).
+
     """
-    length = pkt['len'] - 8 - pkt['cmpt_len'] * 4
-    if length < 0:
-        if _opt_data_len_cut(pkt):
-            return 0
-        raise ProtocolError(f'{prefix}: invalid CALIPSO option length: {pkt["len"]}')
-    return length
+    return max(pkt['len'] - 8 - pkt['cmpt_len'] * 4, 0)
 
 
 def mpl_opt_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
@@ -453,13 +452,9 @@ def mpl_opt_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
         prefix: Name of the extension header, leading the error message.
 
     Returns:
-        MPL option padding length, or zero if the data ends before
-        ``Opt Data Len``, which leaves the option to the short read.
-
-    Raises:
-        ProtocolError: If ``Opt Data Len`` on the wire is too short to hold
-            the fixed header and the Seed-ID declared by ``flags.type``, which
-            would otherwise underflow the padding length below zero.
+        MPL option padding length, or zero where ``Opt Data Len`` is too
+        short to hold the fixed fields and the Seed-ID declared by
+        ``flags.type``, which then run past it.
 
     .. versionchanged:: 1.6.0
 
@@ -468,11 +463,12 @@ def mpl_opt_pad_len(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'int':
        than :exc:`~pcapkit.utilities.exceptions.FieldValueError`
        (:issue:`2727`).
 
+    .. versionchanged:: 1.12.1
+
+       A length too short gives zero, where it raised, so that
+       :class:`~pcapkit.corekit.fields.collections.OptionField` compares it
+       with the fields (:issue:`3911`).
+
     """
-    length = pkt['len'] - 2 - (0 if pkt['flags']['type'] == 0
-                               else mpl_opt_seed_id_len(pkt, prefix=prefix))
-    if length < 0:
-        if _opt_data_len_cut(pkt):
-            return 0
-        raise ProtocolError(f'{prefix}: invalid MPL option length: {pkt["len"]}')
-    return length
+    return max(pkt['len'] - 2 - (0 if pkt['flags']['type'] == 0
+                                 else mpl_opt_seed_id_len(pkt, prefix=prefix)), 0)

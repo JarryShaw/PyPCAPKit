@@ -740,7 +740,7 @@ UNRELATED = {
     'pcapkit/protocols/internet/hip/schema.py': ((12, 16, 20, 65535),
                                                 'HIP parameter fields, sizes and bit-fields'),
     'pcapkit/protocols/internet/hopopt/protocol.py': ((6, 16, 32), 'HOPOPT option fields, widths and sizes'),
-    'pcapkit/protocols/internet/hopopt/schema.py': ((6, 16), 'HOPOPT option field sizes '
+    'pcapkit/protocols/internet/hopopt/schema.py': ((6, 16, 20), 'HOPOPT option field sizes '
                                                    'and bit-fields'),
     'pcapkit/protocols/internet/icmp/protocol.py': ((6, 12, 16, 20), "shifts to the Interface Role of an "
                                                   "Interface Information Object's C-Type (RFC 5837 "
@@ -794,7 +794,7 @@ UNRELATED = {
     'pcapkit/protocols/internet/ipv6_ext/schema.py': ((16,), 'an MPL Seed-ID of 16 octets'),
     'pcapkit/protocols/internet/ipv6_opts/protocol.py': ((6, 16, 32),
                                                 'IPv6-Opts option fields, widths and sizes'),
-    'pcapkit/protocols/internet/ipv6_opts/schema.py': ((6, 16), 'IPv6-Opts option field sizes '
+    'pcapkit/protocols/internet/ipv6_opts/schema.py': ((6, 16, 20), 'IPv6-Opts option field sizes '
                                                       'and bit-fields'),
     'pcapkit/protocols/internet/ipv6_route/protocol.py': ((6, 16, 32), 'Routing header address sizes, '
                                                          'the SRH O-flag and the longest SRH HMAC '

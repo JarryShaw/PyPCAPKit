@@ -91,6 +91,13 @@ At a Glance
      - --
      - **Vendor Update**
      - --
+   * - Conda Dry Run
+     - :file:`conda-dry-run.yml`
+     - --
+     - ``main``, ``develop``
+     - --
+     - --
+     - ``workflow_dispatch``
    * - Project Status
      - :file:`project-status.yml`
      - --
@@ -2675,6 +2682,37 @@ ref, and a run in progress is never cancelled.
 **The owner adds a ruleset on** ``refs/heads/stable`` restricting creations, updates
 and deletions, with the release App as its only bypass actor, so nothing else moves
 the mirror. A change meant for ``stable`` goes to ``main``.
+
+Conda Dry Run (:issue:`3917`)
+-----------------------------
+
+**Conda Dry Run** (:file:`conda-dry-run.yml`) runs Create Release's conda build and
+install test before the release, publishing nothing (JarryShaw/DictDumper@be00795).
+Its jobs are Create Release's ``version_check``, ``conda-build``, ``conda-test`` and
+``conda-test-ktlo``, less what reads the release: the ``needs:`` on jobs a dry run
+lacks, the ``if:``\ s reading those or the event that started the release, and the
+steps reading the release tags or the indexes, with their outputs. So ``conda-build``
+builds the dispatched commit, or a pull request's merge commit, at build ``0`` from
+its committed :file:`conda/requirements.txt`, a dev version too, and the
+``conda-test`` jobs install that package on every platform and CPython.
+:file:`tests/project/test_conda_dry_run.py` holds each job to Create Release's, so a
+change to one goes in both, and fails a step that tags, uploads to an index or a
+release, posts or reads a secret, a job naming an environment, and a scope beyond
+``contents: read``. Conda Update's build-only dispatch is no dry run: it builds the
+commit with :file:`conda/requirements.txt` re-vendored to the newest releases, at a
+bumped build where that changed, after Cron Head's full test gate.
+
+It runs on a dispatch, which :doc:`releasing` asks for before the approval, and on a
+pull request into ``main`` or ``develop`` changing a file its jobs read:
+:file:`conda/`, the :file:`LICENSE` the recipe names, :file:`pyproject.toml`, which
+the recipe's ``pip install .`` builds, :file:`pcapkit/__init__.py`, whose
+``__version__`` the package is built at, either workflow, and the :file:`util/`
+scripts the jobs run with the modules they import and the files they name. Left out
+are the rest of the package, which Unit Tests builds and imports on the same pull
+requests, :file:`README.md`, which the build reads only as the package's
+description, and the scripts only the left-out steps run. No ruleset requires its
+checks, as a pull request the filter skips would wait on them (`Light Pull Requests
+(#2243)`_).
 
 Deployment ``environment:``
 ----------------------------

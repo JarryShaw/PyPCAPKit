@@ -92,7 +92,13 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        read where they end, and is warned of on a parse and refused on a
        construction, as ``dissect_opts`` goes on where the option's dissector
        stops, which flags its Length as ``ei_ipv6_opt_invalid_len``
-       (:issue:`3850`). One whose fields run past the header ends at its
+       (:issue:`3850`); a short MPL or SMF I-DPD option, or a CALIPSO option
+       of an ``Opt Data Len`` of at least 8, is so framed silently, as
+       ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length and
+       ``dissect_opt_calipso`` flags one below 8 alone, and an SMF H-DPD
+       option of an ``Opt Data Len`` of 0 ends at it silently, as
+       ``dissect_opt_smf_dpd`` reads it no Hash Assist Value (:issue:`3911`). One
+       whose fields run past the header ends at its
        Length, and one whose Length does is refused, as unset, though
        ``dissect_opts`` reads either on into what follows: those octets are
        the next header's, which a rebuild would write twice. One whose fields

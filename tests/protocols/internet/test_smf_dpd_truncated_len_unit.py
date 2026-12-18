@@ -41,17 +41,16 @@ class TestSMFDPDTruncatedLength(unittest.TestCase):
     def _protocols(self) -> 'list[type]':
         return [getattr(importlib.import_module(mod), name) for mod, name in PROTOCOLS]
 
-    def test_smf_dpd_raises_protocol_error(self) -> None:
-        # the header is whole, so its ``Opt Data Len`` of zero is on the wire, and
-        # a ``ProtocolError`` refuses it quietly in a header that is handled (#2727)
-        from pcapkit.utilities.exceptions import ProtocolError
+    def test_smf_dpd_ends_at_its_length(self) -> None:
+        # the header is whole, so its ``Opt Data Len`` of zero is on the wire, and the
+        # option's fields run past it, which the option list reports (#3911)
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         for cls in self._protocols():
             with self.subTest(protocol=cls.__name__):
-                with warnings.catch_warnings():
-                    warnings.simplefilter('ignore')
-                    with self.assertRaisesRegex(ProtocolError, 'invalid SMF DPD option length: 0'):
-                        cls(io.BytesIO(PREFIX + bytes.fromhex('0800')))
+                with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+                    layer = cls(io.BytesIO(PREFIX + bytes.fromhex('0800')))
+                self.assertEqual(list(layer.info.options.values())[-1].length, 2)
 
     def test_no_option_type_raises_a_non_library_error(self) -> None:
         from pcapkit.utilities.exceptions import BaseError

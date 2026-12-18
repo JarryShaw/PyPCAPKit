@@ -372,7 +372,8 @@ link. **An issue's own status is never set by hand** (:ref:`the issue status
 rather than correcting it.
 
 ``review: good-to-go`` goes on when the verdict lands, or for a held delta verdict
-when its push does; the CI gate belongs to reporting the pull request as ready.
+when its push does, where the pushed patch matches the commits it reviewed; the CI gate
+belongs to reporting the pull request as ready.
 
 .. mermaid::
 
@@ -383,8 +384,9 @@ when its push does; the CI gate belongs to reporting the pull request as ready.
            dispatched, or at review: pending without one, which moves to running once a
            reviewer is dispatched on its head. GOOD TO GO moves running to review:
            good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
-           mid-review, or a review lost without a verdict or stopped past its budget,
-           returns running to pending. A fix round pushed and verified, its delta review
+           mid-review, a verdict on a stack the pushed patch does not match, or a
+           review lost without a verdict or stopped past its budget, returns running
+           to pending. A fix round pushed and verified, its delta review
            still running, moves needs-changes, or good-to-go for a red job, to running.
            One whose delta verdict was held for it on its patch moves needs-changes to
            good-to-go on GOOD TO GO, and a red job's good-to-go to needs-changes on
@@ -405,6 +407,7 @@ when its push does; the CI gate belongs to reporting the pull request as ready.
        RR --> RG : GOOD<br/>TO GO
        RR --> RN : NEEDS<br/>CHANGES
        RR --> RP : head<br/>moved<br/>mid-review
+       RR --> RP : verdict on<br/>a stack the<br/>pushed patch<br/>does not<br/>match
        RR --> RP : review lost<br/>without a<br/>verdict, or<br/>stopped past<br/>its budget
        RN --> RR : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>still running
        RN --> RG : fix round<br/>pushed and<br/>verified, its<br/>delta GOOD<br/>TO GO held<br/>on its patch
@@ -436,14 +439,16 @@ From the cross-review to the merge:
 
 .. image:: /_static/diagrams/maintenance-review-to-merge.svg
    :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
-      back to its original worker for another round, and good to go waits for the
-      required checks before the owner merges and the post-merge routine runs
+      back to its original worker for another round, good to go waits for the required
+      checks before the owner merges and the post-merge routine runs, and either verdict
+      on a stack the pushed patch does not match returns it to review: pending
    :class: only-light
 
 .. image:: /_static/diagrams/maintenance-review-to-merge-dark.svg
    :alt: Flowchart from the cross-review's verdict: needs changes sends the pull request
-      back to its original worker for another round, and good to go waits for the
-      required checks before the owner merges and the post-merge routine runs
+      back to its original worker for another round, good to go waits for the required
+      checks before the owner merges and the post-merge routine runs, and either verdict
+      on a stack the pushed patch does not match returns it to review: pending
    :class: only-dark
 
 The steps that the graphs compress:
@@ -474,15 +479,20 @@ The steps that the graphs compress:
 *  **The verdict and its label go up** once the review is in and every Project tests
    cell, Lint and deploy-pages are green, never held for a slow non-blocking leg, but
    a fix round's delta verdict that lands before the round's squashed push is held for
-   that push. Once that leg finishes its failing test ids are re-read, since an
-   experimental or KTLO leg ends green whatever its tests did. A merge wave supersedes
-   every GraalPy run on the base branch, so a pull request's GraalPy leg may be the
-   only full run there is.
+   that push. The label is the verdict only where the pushed patch's
+   ``git patch-id --stable`` matches the commits it reviewed, and ``review: pending``
+   otherwise, so the sweep dispatches a review on the head. Once the slow leg finishes
+   its failing test ids are re-read, since an experimental or KTLO leg ends green
+   whatever its tests did. A merge wave supersedes every GraalPy run on the base
+   branch, so a pull request's GraalPy leg may be the only full run there is.
 *  **A fix round's squashed push**, once verified, takes the delta verdict held for it
    where its ``git patch-id --stable`` matches the commits that verdict reviewed, and
    is otherwise labelled ``review: running`` while the delta review begun on the round's
    first sha is still in flight, or ``review: pending`` once it has ended, so the sweep
-   dispatches a review on the pushed head (:ref:`process`).
+   dispatches a review on the pushed head (:ref:`process`). A delta verdict that lands
+   after the push takes the label by the same test, as does a first cross-review's,
+   begun on a sha the pushed head may have moved past; where the patch does not match,
+   the label goes to ``review: pending``.
 *  **A review lost without a verdict**, or stopped past its budget, returns the label
    to ``review: pending``, so the sweep dispatches another (:ref:`process`). During a
    fix round the label stays the round's verdict, so a lost delta review leaves it

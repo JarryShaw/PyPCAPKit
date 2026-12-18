@@ -1357,7 +1357,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             flags={'down': 1, 'rank_err': 0, 'fwd_err': 1, 'reserved': 0},
             id=9, rank=10,
         ))
-        assert_bad(proto._read_opt_mpl, schema.MPLOption(
+        # A Length short of the fields is the option list's to report (#3911).
+        assert_length(proto._read_opt_mpl, schema.MPLOption(
             type=Option.MPL_Option, len=1,
             flags={'type': SeedID.IPV6_SOURCE_ADDRESS, 'max': 0, 'drop': 0, 'reserved': 0},
             seq=1,
@@ -1373,12 +1374,12 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
             seq=1, seed=1,
         ))
         assert_bad(proto._read_opt_mpl, schema.MPLOption(
-            type=Option.MPL_Option, len=8,
+            type=Option.MPL_Option, len=12,
             flags={'type': SeedID.SEEDID_64_BIT_UNSIGNED_INTEGER, 'max': 0, 'drop': 0, 'reserved': 0},
             seq=1, seed=1,
         ))
         assert_bad(proto._read_opt_mpl, schema.MPLOption(
-            type=Option.MPL_Option, len=10,
+            type=Option.MPL_Option, len=20,
             flags={'type': SeedID.SEEDID_128_BIT_UNSIGNED_INTEGER, 'max': 0, 'drop': 0, 'reserved': 0},
             seq=1, seed=1,
         ))
@@ -1432,14 +1433,12 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         # a non-null TaggerID additionally takes ``TidLen + 1`` octets (the ``+ 2``
         # below also counts the octet ``info`` itself took).
         self.assertEqual(schema.smf_i_dpd_id_len({'len': 7, 'info': {'type': 2, 'len': 3}}), 2)
-        # ``Opt Data Len`` too short to hold the TaggerID it declares must raise
+        # ``Opt Data Len`` too short to hold the TaggerID it declares gives zero
         # rather than drive the identifier length negative -- c.f. #438, where the
-        # unguarded subtraction reached :func:`struct.calcsize` as ``'-1s'``. A
-        # ``ProtocolError``, so that a header refused for it is refused quietly (#2727).
-        with self.assertRaisesRegex(ProtocolError, 'invalid SMF I-DPD option length'):
-            schema.smf_i_dpd_id_len({'len': 0, 'info': {'type': 0, 'len': 0}})
-        with self.assertRaisesRegex(ProtocolError, 'invalid SMF I-DPD option length'):
-            schema.smf_i_dpd_id_len({'len': 0, 'info': {'type': 2, 'len': 3}})
+        # unguarded subtraction reached :func:`struct.calcsize` as ``'-1s'``. The
+        # TaggerID runs past it, for the option list to report (#3911).
+        self.assertEqual(schema.smf_i_dpd_id_len({'len': 0, 'info': {'type': 0, 'len': 0}}), 0)
+        self.assertEqual(schema.smf_i_dpd_id_len({'len': 0, 'info': {'type': 2, 'len': 3}}), 0)
 
         for mode in (SMFDPDMode.I_DPD, SMFDPDMode.H_DPD):
             field = schema.smf_dpd_data_selector({'test': {'mode': mode, 'len': 4}})
@@ -2088,8 +2087,8 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
 
         self._assert_identification_based_dpd_null_tid_option_area_matches(IPv6_Opts)
 
-    def _assert_identification_based_dpd_option_rejects_underflowing_length(self, protocol_cls: type) -> None:
-        """#438: ``Opt Data Len`` too small for a null TaggerID must raise, not crash.
+    def _assert_identification_based_dpd_option_ends_at_an_underflowing_length(self, protocol_cls: type) -> None:
+        """#438: ``Opt Data Len`` too small for a null TaggerID must not crash.
 
         This is the issue's own reproduction: an I-DPD option (null TaggerID)
         declaring ``Opt Data Len = 0``, which leaves no room for the one octet
@@ -2098,30 +2097,32 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         identifier length to ``-1``. That reached :func:`struct.calcsize` as the
         template ``'-1s'`` and raised a bare ``struct.error: bad char in struct
         format`` -- not one of pcapkit's own exception types, and uncatchable
-        through :mod:`pcapkit.utilities.exceptions`. It is a ``ProtocolError``, so
-        that a header refused for it is refused quietly (#2727).
+        through :mod:`pcapkit.utilities.exceptions`. The ``info`` octet now runs
+        past the Length, and the option ends there, warned of (#3911).
 
         """
-        from pcapkit.utilities.exceptions import ProtocolError
-
         raw = bytes.fromhex('3b00080000000000')
 
-        with self.assertRaisesRegex(ProtocolError, 'invalid SMF (I-)?DPD option length'):
-            with time_limit():
-                protocol_cls(raw, extension=True)
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-    def test_hopopt_identification_based_dpd_option_rejects_underflowing_length(self) -> None:
+        with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+            with time_limit():
+                layer = protocol_cls(raw, extension=True)
+        option = next(iter(layer.info.options.values()))
+        self.assertEqual(option.length, 2)
+
+    def test_hopopt_identification_based_dpd_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 
-        self._assert_identification_based_dpd_option_rejects_underflowing_length(HOPOPT)
+        self._assert_identification_based_dpd_option_ends_at_an_underflowing_length(HOPOPT)
 
-    def test_ipv6_opts_identification_based_dpd_option_rejects_underflowing_length(self) -> None:
+    def test_ipv6_opts_identification_based_dpd_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
 
-        self._assert_identification_based_dpd_option_rejects_underflowing_length(IPv6_Opts)
+        self._assert_identification_based_dpd_option_ends_at_an_underflowing_length(IPv6_Opts)
 
-    def _assert_calipso_option_rejects_underflowing_length(self, protocol_cls: type) -> None:
-        """#455: ``Opt Data Len`` too small for CALIPSO's own fixed fields must raise, not crash.
+    def _assert_calipso_option_ends_at_an_underflowing_length(self, protocol_cls: type) -> None:
+        """#455: ``Opt Data Len`` too small for CALIPSO's own fixed fields must not crash.
 
         This is the issue's own reproduction: a CALIPSO option declaring
         ``Opt Data Len = 0`` and ``Cmpt Len = 0``. ``pad``'s length is
@@ -2132,33 +2133,35 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         length to ``-8``. That reached :func:`struct.calcsize` as the template
         ``'-8s'`` and raised a bare ``struct.error: bad char in struct
         format`` -- not one of pcapkit's own exception types, and uncatchable
-        through :mod:`pcapkit.utilities.exceptions`. It is a ``ProtocolError``, so
-        that a header refused for it is refused quietly (#2727).
+        through :mod:`pcapkit.utilities.exceptions`. The fixed fields now run past
+        the Length, and the option ends there, warned of (#3911).
 
         """
-        from pcapkit.utilities.exceptions import ProtocolError
-
         # next(1) hdr_ext_len(1)=1 -> 16-octet extension header; option
         # type(1)=CALIPSO(0x07) len(1)=0, then domain(4) cmpt_len(1) level(1)
         # checksum(2) all zero, with four trailing zero octets.
         raw = bytes.fromhex('3b0007000000000000000000000000')
 
-        with self.assertRaisesRegex(ProtocolError, 'invalid CALIPSO option length'):
-            with time_limit():
-                protocol_cls(raw, extension=True)
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-    def test_hopopt_calipso_option_rejects_underflowing_length(self) -> None:
+        with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+            with time_limit():
+                layer = protocol_cls(raw, extension=True)
+        option = next(iter(layer.info.options.values()))
+        self.assertEqual(option.length, 2)
+
+    def test_hopopt_calipso_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 
-        self._assert_calipso_option_rejects_underflowing_length(HOPOPT)
+        self._assert_calipso_option_ends_at_an_underflowing_length(HOPOPT)
 
-    def test_ipv6_opts_calipso_option_rejects_underflowing_length(self) -> None:
+    def test_ipv6_opts_calipso_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
 
-        self._assert_calipso_option_rejects_underflowing_length(IPv6_Opts)
+        self._assert_calipso_option_ends_at_an_underflowing_length(IPv6_Opts)
 
-    def _assert_mpl_option_rejects_underflowing_length(self, protocol_cls: type) -> None:
-        """#455: ``Opt Data Len`` too small for MPL's own ``flags``/``seq`` octets must raise, not crash.
+    def _assert_mpl_option_ends_at_an_underflowing_length(self, protocol_cls: type) -> None:
+        """#455: ``Opt Data Len`` too small for MPL's own ``flags``/``seq`` octets must not crash.
 
         An MPL option declaring ``Opt Data Len = 0`` with Seed-ID type ``0``
         (no Seed-ID octets). ``pad``'s length is ``Opt Data Len - 2 -
@@ -2168,30 +2171,32 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         :func:`struct.calcsize` as the template ``'-2s'`` and raised a bare
         ``struct.error: bad char in struct format`` -- not one of pcapkit's
         own exception types, and uncatchable through
-        :mod:`pcapkit.utilities.exceptions`. It is a ``ProtocolError``, so that a
-        header refused for it is refused quietly (#2727).
+        :mod:`pcapkit.utilities.exceptions`. The ``flags`` and ``seq`` octets now
+        run past the Length, and the option ends there, warned of (#3911).
 
         """
-        from pcapkit.utilities.exceptions import ProtocolError
-
         # next(1) hdr_ext_len(1)=0 -> 8-octet extension header; option
         # type(1)=MPL_Option(0x6d) len(1)=0, flags(1)=0 (Seed-ID type 0),
         # seq(1)=0, with two trailing zero octets.
         raw = bytes.fromhex('3b006d0000000000')
 
-        with self.assertRaisesRegex(ProtocolError, 'invalid MPL option length'):
-            with time_limit():
-                protocol_cls(raw, extension=True)
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-    def test_hopopt_mpl_option_rejects_underflowing_length(self) -> None:
+        with self.assertWarnsRegex(ProtocolWarning, 'Length disagrees with its fields'):
+            with time_limit():
+                layer = protocol_cls(raw, extension=True)
+        option = next(iter(layer.info.options.values()))
+        self.assertEqual(option.length, 2)
+
+    def test_hopopt_mpl_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 
-        self._assert_mpl_option_rejects_underflowing_length(HOPOPT)
+        self._assert_mpl_option_ends_at_an_underflowing_length(HOPOPT)
 
-    def test_ipv6_opts_mpl_option_rejects_underflowing_length(self) -> None:
+    def test_ipv6_opts_mpl_option_ends_at_an_underflowing_length(self) -> None:
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
 
-        self._assert_mpl_option_rejects_underflowing_length(IPv6_Opts)
+        self._assert_mpl_option_ends_at_an_underflowing_length(IPv6_Opts)
 
     def _assert_a_truncated_option_area_ends_with_the_data(self, protocol_cls: type) -> None:
         """An option area with nothing behind it ends with the data, and is no hang.

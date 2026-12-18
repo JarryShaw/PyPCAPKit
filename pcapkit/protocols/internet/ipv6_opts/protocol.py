@@ -943,14 +943,20 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             ``Cmpt Length`` counts 32-bit words and may be odd
             [:rfc:`5570#section-5.2`]; it only has to fit inside ``Opt Data
             Len``, which
-            :func:`~pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`
-            has already checked while the option was unpacked.
+            :class:`~pcapkit.corekit.fields.collections.OptionField` has
+            already compared with the fields while the option was unpacked.
 
         .. versionchanged:: 1.11.0
 
            The checksum, the CRC-16 of :rfc:`5570#section-5.1.7`, is verified
            under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, and the
            outcome recorded as ``checksum_status`` (:issue:`2970`).
+
+        .. versionchanged:: 1.12.1
+
+           An option whose ``Opt Data Len`` is too short for its fields is read
+           as :class:`~pcapkit.corekit.fields.collections.OptionField` frames
+           it, where the header was refused (:issue:`3911`).
 
         """
         opt = Data_CALIPSOOption(
@@ -1283,13 +1289,16 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the option is malformed, its ``Opt Data Len`` and
-                ``S`` field read from the data disagreeing.
+            ProtocolError: If the option is malformed, its ``Opt Data Len``
+                longer than the ``S`` field read from the data gives it.
 
         .. versionchanged:: 1.12.1
 
            An option the data ends before the ``S`` field of reads as the short
            read, where the zeros the cut left there were refused (:issue:`3836`).
+           One whose ``Opt Data Len`` is too short for its fields is read as
+           :class:`~pcapkit.corekit.fields.collections.OptionField` frames it,
+           not refused (:issue:`3911`).
 
         """
         # NOTE: An unresolvable *string* key raises KeyError and an unassigned *wire* value
@@ -1305,22 +1314,21 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
         # NOTE: A length or S field the data ends before is a zero the cut left, the short read's (#2727, #3836);
         # a payload rebuilt from a cut data model reads the option made from it, as its parse read it (#3433).
+        # A length short of the fields is ``OptionField``'s to compare (#3911).
         record = schema.__dict__.get('__short_read__')
         if self.__short_read__ is not None or record is not None and record[0] in ('len', 'flags'):
             pass
-        elif schema.len < 2:
-            raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
         elif kind == kind.IPV6_SOURCE_ADDRESS:
-            if clen != 2:
+            if clen > 2:
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id length: {clen - 2}')
         elif kind == kind.SEEDID_16_BIT_UNSIGNED_INTEGER:
-            if clen != 4:
+            if clen > 4:
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id length: {clen - 2}')
         elif kind == kind.SEEDID_64_BIT_UNSIGNED_INTEGER:
-            if clen != 10:
+            if clen > 10:
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id length: {clen - 2}')
         elif kind == kind.SEEDID_128_BIT_UNSIGNED_INTEGER:
-            if clen != 18:
+            if clen > 18:
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id length: {clen - 2}')
         else:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id type: {kind}')
