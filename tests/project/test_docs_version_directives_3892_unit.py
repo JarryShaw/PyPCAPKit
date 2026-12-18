@@ -20,7 +20,10 @@ ending ``::`` or a ``code-block``, ``code`` or ``sourcecode`` directive. That bo
 indented past where its opening line's reST starts, or in a field or an option past the least indent
 of its lines after the marker, as docutils indents a list item's body and a field's; after the
 paragraph and a blank line it may instead be a quoted literal block, at that indent. In a module
-only a docstring or a ``#:`` doc-comment holds reST. A
+only a docstring or a ``#:`` doc-comment holds reST, the latter only where Sphinx's
+``VariableCommentPicker`` records one: for an assignment defining a name in a module's body or a
+class's outside a function, or its first argument's attribute in a class's ``__init__``, and as a run
+of ``#:`` lines, at any columns, right above one with no ``#:`` comment after its value. A
 docstring's or an attribute's first line is read as Sphinx takes it, and a Google entry's text past
 its colon and its literal block, as napoleon writes them. One indented in another directive, a
 docstring or a ``#:`` doc-comment is read, and so is a ``#:`` doc-comment after an assignment, as
@@ -42,8 +45,12 @@ import tempfile
 import tokenize
 import unicodedata
 import unittest
+from typing import TYPE_CHECKING
 
 from packaging.version import InvalidVersion, Version
+
+if TYPE_CHECKING:
+    from typing import Iterator
 
 #: Test tier (#1958): reads the repository's text.
 __tier__ = 'LATEST'
@@ -148,6 +155,9 @@ COMMENT = re.compile(r'^(?P<indent>\s*)#: ?')
 #: What follows an assignment on its last line when that is a doc-comment, capturing the comment and
 #: its text as ``sphinx.pycode.parser``'s ``comment_re`` takes it.
 AFTER = re.compile(r'[ \t\f]*(?P<comment>#: ?(?P<text>.*))')
+#: The statements Sphinx's ``VariableCommentPicker`` reads a doc-comment for: an assignment, an
+#: annotated one and a ``type`` statement, which an older Python lacks.
+ASSIGNMENTS = (ast.Assign, ast.AnnAssign, getattr(ast, 'TypeAlias', ast.Assign))
 #: The columns between tab stops, as docutils, Sphinx's ``prepare_docstring`` and
 #: ``inspect.cleandoc`` expand a tab.
 TAB_WIDTH = 8
@@ -281,26 +291,72 @@ def settle(edges: 'list[int]', edge: 'int') -> 'list[int]':
     return [at for at in edges if at < edge] + [edge]
 
 
-def after(text: 'str') -> 'dict[int, tuple[int, str]]':
+def variables(target: 'ast.expr', first: 'str | None') -> 'list[str] | None':
+    """The names an assignment to ``target`` defines, as Sphinx's ``get_lvar_names`` takes them where
+    ``first`` is the first argument of the function it is in, if any: a name, in such a function only
+    that argument, an attribute of that argument, and each in a tuple or a list, starred too; ``None``
+    for a target defining none, such as a subscript."""
+    if isinstance(target, ast.Starred):
+        return variables(target.value, first)
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for element in target.elts for name in variables(element, first) or ()]
+    if isinstance(target, ast.Name):
+        return [target.id] if first in (None, target.id) else None
+    if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) and target.value.id == first:
+        return [target.attr]
+    return None
+
+
+def recorded(node: 'ast.AST', scope: 'tuple[str | None, bool] | None' = None,
+             nested: 'bool' = False) -> 'Iterator[ast.stmt]':
+    """Each of :data:`ASSIGNMENTS` under ``node`` whose doc-comment Sphinx's ``VariableCommentPicker``
+    records: in a module's or a class's body, or a class's ``__init__``, defining a name
+    (:func:`variables`), but not in a ``try`` statement's ``except`` or ``finally`` clause, another
+    function or a function in one. ``scope`` is the first argument of the function ``node`` is in and
+    whether that is such an ``__init__``, and ``nested`` whether ``node`` is in a class."""
+    for child in (node.body + node.orelse if isinstance(node, ast.Try) else ast.iter_child_nodes(node)):
+        if isinstance(child, ast.ClassDef):
+            yield from recorded(child, scope and (scope[0], False), True)
+        elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if scope is None:  # not a function in one
+                arguments = child.args.args or child.args.posonlyargs
+                yield from recorded(child, (arguments[0].arg if arguments else None,
+                                            nested and child.name == '__init__'), nested)
+        elif isinstance(child, (ast.Assign, ast.AnnAssign)):
+            names = [variables(target, scope and scope[0])
+                     for target in (child.targets if isinstance(child, ast.Assign) else [child.target])]
+            if (scope is None or scope[1]) and None not in names and any(names):
+                yield child
+        elif isinstance(child, ASSIGNMENTS):  # a ``type`` statement, whose name Sphinx takes as it is
+            if scope is None or scope[1]:
+                yield child
+        else:
+            yield from recorded(child, scope, nested)
+
+
+def after(text: 'str') -> 'tuple[dict[int, tuple[int, str]], set[int]]':
     """Each ``#:`` doc-comment after an assignment in the module ``text``, by its line, as its column
-    and text.
+    and text, and the lines opening an assignment with none, where a run of ``#:`` lines ending right
+    above documents it.
 
     Sphinx's ``AfterCommentParser`` reads the comment right after an assignment's value, on its last
     line, so not one in a string, inside the brackets of a value spanning lines or after another
-    statement. Every assignment is read, as every ``#:`` line is, though Sphinx records only a
-    module's and a class's variables and an ``__init__``'s ``self`` attributes.
+    statement, and ``VariableCommentPicker`` reads the run above an assignment opening its line only
+    when no such comment follows it, each only for an assignment it records (:func:`recorded`).
 
     """
     lines = text.split('\n')
     found: 'dict[int, tuple[int, str]]' = {}
-    for node in ast.walk(ast.parse(text)):
-        if isinstance(node, (ast.Assign, ast.AnnAssign)):
-            line = lines[node.end_lineno - 1]
-            # NOTE: ast counts columns in UTF-8 bytes.
-            match = AFTER.match(line, len(line.encode('utf-8')[:node.end_col_offset].decode('utf-8')))
-            if match is not None:
-                found[node.end_lineno] = (match.start('comment'), match['text'])
-    return found
+    anchors: 'set[int]' = set()
+    for node in recorded(ast.parse(text)):
+        line = lines[node.end_lineno - 1]
+        # NOTE: ast counts columns in UTF-8 bytes.
+        match = AFTER.match(line, len(line.encode('utf-8')[:node.end_col_offset].decode('utf-8')))
+        if match is not None:
+            found[node.end_lineno] = (match.start('comment'), match['text'])
+        elif not lines[node.lineno - 1].encode('utf-8')[:node.col_offset].strip():
+            anchors.add(node.lineno)
+    return found, anchors
 
 
 def partition(line: 'str') -> 'int | None':
@@ -342,16 +398,18 @@ def dashed(lines: 'list[str]', index: 'int', column: 'int') -> 'bool':
     return len(below) - len(below.lstrip()) <= column
 
 
-def prose(text: 'str') -> 'tuple[dict[int, int], dict[int, int], dict[int, int]]':
+def prose(text: 'str', anchors: 'set[int]') -> 'tuple[dict[int, int], dict[int, int], dict[int, int], dict[int, int]]':
     """Each line of the module ``text`` holding reST, by the first line of the text it is in: a string
-    spanning lines, or a run of ``#:`` doc-comments alone on their lines at one column; by that
-    first line, the least indent of the lines after it that are not blank, which Sphinx's
-    ``prepare_docstring`` and ``inspect.cleandoc`` give its first line; and by a string's last line,
-    the column its closing quotes open at."""
+    spanning lines, or a run of ``#:`` doc-comments alone on consecutive lines, at any columns, ending
+    right above a line of ``anchors`` (:func:`after`); by that first line, the least indent of the lines
+    after it that are not blank, which Sphinx's ``prepare_docstring`` and ``inspect.cleandoc`` give
+    its first line; by a string's last line, the column its closing quotes open at; and by a run's
+    line, the column its first line's ``#:`` opens at, where its text is laid."""
     found: 'dict[int, int]' = {}
     margins: 'dict[int, int]' = {}
     closing: 'dict[int, int]' = {}
     columns: 'dict[int, int]' = {}
+    ends: 'dict[int, int]' = {}  # each run's last line, by its first
     for token in tokenize.generate_tokens(io.StringIO(text).readline):
         row = token.start[0]
         if token.type == tokenize.STRING and token.end[0] > row:
@@ -365,13 +423,20 @@ def prose(text: 'str') -> 'tuple[dict[int, int], dict[int, int], dict[int, int]]
                 margins[row] = min(indents)
         elif (token.type == tokenize.COMMENT and token.string.startswith('#:')
               and not token.line[:token.start[1]].strip()):
-            found[row] = found[row - 1] if columns.get(row - 1) == token.start[1] else row
-            columns[row] = token.start[1]
+            # NOTE: Sphinx joins a run's lines whatever columns they open at, and dedents their text as one (#3932).
+            found[row] = found[row - 1] if row - 1 in columns else row
+            columns[row] = columns.get(row - 1, len(token.line[:token.start[1]].expandtabs(TAB_WIDTH)))
+            ends[found[row]] = row
             rest = (token.string[3:] if token.string.startswith('#: ') else token.string[2:]).expandtabs(TAB_WIDTH)
-            indent = len(token.line[:token.start[1]].expandtabs(TAB_WIDTH)) + len(rest) - len(rest.lstrip())
+            indent = columns[row] + len(rest) - len(rest.lstrip())
             if found[row] != row and rest.strip():
                 margins[found[row]] = min(margins.get(found[row], indent), indent)
-    return found, margins, closing
+    for first, end in ends.items():
+        if end + 1 not in anchors:  # a run no assignment takes, which Sphinx drops (#3932)
+            for row in range(first, end + 1):
+                del found[row], columns[row]
+            margins.pop(first, None)
+    return found, margins, closing, columns
 
 
 def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
@@ -443,7 +508,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     not a :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), on
     its line or the next one that is not blank, in a NumPy section named over a :data:`NUMPY` line too,
     whose entry's line is its name. A ``.py`` file's ``#:`` doc-comment is read without its
-    marker, and one after an assignment (:func:`after`) apart from the code before it. Tabs expand to
+    marker, a run's text at the column its first line's ``#:`` opens at (:func:`prose`), and one after
+    an assignment (:func:`after`) apart from the code before it. Tabs expand to
     every :data:`TAB_WIDTH` columns, from the line's start, or for a doc-comment before an assignment
     from its text's.
 
@@ -452,8 +518,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     for path in paths:
         text = path.read_text(encoding='utf-8')
         module = path.suffix == '.py'
-        inline = after(text) if module else {}
-        units, margins, closing = prose(text) if module else ({}, {}, {})
+        inline, anchors = after(text) if module else ({}, set())
+        units, margins, closing, columns = prose(text, anchors) if module else ({}, {}, {}, {})
         heads, joined, attributes = openers(text) if module else ({}, set(), set())
         extra = {number: doc for number, (_, doc) in inline.items()} | heads
         lines: 'list[str]' = []
@@ -463,12 +529,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 line = line[:inline[number][0]]
             if line[:closing.get(number, 0)].strip():  # reST before a string's closing quotes, as Sphinx reads it
                 line = line[:closing[number]]
-            comment = COMMENT.match(line) if module else None
+            comment = COMMENT.match(line) if number in columns else None  # not a docstring's line
             if comment is None:
                 line = line.expandtabs(TAB_WIDTH)
             else:
                 remarks.add(number)
-                line = comment['indent'].expandtabs(TAB_WIDTH) + line[comment.end():].expandtabs(TAB_WIDTH)
+                line = ' ' * columns[number] + line[comment.end():].expandtabs(TAB_WIDTH)
             lines.append(line)
         last = {unit: number for number, unit in units.items()}  # each string's or run's last line
         # NOTE: napoleon reads an attribute's, a data's or a property's doc, a doc-comment's too, from its first
@@ -760,6 +826,90 @@ class ReadingTests(unittest.TestCase):
         self.assertEqual(self.read('module.py', 'Y = 4  #: ..\tversionadded:: 3.3',
                                    'Z = 5  #: .. versionadded:: 3.3'),
                          [('module.py:2: versionadded', '3.3')])
+
+    def test_a_run_of_doc_comments_is_read_only_above_an_assignment_it_documents(self) -> 'None':
+        """Sphinx's ``VariableCommentPicker`` takes a run of ``#:`` lines as the doc of an assignment, or a
+        ``type`` statement, opening the line right after it, unless a ``#:`` comment follows its value, so a
+        run below an inline doc-comment with nothing after it is not read, nor one past a blank line, above
+        other code, above an augmented assignment or inside brackets; a ``type`` statement's after-comment
+        is."""
+        self.assertEqual(self.read(
+            'module.py',
+            'X = 1  #: int: .. note::', '#:', '#:    .. versionadded:: 1.0.0rc1', '',                       # 1
+            'Y = 1  #: int: .. note::', '#:', '#:    .. versionadded:: 9.9.1', 'Z = 1', '',                 # 5
+            '#: .. versionadded:: 1.0.0rc2', '', 'W = 1', '#: .. versionadded:: 1.0.0rc3', 'def f():',      # 10
+            '    pass', '', '#: .. versionadded:: 1.0.0rc4', 'V = 1  #: Doc.',                               # 15
+            '#: .. versionadded:: 1.0.0rc5', 'V += 1', '#: .. versionadded:: 1.0.0rc6', 'print(); U = 1',  # 19
+            'T = [', '    #: .. versionadded:: 1.0.0rc7', '    1,', ']', '#: .. versionadded:: 9.9.2',      # 23
+            'type S = int', 'type R = int  #: .. versionadded:: 9.9.3', '#: .. versionadded:: 1.0.0rc8',    # 28
+        ), [('module.py:7: versionadded', '9.9.1'), ('module.py:27: versionadded', '9.9.2'),
+            ('module.py:29: versionadded', '9.9.3')])
+
+    def test_a_run_of_doc_comments_is_read_as_one_whatever_columns_its_lines_open_at(self) -> 'None':
+        """Sphinx joins the ``#:`` lines right above an assignment whatever columns they open at, and
+        dedents their text as one, so a line at another column goes on the paragraph above it, a literal
+        block's body is the text indented past its paragraph's whatever columns hold it, and a directive
+        in any of them is read, but not in a run past a blank line."""
+        self.assertEqual(self.read(
+            'module.py',
+            'class C:', '    #: .. versionadded:: 9.9.1', '#: more', '    x = 1', '',                         # 1
+            '#: Text.', '    #: .. versionadded:: 1.0.0rc1', 'X = 1', '',                                     # 6
+            'class D:', '    #: Text.', '#: .. versionadded:: 1.0.0rc2', '    y = 1', '',                      # 10
+            '#: .. versionadded:: 9.9.2', '    #: Text.', 'Y = 1', '',                                         # 15
+            '#: Text.', '#:', '  #: .. versionadded:: 9.9.3', '#: More.', 'Z = 1', '',                         # 19
+            '#: .. versionadded:: 1.0.0rc3', '    #: Text.', '', 'W = 1', '',                                  # 25
+            '#: Text.', '#: Example::', '#:', '    #:   code', '    #:', '    #: .. versionadded:: 9.9.4',     # 30
+            'Q = 1', '', '#: Text.', '    #: Example::', '    #:', '#:       code', '#:',                      # 36
+            '#:     .. versionadded:: 1.0.0rc4', 'P = 1',                                                      # 43
+        ), [('module.py:2: versionadded', '9.9.1'), ('module.py:15: versionadded', '9.9.2'),
+            ('module.py:21: versionadded', '9.9.3'), ('module.py:35: versionadded', '9.9.4')])
+
+    def test_a_docstring_s_line_opening_with_the_marker_of_a_doc_comment_is_text(self) -> 'None':
+        """A docstring's line opening with ``#:`` is text, which Sphinx keeps as it is."""
+        self.assertEqual(self.read(
+            'module.py', 'def f():', '    """Summary.', '', '    #: .. versionadded:: 1.0.0rc1', '    """',
+        ), [])
+
+    def test_a_doc_comment_in_a_function_is_read_only_in_a_class_s_init(self) -> 'None':
+        """Sphinx's ``VariableCommentPicker`` records a doc-comment in a function only in a class's
+        ``__init__``, for an attribute of its first argument, a positional-only one too, or a ``type``
+        statement, so not for a local name, in another function or a class in one, a method, or a
+        function or a class in an ``__init__``; nor in a ``try`` statement's ``except`` or ``finally``
+        clause."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    #: .. versionadded:: 1.0.0rc1', '    x = 1',                                   # 1
+            '    y = 1  #: .. versionadded:: 1.0.0rc2', '    type T = int  #: .. versionadded:: 1.0.0rc3', '',  # 4
+            'class C:', '    def __init__(self, /):', '        #: .. versionadded:: 9.9.1', '        self.x = 1',  # 7
+            '        self.y = 1  #: .. versionadded:: 9.9.2', '        #: .. versionadded:: 1.0.0rc4',      # 11
+            '        z = 1', '        type U = int  #: .. versionadded:: 9.9.3', '',                        # 13
+            '        def __init__(self):', '            self.w = 1  #: .. versionadded:: 1.0.0rc5', '',    # 16
+            '        class D:', '            self.v = 1  #: .. versionadded:: 1.0.0rc6',                   # 19
+            '        self.u = 1  #: .. versionadded:: 9.9.4', '',                                          # 21
+            '    def h(self):', '        self.t = 1  #: .. versionadded:: 1.0.0rc7', '',                   # 23
+            'def __init__(self):', '    self.s = 1  #: .. versionadded:: 1.0.0rc8', '',                    # 26
+            'try:', '    A = 1  #: .. versionadded:: 9.9.5', 'except ImportError:',                        # 29
+            '    A = 2  #: .. versionadded:: 1.0.0rc9', 'else:', '    B = 1  #: .. versionadded:: 9.9.6',  # 32
+            'finally:', '    E = 1  #: .. versionadded:: 1.0.0rc10', '',                                   # 35
+            'def g():', '    class B:', '        #: .. versionadded:: 1.0.0rc11', '        x = 1', '',     # 38
+            'class G:', '    def __init__(self):', '        class H:',                                     # 43
+            '            y = 1  #: .. versionadded:: 1.0.0rc12',                                           # 46
+        ), [('module.py:9: versionadded', '9.9.1'), ('module.py:11: versionadded', '9.9.2'),
+            ('module.py:14: versionadded', '9.9.3'), ('module.py:21: versionadded', '9.9.4'),
+            ('module.py:30: versionadded', '9.9.5'), ('module.py:34: versionadded', '9.9.6')])
+
+    def test_a_doc_comment_is_read_only_for_an_assignment_defining_a_name(self) -> 'None':
+        """Sphinx's ``get_lvar_names`` takes an assignment outside a function to define each name it
+        assigns, in a tuple or a list and starred too, but none when a target is an attribute or a
+        subscript, or a tuple of only those, so no doc-comment of such an assignment is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'class C:', '    pass', '', 'S = {}', 'C.attr = 1  #: .. versionadded:: 1.0.0rc1',              # 1
+            '#: .. versionadded:: 1.0.0rc2', "S['k'] = 1", "a = S['j'] = 1  #: .. versionadded:: 1.0.0rc3",  # 6
+            "S['m'], = 1,  #: .. versionadded:: 1.0.0rc4", "b, S['i'] = 1, 2  #: .. versionadded:: 9.9.1",  # 9
+            '*c, = 1,  #: .. versionadded:: 9.9.2', '[d, (e, f)] = 1, (2, 3)  #: .. versionadded:: 9.9.3',  # 11
+        ), [('module.py:10: versionadded', '9.9.1'), ('module.py:11: versionadded', '9.9.2'),
+            ('module.py:12: versionadded', '9.9.3')])
 
     def test_a_literal_block_is_not_read(self) -> 'None':
         """A literal block's body after a paragraph ending ``::``, with or without a space before or after
