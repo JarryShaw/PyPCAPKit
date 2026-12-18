@@ -133,7 +133,7 @@ ND_DESTINATION = bytes.fromhex('20010db8' + '0' * 22 + '01')
 #: header (:rfc:`4443#section-3`, :rfc:`4443#section-4`, :rfc:`2710#section-3`,
 #: :rfc:`9777#section-5`, :rfc:`4861#section-4`, :rfc:`3122#section-2`,
 #: :rfc:`6275#section-6.5` to :rfc:`6275#section-6.8`, :rfc:`3971#section-6.4`,
-#: :rfc:`6775#section-4.4`).
+#: :rfc:`5568#section-6.1.1`, :rfc:`6775#section-4.4`).
 ICMPV6 = {
     # A zero Length, unused (RFC 4884 section 4.4)
     1: ('DestinationUnreachable', bytes(4) + QUOTED6),
@@ -195,6 +195,7 @@ ICMPV6 = {
     151: ('MulticastRouterAdvertisement', bytes.fromhex('007d' '0002')),
     152: ('MulticastRouterDiscovery', b''),                   # Multicast Router Solicitation
     153: ('MulticastRouterDiscovery', b''),                   # Multicast Router Termination
+    154: ('FMIPv6', bytes.fromhex('02' '00' '1234')),         # Subtype RtSolPr, Reserved, Identifier
     # Num of Locs 1, a Locator Update Advertisement, Reserved; the locator, Preference
     # 10, Lifetime 3600 (RFC 6743 section 2).
     156: ('ILNPv6LocatorUpdate', bytes.fromhex('01' '01' '0000' '20010db800000001' '000a' '0e10')),

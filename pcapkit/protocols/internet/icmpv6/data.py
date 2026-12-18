@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         DuplicateAddressConfirmationCodeSuffix as Enum_DuplicateAddressConfirmationCodeSuffix
     from pcapkit.const.icmpv6.duplicate_address_request_code_suffix import \
         DuplicateAddressRequestCodeSuffix as Enum_DuplicateAddressRequestCodeSuffix
+    from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
     from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
     from pcapkit.const.icmpv6.p_field import PField as Enum_PField
     from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
@@ -41,8 +42,8 @@ __all__ = [
     'HomeAgentAddressDiscoveryReply', 'MobilePrefixSolicitation', 'MobilePrefixAdvertisement',
     'CertificationPathSolicitation', 'CertificationPathAdvertisement', 'ExperimentalMobility',
     'MulticastRouterAdvertisement',
-    'MulticastRouterDiscovery', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation',
-    'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    'MulticastRouterDiscovery', 'FMIPv6', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest',
+    'DuplicateAddressConfirmation', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'UsePrefixPart', 'PrefixControlOperation', 'MatchReport',
     'MulticastAddressRecord', 'NodeName', 'NodeAddress', 'ILNPLocator', 'MPLSeedInfo',
@@ -1049,6 +1050,41 @@ class MulticastRouterDiscovery(ICMPv6):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class FMIPv6(ICMPv6):
+    """Data model for an FMIPv6 message (type 154, :rfc:`5568#section-6.1`, :rfc:`5268#section-6.2`).
+
+    The fields past :attr:`subtype` are :data:`None` where
+    :func:`~pcapkit.protocols.internet.icmpv6.schema.fmipv6_message_present`
+    finds them absent, and :attr:`data` holds the octets past it; the flags
+    are :data:`None` but for an HI.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Subtype.
+    subtype: 'Enum_FMIPv6MessageType'
+    #: Assigned address configuration flag of an HI.
+    s_flag: 'Optional[bool]'
+    #: Buffer flag of an HI.
+    u_flag: 'Optional[bool]'
+    #: Reserved, the octet after :attr:`subtype`, or the six bits after an HI's flags, as captured.
+    reserved: 'Optional[int]'
+    #: Identifier.
+    id: 'Optional[int]'
+    #: Options (:rfc:`4861#section-4.6`).
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Octets past :attr:`subtype` where the fields above are absent, as captured.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     subtype: 'Enum_FMIPv6MessageType', s_flag: 'Optional[bool]', u_flag: 'Optional[bool]',
+                     reserved: 'Optional[int]', id: 'Optional[int]',
+                     options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]', data: 'bytes') -> 'None': ...
 
 
 @info_final

@@ -19,6 +19,8 @@ enumerations include:
      - ICMPv6 Time Exceeded Codes [*]_
    * - :class:`ICMPv6_ParameterProblemCode <pcapkit.const.icmpv6.parameter_problem_code.ParameterProblemCode>`
      - ICMPv6 Parameter Problem Codes [*]_
+   * - :class:`ICMPv6_FMIPv6MessageType <pcapkit.const.icmpv6.fmipv6_message_type.FMIPv6MessageType>`
+     - FMIPv6 Message Types [*]_
    * - :class:`ICMPv6_NDOption <pcapkit.const.icmpv6.nd_option.NDOption>`
      - IPv6 Neighbor Discovery Option Formats [*]_
    * - :class:`ICMPv6_RouterPreference <pcapkit.const.icmpv6.router_preference.RouterPreference>`
@@ -38,6 +40,7 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-1
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-3
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-4
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-4
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-5
 .. [*] https://www.rfc-editor.org/rfc/rfc4191.html#section-2.1
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-10
@@ -60,6 +63,8 @@ if TYPE_CHECKING:
         DuplicateAddressConfirmationCodeSuffix as ICMPv6_DuplicateAddressConfirmationCodeSuffix
     from pcapkit.const.icmpv6.duplicate_address_request_code_suffix import \
         DuplicateAddressRequestCodeSuffix as ICMPv6_DuplicateAddressRequestCodeSuffix
+    from pcapkit.const.icmpv6.fmipv6_message_type import \
+        FMIPv6MessageType as ICMPv6_FMIPv6MessageType
     from pcapkit.const.icmpv6.nd_option import NDOption as ICMPv6_NDOption
     from pcapkit.const.icmpv6.p_field import PField as ICMPv6_PField
     from pcapkit.const.icmpv6.parameter_problem_code import \
@@ -72,7 +77,7 @@ if TYPE_CHECKING:
 __all__ = [
     'ICMPv6_Type',
     'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode', 'ICMPv6_ParameterProblemCode',
-    'ICMPv6_NDOption', 'ICMPv6_RouterPreference', 'ICMPv6_Qtype', 'ICMPv6_AROStatus',
+    'ICMPv6_FMIPv6MessageType', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference', 'ICMPv6_Qtype', 'ICMPv6_AROStatus',
     'ICMPv6_DuplicateAddressRequestCodeSuffix', 'ICMPv6_DuplicateAddressConfirmationCodeSuffix', 'ICMPv6_PField',
 ]
 
@@ -81,6 +86,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'ICMPv6_DestinationUnreachableCode': ('destination_unreachable_code', 'DestinationUnreachableCode'),
     'ICMPv6_TimeExceededCode': ('time_exceeded_code', 'TimeExceededCode'),
     'ICMPv6_ParameterProblemCode': ('parameter_problem_code', 'ParameterProblemCode'),
+    'ICMPv6_FMIPv6MessageType': ('fmipv6_message_type', 'FMIPv6MessageType'),
     'ICMPv6_NDOption': ('nd_option', 'NDOption'),
     'ICMPv6_RouterPreference': ('router_preference', 'RouterPreference'),
     'ICMPv6_Qtype': ('qtype', 'Qtype'),

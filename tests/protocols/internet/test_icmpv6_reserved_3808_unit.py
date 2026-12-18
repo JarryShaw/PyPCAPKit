@@ -156,6 +156,17 @@ CASES = {
     # RFC 4286 sections 4.1.2 and 5.1.2.
     'mrd solicitation': (bytes.fromhex('9807abcd'), ['[TypeNo 152] invalid code: reserved bits 0x7, not 0'], READ),
     'mrd termination': (bytes.fromhex('9909abcd'), ['[TypeNo 153] invalid code: reserved bits 0x9, not 0'], READ),
+    # RFC 5568 sections 6.1.1 and 6.1.2, and the deprecated HI and HAck of RFC 5268 sections 6.2.1 and 6.2.2.
+    'rtsolpr': (bytes.fromhex('9a00abcd' '02' 'a1' '1234'),
+                ['[TypeNo 154] invalid reserved: reserved bits 0xa1, not 0'], WIRESHARK),
+    'prrtadv': (bytes.fromhex('9a00abcd' '03' 'a1' '1234'),
+                ['[TypeNo 154] invalid reserved: reserved bits 0xa1, not 0'], WIRESHARK),
+    'hi': (bytes.fromhex('9a00abcd' '04' 'e5' '1234'),
+           ['[TypeNo 154] deprecated subtype: 4', '[TypeNo 154] invalid reserved: reserved bits 0x25, not 0'],
+           WIRESHARK),
+    'hack': (bytes.fromhex('9a00abcd' '05' 'a1' '1234'),
+             ['[TypeNo 154] deprecated subtype: 5', '[TypeNo 154] invalid reserved: reserved bits 0xa1, not 0'],
+             WIRESHARK),
     # RFC 6743 section 2.
     'ilnp': (bytes.fromhex('9c00abcd' '01' '01' 'abcd' '0000000000000001' '000a' '0e10'),
              ['[TypeNo 156] invalid reserved: reserved bits 0xabcd, not 0'], WIRESHARK),

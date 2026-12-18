@@ -69,6 +69,9 @@ its Code Suffix, see
    The SEND Certification Path messages of :rfc:`3971` are read and made
    (:issue:`3751`).
 
+   The FMIPv6 messages of :rfc:`5568`, and the HI and HAck of :rfc:`5268`,
+   are read and made (:issue:`3751`).
+
    The Node Information Query and Reply of :rfc:`4620` are read and made
    (:issue:`3753`).
 
@@ -141,6 +144,7 @@ its Code Suffix, see
    .. automethod:: _read_data_type_experimental_mobility
    .. automethod:: _read_data_type_multicast_router_advertisement
    .. automethod:: _read_data_type_multicast_router_discovery
+   .. automethod:: _read_data_type_fmipv6
    .. automethod:: _read_data_type_ilnpv6_locator_update
    .. automethod:: _read_data_type_duplicate_address
    .. automethod:: _read_data_type_mpl_control_message
@@ -188,6 +192,7 @@ its Code Suffix, see
    .. automethod:: _make_data_type_experimental_mobility
    .. automethod:: _make_data_type_multicast_router_advertisement
    .. automethod:: _make_data_type_multicast_router_discovery
+   .. automethod:: _make_data_type_fmipv6
    .. automethod:: _make_data_type_ilnpv6_locator_update
    .. automethod:: _make_data_type_duplicate_address
    .. automethod:: _make_data_type_mpl_control_message
@@ -1229,6 +1234,98 @@ Data there.
      - ``scapy``
      - it is read and built silently, as ``ICMPv6MRD_Advertisement`` takes
        ``advinter`` as any octet (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an FMIPv6 message the capture cuts, or its IPv6 Payload Length
+       declares, short of its fixed part,
+       :meth:`ICMPv6.unpack
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`,
+       :meth:`ICMPv6._fixed_part
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._fixed_part>`
+     - unset
+     - as for a Neighbor Discovery message above: the built-in short read
+       (:issue:`2880`), fewer octets than the 4 of the ICMPv6 header kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` behind IPv6
+       (:issue:`1170`), and one its IPv6 Payload Length declares that short
+       read as cut at that length, the octets captured past it the IPv6
+       trailer, so that its frame rebuilds byte-exactly. The fixed part is the
+       8 octets of a Router Solicitation for Proxy Advertisement, a Proxy
+       Router Advertisement, an HI or an HAck (:rfc:`5568#section-6.1.1`,
+       :rfc:`5568#section-6.1.2`, :rfc:`5268#section-6.2.1`,
+       :rfc:`5268#section-6.2.2`), and the 5 through the Subtype for another
+       Subtype or none. A fresh construction short of it is refused, as it
+       lacks fields those lay out (:issue:`3751`)
+   * -
+     - ``wireshark``
+     - as unset: ``dissect_icmpv6`` throws at the first field the data does
+       not hold, ending the frame "Packet size limited during capture". For a
+       message its IPv6 Payload Length declares that short, tshark 5.0.1
+       reads each field that length holds, then throws at the next, marking
+       the frame "Malformed Packet: ICMPv6", so it is warned of on a parse and
+       a rebuild, as for a Neighbor Discovery message above (:issue:`3316`).
+       It does so for a message of 5 to 7 octets of another Subtype too,
+       which is read silently as unset reads it, as the next row has it
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0 reads no FMIPv6 message, keeping it as
+       ``Raw`` (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, the layout and options of an FMIPv6 message,
+       :meth:`ICMPv6._read_data_type_fmipv6
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_fmipv6>`,
+       :meth:`ICMPv6._read_nd_options
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options>`
+     - unset
+     - a Router Solicitation for Proxy Advertisement and a Proxy Router
+       Advertisement are read as :rfc:`5568#section-6.1.1` and
+       :rfc:`5568#section-6.1.2` lay them out, and an HI and an HAck as
+       :rfc:`5268#section-6.2.1` and :rfc:`5268#section-6.2.2` do, as
+       :rfc:`5568#section-1` lets a receiver; their options are read as
+       Neighbor Discovery options, each as the rows above have it. Another
+       Subtype keeps its octets past the Subtype as ``data``, as no
+       specification lays out an ICMPv6 message for it, with no superset
+       decoding (:issue:`2853`). The Code, and an HI's S flag set with Code
+       1, are not checked, as neither RFC gives a receiver a rule to discard
+       a message by them
+   * -
+     - ``wireshark``
+     - as unset for Subtypes 2 to 5, the options each as the rows above have
+       it, as ``dissect_icmpv6_nd_opt`` reads them. Another Subtype keeps its
+       body as unset does, as no specification lays one out, where
+       ``dissect_icmpv6`` skips the octet after the Subtype with no field,
+       then reads an Identifier and options, as for the Duplicate Address
+       messages' Code Suffix 5 to 15 below
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, its options each as the rows above have them, as each
+       option's reader follows its own rows whatever message holds it: Scapy
+       2.8.0 reads no FMIPv6 message, keeping it as ``Raw``
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an FMIPv6 HI or HAck, Subtype 4 or 5,
+       :meth:`ICMPv6._read_data_type_fmipv6
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_fmipv6>`
+     - unset
+     - it is warned of on a parse and a rebuild, which stays byte-exact, and
+       refused on a construction, as :rfc:`5568#section-1` bars a sender from
+       an ICMPv6 HI or HAck, deprecating Subtypes 4 and 5
+       (:rfc:`5568#section-11`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads it as
+       :rfc:`5268` lays it out, with no expert info
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no FMIPv6 message, keeping it as ``Raw``
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an ILNPv6 Locator Update's Num of Locs of zero,
        :meth:`ICMPv6._read_data_type_ilnpv6_locator_update
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update>`
@@ -1501,7 +1598,7 @@ Data there.
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
-       shows the Reserved of a type 146, 147 or 149 message set with no
+       shows the Reserved of a type 146, 147, 149 or 154 message set with no
        expert info
    * -
      - ``dpkt``
@@ -1513,9 +1610,9 @@ Data there.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0 reads each such field
        with no check, but as unset in a Router Renumbering, Certification
-       Path Advertisement, Experimental Mobility, ILNPv6 Locator Update,
-       Duplicate Address or Extended Echo message, which it reads none of
-       (:file:`scapy/layers/inet6.py`)
+       Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
+       Update, Duplicate Address or Extended Echo message, which it reads none
+       of (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1619,6 +1716,10 @@ Header Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MulticastRouterDiscovery
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.FMIPv6
    :members:
    :show-inheritance:
 
@@ -1755,6 +1856,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.haad_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_options
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.duplicate_address_edar
+.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.fmipv6_message_present
 
 Type Stubs
 ~~~~~~~~~~
@@ -1792,6 +1894,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MPAFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.FMIPv6HIFlags
    :members:
    :show-inheritance:
 
@@ -1929,6 +2035,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.MulticastRouterDiscovery
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.FMIPv6
    :members:
    :show-inheritance:
 
@@ -2077,6 +2187,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.NI_FLAGS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MIPV6_FIXED_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.SEND_OPTIONS_OFFSET
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_ROVR_LENGTH
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.DUPLICATE_ADDRESS_OPTIONS_OFFSET
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.MPL_SEED_ID_LENGTH

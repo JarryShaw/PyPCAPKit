@@ -6,14 +6,15 @@
 """
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
-           'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH', 'RESERVED_BITS',
-           'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
+           'FMIPV6_OPTIONS_OFFSET', 'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET',
+           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -118,6 +119,19 @@ SEND_OPTIONS_OFFSET = {
     Enum_Type.Certification_Path_Advertisement_Message: 12,
 }
 
+#: Octets of each FMIPv6 message ahead of its options, the ICMPv6 header's
+#: included, by the Subtypes laid out as an ICMPv6 message
+#: (:rfc:`5568#section-6.1.1`, :rfc:`5568#section-6.1.2`), the HI and HAck
+#: those of :rfc:`5268#section-6.2.1` and :rfc:`5268#section-6.2.2`.
+#:
+#: .. versionadded:: 1.13.0
+FMIPV6_OPTIONS_OFFSET = {
+    Enum_FMIPv6MessageType.RtSolPr: 8,
+    Enum_FMIPv6MessageType.PrRtAdv: 8,
+    Enum_FMIPv6MessageType.HI_Deprecated: 8,
+    Enum_FMIPv6MessageType.HAck_Deprecated: 8,
+}
+
 #: Octets of a Duplicate Address Request or Confirmation's ROVR, by its Code
 #: Suffix: the EUI-64 of Code Suffix 0 (:rfc:`6775#section-4.4`), and the sizes
 #: :rfc:`8505#section-4.2` gives; a Code Suffix it leaves out sizes none.
@@ -182,6 +196,8 @@ RESERVED_BITS = {
     'ExperimentalMobility': {'reserved': None},
     # RFC 4286 sections 4.1.2 and 5.1.2, the Code octet.
     'MulticastRouterDiscovery': {'code': None},
+    # RFC 5568 sections 6.1.1 and 6.1.2, and RFC 5268 sections 6.2.1 and 6.2.2.
+    'FMIPv6': {'reserved': None},
     # RFC 6743 section 2.
     'ILNPv6LocatorUpdate': {'reserved': None},
     # The Code Prefix (RFC 8505 section 4.2), the Status bits of RFC 9010 section 8 by inference or those after
@@ -258,8 +274,8 @@ RESERVED_READERS = {
     'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
     'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
-        'CertificationPathAdvertisement', 'ExperimentalMobility', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest',
-        'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+        'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6', 'ILNPv6LocatorUpdate',
+        'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
     }),
 }
 
