@@ -42,8 +42,10 @@ if TYPE_CHECKING:
 #: Repository root.
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: A version directive, as Sphinx spells it: reST allows any whitespace after the ``..`` (#1902).
-DIRECTIVE = re.compile(r'\.\.\s+version(?:added|changed|removed)::.*')
+#: A version directive, as Sphinx spells it: reST takes spaces or tabs after the ``..`` (#1902) and at
+#: most one space before the ``::``, or a tab, read wherever it lands, as a template's column is unknown.
+#: Its name matches in any case, and Sphinx runs each under a hyphenated alias too.
+DIRECTIVE = re.compile(r'\.\.\s+version-?(?:added|changed|removed)[ \t]?::.*', re.IGNORECASE)
 
 #: A note dated to a release in prose (#2315): a lead-in such as ``Before`` and
 #: a three-part release number. Python versions are spelled with two parts here.
@@ -280,6 +282,15 @@ class TestVendorTemplates(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIsNotNone(DIRECTIVE.search(text))
         self.assertIsNone(DIRECTIVE.search('..versionadded:: 1.5.0'))
+
+    def test_a_directive_spaced_before_its_delimiter_is_matched(self) -> 'None':
+        # #3901: docutils runs one with a space, or a tab landing one, before the ``::``, not two spaces,
+        # named in any case or by its hyphenated alias.
+        for text in ('.. versionchanged :: 1.5.0', '.. versionadded\t:: 1.5.0', '.. version-added:: 1.5.0',
+                     '.. VERSIONREMOVED:: 1.5.0'):
+            with self.subTest(text=text):
+                self.assertIsNotNone(DIRECTIVE.search(text))
+        self.assertIsNone(DIRECTIVE.search('.. versionremoved  :: 1.5.0'))
 
 
 class TestDocsPages(unittest.TestCase):
