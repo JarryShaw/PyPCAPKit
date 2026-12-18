@@ -7,7 +7,8 @@ refuses, or whose read raises, takes the warnings of its read with it, and a bod
 them to the enclosing block that holds, for a trial parse to keep or drop with its layer
 (#3791, #3798). The Mobility Header's ``MessageField`` and HTTP/2's ``FrameField`` are built
 on it with the constructor they had, and a message whose read raises still hands its
-warnings on, which MH's own hold drops with its refusal (#3895).
+warnings on, which MH's own hold drops with its refusal (#3895) and an MH schema unpacked
+outside it reports (#3924).
 
 """
 
@@ -220,6 +221,23 @@ class LayerFieldTests(unittest.TestCase):
             with self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
                 MH(data, len(data))
         self.assertEqual([str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)], [])
+
+    def test_a_message_whose_read_raises_hands_its_warnings_on_outside_mh(self) -> None:
+        """Outside MH's hold, an MH schema reports the kept option's warning its raising message hands on (#3924)."""
+        from pcapkit.protocols.internet.mh.schema import MH as Schema_MH
+        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
+
+        # the Mobility Header of the test above
+        data = bytes.fromhex('3b010000' '0000' '0000' '02040001' '0000' '0110')
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            with self.assertRaisesRegex(ProtocolError, 'runs past the end of the data'):
+                Schema_MH.unpack(data, len(data), None)
+        self.assertEqual([str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)],
+                         ['Field options has an option whose Length disagrees with its fields: '
+                          '<Option.Binding_Refresh_Advice: 2> at offset 0 of 8 declares 6 octet(s), '
+                          'more than its fields take (4)'])
 
 
 if __name__ == '__main__':

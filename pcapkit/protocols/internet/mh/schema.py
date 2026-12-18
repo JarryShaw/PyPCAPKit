@@ -2875,7 +2875,8 @@ class MessageField(RefusableSchemaField[Packet]):
 
     """
 
-    # NOTE: Unlike an option, a message whose read raises hands its warnings on (#3798).
+    # NOTE: Unlike an option, a message whose read raises hands its warnings on (#3798): MH's
+    # hold drops them with its refusal (#3895), and a schema unpacked outside MH reports them (#3924).
     _discard_raised = False
 
     def __init__(self, length: 'int | Callable[[dict[str, Any]], int]' = lambda _: -1,
