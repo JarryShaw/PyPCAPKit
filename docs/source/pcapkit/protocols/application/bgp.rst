@@ -58,10 +58,10 @@ data model of the NOTIFICATION.
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _make_classful_empty
    .. automethod:: _mimic
    .. automethod:: _check_bgp_header
    .. automethod:: _check_bgp_version
-   .. automethod:: _make_classful_empty
    .. automethod:: _version_of
    .. automethod:: _member_of_version
    .. automethod:: _construction_member

@@ -436,6 +436,18 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             'payload': cls._make_payload(data),
         }
 
+    def _make_classful_empty(self, data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
+        """Make a BGP-2 message of no fields past the header, as a KEEPALIVE is.
+
+        Args:
+            data: Message fields, of which there are none.
+
+        Returns:
+            No octets.
+
+        """
+        return b''
+
     @staticmethod
     def _mimic(*, wireshark: 'Verdict', scapy: 'Verdict' = 'accept') -> 'Verdict':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message breaking a rule.
@@ -517,18 +529,6 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         """
         if type_ == Enum_MessageType.OPEN and octets and octets[0] != version:
             raise ProtocolError(f'{self.alias}: [Type 1] unsupported version: {octets[0]}')
-
-    def _make_classful_empty(self, data: 'Mapping[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
-        """Make a BGP-2 message of no fields past the header, as a KEEPALIVE is.
-
-        Args:
-            data: Message fields, of which there are none.
-
-        Returns:
-            No octets.
-
-        """
-        return b''
 
     @classmethod
     def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
