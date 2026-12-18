@@ -1,10 +1,10 @@
-# How to contribute
+# How to Contribute
 
 This document covers the development workflow, the commit message format, and the repository rules
 that are easy to trip over — the test tiers and the generated changelog especially. The README
 covers installation.
 
-## Getting started
+## Getting Started
 
 - Fork the repository on GitHub.
 - Read the README for installation, and the *Testing* page it links
@@ -17,7 +17,7 @@ covers installation.
 - For something to pick up, `docs/source/contributing/pep.rst`, rendered as the *Help Wanted* page,
   lists the open proposals.
 
-## Contribution flow
+## Contribution Flow
 
 - Create a topic branch from `develop`, which carries the next minor, or from `main`, the released
   line, for a fix to the current release.
@@ -28,7 +28,7 @@ covers installation.
 - Format the commit messages as below.
 - Push the branch to your fork and open a pull request against the branch you started from.
 
-## Running the tests
+## Running the Tests
 
 The suite has a unit tier and a fixture-dependent tier. The tier is a property of a module's *path*,
 not of the command that collects it; `tests/_tiers.py` is the rule.
@@ -49,7 +49,7 @@ run `make samples`, then fails on a fresh CI checkout with a missing-file error 
 fixture rather than the tier rule. `tests/conftest.py` and `tests/test_tier_guard.py` catch most
 shapes of it at collection time and say what to do; `tests/_tiers.py` has the rest.
 
-## Changelog entries
+## Changelog Entries
 
 Entries live in `docs/source/changelog/<version>.rst`, one file per final release, a pre- or
 post-release folding into the next final one's, listed newest-first in the toctree of
@@ -86,7 +86,7 @@ The Markdown files at the repository root — this one, `CODE_OF_CONDUCT.md`, `S
 render them rather than Sphinx. The issue and pull-request templates under `.github/` are Markdown
 for the same reason. Any page added under `docs/source/` is `.rst`.
 
-### What belongs in the API reference: document the contract, hide the recipe
+### Contract and Recipe in the API Reference
 
 The tenet: **keep the usage and extensibility clear and straightforward, while hiding the recipe**.
 A member earns an autodoc directive because a reader needs it: a leading underscore is not by itself
@@ -135,7 +135,7 @@ than on each registry. `docs/source/conf.py` names `_missing_` in
 `autodoc_default_options['exclude-members']`, so a per-class directive would contradict the
 project's own configuration.
 
-## Coding style
+## Coding Style
 
 [PEP 8](https://peps.python.org/pep-0008/) is the baseline, and the repository's own linters win
 where they differ from it — notably on line length, which is 120 for `pylint` and 100 for `isort`,
@@ -209,6 +209,11 @@ label. `scope` names the part of the package affected — `tcp`, `corekit`, `sch
 `test(utilities,foundation):`. Omit the scope where nothing narrower than the whole project applies,
 as in `docs:`. Older commits may carry a bare `protocols:` or `corekit:` prefix; follow the form
 above.
+
+A breaking change, one a caller can observe without changing their code (*The `breaking` Label* in
+`docs/source/contributing/conventions/process.rst`), has the subject `type(scope)!:` and one
+`BREAKING-CHANGE:` footer per break, saying what a caller sees change. Hyphenate the footer: git
+reads `BREAKING CHANGE:` as body text rather than a trailer.
 
 Reference issues and pull requests as `#nnn`, in the subject where they fit and in the body
 otherwise. Keep the subject to one line and as short as clarity allows. There is no hard column
