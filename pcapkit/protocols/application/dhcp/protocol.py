@@ -96,7 +96,7 @@ from pcapkit.corekit.schema.short_read import record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
-                                                      MINIMUMS)
+                                                      MINIMUMS, SIZES)
 from pcapkit.protocols.application.dhcp.data import Address as Data_Address
 from pcapkit.protocols.application.dhcp.data import Addresses as Data_Addresses
 from pcapkit.protocols.application.dhcp.data import AddressMask as Data_AddressMask
@@ -207,7 +207,9 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     each exactly as its specification defines it; a BOOTP message decodes the
     vendor extensions alone (:data:`~pcapkit.protocols.application.bootp.const.VENDOR_EXTENSIONS`).
     An option whose data its decoder refuses keeps its octets, as does each
-    instance of an option the message carries more than once. A DHCP message
+    instance of an option the message carries more than once; one of a fixed
+    size with another length is warned of too, and refused on construction
+    (:meth:`_check_dhcp_size`). A DHCP message
     decodes those instances once, concatenated as :rfc:`3396#section-7` gives,
     in :attr:`DHCPv4.split_options <pcapkit.protocols.application.dhcpv4.data.DHCPv4.split_options>`;
     :rfc:`3396#section-1` and :rfc:`3396#section-7` concatenate the options of
@@ -284,6 +286,11 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
        :class:`~pcapkit.protocols.application.dhcpv6.protocol.DHCPv6` is a member
        (:issue:`3624`).
+
+    .. versionchanged:: 1.13.0
+
+       An option of a fixed size with another length is warned of, and refused
+       on construction (:issue:`3946`).
 
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
@@ -1924,7 +1931,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         for its code.
 
         Each name a Domain Search option decodes to is checked by
-        :meth:`_check_dhcp_name`.
+        :meth:`_check_dhcp_name`, and the length of an option the parser
+        refuses by :meth:`_check_dhcp_size`.
 
         Args:
             code: Option code.
@@ -1936,13 +1944,20 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         Raises:
             ProtocolError: If, on a construction, a Domain Search name has a
                 compression pointer to no prior offset or is over 255 octets,
-                as :meth:`_check_dhcp_name` refuses it.
+                as :meth:`_check_dhcp_name` refuses it, or an option of a fixed
+                size has another length, as :meth:`_check_dhcp_size` refuses it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a Domain Search name
                 has a compression pointer to no prior offset or is over 255
                 octets, once per name for each, as :meth:`_check_dhcp_name`
-                reports it.
+                reports it, or an option of a fixed size has another length, as
+                :meth:`_check_dhcp_size` reports it.
+
+        .. versionchanged:: 1.13.0
+
+           An option of a fixed size with another length keeps its octets with
+           a warning, and is refused on construction (:issue:`3946`).
 
         """
         meth = self._lookup_registry(self.__option__, code)
@@ -1950,12 +1965,13 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             parser = cast('OptionParser', getattr(self, f'_read_opt_{meth}', self._read_opt_unknown))
         else:
             parser = meth[0]
+        # NOTE: Each check is outside the block below, so that a construction it refuses is not kept raw.
         try:
             with CaughtByCaller(ProtocolError):
                 value = parser(code, data)
         except ProtocolError:
+            self._check_dhcp_size(code, data)
             return data
-        # NOTE: Outside the block above, so that a construction this refuses is not kept raw.
         if isinstance(value, Data_DomainSearch):
             for name in value.names:
                 self._check_dhcp_name(code, name)
@@ -2505,6 +2521,71 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                                    size=4)
             out += self._make_vector(value, size=1)
         return bytes(out)
+
+    def _check_dhcp_size(self, code: 'Enum_Option', data: 'bytes') -> 'None':
+        """Check the length of an option of a fixed size, whose data is kept raw.
+
+        :data:`~pcapkit.protocols.application.dhcp.const.SIZES` gives the size
+        its RFC sets. Under :data:`~pcapkit.utilities.config.MIMIC` ``'dpkt'``
+        and ``'scapy'``, another length is read and built silently, and under
+        ``'wireshark'`` it is where Wireshark reads the option with no expert
+        info, the message refused where Wireshark reads past the option's data
+        (:meth:`_wireshark_size`).
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Raises:
+            ProtocolError: If, on a construction, ``data`` is not the size, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently; or, on
+                a parse, where the engine it names refuses it.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, ``data`` is not the
+                size, unless :data:`~pcapkit.utilities.config.MIMIC` reads it
+                silently.
+
+        """
+        size = SIZES.get(code)
+        if size is None or len(data) == size:
+            return
+        mimic = None  # type: Optional[Literal['accept', 'refuse']]
+        if config.MIMIC in ('dpkt', 'scapy'):
+            mimic = 'accept'
+        elif config.MIMIC == 'wireshark':
+            mimic = self._wireshark_size(code, data)
+        nonconforming(f'{self.alias}: [Option {code}] invalid length: {len(data)}, not {size}', mimic=mimic)
+
+    @staticmethod
+    def _wireshark_size(code: 'Enum_Option', data: 'bytes') -> 'Optional[Literal["accept", "refuse"]]':
+        """What Wireshark does with an option of a fixed size, its length another.
+
+        Its ``dhcp_handle_basic_types`` flags a length other than its type's as
+        ``dhcp.bad_length``, but the handlers of the options tested here read
+        on, and throw where they read past the option's data.
+
+        Args:
+            code: Option code.
+            data: Option data.
+
+        Returns:
+            ``'accept'`` where it reads the option without expert info;
+            ``'refuse'`` where it reads past ``data``, and throws; :obj:`None`
+            where it flags the length.
+
+        """
+        if code == Enum_Option.Overload:
+            return 'accept' if data else None
+        if code == Enum_Option.DHCP_Msg_Type:
+            return 'accept' if data else 'refuse'
+        if code == Enum_Option.Client_NDI:
+            return 'refuse' if not data or (data[0] == 1 and len(data) < 3) else 'accept'
+        if code == Enum_Option.UUID_GUID:
+            return 'accept'
+        if code == Enum_Option.Subnet_Selection_Option:
+            return None if len(data) % 4 else 'accept'
+        return None
 
     def _check_dhcp_name(self, code: 'Enum_Option', name: 'Data_DomainName') -> 'None':
         """Check a Domain Search name's pointers and its length.

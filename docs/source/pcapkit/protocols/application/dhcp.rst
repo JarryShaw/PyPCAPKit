@@ -190,6 +190,8 @@ through this base give it.
    .. automethod:: _make_dhcp_vectors
    .. automethod:: _make_fqdn_name
    .. automethod:: _make_dhcp_vendors
+   .. automethod:: _check_dhcp_size
+   .. automethod:: _wireshark_size
    .. automethod:: _check_dhcp_name
 
 .. _mimic-mode-dhcp:
@@ -260,6 +262,37 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently, as ``DHCPOptionsField.m2i`` keeps
        option 119's octets undecoded, its instances apart
+       (:file:`scapy/layers/dhcp.py`)
+   * - DHCP, an option of a fixed size with another Length,
+       :meth:`DHCP._check_dhcp_size
+       <pcapkit.protocols.application.dhcp.protocol.DHCP._check_dhcp_size>`
+     - unset
+     - it is read on and warned of, its octets kept, and refused on
+       construction, the size its RFC sets as
+       :data:`~pcapkit.protocols.application.dhcp.const.SIZES` lists it
+       (:rfc:`2132`, :rfc:`2563#section-2`, :rfc:`3011#section-3`,
+       :rfc:`4578#section-2`, :rfc:`8925#section-3.1`)
+   * -
+     - ``wireshark``
+     - it is as unset where ``dhcp_handle_basic_types`` flags it as
+       ``dhcp.bad_length``, as ``dissect_dhcpopt_option_overload`` does an
+       Option Overload option of no octets. It is read and built silently
+       where Wireshark reads it with no expert info: an Option Overload option
+       of an octet or more, the DHCP Message Type, Client Network Interface
+       Identifier and Client Machine Identifier options, and a Subnet Selection
+       option of a multiple of 4 octets, which its ``ipv4_list`` type reads.
+       The message is refused where a handler reads past the option's data and
+       throws: a DHCP Message Type option of no octets, and a Client Network
+       Interface Identifier option of none, or of type 1 and under 3
+       (:file:`dissectors/packet-dhcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``DHCP.unpack`` keeps each option's
+       octets and decodes none (:file:`dpkt/dhcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``DHCPOptionsField.m2i`` decodes the
+       option, or keeps its octets and those after it, with no warning
        (:file:`scapy/layers/dhcp.py`)
 
 Header Schemas
@@ -455,3 +488,5 @@ Constants
 .. autodata:: pcapkit.protocols.application.dhcp.const.MAGIC_COOKIE
 
 .. autodata:: pcapkit.protocols.application.dhcp.const.MINIMUMS
+
+.. autodata:: pcapkit.protocols.application.dhcp.const.SIZES

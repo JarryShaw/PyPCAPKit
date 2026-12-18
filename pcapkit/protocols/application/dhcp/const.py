@@ -7,7 +7,7 @@
 
 from pcapkit.const.dhcp.option import Option as Enum_Option
 
-__all__ = ['HEADER_LENGTH', 'MAGIC_COOKIE', 'SNAME_LENGTH', 'FILE_LENGTH', 'CHADDR_LENGTH', 'MINIMUMS']
+__all__ = ['HEADER_LENGTH', 'MAGIC_COOKIE', 'SNAME_LENGTH', 'FILE_LENGTH', 'CHADDR_LENGTH', 'MINIMUMS', 'SIZES']
 
 #: Length of the fixed header, ``op`` through ``file`` (:rfc:`2131#section-2`).
 HEADER_LENGTH = 236
@@ -29,4 +29,47 @@ MINIMUMS = {
     Enum_Option.MTU_Interface: 68,       # [RFC 2132, section 5.1]
     Enum_Option.Default_TCP_TTL: 1,      # [RFC 2132, section 7.1]
     Enum_Option.DHCP_Max_Msg_Size: 576,  # [RFC 2132, section 9.10]
+}
+
+#: The octets of data an option of a fixed size carries, as its RFC sets them
+#: (:issue:`3946`).
+#:
+#: .. versionadded:: 1.13.0
+SIZES = {
+    Enum_Option.Subnet_Mask: 4,              # [RFC 2132, section 3.3]
+    Enum_Option.Time_Offset: 4,              # [RFC 2132, section 3.4]
+    Enum_Option.Boot_File_Size: 2,           # [RFC 2132, section 3.15]
+    Enum_Option.Swap_Server: 4,              # [RFC 2132, section 3.18]
+    Enum_Option.Forward_On_Off: 1,           # [RFC 2132, section 4.1]
+    Enum_Option.SrcRte_On_Off: 1,            # [RFC 2132, section 4.2]
+    Enum_Option.Max_DG_Assembly: 2,          # [RFC 2132, section 4.4]
+    Enum_Option.Default_IP_TTL: 1,           # [RFC 2132, section 4.5]
+    Enum_Option.MTU_Timeout: 4,              # [RFC 2132, section 4.6]
+    Enum_Option.MTU_Interface: 2,            # [RFC 2132, section 5.1]
+    Enum_Option.MTU_Subnet: 1,               # [RFC 2132, section 5.2]
+    Enum_Option.Broadcast_Address: 4,        # [RFC 2132, section 5.3]
+    Enum_Option.Mask_Discovery: 1,           # [RFC 2132, section 5.4]
+    Enum_Option.Mask_Supplier: 1,            # [RFC 2132, section 5.5]
+    Enum_Option.Router_Discovery: 1,         # [RFC 2132, section 5.6]
+    Enum_Option.Router_Request: 4,           # [RFC 2132, section 5.7]
+    Enum_Option.Trailers: 1,                 # [RFC 2132, section 6.1]
+    Enum_Option.ARP_Timeout: 4,              # [RFC 2132, section 6.2]
+    Enum_Option.Ethernet: 1,                 # [RFC 2132, section 6.3]
+    Enum_Option.Default_TCP_TTL: 1,          # [RFC 2132, section 7.1]
+    Enum_Option.Keepalive_Time: 4,           # [RFC 2132, section 7.2]
+    Enum_Option.Keepalive_Data: 1,           # [RFC 2132, section 7.3]
+    Enum_Option.NETBIOS_Node_Type: 1,        # [RFC 2132, section 8.7]
+    Enum_Option.Address_Request: 4,          # [RFC 2132, section 9.1]
+    Enum_Option.Address_Time: 4,             # [RFC 2132, section 9.2]
+    Enum_Option.Overload: 1,                 # [RFC 2132, section 9.3]
+    Enum_Option.DHCP_Msg_Type: 1,            # [RFC 2132, section 9.6]
+    Enum_Option.DHCP_Server_Id: 4,           # [RFC 2132, section 9.7]
+    Enum_Option.DHCP_Max_Msg_Size: 2,        # [RFC 2132, section 9.10]
+    Enum_Option.Renewal_Time: 4,             # [RFC 2132, section 9.11]
+    Enum_Option.Rebinding_Time: 4,           # [RFC 2132, section 9.12]
+    Enum_Option.Client_NDI: 3,               # [RFC 4578, section 2.2]
+    Enum_Option.UUID_GUID: 17,               # [RFC 4578, section 2.3]
+    Enum_Option.IPv6_Only_Preferred: 4,      # [RFC 8925, section 3.1]
+    Enum_Option.Auto_Config: 1,              # [RFC 2563, section 2]
+    Enum_Option.Subnet_Selection_Option: 4,  # [RFC 3011, section 3]
 }
