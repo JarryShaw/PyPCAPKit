@@ -16,6 +16,8 @@ and builds byte-exactly, from its data and from ``make()``, its type an enum mem
   ``dissect_icmpv6_nd_opt`` reads on past the Length, runs past the message.
 * A Length past the message is refused, read as a cut on its own where the data ends inside
   the list; ``scapy`` reads the whole addresses the message holds.
+* A Reserved other than zeros is warned of as reserved bits, and refused on a construction, as a
+  Length under 3 is (#3808).
 
 tshark 5.0.0 reads each Wireshark case so, "Malformed Packet" where it refuses. Where Scapy is
 installed, it reads each case as the mimic does, on the release CI pins alone (#3404). Every
@@ -129,7 +131,9 @@ class AddressListTests(ReadTestCase):
                             with self.subTest(message=name, kind=kind, count=count, mimic=value,
                                               framed=framed), mimic(value):
                                 layer, messages = self.read(raw, framed=framed)
-                                self.assertEqual((messages, keys(layer)), ([], [kind, 5]))
+                                text = f'ICMPv6: [OptNo {kind}] invalid reserved: reserved bits 0xa1a2a3a4a5a6, not 0'
+                                self.assertEqual((messages, keys(layer)), ([f'logged: {text}', f'warned: {text}']
+                                                                           if value in STRICT else [], [kind, 5]))
                                 read = first(layer)
                                 self.assertIs(type(read), AddressListOption)
                                 self.assertEqual(read.type, NDOption(kind))
@@ -138,10 +142,11 @@ class AddressListTests(ReadTestCase):
                                 self.assertEqual((read.length, read.reserved), (16 * count + 8, RESERVED))
                                 self.assertEqual(read.addresses, tuple(ipaddress.IPv6Address(address(index))
                                                                        for index in range(count)))
-                                self.rebuilds(layer, raw)
+                                self.rebuilds_reporting(layer, raw, len(messages))
 
     def test_make_writes_rfc_3122_octets(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
+        from pcapkit.utilities.exceptions import ProtocolError
 
         given = ('2001:db8::1', address(1), ipaddress.IPv6Address(address(2)), int.from_bytes(address(3), 'big'))
         for kind in (NDOption.Source_Address_List, NDOption.Target_Address_List, 9, 10):
@@ -151,7 +156,9 @@ class AddressListTests(ReadTestCase):
                     self.assertEqual(made.hex(), (RA + option(int(kind), 2 * count + 1, addresses(count))).hex())
                     self.rebuilds(self.read(made)[0], made)
                 self.assertEqual(messages, [])
-        with mimic(None):
+        with mimic(None), reported(), self.assertRaisesRegex(ProtocolError, 'invalid reserved: reserved bits'):
+            make([(9, {'reserved': RESERVED})], 'RS')
+        with mimic('scapy'):
             self.assertEqual(make([(9, {'reserved': RESERVED})], 'RS')[8:].hex(),
                              option(9, 3, bytes(16), RESERVED).hex())
 

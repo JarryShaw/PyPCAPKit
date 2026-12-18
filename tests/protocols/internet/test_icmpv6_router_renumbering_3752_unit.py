@@ -182,19 +182,25 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(made.data.hex(), packet.hex())
 
     def test_reserved_fields_and_a_commands_p_flag_are_kept_as_read(self) -> None:
-        # They are "ignored on receipt" (RFC 2894 sections 3 and 3.1).
+        # They are "ignored on receipt" (RFC 2894 sections 3 and 3.1), a reserved bit set warned of, and
+        # Wireshark builds it silently (#3808); the P flag is assigned.
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         packet = message(0, match(oplength=7, reserved=b'\xab\xcd') + use(flags=0x3fffffff), flags=0x0f,
                          reserved=b'\x01\x02\x03\x04')
+        warned = [f'{RR} invalid {field}: reserved bits {bits:#x}, not 0' for field, bits in (
+            ('res', 7), ('reserved', 0x1020304), ('PrefixControlOperation reserved', 0xabcd),
+            ('UsePrefixPart reserved', 0x3fffffff))]
         with collect_protocol_warnings() as messages:
             layer = parse(packet)
-        info = layer.info
+            info = layer.info
+            self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
         operation, = info.operations
         self.assertEqual((info.p_flag, info.res, info.reserved, operation.reserved,
                           operation.use_prefixes[0].reserved, messages),
-                         (True, 7, b'\x01\x02\x03\x04', b'\xab\xcd', 0x3fffffff, []))
-        self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()), (packet.hex(), packet.hex()))
+                         (True, 7, b'\x01\x02\x03\x04', b'\xab\xcd', 0x3fffffff, warned * 2))
+        with mimic('wireshark'):
+            self.assertEqual(construct(layer).data.hex(), packet.hex())
 
     def test_wireshark_reads_one_match_prefix_part_then_use_prefix_parts(self) -> None:
         # dissect_rrenum reads no OpLength, and throws at a Use-Prefix Part past the message.
@@ -262,18 +268,23 @@ class ResultTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         packet = message(1, report(), report(0xfffe, 2, 0, 0, '::'), flags=0x48)
+        warned = [f'{RR} invalid MatchReport reserved: reserved bits 0x3fff, not 0']
         with collect_protocol_warnings() as messages:
             layer = parse(packet)
-        info = layer.info
-        self.assertEqual((info.r_flag, info.p_flag, info.operations, info.data, messages), (True, True, (), b'', []))
+            info = layer.info
+            self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
+        self.assertEqual((info.r_flag, info.p_flag, info.operations, info.data, messages),
+                         (True, True, (), b'', warned * 2))
         self.assertEqual([(entry.reserved, entry.b_flag, entry.f_flag, entry.ordinal, entry.matched_len,
                            entry.interface_index, str(entry.matched_prefix)) for entry in info.reports],
                          [(0, False, False, 1, 32, 2, '2001:db8::'), (0x3fff, True, False, 2, 0, 0, '::')])
-        self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()), (packet.hex(), packet.hex()))
-        made = ICMPv6.from_fields(type=138, code=1, body={'seq': 7, 'segment': 1, 'r_flag': True, 'p_flag': True,
-                                                          'max_delay': 1000, 'reports': [
-            info.reports[0], {'reserved': 0x3fff, 'b_flag': True, 'ordinal': 2},
-        ]})
+        # The second report's Reserved is set, which Wireshark builds silently (#3808).
+        with mimic('wireshark'):
+            self.assertEqual(construct(layer).data.hex(), packet.hex())
+            made = ICMPv6.from_fields(type=138, code=1, body={'seq': 7, 'segment': 1, 'r_flag': True, 'p_flag': True,
+                                                              'max_delay': 1000, 'reports': [
+                info.reports[0], {'reserved': 0x3fff, 'b_flag': True, 'ordinal': 2},
+            ]})
         self.assertEqual(made.data.hex(), packet.hex())
 
     def test_a_report_past_the_message_is_refused(self) -> None:

@@ -242,7 +242,8 @@ class QueryTests(NodeInformationTestCase):
                                      (subject, data, NONCE))
 
     def test_the_flags_its_qtype_defines(self) -> None:
-        # RFC 4620 sections 6.3 and 6.4: a Query defines no T flag, and the others are kept as read.
+        # RFC 4620 sections 6.3 and 6.4: a Query defines no T flag, and the others are kept as read,
+        # reserved bits set (#3808).
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
@@ -250,7 +251,8 @@ class QueryTests(NodeInformationTestCase):
         for qtype, flags, unused in ((3, (True,) * 5, 0xFFC1), (4, (None,) * 4 + (True,), 0xFFFD),
                                      (2, (None,) * 5, 0xFFFF)):
             with self.subTest(qtype=qtype):
-                body = self.reads(message(139, 1, qtype, flags=0xFFFF))
+                body = self.reads(message(139, 1, qtype, flags=0xFFFF),
+                                  f'{QUERY} invalid unused: reserved bits {unused:#x}, not 0')
                 self.assertEqual((tuple(body[name] for name in fields), body.unused), (flags, unused))
         made = ICMPv6.from_fields(type=139, code=0, body={'qtype': 3, 's_flag': True, 'nonce': NONCE, 'subject': V6})
         self.assertEqual(made.data.hex(), message(139, 0, 3, V6.packed, 0x10).hex())

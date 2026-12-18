@@ -15,6 +15,8 @@ its type and its options' types an enum member or an int.
   Advertisement's either or its Target Address List. A message the capture cuts is not checked, as
   the options may lie past the cut; one parsed on its own is, as its data ends where it does.
 * Any other option is read as in any other Neighbor Discovery message, silently.
+* A Reserved other than zeros is warned of as reserved bits, and refused on a construction,
+  likewise (#3808); a cut is checked for the bits it captured.
 
 tshark 5.0.0 reads each case silently, as ``wireshark`` does. Where Scapy is installed, it reads
 each case as the mimic does, on the release CI pins alone (#3404). Every octet string is built here.
@@ -85,6 +87,14 @@ def make(kind: 'Any', options: 'list[Any]', **fields: 'Any') -> bytes:
                                     body={**fields, 'options': options}))
 
 
+def reserved(kind: int, cut: int) -> 'list[str]':
+    """What a parse reports of the bits of :data:`RESERVED` a message of ``kind`` cut at ``cut``
+    captured, the rest of the field zero-filled (#3808)."""
+    bits = int.from_bytes(RESERVED[:max(cut - 4, 0)].ljust(4, b'\x00'), 'big')
+    text = f'ICMPv6: [TypeNo {kind}] invalid reserved: reserved bits {bits:#x}, not 0'
+    return [f'logged: {text}', f'warned: {text}'] if bits else []
+
+
 def given(kind: int) -> 'list[Any]':
     """The required options of ``kind``, as ``make()`` takes them, each type an int."""
     lla = [(1, {'link_layer_address': SLLA[2:]}), (2, {'link_layer_address': TLLA[2:]})]
@@ -118,16 +128,17 @@ class InverseNeighborDiscoveryTests(ReadTestCase):
                     for framed in (False, True):
                         with self.subTest(kind=kind, types=types, mimic=value, framed=framed), mimic(value):
                             layer, messages = self.read(raw, framed=framed)
-                            self.assertEqual(messages, [])
+                            self.assertEqual(messages, reserved(kind, 8) if value in STRICT else [])
                             self.assertIs(type(layer.info), InverseNeighborDiscovery)
                             self.assertEqual((layer.info.type, layer.info.code), (Type(kind), 0))
                             self.assertEqual((layer.info.reserved, layer.info.length), (RESERVED, len(raw)))
                             self.assertEqual(keys(layer), [1, 2, *([10] if kind == 142 else []), *types])
-                            self.rebuilds(layer, raw)
+                            self.rebuilds_reporting(layer, raw, len(messages))
 
     def test_make_writes_rfc_3122_octets(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
         from pcapkit.const.icmpv6.type import Type
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for kind in (Type.Inverse_Neighbor_Discovery_Solicitation_Message,
                      Type.Inverse_Neighbor_Discovery_Advertisement_Message, 141, 142):
@@ -139,7 +150,9 @@ class InverseNeighborDiscoveryTests(ReadTestCase):
                     self.assertEqual(made.hex(), message(int(kind), b''.join(REQUIRED[int(kind)])).hex())
                     self.rebuilds(self.read(made)[0], made)
                 self.assertEqual(messages, [])
-        with mimic(None):
+        with mimic(None), reported(), self.assertRaisesRegex(ProtocolError, 'invalid reserved: reserved bits'):
+            make(141, given(141), reserved=RESERVED)
+        with mimic('scapy'):
             self.assertEqual(make(141, given(141), reserved=RESERVED)[4:8], RESERVED)
 
     def test_make_refuses_a_reserved_of_other_than_four_octets(self) -> None:
@@ -231,13 +244,13 @@ class InverseNeighborDiscoveryTests(ReadTestCase):
     def test_every_cut(self) -> None:
         """Cut at every octet, behind IPv6 declaring the whole message and on its own.
 
-        In a frame, the cut is the capture's, so nothing is checked. On its own, the end of the
-        data is the message's: a cut between options leaves a whole message lacking the options
-        past it, which is checked, and one inside the Reserved or an option is a cut. ``scapy``
-        reads a frame's cut inside an address list as the octets captured on their own, but
-        where pcapkit refuses those octets, which it reads with the list to its Length, as unset
-        (#3450). A cut inside the Reserved ``scapy`` refuses, keeping it as ``Raw`` behind IPv6
-        (#3488).
+        In a frame, the cut is the capture's, so nothing is checked but the Reserved bits it
+        captured (#3808). On its own, the end of the data is the message's: a cut between options
+        leaves a whole message lacking the options past it, which is checked, and one inside the
+        Reserved or an option is a cut. ``scapy`` reads a frame's cut inside an address list as
+        the octets captured on their own, but where pcapkit refuses those octets, which it reads
+        with the list to its Length, as unset (#3450). A cut inside the Reserved ``scapy``
+        refuses, keeping it as ``Raw`` behind IPv6 (#3488).
 
         """
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -254,7 +267,8 @@ class InverseNeighborDiscoveryTests(ReadTestCase):
                     frame = mld_ipv6(part, len(whole))
                     with reported() as messages:
                         layers = [IPv6(io.BytesIO(frame), len(frame)).payload]
-                    self.assertEqual([each for each in messages if 'TypeNo' in each], [])
+                    self.assertEqual([each for each in messages if 'TypeNo' in each],
+                                     reserved(142, cut) if value in STRICT else [])
                     if value == 'scapy' and cut < 8:
                         # scapy keeps a message short of its options as ``Raw`` (#3488)
                         self.assertNotIsInstance(layers[0], ICMPv6)

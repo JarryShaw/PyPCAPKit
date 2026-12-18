@@ -27,6 +27,9 @@ __tier__ = 'ALL'
 #: The quoted invoking packet, or the echoed data.
 QUOTED = b'invoking-packet'
 
+#: The warning of the ICMPv6 Unused octets set, which are reserved bits (#3808).
+UNUSED = r'ICMPv6: \[TypeNo [13]\] invalid unused: reserved bits'
+
 #: ICMPv6 messages: type, code, checksum, the four octets after them, and the rest;
 #: an error message's second word holds the length attribute, zero with no extension
 #: structure, before three unused octets.
@@ -100,11 +103,12 @@ class StandaloneCutTests(unittest.TestCase):
         """``part`` parsed on its own as ``cls``, any warning raised as an error.
 
         On its own the header ends with the data too, so a cut inside it warns
-        nothing either (#2880).
+        nothing either (#2880). The warning of :data:`UNUSED` is ignored.
 
         """
         with warnings.catch_warnings():
             warnings.simplefilter('error')
+            warnings.filterwarnings('ignore', message=UNUSED)
             return cls(io.BytesIO(part), len(part))  # type: ignore[call-arg]
 
     def test_fields_sit_where_the_rfcs_put_them(self) -> None:
@@ -124,7 +128,8 @@ class StandaloneCutTests(unittest.TestCase):
                     layer = self.parse(cls, part)
                     self.assertEqual(layer.info.get('__short_read__'), record)  # type: ignore[attr-defined]
                     for path, data in (('model', layer.info), ('dict', layer.info.to_dict())):  # type: ignore[attr-defined]
-                        with self.subTest(path=path):
+                        with self.subTest(path=path), warnings.catch_warnings():
+                            warnings.filterwarnings('ignore', message=UNUSED)
                             rebuilt = cls.from_data(data)  # type: ignore[attr-defined]
                             self.assertEqual(rebuilt.data.hex(), part.hex())
                             self.assertEqual(rebuilt.info, layer.info)  # type: ignore[attr-defined]

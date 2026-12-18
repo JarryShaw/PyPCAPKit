@@ -138,19 +138,23 @@ class MulticastRouterDiscoveryTests(unittest.TestCase):
         self.assertEqual(ICMPv6.from_fields(type=151, code=30, body={}).data.hex(), '971e000000000000')
 
     def test_a_solicitation_and_a_termination_keep_their_reserved_code(self) -> None:
-        # The Reserved field is ignored on reception (RFC 4286 sections 4.1.2 and 5.1.2).
+        # The Reserved field is ignored on reception (RFC 4286 sections 4.1.2 and 5.1.2), its bits set
+        # warned of; a construction refuses them, which Wireshark builds silently (#3808).
         from pcapkit.protocols.internet.icmpv6.data import MulticastRouterDiscovery
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        for packet in (bytes([152, 7, 0, 0]), bytes([153, 0, 0, 0, 0xcc, 0xdd])):
+        for packet, warned in ((bytes([152, 7, 0, 0]), ['ICMPv6: [TypeNo 152] invalid code: reserved bits 0x7, not 0']),
+                               (bytes([153, 0, 0, 0, 0xcc, 0xdd]), [])):
             with self.subTest(type=packet[0]):
                 with collect_protocol_warnings() as messages:
                     layer = parse(packet)
                     info = layer.info
                     self.assertIsInstance(info, MulticastRouterDiscovery)
                     self.assertEqual((info.code, info.data), (packet[1], packet[4:]))
-                    self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()),
-                                     (packet.hex(), packet.hex()))
+                    self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
+                self.assertEqual(messages, warned * 2)
+                with collect_protocol_warnings() as messages, mimic('wireshark' if warned else None):
+                    self.assertEqual(construct(layer).data.hex(), packet.hex())
                     made = ICMPv6.from_fields(type=packet[0], code=packet[1], body={'data': packet[4:]})
                     self.assertEqual(made.data.hex(), packet.hex())
                 self.assertEqual(messages, [])
@@ -165,18 +169,22 @@ class LocatorUpdateTests(unittest.TestCase):
 
         packet = update(2, locator(0x20010DB800000001), locator(0x20010DB800000002, 20, 60),
                         operation=2, reserved=b'\xab\xcd')
+        warned = [f'{ILNP} invalid reserved: reserved bits 0xabcd, not 0']
         with collect_protocol_warnings() as messages:
             layer = parse(packet)
-        info = layer.info
+            info = layer.info
+            self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
         self.assertEqual((info.num_locs, info.operation, info.reserved, info.locators, info.data, messages),
                          (2, 2, b'\xab\xcd', (ILNPLocator(locator=0x20010DB800000001, preference=10, lifetime=3600),
                                               ILNPLocator(locator=0x20010DB800000002, preference=20, lifetime=60)),
-                          b'', []))
-        self.assertEqual((ICMPv6.from_data(info).data.hex(), construct(layer).data.hex()), (packet.hex(), packet.hex()))
-        made = ICMPv6.from_fields(type=156, code=0, body={'operation': 2, 'reserved': b'\xab\xcd', 'locators': [
-            {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
-            info.locators[1],
-        ]})
+                          b'', warned * 2))
+        # A construction refuses the Reserved set, which Wireshark builds silently (#3808).
+        with mimic('wireshark'):
+            self.assertEqual(construct(layer).data.hex(), packet.hex())
+            made = ICMPv6.from_fields(type=156, code=0, body={'operation': 2, 'reserved': b'\xab\xcd', 'locators': [
+                {'locator': 0x20010DB800000001, 'preference': 10, 'lifetime': 3600},
+                info.locators[1],
+            ]})
         self.assertEqual(made.data.hex(), packet.hex())
 
     def test_a_count_past_the_message_is_refused(self) -> None:

@@ -196,14 +196,19 @@ class TheOtherValuesTests(ListCutTestCase):
     """Under the other values, a list whose Length runs past the message its frame declares is refused, as before."""
 
     def test_the_issue_frame(self) -> None:
+        # the issue's Reserved octets are set, which unset and dpkt warn of (#3808)
+        text = 'ICMPv6: [OptNo 9] invalid reserved: reserved bits 0x10203040506, not 0'
         for declared in ISSUE_DECLARED:
             for value in OTHERS:
                 with self.subTest(declared=declared, mimic=value), mimic(value):
                     if declared < 32:
                         # the Length overruns the message, which tshark 5.0.0 ends "Malformed Packet"
                         self.assert_refused(ISSUE, declared)
-                        continue
-                    self.assertEqual(keys(self.cut(ISSUE, declared)), [9])
+                    elif value == 'wireshark':
+                        self.assertEqual(keys(self.cut(ISSUE, declared)), [9])
+                    else:
+                        layer, messages = self.read(ISSUE, framed=True, declared=declared)
+                        self.assertEqual((keys(layer.info), messages), ([9], [f'logged: {text}', f'warned: {text}']))
 
     def test_every_cut(self) -> None:
         for raw, _, length, held in lists(ODD + EVEN):

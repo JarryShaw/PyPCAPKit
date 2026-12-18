@@ -5,13 +5,15 @@
 
 """
 
+from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
-           'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH']
+           'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET', 'MPL_SEED_ID_LENGTH', 'RESERVED_BITS',
+           'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).
@@ -134,6 +136,128 @@ DUPLICATE_ADDRESS_OPTIONS_OFFSET = {suffix: 24 + rovr for suffix, rovr in DUPLIC
 #:
 #: .. versionadded:: 1.13.0
 MPL_SEED_ID_LENGTH = (0, 2, 8, 16)
+
+#: Reserved bits a sender zeroes, by the data model of the message, option or
+#: entry holding them and its field: a mask of them, :data:`None` where the
+#: whole field is reserved, :obj:`bytes` masking its leading octets, or the
+#: field holding a prefix's length, past which the prefix's bits are reserved.
+#: Of a flags field, they are the bits its IANA registry leaves unassigned:
+#: those of the Router Advertisement flags (:rfc:`5175#section-5`) and of the
+#: Prefix Information Option flags (:rfc:`8425#section-4`), and all but the R
+#: flag of :rfc:`3963#section-7`. :data:`RESERVED_WHERE` limits some.
+#:
+#: .. versionadded:: 1.13.0
+RESERVED_BITS = {
+    # RFC 4443 sections 3.1 and 3.3, past the Length of RFC 4884 section 4.5.
+    'DestinationUnreachable': {'unused': None},
+    'TimeExceeded': {'unused': None},
+    # RFC 2710 section 3.5, RFC 9777 sections 5.1.4 and 5.2.1, a Report's being its Code octet.
+    'MLDv1': {'reserved': None},
+    'MLDv2Query': {'reserved': None},
+    'MLDv2Report': {'code': None},
+    # RFC 4861 sections 4.1 to 4.5.
+    'RouterSolicitation': {'reserved': None},
+    'RouterAdvertisement': {'reserved': None},
+    'NeighborSolicitation': {'reserved': None},
+    'NeighborAdvertisement': {'reserved': None},
+    'Redirect': {'reserved': None},
+    # RFC 2894 section 3.
+    'RouterRenumbering': {'res': None, 'reserved': None},
+    'PrefixControlOperation': {'reserved': None},
+    'UsePrefixPart': {'reserved': None},
+    'MatchReport': {'reserved': None},
+    # RFC 4620 section 4, the flags the Qtype defines none for.
+    'NodeInformationQuery': {'unused': None},
+    'NodeInformationResponse': {'unused': None},
+    # RFC 3122 sections 2.1 and 2.2.
+    'InverseNeighborDiscovery': {'reserved': None},
+    # RFC 6275 sections 6.5 and 6.6.
+    'HomeAgentAddressDiscoveryRequest': {'reserved': None},
+    'HomeAgentAddressDiscoveryReply': {'reserved': None},
+    # RFC 4065 section 8, RFC 4066 section 5.1.1 and RFC 4067 section 3.2.
+    'ExperimentalMobility': {'reserved': None},
+    # RFC 4286 sections 4.1.2 and 5.1.2, the Code octet.
+    'MulticastRouterDiscovery': {'code': None},
+    # RFC 6743 section 2.
+    'ILNPv6LocatorUpdate': {'reserved': None},
+    # The Code Prefix (RFC 8505 section 4.2), the Status bits of RFC 9010 section 8 by inference or those after
+    # the P-Field (RFC 9685 section 7.2), the TID (RFC 6775 section 4.4), and the r bit and padding of a Prefix
+    # (RFC 9926 section 7.3).
+    'DuplicateAddressRequest': {'code': 0xF0, 'reserved': None, 'tid': None, 'prefix_reserved': None,
+                                'prefix': 'prefix_length'},
+    'DuplicateAddressConfirmation': {'code': 0xF0, 'reserved': None, 'tid': None},
+    # RFC 8335 sections 2 and 3.
+    'ExtendedEchoRequest': {'reserved': None},
+    'ExtendedEchoReply': {'reserved': None},
+    # RFC 4861 sections 4.6.2 to 4.6.4.
+    'PrefixInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
+    'RedirectedHeaderOption': {'reserved': None},
+    'MTUOption': {'reserved': None},
+    # RFC 6275 sections 7.3 and 7.4, the R flag of RFC 3963 section 7.3 aside.
+    'AdvertisementIntervalOption': {'reserved': None},
+    'HomeAgentInformationOption': {'reserved': 0x7FFF},
+    # RFC 3122 section 3.
+    'AddressListOption': {'reserved': None},
+    # RFC 4191 section 2.3.
+    'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
+    # RFC 5175 section 4, bits 8 to 53, ahead of the two for private experimentation.
+    'RAFlagsExtensionOption': {'bits': b'\xff\xff\xff\xff\xff\xfc'},
+}
+
+#: Fields of :data:`RESERVED_BITS` reserved only where another field of their
+#: data model holds one of the values given, as that field's name and the
+#: values, by data model and field: the Reserved of a CARD or CXTP message, as
+#: another Experimental Mobility protocol may define it (:rfc:`4065#section-8`);
+#: the TID of a Duplicate Address message of Code Suffix 0, the Reserved octet
+#: of :rfc:`6775#section-4.4` there (:rfc:`8505#section-4.2`); and a Prefix's
+#: padding past a Prefix Length of 16 to 120 (:rfc:`9926#section-7.3`), the
+#: Prefix Length one the data ends before reading as zero.
+#:
+#: .. versionadded:: 1.13.0
+RESERVED_WHERE = {
+    'ExperimentalMobility': {
+        'reserved': ('subtype', (Enum_MobilitySubtype.CARD, Enum_MobilitySubtype.CXTP)),
+    },
+    'DuplicateAddressRequest': {
+        'tid': ('code_suffix', (0,)),
+        'prefix': ('prefix_length', range(16, 121)),
+    },
+    'DuplicateAddressConfirmation': {
+        'tid': ('code_suffix', (0,)),
+    },
+}
+
+#: Reserved or unassigned bits no RFC has a sender zero, by data model and
+#: field as in :data:`RESERVED_BITS`: the Reserved of an RDNSS or DNSSL option
+#: (:rfc:`8106#section-5`), and of an MLDv2 message's Flags those the IANA
+#: registries of :rfc:`9778#section-2.2` and :rfc:`9778#section-2.3` leave
+#: unassigned, all but the E flag (:rfc:`9777#section-5.1.6`,
+#: :rfc:`9777#section-5.2.3`).
+#:
+#: .. versionadded:: 1.13.0
+SPARE_BITS = {
+    'MLDv2Query': {'flags': 0b0111},
+    'MLDv2Report': {'flags': 0x7FFF},
+    'RDNSSOption': {'reserved': None},
+    'DNSSLOption': {'reserved': None},
+}
+
+#: Data models of :data:`RESERVED_BITS` and :data:`SPARE_BITS` whose fields
+#: each engine reads, silently, by its name: Wireshark all of them
+#: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
+#: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
+#: of (:file:`scapy/layers/inet6.py`).
+#:
+#: .. versionadded:: 1.13.0
+RESERVED_READERS = {
+    'wireshark': frozenset(RESERVED_BITS).union(SPARE_BITS),
+    'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
+    'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
+        'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport', 'ExperimentalMobility',
+        'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest',
+        'ExtendedEchoReply',
+    }),
+}
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,

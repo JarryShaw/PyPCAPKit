@@ -37,26 +37,27 @@ def message(type_: int, code: int, first: int, rovr: bytes, last: bytes, tid: in
     return bytes([type_, code]) + bytes.fromhex('abcd') + bytes([first, tid]) + bytes.fromhex('000a') + rovr + last
 
 
-#: Form -> (message, data model, fields it reads, fields it is made from).
+#: Form -> (message, data model, fields it reads, fields it is made from); each reserved bit
+#: is clear, as one set warns (#3808).
 FORMS = {
-    'dar': (message(157, 0, 0x40, EUI, ADDRESS + SLLAO, tid=0), 'DuplicateAddressRequest',
-            {'code_suffix': 0, 'status': 0, 'reserved': 1, 'tid': 0, 'rovr': EUI, 'p_field': None},
-            {'status': 'Success', 'reserved': 1, 'lifetime': 10, 'rovr': EUI, 'address': '2001:db8::1',
+    'dar': (message(157, 0, 0, EUI, ADDRESS + SLLAO, tid=0), 'DuplicateAddressRequest',
+            {'code_suffix': 0, 'status': 0, 'reserved': 0, 'tid': 0, 'rovr': EUI, 'p_field': None},
+            {'status': 'Success', 'reserved': 0, 'lifetime': 10, 'rovr': EUI, 'address': '2001:db8::1',
              'options': [(1, {'link_layer_address': SLLAO[2:]})]}),
     'dac': (message(158, 0, 1, EUI, ADDRESS, tid=0), 'DuplicateAddressConfirmation',
             {'code_suffix': 0, 'status': 1, 'reserved': 0, 'lifetime': 10},
             {'status': 1, 'lifetime': 10, 'rovr': EUI, 'address': '2001:db8::1'}),
-    'edar': (message(157, 0x32, 0x95, bytes(16), ADDRESS), 'DuplicateAddressRequest',
-             {'code_suffix': 2, 'p_field': 2, 'reserved': 0x15, 'status': None, 'tid': 5, 'rovr': bytes(16)},
-             {'p_field': 'Registration_for_an_Anycast_Address', 'reserved': 0x15, 'tid': 5, 'lifetime': 10,
+    'edar': (message(157, 2, 0x80, bytes(16), ADDRESS), 'DuplicateAddressRequest',
+             {'code_suffix': 2, 'p_field': 2, 'reserved': 0, 'status': None, 'tid': 5, 'rovr': bytes(16)},
+             {'p_field': 'Registration_for_an_Anycast_Address', 'reserved': 0, 'tid': 5, 'lifetime': 10,
               'rovr': bytes(16), 'address': ADDRESS}),
-    'edac': (message(158, 4, 0x41, bytes(32), MULTICAST), 'DuplicateAddressConfirmation',
-             {'code_suffix': 4, 'status': 1, 'reserved': 1, 'address': ipaddress.IPv6Address('ff05::1')},
-             {'status': 1, 'reserved': 1, 'tid': 5, 'lifetime': 10, 'rovr': bytes(32), 'address': 'ff05::1'}),
-    'prefix': (message(157, 1, 0xC0, EUI, ADDRESS[:15] + bytes([0x80 | 32])), 'DuplicateAddressRequest',
+    'edac': (message(158, 4, 1, bytes(32), MULTICAST), 'DuplicateAddressConfirmation',
+             {'code_suffix': 4, 'status': 1, 'reserved': 0, 'address': ipaddress.IPv6Address('ff05::1')},
+             {'status': 1, 'reserved': 0, 'tid': 5, 'lifetime': 10, 'rovr': bytes(32), 'address': 'ff05::1'}),
+    'prefix': (message(157, 1, 0xC0, EUI, ADDRESS[:15] + bytes([32])), 'DuplicateAddressRequest',
                {'p_field': 3, 'address': None, 'prefix': ipaddress.IPv6Address('2001:db8::'),
-                'prefix_reserved': 1, 'prefix_length': 32},
-               {'tid': 5, 'lifetime': 10, 'rovr': EUI, 'prefix': '2001:db8::', 'prefix_reserved': 1,
+                'prefix_reserved': 0, 'prefix_length': 32},
+               {'tid': 5, 'lifetime': 10, 'rovr': EUI, 'prefix': '2001:db8::', 'prefix_reserved': 0,
                 'prefix_length': 32}),
     'raw': (message(158, 5, 0, EUI, ADDRESS), 'DuplicateAddressConfirmation',
             {'code_suffix': 5, 'status': None, 'tid': None, 'options': None,
@@ -66,11 +67,11 @@ FORMS = {
 
 #: Form -> the fields ``wireshark`` reads otherwise, as ``dissect_icmpv6`` reads them.
 WIRESHARK = {
-    'dar': {'status': 0x40, 'reserved': None, 'options': None, 'data': SLLAO},
+    'dar': {'reserved': None, 'options': None, 'data': SLLAO},
     'dac': {'reserved': None},
-    'edar': {'status': 0x95, 'p_field': None, 'reserved': None},
-    'edac': {'status': 0x41, 'reserved': None},
-    'prefix': {'status': 0xC0, 'p_field': None, 'address': ipaddress.IPv6Address(ADDRESS[:15] + bytes([0x80 | 32])),
+    'edar': {'status': 0x80, 'p_field': None, 'reserved': None},
+    'edac': {'reserved': None},
+    'prefix': {'status': 0xC0, 'p_field': None, 'address': ipaddress.IPv6Address(ADDRESS[:15] + bytes([32])),
                'prefix': None, 'prefix_reserved': None, 'prefix_length': None},
 }
 
@@ -220,9 +221,15 @@ class MakeTests(unittest.TestCase):
         """A message given no field is laid out as its Code lays it out, at every Code, and reads back byte-exactly."""
         from pcapkit.protocols.internet.icmpv6.const import DUPLICATE_ADDRESS_OPTIONS_OFFSET
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for type_, code, value in itertools.product((157, 158), range(256), VALUES):
             with self.subTest(type=type_, code=code, mimic=value), mimic(value):
+                if code > 0x0F and value != 'wireshark':
+                    # the Code Prefix is reserved, which tshark reads silently (#3808)
+                    with reported(), self.assertRaisesRegex(ProtocolError, 'invalid code: reserved bits'):
+                        ICMPv6.from_fields(type=type_, code=code, body={})
+                    continue
                 with reported() as messages:
                     octets = bytes(ICMPv6.from_fields(type=type_, code=code, body={}))
                     again = bytes(ICMPv6.from_data(ICMPv6(io.BytesIO(octets), len(octets)).info))
