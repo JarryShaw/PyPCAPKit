@@ -614,7 +614,11 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
         events = triggers(self.own)
         self.assertEqual(events, {key: value for key, value in triggers(self.unit).items() if key != 'workflow_call'})
         self.assertEqual(set(events), {'push', 'pull_request'})
-        self.assertEqual(self.own['permissions'], {'contents': 'read'})
+        # #3861: no scope at the top; each job grants its own reads.
+        self.assertEqual(self.own['permissions'], {})
+        for job_id, spec in self.own['jobs'].items():
+            with self.subTest(job=job_id):
+                self.assertEqual(set(spec['permissions'].values()), {'read'})
         self.assertNotIn('concurrency', self.own)
 
     def test_it_skips_a_docs_only_diff_as_test_does(self) -> None:

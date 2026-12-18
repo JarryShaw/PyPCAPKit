@@ -809,7 +809,8 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         uses = [str(step.get('uses', '')) for step in found]
         checkout = next(index for index, use in enumerate(uses) if use.startswith('actions/checkout@'))
         setup = next(index for index, use in enumerate(uses) if use.startswith('actions/setup-python@'))
-        self.assertEqual(found[checkout]['with'], {'ref': '${{ github.sha }}', 'fetch-depth': 0})
+        self.assertEqual(found[checkout]['with'], {'ref': '${{ github.sha }}', 'fetch-depth': 0,
+                                                   'persist-credentials': False})
         first = min(index for index, step in enumerate(found) if step.get('name') in STEPS)
         self.assertLess(checkout, setup)
         self.assertLess(setup, first)

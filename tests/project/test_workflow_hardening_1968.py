@@ -226,9 +226,9 @@ class TestEveryWorkflowDeclaresPermissions(unittest.TestCase):
     def test_a_pull_request_builds_the_docs_with_read_only_contents(self) -> None:
         spec = workflow('deploy-pages.yml')
         jobs = job_blocks((WORKFLOWS / 'deploy-pages.yml').read_text(encoding='utf-8'))
-        self.assertEqual(spec['permissions'], {'contents': 'read'})
+        self.assertEqual(spec['permissions'], {})
         build, publish = spec['jobs']['deploy-pages'], spec['jobs']['publish-pages']
-        self.assertNotIn('permissions', build)
+        self.assertEqual(build['permissions'], {'contents': 'read'})
         self.assertEqual(publish['permissions'], {'actions': 'read', 'contents': 'write'})
         self.assertEqual(publish['needs'], ['deploy-pages'])
 

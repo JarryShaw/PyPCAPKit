@@ -43,8 +43,9 @@ on:
     # A milestone moves an issue into or out of a started line. Linking a pull
     # request by hand fires no `issues` event, but the status GitHub sets on the
     # link fires `status_changed`; so does this workflow's own status write,
-    # costing one re-run that changes nothing. Lint's actionlint does not know
-    # `status_changed` yet.
+    # costing one re-run that changes nothing. GitHub documents the type;
+    # actionlint 1.7.12, Lint's pin, does not know it, so Lint's actionlint step
+    # ignores that finding.
     types: [opened, reopened, labeled, unlabeled, closed, milestoned, demilestoned, status_changed]
   pull_request_target:
     types: [opened, reopened, labeled, unlabeled, closed, ready_for_review]

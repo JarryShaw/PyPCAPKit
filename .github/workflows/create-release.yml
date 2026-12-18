@@ -144,6 +144,12 @@ concurrency:
 # outputs stay ``false``, which would otherwise read as #888's stranded partial
 # release. util/release_status.py's ``dev_release_skipped()`` reports that
 # combination as a quiet, deliberate no-op instead.
+#
+# #3861: every job is capped. One that publishes, or that a publish waits on,
+# has 30 minutes, where the slowest over the v1.10.2 to v1.12.0 releases took
+# 3.57 (``conda-test``, job 153000927773), since a cap that fires mid-publish
+# leaves a partial release. ``version_check`` and ``release_status``, which
+# publish nothing, have 10 and 5, against 1.22 and 0.22.
 
 jobs:
   # #1748: a Vendor Update raised by a Unit Tests verdict for another commit
@@ -202,6 +208,7 @@ jobs:
   version_check:
     name: Check Version
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Read-only -- it installs the package and reads public endpoints -- so
     # running it ahead of the test gate risks nothing (#1052).
     #
@@ -231,6 +238,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       # #1660: `latest` for this job and ``conda-build``, the ``pypi`` and
       # ``conda-test`` matrices, from this run's commit, and the tags the
@@ -391,6 +399,7 @@ jobs:
   github:
     name: GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The release's only approval (#887). Gated on ``PCAPKIT_TAG_EXISTS``
     # because the ``v*`` tag is its own artefact (#888). Its ``if:`` calls no
     # status-check function, so the implicit ``success()`` requires the gate
@@ -414,6 +423,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       # CHANGELOG.md (util/changelog_md.py) holds the newest changelog entry: the
       # version being prepared, which differs from the one released on every
@@ -529,6 +539,7 @@ jobs:
     # push to main, so the two check rows could not be told apart.
     name: Conda Tag (release)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Writes through the deploy key and PAT below, not the run's token, so
     # ``permissions: {}`` does not constrain it. Needs ``github`` so the one
     # approval gates it (#887), and reads its own evidence under
@@ -559,6 +570,7 @@ jobs:
           token: ${{ secrets.PYPCAPKIT }}
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       # Everything after this step writes through the deploy key loaded above.
       # Kept to these lines alone: the project test runs the steps below
@@ -615,6 +627,7 @@ jobs:
   pypi:
     name: PyPI distribution for Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The environment's name matters: PyPI's trusted-publishing claim is matched
     # on it (#641, #887; see the note above ``jobs:``). #888: its evidence is a
     # cost saver, not the correctness fix, as ``skip-existing: true`` already
@@ -653,6 +666,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check the release tags name this run's commit
         env:
@@ -772,6 +786,7 @@ jobs:
   pypi-ktlo:
     name: PyPI distribution for Python ${{ matrix.python-version }} (KTLO)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: pypi
     permissions:
       contents: write
@@ -809,6 +824,7 @@ jobs:
   conda-build:
     name: Conda build (release)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # No ``environment:``: it builds, and publishes nothing.
     permissions:
       contents: read
@@ -828,6 +844,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check the release tags name this run's commit
         shell: bash
@@ -922,6 +939,7 @@ jobs:
   conda-test:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: read
     needs: [ conda-build, version_check ]
@@ -1035,6 +1053,7 @@ jobs:
   conda-test-ktlo:
     name: Conda install on ${{ matrix.os }} with Python ${{ matrix.python-version }} (KTLO)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     permissions:
       contents: read
     needs: [ conda-build, version_check ]
@@ -1059,6 +1078,7 @@ jobs:
   conda:
     name: Conda deployment (release)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Uploads with ``ANACONDA_TOKEN``, gated through ``needs:`` (#641, #887; see
     # the note above ``jobs:``). #888: the aggregate evidence is a cost saver;
     # "Check whether this leg is already on Anaconda" is the correctness fix.
@@ -1082,6 +1102,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check the release tags name this run's commit
         shell: bash
@@ -1149,6 +1170,7 @@ jobs:
   release_status:
     name: Release status
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [ vendor_update, unit-tests, version_check, github, tag, pypi, pypi-ktlo, conda-build, conda-test, conda-test-ktlo, conda ]
     if: ${{ !cancelled() }}
     permissions:

@@ -116,8 +116,11 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertEqual(job['needs'], 'detect')
         self.assertEqual(job['permissions'], {'actions': 'read'})
         push = self.step('pr', 'Push the kinds and open or update their pull request')
-        self.assertEqual(push['run'].split()[:4], ['python3', 'util/issue_pr_kinds.py', '--publish',
-                                                   '"$RUNNER_TEMP/kinds/kinds.json"'])
+        # #3861: the checkout keeps no token, so gh hands git the App's.
+        setup, publish = push['run'].splitlines()
+        self.assertEqual(setup, 'gh auth setup-git')
+        self.assertEqual(publish.split()[:4], ['python3', 'util/issue_pr_kinds.py', '--publish',
+                                               '"$RUNNER_TEMP/kinds/kinds.json"'])
         self.assertEqual(push['env']['GH_TOKEN'], '${{ steps.app.outputs.token }}')
         text = (_workflows.WORKFLOWS / WORKFLOW).read_text(encoding='utf-8')
         self.assertNotIn('git push', text)

@@ -109,6 +109,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
 
       - name: Download the kinds
         if: ${{ steps.key.outputs.set == 'true' }}
@@ -118,6 +119,7 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name issue-pr-kinds
           --dir "$RUNNER_TEMP/kinds"
 
+      # #3861: as cron-python-versions.yml's push, through `gh auth setup-git`.
       - name: Push the kinds and open or update their pull request
         if: ${{ steps.key.outputs.set == 'true' }}
         env:
@@ -125,4 +127,6 @@ jobs:
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
           APP_BOT_ID: ${{ vars.RELEASE_APP_BOT_ID }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 util/issue_pr_kinds.py --publish "$RUNNER_TEMP/kinds/kinds.json" --run-url "$RUN_URL"
+        run: |
+          gh auth setup-git
+          python3 util/issue_pr_kinds.py --publish "$RUNNER_TEMP/kinds/kinds.json" --run-url "$RUN_URL"

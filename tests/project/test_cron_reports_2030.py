@@ -49,8 +49,8 @@ POSTERS = (
 #: Every job's own ``permissions:`` but ``discussion``'s, and the top-level block,
 #: so that only ``discussion`` may write discussions (#2030).
 PERMISSIONS = {
-    CONDA: {None: {'contents': 'read'}, 'mode': {}, 'head': {'contents': 'read'},
-            'conda-update': {'contents': 'write'}, 'conda-tag': {'contents': 'write'},
+    CONDA: {None: {}, 'mode': {}, 'head': {'contents': 'read'},
+            'conda-update': {'contents': 'read'}, 'conda-tag': {},
             'conda-build': {'contents': 'read'}, 'conda-test': {'contents': 'read'},
             'conda-test-ktlo': {'contents': 'read'}, 'conda-dist': {'contents': 'write'}},
     VERSIONS: {None: {}, 'detect': {'contents': 'read', 'pull-requests': 'read'}, 'pr': {'actions': 'read'}},

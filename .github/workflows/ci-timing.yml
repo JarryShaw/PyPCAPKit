@@ -28,11 +28,8 @@ on:
         type: number
         default: 0
 
-# GITHUB_TOKEN allows 1,000 API requests an hour per repository; a default run
-# made 677 (#1930).
-permissions:
-  actions: read
-  contents: read
+# #3861: no scopes by default. Each job declares the ones it needs.
+permissions: {}
 
 concurrency:
   group: ci-timing
@@ -55,9 +52,16 @@ jobs:
     # at up to 2.4 s each; reading every finished Unit Tests run, the week to
     # 2026-12-03 comes to 635 of those (#3466).
     timeout-minutes: 40
+    # GITHUB_TOKEN allows 1,000 API requests an hour per repository; a default
+    # run made 677 (#1930).
+    permissions:
+      actions: read
+      contents: read
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # #1660: `latest` from .github/python-versions.toml.
       - name: Read the Python versions
