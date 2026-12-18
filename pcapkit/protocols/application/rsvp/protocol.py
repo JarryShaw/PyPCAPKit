@@ -31,7 +31,7 @@ message of :rfc:`2205`, whose structure is described as below:
 import collections
 import ipaddress
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
@@ -677,7 +677,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if not int(address):
             nonconforming(f'{self.alias}: {name} zero SrcAddress', mimic=self._mimic())
         if c_type == 3:
-            return Data_FlowLabelFilterSpec(address=address, reserved=rest[0],
+            # NOTE: The address of C-Type 3 is IPv6 (see ``_read_rsvp_address``).
+            return Data_FlowLabelFilterSpec(address=cast('ipaddress.IPv6Address', address), reserved=rest[0],
                                             flow_label=int.from_bytes(rest[1:], 'big'))
         return Data_FilterSpec(address=address, reserved=int.from_bytes(rest[:2], 'big'),
                                port=int.from_bytes(rest[2:], 'big'))
@@ -831,10 +832,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # otherwise (#3572), and a model of it holds one.
         if isinstance(data, Info):
             if not isinstance(data, Data_FlowLabelFilterSpec if c_type == 3 else Data_FilterSpec):
-                raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {int(c_type)}: '
-                                    f'{type(data).__name__}')
+                raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type '
+                                    f'{int(c_type)}: {type(data).__name__}')
         else:
-            self._check_keywords(data, ('address', 'reserved', 'flow_label' if c_type == 3 else 'port'), name=name)
+            fields = ('address', 'reserved', 'flow_label' if c_type == 3 else 'port')
+            self._check_keywords(data, fields, name=name)
         address = self._make_rsvp_address(name, 1 if c_type == 1 else 2, data.get('address', 0))
         if c_type == 3:
             return address + bytes((self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved'),)) + \
