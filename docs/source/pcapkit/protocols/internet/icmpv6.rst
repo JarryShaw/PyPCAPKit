@@ -1245,7 +1245,7 @@ Data there.
        sizing no ROVR has none
    * -
      - ``wireshark``
-     - as for a Neighbor Discovery message above, warned of as tshark 5.0.0
+     - as for a Neighbor Discovery message above, warned of as tshark 5.0.1
        marks such a frame "Malformed Packet: ICMPv6"
        (:file:`dissectors/packet-icmpv6.c`)
    * -
@@ -1369,7 +1369,7 @@ Data there.
        read silently too, the name's text :obj:`None` there and where it is
        over 255 octets, as ``expand_dns_name`` writes
        ``<Name contains a pointer that loops>`` or ``<Name too long>``. A name
-       running past the Data is refused, as tshark 5.0.0 marks the frame
+       running past the Data is refused, as tshark 5.0.1 marks the frame
        "Malformed Packet: ICMPv6". A label other than a plain label or a
        pointer is refused, where ``expand_dns_name`` reads it, as the labels
        :rfc:`6891#section-5` deprecates have no place in an
@@ -1403,7 +1403,7 @@ Data there.
      - ``wireshark``
      - a Query of Code 0 or 2 whose Data is empty is read and built silently,
        with no Subject, as ``dissect_nodeinfo`` reads none there; Data ending
-       inside the address is refused, as tshark 5.0.0 marks the frame
+       inside the address is refused, as tshark 5.0.1 marks the frame
        "Malformed Packet: ICMPv6" (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``

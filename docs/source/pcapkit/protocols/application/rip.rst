@@ -353,7 +353,7 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
    * -
      - ``wireshark``
      - as unset, and warned of on a parse, a rebuild and a construction. As
-       measured on tshark 5.0.0, ``dissect_rip`` reads an entry every 20 octets
+       measured on tshark 5.0.1, ``dissect_rip`` reads an entry every 20 octets
        from octet 4 while more octets than the trailer's are left: a route's
        metric first, and an authentication entry's type, then, of type 2, its
        password, and, of type 3, its fields and the first 16 octets of the

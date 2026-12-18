@@ -160,7 +160,7 @@ imports it, does not load, so a datagram there stays ``Raw``; and DPKT has none,
    * -
      - ``wireshark``
      - as unset, and warned of on a parse, a rebuild and a construction. As
-       measured on tshark 5.0.0, where it builds a protocol tree, as tshark does
+       measured on tshark 5.0.1, where it builds a protocol tree, as tshark does
        for ``-V`` or a field, ``dissect_ripng`` reads the header and then a
        20-octet route table entry every 20 octets from octet 4, whatever the
        command, while octets are left, and marks the message malformed where a

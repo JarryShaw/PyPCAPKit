@@ -267,7 +267,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset, but a datagram from port 6635 too, as
        ``proto_reg_handoff_mpls`` binds IP protocol 137 and UDP port 6635,
-       which Wireshark 5.0.0 reads on either side; and it refuses a capture of
+       which Wireshark 5.0.1 reads on either side; and it refuses a capture of
        LinkType 219, as a network type it does not support, which
        :mod:`pcapkit` does not follow, as the registry assigns that type to
        MPLS (:file:`dissectors/packet-mpls.c`)
