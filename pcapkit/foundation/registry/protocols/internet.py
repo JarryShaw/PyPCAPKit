@@ -35,7 +35,8 @@ from pcapkit.const.mh.packet import Packet as MH_Packet
 from pcapkit.const.mh.traffic_selector import TrafficSelector as MH_TrafficSelector
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
+from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
+                                                            _register_name, _restoring)
 from pcapkit.protocols.internet.hip.protocol import HIP
 from pcapkit.protocols.internet.hip.schema import Parameter as Schema_HIP_Parameter
 from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
@@ -150,13 +151,15 @@ def register_transtype(code: 'TransType', protocol: 'ModuleDescriptor[ProtocolBa
     """
     _check_code(code, Enum_TransType, Internet)  # type: ignore[type-abstract]
 
-    Internet.register(code, protocol)
-    logger.debug('registered transtype protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(Internet, code))
+        Internet.register(code, protocol)
+        logger.debug('registered transtype protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Internet, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Internet, code))
 
 
 # NOTE: pcapkit.protocols.internet.ipx.protocol.IPX.__proto__
@@ -190,13 +193,15 @@ def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolB
     """
     _check_code(code, IPX_Packet, IPX, number=True)
 
-    IPX.register(code, protocol)
-    logger.debug('registered IPX packet type protocol: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(IPX, code))
+        IPX.register(code, protocol)
+        logger.debug('registered IPX packet type protocol: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (IPX, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (IPX, code))
 
 
 # NOTE: pcapkit.protocols.internet.ipv4.protocol.IPv4.__option__
@@ -229,9 +234,11 @@ def register_ipv4_option(code: 'IPv4_OptionNumber', meth: 'str | tuple[IPv4_Opti
     if isinstance(meth, str) and not hasattr(IPv4, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid IPv4 option parser function')
 
-    IPv4.register_option(code, meth)
-    if schema is not None:
-        Schema_IPv4_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(IPv4, code, '__option__'))
+        IPv4.register_option(code, meth)
+        if schema is not None:
+            Schema_IPv4_Option.register(code, schema)
     logger.debug('registered IPv4 option parser: %s', code.name)
 
 
@@ -304,9 +311,11 @@ def register_icmpv6_option(code: 'ICMPv6_NDOption',
     if isinstance(meth, str) and not hasattr(ICMPv6, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid ICMPv6 ND option parser function')
 
-    ICMPv6.register_option(code, meth)
-    if schema is not None:
-        Schema_ICMPv6_NDOption.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(ICMPv6, code, '__option__'))
+        ICMPv6.register_option(code, meth)
+        if schema is not None:
+            Schema_ICMPv6_NDOption.register(code, schema)
     logger.debug('registered ICMPv6 ND option parser: %s', code.name)
 
 
@@ -345,9 +354,11 @@ def register_icmp_object(code: 'ICMP_ExtensionClass',
     if isinstance(meth, str) and not hasattr(ICMP, f'_read_obj_{meth}'):
         raise RegistryError('method must be a valid ICMP extension object parser function')
 
-    ICMP.register_object(code, meth)
-    if schema is not None:
-        Schema_ICMP_ExtensionObject.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(ICMP, code, '__object__'))
+        ICMP.register_object(code, meth)
+        if schema is not None:
+            Schema_ICMP_ExtensionObject.register(code, schema)
     logger.debug('registered ICMP extension object parser: %s', code.name)
 
 
@@ -422,9 +433,11 @@ def register_icmp_card_option(code: 'ICMP_CARDOptionType',
     if isinstance(meth, str) and not hasattr(ICMP, f'_read_card_{meth}'):
         raise RegistryError('method must be a valid CARD option parser function')
 
-    ICMP.register_card_option(code, meth)
-    if schema is not None:
-        Schema_ICMP_CARDOption.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(ICMP, code, '__card_option__'))
+        ICMP.register_card_option(code, meth)
+        if schema is not None:
+            Schema_ICMP_CARDOption.register(code, schema)
     logger.debug('registered CARD option parser: %s', code.name)
 
 
@@ -463,9 +476,11 @@ def register_icmp_cxtp_message(code: 'ICMP_CXTPMessageType',
     if isinstance(meth, str) and not hasattr(ICMP, f'_read_cxtp_{meth}'):
         raise RegistryError('method must be a valid CXTP message parser function')
 
-    ICMP.register_cxtp_message(code, meth)
-    if schema is not None:
-        Schema_ICMP_CXTPMessage.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(ICMP, code, '__cxtp_message__'))
+        ICMP.register_cxtp_message(code, meth)
+        if schema is not None:
+            Schema_ICMP_CXTPMessage.register(code, schema)
     logger.debug('registered CXTP message parser: %s', code.name)
 
 
@@ -499,9 +514,11 @@ def register_hip_parameter(code: 'HIP_Parameter', meth: 'str | tuple[HIP_Paramet
     if isinstance(meth, str) and not hasattr(HIP, f'_read_param_{meth}'):
         raise RegistryError('method must be a valid HIP parameter parser function')
 
-    HIP.register_parameter(code, meth)
-    if schema is not None:
-        Schema_HIP_Parameter.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(HIP, code, '__parameter__'))
+        HIP.register_parameter(code, meth)
+        if schema is not None:
+            Schema_HIP_Parameter.register(code, schema)
     logger.debug('registered HIP parameter parser: %s', code.name)
 
 
@@ -535,9 +552,11 @@ def register_hopopt_option(code: 'IPv6_Option', meth: 'str | tuple[HOPOPT_Option
     if isinstance(meth, str) and not hasattr(HOPOPT, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid HOPOPT option parser function')
 
-    HOPOPT.register_option(code, meth)
-    if schema is not None:
-        Schema_HOPOPT_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(HOPOPT, code, '__option__'))
+        HOPOPT.register_option(code, meth)
+        if schema is not None:
+            Schema_HOPOPT_Option.register(code, schema)
     logger.debug('registered HOPOPT option parser: %s', code.name)
 
 
@@ -571,9 +590,11 @@ def register_ipv6_opts_option(code: 'IPv6_Option', meth: 'str | tuple[IPv6_Opts_
     if isinstance(meth, str) and not hasattr(IPv6_Opts, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid IPv6-Opts option parser function')
 
-    IPv6_Opts.register_option(code, meth)
-    if schema is not None:
-        Schema_IPv6_Opts_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(IPv6_Opts, code, '__option__'))
+        IPv6_Opts.register_option(code, meth)
+        if schema is not None:
+            Schema_IPv6_Opts_Option.register(code, schema)
     logger.debug('registered IPv6-Opts option parser: %s', code.name)
 
 
@@ -607,9 +628,11 @@ def register_ipv6_route_routing(code: 'IPv6_Routing', meth: 'str | tuple[IPv6_Ro
     if isinstance(meth, str) and not hasattr(IPv6_Route, f'_read_data_type_{meth}'):
         raise RegistryError('method must be a valid IPv6-Route routing data parser function')
 
-    IPv6_Route.register_routing(code, meth)
-    if schema is not None:
-        Schema_IPv6_Route_RoutingType.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(IPv6_Route, code, '__routing__'))
+        IPv6_Route.register_routing(code, meth)
+        if schema is not None:
+            Schema_IPv6_Route_RoutingType.register(code, schema)
     logger.debug('registered IPv6-Route routing data parser: %s', code.name)
 
 
@@ -646,9 +669,11 @@ def register_ipv6_route_srh_tlv(code: 'IPv6_SRHTLV', meth: 'str | tuple[IPv6_Rou
     if isinstance(meth, str) and not hasattr(IPv6_Route, f'_read_srh_tlv_{meth}'):
         raise RegistryError('method must be a valid IPv6-Route Segment Routing Header TLV parser function')
 
-    IPv6_Route.register_srh_tlv(code, meth)
-    if schema is not None:
-        Schema_IPv6_Route_TLV.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(IPv6_Route, code, '__srh_tlv__'))
+        IPv6_Route.register_srh_tlv(code, meth)
+        if schema is not None:
+            Schema_IPv6_Route_TLV.register(code, schema)
     logger.debug('registered IPv6-Route Segment Routing Header TLV parser: %s', code.name)
 
 
@@ -682,9 +707,11 @@ def register_mh_message(code: 'MH_Packet', meth: 'str | tuple[MH_PacketParser, M
     if isinstance(meth, str) and not hasattr(MH, f'_read_msg_{meth}'):
         raise RegistryError('method must be a valid MH message type parser function')
 
-    MH.register_message(code, meth)
-    if schema is not None:
-        Schema_MH_Packet.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(MH, code, '__message__'))
+        MH.register_message(code, meth)
+        if schema is not None:
+            Schema_MH_Packet.register(code, schema)
     logger.debug('registered MH message type parser: %s', code.name)
 
 
@@ -718,9 +745,11 @@ def register_mh_option(code: 'MH_Option', meth: 'str | tuple[MH_OptionParser, MH
     if isinstance(meth, str) and not hasattr(MH, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid MH option parser function')
 
-    MH.register_option(code, meth)
-    if schema is not None:
-        Schema_MH_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(MH, code, '__option__'))
+        MH.register_option(code, meth)
+        if schema is not None:
+            Schema_MH_Option.register(code, schema)
     logger.debug('registered MH option parser: %s', code.name)
 
 
@@ -759,9 +788,11 @@ def register_mh_extension(code: 'MH_CGAExtension', meth: 'str | tuple[MH_Extensi
     if isinstance(meth, str) and not hasattr(MH, f'_read_ext_{meth}'):
         raise RegistryError('method must be a valid MH CGA extension function')
 
-    MH.register_extension(code, meth)
-    if schema is not None:
-        Schema_MH_CGAExtension.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(MH, code, '__extension__'))
+        MH.register_extension(code, meth)
+        if schema is not None:
+            Schema_MH_CGAExtension.register(code, schema)
     logger.debug('registered MH CGA extension: %s', code.name)
 
 

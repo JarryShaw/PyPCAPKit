@@ -232,6 +232,11 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
                           adapter: 'ModuleDescriptor[Adapter] | Adapter') -> 'None':
         """Write an adapter into this engine's own copy of an adapter map.
 
+        An inherited map is copied onto the engine once the adapter is
+        written into the copy, so a call that raises, a
+        :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised as an error
+        included, leaves the engine reading its base's (:issue:`3867`).
+
         Arguments:
             table: the map's attribute, ``'__reassembly__'`` or ``'__traceflow__'``
             kind: what the map feeds, as the overwrite warning names it
@@ -249,15 +254,18 @@ class EngineBase(Generic[_T], metaclass=EngineMeta):
         """
         if not isinstance(adapter, ModuleDescriptor) and not callable(adapter):
             raise RegistryError(f'adapter must be a module descriptor or callable, not {adapter!r}')
-        if table not in cls.__dict__:
-            setattr(cls, table, dict(getattr(cls, table)))
+        own = table in cls.__dict__
         adapters = getattr(cls, table)  # type: dict[str, ModuleDescriptor[Adapter] | Adapter]
+        if not own:
+            adapters = dict(adapters)
         name = protocol.lower()
         incumbent = adapters.get(name)
         if incumbent is not None and incumbent != adapter:
             warn(f'{cls.__name__}: {kind} adapter {name} already registered, overwriting',
                  RegistryWarning, stacklevel=stacklevel())
         adapters[name] = adapter
+        if not own:
+            setattr(cls, table, adapters)
 
     def _setup_reassembly(self, *, parse: 'bool' = False) -> 'None':
         """Disable each enabled reassembler this engine has no adapter for.

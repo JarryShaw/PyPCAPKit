@@ -31,7 +31,8 @@ from pcapkit.const.radiotap.field_type import FieldType as Radiotap_FieldType
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth, _register_name
+from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
+                                                            _register_name, _restoring)
 from pcapkit.protocols.link.eap.protocol import EAP
 from pcapkit.protocols.link.eapol.protocol import EAPOL
 from pcapkit.protocols.link.frad.protocol import FRAD
@@ -113,13 +114,15 @@ def register_ethertype(code: 'EtherType', protocol: 'ModuleDescriptor[ProtocolBa
     """
     _check_code(code, Enum_EtherType, Link)  # type: ignore[type-abstract]
 
-    Link.register(code, protocol)
-    logger.debug('registered ethertype protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(Link, code))
+        Link.register(code, protocol)
+        logger.debug('registered ethertype protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Link, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Link, code))
 
 
 # NOTE: pcapkit.protocols.link.loopback.protocol.Loopback.__proto__
@@ -151,13 +154,15 @@ def register_loopback(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | T
     """
     _check_code(code, None, Loopback)
 
-    Loopback.register(code, protocol)
-    logger.debug('registered loopback address family: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(Loopback, code))
+        Loopback.register(code, protocol)
+        logger.debug('registered loopback address family: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Loopback, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Loopback, code))
 
 
 # NOTE: pcapkit.protocols.link.linux_sll.protocol.LinuxSLL.__proto__
@@ -183,13 +188,15 @@ def register_arphrd(code: 'Enum_ARPHRD', protocol: 'ModuleDescriptor[ProtocolBas
     """
     _check_code(code, Enum_ARPHRD, LinuxSLL)  # type: ignore[type-abstract]
 
-    LinuxSLL.register(code, protocol)
-    logger.debug('registered ARPHRD protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(LinuxSLL, code))
+        LinuxSLL.register(code, protocol)
+        logger.debug('registered ARPHRD protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (LinuxSLL, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (LinuxSLL, code))
 
 
 # NOTE: pcapkit.protocols.link.eap.protocol.EAP.__type__
@@ -247,13 +254,15 @@ def register_eapol(code: 'Enum_EAPOL_PacketType',
     """
     _check_code(code, Enum_EAPOL_PacketType, EAPOL)
 
-    EAPOL.register(code, protocol)
-    logger.debug('registered EAPOL packet type: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(EAPOL, code))
+        EAPOL.register(code, protocol)
+        logger.debug('registered EAPOL packet type: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (EAPOL, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (EAPOL, code))
 
 
 # NOTE: pcapkit.protocols.link.frad.protocol.FRAD.__proto__
@@ -276,13 +285,15 @@ def register_frad(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[
     """
     _check_code(code, None, FRAD)
 
-    FRAD.register(code, protocol)
-    logger.debug('registered FRAD NLPID: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(FRAD, code))
+        FRAD.register(code, protocol)
+        logger.debug('registered FRAD NLPID: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (FRAD, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (FRAD, code))
 
 
 # NOTE: pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11.__management__
@@ -433,13 +444,15 @@ def register_lsap(code: 'Enum_LSAP', protocol: 'ModuleDescriptor[ProtocolBase] |
     if not isinstance(paired, bool):
         raise RegistryError(f'paired must be a bool, not {paired!r}')
 
-    LLC.register(code, protocol, paired=paired)
-    logger.debug('registered LLC LSAP: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(LLC, code))
+        LLC.register(code, protocol, paired=paired)
+        logger.debug('registered LLC LSAP: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (LLC, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (LLC, code))
 
 
 # NOTE: pcapkit.protocols.link.mpls.protocol.MPLS.__proto__
@@ -468,13 +481,15 @@ def register_mpls(code: 'Enum_MPLS_Label | int',
     """
     _check_code(code, Enum_MPLS_Label, MPLS, number=True)
 
-    MPLS.register(code, protocol)
-    logger.debug('registered MPLS label: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(MPLS, code))
+        MPLS.register(code, protocol)
+        logger.debug('registered MPLS label: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (MPLS, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (MPLS, code))
 
 
 # NOTE: pcapkit.protocols.link.netlink.protocol.Netlink.__proto__
@@ -497,13 +512,15 @@ def register_netlink(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Ty
     """
     _check_code(code, None, Netlink)
 
-    Netlink.register(code, protocol)
-    logger.debug('registered Netlink message type: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(Netlink, code))
+        Netlink.register(code, protocol)
+        logger.debug('registered Netlink message type: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Netlink, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Netlink, code))
 
 
 # NOTE: pcapkit.protocols.link.ppp.protocol.PPP.__proto__
@@ -528,13 +545,15 @@ def register_ppp(code: 'Enum_PPP_Protocol', protocol: 'ModuleDescriptor[Protocol
     """
     _check_code(code, Enum_PPP_Protocol, PPP)
 
-    PPP.register(code, protocol)
-    logger.debug('registered PPP protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(PPP, code))
+        PPP.register(code, protocol)
+        logger.debug('registered PPP protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (PPP, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (PPP, code))
 
 
 # NOTE: pcapkit.protocols.link.ppp.protocol.PPP.__control__
@@ -575,9 +594,11 @@ def register_ppp_control(code: 'Enum_PPP_Protocol',
     if schema is not None and not (isinstance(schema, type) and issubclass(schema, Schema_PPP_ControlPacket)):
         raise RegistryError('schema must be a PPP control packet schema')
 
-    PPP.register_control(code, meth)
-    if schema is not None:
-        Schema_PPP_ControlPacket.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(PPP, code, '__control__'))
+        PPP.register_control(code, meth)
+        if schema is not None:
+            Schema_PPP_ControlPacket.register(code, schema)
     logger.debug('registered PPP control packet parser: %s', code.name)
 
 
@@ -607,13 +628,15 @@ def register_radiotap(code: 'Enum_LinkType', protocol: 'ModuleDescriptor[Protoco
     """
     _check_code(code, Enum_LinkType, Radiotap)
 
-    Radiotap.register(code, protocol)
-    logger.debug('registered radiotap link type: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(Radiotap, code))
+        Radiotap.register(code, protocol)
+        logger.debug('registered radiotap link type: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Radiotap, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Radiotap, code))
 
 
 # NOTE: pcapkit.protocols.link.radiotap.protocol.Radiotap.__field__
@@ -656,7 +679,9 @@ def register_radiotap_field(code: 'Radiotap_FieldType',
     if isinstance(meth, str) and not hasattr(Radiotap, f'_read_field_{meth}'):
         raise RegistryError('method must be a radiotap field parser function')
 
-    Radiotap.register_field(code, meth)
-    if schema is not None:
-        Schema_Radiotap_Field.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(Radiotap, code, '__field__'))
+        Radiotap.register_field(code, meth)
+        if schema is not None:
+            Schema_Radiotap_Field.register(code, schema)
     logger.debug('registered radiotap field parser: %s', code.name)

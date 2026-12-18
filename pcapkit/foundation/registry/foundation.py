@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.engines.engine import EngineBase
 from pcapkit.foundation.extraction import Extractor
+from pcapkit.foundation.registry.protocols.protocol import _held_entries, _restoring
 from pcapkit.foundation.traceflow import TraceFlow
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.logging import get_logger
@@ -107,6 +108,9 @@ def register_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dump
     :data:`pcapkit.foundation.traceflow.traceflow.TraceFlow.__output__` and
     :data:`pcapkit.foundation.extraction.Extractor.__output__` registries.
 
+    A call that raises, a :exc:`~pcapkit.utilities.warnings.RegistryWarning`
+    raised as an error included, leaves both as it found them (:issue:`3867`).
+
     Arguments:
         format: format name
         dumper: module descriptor or a :class:`~dictdumper.dumper.Dumper` subclass
@@ -126,8 +130,10 @@ def register_dumper(format: 'str', dumper: 'ModuleDescriptor[Dumper] | Type[Dump
        (:issue:`2838`).
 
     """
-    Extractor.register_dumper(format, dumper, ext)
-    TraceFlow.register_dumper(format, dumper, ext=ext)
+    with _restoring() as held:
+        held.extend(_held_entries(Extractor, format, '__output__'))
+        Extractor.register_dumper(format, dumper, ext)
+        TraceFlow.register_dumper(format, dumper, ext=ext)
     logger.debug('registered output format: %s', format)
 
 

@@ -13,14 +13,17 @@ was and re-raises; what a custom ``register`` writes elsewhere stays.
 * :class:`RaisingRegisterTests` -- the raising destination after a new key, inferred
   enum members, a displaced entry and an LLC entry with its paired flag, one that
   writes its own entry before it raises, and one given an unhashable key.
-* :class:`RaiseOrderTests` -- each call raises what its first failing target raises,
-  even with a destination that has no ``register`` after it.
+* :class:`RaiseOrderTests` -- a destination with no ``register`` is refused before any
+  target is written, even after one that would raise first (#3817).
+* :class:`RestoreOrderTests` -- ``_restoring`` puts each record back newest first, so an
+  entry recorded twice ends as it was before the block.
 
 """
 from __future__ import annotations
 
 import functools
 import importlib.util
+import types
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -213,21 +216,41 @@ class RaisingRegisterTests(RegistryTestCase):
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class RaiseOrderTests(RegistryTestCase):
 
-    def test_the_first_failing_target_raises(self) -> 'None':
-        """``object`` has no ``register``, and comes after the target that raises first."""
+    def test_a_destination_with_no_register_raises_first(self) -> 'None':
+        """``object`` has no ``register``, and comes after a target whose write would raise."""
         from pcapkit.foundation.registry.protocols import register_protocol_code
         from pcapkit.utilities.exceptions import RegistryError
-        from pcapkit.utilities.warnings import RegistryWarning
 
         udp, *_ = destinations()
-        cases = (
-            (functools.partial(register_protocol_code, int, {udp: 1, object: 2}), RegistryError),
-            (register([{udp: 53}, {object: 2}]), RegistryWarning),
-            (register([{Boom: 2}, {object: 2}]), RuntimeError),
-        )
-        for call, error in cases:
-            with self.subTest(error=error.__name__):
-                self._assert_restored(call, error)
+        cases = {
+            'a protocol the target refuses': functools.partial(register_protocol_code, int, {udp: 1, object: 2}),
+            'a displacing key': register([{udp: 53}, {object: 2}]),
+            'a raising register': register([{Boom: 2}, {object: 2}]),
+        }
+        for name, call in cases.items():
+            with self.subTest(name):
+                raised = self._assert_restored(call, RegistryError)
+                self.assertEqual(str(raised), 'object: destination has no register to write 2 with')
+
+
+@unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
+class RestoreOrderTests(unittest.TestCase):
+
+    def test_an_entry_recorded_twice(self) -> 'None':
+        """Each entry is recorded and written twice, so only newest first puts back the first record."""
+        from pcapkit.corekit.sentinels import MISSING
+        from pcapkit.foundation.registry.protocols.protocol import _restoring
+
+        table, lease = {'held': 'before'}, types.SimpleNamespace(displaced='before')
+        with self.assertRaises(RuntimeError):
+            with _restoring() as held:
+                for entry in ('first', 'second'):
+                    held.extend([(table, 'held', table['held']), (table, 'added', table.get('added', MISSING)),
+                                 (lease, 'displaced', lease.displaced)])
+                    table['held'] = table['added'] = lease.displaced = entry
+                raise RuntimeError
+        self.assertEqual(table, {'held': 'before'})
+        self.assertEqual(lease.displaced, 'before')
 
 
 if __name__ == '__main__':

@@ -282,12 +282,12 @@ def _restoring() -> 'Iterator[list[tuple[Any, Any, Any]]]':
     """Put back what the block writes, should it raise.
 
     A registrar writing several registries, or one and then a name, records
-    each entry before writing it, from :func:`_held_entries` or
-    :func:`_held_names`. If the block raises, each is put back, newest first,
-    so a key written twice gets back what it held before the block, and the
-    error propagates (:issue:`3826`, :issue:`3854`). An entry is written back
-    directly: registering it would warn, and could not remove a key the block
-    added.
+    each entry a later write could leave behind before writing it, from
+    :func:`_held_entries` or :func:`_held_names`. If the block raises, each is
+    put back, newest first, so a key written twice gets back what it held
+    before the block, and the error propagates (:issue:`3826`, :issue:`3854`,
+    :issue:`3867`). An entry is written back directly: registering it would
+    warn, and could not remove a key the block added.
 
     Yields:
         The list the block adds ``(table, key, entry)`` records to: ``entry``
@@ -431,16 +431,18 @@ linktype.LinkType` member yields both :class:`Frame` and :class:`PCAPNG`.
                         f'explicit destination, e.g. code={{TCP: {code!r}}}')
 
 
-def _held_entries(destination: 'Any', key: 'Any') -> 'Iterator[tuple[dict[Any, Any], Any, Any]]':
-    """The records :func:`_restoring` takes of what ``destination``'s ``register`` writes under ``key``.
+def _held_entries(destination: 'Any', key: 'Any', *names: 'str') -> 'Iterator[tuple[dict[Any, Any], Any, Any]]':
+    """The records :func:`_restoring` takes of what a write puts in ``destination``'s maps under ``key``.
 
-    Those are in the maps a shipped ``register`` writes: ``__proto__``, and
+    Those are the maps ``names`` gives, by default those a shipped
+    ``register`` writes: ``__proto__``, and
     :attr:`LLC.__paired__ <pcapkit.protocols.link.llc.protocol.LLC.__paired__>`
     beside it.
 
     Args:
-        destination: Destination a target names.
+        destination: Class owning the maps, as a target names it.
         key: Registration key bound for it.
+        *names: The maps' attributes, as ``'__chunk__'`` for a parser map.
 
     Yields:
         ``(map, key, entry)`` per map, ``entry`` being
@@ -448,7 +450,7 @@ def _held_entries(destination: 'Any', key: 'Any') -> 'Iterator[tuple[dict[Any, A
         ``key``; none for an unhashable ``key``, which no map holds.
 
     """
-    for name in ('__proto__', '__paired__'):
+    for name in names or ('__proto__', '__paired__'):
         table = getattr(destination, name, None)
         if not isinstance(table, dict):
             continue
@@ -516,11 +518,10 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
         for what that produced when measured.
 
     A call that raises registers nothing (:issue:`2268`). Where registering a
-    target raises, a destination with no ``register`` and a
-    :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised as an error
-    included, each entry the call wrote is put back as it was, and the error
-    propagates (:issue:`3816`, :issue:`3826`). Anything else a custom
-    ``register`` writes is its own to undo.
+    target raises, a :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised
+    as an error included, each entry the call wrote is put back as it was, and
+    the error propagates (:issue:`3826`). Anything else a custom ``register``
+    writes is its own to undo.
 
     Args:
         protocol: Protocol class to register.
@@ -543,9 +544,11 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             :class:`~pcapkit.protocols.link.loopback.protocol.Loopback` does,
             refuses any key but a bare :class:`int` in the field, a
             :class:`bool`, an enum member and ``2.0`` included, as its registrar
-            does (:issue:`3789`). One declaring neither is not checked. Every
-            target is checked before any is registered, so a rejected ``code``
-            leaves every registry as it was (:issue:`2268`).
+            does (:issue:`3789`). One declaring neither is not checked. Once
+            every key is checked, a destination with no ``register`` to write
+            its key with is refused, naming it (:issue:`3817`). Every target is
+            checked before any is registered, so a rejected ``code`` leaves
+            every registry as it was (:issue:`2268`).
 
     """
     targets = list(_iter_code_targets(code))
@@ -564,6 +567,11 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
         elif '__proto_bits__' in vars(owner):
             # NOTE: a registry no enum names takes a bare int alone, as its registrar does (#2511, #3789).
             _check_code(key, None, owner)
+
+    for destination, key in targets:
+        if not callable(getattr(destination, 'register', None)):
+            name = destination.__name__ if isinstance(destination, type) else repr(destination)
+            raise RegistryError(f'{name}: destination has no register to write {key!r} with')
 
     with _restoring() as held:
         for destination, key in targets:

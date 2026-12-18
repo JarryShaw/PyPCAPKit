@@ -30,7 +30,8 @@ from pcapkit.const.rsvp.class_num import ClassNum as RSVP_ClassNum
 from pcapkit.const.rsvp.message_type import MessageType as RSVP_MessageType
 from pcapkit.const.tls.extension_type import ExtensionType as TLS_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as TLS_HandshakeType
-from pcapkit.foundation.registry.protocols.protocol import _check_code, _check_meth
+from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
+                                                            _restoring)
 from pcapkit.protocols.application.bgpv4.protocol import BGPv4
 from pcapkit.protocols.application.dhcp.protocol import DHCP
 from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
@@ -383,9 +384,11 @@ def register_http_frame(code: 'HTTP_Frame', meth: 'str | tuple[HTTP_FrameParser,
     if isinstance(meth, str) and not hasattr(HTTPv2, f'_read_http_{meth}'):
         raise RegistryError('method must be a frame parser function')
 
-    HTTPv2.register_frame(code, meth)
-    if schema is not None:
-        Schema_HTTP_FrameType.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(HTTPv2, code, '__frame__'))
+        HTTPv2.register_frame(code, meth)
+        if schema is not None:
+            Schema_HTTP_FrameType.register(code, schema)
     logger.debug('registered HTTP/2 frame parser: %s', code.name)
 
 
@@ -536,9 +539,11 @@ def register_tls_extension(code: 'TLS_ExtensionType',
     if isinstance(meth, str) and not hasattr(SSL, f'_read_ext_{meth}'):
         raise RegistryError('method must be a valid TLS extension parser function')
 
-    SSL.register_extension(code, meth)
-    if schema is not None:
-        Schema_TLS_Extension.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(SSL, code, '__extension__'))
+        SSL.register_extension(code, meth)
+        if schema is not None:
+            Schema_TLS_Extension.register(code, schema)
     logger.debug('registered TLS extension parser: %s', code.name)
 
 
