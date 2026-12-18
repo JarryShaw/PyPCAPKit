@@ -37,7 +37,7 @@ Actors and Roles
        GH -->|"every channel,<br/>every tick"| COORD
        COORD -->|"brief"| WORKER
        WORKER -->|"branch push,<br/>pull request"| GH
-       WORKER -->|"report, or a<br/>direct change's<br/>local commit"| COORD
+       WORKER -->|"report, or a<br/>direct change's<br/>local commits"| COORD
        COORD -->|"head sha,<br/>claims to test"| REVIEW
        REVIEW -->|"verdict"| COORD
        COORD -->|"direct pushes,<br/>comments, labels"| GH
@@ -64,11 +64,12 @@ Actors and Roles
        agent claim before acting on it, and **alone** sets labels, posts comments and
        pushes straight to ``main`` or ``develop``.
      - Does the hands-on work itself -- edits, test runs and investigations go to
-       agents -- or merges, tags or releases.
+       agents -- or merges, tags or releases. The exception is a nit in a pull request
+       body or commit message, which it fixes itself (:issue:`3876`).
    * - Worker
      - One issue, or a same-lane pair (`The Pull Request Lifecycle`_), in its own
        isolated worktree, ending in one squashed commit pushed to its own branch, its
-       pull request opened, and a report; a direct change stops at the local commit.
+       pull request opened, and a report; a direct change stops at its local commits.
      - Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
        its pull request, writes to the notes store, edits the changelog, or spawns
        agents of its own.
@@ -215,10 +216,11 @@ Board Sweep
    leg can read green while its tests fail. Re-read the checks once they complete: a
    verdict given while CI ran says nothing about how it ended.
 #. **Dispatch to fill every gap**: a reviewer for each pull request at
-   ``review: pending`` on its head, a worker for each ``pending`` issue or same-lane
-   pair, with the label moved in the same pass, and a fix worker for each
-   ``review: good-to-go`` pull request whose required check went red. Holds:
-   `Throttles and Guards`_.
+   ``review: pending`` on its head; a worker for each ``pending`` issue or same-lane
+   pair, and for each ``blocked`` follow-up whose parent pull request is at
+   ``review: good-to-go``, stacked on that parent's head (:issue:`3876`), with the
+   label moved in the same pass; and a fix worker for each ``review: good-to-go`` pull
+   request whose required check went red. Holds: `Throttles and Guards`_.
 #. **Run every failed check down to its root cause**, from the job's log and its
    failing step, never reporting a bare red mark. A timeout kill and a lost runner
    both read *the operation was canceled*; compare the job's duration against its cap
@@ -300,7 +302,7 @@ are the loops' moves.
        P --> W : worker<br/>dispatched
        W --> P : work<br/>abandoned,<br/>issue open
        P --> B : deferred<br/>behind a<br/>checkable<br/>condition
-       B --> W : condition<br/>cleared, worker<br/>dispatched
+       B --> W : condition<br/>cleared or<br/>parent good<br/>to go, worker<br/>dispatched
        B --> P : condition<br/>cleared,<br/>nobody<br/>dispatched
        P --> D : question<br/>posted for<br/>the owner
        D --> W : ruled, work<br/>dispatched
@@ -390,7 +392,9 @@ The steps that the graphs compress:
    unticked and marked N/A with the reason. The coordinator gives it its type label
    (:ref:`process`) once it opens. Comments of 8 lines or fewer and
    bodies of 15 or fewer are recommendations, not hard limits.
-*  **A push to an existing branch** uses
+*  **At push time the coordinator checks the work against its base branch's head
+   with** ``git merge-tree`` and rebases it only on a conflict, so a worker never
+   restacks mid-round (:issue:`3876`). A push to an existing branch uses
    ``--force-with-lease=<branch>:<last-pushed-sha>``.
 *  **The verdict** is posted as its own one-line comment -- the verdict, the head sha
    it covers, the one thing most worth knowing -- with the review's detail as an
@@ -415,10 +419,11 @@ The steps that the graphs compress:
    squashed commit whose subject ends ``(#A, #B)``. A pull request is capped at three
    issues and about 1,500 hand-written changed lines, so its cross-review fits the
    review budget; a crawled :mod:`pcapkit.const` module does not count, since it is
-   reviewed by regenerating it (:issue:`3780`). A pair of different types takes the
-   larger change's type, and the central changelog files each issue under its own
-   section. A whole lane is not one pull request, since a fix round on any item would
-   re-run CI for all of them (:issue:`3491`).
+   reviewed by regenerating it (:issue:`3780`). A part, one pull request of an issue
+   split across several, aims at about 800 such lines (:issue:`3876`). A pair of
+   different types takes the larger change's type, and the central changelog files
+   each issue under its own section. A whole lane is not one pull request, since a fix
+   round on any item would re-run CI for all of them (:issue:`3491`).
 *  **A bot-opened pull request is checked against its source.** For an Issue and PR
    Kinds refresh, every number it adds has its kind confirmed on GitHub. A Python
    Versions proposal's new line enters ``supported``, so its legs block and are read
@@ -609,10 +614,19 @@ Throttles and Guards
    * - Host load
      - OK, TIGHT or CRITICAL, from load against cores, free memory and disk
      - TIGHT staggers or shrinks a dispatch wave; CRITICAL holds it
+   * - Worker box
+     - 45 to 60 min (:issue:`3876`)
+     - a worker's round on a new part
+   * -
+     - 30 min
+     - a fix round
    * - Review budget
      - about 35 min (:issue:`3780`)
      - a reviewer: at the budget it is asked for its verdict at once, and an unfinished
        check comes back ``UNVERIFIED``
+   * -
+     - 15 min
+     - a delta review, of a fix round's changes alone
    * - File size
      - ``RLIMIT_FSIZE`` of about 2 GiB, soft only (hard limit unlimited)
      - every local test run -- some project modules raise the limit themselves, which
@@ -684,28 +698,36 @@ Briefs
 
 *  the conventions pages to read first, to follow over its own inference and to cite
    by name, with unsettled questions brought back as options and a recommendation;
-*  an explicit base sha to branch from -- never ``origin/develop`` or ``origin/main`` by
-   name, which sibling worktrees move -- and a sample regeneration in the fresh tree;
+*  an explicit base sha to branch from and stay on for the whole round -- never
+   ``origin/develop`` or ``origin/main`` by name, which sibling worktrees move -- and a
+   sample regeneration in the fresh tree;
 *  the issue, read in full and read-only;
-*  the test recipe: one module per process, run from inside the worktree with
-   ``pcapkit.__file__`` asserted to resolve there -- an editable install of the shared
-   checkout otherwise wins -- under the soft file-size cap, plus the standing guard
-   modules and a scratch revert of :file:`pcapkit/` proving each new test fails, or a
-   named mutation it catches where the behaviour already holds;
-*  the rules: one squashed commit on its own branch, its conventional subject ending
-   ``(#N)``, or ``(#A, #B)`` for a pair; the Actions queue under the new-pull-request
-   threshold before the push, or a stop reported as *held*; then the push and a pull
-   request from :file:`.github/PULL_REQUEST_TEMPLATE.md` by
+*  the test recipe, which covers only what the round touches and leaves the rest to CI
+   (:issue:`3876`): the touched modules and the modules that read the touched paths,
+   one per process, run from inside the worktree with ``pcapkit.__file__`` asserted to
+   resolve there -- an editable install of the shared checkout otherwise wins -- under
+   the soft file-size cap, plus a scratch revert of :file:`pcapkit/` proving each new
+   test fails, or a named mutation it catches where the behaviour already holds;
+*  the rules: one squashed commit pushed to its own branch, its conventional subject
+   ending ``(#N)``, or ``(#A, #B)`` for a pair; the worker adds its commits on top, and
+   whoever pushes squashes them into the one just before the push, the coordinator in a
+   tree of its own where it pushes held work (:issue:`3876`); the Actions queue under
+   the new-pull-request threshold before the push, or a stop reported as *held*; then
+   the push and a pull request from :file:`.github/PULL_REQUEST_TEMPLATE.md` by
    ``gh pr create --body-file``, with the milestone set and a ``Closes #N`` per issue,
-   each with its own keyword -- or, for a direct change, the local commit alone; a fix
-   round amends that commit and pushes it with
-   ``--force-with-lease`` under the fix-round threshold; no other push or post, no
-   label, reviewer request, notes store or changelog edit; no sub-agents; no kill by
-   pattern; labels are set by hand, and one login posts everything;
+   each with its own keyword -- or, for a direct change, the local commits alone; a fix
+   round's commits go on top of the pushed commit, so a delta review reads them alone,
+   and are squashed into it just before the ``--force-with-lease`` push under the
+   fix-round threshold; no other push or post, no label, reviewer request, notes store
+   or changelog edit; no sub-agents; no kill by pattern; labels are set by hand, and one
+   login posts everything;
 *  the parallel streams and the files each owns, which are off limits;
 *  the prose budget -- the documentation rules apply to code comments too;
-*  what to report: the sha, what changed and why, the tests that fail on the base or
-   catch a named mutation, anything of doubtful scope, and every ``UNVERIFIED`` item.
+*  what to report: each commit's sha as soon as it exists, so the cross-review starts
+   on it while the worker finishes verifying; then, once the work is checked against
+   the reviewer's checklist, which the brief carries, what changed and why, the tests
+   that fail on the base or catch a named mutation, anything of doubtful scope, and
+   every ``UNVERIFIED`` item (:issue:`3876`).
 
 **A reviewer brief carries**: the head sha and the tree to read, read-only; a model
 other than the author's -- a worker run without a model override inherits the
@@ -713,7 +735,8 @@ coordinator's, so its reviewer names another; the load-bearing claims, ranked, w
 instruction to falsify rather than bless; the pull request's own diff as the thing
 under review, not its base branch; the time budget; and a report that opens and closes
 with ``GOOD TO GO`` or ``NEEDS CHANGES`` at the sha, with each claim marked confirmed,
-refuted or ``UNVERIFIED``.
+refuted or ``UNVERIFIED``. A delta review goes to the previous round's reviewer,
+resumed with its context (:issue:`3876`).
 
 **Everything the automation writes is as short as it can be while staying accurate**
 -- docs, docstrings, comments, pull request and issue bodies, verdicts and Discussion
