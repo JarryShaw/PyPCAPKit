@@ -196,12 +196,13 @@ class TestPPPCBCP(unittest.TestCase):
         self.assertEqual(PPP.from_data(self._parse(frame).info).data, frame)
 
     def test_make_refuses_what_would_not_read_back(self) -> None:
+        """The Code a refusal names is CBCP's member, not LCP's of the same value."""
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.utilities.exceptions import ProtocolError
 
         cases = (
-            ({'code': 1, 'data': b''}, r'carries options, not data$'),
-            ({'code': 5, 'options': []}, r'carries data, not options$'),
+            ({'code': 1, 'data': b''}, r'^PPP: <CBCPCode\.Callback_Request: 1> carries options, not data$'),
+            ({'code': 5, 'options': []}, r'^PPP: <CBCPCode\.Unassigned: 5> carries data, not options$'),
             ({'code': 2, 'length': 5, 'options': [(1, b'')]},
              r'^PPP: control packet length 5 is not the 6 octet\(s\) of its fields$'),
             ({'code': 'Callback_Request'}, r"^PPP: invalid control packet code: 'Callback_Request'$"),
