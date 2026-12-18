@@ -94,20 +94,19 @@ _SILENT_SHORT_LENGTH = {
 #: The option Lengths each option's specification gives, by option registry
 #: and type (:issue:`3885`): each ``(length, exact)``, the Length the option
 #: takes, exactly or as a minimum, or a :class:`range` of the Lengths it takes
-#: (:issue:`3929`). ECP's OUI at least 6
-#: (:rfc:`1968#section-4.1`), and DESE, 3DESE and DESE-bis 10
-#: (:rfc:`1969#section-4`, :rfc:`2420#section-2`, :rfc:`2419#section-4`); CCP's
-#: OUI at least 6 (:rfc:`1962#section-4.1`), Stac LZS 5 (:rfc:`1974#section-4`),
-#: Microsoft PPC 6 (:rfc:`2118#section-2`), Gandalf FZA at least 3
-#: (:rfc:`1993#section-3`), BSD Compress 3 (:rfc:`1977#section-3`), LZS-DCP 6
-#: (:rfc:`1967#section-4`), MVRCA 4 (:rfc:`1975`) and Deflate 4
-#: (:rfc:`1979#section-3`, as verified erratum 527 corrects its 3); BACP's
-#: Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's Link-Type and
-#: Phone-Delta at least 4, No-Phone-Number-Needed 2, and Link-Discriminator and
-#: Call-Status 4 (:rfc:`2125#section-6`). The Vendor-Specific option of
-#: OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and PPPMuxCP at least 6
-#: (:rfc:`2153#section-2.1`, :issue:`3904`); OSINLCP's Align-NPDU 3
-#: (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
+#: (:issue:`3929`). ECP's OUI at least 6 (:rfc:`1968#section-4.1`), and DESE,
+#: 3DESE and DESE-bis 10 (:rfc:`1969#section-4`, :rfc:`2420#section-2`,
+#: :rfc:`2419#section-4`); CCP's OUI at least 6 (:rfc:`1962#section-4.1`), Stac
+#: LZS 5 (:rfc:`1974#section-4`), Microsoft PPC 6 (:rfc:`2118#section-2`),
+#: Gandalf FZA at least 3 (:rfc:`1993#section-3`), BSD Compress 3
+#: (:rfc:`1977#section-3`), LZS-DCP 6 (:rfc:`1967#section-4`), MVRCA 4
+#: (:rfc:`1975`) and Deflate 4 (:rfc:`1979#section-3`, as verified erratum 527
+#: corrects its 3); BACP's Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's
+#: Link-Type and Phone-Delta at least 4, No-Phone-Number-Needed 2, and
+#: Link-Discriminator and Call-Status 4 (:rfc:`2125#section-6`). The
+#: Vendor-Specific option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and
+#: PPPMuxCP at least 6 (:rfc:`2153#section-2.1`, :issue:`3904`); OSINLCP's
+#: Align-NPDU 3 (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
 #: Default-Router-Address 6, Routing-Protocol and AT-Compression-Protocol at
 #: least 4, Server-information at least 8 and Zone-Information at least 3
 #: (:rfc:`1378#section-3`); IPXCP's IPX-Network-Number 6, IPX-Node-Number 8,
@@ -122,7 +121,8 @@ _SILENT_SHORT_LENGTH = {
 #: (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
 #: Length-Field-Present, Multi-Port and Allow-Odd-Frames 3, Transport-Mode and
 #: FCS-Type 4, Maximum-Frame-Size 7 and Flow-Expiration-Time 5
-#: (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID 4 (:rfc:`3153#section-2`).
+#: (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID 4
+#: (:rfc:`3153#section-2`).
 _OPTION_LENGTH = {
     Enum_ECPOption: {
         Enum_ECPOption.OUI: (6, False),
@@ -222,11 +222,10 @@ _OPTION_LENGTH = {
 #: ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
 #: those the specifications give, but a Stac LZS option only below 5, as one
-#: of 6 is Ascend's, and some no specification constrains, as
-#: ``dissect_vsncp`` checks 3GPP2's VSNCP options whatever the OUI, typed by
-#: number here, which :rfc:`3772#section-2` leaves to the vendor
-#: (:issue:`3928`); Scapy 2.8.0's ``PPP_ECP`` checks none. Any other
-#: protocol's options are as unset.
+#: of 6 is Ascend's, and some no specification constrains, as ``dissect_vsncp``
+#: checks 3GPP2's VSNCP options whatever the OUI, typed by number here, which
+#: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
+#: ``PPP_ECP`` checks none. Any other protocol's options are as unset.
 _MIMIC_OPTION_LENGTH = {
     'wireshark': {
         Enum_Protocol.OSI_Network_Layer_Control_Protocol: {Enum_OSINLCPOption.Align_NPDU: (3, True, ())},

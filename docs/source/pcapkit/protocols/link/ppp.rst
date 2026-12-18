@@ -366,15 +366,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :rfc:`3518#section-5.9`); BCP's LAN-Identification other than 3, which
        :rfc:`1638#section-5.5` gives and :rfc:`3518` does not, listing the
        option as obsoleted; CBCP's type 3 at 2 or 3, its Callback Delay
-       optional ([MS-CBCP] section 2.2.3); BAP's Link-Type at 4 or above 5,
-       as a receiver sets the Link Type bits it is not sent to 0 and ignores
-       any past those defined (:rfc:`2125#section-6.1`); CCP's type 25 other
-       than 3 and type 27,
-       V.44/LZJH, below 4, which no specification constrains: IANA leaves type
-       25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
-       option, and V.44/LZJH has only an expired Internet-Draft; and the VSNCP
-       options below, which ``dissect_vsncp`` checks, whatever the OUI, as
-       3GPP2's, and :rfc:`3772#section-2` leaves to the vendor:
+       optional ([MS-CBCP] section 2.2.3); BAP's Link-Type at 4 or above 5, as
+       a receiver sets the Link Type bits it is not sent to 0 and ignores any
+       past those defined (:rfc:`2125#section-6.1`); CCP's type 25 other than 3
+       and type 27, V.44/LZJH, below 4, which no specification constrains: IANA
+       leaves type 25 unassigned, :rfc:`1976#section-3` giving its Length of 3
+       to an LCP option, and V.44/LZJH has only an expired Internet-Draft; and
+       the VSNCP options below, which ``dissect_vsncp`` checks, whatever the
+       OUI, as 3GPP2's, and :rfc:`3772#section-2` leaves to the vendor:
 
        * PDN Identifier (1), PDN Type (3), Attach Type (7) and Address
          Allocation Cause (9) other than 3;
