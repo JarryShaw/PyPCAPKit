@@ -485,7 +485,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         octets for no valid one (:rfc:`2710#section-5`,
         :rfc:`2710#section-6`), so one made short of its fixed part is refused,
         as is an MLDv2 Report short of its Number of Records
-        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
+        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.1 marks
         such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
         it (:issue:`3316`, :issue:`3516`, :issue:`3523`).
 

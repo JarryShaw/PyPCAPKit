@@ -1415,7 +1415,7 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
         As :meth:`NDOption.pre_unpack` does, and under
         :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` with
         ``__data_end__`` too, as the message its frame declares may end inside
-        the names and padding, which tshark 5.0.0 reads as cut there, so that
+        the names and padding, which tshark 5.0.1 reads as cut there, so that
         :meth:`NDOptionField._accepts_short_read` tells (:issue:`3524`).
 
         .. versionadded:: 1.10.0
