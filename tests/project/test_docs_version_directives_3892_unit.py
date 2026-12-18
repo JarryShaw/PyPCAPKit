@@ -25,7 +25,8 @@ only a docstring or a ``#:`` doc-comment holds reST, the latter only where Sphin
 class's outside a function, or its first argument's attribute in a class's ``__init__``, and as a run
 of ``#:`` lines, at any columns, right above one with no ``#:`` comment after its value. A
 docstring's or an attribute's first line is read as Sphinx takes it, and a Google entry's text past
-its colon and its literal block, as napoleon writes them. One indented in another directive, a
+its colon and the list items opening it, and its literal block, as napoleon writes them, each line
+at an entry's indent opening an entry. One indented in another directive, a
 docstring or a ``#:`` doc-comment is read, and so is a ``#:`` doc-comment after an assignment, as
 Sphinx's ``AfterCommentParser`` reads it. Its ``::`` follows at
 most one space and precedes a space or the line's end, as docutils' directive pattern has it, once
@@ -130,8 +131,10 @@ FIELDS = ('args', 'arguments', 'attributes', 'keyword args', 'keyword arguments'
 #: The sections of :data:`FIELDS` whose entry's text napoleon writes after its name and ``--``
 #: (:func:`dashed`).
 WARNS = ('warn', 'warns')
-#: A bullet or an enumerator napoleon's ``_is_list`` starts a :data:`WARNS` entry's text on its own line
-#: for: its ``_bullet_list_regex`` and ``_enumerated_list_regex``.
+#: The sections of :data:`FIELDS` whose entry's lines napoleon joins into its field's first line.
+RAISES = ('raise', 'raises')
+#: A bullet or an enumerator napoleon's ``_is_list`` starts an entry's text on its own line for: its
+#: ``_bullet_list_regex`` and ``_enumerated_list_regex``.
 LISTED = re.compile(r'(?:[*+-]|(?:\d+|#|[ivxlcdm]+|[IVXLCDM]+|[a-zA-Z])\.|\((?:\d+|#|[ivxlcdm]+|[IVXLCDM]+|[a-zA-Z])\))'
                     r'(?:\s+\S|\s*$)')
 #: The Roman numerals' symbols and values, largest first.
@@ -142,6 +145,9 @@ ROMAN = (('m', 1000), ('cm', 900), ('d', 500), ('cd', 400), ('c', 100), ('xc', 9
 UNFIXED = ('attributes', 'raise', 'raises')
 #: The Google sections napoleon reads a type from at their first line's colon, the text after it.
 RETURNS = ('return', 'returns')
+#: The sections napoleon reads as :data:`RETURNS`, writing the text after the type and ``--`` as a
+#: :data:`WARNS` entry's.
+YIELDS = ('yield', 'yields')
 #: What napoleon's ``_partition_field_on_colon`` passes over to find an entry's colon: its
 #: ``_xref_or_code_regex``.
 XREF = re.compile(r'((?::(?:[a-zA-Z0-9]+[\-_+:.])*[a-zA-Z0-9]+:`.+?`)|(?:``.+?``)|(?::meta .+:.*)'
@@ -215,6 +221,15 @@ def taken(marker: 'str', below: 'str | None', column: 'int') -> 'bool':
     if below is None or not below.strip() or len(below) - len(below.lstrip()) != column:
         return True
     return below.startswith(successor(marker.strip()), column)
+
+
+def items(line: 'str', start: 'int', below: 'str | None') -> 'int':
+    """Where the text of ``line`` from ``start`` goes on past each :data:`ITEM` marker docutils takes
+    there (:func:`taken`), ``below`` the line after it, from the column its first marker opens at."""
+    marked = start
+    while (item := ITEM.match(line, start)) is not None and taken(item[0], below, start - marked):
+        start = item.end()
+    return start
 
 
 def opening(line: 'str', below: 'str | None' = None) -> 'tuple[int, int | None]':
@@ -504,9 +519,11 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     row, opens none. In a ``.py`` file both lines are in one string or run, whose first line's edge
     Sphinx takes from the lines after. A docstring's first line, with any line it goes on to past a
     backslash, is read as Sphinx takes it (:func:`openers`), and an entry of a Google section in
-    :data:`FIELDS`, or a :data:`RETURNS` section's first line, past its colon (:func:`partition`), but
-    not a :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), on
-    its line or the next one that is not blank, in a NumPy section named over a :data:`NUMPY` line too,
+    :data:`FIELDS`, any line at its indent, or a :data:`RETURNS` or :data:`YIELDS` section's first line,
+    past its colon (:func:`partition`) and the items docutils takes there (:func:`items`), but not a
+    :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), on its line
+    or the next one that is not blank, nor a :data:`YIELDS` section's after its type, unless napoleon's
+    ``_is_list`` starts it on its own line, in a NumPy section named over a :data:`NUMPY` line too,
     whose entry's line is its name. A ``.py`` file's ``#:`` doc-comment is read without its
     marker, a run's text at the column its first line's ``#:`` opens at (:func:`prose`), and one after
     an assignment (:func:`after`) apart from the code before it. Tabs expand to
@@ -552,6 +569,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         # a FIELDS section's text, entry indent and name, and for a NumPy one its first entry's line
         section: 'tuple[int, int, str, int | None] | None' = None
         returns = 0  # the line of a RETURNS section's first line
+        yields = False  # whether that section is a YIELDS one
         opens = 0  # the line a WARNS entry's text opens on, below an entry with none on its own line
         second: 'tuple[int, tuple[str, ...]]' = (0, ())  # an enumerated item's second line, and its successors
         edges: 'list[int]' = []  # the edges of the blocks a string's or run's line is in, outermost first
@@ -599,8 +617,9 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 lines[number - 3:number - 1]).strip()
             if section is not None and (section[0] != unit or indent < section[1] or gap):
                 section = None
-            entry = section is not None and indent == section[1] and start == indent and field is None
-            # a WARNS entry's text napoleon starts on its own line as a list, by a bullet, and as an item docutils takes
+            # NOTE: napoleon takes each line at a section's entry indent as an entry, a marker opening it too (#3935).
+            entry = section is not None and indent == section[1]
+            # an entry's text napoleon starts on its own line as a list, by a bullet, and as an item docutils takes
             listed = bullet = first = False
             if entry:  # napoleon writes it as a field, its text past the colon
                 begin = partition(line)
@@ -611,25 +630,28 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 # NOTE: napoleon starts on its own line, the lines below kept, the text _is_list takes by its markers
                 # and any a deeper line hangs from, as _fix_field_desc does one ending ``::`` too (#3918).
                 deeper = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0) > rim
-                listed = section[2] in WARNS and (LISTED.match(line, start) is not None
-                                                  or deeper and bool(line[start:].strip()))
+                listed = (LISTED.match(line, start) is not None or deeper and bool(line[start:].strip())
+                          if section[2] in WARNS else section[2] not in RAISES and ITEM.match(line, start) is not None)
                 marked = start  # where the list's markers start
                 bullet = listed and line[start] in '*+-'
                 if listed and not bullet and (mark := ITEM.match(line, start)) is not None:
                     second = (number + 1, successor(mark[0].strip()))
                 inner = beneath[rim:] if beneath is not None and len(beneath) - len(beneath.lstrip()) > indent else None
-                while (listed and (item := ITEM.match(line, start)) is not None
-                       and taken(item[0], inner, start - marked)):
-                    start = item.end()
+                # NOTE: docutils takes the items opening a field's body, and napoleon joins a RAISES entry's lines
+                # into its field's first line, so no line is below its items (#3935).
+                if listed or section[2] in RAISES:
+                    start = items(line, start, None if section[2] in RAISES else inner)
+                if listed or section[2] not in WARNS + RAISES:  # where reST opens, unless past a name and ``--``
+                    head = line[start:]
                 first = listed and start > marked
             header = HEADER.match(line, indent) if module and unit is not None else None
-            if header is not None and header['name'].lower() in FIELDS + RETURNS:
+            if header is not None and header['name'].lower() in FIELDS + RETURNS + YIELDS:
                 below = next((n for n in range(number, len(lines)) if lines[n].strip()), number - 1)
                 margin = len(lines[below]) - len(lines[below].lstrip())
                 if margin > indent and header['name'].lower() in FIELDS:
                     section = (unit, margin, header['name'].lower(), None)
                 elif margin > indent:
-                    returns = below + 1
+                    returns, yields = below + 1, header['name'].lower() in YIELDS
             elif (module and unit is not None and unit != number and indent == margins.get(unit)
                   and line[indent:].lower() in WARNS and NUMPY.match(''.join(lines[number:number + 1]), indent)):
                 # NOTE: napoleon's NumpyDocstring writes a Warns section, named over an underline at the margin, as
@@ -656,8 +678,16 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 held = [] if cut is None else edges if owner == unit else [cut]
                 bare = next((at for at in held if section is None and not line[:at].strip()
                              and line[at:at + 1].isspace() and not line[at:at + 1].isascii()), None)
-                for begin in (None if glued or bare is not None else start,
-                              partition(line) if number == returns else None, *splits):
+                begun = told = partition(line) if number == returns else None  # a RETURNS section's text
+                if begun is not None:
+                    # NOTE: a RETURNS section's text opens its field's body, so docutils takes the items there, and a
+                    # YIELDS one's is past its type and ``--`` unless napoleon's _is_list starts it on its own line.
+                    hung = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0) > indent
+                    within = beneath[indent:] if beneath is not None and not beneath[:indent].strip() else None
+                    listing = LISTED.match(line, begun) is not None or hung and bool(line[begun:].strip())
+                    told = items(line, begun, within) if listing or not yields else None
+                    head = head if told is None else line[told:]
+                for begin in (None if glued or bare is not None else start, told, *splits):
                     match = None if begin is None else DIRECTIVE.match(line, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
@@ -670,6 +700,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 # body's edge, where napoleon dedents its list (#3918).
                 para = (None if unit is None or unit == number or not (line[rest:].strip() or listed and not first)
                         or BREAK.match(line, rest) else (edge + start - marked if first else edge, unit))
+                if begun is not None and told is not None and told > begun:  # an item's, at the section's edge
+                    para = (indent + told - begun, unit)
                 lead = (number, width(line[rest:].rstrip()))
                 if unit is not None and unit != number and (markup := EXPLICIT.match(line, start)) is not None:
                     # NOTE: explicit markup's text goes on on the lines indented past it, as its arguments,
@@ -1694,6 +1726,81 @@ class ReadingTests(unittest.TestCase):
             'def d():', '    """Summary.', '', '    Warns:', '        D: (1) Text::', '',             # 34
             '              .. versionadded:: 1.0.0rc4', '          more.', '    """',                 # 40
         ), [])
+
+    def test_an_entry_s_text_opening_with_an_item_is_read_in_every_section_of_fields(self) -> 'None':
+        """An entry's text opens its field's body, napoleon's ``_is_list`` starting it on its own line or
+        not, so docutils takes each item opening it, nested too, and a directive is read past them, at the
+        body's edge past the item, in the next item and in a note in the item, as in a Warns entry, but
+        not past an enumerator docutils takes no item for."""
+        for name in ('Args', 'Arguments', 'Attributes', 'Keyword Args', 'Keyword Arguments', 'Other Parameters',
+                     'Parameters', 'Receive', 'Receives'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f(x):', '    """Summary.', '', f'    {name}:', '        x: * .. versionadded:: 9.9.1',  # 1
+                    '        y (int): 1. .. versionadded:: 9.9.2', '        z: • - .. versionadded:: 9.9.3',  # 6
+                    '        a: * Text', '          .. versionadded:: 9.9.4', '        b: * Text',            # 8
+                    '          * .. versionadded:: 9.9.5', '        c: 1. .. versionadded:: 1.0.0rc1',         # 11
+                    '          more', '        d: * .. note::', '', '               .. versionadded:: 9.9.6',  # 13
+                    '', '          End.', '    """',                                                          # 17
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionadded', '9.9.2'),
+                    ('module.py:7: versionadded', '9.9.3'), ('module.py:9: versionadded', '9.9.4'),
+                    ('module.py:11: versionadded', '9.9.5'), ('module.py:16: versionadded', '9.9.6')])
+
+    def test_a_raises_entry_s_items_on_its_first_line_are_read(self) -> 'None':
+        """napoleon joins a Raises entry's lines into its field's first line, so docutils takes each item
+        opening it, an enumerator too, and a directive past them is read, but not one below it, nor in a
+        note in its item."""
+        for name in ('Raise', 'Raises'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f(x):', '    """Summary.', '', f'    {name}:',                                     # 1
+                    '        ValueError: * .. versionadded:: 9.9.1',                                         # 5
+                    '        TypeError: 1. .. versionadded:: 9.9.2', '          more',                         # 6
+                    '        KeyError: • .. versionadded:: 9.9.3', '        OSError: * Text',                  # 8
+                    '          .. versionadded:: 1.0.0rc1', '        IndexError: * .. note::', '',             # 10
+                    '               .. versionadded:: 1.0.0rc2', '', '          End.', '    """',             # 13
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionadded', '9.9.2'),
+                    ('module.py:8: versionadded', '9.9.3')])
+
+    def test_a_returns_or_yields_section_s_text_opening_with_an_item_is_read(self) -> 'None':
+        """A Returns section's text past its type opens its field's body, so docutils takes each item
+        opening it, and a Yields one's when napoleon's ``_is_list`` starts it on its own line, past the
+        type and ``--`` otherwise: a directive past them is read, and past the item at the section's
+        edge, where napoleon dedents it, but not on the item's text, past an enumerator docutils takes no
+        item for, nor past a bullet in a Yields section that ``_is_list`` lists none for."""
+        for name in ('Returns', 'Yields'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        int: * .. versionadded:: 9.9.1',  # 1
+                    '    """', '', 'def g():', '    """Summary.', '', f'    {name}:', '        int: * Text',  # 6
+                    '          .. versionadded:: 1.0.0rc1', '    """', '', 'def h():', '    """Summary.', '',  # 13
+                    f'    {name}:', '        int: * Text', '        .. versionadded:: 9.9.2', '    """', '',   # 19
+                    'def i():', '    """Summary.', '', f'    {name}:', '        int: • .. versionadded:: 9.9.3',  # 24
+                    '    """', '', 'def j():', '    """Summary.', '', f'    {name}:',                         # 29
+                    '        int: 1. .. versionadded:: 1.0.0rc2', '        more', '    """', '', 'def k():',   # 35
+                    '    """Summary.', '', f'    {name}:', '        int: .. versionadded:: 9.9.4',          # 40
+                    '          more', '    """', '', 'def m():', '    """Summary.', '', f'    {name}:',        # 44
+                    '        int: * .. note::', '', '               .. versionadded:: 9.9.5', '',          # 51
+                    '          End.', '    """',                                                            # 55
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:21: versionadded', '9.9.2')]
+                   + ([('module.py:28: versionadded', '9.9.3')] if name == 'Returns' else [])
+                   + [('module.py:43: versionadded', '9.9.4'), ('module.py:53: versionadded', '9.9.5')])
+
+    def test_a_line_at_an_entry_s_indent_opens_an_entry(self) -> 'None':
+        """napoleon takes each line at a section's entry indent as an entry, so a marker or a field marker
+        opening one, past a blank line or not, holds no directive, nor in a NumPy Warns section, whose
+        entry's line is its name."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Warns:', '        E: * Text', '',                        # 1
+            '        * .. versionadded:: 1.0.0rc1', '        :x: .. versionadded:: 1.0.0rc2', '', '    Args:',  # 7
+            '        * .. versionadded:: 1.0.0rc3', '        y: .. versionadded:: 9.9.1', '    """', '',       # 11
+            'def g():', '    """Summary.', '', '    Warns', '    -----', '    * .. versionadded:: 1.0.0rc4',   # 15
+            '    """',                                                                                      # 21
+        ), [('module.py:12: versionadded', '9.9.1')])
 
     def test_a_docstring_s_last_line_is_read_up_to_its_closing_quotes(self) -> 'None':
         """A docstring's last line holds reST up to its closing quotes, as Sphinx reads it, and the code
