@@ -701,6 +701,10 @@ class TCP(AppType):
            name is used by the SFTP protocol to upload log files from vehicles
            to road side units in a securely way in a cooperative intelligent
            transportation system.
+       * - ``sdmlink``
+         - [TCP] SDM-Link Isochronous PCM/DSD Audio
+           [draft-sholokhov-sdmlink-00]; [UDP] SDM-Link Isochronous PCM/DSD
+           Audio [draft-sholokhov-sdmlink-00]
        * - ``secugen-connect``
          - [TCP] SecuGen Connect local biometric bridge
            [https://connect.secugen.com/dev-guide-doc/bridge-api-contract]

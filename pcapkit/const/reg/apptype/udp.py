@@ -297,6 +297,10 @@ class UDP(AppType):
            name is used by the SFTP protocol to upload log files from vehicles
            to road side units in a securely way in a cooperative intelligent
            transportation system.
+       * - ``sdmlink``
+         - [TCP] SDM-Link Isochronous PCM/DSD Audio
+           [draft-sholokhov-sdmlink-00]; [UDP] SDM-Link Isochronous PCM/DSD
+           Audio [draft-sholokhov-sdmlink-00]
        * - ``shots-sync``
          - [UDP] The protocol is used to sync database among iOS devices and
            Mac OS X computers.
