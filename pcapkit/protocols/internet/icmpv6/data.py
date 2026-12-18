@@ -903,12 +903,15 @@ class MobilePrefixSolicitation(ICMPv6):
     id: 'int'
     #: Reserved, as captured.
     reserved: 'bytes'
-    #: Options (:rfc:`4861#section-4.6`).
-    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+    #: Options (:rfc:`4861#section-4.6`), :data:`None` under ``wireshark`` and ``scapy``, as neither engine reads them.
+    options: 'Optional[OrderedMultiInfo[Enum_NDOption, NDOption]]'
+    #: Octets past :attr:`reserved` under ``wireshark`` and ``scapy``, as captured; :data:`None` under another value.
+    data: 'Optional[bytes]'
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     id: 'int', reserved: 'bytes', options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...
+                     id: 'int', reserved: 'bytes', options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]',
+                     data: 'Optional[bytes]') -> 'None': ...
 
 
 @info_final

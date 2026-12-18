@@ -2307,11 +2307,15 @@ class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicita
     id: 'int' = UInt16Field()
     #: Reserved.
     reserved: 'bytes' = BytesField(length=2)
-    #: Options.
-    options: 'list[NDOption]' = nd_options()
+    #: Options, none under ``wireshark`` and ``scapy``, as neither engine reads them.
+    options: 'Optional[list[NDOption]]' = ConditionalField(
+        nd_options(), lambda pkt: config.MIMIC not in ('wireshark', 'scapy'))
+    #: Octets past the Reserved under ``wireshark`` and ``scapy``.
+    data: 'bytes' = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, id: 'int', reserved: 'bytes', options: 'list[NDOption | bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+        def __init__(self, id: 'int', reserved: 'bytes', options: 'Optional[list[NDOption | bytes]]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     data: 'bytes') -> 'None': ...
 
 
 @schema_final

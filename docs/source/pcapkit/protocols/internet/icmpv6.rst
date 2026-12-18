@@ -1020,7 +1020,7 @@ Data there.
      - ``wireshark``
      - as unset: ``dissect_icmpv6`` throws at the first field the data does
        not hold, ending the frame "Packet size limited during capture". For a
-       message its IPv6 Payload Length declares that short, tshark 5.0.0
+       message its IPv6 Payload Length declares that short, tshark 5.0.1
        reads each field that length holds, then throws at the next, marking
        the frame "Malformed Packet: ICMPv6", so it is warned of on a parse and
        a rebuild, as for a Neighbor Discovery message above (:issue:`3316`).
@@ -1067,6 +1067,8 @@ Data there.
        the octets captured, as ``IPv6.extract_padding`` gives Scapy those
        alone as the message (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, the options of a Mobile Prefix Solicitation or Advertisement,
+       :meth:`ICMPv6._read_data_type_mp_solicitation
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_mp_solicitation>`,
        :meth:`ICMPv6._read_nd_options
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_nd_options>`
      - unset
@@ -1074,24 +1076,24 @@ Data there.
        have it (:rfc:`6275#section-6.7`, :rfc:`6275#section-6.8`)
    * -
      - ``wireshark``
-     - each as the rows above have it, as ``dissect_icmpv6_nd_opt`` reads
-       those of a type 147 message. ``dissect_icmpv6`` reads none of a type
-       146 message, ending it at the Reserved, where :mod:`pcapkit` reads
-       them as the rows above have them all the same rather than as unset, as
-       each option's reader follows its own rows whatever message holds it
+     - those of a type 147 message each as the rows above have it, as
+       ``dissect_icmpv6_nd_opt`` reads them. ``dissect_icmpv6`` ends a type
+       146 message at the Reserved, reading none of the octets past it, so
+       they are read and built silently as the message's ``data``, whatever
+       they hold, and an option given to a construction is refused
        (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no such message (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - each as the rows above have it, as Scapy 2.8.0's ``ICMPv6MPAdv`` hands
-       the octets past its fixed part to the option class
-       ``_ICMPv6NDGuessPayload.guess_payload_class`` picks by each Type. Scapy
-       keeps those of a type 146 message as ``Raw`` after ``ICMPv6MPSol``,
-       where :mod:`pcapkit` reads them as the rows above have them all the
-       same rather than as unset, as each option's reader follows its own
-       rows whatever message holds it (:file:`scapy/layers/inet6.py`)
+     - those of a type 147 message each as the rows above have it, as Scapy
+       2.8.0's ``ICMPv6MPAdv`` hands the octets past its fixed part to the
+       option class ``_ICMPv6NDGuessPayload.guess_payload_class`` picks by
+       each Type. ``ICMPv6MPSol`` keeps the octets past a type 146 message's
+       Reserved as ``Raw``, so they are read and built silently as the
+       message's ``data``, whatever they hold, and an option given to a
+       construction is refused (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Certification Path message the capture cuts, or its IPv6
        Payload Length declares, short of its fixed part,
        :meth:`ICMPv6.unpack
@@ -1116,7 +1118,7 @@ Data there.
      - ``wireshark``
      - as unset: ``dissect_icmpv6`` throws at the first field the data does
        not hold, ending the frame "Packet size limited during capture". For a
-       message its IPv6 Payload Length declares that short, tshark 5.0.0
+       message its IPv6 Payload Length declares that short, tshark 5.0.1
        reads each field that length holds, then throws at the next, marking
        the frame "Malformed Packet: ICMPv6", so it is warned of on a parse and
        a rebuild, as for a Neighbor Discovery message above (:issue:`3316`).
@@ -1192,10 +1194,8 @@ Data there.
      - as unset: ``ICMP6`` reads no such message (:file:`dpkt/icmp6.py`)
    * -
      - ``scapy``
-     - each as the rows above have it: Scapy 2.8.0 reads no type 148 or 149
-       message, where :mod:`pcapkit` reads them as the rows above have them
-       all the same rather than as unset, as each option's reader follows its
-       own rows whatever message holds it (:file:`scapy/layers/inet6.py`)
+     - as unset: Scapy 2.8.0 reads no Certification Path message, keeping it
+       as ``Raw`` (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Multicast Router Advertisement's Advertisement Interval,
        :meth:`ICMPv6._read_data_type_multicast_router_advertisement
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_multicast_router_advertisement>`

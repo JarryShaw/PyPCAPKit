@@ -663,7 +663,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         octets for no valid one (:rfc:`2710#section-5`,
         :rfc:`2710#section-6`), so one made short of its fixed part is refused,
         as is an MLDv2 Report short of its Number of Records
-        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.0 marks
+        (:rfc:`9777#section-5.2`). Under ``'wireshark'``, as tshark 5.0.1 marks
         such a frame "Malformed Packet: ICMPv6", a parse and a rebuild warn of
         it (:issue:`3316`, :issue:`3516`, :issue:`3523`). So it is for a Mobile
         IPv6 message short of the octets
@@ -2544,6 +2544,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            |   Options ...
            +-+-+-+-+-+-+-+-+-+-+-+-
 
+        The options are read as :meth:`_read_nd_options` reads them
+        (:rfc:`6275#section-6.7`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+        ``'scapy'``, as ``dissect_icmpv6`` ends the message at the Reserved and
+        Scapy's ``ICMPv6MPSol`` keeps what follows as ``Raw``, the octets past
+        it are ``data``.
+
         Args:
             schema: parsed message body schema
             header: parsed ICMPv6 header schema
@@ -2562,7 +2569,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             length=length,
             id=schema.id,
             reserved=schema.reserved,
-            options=self._read_nd_options(schema.options),
+            options=None if schema.options is None else self._read_nd_options(schema.options),
+            data=schema.data if config.MIMIC in ('wireshark', 'scapy') else None,
         )
 
     def _read_data_type_mp_advertisement(self, schema: 'Schema_MobilePrefixAdvertisement', *,
@@ -5062,8 +5070,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                         message: 'Optional[Data_MobilePrefixSolicitation]' = None, /, *,
                                         id: 'int' = 0, reserved: 'bytes' = b'\x00\x00',  # pylint: disable=redefined-builtin
                                         options: 'Optional[NDOptionsLike]' = None,
+                                        data: 'Optional[bytes]' = None,
                                         **kwargs: 'Any') -> 'Schema_MobilePrefixSolicitation':
         """Make Mobile IPv6 Mobile Prefix Solicitation message.
+
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` and
+        ``'scapy'``, as :meth:`_read_data_type_mp_solicitation` reads it,
+        ``data`` follows the Reserved in place of the options.
 
         Args:
             type: ICMPv6 type.
@@ -5071,6 +5084,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             id: identifier.
             reserved: the two reserved octets.
             options: options, see :meth:`_make_nd_options`.
+            data: under ``wireshark`` and ``scapy``, the octets past the
+                Reserved.
             **kwargs: arbitrary keyword arguments.
 
         Returns:
@@ -5078,17 +5093,28 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If a value does not fit its field, or an option is
-                refused, see :meth:`_make_nd_options`.
+                refused, see :meth:`_make_nd_options`; or if an option is
+                given under ``wireshark`` or ``scapy``, or ``data`` under
+                another value.
 
         .. versionadded:: 1.13.0
 
         """
         if message is not None:
-            id, reserved, options = message.id, message.reserved, message.options
+            id, reserved, options, data = message.id, message.reserved, message.options, message.data
+        engines = config.MIMIC in ('wireshark', 'scapy')
+        made = self._make_nd_options(options)
+        if engines and made:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: under {config.MIMIC} no options '
+                                'follow the Reserved, the octets past it being data')
+        if not engines and data:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid fields: data follows the Reserved only '
+                                'under wireshark and scapy, which read no options')
         return Schema_MobilePrefixSolicitation(
             id=self._make_uint(id, bits=16, name='identifier'),
             reserved=self._make_octets(reserved, size=2, name='reserved'),
-            options=self._make_nd_options(options),
+            options=None if engines else made,
+            data=bytes(data or b'') if engines else b'',
         )
 
     def _make_data_type_mp_advertisement(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
