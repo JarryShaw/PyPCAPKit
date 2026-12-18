@@ -214,15 +214,17 @@ class PaddedShortChunkTests(PaddedShortChunkMixin, unittest.TestCase):
         from pcapkit.protocols.transport.sctp.schema import DATAChunk
 
         # Outside this case, as no chunk list reads it: a last INIT parameter, an IPv4
-        # Address of Length 4, whose fields run past it and the list it ends, unset ...
+        # Address of Length 4, whose fields run past it and the list it ends, unset, warns
+        # of its Length alone, as any option read again within its Length does (#3871) ...
         parameter = bytes.fromhex('00050004')
         raw = sctp(struct.pack('!BBH', 1, 0, 24) + struct.pack('!IIHHI', 1, 2, 3, 4, 5) + parameter)
         with mimic(None):
             layer, warned = self.outcome(raw)
         self.assertNotIsInstance(layer, str)
-        self.assertEqual(warned, ['SchemaWarning', 'ProtocolWarning'])
+        self.assertEqual(warned, ['ProtocolWarning'])
 
-        # ... and a chunk unpacked on its own, as any schema whose fields run past its length.
+        # ... while a chunk unpacked on its own warns as any schema whose fields run past its
+        # length does.
         item, warned = self.caught(lambda: DATAChunk.unpack(bytes.fromhex('0003000601020000')))
         self.assertEqual((item.tsn, warned), (0x01020000, ['SchemaWarning'] * 4))
 
