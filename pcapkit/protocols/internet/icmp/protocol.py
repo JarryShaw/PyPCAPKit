@@ -2377,22 +2377,26 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
         return cls
 
-    @staticmethod
-    def _cut_short(schema: 'Schema') -> 'bool':
+    def _cut_short(self, schema: 'Schema') -> 'bool':
         """Tell whether the capture cut a message body short.
 
         Args:
             schema: parsed message body schema
 
         Returns:
-            Whether the body records a short read, or the frame it runs to the
-            end of was cut.
+            Whether the body records a short read, this is the header
+            :meth:`from_data` makes from the data model of a message the
+            capture cut (:issue:`3880`), or the frame it runs to the end of
+            was cut.
 
         .. versionadded:: 1.13.0
 
         """
+        # NOTE: The header ``from_data`` makes from a cut data model holds zeros past the octets captured and records
+        # the cut on itself alone, so its body reads as cut, as the parse it rebuilds read it (#2880, #3880).
         lengths = frame_length.get()
-        return '__short_read__' in schema.__dict__ or (lengths is not None and lengths[1] > lengths[0])
+        return ('__short_read__' in schema.__dict__ or self.__short_read__ is not None
+                or (lengths is not None and lengths[1] > lengths[0]))
 
     def _read_original_datagram(self, data: 'bytes', *, words: 'int', unit: 'int', message: 'int',
                                 cut: 'bool') -> 'tuple[bytes, Optional[Data_Extension]]':

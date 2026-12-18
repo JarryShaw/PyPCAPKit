@@ -1971,7 +1971,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The Code declares the Data, the Subject. The Data of a NOOP Query,
         whose Code is ignored (:rfc:`4620#section-6.1`), of another Code, and
-        of a message the capture cut, but under
+        of a message the capture cut or of the header :meth:`from_data` makes
+        from one's data model, but under
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is kept as
         captured, as are the octets past the Subject. Under ``'scapy'``, so is
         Data short of the address in the header :meth:`from_data` makes from a
@@ -2099,10 +2100,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, as for a Query.
         record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
         held = len(data) if record is None else record[1] if record[0] == 'data' else 0
-        # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
-        # the cut but the layer's: its parse kept the Data as captured, so the rebuild does too (#3753).
-        cut = self._cut_short(schema) or self.__short_read__ is not None
-        decoded = not header.code and (config.MIMIC == 'scapy' or not cut)
+        decoded = not header.code and (config.MIMIC == 'scapy' or not self._cut_short(schema))
         if decoded and schema.qtype == Enum_Qtype.Node_Name and held:
             # NOTE: Scapy 2.8.0 reads the octets ahead of a whole TTL as ``Raw``.
             if held < 4 and config.MIMIC != 'scapy':
