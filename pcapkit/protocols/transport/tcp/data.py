@@ -617,7 +617,7 @@ class Experimental(Option):
 
     """
 
-    #: Experiment Identifier (:rfc:`6994#section-3`): a member of
+    #: Experiment Identifier (:rfc:`6994#section-3`), a member of
     #: :class:`~pcapkit.const.tcp.exid.ExID`, or the 16-bit code where none is
     #: one; :obj:`None` where the option holds fewer than two octets.
     exid: 'Optional[ExID | int]'

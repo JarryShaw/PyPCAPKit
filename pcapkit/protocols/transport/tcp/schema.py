@@ -1316,8 +1316,8 @@ class Experimental(Option, code=Enum_Option.RFC3692_style_Experiment_1):
 
     """
 
-    #: Contents, ``Length - 2`` octets: the ExID, if any, then the experiment's
-    #: data (:rfc:`6994#section-3`).
+    #: Contents, ``Length - 2`` octets holding the ExID, if any, then the
+    #: experiment's data (:rfc:`6994#section-3`).
     contents: 'bytes' = BytesField(length=option_data_length(2, type_field='kind'))
 
     if TYPE_CHECKING:
