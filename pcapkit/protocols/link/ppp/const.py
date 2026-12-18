@@ -276,4 +276,4 @@ _MIMIC_OPTION_LENGTH = {
         },
     },
     'scapy': {Enum_Protocol.Encryption_Control_Protocol: {}},
-}  # type: dict[str, dict[int, dict[int, tuple[int, bool, Optional[Container[int]]]]]]
+}  # type: dict[str, dict[int, dict[int, tuple[int | range, bool, Optional[Container[int]]]]]]
