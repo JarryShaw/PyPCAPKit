@@ -72,14 +72,14 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.protocols.protocol import _PT, _ST
 
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
@@ -104,7 +104,7 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[L2TP]], ...]' = (
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
-class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in L2TP family.
 
     - Layer Two Forwarding Protocol
@@ -148,6 +148,13 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
 
     """
 
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
+    #: The first word, whose bits 12 to 15 are the version nibble.
+    __version_head__ = 2
+    __from_data__ = 'version'
+    __version_field__ = True
+
     ##########################################################################
     # Properties.
     ##########################################################################
@@ -184,28 +191,6 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
 
         """
         return ('L2TP', 'L2F', 'L2TPv2', 'L2TPv3')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member the
-            ``version`` of ``data`` names.
-
-        Raises:
-            ProtocolError: If no member reads that ``version``, on this class.
-
-        """
-        if cls is not L2TP:
-            return super().from_data(data, **kwargs)
-        member = cls._member_of_version(data.get('version'))
-        return cast('Self', member.from_data(data, **kwargs))
 
     @classmethod
     def index_member(cls) -> 'AppType_UDP':
@@ -296,146 +281,22 @@ class L2TP(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-metho
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'L2TP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member the version nibble, bits 12 to 15 of their first word, names, ``9``
-        naming L2F as ``1`` does, and fields are refused. That member's
-        ``__init__`` then runs with the same arguments. A subclass of this class is
-        created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if no member reads ``version``; if,
-                without it, the octets are shorter than the first word or no member
-                reads their version; or if fields come without it.
-
-        """
-        if cls is not L2TP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(L2TP)
-        version = kwargs.get('version')
-        if version is None:
-            if isinstance(file, bytes):
-                head = file[:2]
-            else:
-                offset = file.tell()
-                head = file.read(2)
-                file.seek(offset)
-            if len(head) < 2:
-                raise ProtocolError('L2TP: no version in a packet shorter than 2 octets')
-            version = head[1] & 0x0F
-            # NOTE: L2F's Ver is the nibble's low three bits, under its C flag (RFC 2341 Section 4.2.2).
-            if version == 9:
-                version = 1
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
-
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[L2TP]':
-        """The member that reads a ``version`` of the version nibble.
+    @classmethod
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+        """The version nibble, bits 12 to 15 of ``head``, ``9`` read as ``1``.
 
         Args:
-            version: Version of L2TP.
+            head: The packet's first word.
+            context: The ``context`` of the parse, which L2TP does not read.
 
         Returns:
-            :class:`~pcapkit.protocols.link.l2f.protocol.L2F` for ``1``,
-            :class:`~pcapkit.protocols.link.l2tpv2.protocol.L2TPv2` for ``2`` and
-            :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3` for ``3``.
-
-        Raises:
-            ProtocolError: For any other ``version``, or one that is no
-                :obj:`int`, as a :obj:`bool` or a :obj:`float` is even where it
-                equals one.
-
-        .. versionchanged:: 1.12.0
-
-           ``3`` names :class:`~pcapkit.protocols.link.l2tpv3.protocol.L2TPv3`
-           (:issue:`2976`), and ``1`` :class:`~pcapkit.protocols.link.l2f.protocol.L2F`
-           (:issue:`3011`).
+            The version, which :meth:`_member_of_version` then checks.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'L2TP: invalid version: {version!r}')
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member the ``version`` field names, which stays in
-        ``fields``; on another, the class itself.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing or no member
-                reads it; if, on a member, ``version`` names another member.
-
-        .. versionadded:: 1.8.0
-
-        .. versionchanged:: 1.12.0
-
-           A member refuses a ``version`` naming another member (:issue:`2976`).
-
-        """
-        if cls is not L2TP:
-            # NOTE: Only a version naming a member is checked: a cut header's rebuild carries
-            # one no member reads, which ``make`` writes as given.
-            version = fields.get('version')
-            if (isinstance(version, int) and not isinstance(version, bool)
-                    and any(version == number for number, _ in _MEMBERS)
-                    and issubclass(cls, tuple(member.klass for _, member in _MEMBERS))):
-                cls._check_version(version)
-            return cls
-        version = fields.get('version')
-        if version is None:
-            raise ProtocolError('L2TP: no version to build with; pass version=1 or version=2 or version=3')
-        return cast('Type[Self]', cls._member_of_version(version))
-
-    @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
-        """Check that a parse's ``version`` keyword is this class's own.
-
-        Args:
-            version: The ``version`` keyword.
-
-        Raises:
-            ProtocolError: If no member reads ``version``; if it names another
-                member; or if this class is outside the members, and so has no
-                version of its own.
-
-        .. versionadded:: 1.12.0
-
-        """
-        if issubclass(cls, cls._member_of_version(version)):
-            return
-        if not issubclass(cls, tuple(member.klass for _, member in _MEMBERS)):
-            raise ProtocolError(f'{cls.__name__}: no version of its own to match version={version!r}')
-        raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
+        version = head[1] & 0x0F
+        # NOTE: L2F's Ver is the nibble's low three bits, under its C flag (RFC 2341 Section 4.2.2).
+        return 1 if version == 9 else version

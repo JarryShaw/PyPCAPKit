@@ -73,7 +73,8 @@ from pcapkit.protocols.application.snmp.data import PDU as Data_PDU
 from pcapkit.protocols.application.snmp.data import BulkPDU as Data_BulkPDU
 from pcapkit.protocols.application.snmp.data import Value as Data_Value
 from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -82,7 +83,7 @@ from pcapkit.utilities.warnings import warn_missing_extra
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
@@ -231,7 +232,7 @@ class ValueType(EnumLookup, StrEnum):
     END_OF_MIB_VIEW = 'endOfMibView'
 
 
-class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the SNMP family.
 
     - Simple Network Management Protocol
@@ -255,6 +256,11 @@ class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         :rfc:`1157#section-4` calls it.
 
     """
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
+    __from_data__ = 'version'
+    __version_field__ = True
 
     ##########################################################################
     # Properties.
@@ -290,29 +296,6 @@ class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         return ('SNMP', 'SNMPv2c', 'SNMPv3')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member the
-            ``version`` of ``data`` names.
-
-        Raises:
-            ProtocolError: If, on this class, ``data`` carries no ``version`` or
-                one no member reads.
-
-        """
-        if cls is not SNMP:
-            return super().from_data(data, **kwargs)
-        member = cls._member_of_version(data.get('version'))
-        return cast('Self', member.from_data(data, **kwargs))
 
     @classmethod
     def index_member(cls) -> 'AppType_UDP':
@@ -399,70 +382,20 @@ class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'SNMP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member their ``version`` names, as :meth:`_version_of` reads it, and fields
-        are refused. That member's ``__init__`` then runs with the same arguments.
-        A subclass of this class is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if no member reads ``version``; if,
-                without it, the octets open with no ``version``, |pycrate|_ is not
-                installed or no member reads their version; or if fields come
-                without it.
-
-        Warns:
-            MissingExtraWarning: If, on this class, octets come without
-                ``version`` and |pycrate|_ is not installed, the first time the
-                ``asn1`` extra is needed.
-
-        """
-        if cls is not SNMP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(SNMP)
-        version = kwargs.get('version')
-        if version is None:
-            if isinstance(file, bytes):
-                head = file if length is None else file[:length]
-            else:
-                offset = file.tell()
-                head = file.read(length)
-                file.seek(offset)
-            version = cls._version_of(head)
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
-
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _version_of(data: 'bytes') -> 'int':
-        """The ``version`` the message ``data`` opens with.
+    @classmethod
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+        """The ``version`` the message ``head`` opens with.
 
         Its ``SEQUENCE`` tag and length, then the tag, length and contents of its
         first component, are read with |pycrate|_'s BER codec; nothing after them is.
 
         Args:
-            data: The message's octets.
+            head: The message's octets.
+            context: The ``context`` of the parse, which SNMP does not read.
 
         Returns:
             The version, which :meth:`_member_of_version` then checks.
@@ -477,92 +410,21 @@ class SNMP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         _, codec, charpy, _ = load_pycrate('decoding')
-        char = charpy(data)
+        char = charpy(head)
+        refusal = ('SNMP: no version: the message does not open with a SEQUENCE whose first '
+                   'component is an INTEGER')
         try:
             outer = codec.decode_tag(char)
             codec.decode_len(char)
             first = codec.decode_tag(char)
             size = codec.decode_len(char)
-            if outer != (0, 1, 16) or first != (0, 0, 2) or size <= 0:
-                raise ProtocolError('SNMP: no version: the message does not open with '
-                                    'a SEQUENCE whose first component is an INTEGER')
-            return char.get_int(8 * size)
-        except ProtocolError:
-            raise
+            if outer == (0, 1, 16) and first == (0, 0, 2) and size > 0:
+                return char.get_int(8 * size)
         except Exception as error:
             # NOTE: ``Exception``, as pycrate raises from its own hierarchies (``CharpyErr``,
             # ``ASN1BERDecodeErr``) where the octets end first, none a pcapkit exception.
-            raise ProtocolError(f'SNMP: no version: {error}') from error
-
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[SNMP]':
-        """The member that reads a ``version`` of the message.
-
-        Args:
-            version: Version of SNMP.
-
-        Returns:
-            :class:`~pcapkit.protocols.application.snmpv1.protocol.SNMPv1` for ``0``,
-            :class:`~pcapkit.protocols.application.snmpv2c.protocol.SNMPv2c` for
-            ``1`` and :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3`
-            for ``3``.
-
-        Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` or a :obj:`float` is even where it equals one; ``2`` is
-                the SNMPv2u and SNMPv2* of :rfc:`1909` and :rfc:`1910`, which are
-                experimental and not implemented.
-
-        """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'SNMP: invalid version: {version!r}')
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member the ``version`` field names, which stays in
-        ``fields``; on another, the class itself, whose :meth:`make` checks it.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing or no member
-                reads it.
-
-        """
-        if cls is not SNMP:
-            return cls
-        version = fields.get('version')
-        if version is None:
-            raise ProtocolError('SNMP: no version to build with; pass version=0 or version=1 or version=3')
-        return cast('Type[Self]', cls._member_of_version(version))
-
-    @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
-        """Check that a parse's ``version`` keyword is this class's own.
-
-        Args:
-            version: The ``version`` keyword.
-
-        Raises:
-            ProtocolError: If no member reads ``version``; if it names another
-                member; or if this class is outside the members, and so has no
-                version of its own.
-
-        """
-        if issubclass(cls, cls._member_of_version(version)):
-            return
-        if not issubclass(cls, tuple(member.klass for _, member in _MEMBERS)):
-            raise ProtocolError(f'{cls.__name__}: no version of its own to match version={version!r}')
-        raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
+            raise ProtocolError(refusal) from error
+        raise ProtocolError(refusal)
 
     def _make_version(self, version: 'Any') -> 'int':
         """Check that ``version`` is one this class reads, for :meth:`make` to write.

@@ -41,8 +41,8 @@ layout on all.
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -51,6 +51,7 @@ layout on all.
 
    .. rubric:: Utilities
 
+   .. automethod:: _version_of
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
    .. automethod:: _check_version

@@ -25,22 +25,21 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, NoReturn, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.sentinels import NoValueType
-    from pcapkit.protocols.link.linux_sll1.data import LinuxSLL1 as Data_LinuxSLL1
     from pcapkit.protocols.link.linux_sll1.protocol import LinuxSLL1
-    from pcapkit.protocols.link.linux_sll2.data import LinuxSLL2 as Data_LinuxSLL2
     from pcapkit.protocols.link.linux_sll2.protocol import LinuxSLL2
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -50,18 +49,13 @@ __all__ = ['LinuxSLL']
 #: :class:`~pcapkit.protocols.link.ethernet.schema.Ethernet` resolves its ``type``.
 _ETHERTYPE_FIELD = EnumField(length=2, namespace=Enum_EtherType)
 
-#: The member :class:`LinuxSLL` hands a version 1 header to; it, the version 2
-#: member and their data models are resolved where used rather than imported, so a
-#: member's first import holds :data:`~pcapkit.utilities.importlib.import_lock`
-#: (:issue:`2771`).
+#: The members, version 1 then version 2, resolved where used rather than
+#: imported, so a member's first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _LINUX_SLL1: 'ModuleDescriptor[LinuxSLL1]' = \
     ModuleDescriptor('pcapkit.protocols.link.linux_sll1.protocol', 'LinuxSLL1')
 _LINUX_SLL2: 'ModuleDescriptor[LinuxSLL2]' = \
     ModuleDescriptor('pcapkit.protocols.link.linux_sll2.protocol', 'LinuxSLL2')
-_DATA_LINUX_SLL1: 'ModuleDescriptor[Data_LinuxSLL1]' = \
-    ModuleDescriptor('pcapkit.protocols.link.linux_sll1.data', 'LinuxSLL1')
-_DATA_LINUX_SLL2: 'ModuleDescriptor[Data_LinuxSLL2]' = \
-    ModuleDescriptor('pcapkit.protocols.link.linux_sll2.data', 'LinuxSLL2')
 
 
 def _resolve_next_layer_proto(registry: 'DefaultDict[int, Any]', arphrd_type: 'int',
@@ -117,7 +111,7 @@ def _validate_link_addr(alias: 'str', link_addr: 'bytes | bytearray',
     return _addr.ljust(8, b'\x00'), link_addr_length
 
 
-class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """Base class of the Linux "cooked" capture encapsulation family.
 
     The versions differ in field order and width, so this base holds only the
@@ -184,6 +178,12 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
 
+    __members__ = (_LINUX_SLL1, _LINUX_SLL2)
+    __versions__ = ((1, _LINUX_SLL1), (2, _LINUX_SLL2))
+    #: The octets carry no version, as the link type names it, ``LINUX_SLL`` (113)
+    #: or ``LINUX_SLL2`` (276).
+    __version_head__ = 0
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -239,34 +239,6 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             warn(f'ARP hardware type {code} already registered, overwriting '
                  f'{incumbent!r} with {entry!r}', RegistryWarning)
         cls.__proto__[code] = entry
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is.
-
-        Raises:
-            ProtocolError: If ``data`` is neither member's data model, on this
-                class. A :obj:`dict` is refused: it carries no version, and no
-                key picks a member.
-
-        """
-        if cls is not LinuxSLL:
-            return super().from_data(data, **kwargs)
-
-        if isinstance(data, _DATA_LINUX_SLL1.klass):
-            return cast('Self', _LINUX_SLL1.klass.from_data(data, **kwargs))
-        if isinstance(data, _DATA_LINUX_SLL2.klass):
-            return cast('Self', _LINUX_SLL2.klass.from_data(data, **kwargs))
-        raise ProtocolError('LinuxSLL: invalid data: must be a LinuxSLL1 or LinuxSLL2 data model')
 
     @classmethod
     def index_member(cls) -> 'NoReturn':
@@ -339,47 +311,9 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             return
         file = cast('IO[bytes] | bytes', file)
         if version is not None:
-            type(self)._construction_member({'version': version})
+            type(self)._check_version(version)
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'LinuxSLL':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member, and nothing else does: the
-        header carries no version of its own. That member's ``__init__`` then
-        runs with the same arguments. A subclass of this class is created as
-        itself.
-
-        Args:
-            file: Source packet stream; omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: If ``version`` is missing, or names neither member:
-                the link type names the version, ``LINUX_SLL`` (113) or
-                ``LINUX_SLL2`` (276).
-
-        """
-        if cls is not LinuxSLL:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        if file is None:
-            raise _nothing_to_parse(LinuxSLL)
-        version = kwargs.get('version')
-        if version is None:
-            raise ProtocolError('LinuxSLL: no version field; pass version=1 or version=2, '
-                                'or parse with LinuxSLL1 or LinuxSLL2')
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
@@ -436,60 +370,3 @@ class LinuxSLL(Link[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,
                                       context=self._exctx)
-
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[LinuxSLL]':
-        """The member a ``version`` of ``1`` or ``2`` names.
-
-        Args:
-            version: Version of the header.
-
-        Returns:
-            :class:`~pcapkit.protocols.link.linux_sll1.protocol.LinuxSLL1` or
-            :class:`~pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2`.
-
-        Raises:
-            ProtocolError: If ``version`` is neither, or is no :obj:`int`: a
-                :obj:`bool` or a :obj:`float` is refused even where it equals one.
-
-        """
-        if isinstance(version, int) and not isinstance(version, bool):
-            if version == 1:
-                return cast('Type[LinuxSLL]', _LINUX_SLL1.klass)
-            if version == 2:
-                return cast('Type[LinuxSLL]', _LINUX_SLL2.klass)
-        raise ProtocolError(f'LinuxSLL: invalid version: {version!r}')
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member ``version`` names; on another, the class itself, of
-        which ``version`` must name the member it is or derives from. ``version`` is
-        taken out of ``fields``, as :meth:`make` does not read it.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                neither member; or if it is not the class's own version, which a
-                subclass outside the members does not have.
-
-        .. versionadded:: 1.8.0
-
-        """
-        version = fields.pop('version', None)
-        if cls is LinuxSLL:
-            if version is None:
-                raise ProtocolError('LinuxSLL: no version to build with; pass version=1 or version=2')
-            return cast('Type[Self]', cls._member_of_version(version))
-        if version is not None and not issubclass(cls, cls._member_of_version(version)):
-            if not any(issubclass(cls, cls._member_of_version(own)) for own in (1, 2)):
-                raise ProtocolError(f'{cls.__name__}: no version of its own to match '
-                                    f'version={version!r}')
-            raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
-        return cls

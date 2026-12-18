@@ -241,7 +241,7 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
             'SNMPv2u': (message(pdu(0xA0), version=b'\x02'), '^SNMP: invalid version: 2$'),
             'GetBulkRequest-PDU': (message(pdu(0xA5)), '^SNMPv1: malformed message: '),
             'cut short': (GET[:-3], '^SNMPv1: malformed message: '),
-            'no message': (b'', '^SNMP: no version: '),
+            'no message': (b'', '^SNMP: an empty packet names no member$'),
             'trailing octets': (GET + b'\x00', r'^SNMPv1: 1 octet\(s\) after the message$'),
             'a PDU component more': (message(ber(0xA0, ber(0x02, b'\x01'), ber(0x02, b'\x00'), ber(0x02, b'\x00'),
                                                  ber(0x30), ber(0x02, b'\x00'))),

@@ -46,8 +46,8 @@ whose data model it is handed (:issue:`2574`).
 
    .. automethod:: id
    .. automethod:: register
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 

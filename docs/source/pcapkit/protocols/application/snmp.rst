@@ -54,8 +54,8 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -66,9 +66,6 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
    .. rubric:: Utilities
 
    .. automethod:: _version_of
-   .. automethod:: _member_of_version
-   .. automethod:: _construction_member
-   .. automethod:: _check_version
    .. automethod:: _make_version
    .. automethod:: _mimic
    .. automethod:: _make_string
@@ -92,6 +89,9 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
    .. automethod:: _read_value
    .. automethod:: _make_varbinds
    .. automethod:: _make_value
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
+   .. automethod:: _check_version
 
 Version Dispatch
 ----------------
