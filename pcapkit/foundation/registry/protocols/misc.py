@@ -135,13 +135,15 @@ def register_pcap(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] | 
     """
     _check_code(code, Enum_LinkType, Frame)
 
-    Frame.register(code, protocol)
-    logger.debug('registered PCAP linktype protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(Frame, code))
+        Frame.register(code, protocol)
+        logger.debug('registered PCAP linktype protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (Frame, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (Frame, code))
 
 
 # NOTE: pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__
@@ -165,13 +167,15 @@ def register_pcapng(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase] 
     """
     _check_code(code, Enum_LinkType, PCAPNG)
 
-    PCAPNG.register(code, protocol)
-    logger.debug('registered PCAP-NG linktype protocol: %s', code.name)
+    with _restoring() as held:
+        held.extend(_held_entries(PCAPNG, code))
+        PCAPNG.register(code, protocol)
+        logger.debug('registered PCAP-NG linktype protocol: %s', code.name)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (PCAPNG, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (PCAPNG, code))
 
 
 ###############################################################################
@@ -209,9 +213,11 @@ def register_pcapng_block(code: 'PCAPNG_BlockType', meth: 'str | tuple[PCAPNG_Bl
     if isinstance(meth, str) and not hasattr(PCAPNG, f'_read_block_{meth}'):
         raise RegistryError('method must be a block parser function')
 
-    PCAPNG.register_block(code, meth)
-    if schema is not None:
-        Schema_PCAPNG_BlockType.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(PCAPNG, code, '__block__'))
+        PCAPNG.register_block(code, meth)
+        if schema is not None:
+            Schema_PCAPNG_BlockType.register(code, schema)
     logger.debug('registered PCAP-NG block parser: %s', code.name)
 
 
@@ -245,9 +251,12 @@ def register_pcapng_option(code: 'PCAPNG_OptionType', meth: 'str | tuple[PCAPNG_
     if isinstance(meth, str) and not hasattr(PCAPNG, f'_read_option_{meth}'):
         raise RegistryError('method must be a option parser function')
 
-    PCAPNG.register_option(code, meth)
-    if schema is not None:
-        Schema_PCAPNG_Option.register(code, schema)
+    with _restoring() as held:
+        # NOTE: PCAP-NG keys an option by its name and value, as ``_option_key`` does.
+        held.extend(_held_entries(PCAPNG, (code.opt_name, code.opt_value), '__option__'))
+        PCAPNG.register_option(code, meth)
+        if schema is not None:
+            Schema_PCAPNG_Option.register(code, schema)
     logger.debug('registered PCAP-NG option parser: %s', code.name)
 
 
@@ -281,9 +290,11 @@ def register_pcapng_record(code: 'PCAPNG_RecordType', meth: 'str | tuple[PCAPNG_
     if isinstance(meth, str) and not hasattr(PCAPNG, f'_read_record_{meth}'):
         raise RegistryError('method must be a name resolution record parser function')
 
-    PCAPNG.register_record(code, meth)
-    if schema is not None:
-        Schema_PCAPNG_NameResolutionRecord.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(PCAPNG, code, '__record__'))
+        PCAPNG.register_record(code, meth)
+        if schema is not None:
+            Schema_PCAPNG_NameResolutionRecord.register(code, schema)
     logger.debug('registered PCAP-NG name resolution record parser: %s', code.name)
 
 
@@ -317,7 +328,9 @@ def register_pcapng_secrets(code: 'PCAPNG_SecretsType', meth: 'str | tuple[PCAPN
     if isinstance(meth, str) and not hasattr(PCAPNG, f'_read_secrets_{meth}'):
         raise RegistryError('method must be a decryption secrets parser function')
 
-    PCAPNG.register_secrets(code, meth)
-    if schema is not None:
-        Schema_PCAPNG_DSBSecrets.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(PCAPNG, code, '__secrets__'))
+        PCAPNG.register_secrets(code, meth)
+        if schema is not None:
+            Schema_PCAPNG_DSBSecrets.register(code, schema)
     logger.debug('registered PCAP-NG decryption secrets parser: %s', code.name)

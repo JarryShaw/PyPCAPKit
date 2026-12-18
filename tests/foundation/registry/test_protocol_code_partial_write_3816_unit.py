@@ -2,10 +2,11 @@
 """GitHub issue #3816: ``register_protocol_code`` writes nothing when a destination has no registry.
 
 A destination with no ``register`` to write it with, such as ``object`` or another
-class that is not a protocol, raises the :exc:`AttributeError` that looking
-``register`` up raises, and every registry is left as it was (#2268, #3826). The key
-checks run first, so a key they refuse still raises
-:exc:`~pcapkit.utilities.exceptions.RegistryError` ahead of such a destination.
+class that is not a protocol, is refused with
+:exc:`~pcapkit.utilities.exceptions.RegistryError` naming it, where looking ``register``
+up raised :exc:`AttributeError` (#3817), and every registry is left as it was (#2268,
+#3826). The key checks run first, so a key they refuse still raises ahead of such a
+destination.
 
 * :class:`UnwritableDestinationTests` -- a mapping, a list of mappings and a list
   holding inferred enum members, each with the destination first, in the middle and
@@ -18,7 +19,6 @@ from __future__ import annotations
 
 import functools
 import importlib.util
-import operator
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -122,12 +122,12 @@ class RegistryTestCase(unittest.TestCase):
         return raised.exception
 
     def _assert_unwritten(self, call: 'Callable[[], object]', destination: 'object') -> 'None':
-        """``call`` raises what looking ``destination.register`` up raises, and writes nothing."""
-        with self.assertRaises(AttributeError) as lookup:
-            operator.attrgetter('register')(destination)
-        raised = self._assert_unchanged(call, AttributeError)
-        self.assertIs(type(raised), type(lookup.exception))
-        self.assertEqual(str(raised), str(lookup.exception))
+        """``call`` refuses ``destination``, by its name or else its ``repr``, and writes nothing."""
+        from pcapkit.utilities.exceptions import RegistryError
+
+        name = destination.__name__ if isinstance(destination, type) else repr(destination)
+        raised = self._assert_unchanged(call, RegistryError)
+        self.assertEqual(str(raised), f'{name}: destination has no register to write 2 with')
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')

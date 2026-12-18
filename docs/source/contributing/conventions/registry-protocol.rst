@@ -805,6 +805,15 @@ established ones carry. A map's registration comes in two parts:
    ``_register_name``, and one whose entries have a schema registry takes a
    keyword-only ``schema``.
 
+**A call that raises writes nothing** (:issue:`3826`, :issue:`3854`, :issue:`3867`). A
+wrapper writing a second registry or a name after its first writes them inside
+``_restoring``, which puts back what ``_held_entries`` recorded the first holding should
+a later write raise, a :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised as an
+error included. The last write takes no record: a ``register`` classmethod refuses or
+warns before it writes, and ``_register_name`` puts back what it writes itself.
+:file:`tests/foundation/registry/test_registrar_restore_3867_unit.py` fails on a
+wrapper that keeps a write when a later one raises.
+
 ``code=`` **refuses what the map's wrapper refuses.** Bound for a registry no enum
 names, :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`
 checks a key with ``_check_code`` and ``kind=None``, as the wrapper does, so it
@@ -911,9 +920,11 @@ shape for a parser map:
        if isinstance(meth, str) and not hasattr(SCTP, f'_read_chunk_{meth}'):
            raise RegistryError('method must be a valid SCTP chunk parser function')
 
-       SCTP.register_chunk(code, meth)
-       if schema is not None:
-           Schema_SCTP_Chunk.register(code, schema)
+       with _restoring() as held:
+           held.extend(_held_entries(SCTP, code, '__chunk__'))
+           SCTP.register_chunk(code, meth)
+           if schema is not None:
+               Schema_SCTP_Chunk.register(code, schema)
        logger.debug('registered SCTP chunk parser: %s', code.name)
 
 :file:`tests/foundation/registry/test_registry_wrapper_coverage_2511_unit.py` walks

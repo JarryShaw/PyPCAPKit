@@ -241,13 +241,15 @@ def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
     if isinstance(code, Enum_AppType):
         code = code.port
 
-    TCP.register(code, protocol)
-    logger.debug('registered TCP port: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(TCP, code))
+        TCP.register(code, protocol)
+        logger.debug('registered TCP port: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (TCP, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (TCP, code))
 
 
 # NOTE: pcapkit.protocols.transport.tcp.protocol.TCP.__option__
@@ -280,9 +282,11 @@ def register_tcp_option(code: 'TCP_Option', meth: 'str | tuple[TCP_OptionParser,
     if isinstance(meth, str) and not hasattr(TCP, f'_read_mode_{meth}'):
         raise RegistryError('method must be a TCP option parser function')
 
-    TCP.register_option(code, meth)
-    if schema is not None:
-        Schema_TCP_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(TCP, code, '__option__'))
+        TCP.register_option(code, meth)
+        if schema is not None:
+            Schema_TCP_Option.register(code, schema)
     logger.debug('registered TCP option parser: %s', code.name)
 
 
@@ -316,9 +320,11 @@ def register_tcp_mp_option(code: 'TCP_MPTCPOption', meth: 'str | tuple[TCP_MPOpt
     if isinstance(meth, str) and not hasattr(TCP, f'_read_mptcp_{meth}'):
         raise RegistryError('method must be a MPTCP option parser function')
 
-    TCP.register_mp_option(code, meth)
-    if schema is not None:
-        Schema_TCP_MPTCP.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(TCP, code, '__mp_option__'))
+        TCP.register_mp_option(code, meth)
+        if schema is not None:
+            Schema_TCP_MPTCP.register(code, schema)
     logger.debug('registered MPTCP option parser: %s', code.name)
 
 
@@ -346,13 +352,15 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
     if isinstance(code, Enum_AppType):
         code = code.port
 
-    UDP.register(code, protocol)
-    logger.debug('registered UDP port: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(UDP, code))
+        UDP.register(code, protocol)
+        logger.debug('registered UDP port: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (UDP, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (UDP, code))
 
 
 # NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__dstport__
@@ -418,13 +426,15 @@ def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
     """
     _check_code(code, Enum_PayloadProtocolIdentifier, SCTP, number=True)
 
-    SCTP.register(code, protocol)
-    logger.debug('registered SCTP payload protocol identifier: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(SCTP, code))
+        SCTP.register(code, protocol)
+        logger.debug('registered SCTP payload protocol identifier: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (SCTP, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (SCTP, code))
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__chunk__
@@ -459,9 +469,11 @@ def register_sctp_chunk(code: 'SCTP_Chunk', meth: 'str | tuple[SCTP_ChunkParser,
     if isinstance(meth, str) and not hasattr(SCTP, f'_read_chunk_{meth}'):
         raise RegistryError('method must be a valid SCTP chunk parser function')
 
-    SCTP.register_chunk(code, meth)
-    if schema is not None:
-        Schema_SCTP_Chunk.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(SCTP, code, '__chunk__'))
+        SCTP.register_chunk(code, meth)
+        if schema is not None:
+            Schema_SCTP_Chunk.register(code, schema)
     logger.debug('registered SCTP chunk parser: %s', code.name)
 
 
@@ -498,9 +510,11 @@ def register_sctp_parameter(code: 'SCTP_Parameter',
     if isinstance(meth, str) and not hasattr(SCTP, f'_read_param_{meth}'):
         raise RegistryError('method must be a valid SCTP chunk parameter parser function')
 
-    SCTP.register_parameter(code, meth)
-    if schema is not None:
-        Schema_SCTP_Parameter.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(SCTP, code, '__parameter__'))
+        SCTP.register_parameter(code, meth)
+        if schema is not None:
+            Schema_SCTP_Parameter.register(code, schema)
     logger.debug('registered SCTP chunk parameter parser: %s', code.name)
 
 
@@ -536,9 +550,11 @@ def register_sctp_cause(code: 'SCTP_CauseCode', meth: 'str | tuple[SCTP_CausePar
     if isinstance(meth, str) and not hasattr(SCTP, f'_read_cause_{meth}'):
         raise RegistryError('method must be a valid SCTP error cause parser function')
 
-    SCTP.register_cause(code, meth)
-    if schema is not None:
-        Schema_SCTP_ErrorCause.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(SCTP, code, '__cause__'))
+        SCTP.register_cause(code, meth)
+        if schema is not None:
+            Schema_SCTP_ErrorCause.register(code, schema)
     logger.debug('registered SCTP error cause parser: %s', code.name)
 
 
@@ -569,13 +585,15 @@ def register_dccp(code: 'int | Enum_AppType',
     if isinstance(code, Enum_AppType):
         code = code.port
 
-    DCCP.register(code, protocol)
-    logger.debug('registered DCCP port: %s', code)
+    with _restoring() as held:
+        held.extend(_held_entries(DCCP, code))
+        DCCP.register(code, protocol)
+        logger.debug('registered DCCP port: %s', code)
 
-    # register protocol to protocol registry
-    if isinstance(protocol, ModuleDescriptor):
-        protocol = protocol.klass
-    _register_name(protocol, (DCCP, code))
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (DCCP, code))
 
 
 # NOTE: pcapkit.protocols.transport.dccp.protocol.DCCP.__option__
@@ -610,7 +628,9 @@ def register_dccp_option(code: 'DCCP_Option', meth: 'str | tuple[DCCP_OptionPars
     if isinstance(meth, str) and not hasattr(DCCP, f'_read_opt_{meth}'):
         raise RegistryError('method must be a valid DCCP option parser function')
 
-    DCCP.register_option(code, meth)
-    if schema is not None:
-        Schema_DCCP_Option.register(code, schema)
+    with _restoring() as held:
+        held.extend(_held_entries(DCCP, code, '__option__'))
+        DCCP.register_option(code, meth)
+        if schema is not None:
+            Schema_DCCP_Option.register(code, schema)
     logger.debug('registered DCCP option parser: %s', code.name)
