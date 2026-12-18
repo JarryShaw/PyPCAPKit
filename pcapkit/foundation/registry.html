@@ -1250,6 +1250,12 @@ port 1701 only, and registering <em>it</em> at
 <span class="target" id="index-1"></span><a class="rfc reference external" href="https://datatracker.ietf.org/doc/html/rfc2661.html"><strong>RFC 2661</strong></a> parser at a v3-over-IP header – see GitHub issue <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/548">#548</a>
 for what that produced when measured.</p>
 </div>
+<p>A call that raises registers nothing (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2268">#2268</a>). Where registering a
+target raises, a destination with no <code class="docutils literal notranslate"><span class="pre">register</span></code> and a
+<a class="reference internal" href="../utilities/warnings.html#pcapkit.utilities.warnings.RegistryWarning" title="pcapkit.utilities.warnings.RegistryWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">RegistryWarning</span></code></a> raised as an error
+included, each entry the call wrote is put back as it was, and the error
+propagates (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3816">#3816</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3826">#3826</a>). Anything else a custom
+<code class="docutils literal notranslate"><span class="pre">register</span></code> writes is its own to undo.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1299,6 +1305,9 @@ following registries:</p>
 <li><p><a class="reference internal" href="../protocols/misc/pcap.html#pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__" title="pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcap.frame.protocol.Frame.__proto__</span></code></a></p></li>
 <li><p><a class="reference internal" href="../protocols/misc/pcapng.html#pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__" title="pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.protocols.misc.pcapng.protocol.PCAPNG.__proto__</span></code></a></p></li>
 </ul>
+<p>A call that raises, a <a class="reference internal" href="../utilities/warnings.html#pcapkit.utilities.warnings.RegistryWarning" title="pcapkit.utilities.warnings.RegistryWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">RegistryWarning</span></code></a>
+raised as an error included, leaves both, and the by-name registry, as it
+found them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3854">#3854</a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2230,6 +2239,9 @@ mobility and acknowledgement options.</p></li>
 <p>The function will register the given protocol class to the
 <a class="reference internal" href="../protocols/transport/tcp.html#pcapkit.protocols.transport.tcp.protocol.TCP.__proto__" title="pcapkit.protocols.transport.tcp.protocol.TCP.__proto__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.protocols.transport.tcp.protocol.TCP.__proto__</span></code></a> and/or
 <a class="reference internal" href="../protocols/transport/udp.html#pcapkit.protocols.transport.udp.protocol.UDP.__proto__" title="pcapkit.protocols.transport.udp.protocol.UDP.__proto__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.protocols.transport.udp.protocol.UDP.__proto__</span></code></a> registry.</p>
+<p>A call that raises, a <a class="reference internal" href="../utilities/warnings.html#pcapkit.utilities.warnings.RegistryWarning" title="pcapkit.utilities.warnings.RegistryWarning"><code class="xref py py-exc docutils literal notranslate"><span class="pre">RegistryWarning</span></code></a>
+raised as an error included, leaves each, and the by-name registry, as it
+found them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3854">#3854</a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -2260,7 +2272,8 @@ is used, which names exactly the registry the member lives in. A bare
     <a class="reference internal" href="../const/reg.html#pcapkit.const.reg.apptype.apptype.TransportProtocol" title="pcapkit.const.reg.apptype.apptype.TransportProtocol"><code class="xref py py-class docutils literal notranslate"><span class="pre">TransportProtocol</span></code></a> member’s
     <code class="docutils literal notranslate"><span class="pre">name</span></code>. A composite such as <code class="docutils literal notranslate"><span class="pre">tcp</span> <span class="pre">|</span> <span class="pre">udp</span></code>, or its string form
     <code class="docutils literal notranslate"><span class="pre">'tcp|udp'</span></code>, names two and is refused for the same reason: each
-    item names one transport protocol.</p>
+    item names one transport protocol. Each is checked before any
+    registry is written.</p>
 </dd>
 </dl>
 <div class="admonition important">

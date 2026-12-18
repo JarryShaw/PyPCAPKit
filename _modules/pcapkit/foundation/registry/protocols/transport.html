@@ -774,7 +774,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tcp.mp_tcp_option</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPTCPOption</span> <span class="k">as</span> <span class="n">TCP_MPTCPOption</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.const.tcp.option</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">TCP_Option</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.corekit.module</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModuleDescriptor</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.registry.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">_check_code</span><span class="p">,</span> <span class="n">_check_meth</span><span class="p">,</span> <span class="n">_register_name</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.foundation.registry.protocols.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">_check_code</span><span class="p">,</span> <span class="n">_check_meth</span><span class="p">,</span> <span class="n">_held_entries</span><span class="p">,</span>
+                                                            <span class="n">_register_name</span><span class="p">,</span> <span class="n">_restoring</span><span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">DCCP</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.dccp.schema</span><span class="w"> </span><span class="kn">import</span> <span class="n">Option</span> <span class="k">as</span> <span class="n">Schema_DCCP_Option</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pcapkit.protocols.transport.sctp.protocol</span><span class="w"> </span><span class="kn">import</span> <span class="n">SCTP</span>
@@ -838,6 +839,10 @@
 <span class="sd">    :data:`pcapkit.protocols.transport.tcp.protocol.TCP.__proto__` and/or</span>
 <span class="sd">    :data:`pcapkit.protocols.transport.udp.protocol.UDP.__proto__` registry.</span>
 
+<span class="sd">    A call that raises, a :exc:`~pcapkit.utilities.warnings.RegistryWarning`</span>
+<span class="sd">    raised as an error included, leaves each, and the by-name registry, as it</span>
+<span class="sd">    found them (:issue:`3854`).</span>
+
 <span class="sd">    Arguments:</span>
 <span class="sd">        code: port number</span>
 <span class="sd">        protocol: module descriptor or a</span>
@@ -865,7 +870,8 @@
 <span class="sd">            :class:`~pcapkit.const.reg.apptype.apptype.TransportProtocol` member's</span>
 <span class="sd">            ``name``. A composite such as ``tcp | udp``, or its string form</span>
 <span class="sd">            ``'tcp|udp'``, names two and is refused for the same reason: each</span>
-<span class="sd">            item names one transport protocol.</span>
+<span class="sd">            item names one transport protocol. Each is checked before any</span>
+<span class="sd">            registry is written.</span>
 
 <span class="sd">    Important:</span>
 <span class="sd">        :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` is deliberately **not**</span>
@@ -944,15 +950,19 @@
         <span class="bp">cls</span> <span class="o">=</span> <span class="n">registries</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">cls</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">RegistryError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'unknown transport protocol: </span><span class="si">{</span><span class="n">proto</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
-
-        <span class="bp">cls</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
         <span class="n">targets</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="bp">cls</span><span class="p">,</span> <span class="n">code</span><span class="p">))</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'registered </span><span class="si">%s</span><span class="s1"> port: </span><span class="si">%s</span><span class="s1">'</span><span class="p">,</span> <span class="n">proto</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
 
-    <span class="c1"># register protocol to protocol registry</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">ModuleDescriptor</span><span class="p">):</span>
-        <span class="n">protocol</span> <span class="o">=</span> <span class="n">protocol</span><span class="o">.</span><span class="n">klass</span>
-    <span class="n">_register_name</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="o">*</span><span class="n">targets</span><span class="p">)</span></div>
+    <span class="k">with</span> <span class="n">_restoring</span><span class="p">()</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">proto</span> <span class="ow">in</span> <span class="n">coerced</span><span class="p">:</span>
+            <span class="bp">cls</span> <span class="o">=</span> <span class="n">registries</span><span class="p">[</span><span class="n">proto</span><span class="p">]</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_held_entries</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">code</span><span class="p">))</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'registered </span><span class="si">%s</span><span class="s1"> port: </span><span class="si">%s</span><span class="s1">'</span><span class="p">,</span> <span class="n">proto</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">code</span><span class="p">)</span>
+
+        <span class="c1"># register protocol to protocol registry</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="n">ModuleDescriptor</span><span class="p">):</span>
+            <span class="n">protocol</span> <span class="o">=</span> <span class="n">protocol</span><span class="o">.</span><span class="n">klass</span>
+        <span class="n">_register_name</span><span class="p">(</span><span class="n">protocol</span><span class="p">,</span> <span class="o">*</span><span class="n">targets</span><span class="p">)</span></div>
 
 
 

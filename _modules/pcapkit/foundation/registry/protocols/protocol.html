@@ -766,6 +766,7 @@
 
 <span class="sd">"""</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">collections.abc</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">enum</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
@@ -1026,6 +1027,66 @@
         <span class="n">_NAME_LEASES</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">lease</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
 
+<span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_restoring</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="s1">'Iterator[list[tuple[Any, Any, Any]]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Put back what the block writes, should it raise.</span>
+
+<span class="sd">    A registrar writing several registries, or one and then a name, records</span>
+<span class="sd">    each entry before writing it, from :func:`_held_entries` or</span>
+<span class="sd">    :func:`_held_names`. If the block raises, each is put back, newest first,</span>
+<span class="sd">    so a key written twice gets back what it held before the block, and the</span>
+<span class="sd">    error propagates (:issue:`3826`, :issue:`3854`). An entry is written back</span>
+<span class="sd">    directly: registering it would warn, and could not remove a key the block</span>
+<span class="sd">    added.</span>
+
+<span class="sd">    Yields:</span>
+<span class="sd">        The list the block adds ``(table, key, entry)`` records to: ``entry``</span>
+<span class="sd">        is :data:`~pcapkit.corekit.sentinels.MISSING` for a key ``table`` did</span>
+<span class="sd">        not hold, and a ``table`` that is not a :class:`dict` is a lease,</span>
+<span class="sd">        ``key`` naming its attribute.</span>
+
+<span class="sd">    """</span>
+    <span class="n">held</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># type: list[tuple[Any, Any, Any]]</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">held</span>
+    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">table</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">held</span><span class="p">):</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+                <span class="nb">setattr</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">entry</span> <span class="ow">is</span> <span class="n">MISSING</span><span class="p">:</span>
+                <span class="n">table</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">table</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">entry</span>
+        <span class="k">raise</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_held_names</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="s1">'str'</span><span class="p">,</span> <span class="n">targets</span><span class="p">:</span> <span class="s1">'tuple[tuple[type, Any], ...]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Iterator[tuple[Any, Any, Any]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The records :func:`_restoring` takes of what :func:`_register_name` may write.</span>
+
+<span class="sd">    That is the by-name entry and the lease stack of ``name`` and of each</span>
+<span class="sd">    name a target's lease is on, those leases' ``displaced`` and ``codes``,</span>
+<span class="sd">    and the lease held by each of their codes and each target.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        name: Key the class is named under.</span>
+<span class="sd">        targets: The ``(destination, code)`` pairs it is named for.</span>
+
+<span class="sd">    """</span>
+    <span class="n">leases</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">_CODE_LEASES</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span> <span class="k">if</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">_CODE_LEASES</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">{</span><span class="n">name</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">lease</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">lease</span> <span class="ow">in</span> <span class="n">leases</span><span class="p">)}:</span>
+        <span class="n">stack</span> <span class="o">=</span> <span class="n">_NAME_LEASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="n">ProtocolBase</span><span class="o">.</span><span class="n">__registry__</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">ProtocolBase</span><span class="o">.</span><span class="n">__registry__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">MISSING</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="n">_NAME_LEASES</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">MISSING</span> <span class="k">if</span> <span class="n">stack</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">list</span><span class="p">(</span><span class="n">stack</span><span class="p">)</span>
+        <span class="n">leases</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">stack</span> <span class="ow">or</span> <span class="p">()))</span>
+    <span class="n">codes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">targets</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">lease</span> <span class="ow">in</span> <span class="n">leases</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">lease</span><span class="p">,</span> <span class="s1">'displaced'</span><span class="p">,</span> <span class="n">lease</span><span class="o">.</span><span class="n">displaced</span>
+        <span class="k">yield</span> <span class="n">lease</span><span class="p">,</span> <span class="s1">'codes'</span><span class="p">,</span> <span class="nb">set</span><span class="p">(</span><span class="n">lease</span><span class="o">.</span><span class="n">codes</span><span class="p">)</span>
+        <span class="n">codes</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">lease</span><span class="o">.</span><span class="n">codes</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">codes</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">_CODE_LEASES</span><span class="p">,</span> <span class="n">code</span><span class="p">,</span> <span class="n">_CODE_LEASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">MISSING</span><span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_register_name</span><span class="p">(</span><span class="n">protocol</span><span class="p">:</span> <span class="s1">'Type[ProtocolBase]'</span><span class="p">,</span> <span class="o">*</span><span class="n">targets</span><span class="p">:</span> <span class="s1">'tuple[type, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Name ``protocol`` in the by-name registry for ``targets``.</span>
 
@@ -1036,7 +1097,8 @@
 <span class="sd">    when its concrete :class:`~pcapkit.protocols.protocol.Protocol` subclass was</span>
 <span class="sd">    defined, or registered directly -- is not</span>
 <span class="sd">    leased, so no restore takes it away; one showing it through a lease</span>
-<span class="sd">    extends that lease to ``targets``.</span>
+<span class="sd">    extends that lease to ``targets``. A call that raises leaves the by-name</span>
+<span class="sd">    registry and the leases as it found them (:issue:`3854`).</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        protocol: Protocol class just registered -- and so validated -- at ``targets``.</span>
@@ -1045,7 +1107,8 @@
 <span class="sd">    """</span>
     <span class="n">protocol_registry</span> <span class="o">=</span> <span class="n">ProtocolBase</span><span class="o">.</span><span class="n">__registry__</span>
     <span class="n">name</span> <span class="o">=</span> <span class="n">protocol</span><span class="o">.</span><span class="vm">__name__</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span>
-    <span class="k">with</span> <span class="n">_LEASE_LOCK</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">_LEASE_LOCK</span><span class="p">,</span> <span class="n">_restoring</span><span class="p">()</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+        <span class="n">held</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_held_names</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">targets</span><span class="p">))</span>
         <span class="n">stack</span> <span class="o">=</span> <span class="n">_NAME_LEASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">stack</span> <span class="ow">and</span> <span class="n">stack</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">protocol</span> <span class="ow">is</span> <span class="n">protocol</span> <span class="ow">and</span> <span class="n">_denotes</span><span class="p">(</span><span class="n">protocol_registry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">protocol</span><span class="p">):</span>
             <span class="n">current</span> <span class="o">=</span> <span class="n">stack</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># type: Optional[_NameLease]</span>
@@ -1118,6 +1181,34 @@
                         <span class="sa">f</span><span class="s1">'explicit destination, e.g. code=</span><span class="se">{{</span><span class="s1">TCP: </span><span class="si">{</span><span class="n">code</span><span class="si">!r}</span><span class="se">}}</span><span class="s1">'</span><span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_held_entries</span><span class="p">(</span><span class="n">destination</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Iterator[tuple[dict[Any, Any], Any, Any]]'</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The records :func:`_restoring` takes of what ``destination``'s ``register`` writes under ``key``.</span>
+
+<span class="sd">    Those are in the maps a shipped ``register`` writes: ``__proto__``, and</span>
+<span class="sd">    :attr:`LLC.__paired__ &lt;pcapkit.protocols.link.llc.protocol.LLC.__paired__&gt;`</span>
+<span class="sd">    beside it.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        destination: Destination a target names.</span>
+<span class="sd">        key: Registration key bound for it.</span>
+
+<span class="sd">    Yields:</span>
+<span class="sd">        ``(map, key, entry)`` per map, ``entry`` being</span>
+<span class="sd">        :data:`~pcapkit.corekit.sentinels.MISSING` where the map holds no</span>
+<span class="sd">        ``key``; none for an unhashable ``key``, which no map holds.</span>
+
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'__proto__'</span><span class="p">,</span> <span class="s1">'__paired__'</span><span class="p">):</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">entry</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">MISSING</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">TypeError</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">yield</span> <span class="n">table</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">entry</span>
+
+
 <div class="viewcode-block" id="register_protocol_code">
 <a class="viewcode-back" href="../../../../../pcapkit/foundation/registry.html#pcapkit.foundation.registry.protocols.protocol.register_protocol_code">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">register_protocol_code</span><span class="p">(</span><span class="n">protocol</span><span class="p">:</span> <span class="s1">'Type[ProtocolBase]'</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="s1">'Any'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'None'</span><span class="p">:</span>
@@ -1176,6 +1267,13 @@
 <span class="sd">        :rfc:`2661` parser at a v3-over-IP header -- see GitHub issue :issue:`548`</span>
 <span class="sd">        for what that produced when measured.</span>
 
+<span class="sd">    A call that raises registers nothing (:issue:`2268`). Where registering a</span>
+<span class="sd">    target raises, a destination with no ``register`` and a</span>
+<span class="sd">    :exc:`~pcapkit.utilities.warnings.RegistryWarning` raised as an error</span>
+<span class="sd">    included, each entry the call wrote is put back as it was, and the error</span>
+<span class="sd">    propagates (:issue:`3816`, :issue:`3826`). Anything else a custom</span>
+<span class="sd">    ``register`` writes is its own to undo.</span>
+
 <span class="sd">    Args:</span>
 <span class="sd">        protocol: Protocol class to register.</span>
 <span class="sd">        code: Registration key(s); see above.</span>
@@ -1227,13 +1325,12 @@
                 <span class="k">raise</span> <span class="n">RegistryError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">owner</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1">: code must be an int from 0 to '</span>
                                     <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">bits</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">, not </span><span class="si">{</span><span class="n">shown</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 
-    <span class="c1"># NOTE: look every ``register`` up before calling any, so a destination without one raises</span>
-    <span class="c1"># before anything is written (#3816).</span>
-    <span class="n">writes</span> <span class="o">=</span> <span class="p">[(</span><span class="n">destination</span><span class="o">.</span><span class="n">register</span><span class="p">,</span> <span class="n">destination</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="k">for</span> <span class="n">destination</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">]</span>
-    <span class="k">for</span> <span class="n">register</span><span class="p">,</span> <span class="n">destination</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">writes</span><span class="p">:</span>
-        <span class="n">register</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'registered </span><span class="si">%s</span><span class="s1"> into </span><span class="si">%s</span><span class="s1">.__proto__: </span><span class="si">%s</span><span class="s1">'</span><span class="p">,</span> <span class="n">protocol</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
-                     <span class="n">destination</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span></div>
+    <span class="k">with</span> <span class="n">_restoring</span><span class="p">()</span> <span class="k">as</span> <span class="n">held</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">destination</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">:</span>
+            <span class="n">held</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">_held_entries</span><span class="p">(</span><span class="n">destination</span><span class="p">,</span> <span class="n">key</span><span class="p">))</span>
+            <span class="n">destination</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">protocol</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'registered </span><span class="si">%s</span><span class="s1"> into </span><span class="si">%s</span><span class="s1">.__proto__: </span><span class="si">%s</span><span class="s1">'</span><span class="p">,</span> <span class="n">protocol</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span>
+                         <span class="n">destination</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span></div>
 
 
 
