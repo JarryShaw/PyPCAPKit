@@ -97,8 +97,8 @@ jobs:
     name: Update requirements.txt
     runs-on: ubuntu-latest
     # #3861: 30 minutes, as for create-release.yml's jobs that publish, here and
-    # on each `conda-*` job below; the slowest of them took 3.97 (`conda-build`,
-    # job 140688448570).
+    # on each `conda-*` job below; the slowest of them took 5.80 (`conda-update`,
+    # job 126195409593), the per-platform builds #3145 replaced aside.
     timeout-minutes: 30
     # #1968: as for cron-vendor.yml's `vendor-update`, which says why a
     # manual run names none; one with `publish` does (#2060).
