@@ -47,7 +47,7 @@ from pcapkit.const.l2f.message_type import MessageType as Enum_MessageType
 from pcapkit.const.l2f.open_suboption import OpenSuboption as Enum_OpenSuboption
 from pcapkit.const.l2f.protocol import Protocol as Enum_Protocol
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut
 from pcapkit.protocols.link.l2f.const import (L2F_DIGEST_LENGTH, L2F_ECHO_LIMIT, L2F_ECHOES,
                                               L2F_PROTOCOLS, L2F_RESERVED, L2F_SUBOPTION_TYPES,
                                               L2F_SUBOPTIONS, L2F_VERSION)
@@ -664,7 +664,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
 
         if schema.checksum is None:
             return ChecksumStatus.NOT_COMPUTED
-        if '__short_read__' in schema.__dict__:
+        if field_cut(schema):
             return ChecksumStatus.TRUNCATED
         expected = crc16(self._data[:schema.length])
         if expected == schema.checksum:

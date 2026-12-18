@@ -63,6 +63,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.protocols.link.gre.data import GRE as Data_GRE
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
 from pcapkit.protocols.link.link import Link
@@ -211,7 +212,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
                 ChecksumStatus, verify_message)
             if _checksum is None:
                 status = ChecksumStatus.NOT_COMPUTED
-            elif '__short_read__' in schema.__dict__:
+            elif field_cut(schema):
                 # NOTE: The checksum covers the whole message, so a header the data
                 # ends inside leaves part of what it covers uncaptured (#2689).
                 status = ChecksumStatus.TRUNCATED

@@ -184,6 +184,16 @@ class TestEAP(RebuildMixin, unittest.TestCase):
                 self._parse(packet)
             self.assertEqual(messages, [])
 
+    def test_a_cut_record_waives_the_length_check_of_a_rebuild(self) -> None:
+        """A data model holding a cut's record builds the octets captured, short of its Length (#3890)."""
+        from pcapkit.protocols.link.eap.protocol import EAP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        fields = {'code': 2, 'identifier': 1, 'length': 10, 'type': 1, 'data': b'al'}
+        self.assertEqual(EAP.from_data({**fields, '__short_read__': ('data', 2)}).data, IDENTITY[:7])
+        with self.assertRaisesRegex(ProtocolError, r'^EAP: length 10 is not the 7 octet\(s\) of the packet$'):
+            EAP.from_data(fields)
+
     ##########################################################################
     # Type-Data.
     ##########################################################################

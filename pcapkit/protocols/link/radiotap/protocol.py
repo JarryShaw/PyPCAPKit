@@ -133,6 +133,7 @@ from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import cut_at, record_cut
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.radiotap.const import (_FIXED_HEADER_LEN, _IT_PRESENT_EXTENDED,
                                                    _PRESENT_WORD_BITS, _PRESENT_WORD_LEN,
@@ -2219,7 +2220,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         else:
             entry = layout[0](tlv_type, cast('Schema_Field', schema))
 
-        record = schema.__dict__.get('__short_read__')
+        record = cut_at(schema)
         if record is not None:
             entry.__update__({'__short_read__': tuple(record)})
         return entry
@@ -2288,13 +2289,15 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 and a count of octets.
 
         """
+        # NOTE: Read raw so a caller's malformed pair raises the ProtocolError below, where ``cut_at``
+        # would make it a ``Cut`` unchecked or raise a TypeError.
         record = data.get('__short_read__')
         if record is not None:
             if not (isinstance(record, (tuple, list)) and len(record) == 2 and record[0] in schema.__fields__
                     and isinstance(record[1], int) and not isinstance(record[1], bool) and record[1] >= 0):
                 raise ProtocolError(f'{self.alias}: invalid {tlv_type.name}.__short_read__: {record!r}')
             # NOTE: ``Schema.pack`` cuts its buffers back to a record it holds.
-            schema.__dict__['__short_read__'] = tuple(record)
+            record_cut(schema, record[0], record[1], replace=True)
         return schema.pack()
 
     def _make_vendor_data(self, field_type: 'Enum_FieldType', schema: 'Type[Schema]',

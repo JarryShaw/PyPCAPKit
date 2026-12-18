@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.protocols.link.frad.data import FRAD as Data_FRAD
 from pcapkit.protocols.link.frad.schema import FRAD as Schema_FRAD
 from pcapkit.protocols.link.link import Link
@@ -186,8 +187,7 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         addr = schema.addr
         # NOTE: The data model keeps no EA bits, so another address form would
         # rebuild as the 2-octet one (#2710).
-        cut = schema.__dict__.get('__short_read__')
-        if addr['ea1'] or not (addr['ea2'] or (cut is not None and cut[0] == 'addr')):
+        if addr['ea1'] or not (addr['ea2'] or field_cut(schema, 'addr')):
             raise ProtocolError(f'{self.alias}: not a 2-octet Q.922 address: '
                                 f'EA bits {addr["ea1"]} and {addr["ea2"]}')
         _dlci = (addr['dlci_hi'] << 4) | addr['dlci_lo']
