@@ -122,7 +122,9 @@ class TestTheStepsInTurn(Summary):
         super().setUp()
         self.output = self.root / 'output'
         runner = Runner(self, self.root, self.temp, self.page, self.output)
-        self.env.update(runner.env)
+        # runner.env copies os.environ, where unittest-ordering's run step exports its
+        # cell's LEG (#3861); LEG goes after it, so the summary names this test's leg.
+        self.env.update(runner.env, LEG=LEG)
         self.server, self.python = runner.server, runner.python
 
     def run_tests(self) -> 'Dict[str, str]':
