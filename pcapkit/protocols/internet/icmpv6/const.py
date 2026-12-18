@@ -120,13 +120,16 @@ SEND_OPTIONS_OFFSET = {
 }
 
 #: Octets of each FMIPv6 message ahead of its options, the ICMPv6 header's
-#: included, by the Subtypes :rfc:`5568` lays out an ICMPv6 message for
-#: (:rfc:`5568#section-6.1.1`, :rfc:`5568#section-6.1.2`).
+#: included, by the Subtypes laid out as an ICMPv6 message
+#: (:rfc:`5568#section-6.1.1`, :rfc:`5568#section-6.1.2`), the HI and HAck
+#: those of :rfc:`5268#section-6.2.1` and :rfc:`5268#section-6.2.2`.
 #:
 #: .. versionadded:: 1.13.0
 FMIPV6_OPTIONS_OFFSET = {
     Enum_FMIPv6MessageType.RtSolPr: 8,
     Enum_FMIPv6MessageType.PrRtAdv: 8,
+    Enum_FMIPv6MessageType.HI_Deprecated: 8,
+    Enum_FMIPv6MessageType.HAck_Deprecated: 8,
 }
 
 #: Octets of a Duplicate Address Request or Confirmation's ROVR, by its Code

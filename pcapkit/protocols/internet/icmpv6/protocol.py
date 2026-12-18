@@ -484,7 +484,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the SEND Certification Path messages of :rfc:`3971`
        (:issue:`3751`).
 
-       Decodes the FMIPv6 messages of :rfc:`5568` (:issue:`3751`).
+       Decodes the FMIPv6 messages of :rfc:`5568`, and the HI and HAck of
+       :rfc:`5268` (:issue:`3751`).
 
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
@@ -3011,9 +3012,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            +-+-+-+-+-+-+-+-+-+-+-+-
 
         That is the layout of a Router Solicitation for Proxy Advertisement
-        (:rfc:`5568#section-6.1.1`) and a Proxy Router Advertisement
-        (:rfc:`5568#section-6.1.2`). :rfc:`5568` lays out no ICMPv6 message
-        for another Subtype, so its octets past the Subtype are ``data``.
+        (:rfc:`5568#section-6.1.1`), a Proxy Router Advertisement
+        (:rfc:`5568#section-6.1.2`) and an HAck (:rfc:`5268#section-6.2.2`);
+        an HI holds its S and U flags ahead of a six-bit Reserved
+        (:rfc:`5268#section-6.2.1`). No specification lays out an ICMPv6
+        message for another Subtype, so its octets past the Subtype are
+        ``data``.
 
         Args:
             schema: parsed message body schema
@@ -3023,16 +3027,34 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Returns:
             Parsed message data.
 
+        Raises:
+            ProtocolError: On a construction of an HI or an HAck, which
+                :rfc:`5568#section-1` bars a sender from, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild of an HI or an HAck,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``.
+
         .. versionadded:: 1.13.0
 
         """
+        # NOTE: A receiver MAY read an HI or HAck as RFC 5268 lays it out, which Wireshark does silently; dpkt and
+        # Scapy 2.8.0 read no FMIPv6 message (#3751).
+        if schema.subtype in (Enum_FMIPv6MessageType.HI_Deprecated, Enum_FMIPv6MessageType.HAck_Deprecated):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] deprecated subtype: {int(schema.subtype)}',
+                          mimic=self._mimic(wireshark='accept'))
+        flags = schema.flags
         return Data_FMIPv6(
             type=header.type,
             code=header.code,
             checksum=header.checksum,
             length=length,
             subtype=schema.subtype,
-            reserved=schema.reserved,
+            s_flag=None if flags is None else bool(flags['s_flag']),
+            u_flag=None if flags is None else bool(flags['u_flag']),
+            reserved=schema.reserved if flags is None else flags['reserved'],
             id=schema.id,
             options=None if schema.options is None else self._read_nd_options(schema.options),
             data=schema.data,
@@ -5486,7 +5508,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     def _make_data_type_fmipv6(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                message: 'Optional[Data_FMIPv6]' = None, /, *,
                                subtype: 'Enum_FMIPv6MessageType | int' = Enum_FMIPv6MessageType.RtSolPr,
-                               reserved: 'Optional[bytes]' = None, id: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
+                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
+                               reserved: 'Optional[int]' = None, id: 'Optional[int]' = None,  # pylint: disable=redefined-builtin
                                options: 'Optional[NDOptionsLike]' = None, data: 'bytes' = b'',
                                **kwargs: 'Any') -> 'Schema_FMIPv6':
         """Make FMIPv6 message.
@@ -5495,7 +5518,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             type: ICMPv6 type.
             message: message data.
             subtype: Subtype.
-            reserved: the reserved octet, a zero by default.
+            s_flag: assigned address configuration flag of an HI, unset by default.
+            u_flag: buffer flag of an HI, unset by default.
+            reserved: Reserved, the octet after ``subtype``, or the six bits
+                after an HI's flags, zero by default.
             id: identifier, zero by default.
             options: options, see :meth:`_make_nd_options`.
             data: the octets past a Subtype whose layout
@@ -5514,19 +5540,28 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         if message is not None:
-            subtype, reserved, id = message.subtype, message.reserved, message.id
-            options, data = message.options, message.data
+            subtype, s_flag, u_flag = message.subtype, message.s_flag, message.u_flag
+            reserved, id, options, data = message.reserved, message.id, message.options, message.data
         code = self._make_index(subtype, Enum_FMIPv6MessageType, bits=8, name='subtype')
         if not fmipv6_message_present({'subtype': code}):
-            if reserved is not None or id is not None or options is not None:
+            if any(value is not None for value in (s_flag, u_flag, reserved, id, options)):
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] subtype {code} lays out no Reserved, '
                                     'Identifier or options')
-            return Schema_FMIPv6(subtype=code, reserved=None, id=None, options=None, data=bytes(data))
+            return Schema_FMIPv6(subtype=code, flags=None, reserved=None, id=None, options=None, data=bytes(data))
         if data:
             raise ProtocolError(f'{self.alias}: [TypeNo {type}] subtype {code} lays out no octets past its options')
+        hi = code == Enum_FMIPv6MessageType.HI_Deprecated
+        if not hi and (s_flag is not None or u_flag is not None):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] subtype {code} lays out no S or U flag')
+        reserved = self._make_uint(0 if reserved is None else reserved, bits=6 if hi else 8, name='reserved')
         return Schema_FMIPv6(
             subtype=code,
-            reserved=self._make_octets(b'\x00' if reserved is None else reserved, size=1, name='reserved'),
+            flags={
+                's_flag': self._make_uint(bool(s_flag), bits=1, name='s_flag'),
+                'u_flag': self._make_uint(bool(u_flag), bits=1, name='u_flag'),
+                'reserved': reserved,
+            } if hi else None,
+            reserved=None if hi else reserved,
             id=self._make_uint(0 if id is None else id, bits=16, name='identifier'),
             options=self._make_nd_options(options),
             data=b'',

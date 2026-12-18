@@ -69,7 +69,8 @@ its Code Suffix, see
    The SEND Certification Path messages of :rfc:`3971` are read and made
    (:issue:`3751`).
 
-   The FMIPv6 messages of :rfc:`5568` are read and made (:issue:`3751`).
+   The FMIPv6 messages of :rfc:`5568`, and the HI and HAck of :rfc:`5268`,
+   are read and made (:issue:`3751`).
 
    The Node Information Query and Reply of :rfc:`4620` are read and made
    (:issue:`3753`).
@@ -1246,9 +1247,10 @@ Data there.
        (:issue:`1170`), and one its IPv6 Payload Length declares that short
        read as cut at that length, the octets captured past it the IPv6
        trailer, so that its frame rebuilds byte-exactly. The fixed part is the
-       8 octets of a Router Solicitation for Proxy Advertisement or a Proxy
-       Router Advertisement (:rfc:`5568#section-6.1.1`,
-       :rfc:`5568#section-6.1.2`), and the 5 through the Subtype for another
+       8 octets of a Router Solicitation for Proxy Advertisement, a Proxy
+       Router Advertisement, an HI or an HAck (:rfc:`5568#section-6.1.1`,
+       :rfc:`5568#section-6.1.2`, :rfc:`5268#section-6.2.1`,
+       :rfc:`5268#section-6.2.2`), and the 5 through the Subtype for another
        Subtype or none. A fresh construction short of it is refused, as it
        lacks fields those lay out (:issue:`3751`)
    * -
@@ -1277,23 +1279,23 @@ Data there.
      - unset
      - a Router Solicitation for Proxy Advertisement and a Proxy Router
        Advertisement are read as :rfc:`5568#section-6.1.1` and
-       :rfc:`5568#section-6.1.2` lay them out, their options as Neighbor
-       Discovery options, each as the rows above have it. Another Subtype
-       keeps its octets past the Subtype as ``data``, as :rfc:`5568` lays out
-       no ICMPv6 message for it, deprecating the ICMPv6 HI and HAck of
-       :rfc:`5268` for Subtypes 4 and 5 (:rfc:`5568#section-1`), with no
-       superset decoding (:issue:`2853`). The Code is not checked, as
-       :rfc:`5568` gives a receiver no rule to discard a message by it
+       :rfc:`5568#section-6.1.2` lay them out, and an HI and an HAck as
+       :rfc:`5268#section-6.2.1` and :rfc:`5268#section-6.2.2` do, as
+       :rfc:`5568#section-1` lets a receiver; their options are read as
+       Neighbor Discovery options, each as the rows above have it. Another
+       Subtype keeps its octets past the Subtype as ``data``, as no
+       specification lays out an ICMPv6 message for it, with no superset
+       decoding (:issue:`2853`). The Code, and an HI's S flag set with Code
+       1, are not checked, as neither RFC gives a receiver a rule to discard
+       a message by them
    * -
      - ``wireshark``
-     - as unset for Subtypes 2 and 3, the options each as the rows above
-       have it, as ``dissect_icmpv6_nd_opt`` reads them. Another Subtype
-       keeps its body as unset does, as :rfc:`5568` lays out no ICMPv6
-       message for it, where ``dissect_icmpv6`` reads a Reserved, an
-       Identifier and options whatever the Subtype, the S and U flags of
-       :rfc:`5268`'s HI in place of the Reserved for Subtype 4, as for the
-       Duplicate Address messages' Code Suffix 5 to 15 below
-       (:file:`dissectors/packet-icmpv6.c`)
+     - as unset for Subtypes 2 to 5, the options each as the rows above have
+       it, as ``dissect_icmpv6_nd_opt`` reads them. Another Subtype keeps its
+       body as unset does, as no specification lays one out, where
+       ``dissect_icmpv6`` reads a Reserved, an Identifier and options
+       whatever the Subtype, as for the Duplicate Address messages' Code
+       Suffix 5 to 15 below (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)
@@ -1302,6 +1304,26 @@ Data there.
      - as unset, its options each as the rows above have them, as each
        option's reader follows its own rows whatever message holds it: Scapy
        2.8.0 reads no FMIPv6 message, keeping it as ``Raw``
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an FMIPv6 HI or HAck, Subtype 4 or 5,
+       :meth:`ICMPv6._read_data_type_fmipv6
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_fmipv6>`
+     - unset
+     - it is warned of on a parse and a rebuild, which stays byte-exact, and
+       refused on a construction, as :rfc:`5568#section-1` bars a sender from
+       an ICMPv6 HI or HAck, deprecating Subtypes 4 and 5
+       (:rfc:`5568#section-11`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_icmpv6`` reads it as
+       :rfc:`5268` lays it out, with no expert info
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no FMIPv6 message (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no FMIPv6 message, keeping it as ``Raw``
        (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an ILNPv6 Locator Update's Num of Locs of zero,
        :meth:`ICMPv6._read_data_type_ilnpv6_locator_update
@@ -1871,6 +1893,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.MPAFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.FMIPv6HIFlags
    :members:
    :show-inheritance:
 

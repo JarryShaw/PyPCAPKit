@@ -2,10 +2,11 @@
 """The ICMPv6 FMIPv6 messages, type 154, read and made. C.f. #3751.
 
 Type 154 is FMIPv6's (RFC 5568 sections 6.1.1 and 6.1.2), its Subtype numbered by IANA's FMIPv6
-Message Types. #2560's generator pins one message; this module checks it against its layout, a
-Subtype RFC 5568 lays out no message for, kept as the DAR's Code Suffix 5 to 15 is (#3753), under
-each ``PCAPKIT_MIMIC`` value, and a message its frame declares, or a construction makes, short of
-its fixed part, read as #3516 reads a Neighbor Discovery one. Where Scapy is installed, it reads no
+Message Types. #2560's generator pins one message; this module checks it against its layout, the HI
+and HAck of RFC 5268 sections 6.2.1 and 6.2.2, which RFC 5568 section 1 bars a sender from, a
+Subtype no specification lays out, kept as the DAR's Code Suffix 5 to 15 is (#3753), under each
+``PCAPKIT_MIMIC`` value, and a message its frame declares, or a construction makes, short of its
+fixed part, read as #3516 reads a Neighbor Discovery one. Where Scapy is installed, it reads no
 FMIPv6 message, on the release CI pins alone (#3404). Every octet string is built here.
 
 """
@@ -35,10 +36,17 @@ LLA = bytes.fromhex('1301' '01' '0011223344')
 WHOLE = bytes.fromhex('9a00abcd' '02' '00' '1234') + LLA
 
 #: The fields it reads into.
-FIELDS = {'subtype': 2, 'reserved': b'\x00', 'id': 0x1234, 'data': b''}
+FIELDS = {'subtype': 2, 's_flag': None, 'u_flag': None, 'reserved': 0, 'id': 0x1234, 'data': b''}
 
-#: Subtypes RFC 5568 lays out no ICMPv6 message for: reserved, deprecated and unassigned.
-OTHERS = (0, 1, 4, 5, 6, 255)
+#: An HI of Code 1 setting its S and U flags and Reserved 5, and an HAck of Code 128 (RFC 5268
+#: sections 6.2.1 and 6.2.2), each with the fields it reads into.
+HANDOVER = {
+    4: (bytes.fromhex('9a01abcd' '04' 'c5' '1234') + LLA, {'s_flag': True, 'u_flag': True, 'reserved': 5}),
+    5: (bytes.fromhex('9a80abcd' '05' '00' '1234') + LLA, {'s_flag': None, 'u_flag': None, 'reserved': 0}),
+}
+
+#: Subtypes no specification lays out an ICMPv6 message for: reserved and unassigned.
+OTHERS = (0, 1, 6, 255)
 
 
 def other(subtype: int) -> bytes:
@@ -122,9 +130,10 @@ class SubtypeTests(DeclaredShortTestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         cases = (
-            ({'subtype': 4, 'id': 1}, 'subtype 4 lays out no Reserved, Identifier or options'),
-            ({'subtype': 5, 'options': []}, 'subtype 5 lays out no Reserved, Identifier or options'),
+            ({'subtype': 6, 'id': 1}, 'subtype 6 lays out no Reserved, Identifier or options'),
+            ({'subtype': 0, 's_flag': True}, 'subtype 0 lays out no Reserved, Identifier or options'),
             ({'subtype': 2, 'data': b'ab'}, 'subtype 2 lays out no octets past its options'),
+            ({'subtype': 3, 'u_flag': False}, 'subtype 3 lays out no S or U flag'),
         )
         for value in VALUES:
             for body, message in cases:
@@ -132,8 +141,74 @@ class SubtypeTests(DeclaredShortTestCase):
                     with self.assertRaisesRegex(ProtocolError, re.escape(message)):
                         ICMPv6.from_fields(type=154, body=body)
             with self.subTest(mimic=value), mimic(value):
-                made = ICMPv6.from_fields(type=154, checksum=b'\xab\xcd', body={'subtype': 4, 'data': b'\xc0\x00'})
-                self.assertEqual(bytes(made).hex(), '9a00abcd04c000')
+                made = ICMPv6.from_fields(type=154, checksum=b'\xab\xcd', body={'subtype': 6, 'data': b'\xc0\x00'})
+                self.assertEqual(bytes(made).hex(), '9a00abcd06c000')
+
+
+def deprecated(subtype: int) -> 'list[str]':
+    """What a parse or a rebuild of an HI or HAck reports, as RFC 5568 section 1 deprecates them."""
+    message = f'ICMPv6: [TypeNo 154] deprecated subtype: {subtype}'
+    return [f'logged: {message}', f'warned: {message}']
+
+
+class HandoverTests(DeclaredShortTestCase):
+    """An HI or HAck reads as RFC 5268 lays it out, warned of but under ``wireshark``, which reads it
+    silently, as does the rebuild, byte-exactly; a construction is refused but there."""
+
+    def test_each_reads_and_rebuilds(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+        for subtype, (whole, fields) in HANDOVER.items():
+            for value in VALUES:
+                expected = [] if value == 'wireshark' else deprecated(subtype)
+                with self.subTest(subtype=subtype, mimic=value), mimic(value):
+                    with reported() as messages:
+                        info = parse(whole).info
+                    self.assertEqual(messages, expected)
+                    self.assertEqual({key: info[key] for key in FIELDS},
+                                     dict(FIELDS, subtype=subtype, **fields))
+                    self.assertEqual([int(code) for code in info.options], [19])
+                    with reported() as messages:
+                        again = ICMPv6.from_data(info)
+                        self.assertEqual((bytes(again).hex(), again.info), (whole.hex(), info))
+                    self.assertEqual(messages, expected)
+
+    def test_a_construction_is_refused_but_under_wireshark(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for subtype, (whole, fields) in HANDOVER.items():
+            body = {key: value for key, value in fields.items() if value is not None}
+            body.update(subtype=subtype, id=0x1234, options=[LLA])
+            for value in VALUES:
+                with self.subTest(subtype=subtype, mimic=value), mimic(value), reported() as messages:
+                    if value != 'wireshark':
+                        with self.assertRaisesRegex(ProtocolError, f'deprecated subtype: {subtype}'):
+                            ICMPv6.from_fields(type=154, code=whole[1], body=body)
+                        continue
+                    made = ICMPv6.from_fields(type=154, code=whole[1], checksum=whole[2:4], body=body)
+                    self.assertEqual(bytes(made).hex(), whole.hex())
+                    self.assertEqual(messages, [])
+
+    def test_an_hi_reserved_past_six_bits_is_refused(self) -> None:
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with mimic('wireshark'):
+            made = ICMPv6.from_fields(type=154, body={'subtype': 4, 'reserved': 63})
+            self.assertEqual(bytes(made)[4:8].hex(), '043f0000')
+            with self.assertRaisesRegex(ProtocolError, 'reserved'):
+                ICMPv6.from_fields(type=154, body={'subtype': 4, 'reserved': 64})
+
+    def test_one_declared_short(self) -> None:
+        # tshark marks each "Malformed Packet", as for a Router Solicitation for Proxy Advertisement
+        whole = HANDOVER[4][0]
+        for declared in range(5, fixed(len(whole))):
+            for value in VALUES:
+                expected = warning(declared) if value == 'wireshark' else deprecated(4)
+                with self.subTest(declared=declared, mimic=value):
+                    packet = self.declared(whole, declared, value, expected)
+                    self.assertIsNotNone(packet.payload.info.get('__short_read__'))
 
 
 def warning(length: int) -> 'list[str]':
@@ -173,7 +248,7 @@ class DeclaredShortTests(DeclaredShortTestCase):
 
     def test_another_subtype_is_short_only_of_its_subtype(self) -> None:
         # tshark flags 5 to 7 octets too, reading the layout whatever the Subtype
-        whole = other(4)
+        whole = other(6)
         for declared in range(4, fixed(len(whole))):
             for value in VALUES:
                 expected = warning(declared) if declared == 4 and value == 'wireshark' else []
@@ -209,7 +284,9 @@ class DeclaredShortTests(DeclaredShortTestCase):
     def test_the_offsets_are_the_rfcs(self) -> None:
         from pcapkit.protocols.internet.icmpv6.const import FMIPV6_OPTIONS_OFFSET
 
-        self.assertEqual({int(subtype): octets for subtype, octets in FMIPV6_OPTIONS_OFFSET.items()}, {2: 8, 3: 8})
+        # RFC 5568 sections 6.1.1 and 6.1.2, RFC 5268 sections 6.2.1 and 6.2.2
+        self.assertEqual({int(subtype): octets for subtype, octets in FMIPV6_OPTIONS_OFFSET.items()},
+                         {2: 8, 3: 8, 4: 8, 5: 8})
 
 
 @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')

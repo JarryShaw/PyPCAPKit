@@ -1054,11 +1054,12 @@ class MulticastRouterDiscovery(ICMPv6):
 
 @info_final
 class FMIPv6(ICMPv6):
-    """Data model for an FMIPv6 message (type 154, :rfc:`5568#section-6.1`).
+    """Data model for an FMIPv6 message (type 154, :rfc:`5568#section-6.1`, :rfc:`5268#section-6.2`).
 
     The fields past :attr:`subtype` are :data:`None` where
     :func:`~pcapkit.protocols.internet.icmpv6.schema.fmipv6_message_present`
-    finds them absent, and :attr:`data` holds the octets past it.
+    finds them absent, and :attr:`data` holds the octets past it; the flags
+    are :data:`None` but for an HI.
 
     .. versionadded:: 1.13.0
 
@@ -1066,8 +1067,12 @@ class FMIPv6(ICMPv6):
 
     #: Subtype.
     subtype: 'Enum_FMIPv6MessageType'
-    #: Reserved, as captured.
-    reserved: 'Optional[bytes]'
+    #: Assigned address configuration flag of an HI.
+    s_flag: 'Optional[bool]'
+    #: Buffer flag of an HI.
+    u_flag: 'Optional[bool]'
+    #: Reserved, the octet after :attr:`subtype`, or the six bits after an HI's flags, as captured.
+    reserved: 'Optional[int]'
     #: Identifier.
     id: 'Optional[int]'
     #: Options (:rfc:`4861#section-4.6`).
@@ -1077,7 +1082,8 @@ class FMIPv6(ICMPv6):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     subtype: 'Enum_FMIPv6MessageType', reserved: 'Optional[bytes]', id: 'Optional[int]',
+                     subtype: 'Enum_FMIPv6MessageType', s_flag: 'Optional[bool]', u_flag: 'Optional[bool]',
+                     reserved: 'Optional[int]', id: 'Optional[int]',
                      options: 'Optional[OrderedMultiDict[Enum_NDOption, NDOption]]', data: 'bytes') -> 'None': ...
 
 

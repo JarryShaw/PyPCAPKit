@@ -200,6 +200,20 @@ if TYPE_CHECKING:
         #: Reserved.
         reserved: int
 
+    class FMIPv6HIFlags(TypedDict):
+        """Flags and Reserved of an FMIPv6 HI (:rfc:`5268#section-6.2.1`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Assigned address configuration flag.
+        s_flag: int
+        #: Buffer flag.
+        u_flag: int
+        #: Reserved.
+        reserved: int
+
     class DuplicateAddressStatus(TypedDict):
         """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`; :rfc:`9010#section-8` by inference).
 
@@ -907,7 +921,7 @@ def fmipv6_message_present(pkt: 'dict[str, Any]') -> 'bool':
     Returns:
         Whether the Subtype is one
         :data:`~pcapkit.protocols.internet.icmpv6.const.FMIPV6_OPTIONS_OFFSET`
-        holds (:rfc:`5568#section-6.1`).
+        holds (:rfc:`5568#section-6.1`, :rfc:`5268#section-6.2`).
 
     .. versionadded:: 1.13.0
 
@@ -2465,11 +2479,11 @@ class MulticastRouterDiscovery(ICMPv6Type, code=[Enum_Type.Multicast_Router_Soli
 
 @schema_final
 class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
-    """Header schema for FMIPv6 messages (:rfc:`5568#section-6.1`).
+    """Header schema for FMIPv6 messages (:rfc:`5568#section-6.1`, :rfc:`5268#section-6.2`).
 
     The fields past the Subtype are present where
-    :func:`fmipv6_message_present` says so; otherwise :attr:`data` keeps the
-    octets past it.
+    :func:`fmipv6_message_present` says so, :attr:`flags` in place of
+    :attr:`reserved` for an HI; otherwise :attr:`data` keeps the octets past it.
 
     .. versionadded:: 1.13.0
 
@@ -2477,8 +2491,15 @@ class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
 
     #: Subtype.
     subtype: 'Enum_FMIPv6MessageType' = EnumField(length=1, namespace=Enum_FMIPv6MessageType)
+    #: Flags and Reserved of an HI.
+    flags: 'Optional[FMIPv6HIFlags]' = ConditionalField(BitField(length=1, namespace={
+        's_flag': (0, 1),
+        'u_flag': (1, 1),
+        'reserved': (2, 6),
+    }), lambda pkt: pkt['subtype'] == Enum_FMIPv6MessageType.HI_Deprecated)
     #: Reserved.
-    reserved: 'Optional[bytes]' = ConditionalField(BytesField(length=1), fmipv6_message_present)
+    reserved: 'Optional[int]' = ConditionalField(UInt8Field(), lambda pkt: (
+        fmipv6_message_present(pkt) and pkt['subtype'] != Enum_FMIPv6MessageType.HI_Deprecated))
     #: Identifier.
     id: 'Optional[int]' = ConditionalField(UInt16Field(), fmipv6_message_present)
     #: Options.
@@ -2487,8 +2508,9 @@ class FMIPv6(ICMPv6Type, code=Enum_Type.FMIPv6_Messages):
     data: 'bytes' = PayloadField()
 
     if TYPE_CHECKING:
-        def __init__(self, subtype: 'Enum_FMIPv6MessageType | int', reserved: 'Optional[bytes]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
-                     id: 'Optional[int]', options: 'Optional[list[NDOption | bytes]]', data: 'bytes') -> 'None': ...
+        def __init__(self, subtype: 'Enum_FMIPv6MessageType | int', flags: 'Optional[FMIPv6HIFlags]',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+                     reserved: 'Optional[int]', id: 'Optional[int]', options: 'Optional[list[NDOption | bytes]]',
+                     data: 'bytes') -> 'None': ...
 
 
 @schema_final
