@@ -42,7 +42,7 @@ ALLOWED = (
     (0xC02B, 1, 6), (0xC02D, 3, 2), (0xC02D, 4, 2), (0xC02D, 5, 4), (0xC02D, 6, 4),
 )
 #: Each ``(protocol, option type, Length)`` of a type no Length is checked for.
-UNCHECKED = ((0x80FD, 1, 3), (0x80FD, 27, 3), (0xC02D, 1, 4), (0xC02D, 1, 6), (0xC02D, 2, 3))
+UNCHECKED = ((0x80FD, 1, 3), (0x80FD, 27, 3))
 #: Each ``(protocol, option type, Length, what Wireshark wants)`` in a
 #: Configure-Reject, :data:`None` where Wireshark reads it unflagged.
 REJECTED = (

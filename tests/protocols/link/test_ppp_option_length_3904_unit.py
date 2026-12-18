@@ -67,7 +67,6 @@ ALLOWED = (
 #: Each ``(protocol, option type, Length)`` of a type no Length is checked for.
 UNCHECKED = (
     (0x8029, 3, 2), (0x8029, 3, 5), (0x8029, 5, 3), (0x8031, 5, 2), (0x8031, 7, 2), (0x8031, 7, 5),
-    (0x803F, 1, 2), (0x803F, 1, 5), (0x803F, 1, 19),
 )
 #: Each ``(protocol, option type, Length, what Wireshark wants)`` in a
 #: Configure-Reject, :data:`None` where Wireshark reads it unflagged.
@@ -164,7 +163,7 @@ class TestPPPOptionLength(unittest.TestCase):
                     self._check(protocol, 1, type_, length, message, refused=False)
 
     def test_an_unchecked_type(self) -> None:
-        """A type whose specification gives no Length, or one no check expresses, is read and built silently, unset."""
+        """A type whose specification gives no Length is read and built silently, unset."""
         for protocol, type_, length in UNCHECKED:
             with self.subTest(protocol=hex(protocol), type=type_, length=length), mimic(None):
                 self._check(protocol, 1, type_, length, None, refused=False)

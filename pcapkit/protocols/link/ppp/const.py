@@ -93,20 +93,20 @@ _SILENT_SHORT_LENGTH = {
 
 #: The option Lengths each option's specification gives, by option registry
 #: and type (:issue:`3885`): each ``(length, exact)``, the Length the option
-#: takes, exactly or as a minimum. ECP's OUI at least 6
-#: (:rfc:`1968#section-4.1`), and DESE, 3DESE and DESE-bis 10
-#: (:rfc:`1969#section-4`, :rfc:`2420#section-2`, :rfc:`2419#section-4`); CCP's
-#: OUI at least 6 (:rfc:`1962#section-4.1`), Stac LZS 5 (:rfc:`1974#section-4`),
-#: Microsoft PPC 6 (:rfc:`2118#section-2`), Gandalf FZA at least 3
-#: (:rfc:`1993#section-3`), BSD Compress 3 (:rfc:`1977#section-3`), LZS-DCP 6
-#: (:rfc:`1967#section-4`), MVRCA 4 (:rfc:`1975`) and Deflate 4
-#: (:rfc:`1979#section-3`, as verified erratum 527 corrects its 3); BACP's
-#: Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's No-Phone-Number-Needed
-#: 2, and Link-Discriminator and Call-Status 4 (:rfc:`2125#section-6.3`,
-#: :rfc:`2125#section-6.5`, :rfc:`2125#section-6.6`). The Vendor-Specific
-#: option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and PPPMuxCP at least
-#: 6 (:rfc:`2153#section-2.1`, :issue:`3904`); OSINLCP's Align-NPDU 3
-#: (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
+#: takes, exactly or as a minimum, or a :class:`range` of the Lengths it takes
+#: (:issue:`3929`). ECP's OUI at least 6 (:rfc:`1968#section-4.1`), and DESE,
+#: 3DESE and DESE-bis 10 (:rfc:`1969#section-4`, :rfc:`2420#section-2`,
+#: :rfc:`2419#section-4`); CCP's OUI at least 6 (:rfc:`1962#section-4.1`), Stac
+#: LZS 5 (:rfc:`1974#section-4`), Microsoft PPC 6 (:rfc:`2118#section-2`),
+#: Gandalf FZA at least 3 (:rfc:`1993#section-3`), BSD Compress 3
+#: (:rfc:`1977#section-3`), LZS-DCP 6 (:rfc:`1967#section-4`), MVRCA 4
+#: (:rfc:`1975`) and Deflate 4 (:rfc:`1979#section-3`, as verified erratum 527
+#: corrects its 3); BACP's Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's
+#: Link-Type and Phone-Delta at least 4, No-Phone-Number-Needed 2, and
+#: Link-Discriminator and Call-Status 4 (:rfc:`2125#section-6`). The
+#: Vendor-Specific option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and
+#: PPPMuxCP at least 6 (:rfc:`2153#section-2.1`, :issue:`3904`); OSINLCP's
+#: Align-NPDU 3 (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
 #: Default-Router-Address 6, Routing-Protocol and AT-Compression-Protocol at
 #: least 4, Server-information at least 8 and Zone-Information at least 3
 #: (:rfc:`1378#section-3`); IPXCP's IPX-Network-Number 6, IPX-Node-Number 8,
@@ -116,12 +116,13 @@ _SILENT_SHORT_LENGTH = {
 #: Tinygram-Compression and IEEE-802-Tagged-Frame 3, MAC-Address 8, and
 #: Management-Inline and Bridge-Control-Packet-Indicator 2
 #: (:rfc:`3518#section-5`); BVCP's options 2 (:rfc:`1763#section-3`); NBFCP's
-#: Peer-Information at least 8, Multicast-Filtering 5 and
-#: IEEE-MAC-Address-Required 2 (:rfc:`2097#section-3`); SDCP's Packet-Format,
-#: Header-Type, Length-Field-Present, Multi-Port and Allow-Odd-Frames 3,
-#: Transport-Mode and FCS-Type 4, Maximum-Frame-Size 7 and
-#: Flow-Expiration-Time 5 (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID
-#: 4 (:rfc:`3153#section-2`).
+#: Name-Projection 2 plus 17 per NetBIOS name, Peer-Information at least 8,
+#: Multicast-Filtering 5 and IEEE-MAC-Address-Required 2
+#: (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
+#: Length-Field-Present, Multi-Port and Allow-Odd-Frames 3, Transport-Mode and
+#: FCS-Type 4, Maximum-Frame-Size 7 and Flow-Expiration-Time 5
+#: (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID 4
+#: (:rfc:`3153#section-2`).
 _OPTION_LENGTH = {
     Enum_ECPOption: {
         Enum_ECPOption.OUI: (6, False),
@@ -141,6 +142,8 @@ _OPTION_LENGTH = {
     },
     Enum_BACPOption: {Enum_BACPOption.Favored_Peer: (6, True)},
     Enum_BAPOption: {
+        Enum_BAPOption.Link_Type: (4, False),
+        Enum_BAPOption.Phone_Delta: (4, False),
         Enum_BAPOption.No_Phone_Number_Needed: (2, True),
         Enum_BAPOption.Link_Discriminator: (4, True),
         Enum_BAPOption.Call_Status: (4, True),
@@ -187,6 +190,7 @@ _OPTION_LENGTH = {
     },
     Enum_NBFCPOption: {
         Enum_NBFCPOption.Vendor_Specific: (6, False),
+        Enum_NBFCPOption.Name_Projection: (range(2, 0x100, 17), True),
         Enum_NBFCPOption.Peer_Information: (8, False),
         Enum_NBFCPOption.Multicast_Filtering: (5, True),
         Enum_NBFCPOption.IEEE_MAC_Address_Required: (2, True),
@@ -207,7 +211,7 @@ _OPTION_LENGTH = {
         Enum_PPPMuxCPOption.Vendor_Specific: (6, False),
         Enum_PPPMuxCPOption.Default_PID: (4, True),
     },
-}  # type: dict[type, dict[int, tuple[int, bool]]]
+}  # type: dict[type, dict[int, tuple[int | range, bool]]]
 
 #: The option Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names
 #: flags, by the control protocol whose options it reads and the option type,
@@ -218,7 +222,9 @@ _OPTION_LENGTH = {
 #: ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
 #: those the specifications give, but a Stac LZS option only below 5, as one
-#: of 6 is Ascend's, and some no specification constrains; Scapy 2.8.0's
+#: of 6 is Ascend's, and some no specification constrains, as ``dissect_vsncp``
+#: checks 3GPP2's VSNCP options whatever the OUI, typed by number here, which
+#: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
 #: ``PPP_ECP`` checks none. Any other protocol's options are as unset.
 _MIMIC_OPTION_LENGTH = {
     'wireshark': {
@@ -228,13 +234,19 @@ _MIMIC_OPTION_LENGTH = {
             Enum_BCPOption.Line_Identification: (4, True, ()),
             Enum_BCPOption.MAC_Support: (3, True, ()),
             Enum_BCPOption.Tinygram_Compression: (3, True, ()),
-            Enum_BCPOption.LAN_Identification: (3, True, ()),
+            Enum_BCPOption.LAN_Identification: (3, True, None),
             Enum_BCPOption.MAC_Address: (8, True, ()),
             Enum_BCPOption.IEEE_802_Tagged_Frame: (3, True, ()),
             Enum_BCPOption.Management_Inline: (3, True, (2,)),
             Enum_BCPOption.Bridge_Control_Packet_Indicator: (3, True, (2,)),
         },
         Enum_Protocol.PPP_Muxing_Control_Protocol: {Enum_PPPMuxCPOption.Default_PID: (4, True, ())},
+        # 3GPP2's PDN Identifier 1, PDN Type 3, PDN Address 4, Error Code 6, Attach Type 7,
+        # IPv4 Default Router Address 8, Address Allocation Cause 9, IPv6 HSGW LLA IID 11.
+        Enum_Protocol.Vendor_Specific_Network_Control_Protocol: {
+            1: (3, True, None), 3: (3, True, None), 4: (3, False, None), 6: (3, False, None),
+            7: (3, True, None), 8: (6, True, None), 9: (3, True, None), 11: (10, True, None),
+        },
         Enum_Protocol.Compression_Control_Protocol: {
             Enum_CCPOption.OUI: (6, False, ()),
             Enum_CCPOption.Stac_Electronics_LZS: (5, False, ()),
@@ -264,4 +276,4 @@ _MIMIC_OPTION_LENGTH = {
         },
     },
     'scapy': {Enum_Protocol.Encryption_Control_Protocol: {}},
-}  # type: dict[str, dict[int, dict[int, tuple[int, bool, Optional[Container[int]]]]]]
+}  # type: dict[str, dict[int, dict[int, tuple[int | range, bool, Optional[Container[int]]]]]]
