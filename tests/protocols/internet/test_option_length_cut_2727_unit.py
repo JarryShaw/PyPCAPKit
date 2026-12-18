@@ -13,9 +13,12 @@ read, as ``__short_read__`` in their packet, a forward match included. A callbac
 whose ``Opt Data Len`` the data ends before leaves the option to the short read,
 and the option is then kept or refused by #2694's rule: kept if its parser takes
 the zeros and its maker writes the octets captured back, else refused quietly.
-CALIPSO and SMF_DPD are kept; MPL's parser refuses a length below two, as Router
-Alert's does. A length on the wire too short is refused with a ``ProtocolError``,
-which a handled refusal keeps quiet (#2588), where a ``FieldValueError`` logged.
+CALIPSO, SMF_DPD and MPL are kept, MPL's parser leaving a length or S field the data
+ends before to the short read too, and its maker writing the length captured back
+(#3836). A Line Identification option cut after its length is kept as well, read
+within that length as a whole one is (#3856, #3871). A length on the wire too short
+is refused with a ``ProtocolError``, which a handled refusal keeps quiet (#2588),
+where a ``FieldValueError`` logged.
 
 Every case builds its own octets and reads no capture. Classes are imported inside
 each test.
@@ -44,6 +47,15 @@ OPTIONS_HINT = 8
 #: past the length it was handed. It is not a refusal.
 CUT_HEADER_WARNING = 'packet length < 0'
 
+#: The RFC 2675 errors IPv6 warns of for a Jumbo Payload option the cut leaves whole,
+#: behind a PadN, in a packet whose Payload Length is not zero (#3270): values read,
+#: not the cut.
+JUMBO_WARNING = 'IPv6: Jumbo Payload'
+
+#: A PadN of six octets, behind which a cut after an option's type octet leaves more
+#: than :data:`OPTIONS_HINT` octets of the header.
+PADN = bytes.fromhex('010400000000')
+
 
 def ipv6(code: int, body: bytes, length: 'Optional[int]' = None) -> bytes:
     """An IPv6 packet carrying ``body`` as next header ``code``, its Payload Length
@@ -52,9 +64,16 @@ def ipv6(code: int, body: bytes, length: 'Optional[int]' = None) -> bytes:
     return struct.pack('!IHBB', 6 << 28, declared, code, 64) + bytes(32) + body
 
 
+def cut_header(options: bytes, size: int) -> bytes:
+    """A header of next header 59 cut after ``options``, its Hdr Ext Len the least
+    holding ``size`` octets of options, as one past its area is refused (#1325)."""
+    return bytes([59, (size + 9) // 8 - 1]) + options
+
+
 def refusals(messages: 'list[str]') -> 'list[str]':
-    """``messages`` but the warnings a header cut short gives."""
-    return [text for text in messages if CUT_HEADER_WARNING not in text]
+    """``messages`` but the warnings a header cut short gives, and a Jumbo Payload
+    option's."""
+    return [text for text in messages if CUT_HEADER_WARNING not in text and JUMBO_WARNING not in text]
 
 
 def variants() -> 'list[tuple[Any, dict[str, Any]]]':
@@ -99,10 +118,11 @@ class OptionLengthCutTests(unittest.TestCase):
     def build(self, cls: 'Any', code: 'Any', kwargs: 'dict[str, Any]', lead: bool) -> 'tuple[bytes, int]':
         """A whole ``cls`` header carrying option ``code``, after a PadN of six octets
         if ``lead``, and the offset the option starts at."""
-        from pcapkit.const.ipv6.option import Option
-
-        options = [(Option.PadN, {'length': 4})] * lead + [(code, kwargs)]
-        whole = bytes(cls.from_fields(next=59, options=options, payload=b''))
+        whole = bytes(cls.from_fields(next=59, options=[(code, kwargs)], payload=b''))
+        if lead:
+            # NOTE: By hand, as ``make()`` drops the padding options a list gives it; a PadN
+            # of two octets at the end aligns the header again.
+            whole = bytes([whole[0], whole[1] + 1]) + PADN + whole[2:] + bytes([1, 0])
         start = 2
         for key, option in cls(whole).info.options.items(multi=True):
             if key == code:
@@ -165,15 +185,12 @@ class OptionLengthCutTests(unittest.TestCase):
                             self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
 
     def test_a_cut_after_the_type_reads_short(self) -> None:
-        # a CALIPSO or SMF_DPD option cut after its type is a short read, as one cut
-        # an octet later is, on its own and inside IPv6
-        from pcapkit.const.ipv6.option import Option
+        # a CALIPSO, SMF_DPD or MPL option cut after its type is a short read, as one
+        # cut an octet later is, on its own and inside IPv6 (#3836)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         for cls, next_header, key in self.headers():
             for code, kwargs in variants():
-                if code == Option.MPL_Option:
-                    continue
                 for lead in (False, True):
                     whole, start = self.build(cls, code, kwargs, lead)
                     self.assertEqual(whole[start], code)
@@ -195,32 +212,98 @@ class OptionLengthCutTests(unittest.TestCase):
                                 self.assertEqual(kept.info.get('__short_read__'), ('options', cut - 2))
                             self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
 
-    def test_an_mpl_option_cut_after_the_type_is_refused_quietly(self) -> None:
-        # its parser refuses the zero length the cut leaves, as Router Alert's does
-        # (#2694), so the header is refused, and kept as Raw inside IPv6, quietly
-        from pcapkit.const.ipv6.option import Option
+    def test_an_mpl_option_cut_before_its_s_field_reads_short(self) -> None:
+        # whatever its Opt Data Len, an MPL option cut after it, or after its type, is a
+        # short read, on its own and behind a PadN inside IPv6, unless the length cannot
+        # hold the S field it reads as zero (#3836)
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.utilities.exceptions import ProtocolError
 
-        error = r'\[OptNo 109\] option cut short: .*\[OptNo 109\] invalid format'
-        for cls, next_header, _ in self.headers():
-            for code, kwargs in variants():
-                if code != Option.MPL_Option:
-                    continue
-                for lead in (False, True):
-                    whole, start = self.build(cls, code, kwargs, lead)
-                    self.assertEqual(whole[start], code)
-                    raw = whole[:start + 1]
-                    with self.subTest(header=cls.__name__, option=whole.hex()):
-                        with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
-                            cls(raw)
+        for cls, next_header, key in self.headers():
+            for length in (None, *range(256)):
+                body = bytes([0x6D]) + (b'' if length is None else bytes([length]))
+                for lead in (b'', PADN):
+                    raw = cut_header(lead + body, len(lead) + 2 + (length or 0))
+                    packet = ipv6(next_header, raw, (raw[1] + 1) * 8)
+                    with self.subTest(header=cls.__name__, raw=raw.hex()):
+                        if length in (0, 1):
+                            with collect_logs_and_warnings(), self.assertRaisesRegex(
+                                    ProtocolError, f'invalid MPL option length: {length}$'):
+                                cls(raw)
+                            ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
+                            self.assertEqual((ip6.data, messages), (packet, []))
+                            self.assertIs(type(ip6.payload), Raw)
+                            continue
 
-                        packet = ipv6(next_header, raw, len(whole))
+                        header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
+                        self.assertEqual((header.data, messages), (raw, []))
+                        self.assertEqual(header.info.get('__short_read__'), ('options', len(raw) - 2))
+                        self.assertEqual(header.info.options[0x6D].length, (length or 0) + 2)
+                        self.assertRebuildsQuietly(cls, header, raw)
+
                         ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
-                        self.assertEqual((ip6.data, messages), (packet, []))
-                        self.assertIs(type(ip6.payload), Raw)
-                        self.assertRebuildsQuietly(IPv6, ip6, packet)
+                        self.assertEqual((ip6.data, refusals(messages)), (packet, []))
+                        if lead:
+                            kept = ip6.extension_headers.get(key)
+                            self.assertEqual(kept.info.get('__short_read__'), ('options', len(raw) - 2))
+                        self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
+
+    def test_an_mpl_option_whose_s_field_and_length_disagree_is_refused_quietly(self) -> None:
+        # an S field read whose Seed-ID the Opt Data Len read does not take is refused,
+        # the data ending right after it, as a whole option is, and kept as Raw inside
+        # IPv6, quietly
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        cases = (
+            ('6d0400', r'\[OptNo 109\] invalid seed-id length: 2'),
+            ('6d0a40', r'\[OptNo 109\] invalid seed-id length: 8'),
+            ('6d0240', 'invalid MPL option length: 2'),
+        )
+        for cls, next_header, _ in self.headers():
+            for option, error in cases:
+                body = bytes.fromhex(option)
+                raw = cut_header(PADN + body, len(PADN) + 2 + body[1])
+                with self.subTest(header=cls.__name__, raw=raw.hex()):
+                    with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
+                        cls(raw)
+
+                    packet = ipv6(next_header, raw, (raw[1] + 1) * 8)
+                    ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
+                    self.assertEqual((ip6.data, messages), (packet, []))
+                    self.assertIs(type(ip6.payload), Raw)
+                    self.assertRebuildsQuietly(IPv6, ip6, packet)
+
+    def test_a_line_identification_option_cut_after_its_length_reads_short(self) -> None:
+        # whatever its Opt Data Len, a Line Identification option cut after it, or inside a
+        # line ID that fills it, is a short read within that length, on its own and behind
+        # a PadN inside IPv6 (#3856); one of 0, ending inside the LineIDLen, is #3258's
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        cases = [(length, None) for length in range(1, 256)]  # type: list[tuple[int, Optional[int]]]
+        cases += [(2, 1), (7, 6), (255, 254)]
+        for cls, next_header, key in self.headers():
+            for length, id_len in cases:
+                body = bytes([0x8C, length]) + (b'' if id_len is None else bytes([id_len]))
+                for lead in (b'', PADN):
+                    raw = cut_header(lead + body, len(lead) + 2 + length)
+                    packet = ipv6(next_header, raw, (raw[1] + 1) * 8)
+                    with self.subTest(header=cls.__name__, raw=raw.hex()):
+                        header, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
+                        self.assertEqual((header.data, messages), (raw, []))
+                        self.assertEqual(header.info.get('__short_read__'), ('options', len(raw) - 2))
+                        option = header.info.options[0x8C]
+                        self.assertEqual((option.length, option.line_id_len), (length + 2, id_len or 0))
+                        self.assertRebuildsQuietly(cls, header, raw)
+
+                        ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
+                        self.assertEqual((ip6.data, refusals(messages)), (packet, []))
+                        if lead:
+                            kept = ip6.extension_headers.get(key)
+                            self.assertEqual(kept.info.get('__short_read__'), ('options', len(raw) - 2))
+                        self.assertRebuildsQuietly(IPv6, ip6, packet, reparsed=True)
 
     def test_a_length_on_the_wire_too_short_is_refused_quietly(self) -> None:
         # whole headers whose option declares an ``Opt Data Len`` too short for its

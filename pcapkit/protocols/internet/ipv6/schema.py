@@ -22,6 +22,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BitField
+from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
 from pcapkit.protocols.schema import Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -149,7 +150,7 @@ def jumbogram_error(length: 'int', next: 'int', data: 'bytes',  # pylint: disabl
 
 
 def jumbogram_errors(length: 'int', next: 'int', data: 'bytes',  # pylint: disable=redefined-builtin
-                     fragment: 'Optional[Callable[[], bool]]' = None) -> 'tuple[str, ...]':
+                     fragment: 'Optional[Callable[[], bool]]' = None, cut: 'bool' = False) -> 'tuple[str, ...]':
     """Name each error :rfc:`2675#section-3` has a receiver detect in an IPv6 packet.
 
     The four errors that section lists for a node that understands the Jumbo
@@ -174,16 +175,26 @@ def jumbogram_errors(length: 'int', next: 'int', data: 'bytes',  # pylint: disab
             engine walks it, has a Fragment header; called only for a packet
             carrying the option, so a caller walks the chain only for those.
             :data:`None` leaves the last error out.
+        cut: Whether ``data`` ends at a cut, as a packet parsed on its own
+            does (:issue:`2880`), so that a Hop-by-Hop Options header it ends
+            inside may hold the option past it, and is not taken to lack one
+            (:issue:`3870`).
 
     Returns:
         The errors the packet makes, if any.
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.12.1
+
+       Takes ``cut`` (:issue:`3870`).
+
     """
     jumbo = jumbo_payload_length(next, data)
     if jumbo is None:
-        if not length and next == Enum_TransType.HOPOPT:
+        # NOTE: The scan reads the octets captured alone, so a cut inside the header may hide the option (#3870).
+        hidden = cut and (len(data) < 2 or len(data) < ext_len_to_octets(data[1]))
+        if not length and next == Enum_TransType.HOPOPT and not hidden:
             return ('Payload Length 0 and a Hop-by-Hop Options header with no Jumbo Payload option',)
         return ()
     errors = []  # type: list[str]

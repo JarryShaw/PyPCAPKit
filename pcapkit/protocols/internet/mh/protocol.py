@@ -2639,11 +2639,13 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
         Note:
-            The ``# of Addresses`` field is not carried into the data model,
-            since it is exactly ``len(addresses)`` and a second copy of a length
-            is a second thing to keep in step. An empty list is meaningful rather
-            than degenerate: :rfc:`5142#section-4` uses a count of zero to tell
-            the mobile node to run home agent discovery instead.
+            The ``# of Addresses`` field is carried into the data model, as
+            ``count``, only where the capture cut the message short of the
+            addresses it counts, since it is otherwise exactly
+            ``len(addresses)`` and a second copy of a length is a second thing
+            to keep in step. An empty list is meaningful rather than
+            degenerate: :rfc:`5142#section-4` uses a count of zero to tell the
+            mobile node to run home agent discovery instead.
 
         Args:
             schema: Parsed message type schema.
@@ -2652,8 +2654,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed message type data.
 
+        Raises:
+            ProtocolError: If ``# of Addresses`` counts addresses past the
+                ``Header Len``, cut or not.
+
+        .. versionchanged:: 1.12.1
+
+           A message the capture cuts short of the addresses it counts reads as
+           the short read, where it was refused (:issue:`3833`).
+
         """
-        if schema.count != len(schema.addresses):
+        # NOTE: A count past the Header Len is refused, cut or not; one a cut leaves short of its
+        # addresses is the short read's, kept for the rebuild to write (#2669, #3833).
+        if 8 + 16 * schema.count > ext_len_to_octets(header.length):
             raise ProtocolError(f'{self.alias}: [Type {header.type}] invalid format')
 
         data = Data_HomeAgentSwitchMessage(
@@ -2666,6 +2679,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             addresses=tuple(schema.addresses),
             options=self._read_mh_options(schema.options),
         )
+        if schema.count != len(schema.addresses):
+            data.__update__([('count', schema.count)])
         return data
 
     def _read_msg_hb(self, schema: 'Schema_HeartbeatMessage', *,
@@ -6986,18 +7001,28 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``msg_reserved`` is not one octet.
 
+        .. versionchanged:: 1.12.1
+
+           A message the capture cut short of the addresses it counts is
+           rebuilt with the ``# of Addresses`` its ``count`` holds
+           (:issue:`3833`).
+
         """
+        count = None  # type: Optional[int]
         if message is not None:
             msg_reserved = self._fill_short_read(getattr(message, 'msg_reserved', b'\x00'),
                                                  size=1, model=message, field='data', offset=1)
             addresses = cast('list[IPv6Address | bytes | str | int]', list(message.addresses))
             options = message.options
+            # NOTE: A message the capture cut writes the count it read, past the addresses it holds (#3833).
+            if message.get('__short_read__') is not None:
+                count = message.get('count')
         else:
             addresses = addresses or []
             options = options or []
 
         return Schema_HomeAgentSwitchMessage(
-            count=len(addresses),
+            count=len(addresses) if count is None else count,
             reserved=self._make_octets(msg_reserved, size=1, name='reserved octets'),
             addresses=addresses,
             options=self._make_mh_options(options),

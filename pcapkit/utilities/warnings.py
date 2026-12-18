@@ -281,7 +281,8 @@ class hold_warnings:  # pylint: disable=invalid-name
        A block hands what it keeps on with ``hand_on``, as
        :class:`~pcapkit.corekit.fields.collections.OptionField` does for an option
        it keeps, whose warnings an enclosing trial parse keeps or drops with its
-       layer (:issue:`3791`).
+       layer (:issue:`3791`), and drops what it holds so far with :meth:`clear`
+       (:issue:`3871`).
 
     """
 
@@ -333,6 +334,18 @@ class hold_warnings:  # pylint: disable=invalid-name
             return
         for message, category, target in held:
             _replay(message, category, target)
+
+    def clear(self) -> 'None':
+        """Drop the warnings held so far, holding those reported after as before.
+
+        :class:`~pcapkit.corekit.fields.collections.OptionField` drops so what an
+        option's read by its fields warned of past the area, once it reads the option
+        again within its Length (:issue:`3871`).
+
+        .. versionadded:: 1.12.1
+
+        """
+        self._held = []
 
 
 #: The extras :func:`warn_missing_extra` has warned of in this process.

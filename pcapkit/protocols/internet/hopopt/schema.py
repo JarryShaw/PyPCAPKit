@@ -679,6 +679,7 @@ class HOPOPT(Schema):
         registry=Option.registry,
         option_length=option_length,
         length_mimic=option_length_mimic,
+        cut_by_length=True,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()

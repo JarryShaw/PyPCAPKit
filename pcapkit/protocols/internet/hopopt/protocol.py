@@ -99,6 +99,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -1289,7 +1290,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             Parsed option data.
 
         Raises:
-            ProtocolError: If the option is malformed.
+            ProtocolError: If the option is malformed, its ``Opt Data Len`` and
+                ``S`` field read from the data disagreeing.
+
+        .. versionchanged:: 1.12.1
+
+           An option the data ends before the ``S`` field of reads as the short
+           read, where the zeros the cut left there were refused (:issue:`3836`).
 
         """
         # NOTE: An unresolvable *string* key raises KeyError and an unassigned *wire* value
@@ -1303,9 +1310,14 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                                 f'unknown seed-id type: {seed_key!r}') from None
         clen = schema.len
 
-        if schema.len < 2:
+        # NOTE: A length or S field the data ends before is a zero the cut left, the short read's (#2727, #3836);
+        # a payload rebuilt from a cut data model reads the option made from it, as its parse read it (#3433).
+        record = schema.__dict__.get('__short_read__')
+        if self.__short_read__ is not None or record is not None and record[0] in ('len', 'flags'):
+            pass
+        elif schema.len < 2:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
-        if kind == kind.IPV6_SOURCE_ADDRESS:
+        elif kind == kind.IPV6_SOURCE_ADDRESS:
             if clen != 2:
                 raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid seed-id length: {clen - 2}')
         elif kind == kind.SEEDID_16_BIT_UNSIGNED_INTEGER:
@@ -2166,6 +2178,13 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
            from its fields keeps them; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.12.1
+
+           A rebuild of a cut data model writes the ``Opt Data Len`` its
+           ``length`` holds past the seed-id type's, as an option the data ends
+           before the ``S`` field of reads, the octets past the seed ID as
+           padding (:issue:`3836`).
+
         """
         if opt is not None:
             seed_type = opt.seed_type
@@ -2208,6 +2227,12 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 raise ProtocolError(f'{self.alias}: [OptNo {code}] missing MPL seed ID for type {kind}')
             seed_id = self._make_uint(int(seed) if isinstance(seed, ipaddress.IPv6Address) else seed,
                                       bits=(clen - 2) * 8, name='MPL seed ID')
+
+        # NOTE: A cut before the S field leaves the length parsed past the seed-id type's, which a parse
+        # checks the option by and a rebuild of the cut writes, the padding taking the rest (#3836).
+        if (opt is not None and opt.length - 2 > clen
+                and (constructing.get() is None or self.__short_read__ is not None)):
+            clen = opt.length - 2
 
         return Schema_MPLOption(
             type=code,

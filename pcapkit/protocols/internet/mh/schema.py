@@ -2860,9 +2860,9 @@ class MessageField(SchemaField[Packet]):
         A message :class:`~pcapkit.protocols.internet.mh.protocol.MH` refuses
         takes the warnings of its read with it, the refusal being the only
         signal (:issue:`3798`): one the data holds whose fields run past its
-        Header Len (:issue:`2669`), and a Home Agent Switch message holding
-        fewer addresses than it counts. A message kept hands them on, as an
-        option does.
+        Header Len (:issue:`2669`), and a Home Agent Switch message counting
+        addresses past its Header Len, cut or not (:issue:`3833`). A message
+        kept hands them on, as an option does.
 
         """
         file = io.BytesIO(buffer) if isinstance(buffer, bytes) else buffer
@@ -2876,7 +2876,7 @@ class MessageField(SchemaField[Packet]):
             # of its read go with it; a kept one hands them on, for a trial parse (#3798).
             held.discard = ((whole and '__short_read__' in message.__dict__)
                             or (isinstance(message, HomeAgentSwitchMessage)
-                                and message.count != len(message.addresses)))
+                                and 2 + 16 * message.count > self.length))
         return message
 
 

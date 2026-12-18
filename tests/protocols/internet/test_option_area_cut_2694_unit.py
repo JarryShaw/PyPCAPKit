@@ -251,39 +251,22 @@ class OptionAreaCutTests(unittest.TestCase):
                         with self.assertRaises(ProtocolError):
                             cls.from_fields(next=59, options=[], len=value)
 
-    def test_options_header_cut_option_that_does_not_rebuild_is_refused_quietly(self) -> None:
-        # a Router Alert cut after its type reads a length of zero, which the parser
-        # reads, as the option list reports a Length (#3259, #3258); a Line
-        # Identification cut before its line ID length is made with a length that
-        # leaves the line ID out
+    def test_options_header_cut_option_reads_short(self) -> None:
+        # a Router Alert or MPL option cut after its type reads a length of zero, which
+        # the parser reads, as the option list reports a Length (#3259, #3258), or leaves
+        # to the short read (#3836); a Line Identification option cut before its line ID
+        # length reads within the length read (#3856)
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
-        from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_opts.protocol import IPv6_Opts
-        from pcapkit.protocols.misc.raw.protocol import Raw
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for cls in (HOPOPT, IPv6_Opts):
-            with self.subTest(header=cls.__name__):
-                layer, messages = self.parse(lambda: cls(bytes([59, 1, 5])))  # pylint: disable=cell-var-from-loop
-                self.assertEqual(refusals(messages), [])
-                self.assertEqual(layer.__header__.options[0].__dict__['__short_read__'], ('len', 0))
-                self.assertRebuildsQuietly(cls, layer, bytes([59, 1, 5]))
-        for cls, code in ((HOPOPT, 0), (IPv6_Opts, 60)):
-            cases = [
-                # an MPL option cut after its type, whose parser refuses the length of zero
-                (bytes([59, 1, 0x6D]), r'option cut short: .*\[OptNo 109\] invalid format'),
-                (LINE_ID[:4], 'option cut short does not rebuild as captured'),
-            ]
-            for raw, error in cases:
+            for raw, record in ((bytes([59, 1, 5]), ('len', 0)), (bytes([59, 1, 0x6D]), ('len', 0)),
+                                (LINE_ID[:4], ('id_len', 0))):
                 with self.subTest(header=cls.__name__, raw=raw.hex()):
-                    with collect_logs_and_warnings(), self.assertRaisesRegex(ProtocolError, error):
-                        cls(raw)
-
-                    packet = ipv6(code, raw)
-                    ip6, messages = self.parse(lambda: IPv6(packet))  # pylint: disable=cell-var-from-loop
-                    self.assertEqual(messages, [])
-                    self.assertIs(type(ip6.payload), Raw)
-                    self.assertRebuildsQuietly(IPv6, ip6, packet)
+                    layer, messages = self.parse(lambda: cls(raw))  # pylint: disable=cell-var-from-loop
+                    self.assertEqual(refusals(messages), [])
+                    self.assertEqual(layer.__header__.options[0].__dict__['__short_read__'], record)
+                    self.assertRebuildsQuietly(cls, layer, raw)
 
     def test_option_past_its_area_is_still_refused(self) -> None:
         # #1325: a PadN declaring three octets past a whole header, and one
