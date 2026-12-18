@@ -31,6 +31,15 @@ number then decides what follows:
 .. mermaid::
 
    flowchart TD
+       accTitle: PPP Protocol Dispatch
+       accDescr {
+           Flowchart: a ppp.protocol with a ControlPacket layout registered for it gives
+           ppp.control_packet, the rest kept Raw. Multi-Link, 0x003D, gives
+           ppp.multilink in PPPContext's format, and the packet as PPP where B and E are
+           set and no 0xFF 0x03 is next, else Raw, and any other protocol goes to
+           PPP.__proto__, for IPv4, IPX, IPv6 or EAP, else Raw.
+       }
+
        P["ppp.protocol"] --> C{"a ControlPacket layout<br/>registered for it?"}
        C -->|yes| CP["ppp.control_packet<br/>the rest kept Raw"]
        C -->|no| M{"Multi-Link, 0x003D?"}

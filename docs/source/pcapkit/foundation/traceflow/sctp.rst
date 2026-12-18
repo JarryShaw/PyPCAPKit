@@ -141,6 +141,19 @@ Terminology
        .. mermaid::
 
           stateDiagram-v2
+              accTitle: SCTP Flow States
+              accDescr {
+                  State diagram: a packet showing no direction learnt creates a buffer,
+                  labelled from it, and opens a flow, which records each packet in
+                  index, and in forward or reverse, and learns the directions it shows
+                  for the flow, bidirectionally their reverses too, as the flow's
+                  reverse. A packet bundling an ABORT or a SHUTDOWN COMPLETE,
+                  unidirectionally the other direction's flow too, SCTP.finish() at the
+                  end of the capture, or, given a timeout, that long idle, finalises it,
+                  and _finalise unlearns its directions, pops the buffer, stores its
+                  Index, then calls each __callback_fn__.
+              }
+
               direction TB
               state "open" as O
               state "finalised" as F

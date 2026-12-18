@@ -30,6 +30,13 @@ extracted fragments into whole datagrams:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Reassembly Class Hierarchy
+       accDescr {
+           Flowchart: ReassemblyMeta is the metaclass of ReassemblyBase, the base of the
+           built-in reassemblies TCP, DTLS, SCTP, TLS and IP, whose subclasses are IPv4
+           and IPv6, and of Reassembly, which user customisation derives.
+       }
+
        A{{ReassemblyMeta}} -.->|metaclass| B(ReassemblyBase)
 
        subgraph built-in [Built-in Reassemblies]
@@ -91,6 +98,28 @@ What submits a buffer, and how its holes at that point pick the
 .. mermaid::
 
    flowchart TD
+       accTitle: Buffer Submission and Completion
+       accDescr {
+           Flowchart: a buffer is submitted when IP has every octet, or TCP and TLS a
+           FIN and every octet below it, when a session is torn down by a TCP RST, a TCP
+           SYN on a buffered 4-tuple, or a whole IPv4 datagram with DF clear reusing the
+           BUFID, when a TCP segment farther than TCP_GAP_LIMIT from its buffer splits
+           the stream, when a DTLS fragment's length or type disagrees with the message
+           held under its message_seq, and, as overlap=True, when an IPv6 fragment
+           overlaps another, not as an exact duplicate, unless mimicking Wireshark, or
+           ends the datagram before octets received for it, unless mimicking Wireshark
+           or Scapy, or, mimicking Scapy, an IPv4 fragment with MF clear leaves its
+           datagram a gap or an overlap. It is also submitted, as expired=True, by
+           Reassembly.expire, as the Extractor advances every reassembler to each
+           frame's timestamp, once the timeout has passed since its first fragment, and
+           when .datagram or fetch() is read outside a callback while buffers are
+           outstanding. submit(buffer) reports OVERLAP on an overlap, COMPLETE with no
+           holes left, as a whole DTLS or SCTP message and a TLS record whole at the
+           boundary are, TIMEOUT when submitted by expire, and PARTIAL otherwise, and
+           the datagrams are stored, unless submitted for a read, then passed to each
+           __callback_fn__.
+       }
+
        subgraph trig ["What submits a buffer"]
            direction TB
            T1["IP: every octet received<br/>TCP, TLS: a FIN and every octet below it"]

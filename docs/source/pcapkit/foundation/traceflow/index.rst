@@ -31,6 +31,13 @@ flows of extracted packets:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Flow Tracer Class Hierarchy
+       accDescr {
+           Flowchart: TraceFlowMeta is the metaclass of TraceFlowBase, the base of the
+           built-in flow tracers TCP, UDP, IP and SCTP, and of TraceFlow, which user
+           customisation derives.
+       }
+
        A{{TraceFlowMeta}} -.->|metaclass| B(TraceFlowBase)
 
        subgraph built-in [Built-in Flow Tracers]

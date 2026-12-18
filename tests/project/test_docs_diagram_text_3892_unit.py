@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""#3892: each contributing-page diagram has a text alternative, and README.md's links resolve on PyPI.
+"""#3892, #3899: each diagram has a text alternative, and README.md's links resolve on PyPI.
 
-* :class:`MermaidTextTests` -- each Mermaid diagram under :file:`docs/source/contributing/`
-  has an ``accTitle`` and an ``accDescr``, which Mermaid writes into the SVG as its title
-  and description, since the ``raw`` HTML output drops a directive's ``:alt:``.
+* :class:`MermaidTextTests` -- each Mermaid diagram under :file:`docs/source/` has an
+  ``accTitle`` and an ``accDescr``, which Mermaid writes into the SVG as its title and
+  description, since the ``raw`` HTML output drops a directive's ``:alt:``.
 * :class:`ReadmeLinkTests` -- each link and image in :file:`README.md` is an absolute URL,
   since PyPI renders the file and resolves no relative path, and one to a file of this
   repository names a file in the tree on ``main``, the released line. A fragment,
@@ -96,11 +96,11 @@ def readme_faults(text: 'str', root: 'pathlib.Path') -> 'list[str]':
 
 
 class MermaidTextTests(unittest.TestCase):
-    """Each Mermaid diagram on the contributing pages has an ``accTitle`` and an ``accDescr``."""
+    """Each Mermaid diagram under :file:`docs/source/` has an ``accTitle`` and an ``accDescr``."""
 
-    def test_every_contributing_diagram_has_a_text_alternative(self) -> 'None':
-        blocks = [block for block in mermaid_blocks() if block[0].startswith('contributing/')]
-        self.assertTrue(blocks, 'docs/source/contributing has no Mermaid diagram, so this guards nothing')
+    def test_every_diagram_has_a_text_alternative(self) -> 'None':
+        blocks = mermaid_blocks()
+        self.assertTrue(blocks, 'docs/source has no Mermaid diagram, so this guards nothing')
         self.assertEqual(text_alternative_faults(blocks), [],
                          'the raw HTML output drops :alt:, so a diagram is described by its accTitle and accDescr')
 

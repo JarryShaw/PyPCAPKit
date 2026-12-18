@@ -46,6 +46,19 @@ Instantiating a crawler fetches its registry and writes the constant module:
 .. mermaid::
 
    flowchart TD
+       accTitle: Running a Crawler
+       accDescr {
+           Flowchart: a crawler instantiated by Vendor.__init__ calls request() with no
+           text where LINK is unset. Otherwise it GETs LINK, retrying a non-OK or empty
+           page up to MAX_RETRY, then, on failure, through any proxies get_proxies()
+           gives, retried the same way, and on failure again raises the request error
+           under PCAPKIT_CI_MODE or with stdin not interactive, else opens LINK in a
+           browser and waits for its saved page source. request(text) gives the
+           registry's records, then count(data), context(data), which runs process() and
+           then the module template, and _dest_path(), the matching module under
+           pcapkit/const/, where the constant module is written.
+       }
+
        NEW["a crawler instantiated: Vendor.__init__"]
        L{"LINK set?"}
        G["GET LINK<br/>a non-OK or empty page retried,<br/>up to MAX_RETRY"]

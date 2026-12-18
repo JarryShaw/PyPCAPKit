@@ -198,15 +198,15 @@ its prose, so the listing excludes it:
    flowchart, state and sequence diagrams, so a diagram renders at its own size, and
    flowchart and state labels wrap at 200 pixels. A new diagram type needs its own
    entry there.
-*  **On the contributing pages, a diagram's text alternative is its** ``accTitle``
-   **and** ``accDescr``, after the diagram type. The pinned ``sphinxcontrib-mermaid``
-   takes an ``:alt:`` but drops it from its ``raw`` HTML, the output
-   :file:`docs/source/conf.py` keeps by setting no ``mermaid_output_format``, while
-   Mermaid writes the two into the SVG as its title and description
-   (JarryShaw/DictDumper#276, :issue:`3892`). The description names the diagram's kind
-   and walks its nodes and edges, and a long one is an ``accDescr { ... }`` block
-   wrapped as the page is. :file:`tests/project/test_docs_diagram_text_3892_unit.py`
-   fails on a diagram under :file:`docs/source/contributing/` without both.
+*  **A diagram's text alternative is its** ``accTitle`` **and** ``accDescr``, after the
+   diagram type, on every page. The pinned ``sphinxcontrib-mermaid`` takes an ``:alt:``
+   but drops it from its ``raw`` HTML, the output :file:`docs/source/conf.py` keeps by
+   setting no ``mermaid_output_format``, while Mermaid writes the two into the SVG as its
+   title and description (JarryShaw/DictDumper#276, :issue:`3892`, :issue:`3899`). The
+   description names the diagram's kind and walks its nodes and edges, and a long one is
+   an ``accDescr { ... }`` block wrapped as the page is.
+   :file:`tests/project/test_docs_diagram_text_3892_unit.py` fails on a diagram under
+   :file:`docs/source/` without both.
 
 :doc:`The release pipeline </contributing/releasing>` is the example of a vertical
 pipeline, :doc:`the engine hierarchy </pcapkit/foundation/engines/index>` of a vertical
