@@ -53,16 +53,19 @@ HEADER_ROWS = (
 
 #: ``(option, argument, enumeration module, member, bits, field name, other
 #: arguments, data attribute)`` for the option makers of HOPOPT and IPv6-Opts.
-#: The data attribute is where the parsed option keeps the field.
+#: The other arguments are a mapping, or a callable giving one for the value;
+#: the data attribute is where the parsed option keeps the field.
 OPTION_ROWS = (
     # RFC 8200 section 4.2: Option Type is 8 bits.
     (None, 'options', 'ipv6.option', 'Option.Router_Alert', 8, 'option type', {}, None),
     # RFC 2711 section 2.1: Value is 2 octets.
     ('Router_Alert', 'alert', 'ipv6.router_alert', 'RouterAlert.Aggregated_Reservation_Nesting_Level_1',
      16, 'router alert value', {}, 'value'),
-    # RFC 6621 section 6.1.1: the H bit is 1 bit, TidTy 3 bits.
+    # RFC 6621 section 6.1.1: the H bit is 1 bit, TidTy 3 bits. A builder refuses another
+    # layout's key (#3883), so ``mode`` gives H-DPD's for a value equal to ``H_DPD`` (1), and
+    # I-DPD's for any other, a refused one included, as ``_make_opt_smf_dpd`` picks the layout.
     ('SMF_DPD', 'mode', 'ipv6.smf_dpd_mode', 'SMFDPDMode.H_DPD', 1, 'DPD mode',
-     {'hav': b'\x01', 'id': b'\xaa'}, 'dpd_type'),
+     lambda value: {'hav': b'\x01'} if value == 1 else {'id': b'\xaa'}, 'dpd_type'),
     ('SMF_DPD', 'tid_type', 'ipv6.tagger_id', 'TaggerID.DEFAULT', 3, 'TaggerID type',
      {'tid': b'\x0a\x0b\x0c\x0d', 'id': b'\xaa\xbb'}, 'tid_type'),
     # RFC 4782 section 3.1: Function is 4 bits.
@@ -135,7 +138,8 @@ class _Row:
         if self.argument == 'options':
             return cls.from_fields(next=59, options=[(value, {})]).data
         if self.option is not None:
-            args = {**self.extra, self.argument: value}
+            extra = self.extra(value) if callable(self.extra) else self.extra
+            args = {**extra, self.argument: value}
             return cls.from_fields(next=59, options=[(Option[self.option], args)]).data
         if self.cls == 'ESP':
             return cls.from_fields(spi=1, seq=1, next=value, encrypt=True, payload=b'abcd',
