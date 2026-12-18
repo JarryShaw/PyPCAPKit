@@ -5,8 +5,13 @@
 
 """
 
+from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
+from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
+from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
 from pcapkit.const.ppp.code import Code as Enum_Code
+from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
+from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH']
 
@@ -23,3 +28,74 @@ PPP_BAP_RESPONSES = (Enum_BAPType.Call_Response, Enum_BAPType.Callback_Response,
 #: The octets of a Link-Quality-Report packet, twelve four-octet fields
 #: (:rfc:`1989#section-2.6`).
 PPP_LQR_LENGTH = 48
+
+#: The option Lengths each option's specification gives, by option registry
+#: and type (:issue:`3885`): each ``(length, exact)``, the Length the option
+#: takes, exactly or as a minimum. ECP's OUI at least 6
+#: (:rfc:`1968#section-4.1`), and DESE, 3DESE and DESE-bis 10
+#: (:rfc:`1969#section-4`, :rfc:`2420#section-2`, :rfc:`2419#section-4`); CCP's
+#: OUI at least 6 (:rfc:`1962#section-4.1`), Stac LZS 5 (:rfc:`1974#section-4`),
+#: Microsoft PPC 6 (:rfc:`2118#section-2`), Gandalf FZA at least 3
+#: (:rfc:`1993#section-3`), BSD Compress 3 (:rfc:`1977#section-3`), LZS-DCP 6
+#: (:rfc:`1967#section-4`), MVRCA 4 (:rfc:`1975`) and Deflate 4
+#: (:rfc:`1979#section-3`, as verified erratum 527 corrects its 3); BACP's
+#: Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's No-Phone-Number-Needed
+#: 2, and Link-Discriminator and Call-Status 4 (:rfc:`2125#section-6.3`,
+#: :rfc:`2125#section-6.5`, :rfc:`2125#section-6.6`).
+_OPTION_LENGTH = {
+    Enum_ECPOption: {
+        Enum_ECPOption.OUI: (6, False),
+        Enum_ECPOption.Deprecated: (10, True),
+        Enum_ECPOption.ECPOption_3DESE: (10, True),
+        Enum_ECPOption.DESE_bis: (10, True),
+    },
+    Enum_CCPOption: {
+        Enum_CCPOption.OUI: (6, False),
+        Enum_CCPOption.Stac_Electronics_LZS: (5, True),
+        Enum_CCPOption.Microsoft_PPC: (6, True),
+        Enum_CCPOption.Gandalf_FZA: (3, False),
+        Enum_CCPOption.BSD_Compress: (3, True),
+        Enum_CCPOption.LZS_DCP: (6, True),
+        Enum_CCPOption.MVRCA: (4, True),
+        Enum_CCPOption.Deflate: (4, True),
+    },
+    Enum_BACPOption: {Enum_BACPOption.Favored_Peer: (6, True)},
+    Enum_BAPOption: {
+        Enum_BAPOption.No_Phone_Number_Needed: (2, True),
+        Enum_BAPOption.Link_Discriminator: (4, True),
+        Enum_BAPOption.Call_Status: (4, True),
+    },
+}  # type: dict[type, dict[int, tuple[int, bool]]]
+
+#: The option Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names
+#: flags, by the control protocol whose options it reads and the option type,
+#: as :ref:`mimic-mode-ppp` has them (:issue:`3885`): each ``(length, exact,
+#: allowed)``, the Length the engine checks the option against, exactly or as
+#: a minimum, and the flagged Lengths the option's specification gives.
+#: Wireshark's ``dissect_ccp``, ``dissect_bacp`` and ``dissect_bap`` check
+#: those the specifications give, but a Stac LZS option only below 5, as one
+#: of 6 is Ascend's; Scapy 2.8.0's ``PPP_ECP`` checks none. Any other
+#: protocol's options are as unset.
+_MIMIC_OPTION_LENGTH = {
+    'wireshark': {
+        Enum_Protocol.Compression_Control_Protocol: {
+            Enum_CCPOption.OUI: (6, False, ()),
+            Enum_CCPOption.Stac_Electronics_LZS: (5, False, ()),
+            Enum_CCPOption.Microsoft_PPC: (6, True, ()),
+            Enum_CCPOption.Gandalf_FZA: (3, False, ()),
+            Enum_CCPOption.BSD_Compress: (3, True, ()),
+            Enum_CCPOption.LZS_DCP: (6, True, ()),
+            Enum_CCPOption.MVRCA: (4, True, ()),
+            Enum_CCPOption.Deflate: (4, True, ()),
+        },
+        Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: {
+            Enum_BACPOption.Favored_Peer: (6, True, ()),
+        },
+        Enum_Protocol.BAP: {
+            Enum_BAPOption.No_Phone_Number_Needed: (2, True, ()),
+            Enum_BAPOption.Link_Discriminator: (4, True, ()),
+            Enum_BAPOption.Call_Status: (4, True, ()),
+        },
+    },
+    'scapy': {Enum_Protocol.Encryption_Control_Protocol: {}},
+}  # type: dict[str, dict[int, dict[int, tuple[int, bool, tuple[int, ...]]]]]

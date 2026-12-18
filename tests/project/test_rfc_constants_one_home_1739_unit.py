@@ -758,6 +758,11 @@ UNRELATED = {
                                            '(NetBSD and OpenBSD 24, FreeBSD 28)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
+    'pcapkit/protocols/link/ppp/const.py': ((6,), 'the PPP option Lengths of six octets: the least of an '
+                                           'OUI option, and Microsoft PPC, LZS-DCP and BACP '
+                                           'Favored-Peer (RFC 1962 Section 4.1, RFC 1968 Section 4.1, '
+                                           'RFC 2118 Section 2, RFC 1967 Section 4, RFC 2125 '
+                                           'Section 4.1)'),
     'pcapkit/protocols/link/ppp/protocol.py': ((6, 12, 16, 24), 'the width of an uncompressed PPP '
                                               'Protocol field, and the Multilink reserved and sequence '
                                               'number widths (RFC 1990 Section 3)'),
