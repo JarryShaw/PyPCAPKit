@@ -12,6 +12,7 @@ from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.protocols.schema import Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth
@@ -62,7 +63,7 @@ def igmpv3_body_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
     length = pkt['__length__']  # type: int
     # NOTE: On its own a message is given the octets captured, so its body's length ends
     # with the data, as an ICMP body's does; inside a frame its lengths say where (#2880).
-    packet = {} if frame_depth.get() else {'__data_end__': True}
+    packet = {} if frame_depth.get() else carry_cut({})
 
     if type_ == Enum_Type.IGMP_Membership_Query:
         return SchemaField(length=length, schema=Query, packet=packet)
@@ -94,6 +95,24 @@ def query_extension_present(pkt: 'dict[str, Any]') -> 'bool':
     if 'ext' in pkt:
         return pkt['ext'] is not None
     return pkt['__length__'] >= 4
+
+
+def _query_extension_selector(pkt: 'dict[str, Any]') -> 'SchemaField':
+    """Selector function for :attr:`Query.ext`.
+
+    Args:
+        pkt: Packet data.
+
+    Returns:
+        A :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
+        :class:`QueryExtension` of the rest of the message. On its own a message
+        is given the octets captured, so its sources end with the data, as
+        :func:`igmpv3_body_selector` has its body's; inside a frame its lengths
+        say where, and sources past them warn (:issue:`2880`, :issue:`3890`).
+
+    """
+    packet = {} if frame_depth.get() else carry_cut({})
+    return SchemaField(length=pkt['__length__'], schema=QueryExtension, packet=packet)
 
 
 def report_record_count(pkt: 'dict[str, Any]') -> 'int':
@@ -215,7 +234,7 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
         message (:issue:`3458`).
 
     """
-    return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+    return frame_depth.get() > 0 and cut_at(pkt.get('__packet__', {})) is None
 
 
 @schema_final
@@ -286,7 +305,7 @@ class Query(Schema):
     #: Query at least 12 octets long overall; :data:`None` otherwise -- see
     #: :func:`query_extension_present`.
     ext: 'Optional[QueryExtension]' = ConditionalField(
-        SchemaField(length=lambda pkt: pkt['__length__'], schema=QueryExtension),
+        SwitchField(selector=_query_extension_selector),
         query_extension_present,
     )
     #: Payload, empty for a well-formed IGMPv3 Query. Only ever actually
@@ -439,8 +458,8 @@ class Report(Schema):
         On unpacking, :attr:`records` leaves the octets past the records it
         reads, which are :attr:`payload` (:issue:`3452`). A capture that ends
         past the records kept ends inside :attr:`payload`, so the short read
-        :meth:`unpack` recorded on :attr:`records` is moved there
-        (:issue:`2687`).
+        :meth:`unpack` recorded on :attr:`records` is moved there, with its cause
+        (:issue:`2687`, :issue:`3890`).
 
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, where the
         data holds the whole message and it ends inside a source of the last
@@ -454,7 +473,9 @@ class Report(Schema):
             return self
         raw = self.__buffer__['records']
         records = self.records
-        if (config.MIMIC == 'scapy' and records and frame_depth.get() and '__short_read__' not in self.__dict__
+        # NOTE: Octets left past a last record short of its sources mean the data holds the message,
+        # as a record the data ends inside reads to the end of the data (see ``_message_held``, #3890).
+        if (config.MIMIC == 'scapy' and records and frame_depth.get()
                 and len(records[-1].sources) < records[-1].num_sources
                 and sum(len(octets) for record in records for octets in record.__buffer__.values()) < len(raw)):
             self.records = records[:-1]
@@ -466,9 +487,9 @@ class Report(Schema):
             self.__buffer__['records'] = raw[:consumed]
             self.__buffer__['payload'] = raw[consumed:]
 
-            record = self.__dict__.get('__short_read__')
-            if record is not None and record[0] == 'records' and record[1] > consumed:
-                self.__dict__['__short_read__'] = ('payload', record[1] - consumed)
+            record = cut_at(self)
+            if record is not None and record.field == 'records' and record.count > consumed:
+                record_cut(self, 'payload', record.count - consumed, cause=record.cause, replace=True)
         return self
 
     if TYPE_CHECKING:

@@ -5,7 +5,8 @@
 (:rfc:`3376#section-4.2.11`), but the short read ``Schema.unpack`` recorded named
 ``records``, so packing the schema cut ``records`` and blanked the ``payload``
 holding the captured octets. The protocol path rebuilds a cut layer from its info
-instead, which hid it, so every case here is on the schema.
+instead, which hid it, so every case here is on the schema. The record moved keeps
+the cause its parse gave it (#3890).
 
 Every case builds its own octets.
 
@@ -74,6 +75,22 @@ class ReportPayloadCutTests(unittest.TestCase):
                 report = IGMPv3.unpack(cut, declared).body
                 record = None if len(cut) == declared else ('payload', len(cut) - records_end)
                 self.assertEqual(report.__dict__.get('__short_read__'), record)
+
+    def test_the_moved_cut_keeps_its_cause(self) -> None:
+        """Moved onto ``payload``, the record keeps the cause ``Schema.unpack`` gave it: inside a
+        frame, the length around the message is declared (#3890)."""
+        from pcapkit.corekit.schema.short_read import cut_at
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from tests.foundation import _roundtrip as wire
+
+        for case, message, records_end in SHAPES:
+            datagram = wire.ipv4(message, proto=2)
+            for keep in range(records_end + 1, len(message)):
+                with self.subTest(case, keep=keep), warnings.catch_warnings():
+                    warnings.simplefilter('ignore')
+                    report = IPv4(datagram[:20 + keep], 20 + keep).payload.__header__.body
+                    self.assertEqual(cut_at(report), ('payload', keep - records_end))
+                    self.assertEqual(cut_at(report).cause, 'declared')
 
     def test_a_cut_inside_the_records_stays_on_the_records(self) -> None:
         """The control: the data ends inside a record, so the cut stays on ``records``."""

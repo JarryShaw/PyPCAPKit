@@ -8,7 +8,8 @@ zeros, and verifying that zero-filled checksum would read ``INVALID`` with a
 (:rfc:`2236#section-2.3`, :rfc:`3376#section-4.1.2`), so
 :meth:`IGMP._verify_checksum <pcapkit.protocols.internet.igmp.protocol.IGMP._verify_checksum>`
 reads the header's own ``__short_read__`` record as ``TRUNCATED``, as GRE does. A
-whole message is verified.
+whole message is verified. An IGMPv3 message reads the fields past the cut quietly,
+while a Query a frame's lengths end inside its sources warns that they run past it.
 
 The messages are built here; this module is unit-tier and reads no capture file.
 
@@ -93,6 +94,34 @@ class IGMPHeaderCutTests(unittest.TestCase):
                         layer, caught = self.read(name, data[:count])
                         self.assertIsNotNone(layer.info.get('__short_read__'))
                         self.assertEqual((layer.info.checksum_status, caught), (self.Status.TRUNCATED, []))
+
+    def test_a_v3_cut_reads_quietly(self) -> None:
+        """On its own the end of the data is a cut (#2880), so the fields past it read none, not
+        a length below zero, a Query's sources among them (#2848, #3890)."""
+        for label in ('v3-report', 'v3-query'):
+            name, msg, cuts = MESSAGES[label]
+            for count in cuts:
+                with self.subTest(message=label, captured=count):
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter('always')
+                        self.classes[name](msg[:count], count)
+                    self.assertEqual([str(item.message) for item in caught], [])
+
+    def test_a_v3_query_past_its_frame_warns(self) -> None:
+        """Inside a frame its lengths say where the message ends, so the same Query ending
+        there inside its sources runs past it, which warns (#2880, #3890)."""
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.utilities.warnings import SchemaWarning
+
+        _, msg, cuts = MESSAGES['v3-query']
+        for count in cuts:
+            frame = wire.ipv4(msg[:count], proto=2)
+            with self.subTest(declared=count):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    IPv4(frame, len(frame))
+                self.assertEqual([str(item.message) for item in caught if issubclass(item.category, SchemaWarning)],
+                                 [f'packet length < 0: {count - len(msg)}'])
 
     def test_a_whole_message_is_verified(self) -> None:
         for label, (name, msg, _) in MESSAGES.items():

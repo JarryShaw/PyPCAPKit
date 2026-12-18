@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.igmp.type import Type as Enum_Type
-from pcapkit.corekit.schema.short_read import hoist_short_read
+from pcapkit.corekit.schema.short_read import cut_at, field_cut, hoist_short_read
 from pcapkit.protocols.internet.igmp.protocol import IGMP as IGMPBase
 from pcapkit.protocols.internet.igmpv3.data import GroupRecord as Data_GroupRecord
 from pcapkit.protocols.internet.igmpv3.data import IGMPv3 as Data_IGMPv3
@@ -490,9 +490,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # NOTE: The count as parsed, while the sources are those a cut begins (11 octets into the body,
         # octet 12 of the message), zeros past it; the info keeps no octets captured to compare (#2760).
         num_sources = None
-        record = query.get('__short_read__')
-        if record is not None and record[0] == 'body':
-            cut = max(record[1] - 11, 0)
+        record = cut_at(query)
+        if record is not None and record.field == 'body':
+            cut = max(record.count - 11, 0)
             try:
                 packed = b''.join(ipaddress.IPv4Address(source).packed for source in query.sources)
             except (TypeError, ValueError):  # edited, to be refused by ``make``
@@ -553,9 +553,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
 
         """
         body = cast('Schema_Report', schema.body)
-        count, cut = body.num_group_records, '__short_read__' in schema.__dict__
-        # NOTE: A payload rebuilt from a cut data model reads the header made from it as its parse read it.
-        if self.__short_read__ is not None:
+        count, cut = body.num_group_records, field_cut(schema, 'body')
+        # NOTE: A rebuild of a cut reads it as its parse did, whichever mimic that parse ran under (#3890).
+        if cut_at(self) is not None:
             return
 
         octets = body.__buffer__.get('records', b'') + body.__buffer__.get('payload', b'')

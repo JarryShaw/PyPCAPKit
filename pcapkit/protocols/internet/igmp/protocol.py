@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
 from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
@@ -473,7 +474,7 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
                 ChecksumStatus, verify_message)
             # NOTE: The checksum covers the whole message, so a message the data
             # ends inside leaves part of what it covers uncaptured (#2689).
-            if '__short_read__' in self.__header__.__dict__:
+            if cut_at(self.__header__) is not None:
                 status = ChecksumStatus.TRUNCATED
             else:
                 status = verify_message(self.alias, self._data, checksum, length=length)
