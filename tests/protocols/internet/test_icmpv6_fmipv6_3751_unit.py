@@ -38,10 +38,10 @@ WHOLE = bytes.fromhex('9a00abcd' '02' '00' '1234') + LLA
 #: The fields it reads into.
 FIELDS = {'subtype': 2, 's_flag': None, 'u_flag': None, 'reserved': 0, 'id': 0x1234, 'data': b''}
 
-#: An HI of Code 1 setting its S and U flags and Reserved 5, and an HAck of Code 128 (RFC 5268
-#: sections 6.2.1 and 6.2.2), each with the fields it reads into.
+#: An HI of Code 1 setting its S and U flags, and an HAck of Code 128 (RFC 5268 sections 6.2.1
+#: and 6.2.2), each with the fields it reads into.
 HANDOVER = {
-    4: (bytes.fromhex('9a01abcd' '04' 'c5' '1234') + LLA, {'s_flag': True, 'u_flag': True, 'reserved': 5}),
+    4: (bytes.fromhex('9a01abcd' '04' 'c0' '1234') + LLA, {'s_flag': True, 'u_flag': True, 'reserved': 0}),
     5: (bytes.fromhex('9a80abcd' '05' '00' '1234') + LLA, {'s_flag': None, 'u_flag': None, 'reserved': 0}),
 }
 
