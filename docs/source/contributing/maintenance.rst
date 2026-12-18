@@ -246,8 +246,10 @@ Board Sweep
    leg can read green while its tests fail. Re-read the checks once they complete: a
    verdict given while CI ran says nothing about how it ended.
 #. **Dispatch to fill every gap**: a reviewer for each pull request at
-   ``review: pending`` on its head; a worker for each ``pending`` issue or same-lane
-   pair, and for each ``blocked`` follow-up whose parent pull request is at
+   ``review: pending`` on its head, or at ``review: running`` for a review lost
+   without a verdict or stopped past its budget, which first returns the label to
+   ``review: pending`` (:ref:`process`); a worker for each ``pending`` issue or
+   same-lane pair, and for each ``blocked`` follow-up whose parent pull request is at
    ``review: good-to-go``, stacked on that parent's head (:issue:`3876`), with the
    label moved in the same pass; and a fix worker for each ``review: good-to-go`` pull
    request whose required check went red. Holds: `Throttles and Guards`_.
@@ -260,11 +262,12 @@ Board Sweep
 #. **Keep the loops scheduled**, re-creating any that expired.
 #. **Rebase every conflicting pull request unasked**, and post a rebase note: old and
    new heads, whether the patch id is unchanged, the CI tally on the old head, and the
-   verdict -- which stands when the patch is unchanged and is reset to
-   ``review: pending``, with a re-review dispatched, when it is not. A rebase pushed
-   while a review runs returns ``review: running`` to ``review: pending`` whatever the
-   patch, with the next review dispatched on the new head (:ref:`process`). A stacked
-   child moves with ``git rebase --onto <new-parent> <old-parent-sha>``, checked with
+   verdict -- which stands when the patch is unchanged and, when it is not, is reset
+   to ``review: pending`` until a re-review is dispatched on the new head. A rebase
+   pushed while a review runs returns ``review: running`` to ``review: pending``
+   whatever the patch, with the next review dispatched on the new head
+   (:ref:`process`). A stacked child moves with
+   ``git rebase --onto <new-parent> <old-parent-sha>``, checked with
    ``git patch-id --stable`` and ``git range-diff``. ``UNKNOWN`` mergeability is not
    an answer; query again until it settles.
 #. **Keep the changelog central**: a pull request whose file list touches the
@@ -368,8 +371,8 @@ link. **An issue's own status is never set by hand** (:ref:`the issue status
 <process-issue-status>`): where it drifts, the coordinator dispatches Project Status
 rather than correcting it.
 
-``review: good-to-go`` goes on when the verdict lands; the CI gate belongs to
-reporting the pull request as ready.
+``review: good-to-go`` goes on when the verdict lands, or for a held delta verdict
+when its push does; the CI gate belongs to reporting the pull request as ready.
 
 .. mermaid::
 
@@ -380,10 +383,13 @@ reporting the pull request as ready.
            dispatched, or at review: pending without one, which moves to running once a
            reviewer is dispatched on its head. GOOD TO GO moves running to review:
            good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
-           mid-review returns running to pending. A fix round pushed and verified, its
-           delta review dispatched, moves needs-changes, or good-to-go for a red job, to
-           running, and any other new head that changes the patch returns good-to-go to
-           pending. The owner merges from good-to-go.
+           mid-review, or a review lost without a verdict or stopped past its budget,
+           returns running to pending. A fix round pushed and verified, its delta review
+           dispatched, moves needs-changes, or good-to-go for a red job, to running. One
+           whose delta verdict was held for it on its patch moves needs-changes to
+           good-to-go on GOOD TO GO, and a red job's good-to-go to needs-changes on
+           NEEDS CHANGES. Any other new head that changes the patch returns good-to-go
+           to pending. The owner merges from good-to-go.
        }
 
        direction TB
@@ -397,8 +403,11 @@ reporting the pull request as ready.
        RR --> RG : GOOD<br/>TO GO
        RR --> RN : NEEDS<br/>CHANGES
        RR --> RP : head<br/>moved<br/>mid-review
+       RR --> RP : review lost<br/>without a<br/>verdict, or<br/>stopped past<br/>its budget
        RN --> RR : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RN --> RG : fix round<br/>pushed and<br/>verified, its<br/>delta GOOD<br/>TO GO held<br/>on its patch
        RG --> RR : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RG --> RN : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta NEEDS<br/>CHANGES held<br/>on its patch
        RG --> RP : any other<br/>new head,<br/>patch<br/>changed
        RG --> [*] : owner<br/>merges
 
@@ -459,14 +468,18 @@ The steps that the graphs compress:
    reads as current. A reviewer's correction of an earlier number is itself a claim,
    re-derived before it is relayed.
 *  **The verdict and its label go up** once the review is in and every Project tests
-   cell, Lint and deploy-pages are green, never held for a slow non-blocking leg.
-   Once that leg finishes its failing test ids are re-read, since an experimental or
-   KTLO leg ends green whatever its tests did. A merge wave supersedes every GraalPy
-   run on the base branch, so a pull request's GraalPy leg may be the only full run
-   there is.
-*  **A fix round's squashed push**, once verified, is labelled ``review: running`` for
-   the delta review begun on the round's first sha, or for one dispatched on its head
-   where none was begun (:ref:`process`).
+   cell, Lint and deploy-pages are green, never held for a slow non-blocking leg, but
+   a fix round's delta verdict that lands before the round's squashed push is held for
+   that push. Once that leg finishes its failing test ids are re-read, since an
+   experimental or KTLO leg ends green whatever its tests did. A merge wave supersedes
+   every GraalPy run on the base branch, so a pull request's GraalPy leg may be the
+   only full run there is.
+*  **A fix round's squashed push**, once verified, takes the delta verdict held for it
+   where its ``git patch-id --stable`` matches the commits that verdict reviewed, and
+   is otherwise labelled ``review: running`` for the delta review begun on the round's
+   first sha, or for one dispatched on its head where none is running (:ref:`process`).
+*  **A review lost without a verdict**, or stopped past its budget, returns the label
+   to ``review: pending``, so the sweep dispatches another (:ref:`process`).
 *  **A green, conflict-free pull request can still break its base branch**: after a
    merge wave, merge it into the current head of its base (usually ``develop``) in a
    scratch tree and run the affected tests before calling it ready.
