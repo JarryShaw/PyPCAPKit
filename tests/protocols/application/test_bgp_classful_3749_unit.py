@@ -524,6 +524,7 @@ class ClassfulFitTests(ClassfulTestCase):
             ('invalid [Type 1] version: 256', {'type': 1, 'message': {'version': 256}}),
             ('invalid [Type 1] My Autonomous System: 65536', {'type': 1, 'message': {'my_as': 65536}}),
             ('invalid [Type 1] Hold Time: -1', {'type': 1, 'message': {'hold_time': -1}}),
+            ('invalid [Type 1] Hold Time: 65536', {'type': 1, 'message': {'hold_time': 65536}}),
             ('invalid [Type 1] Authentication Code: 256', {'type': 1, 'message': {'authentication_code': 256}}),
             ("[Type 1] Authentication Data invalid: 'x'", {'type': 1, 'message': {'authentication_data': 'x'}}),
             (f'[Type 1] unsupported version: {other}', {'type': 1, 'message': {**own, 'version': other}}),
