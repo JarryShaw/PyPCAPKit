@@ -108,7 +108,10 @@ from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation
+from pcapkit.protocols.internet.icmpv6.data import NodeAddress as Data_NodeAddress
 from pcapkit.protocols.internet.icmpv6.data import NodeInformationQuery as Data_NodeInformationQuery
+from pcapkit.protocols.internet.icmpv6.data import \
+    NodeInformationResponse as Data_NodeInformationResponse
 from pcapkit.protocols.internet.icmpv6.data import NodeName as Data_NodeName
 from pcapkit.protocols.internet.icmpv6.data import NonceOption as Data_NonceOption
 from pcapkit.protocols.internet.icmpv6.data import PacketTooBig as Data_PacketTooBig
@@ -303,6 +306,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - ICMP Node Information Query
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_query`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_node_information_query`
+       * - ICMP Node Information Response
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_node_information_response`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_node_information_response`
        * - Inverse Neighbor Discovery Solicitation / Inverse Neighbor Discovery Advertisement
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_inverse_neighbor_discovery`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_data_type_inverse_neighbor_discovery`
@@ -467,6 +473,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_Type.Redirect_Message:                    'redirect',
             Enum_Type.Router_Renumbering:                  'router_renumbering',
             Enum_Type.ICMP_Node_Information_Query:         'node_information_query',
+            Enum_Type.ICMP_Node_Information_Response:      'node_information_response',
             Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: 'inverse_neighbor_discovery',
             Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 'inverse_neighbor_discovery',
             Enum_Type.Version_2_Multicast_Listener_Report: 'mldv2_report',
@@ -602,11 +609,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         ``Raw``, so behind IPv6 it is kept as
         :class:`~pcapkit.protocols.misc.raw.protocol.Raw` (:issue:`3471`,
         :issue:`3488`, :issue:`3523`, :issue:`3751`). So is a Node Information
-        Query whose data ends short of its Flags, 8 octets in, as
-        ``_niquery_guesser`` reads one of 6 octets or fewer as ``Raw`` and one
-        of 7 fails inside its Flags (:issue:`3753`). The header
-        :meth:`from_data` makes from a cut data model reads as its parse read
-        it.
+        Query or Reply whose data ends short of its Flags, 8 octets in, as
+        ``_niquery_guesser`` reads it as ``Raw``, or the class it guesses fails
+        to dissect it (:issue:`3753`). The header :meth:`from_data` makes from
+        a cut data model reads as its parse read it.
 
         A Neighbor Discovery, Inverse Neighbor Discovery or MLD message its
         frame declares short of its fixed part is read as cut at that length,
@@ -629,8 +635,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         this holds of a Duplicate Address Request or Confirmation short of the
         octets :meth:`_fixed_part` gives, which a receiver discards too
         (:rfc:`6775#section-8.2.1`, :issue:`3753`). Under ``'scapy'``, a Node
-        Information Query its frame declares short of its Nonce's end is read
-        as cut at that length too, as Scapy 2.8.0 reads a short Nonce
+        Information Query or Reply its frame declares short of its Nonce's end
+        is read as cut at that length too, as Scapy 2.8.0 reads a short Nonce
         (:issue:`3753`).
 
         Raises:
@@ -639,10 +645,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 Discovery, Inverse Neighbor Discovery, MLD or Home Agent
                 Address Discovery message (:issue:`3471`, :issue:`3488`,
                 :issue:`3523`, :issue:`3751`), or short of a Node Information
-                Query's Flags (:issue:`3753`); if the length a frame declares a
-                message with a fixed part ends inside the ICMPv6 header; or if
-                a construction ends one inside its fixed part (:issue:`3516`,
-                :issue:`3523`, :issue:`3751`, :issue:`3753`).
+                Query's or Reply's Flags (:issue:`3753`); if the length a frame
+                declares a message with a fixed part ends inside the ICMPv6
+                header; or if a construction ends one inside its fixed part
+                (:issue:`3516`, :issue:`3523`, :issue:`3751`, :issue:`3753`).
 
         Warns:
             ProtocolWarning: If, under ``'wireshark'``, the length a frame
@@ -653,9 +659,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         .. versionchanged:: 1.13.0
 
-           Under ``'scapy'``, a Node Information Query short of its Flags is
-           refused, and one its frame declares short of its Nonce's end is read
-           as cut there (:issue:`3753`).
+           Under ``'scapy'``, a Node Information Query or Reply short of its
+           Flags is refused, and one its frame declares short of its Nonce's
+           end is read as cut there (:issue:`3753`).
 
         """
         data = self._data
@@ -667,10 +673,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
-        # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Query of 6 octets or fewer as ``Raw``, and one of 7 fails
-        # inside its Flags (#3753).
-        if (config.MIMIC == 'scapy' and self.__short_read__ is None and kind == Enum_Type.ICMP_Node_Information_Query
-                and len(data) < 8):
+        # NOTE: Scapy 2.8.0 reads a Node Information message short of its Flags as ``Raw``: ``_niquery_guesser``
+        # reads it so, or the class it guesses fails to dissect it (#3753).
+        if (config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < 8
+                and kind in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response)):
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
                                 'Qtype and Flags')
         # NOTE: A message its frame declares short of its fixed part is cut there, as a capture cut is (#3516, #3523,
@@ -1988,9 +1994,122 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             checksum=header.checksum,
             length=length,
             qtype=schema.qtype,
-            **self._read_ni_flags(schema.qtype, schema.flags),
+            **self._read_ni_flags(schema.qtype, schema.flags, reply=False),
             nonce=schema.nonce,
             subject=subject,
+            data=data,
+        )
+
+    def _read_data_type_node_information_response(self, schema: 'Schema_NodeInformation', *,
+                                                  header: 'Schema_ICMPv6',
+                                                  length: 'int') -> 'Data_NodeInformationResponse':
+        """Read ICMPv6 Node Information Reply message.
+
+        A Reply is laid out as a Query, see
+        :meth:`_read_data_type_node_information_query` (:rfc:`4620#section-4`).
+        The Qtype lays out the Data of a successful one, Code 0: a TTL and
+        names (:rfc:`4620#section-6.2`), or addresses each after a TTL
+        (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`). Any other Data, and
+        that of a message the capture cut or of the header :meth:`from_data`
+        makes from one's data model, but under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, is kept as
+        captured, as are the octets past the names or the whole addresses.
+
+        Args:
+            schema: parsed message body schema
+            header: parsed ICMPv6 header schema
+            length: total length of the current ICMPv6 message
+
+        Returns:
+            Parsed message data.
+
+        Raises:
+            ProtocolError: If a Node Name Reply's Data holds 1 to 3 octets, or
+                :meth:`_read_node_name` refuses a name, but under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``; under
+                ``'wireshark'``, if the Data ends inside an address; under
+                ``'scapy'``, if the Code is not 0, 1 or 2; or, on a
+                construction, if the Data ends inside an address, unless
+                ``'scapy'``, or a TTL is not zero, unless ``'wireshark'`` or
+                ``'scapy'``.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Data ends inside
+                an address, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'scapy'``, or a TTL is not zero (:rfc:`4620#section-6.2`,
+                :rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`), unless
+                ``'wireshark'`` or ``'scapy'``; and as :meth:`_read_node_name`
+                warns.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Reply of another Code as ``Raw``.
+        if config.MIMIC == 'scapy' and header.code not in (0, 1, 2):
+            nonconforming(f'{self.alias}: [TypeNo {header.type}] Code {header.code} refused, as Scapy reads it',
+                          mimic='refuse')
+        names, addresses = [], []  # type: list[Data_NodeName], list[Data_NodeAddress]
+        ttl, data = None, schema.data  # type: Optional[int], bytes
+        # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, as for a Query.
+        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        held = len(data) if record is None else record[1] if record[0] == 'data' else 0
+        # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
+        # the cut but the layer's: its parse kept the Data as captured, so the rebuild does too (#3753).
+        cut = self._cut_short(schema) or self.__short_read__ is not None
+        decoded = not header.code and (config.MIMIC == 'scapy' or not cut)
+        if decoded and schema.qtype == Enum_Qtype.Node_Name and held:
+            # NOTE: Scapy 2.8.0 reads the octets ahead of a whole TTL as ``Raw``.
+            if held < 4 and config.MIMIC != 'scapy':
+                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
+                                    'hold no TTL')
+            pos = 4 if held >= 4 else 0
+            ttl = int.from_bytes(data[:4], 'big') if pos else None
+            # NOTE: The TTL "MUST be zero" (RFC 4620 section 6.2); neither dissect_nodeinfo nor Scapy 2.8.0 checks it.
+            if ttl:
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {ttl}, not 0',
+                              mimic=self._mimic(wireshark='accept', scapy='accept'))
+            while pos and pos < held:
+                # NOTE: dissect_nodeinfo takes a zero octet where a name would start for padding.
+                if config.MIMIC == 'wireshark' and not data[pos]:
+                    break
+                if config.MIMIC != 'scapy':
+                    name, pos = self._read_node_name(data[:held], pos, message=header.type)
+                else:
+                    # NOTE: Scapy 2.8.0 keeps the names as their octets, which only ``i2repr`` decodes, so a refusal
+                    # here is caught, quietly (#2588).
+                    try:
+                        with CaughtByCaller(ProtocolError):
+                            name, pos = self._read_node_name(data[:held], pos, message=header.type)
+                    except ProtocolError:
+                        break
+                names.append(name)
+            data = data[pos:]
+        elif decoded and schema.qtype in (Enum_Qtype.Node_Addresses, Enum_Qtype.IPv4_Addresses):
+            size = 4 + (16 if schema.qtype == Enum_Qtype.Node_Addresses else 4)
+            whole = held - held % size
+            for pos in range(0, whole, size):
+                addresses.append(Data_NodeAddress(ttl=int.from_bytes(data[pos:pos + 4], 'big'),
+                                                  address=ipaddress.ip_address(data[pos + 4:pos + size])))
+                if addresses[-1].ttl:
+                    nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {addresses[-1].ttl}, not 0',
+                                  mimic=self._mimic(wireshark='accept', scapy='accept'))
+            if whole < held:
+                # NOTE: dissect_nodeinfo throws at an address the message ends inside; Scapy 2.8.0 reads its
+                # octets as ``Raw``.
+                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: {held - whole} octet(s) '
+                              'past the whole addresses', mimic=self._mimic(wireshark='refuse', scapy='accept'))
+            data = data[whole:]
+        return Data_NodeInformationResponse(
+            type=header.type,
+            code=header.code,
+            checksum=header.checksum,
+            length=length,
+            qtype=schema.qtype,
+            **self._read_ni_flags(schema.qtype, schema.flags, reply=True),
+            nonce=schema.nonce,
+            ttl=ttl,
+            names=tuple(names),
+            addresses=tuple(addresses),
             data=data,
         )
 
@@ -4361,8 +4480,89 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             octets = b'' if subject is None else self._make_node_name(subject)
         return Schema_NodeInformation(
             qtype=qtype,
-            flags=self._make_ni_flags(qtype, unused, g_flag=g_flag, s_flag=s_flag, l_flag=l_flag, c_flag=c_flag,
-                                      a_flag=a_flag),
+            flags=self._make_ni_flags(qtype, unused, reply=False, g_flag=g_flag, s_flag=s_flag, l_flag=l_flag,
+                                      c_flag=c_flag, a_flag=a_flag),
+            nonce=self._make_octets(nonce, size=8, name='nonce'),
+            data=octets + bytes(data),
+        )
+
+    def _make_data_type_node_information_response(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
+                                                  message: 'Optional[Data_NodeInformationResponse]' = None, /, *,
+                                                  qtype: 'Enum_Qtype | int' = Enum_Qtype.NOOP,
+                                                  g_flag: 'Optional[bool]' = None, s_flag: 'Optional[bool]' = None,
+                                                  l_flag: 'Optional[bool]' = None, c_flag: 'Optional[bool]' = None,
+                                                  a_flag: 'Optional[bool]' = None, t_flag: 'Optional[bool]' = None,
+                                                  unused: 'int' = 0, nonce: 'bytes' = bytes(8),
+                                                  ttl: 'Optional[int]' = None,
+                                                  names: 'Iterable[Data_NodeName | Mapping[str, Any] | str]' = (),
+                                                  addresses: 'Iterable[Data_NodeAddress | Mapping[str, Any] | IPv6Address | IPv4Address | str]' = (),  # pylint: disable=line-too-long
+                                                  data: 'bytes' = b'',
+                                                  **kwargs: 'Any') -> 'Schema_NodeInformation':
+        """Make ICMPv6 Node Information Reply message.
+
+        The Code given to :meth:`make` is 0 for the Data to be read back as
+        made, see :meth:`_read_data_type_node_information_response`.
+
+        Args:
+            type: ICMPv6 type.
+            message: message data.
+            qtype: Qtype.
+            g_flag: G flag, see :meth:`_make_ni_flags`.
+            s_flag: S flag, as ``g_flag``.
+            l_flag: L flag, as ``g_flag``.
+            c_flag: C flag, as ``g_flag``.
+            a_flag: A flag, as ``g_flag``.
+            t_flag: T flag, as ``g_flag``.
+            unused: flags the Qtype defines none for, in place.
+            nonce: nonce, 8 octets.
+            ttl: TTL of a Node Name Reply; zero where ``names`` are given and
+                it is not, and none where neither is.
+            names: names of a Node Name Reply, as :meth:`_make_node_name`
+                takes each.
+            addresses: addresses of a Node Addresses or IPv4 Addresses Reply,
+                each as its data model, a mapping of its ``ttl`` and
+                ``address``, or an address, whose TTL is zero.
+            data: octets past the names or addresses.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed message body schema.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, as
+                :meth:`_make_ni_flags` and :meth:`_make_node_name` refuse it,
+                or the Qtype lays out no TTL and names, or no addresses, where
+                they are given.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            qtype, unused, nonce, ttl = message.qtype, message.unused, message.nonce, message.ttl
+            names, addresses, data = message.names, message.addresses, message.data
+            g_flag, s_flag, l_flag, c_flag, a_flag, t_flag = (message.g_flag, message.s_flag, message.l_flag,
+                                                              message.c_flag, message.a_flag, message.t_flag)
+        qtype = self._make_index(qtype, Enum_Qtype, bits=16, name='qtype')
+        name_list, address_list = list(names), list(addresses)
+        if (name_list or ttl is not None) and qtype != Enum_Qtype.Node_Name:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid Reply Data: Qtype {qtype} lays out no names')
+        version = {Enum_Qtype.Node_Addresses: 6, Enum_Qtype.IPv4_Addresses: 4}.get(qtype)
+        if address_list and version is None:
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid Reply Data: Qtype {qtype} lays out no '
+                                'addresses')
+        octets = b''
+        if name_list or ttl is not None:
+            octets = self._make_uint(0 if ttl is None else ttl, bits=32, name='ttl').to_bytes(4, 'big')
+            octets += b''.join(self._make_node_name(name) for name in name_list)
+        for item in address_list:
+            entry = item if isinstance(item, collections.abc.Mapping) else {'address': item}  # type: Mapping[str, Any]
+            octets += self._make_uint(entry.get('ttl', 0), bits=32, name='ttl').to_bytes(4, 'big')
+            octets += parse_ip_address(entry.get('address', ''), f'{self.alias}: [TypeNo {type}] address',
+                                       version=version).packed
+        return Schema_NodeInformation(
+            qtype=qtype,
+            flags=self._make_ni_flags(qtype, unused, reply=True, g_flag=g_flag, s_flag=s_flag, l_flag=l_flag,
+                                      c_flag=c_flag, a_flag=a_flag, t_flag=t_flag),
             nonce=self._make_octets(nonce, size=8, name='nonce'),
             data=octets + bytes(data),
         )
@@ -6643,7 +6843,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         name = name_to_text([item.encode('utf-8') for item in labels])
         return Data_RawName(name=name, data=field[pos:end]), end
 
-    def _read_ni_flags(self, qtype: 'Enum_Qtype', flags: 'int') -> 'dict[str, Any]':
+    def _read_ni_flags(self, qtype: 'Enum_Qtype', flags: 'int', *, reply: 'bool') -> 'dict[str, Any]':
         """Read the Flags field of a Node Information message.
 
         Only the flags the Qtype defines are decoded, as
@@ -6652,6 +6852,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Args:
             qtype: Qtype of the message.
             flags: the Flags field.
+            reply: whether the message is a Reply.
 
         Returns:
             Each flag by its data model's name, :obj:`None` where the Qtype
@@ -6661,19 +6862,22 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionadded:: 1.13.0
 
         """
-        defined = NI_FLAGS.get(qtype, {})
+        defined = {name: bit for name, bit in NI_FLAGS.get(qtype, {}).items() if reply or name != 't_flag'}
         # NOTE: The others are "ignored on reception" (RFC 4620 section 4), so they are kept as read.
         result = {name: bool(flags & defined[name]) if name in defined else None
-                  for name in ('g_flag', 's_flag', 'l_flag', 'c_flag', 'a_flag')}  # type: dict[str, Any]
+                  for name in ('g_flag', 's_flag', 'l_flag', 'c_flag', 'a_flag', 't_flag')
+                  if reply or name != 't_flag'}  # type: dict[str, Any]
         result['unused'] = flags & ~sum(defined.values())
         return result
 
-    def _make_ni_flags(self, qtype: 'Enum_Qtype | int', unused: 'int', **flags: 'Optional[bool]') -> 'int':
+    def _make_ni_flags(self, qtype: 'Enum_Qtype | int', unused: 'int', *, reply: 'bool',
+                       **flags: 'Optional[bool]') -> 'int':
         """Make the Flags field of a Node Information message, as :meth:`_read_ni_flags` reads it.
 
         Args:
             qtype: Qtype of the message.
             unused: the bits of the flags the Qtype defines none for, in place.
+            reply: whether the message is a Reply.
             **flags: each flag by its data model's name; one the Qtype defines
                 is unset where :obj:`None`, and one it defines none for is
                 :obj:`None`.
@@ -6689,7 +6893,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionadded:: 1.13.0
 
         """
-        defined = NI_FLAGS.get(qtype, {})
+        defined = {name: bit for name, bit in NI_FLAGS.get(qtype, {}).items() if reply or name != 't_flag'}
         value = self._make_uint(unused, bits=16, name='unused')
         if value & sum(defined.values()):
             raise ProtocolError(f'{self.alias}: invalid unused: {value:#06x} holds a flag Qtype {qtype} defines')
@@ -6703,9 +6907,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     def _read_node_name(self, data: 'bytes', pos: 'int', *, message: 'int') -> 'tuple[Data_NodeName, int]':
         """Read a name of a Node Information message (:rfc:`4620#section-4`).
 
-        Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
-        ``get_dns_name`` takes the compression pointers as looping at one back
-        to a target it followed, or past the 255th
+        A Reply's compression pointers count from the Data field's first octet
+        (:rfc:`4620#section-6.2`). Under
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+        ``get_dns_name`` counts them from the name's own first octet, and
+        takes the pointers as looping at one back to a target it followed, or
+        past the 255th; a Reply's single-component name it reads as fully
+        qualified, its second zero-length label as padding
         (:file:`epan/dissectors/packet-icmpv6.c`,
         :file:`epan/dissectors/packet-dns.c`).
 
@@ -6720,21 +6928,21 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If the name runs past ``data``, holds a label type
                 other than a plain label or a pointer, or its pointers loop,
-                but under ``'wireshark'``; or, on a construction, if it holds
-                a pointer, or is over 255 octets, unless ``'wireshark'`` or
-                ``'scapy'``.
+                but under ``'wireshark'``; or, on a construction, if a Query's
+                name holds a pointer, or the name is over 255 octets, unless
+                ``'wireshark'`` or ``'scapy'``.
 
         Warns:
-            ProtocolWarning: If, on a parse or a rebuild, the name holds a
-                pointer (:rfc:`4620#section-4`), or is over the 255 octets of
-                :rfc:`1035#section-2.3.4`, unless
+            ProtocolWarning: If, on a parse or a rebuild, a Query's name holds
+                a pointer (:rfc:`4620#section-4`), or the name is over the 255
+                octets of :rfc:`1035#section-2.3.4`, unless
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` or
                 ``'scapy'``.
 
         .. versionadded:: 1.13.0
 
         """
-        wireshark = config.MIMIC == 'wireshark'
+        wireshark, query = config.MIMIC == 'wireshark', message == Enum_Type.ICMP_Node_Information_Query
         seen, looped = set(), False  # type: set[int], bool
 
         def follow(offset: 'int', target: 'int') -> 'bool':  # pylint: disable=unused-argument
@@ -6744,11 +6952,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return not looped
 
         if wireshark:
-            labels, literal, pointer, end = read_name(data, pos, follow=follow, alias=self.alias)
+            labels, literal, pointer, end = read_name(data[pos:], 0, follow=follow, alias=self.alias)
+            end += pos
         else:
             labels, literal, pointer, end = read_name(data, pos, alias=self.alias)
-        qualified = not (len(labels) == 1 and pointer is None and data[end:end + 1] == b'\x00')
-        if pointer is not None:
+        qualified = not (len(labels) == 1 and pointer is None and data[end:end + 1] == b'\x00'
+                         and (query or not wireshark))
+        if query and pointer is not None:
             nonconforming(f'{self.alias}: [TypeNo {message}] invalid Subject Name: compression pointer',
                           mimic=self._mimic(wireshark='accept', scapy='accept'))
         if name_length(labels) > NAME_LIMIT:

@@ -83,13 +83,15 @@ ND_OPTIONS_OFFSET = {
     Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: 8,
 }
 
-#: Flags of a Node Information Query each Qtype defines, by its data model's
-#: name and bit (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`).
+#: Flags of a Node Information message each Qtype defines, by its data models'
+#: name and bit (:rfc:`4620#section-6.3`, :rfc:`4620#section-6.4`); a Query
+#: defines no T flag.
 #:
 #: .. versionadded:: 1.13.0
 NI_FLAGS = {
-    Enum_Qtype.Node_Addresses: {'g_flag': 0x20, 's_flag': 0x10, 'l_flag': 0x08, 'c_flag': 0x04, 'a_flag': 0x02},
-    Enum_Qtype.IPv4_Addresses: {'a_flag': 0x02},
+    Enum_Qtype.Node_Addresses: {'g_flag': 0x20, 's_flag': 0x10, 'l_flag': 0x08, 'c_flag': 0x04, 'a_flag': 0x02,
+                                't_flag': 0x01},
+    Enum_Qtype.IPv4_Addresses: {'a_flag': 0x02, 't_flag': 0x01},
 }
 
 #: Octets of each Home Agent Address Discovery message ahead of what its length

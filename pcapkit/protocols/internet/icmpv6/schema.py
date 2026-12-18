@@ -272,9 +272,10 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # NOTE: On its own a message ends with the octets captured; inside a frame its lengths say where (#2848), and
     # a message they declare short of its fixed part ends there, its fields past it read as cut (#3516, #3751, #3753).
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
-    # NOTE: So does, under scapy, a Node Information Query they declare short of its Nonce's end, as Scapy 2.8.0
+    # NOTE: So does, under scapy, a Node Information message they declare short of its Nonce's end, as Scapy 2.8.0
     # reads a short Nonce (#3753).
-    cut = cut or config.MIMIC == 'scapy' and type == Enum_Type.ICMP_Node_Information_Query and length < 12
+    cut = cut or (config.MIMIC == 'scapy' and length < 12
+                  and type in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response))
     packet = {'__data_end__': True} if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
 
@@ -2187,8 +2188,9 @@ class RouterRenumbering(ICMPv6Type, code=Enum_Type.Router_Renumbering):
 
 
 @schema_final
-class NodeInformation(ICMPv6Type, code=Enum_Type.ICMP_Node_Information_Query):
-    """Header schema for ICMPv6 Node Information Query messages (:rfc:`4620#section-4`).
+class NodeInformation(ICMPv6Type, code=[Enum_Type.ICMP_Node_Information_Query,
+                                        Enum_Type.ICMP_Node_Information_Response]):
+    """Header schema for ICMPv6 Node Information Query and Reply messages (:rfc:`4620#section-4`).
 
     .. versionadded:: 1.13.0
 

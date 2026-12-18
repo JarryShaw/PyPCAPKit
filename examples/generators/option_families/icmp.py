@@ -207,10 +207,12 @@ def _icmpv6_overrides() -> 'dict[Any, dict[str, Any]]':
             'use_prefixes': [{'use_len': 48, 'keep_len': 16, 'valid_lifetime': 86400,
                               'preferred_lifetime': 14400, 'use_prefix': '2001:db8:1::'}],
         }]},
-        # A Node Addresses Query of an IPv6 Subject, for global unicast addresses
-        # [RFC 4620 sections 4 and 6.3].
+        # A Node Addresses Query of an IPv6 Subject, for global unicast addresses, and a
+        # Reply of one [RFC 4620 sections 4 and 6.3].
         Enum_Type.ICMP_Node_Information_Query: {'qtype': 3, 'g_flag': True, 'a_flag': True, 'nonce': bytes(range(1, 9)),
                                                 'subject': ipaddress.ip_address(ND_DESTINATION)},
+        Enum_Type.ICMP_Node_Information_Response: {'qtype': 3, 'a_flag': True, 'nonce': bytes(range(1, 9)),
+                                                   'addresses': [ND_DESTINATION]},
         # Inverse Neighbor Discovery, with the options it requires [RFC 3122 section 4.3].
         Enum_Type.Inverse_Neighbor_Discovery_Solicitation_Message: {'options': [ND_SLLA, (2, ND_SLLA[1])]},
         Enum_Type.Inverse_Neighbor_Discovery_Advertisement_Message: {

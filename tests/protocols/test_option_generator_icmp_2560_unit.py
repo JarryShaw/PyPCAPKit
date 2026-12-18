@@ -164,8 +164,10 @@ ICMPV6 = {
     138: ('RouterRenumbering', bytes.fromhex('00000000' '00' '40' '0000' '00000000' '02' '07' '01' '20' '20' '40'
                                              '0000' '20010db8' + '0' * 24 + '30' '10' '00' '00' '00015180'
                                              '00003840' '00000000' '20010db80001' + '0' * 20)),
-    # Qtype 3, the G and A flags, the Nonce, then the Subject (RFC 4620 sections 4 and 6.3).
+    # Qtype 3, the G and A flags, the Nonce, then the Subject; the Reply's address after a
+    # zero TTL (RFC 4620 sections 4 and 6.3).
     139: ('NodeInformationQuery', bytes.fromhex('0003' '0022') + bytes(range(1, 9)) + ND_DESTINATION),
+    140: ('NodeInformationResponse', bytes.fromhex('0003' '0002') + bytes(range(1, 9)) + bytes(4) + ND_DESTINATION),
     # Reserved; Source and Target Link-layer Address options, and the Advertisement's
     # Target Address List of one address.
     141: ('InverseNeighborDiscovery', bytes(4) + ND_LLA + b'\x02' + ND_LLA[1:]),
