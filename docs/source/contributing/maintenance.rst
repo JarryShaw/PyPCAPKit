@@ -25,6 +25,19 @@ Actors and Roles
        wrappingWidth: 150
    ---
    flowchart TD
+       accTitle: Maintenance Actors
+       accDescr {
+           Flowchart: the owner comments and merges on GitHub, which the coordinator
+           reads on every channel, every tick. The coordinator briefs a worker, on up to
+           three issues in one worktree, which pushes its branch and opens its pull
+           request on GitHub, and returns a report, or a direct change's local commits.
+           The coordinator gives a read-only reviewer on another model the head sha and
+           the claims to test, and gets back a verdict. It makes the direct pushes and
+           posts the comments and labels on GitHub, and checkpoints to a private notes
+           store. GitHub Actions answers GitHub's push and pull request events with
+           check runs and reports.
+       }
+
        OWNER["Owner<br/>rules and merges"]
        GH["GitHub<br/>issues, pull requests, labels"]
        COORD["Coordinator<br/>main thread"]
@@ -140,6 +153,23 @@ re-creates a missing one from its file.
        actorMargin: 15
    ---
    sequenceDiagram
+       accTitle: The Recurring Loops
+       accDescr {
+           Sequence diagram: the scheduler ticks four loops at once. The decision watch,
+           every 3 minutes, reads past the watermark and every open decision item, gets
+           back rulings, questions or nothing, makes a gated reconciliation and label
+           swap, and dispatches what a ruling unblocks. The board sweep, every 13
+           minutes, enumerates the items, check runs and queue depth, while a worker
+           pushes its branch and opens its pull request under the queue threshold and
+           the agents return reports and verdicts. The coordinator labels, posts the
+           verdicts and pushes the direct changes, and dispatches a worker per idle
+           issue and a reviewer per unreviewed head. The notes checkpoint, every 17
+           minutes, appends what changed to the notes store, or writes nothing.
+           Following DictDumper, every 3 hours, reads DictDumper's new commits from a
+           read-only mirror and classifies them, then files issues batched by lane, and
+           a needs: decision one per conflict.
+       }
+
        participant S as Scheduler
        participant C as Coordinator
        participant G as GitHub
@@ -292,6 +322,20 @@ are the loops' moves.
 .. mermaid::
 
    stateDiagram-v2
+       accTitle: Issue State Labels
+       accDescr {
+           State diagram: an issue is filed pending when nothing blocks it, or blocked
+           when it is filed behind other work. A dispatched worker moves pending to wip,
+           a deferral behind a checkable condition moves it to blocked, and a question
+           posted for the owner moves it to needs: decision. The ruling moves needs:
+           decision to wip with the work dispatched, to pending when accepted and
+           unstarted, or to blocked when deferred. A cleared condition, or a parent gone
+           good to go, moves blocked to wip with a worker dispatched, and a cleared
+           condition with nobody dispatched moves it to pending. Abandoned work returns
+           wip to pending, and the issue closes from wip once its covering pull request
+           merges.
+       }
+
        direction TB
        state "pending" as P
        state "wip" as W
@@ -330,6 +374,17 @@ reporting the pull request as ready.
 .. mermaid::
 
    stateDiagram-v2
+       accTitle: Pull Request Review Labels
+       accDescr {
+           State diagram: a pull request opens at review: running with its review
+           dispatched, or at review: pending without one, which moves to running once a
+           reviewer is dispatched on its head. GOOD TO GO moves running to review:
+           good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
+           mid-review returns running to pending. A fix round pushed and verified
+           returns needs-changes to pending, as a new head that changes the patch
+           returns good-to-go. The owner merges from good-to-go.
+       }
+
        direction TB
        state "review: pending" as RP
        state "review: running" as RR
@@ -452,6 +507,19 @@ on it carries on.
        actorMargin: 15
    ---
    sequenceDiagram
+       accTitle: The Decision Loop
+       accDescr {
+           Sequence diagram: the coordinator posts on the issue or pull request what
+           needs deciding, one line per option, and a recommendation with its reason,
+           and labels it needs: decision, while the work that does not wait on the
+           answer carries on. The owner rules there, often in one line. Every decision
+           watch tick reads past the watermark and the item's last human comment, until
+           a human comment newer than the coordinator's last reply comes back. The
+           coordinator then re-reads the channels and aborts on anything new,
+           paraphrases the ruling and reconciles it against the current state, swaps the
+           label for pending, wip or blocked, and dispatches the work to the agents.
+       }
+
        participant C as Coordinator
        participant G as Issue or pull request
        participant O as Owner
@@ -539,6 +607,15 @@ which it skips or stops rather than cancels (:doc:`workflows`).
 .. mermaid::
 
    flowchart TD
+       accTitle: The Main-CI Watch
+       accDescr {
+           Flowchart: each sweep and each merge reads main's push runs per job. Where no
+           check run on main ended other than in success, or only cancelled runs of
+           superseded commits did, there is nothing to do. Otherwise the failure is
+           root-caused that tick, the fix is verified by the failing module passing
+           locally, and it is pushed straight to main, with no queue threshold.
+       }
+
        S["Each sweep and each merge:<br/>main's push runs, read per job"] --> F{"A check run on main<br/>ended other than success?"}
        F -->|no| OK["Nothing to do"]
        F -->|yes| X{"Only cancelled runs<br/>of superseded commits?"}
