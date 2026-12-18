@@ -9,8 +9,9 @@ empty string -- the shape #1968 found in the scheduled jobs of Conda Update and
 Vendor Update.
 
 The scan covers every workflow, so a new job reading one of these secrets is
-held to the same rule. YAML drops comments, so a secret named only in a comment
-does not count.
+held to the same rule, as :func:`tests._workflows.job_reads` finds a read: by
+name or by index, in any case, in the job's keys or the workflow's own. YAML
+drops comments, so a secret named only in a comment does not count.
 
 A manual run (``workflow_dispatch``) builds only and names no environment, so a
 job may name its environment through an expression; :func:`environment` reads
@@ -23,11 +24,10 @@ Conda Update the expression reads its ``mode`` job's ``publishes``, which is
 
 from __future__ import annotations
 
-import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._workflows import WORKFLOWS, load, loads
+from tests._workflows import WORKFLOWS, job_reads, load, loads
 from tests.project.test_release_gates import evaluate_expression
 
 if TYPE_CHECKING:
@@ -39,8 +39,6 @@ SECRET_ENVIRONMENTS = {
     'PYPCAPKIT': 'conda-tag',
     'PYPCAPKIT_ACTIONS_DEPLOY_KEY': 'conda-tag',
 }
-#: A ``secrets.<name>`` reference in an expression.
-SECRET = re.compile(r'\bsecrets\.(\w+)')
 
 
 def environment(job: 'dict[str, Any]', event_name: 'str' = 'schedule',
@@ -61,13 +59,19 @@ def environment(job: 'dict[str, Any]', event_name: 'str' = 'schedule',
     return value
 
 
+def needs(spec: 'dict[str, Any]', job_id: 'str') -> 'set[str]':
+    """The environments job ``job_id`` of ``spec``, a parsed workflow, needs for the secrets it reads."""
+    names = {read.partition('.')[2] for read in job_reads(spec, job_id) if read.startswith('secrets.')}
+    return {SECRET_ENVIRONMENTS[name] for name in names & set(SECRET_ENVIRONMENTS)}
+
+
 def readers() -> 'dict[tuple[str, str], set[str]]':
     """Each ``(workflow, job)`` reading an environment-scoped secret, with the environments those need."""
     found = {}  # type: dict[tuple[str, str], set[str]]
     for path in sorted(WORKFLOWS.glob('*.yml')):
-        for job_id, job in (load(path.name).get('jobs') or {}).items():
-            needed = {SECRET_ENVIRONMENTS[name] for name in SECRET.findall(repr(job))
-                      if name in SECRET_ENVIRONMENTS}
+        spec = load(path.name)
+        for job_id in spec.get('jobs') or {}:
+            needed = needs(spec, job_id)
             if needed:
                 found[(path.name, job_id)] = needed
     return found
@@ -96,9 +100,19 @@ class TestSecretsReachTheirJobs(unittest.TestCase):
         }.items(), readers().items())
 
     def test_a_commented_reference_does_not_count(self) -> None:
-        job = loads('jobs:\n  a:\n    # ${{ secrets.PYPCAPKIT }}\n    runs-on: x\n'
-                    '    steps:\n      - run: echo ${{ secrets.ANACONDA_TOKEN }}\n')['jobs']['a']
-        self.assertEqual(SECRET.findall(repr(job)), ['ANACONDA_TOKEN'])
+        spec = loads('jobs:\n  a:\n    # ${{ secrets.PYPCAPKIT }}\n    runs-on: x\n'
+                     '    steps:\n      - run: echo ${{ secrets.ANACONDA_TOKEN }}\n')
+        self.assertEqual(needs(spec, 'a'), {'anaconda'})
+
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> None:
+        """By index, in any case, or in the job's or the workflow's ``env:``, which each job inherits."""
+        for where, value in (('workflow', '${{ secrets.PYPCAPKIT }}'), ('job', "${{ secrets['PYPCAPKIT'] }}"),
+                             ('step', '${{ SECRETS.pypcapkit }}')):
+            with self.subTest(where=where, value=value):
+                spec = loads('jobs:\n  a:\n    runs-on: x\n    steps:\n      - run: echo\n')
+                target = {'workflow': spec, 'job': spec['jobs']['a'], 'step': spec['jobs']['a']['steps'][0]}[where]
+                target['env'] = {'LEAKED': value}
+                self.assertEqual(needs(spec, 'a'), {'conda-tag'})
 
     def test_both_spellings_of_environment(self) -> None:
         self.assertIsNone(environment({}))

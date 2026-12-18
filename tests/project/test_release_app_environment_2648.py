@@ -38,13 +38,14 @@ import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
+from tests import _workflows
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned, versions
 from tests.project.test_release_gates import evaluate_condition, evaluate_expression
 from tests.project.test_secret_environments_1968 import environment
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Optional
 
 #: The environment with the required reviewer, and the one without.
 GATE, APP = 'github-release', 'release-app'
@@ -54,11 +55,10 @@ RELEASE, RELEASE_JOB = 'create-release.yml', 'github'
 #: is none of without the key.
 APP_READERS = {('cron-issue-pr-kinds.yml', 'pr'): 'pull request', ('cron-python-versions.yml', 'pr'): 'pull request',
                ('stable-branch.yml', 'mirror'): 'stable mirror', ('sync-develop.yml', 'pr'): 'pull request'}
-#: A read of the App's private key, as ``secrets.X`` or ``secrets['X']`` in any
-#: case, as secret names are; a read of any secret; and every secret handed over
-#: at once, this key among them.
-KEY = re.compile(r"""secrets\s*(?:\.\s*|\[\s*['"])(?i:RELEASE_APP_PRIVATE_KEY)\b""")
-SECRET = re.compile(r'\bsecrets\s*[.\[]')
+#: A read of the App's private key, as :func:`tests._workflows.reads` names it: by
+#: name or by index, or every secret at once; and every secret handed over at once,
+#: this key among them.
+KEY = frozenset({'secrets.RELEASE_APP_PRIVATE_KEY', 'secrets'})
 EVERY_SECRET = re.compile(r'(?i)toJSON\(\s*secrets\s*\)')
 
 #: The first step of every :data:`APP` reader, its ``env:``, and the ``if:`` on
@@ -108,8 +108,8 @@ def reads(node: 'Any', pattern: 're.Pattern[str]') -> 'bool':
 
 
 def readers(specs: 'dict[str, dict[str, Any]]') -> 'set[tuple[str, str]]':
-    """Each ``(workflow, job id)`` in ``specs`` that reads the App's key."""
-    return {(name, job_id) for name, job_id, job in jobs(specs) if reads(job, KEY)}
+    """Each ``(workflow, job id)`` in ``specs`` that reads the App's key, in its keys or the workflow's own."""
+    return {(name, job_id) for name, job_id, _ in jobs(specs) if KEY & _workflows.job_reads(specs[name], job_id)}
 
 
 def violations(specs: 'dict[str, dict[str, Any]]') -> 'list[str]':
@@ -148,7 +148,13 @@ def mint_violations(specs: 'dict[str, dict[str, Any]]') -> 'list[str]':
             found.append(f'{name}\'s {job_id} mints as {mint.get("id")!r} with {mint.get("with")!r}')
         # Create Release also spends GITHUB_TOKEN, so only the key's readers count there.
         github = (name, job_id) == (RELEASE, RELEASE_JOB)
-        secret = [step.get('name') for step in steps if reads(step, KEY if github else SECRET)]
+        spec = specs[name]
+        places = [('workflow', {key: value for key, value in spec.items() if key != 'jobs'}),
+                  (job_id, {key: value for key, value in spec['jobs'][job_id].items() if key != 'steps'})]
+        places += [(str(step.get('name')), step) for step in steps]
+        secret = [place for place, value in places
+                  if (KEY & _workflows.reads(value) if github
+                      else any(read.partition('.')[0] == 'secrets' for read in _workflows.reads(value)))]
         if secret != ([MINT_STEP] if github else [CHECK_STEP, MINT_STEP]):
             found.append(f'{name}\'s {job_id} reads {"the key" if github else "a secret"} in {secret}')
     if len(pins) > 1:
@@ -190,6 +196,11 @@ class TestOnlyCreateReleaseNamesTheGate(unittest.TestCase):
                 specs[name]['jobs']['probe'] = probe
             return mutate
 
+        def in_env(name: 'str', value: 'str') -> 'Any':
+            def mutate(specs: 'dict[str, dict[str, Any]]') -> 'None':
+                specs[name].setdefault('env', {})['KEY'] = value
+            return mutate
+
         mutations = {
             'Python Versions pointed back at the gate': point('cron-python-versions.yml', 'pr', GATE),
             'Issue and PR Kinds pointed back at the gate': point('cron-issue-pr-kinds.yml', 'pr', GATE),
@@ -209,6 +220,10 @@ class TestOnlyCreateReleaseNamesTheGate(unittest.TestCase):
                 'lint.yml', None, {'run': """echo "${{ secrets['RELEASE_APP_PRIVATE_KEY'] }}" """}),
             'a job handed every secret in release-app': reader(
                 'lint.yml', APP, {'run': 'true', 'env': {'ALL': '${{ toJSON(secrets) }}'}}),
+            'a workflow elsewhere reading the key in its env': in_env(
+                'lint.yml', '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'),
+            'a job elsewhere reading a secret by a key that is no literal': reader(
+                'lint.yml', None, {'run': 'true', 'env': {'KEY': '${{ secrets[matrix.key] }}'}}),
         }
         for label, mutate in sorted(mutations.items()):
             with self.subTest(mutation=label):
@@ -245,6 +260,12 @@ class TestTheMintStep(unittest.TestCase):
                 specs[name]['jobs'][job]['steps'] = edit(specs[name]['jobs'][job]['steps'])
             return mutate
 
+        def in_env(name: 'str', job: 'Optional[str]', value: 'str') -> 'Any':
+            def mutate(specs: 'dict[str, dict[str, Any]]') -> 'None':
+                target = specs[name] if job is None else specs[name]['jobs'][job]
+                target.setdefault('env', {})['LEAKED'] = value
+            return mutate
+
         mutations = {}
         for (name, job), (_, scopes) in sorted(MINTS.items()):
             mutations.update({
@@ -262,6 +283,8 @@ class TestTheMintStep(unittest.TestCase):
                 f'{name}: contents read': in_mint(name, job, 'permission-contents', 'read', 'with'),
                 f'{name}: another step reading a secret': steps(name, job, lambda found: found + [
                     {'run': 'true', 'env': {'KEY': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'}}]),
+                f"{name}: the key in the job's env": in_env(name, job, "${{ secrets['RELEASE_APP_PRIVATE_KEY'] }}"),
+                f"{name}: every secret in the workflow's env": in_env(name, None, '${{ toJSON(SECRETS) }}'),
             })
         mutations['Sync Develop on another pin'] = in_mint('sync-develop.yml', 'pr', 'uses',
                                                            f'{MINT_ACTION}@{"0" * 40}')

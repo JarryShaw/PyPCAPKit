@@ -1650,12 +1650,24 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertEqual(set(self.jobs), {'detect', 'pr', 'discussion'})
 
     def test_detect_reads_no_secret_and_names_no_environment(self) -> None:
-        text = json.dumps(self.jobs['detect'])
-        self.assertNotIn('secrets', text)
+        """Nor a secret in the workflow's keys, by name, by index or whole: the run's token alone."""
+        self.assertEqual(_workflows.job_reads(self.spec, 'detect'), {'github.token'})
         self.assertNotIn('environment', self.jobs['detect'])
         checkout = self.jobs['detect']['steps'][0]
         self.assertTrue(checkout['uses'].startswith('actions/checkout@'))
         self.assertIs(checkout['with']['persist-credentials'], False)
+
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> None:
+        """Each of :data:`tests._workflows.FORMS` in ``detect``, beside a token spent as text, and what it is named."""
+        for where, value, name in _workflows.FORMS:
+            with self.subTest(where=where, value=value):
+                spec = workflow()
+                job = spec['jobs']['detect']
+                run = next(step for step in job['steps'] if step.get('name') == 'Recompute the tiers')
+                run['env']['GH_TOKEN'] = 'token'
+                target = {'workflow': spec, 'job': job, 'step': run}[where]
+                target.setdefault('env', {})['LEAKED'] = value
+                self.assertEqual(_workflows.job_reads(spec, 'detect'), {name})
 
     def test_detect_recomputes_audits_and_hands_over(self) -> None:
         module = updater()

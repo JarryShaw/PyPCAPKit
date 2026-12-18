@@ -78,13 +78,13 @@ KEPT_IF = "${{ !cancelled() && needs.conda-build.result == 'success' }}"
 EVENT = re.compile(r'\bgithub\.(?:event|event_name|ref_name|actor_id)\b|\bvars\.')
 #: What a step that tags, pushes, uploads to an index or a release, posts, or reads
 #: a secret or the job's token uses or runs, a secret or the token read by name, by
-#: index or whole, as ``toJSON(secrets)``, ``toJSON(github)`` or a bare ``${{ github }}``.
+#: index or whole, as :data:`tests._workflows.READ` finds it.
 #: ``actions/upload-artifact`` is not one: its artifact stays in the run.
 #: ``mukunku/tag-exists-action`` reads the token by default.
 PUBLISHING = re.compile(r'softprops/action-gh-release@|pypa/gh-action-pypi-publish@|anaconda/actions/upload-package@|'
                         r'webfactory/ssh-agent@|actions/create-github-app-token@|mukunku/tag-exists-action@|'
-                        r'util/release_(?:upload|reset_build)\.py|\bgit\s+(?:push|tag)\b|\bgh\s|\bsecrets\b|'
-                        r'\bgithub\W+token\b|[(,]\s*github\s*[,)]|\$\{\{\s*github\s*\}\}')
+                        r'util/release_(?:upload|reset_build)\.py|\bgit\s+(?:push|tag)\b|\bgh\s|'
+                        + _workflows.READ.pattern)
 #: Create Release's jobs and steps the scan must find, as ``job`` or ``job: step``.
 PUBLISHERS = ('vendor_update', 'github', 'tag', 'pypi', 'pypi-ktlo', 'conda', "github: Mint the release App's token",
               'github: Create Release', 'tag: Load maintenance deploy key', 'tag: Create Tag',
@@ -285,24 +285,18 @@ class TestItPublishesNothing(unittest.TestCase):
                 self.assertIn(publisher, found)
 
     def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> 'None':
-        """Create Release reads each secret by name in a step, so these have no publisher there to find."""
+        """Each of :data:`tests._workflows.FORMS`: Create Release reads each secret by name in a step, so these have no
+        publisher there to find."""
         step = 'Upload the conda package'
-        for where, env, flagged in (
-                ('workflow', {'TOKEN': '${{ secrets.ANACONDA_TOKEN }}'}, 'workflow'),
-                ('job', {'TOKEN': '${{ secrets.ANACONDA_TOKEN }}'}, 'conda-build'),
-                ('job', {'CONTEXT': '${{ github }}'}, 'conda-build'),
-                ('step', {'TOKEN': "${{ secrets['ANACONDA_TOKEN'] }}"}, f'conda-build: {step}'),
-                ('step', {'TOKEN': "${{ github['token'] }}"}, f'conda-build: {step}'),
-                ('step', {'CONTEXT': '${{ toJSON(github) }}'}, f'conda-build: {step}'),
-                ('step', {'CONTEXT': '${{ toJSON(secrets) }}'}, f'conda-build: {step}'),
-        ):
-            with self.subTest(where=where, env=env):
+        flagged = {'workflow': 'workflow', 'job': 'conda-build', 'step': f'conda-build: {step}'}
+        for where, value, _ in _workflows.FORMS:
+            with self.subTest(where=where, value=value):
                 spec = _workflows.load(NAME)
                 job = spec['jobs']['conda-build']
                 target = {'workflow': spec, 'job': job,
                           'step': next(found for found in job['steps'] if found.get('name') == step)}[where]
-                target.setdefault('env', {}).update(env)
-                self.assertEqual(exposed(spec), [flagged])
+                target.setdefault('env', {})['LEAKED'] = value
+                self.assertEqual(exposed(spec), [flagged[where]])
         spec = _workflows.load(NAME)
         spec['jobs']['conda-build']['secrets'] = 'inherit'
         self.assertEqual(exposed(spec), ['conda-build'])

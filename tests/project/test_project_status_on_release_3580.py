@@ -82,9 +82,12 @@ def problems(spec: 'dict[str, Any]') -> 'list[str]':
     if only.get('run') != DISPATCH:
         found.append(f"the step runs {only.get('run')!r}, not the dispatch of {TARGET} on main")
     text = repr(spec)
-    for word in ('secrets.', 'PROJECT_TOKEN', 'github.event', 'checkout'):
+    for word in ('PROJECT_TOKEN', 'github.event', 'checkout'):
         if word in text:
             found.append(f'it names {word}')
+    read = _workflows.job_reads(spec, 'dispatch')
+    if read != {'github.token'}:
+        found.append(f'it reads {sorted(read)}, not GITHUB_TOKEN alone')
     return found
 
 
@@ -125,6 +128,12 @@ class TestTheWorkflow(unittest.TestCase):
             'no cap on dispatch': setting('jobs', 'dispatch', 'timeout-minutes', value=None),
             'a second job': setting('jobs', 'probe', value={'runs-on': 'ubuntu-latest', 'steps': [{'run': 'true'}]}),
             'PROJECT_TOKEN in this run': in_step('env', 'GH_TOKEN', value='${{ secrets.PROJECT_TOKEN }}'),
+            "a secret by index in the workflow's env": setting(
+                'env', value={'LEAKED': "${{ secrets['RELEASE_APP_PRIVATE_KEY'] }}"}),
+            "every secret in dispatch's env": setting('jobs', 'dispatch', 'env',
+                                                      value={'LEAKED': '${{ toJSON(SECRETS) }}'}),
+            "the run's context whole in dispatch's env": setting('jobs', 'dispatch', 'env',
+                                                                 value={'LEAKED': '${{ toJSON(github) }}'}),
             'the tag ref dispatched': in_step('run', value=DISPATCH.replace('ref=main', 'ref="$GITHUB_REF"')),
             'another workflow dispatched': in_step('run', value=DISPATCH.replace(TARGET, 'milestone.yml')),
             'a dispatch input from the payload': in_step(

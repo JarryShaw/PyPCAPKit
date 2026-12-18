@@ -41,7 +41,7 @@ from unittest import mock
 from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, load_source, scale_timeout
-from tests._workflows import job, load, pinned, steps
+from tests._workflows import FORMS, job, job_reads, load, pinned, steps
 from tests.project.test_project_status import (evaluate_expression, expression_spliced, payload_outside_env,
                                                scan, strip_comments, yaml_pairs)
 
@@ -682,9 +682,22 @@ class TestWorkflow(unittest.TestCase):
         self.assertEqual(payload_outside_env(self.pairs), [])
 
     def test_the_token_is_the_job_s_own(self) -> None:
+        """No secret, by name, by index or whole, in any key of a job or of the workflow."""
         _, run = steps(WORKFLOW, JOB)
         self.assertEqual(run['env']['GH_TOKEN'], '${{ github.token }}')
-        self.assertNotIn('secrets.', strip_comments(self.raw))
+        self.assertEqual({job_id: job_reads(self.doc, job_id) for job_id in self.doc['jobs']}, {JOB: {'github.token'}})
+
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> None:
+        """Each of :data:`tests._workflows.FORMS`, beside a token spent as text, and what :func:`job_reads` names it."""
+        for where, value, name in FORMS:
+            with self.subTest(where=where, value=value):
+                spec = load(WORKFLOW)
+                target = spec['jobs'][JOB]
+                _, run = target['steps']
+                run['env']['GH_TOKEN'] = 'token'
+                target = {'workflow': spec, 'job': target, 'step': run}[where]
+                target.setdefault('env', {})['LEAKED'] = value
+                self.assertEqual({job_id: job_reads(spec, job_id) for job_id in spec['jobs']}, {JOB: {name}})
 
     def test_concurrency(self) -> None:
         concurrency = self.doc['concurrency']

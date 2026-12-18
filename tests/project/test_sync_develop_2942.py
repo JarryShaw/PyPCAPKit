@@ -35,7 +35,6 @@ import io
 import json
 import os
 import pathlib
-import re
 import shutil
 import subprocess  # nosec B404
 import tempfile
@@ -90,6 +89,7 @@ class TestTheWorkflow(unittest.TestCase):
         """No scope by default, one run at a time, a cap on every job, no write scope for ``GITHUB_TOKEN``.
 
         ``merge`` fetches ``develop``'s whole history, so its cap is the longest.
+        ``check``, in no environment, reads the run's token alone.
         """
         self.assertEqual(self.spec['permissions'], {})
         self.assertEqual(self.spec['concurrency'], {'group': 'sync-develop', 'cancel-in-progress': False})
@@ -99,7 +99,7 @@ class TestTheWorkflow(unittest.TestCase):
                 self.assertLessEqual(job['timeout-minutes'], 10 if job_id == 'merge' else 5)
                 self.assertEqual(job['permissions'], {'contents': 'read'})
         self.assertNotIn('environment', self.jobs['check'])
-        self.assertNotIn('secrets.', repr(self.jobs['check']))
+        self.assertEqual(_workflows.job_reads(self.spec, 'check'), {'github.token'})
         self.assertEqual(self.jobs['merge']['environment'], 'conda-tag')
         self.assertEqual(self.jobs['pr']['environment'], 'release-app')
         self.assertEqual((self.jobs['merge']['needs'], self.jobs['pr']['needs']), ('check', 'merge'))
@@ -108,7 +108,9 @@ class TestTheWorkflow(unittest.TestCase):
         """Create Release's key and git set-up, in a checkout of ``develop`` beside ``main``'s script.
 
         The deploy key is what ``develop``'s ruleset lets past its pull request
-        rule; the release App's token is not, and no step of ``merge`` reads it.
+        rule; the release App's token is not. ``merge`` reads no other secret and
+        not the run's token, by name, by index or whole, in its keys or the
+        workflow's own.
         """
         tag = _workflows.load('create-release.yml')['jobs']['tag']
         merge = self.jobs['merge']
@@ -131,7 +133,28 @@ class TestTheWorkflow(unittest.TestCase):
                          ('merge', 'python3 util/sync_develop.py --merge --work-tree develop --run-url "$RUN_URL"'))
         self.assertEqual(list(run['env']), ['RUN_URL'], 'a token besides the deploy key')
         self.assertEqual(merge['outputs'], {'conflict': '${{ steps.merge.outputs.conflict }}'})
-        self.assertEqual(set(re.findall(r'\bsecrets\.(\w+)', repr(merge))), {'PYPCAPKIT_ACTIONS_DEPLOY_KEY'})
+        self.assertEqual(_workflows.job_reads(self.spec, 'merge'), {'secrets.PYPCAPKIT_ACTIONS_DEPLOY_KEY'})
+
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> None:
+        """Each of :data:`tests._workflows.FORMS` in ``merge``, and what :func:`tests._workflows.job_reads` names it."""
+        for where, value, name in _workflows.FORMS:
+            with self.subTest(where=where, value=value):
+                spec = _workflows.load(WORKFLOW)
+                job = spec['jobs']['merge']
+                target = {'workflow': spec, 'job': job, 'step': step(job, CONFIGURE)}[where]
+                target.setdefault('env', {})['LEAKED'] = value
+                self.assertEqual(_workflows.job_reads(spec, 'merge'), {'secrets.PYPCAPKIT_ACTIONS_DEPLOY_KEY', name})
+
+    def test_a_literal_key_but_the_token_reads_nothing(self) -> None:
+        """``github['sha']``, ``github.sha`` and ``GITHUB.SHA`` read nothing; ``github['token']`` and a key that is
+        no literal do."""
+        for value, found in (("${{ github['sha'] }}", set()), ('${{ github.sha }}', set()),
+                             ('${{ GITHUB.SHA }}', set()), ("${{ github[ 'sha' ] }}", set()),
+                             ("${{ github['token'] }}", {'github.token'}), ('${{ github[matrix.key] }}', {'github'})):
+            with self.subTest(value=value):
+                spec = _workflows.load(WORKFLOW)
+                step(spec['jobs']['merge'], CONFIGURE).setdefault('env', {})['LEAKED'] = value
+                self.assertEqual(_workflows.job_reads(spec, 'merge') - {'secrets.PYPCAPKIT_ACTIONS_DEPLOY_KEY'}, found)
 
     def test_merge_runs_when_develop_lags_on_main_without_the_app(self) -> None:
         condition = self.jobs['merge']['if']

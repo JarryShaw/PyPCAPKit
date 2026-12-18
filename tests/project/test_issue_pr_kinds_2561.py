@@ -22,7 +22,6 @@ release App's token and opens that branch's pull request. ``main`` is never push
 from __future__ import annotations
 
 import io
-import json
 import os
 import pathlib
 import subprocess  # nosec B404
@@ -86,11 +85,23 @@ class TestTheWorkflow(unittest.TestCase):
         self.assertEqual(self.spec['concurrency'], {'group': 'issue-pr-kinds', 'cancel-in-progress': False})
         self.assertEqual(sorted(self.jobs), ['detect', 'pr'])
 
+    def test_a_read_outside_a_step_or_not_by_name_is_caught(self) -> None:
+        """Each of :data:`tests._workflows.FORMS` in ``detect``, beside a token spent as text, and what it is named."""
+        for where, value, name in _workflows.FORMS:
+            with self.subTest(where=where, value=value):
+                spec = _workflows.load(WORKFLOW)
+                job = spec['jobs']['detect']
+                run = next(step for step in job['steps'] if step.get('name') == 'Regenerate the kinds')
+                run['env']['GH_TOKEN'] = 'token'
+                target = {'workflow': spec, 'job': job, 'step': run}[where]
+                target.setdefault('env', {})['LEAKED'] = value
+                self.assertEqual(_workflows.job_reads(spec, 'detect'), {name})
+
     def test_detect_reads_only_and_decides_with_the_script(self) -> None:
         job = self.jobs['detect']
         self.assertEqual(job['permissions'], {'contents': 'read', 'issues': 'read', 'pull-requests': 'read'})
         self.assertNotIn('environment', job)
-        self.assertNotIn('secrets.', json.dumps(job))
+        self.assertEqual(_workflows.job_reads(self.spec, 'detect'), {'github.token'})
         regenerate = self.step('detect', 'Regenerate the kinds')
         self.assertEqual(regenerate['run'], 'python3 util/issue_pr_kinds.py --github-output')
         self.assertEqual(regenerate['env'], {'GH_TOKEN': '${{ github.token }}'})
