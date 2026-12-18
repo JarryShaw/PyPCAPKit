@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup dist release docs samples test test-all coverage bench bench-quick bench-test
+.PHONY: bootstrap setup docs samples test test-all coverage bench bench-quick bench-test
 
 export PIPENV_VENV_IN_PROJECT=1
 export PIPENV_CACHE_DIR ?= $(CURDIR)/.pipenv-cache
@@ -17,7 +17,6 @@ export all_proxy=
 # from PATH rather than a fixed prefix, as Homebrew, Linuxbrew and system
 # installs all put it somewhere different.
 SHELL  := $(shell command -v bash 2>/dev/null || echo /bin/bash)
-VERSION = $(shell cat pcapkit/__init__.py | grep "^__version__" | sed "s/__version__ = '\(.*\)'/\1/")
 
 # ``lxml`` needs libxml2/libxslt; on a brewed system they live under the brew
 # prefix, which differs between macOS (/opt/homebrew, /usr/local) and Linuxbrew.
@@ -50,9 +49,8 @@ endif
 bootstrap: pipenv
 setup: pipenv
 
-update: pipenv vendor
-dist: update isort dist-clean dist-build dist-upload
-
+# A local build check. Create Release publishes every release, past its test
+# gate and approval, so no target here uploads, tags or pushes (#3922).
 dist-clean:
 	mkdir -p sdist eggs wheels
 	[ -d dist ] && find dist -iname '*.egg' -exec mv {} eggs \; || true
@@ -61,15 +59,6 @@ dist-clean:
 
 dist-build:
 	pipenv run python -m build
-
-dist-upload:
-	pipenv run twine check dist/*
-	pipenv run twine upload dist/* -r pypi --skip-existing
-	pipenv run twine upload dist/* -r testpypi --skip-existing
-
-git-tag:
-	git tag --sign "v$(VERSION)"
-	git push --tags
 
 pipenv:
 	pipenv install --skip-lock --dev

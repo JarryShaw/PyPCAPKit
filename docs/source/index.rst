@@ -305,8 +305,9 @@ The remaining extras are for working on :mod:`pcapkit` itself:
      - pylint, mypy and autodoc, which resolve the engine and crawler imports;
        installed as ``.[all,dev]``
    * - ``docs``
-     - ``Sphinx>=7.3``, ``furo``, ``sphinx-autodoc-typehints`` pinned to the
-       version in :file:`docs/requirements.txt`, ``sphinxext-opengraph``,
+     - ``Sphinx>=9.0`` on Python 3.11 or newer, ``furo``,
+       ``sphinx-autodoc-typehints`` pinned to the version in
+       :file:`docs/requirements.txt`, ``sphinxext-opengraph``,
        ``sphinx-copybutton``, ``sphinxcontrib-mermaid``, ``typing-extensions``
        and ``mypy-extensions``
      - building these docs, and the tests that run Sphinx
