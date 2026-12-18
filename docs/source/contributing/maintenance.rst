@@ -636,7 +636,9 @@ superseded runs on :issue:`2243`. A ``duplicate`` Dependabot pull request and a
 run of the sha the other was given on, is cancelled except the board-sync ones, Project
 Status and Milestone, since the pull request is going to be closed or the sha replaced.
 A sha pushed after the verdict keeps its runs, since they test the fix round
-(:issue:`3860`). Experimental Tests lets a newer commit supersede its run,
+(:issue:`3860`). A ``NEEDS CHANGES`` on a stack the pushed patch does not match goes
+to ``review: pending`` and cancels nothing, since the cancel follows the label
+(:issue:`3919`). Experimental Tests lets a newer commit supersede its run,
 which it skips or stops rather than cancels (:doc:`workflows`).
 
 .. mermaid::
