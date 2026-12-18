@@ -6,8 +6,8 @@ the Mimic Mode rows of the PPP page have it. Where that engine reads such a Leng
 silently, a parse reads on and a rebuild gives the octets back, neither warning, and a
 construction builds it. Anywhere else it is as unset: a parse and a rebuild warn, and a
 construction is refused. A BAP Response short of its Response Code, and a VSNCP
-packet short of its OUI, are refused under every value, the VSNCP packet with no
-``packet length < 0``, which a fresh interpreter per value checks, as
+packet short of its OUI, are refused under every value with the refusal alone (#3945
+item 1 option (a), #3954), the VSNCP packet in a fresh interpreter per value, as
 ``PCAPKIT_MIMIC`` is read at import. Under ``wireshark``, no field Wireshark reads
 from the octets past the Length is read, as those octets are padding (RFC 1661
 section 5), kept as ``Raw``.
@@ -194,9 +194,8 @@ class TestPPPControlLengthMimic(unittest.TestCase):
     def test_bap_response_short_of_its_response_code(self) -> None:
         """A BAP Response of Length 2 to 4 is refused under every value, on a parse and a construction.
 
-        The parse first warns of a Length below 4, as for any packet, but not under
-        ``wireshark``. The octet past the Length, which ``dissect_bap`` reads as the
-        Response Code, is not read.
+        Each reports its refusal alone (#3945 item 1 option (a), #3954). The octet
+        past the Length, which ``dissect_bap`` reads as the Response Code, is not read.
 
         """
         from pcapkit.protocols.link.ppp.protocol import PPP
@@ -207,13 +206,12 @@ class TestPPPControlLengthMimic(unittest.TestCase):
                 frame = b'\xff\x03\xc0\x2d' + struct.pack('!BBH', type_, 7, length) + b'\x00'
                 fields = {'protocol': 0xC02D, 'control_packet': {'type': type_, 'identifier': 7, 'length': length}}
                 for value in VALUES:
-                    warned = length < 4 and 0xC02D not in SILENT.get(value or '', set())
                     with self.subTest(type=name, length=length, mimic=value), mimic(value):
                         with collect_protocol_warnings() as parsed:
                             with self.assertRaisesRegex(
                                     ProtocolError, rf'^PPP: BAP {name} of {length} octet\(s\) has no Response Code$'):
                                 PPP(frame, len(frame))
-                        self.assertEqual(parsed, [f'PPP: invalid control packet length: {length}'] if warned else [])
+                        self.assertEqual(parsed, [])
 
                         with collect_protocol_warnings() as made:
                             with self.assertRaisesRegex(
@@ -225,24 +223,20 @@ class TestPPPControlLengthMimic(unittest.TestCase):
     def test_vsncp_short_of_its_oui(self) -> None:
         """A VSNCP packet of Length 0 to 6 is refused under every value, on a parse and a construction.
 
-        Each value runs in a fresh interpreter. The parse warns of a Length below 4
-        alone, as for any packet, but not under ``wireshark``: the octets past the
-        Length, which ``dissect_vsncp`` reads as the OUI, are not read, so nothing warns
-        ``packet length < 0``. The construction warns of nothing.
+        Each value runs in a fresh interpreter, and each reports its refusal alone
+        (#3945 item 1 option (a), #3954). The octets past the Length, which
+        ``dissect_vsncp`` reads as the OUI, are not read.
 
         """
         for value in VALUES:
             out = _outcome(value)
             for (code, length), made in zip(SHORT_OUI, out['make']):
-                warned = length < 4 and VSNCP not in SILENT.get(value or '', set())
                 for tail in TAILS:
                     parsed = out['parse'][_vsncp(code, length, tail).hex()]
                     with self.subTest(code=code, length=length, tail=tail.hex(), mimic=value):
-                        self.assertEqual([item for item in parsed['warned'] if item[0] == 'SchemaWarning'], [])
                         self.assertEqual(parsed, {
                             'refused': f'PPP: VSNCP packet of {length} octet(s) has no OUI',
-                            'warned': [['ProtocolWarning', f'PPP: invalid control packet length: {length}']]
-                                      if warned else [],
+                            'warned': [],
                         })
                 with self.subTest(code=code, length=length, mimic=value, made=True):
                     self.assertEqual(made, {

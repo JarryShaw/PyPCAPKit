@@ -3,10 +3,10 @@
 
 A Response datagram's Response Code follows its Length field, and the octets past the
 Length are padding (RFC 2125 section 5.5), so none is read as the Response Code. A
-Response of Length 0 to 4 is refused under every ``PCAPKIT_MIMIC`` value, warned of only
-as any BAP datagram of that Length is (#3235), with no ``packet length < 0``, and kept as
-``Raw`` quietly behind Ethernet. One of Length 5 parses and round-trips byte-exactly. As
-``PCAPKIT_MIMIC`` is read at import, each value is set before a fresh interpreter starts.
+Response of Length 0 to 4 is refused under every ``PCAPKIT_MIMIC`` value, reporting its
+refusal alone (#3945 item 1 option (a), #3954), and kept as ``Raw`` quietly behind
+Ethernet. One of Length 5 parses and round-trips byte-exactly. As ``PCAPKIT_MIMIC`` is
+read at import, each value is set before a fresh interpreter starts.
 Every octet string is built here.
 
 """
@@ -146,10 +146,11 @@ def outcome(value: 'Optional[str]') -> 'dict[str, Any]':
 class TestBAPResponseShortOfItsResponseCode(unittest.TestCase):
     """Each Response Type, in a fresh interpreter per ``PCAPKIT_MIMIC`` value."""
 
-    def test_refused_warning_only_of_its_length(self) -> None:
-        """At Lengths 0 to 4, the refusal and the Length check's warning alone, that of a Call-Request.
+    def test_refused_alone_where_a_call_request_warns(self) -> None:
+        """At Lengths 0 to 4, the refusal alone, where a Call-Request is kept with the Length check's warning.
 
-        Under unset, ``dpkt`` and ``scapy``, a Length below 4 warns.
+        Under unset, ``dpkt`` and ``scapy``, a Length below 4 warns. A refused Response
+        drops the warnings it held (#3945 item 1 option (a), #3954).
 
         """
         for value in VALUES:
@@ -168,7 +169,7 @@ class TestBAPResponseShortOfItsResponseCode(unittest.TestCase):
                         with self.subTest(mimic=value, type=name, length=length, tail=tail.hex()):
                             self.assertEqual(response['refused'],
                                              f'PPP: BAP {name} of {length} octet(s) has no Response Code')
-                            self.assertEqual(response['warned'], request['warned'])
+                            self.assertEqual(response['warned'], [])
 
     def test_raw_quietly_behind_ethernet(self) -> None:
         for value in VALUES:

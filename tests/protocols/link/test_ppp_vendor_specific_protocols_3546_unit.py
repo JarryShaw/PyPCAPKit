@@ -93,8 +93,8 @@ class TestPPPVendorSpecificProtocols(unittest.TestCase):
     def test_vsncp_short_of_its_oui_reads_no_oui(self) -> None:
         """A packet whose Length leaves out the OUI is refused, the OUI's octets past it unread.
 
-        Those octets are padding (RFC 1661 section 5), so nothing warns ``packet length < 0``;
-        a Length below 4 alone is warned of, as for any control packet.
+        Those octets are padding (RFC 1661 section 5). The refusal is reported alone
+        (#3945 item 1 option (a), #3954).
 
         """
         from pcapkit.utilities.exceptions import ProtocolError
@@ -107,8 +107,7 @@ class TestPPPVendorSpecificProtocols(unittest.TestCase):
                     with self.assertRaisesRegex(ProtocolError,
                                                 rf'^PPP: VSNCP packet of {length} octet\(s\) has no OUI$'):
                         self._parse(_frame(0x805B, packet))
-                expected = [f'ProtocolWarning: PPP: invalid control packet length: {length}'] if length < 4 else []
-                self.assertEqual([f'{item.category.__name__}: {item.message}' for item in caught], expected)
+                self.assertEqual([f'{item.category.__name__}: {item.message}' for item in caught], [])
 
     def test_every_cut_rebuilds_as_captured(self) -> None:
         """A VSNCP or VSAP capture cut at any octet, the fixed fields' and the OUI's included, rebuilds.
