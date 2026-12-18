@@ -9,8 +9,10 @@ capture through to the protocol's info, by which a protocol rebuilt from that in
 is cut back to the octets its header had (:issue:`1458`), for the layer base classes
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
 its own where the cut fell (:issue:`2880`), and those of its own length how many octets
-were on the wire (:issue:`3531`, :issue:`3537`). It names the protocol and schema classes
-for type checking only, since those import it. It is one of the :mod:`pcapkit.corekit.schema`
+were on the wire (:issue:`3531`, :issue:`3537`). Every cut is one :class:`Cut` record,
+read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`
+(:issue:`3890`). It names the protocol and schema classes for type checking only,
+since those import it. It is one of the :mod:`pcapkit.corekit.schema`
 helpers shared across the schema layer, not part of the header schema framework in
 :mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
 
@@ -39,14 +41,17 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional, TypeVar
+    from typing import Any, Iterable, Iterator, Mapping, Optional, TypeVar
+
+    from typing_extensions import Literal
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
-__all__ = ['keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
+__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'carry_cut',
+           'keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
            'carry_framing', 'fill_short_options', 'ends_inside_option']
 
 #: contextvars.ContextVar[tuple[int, bool] | None]: The octets on the wire past
@@ -57,6 +62,156 @@ __all__ = ['keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_i
 _framing_cut = contextvars.ContextVar(
     'pcapkit.corekit.schema.short_read._framing_cut', default=None,
 )  # type: contextvars.ContextVar[Optional[tuple[int, bool]]]
+
+
+class Cut(tuple):
+    """Where a parse's data ended, and why.
+
+    Args:
+        field: The field the data ends inside.
+        count: Octets of it read.
+        cause: ``'capture'`` where the parse was told its data ends where the
+            capture does, as a layer parsed on its own is (:issue:`2880`) and a
+            list item the data ends inside (:issue:`2749`), so a field running
+            past it is cut; ``'declared'`` where it ends at a length declared
+            around it, which such a field overruns.
+
+    A schema and the packet of its fields after the cut hold the one record,
+    as ``__short_read__``, and its protocol's info its ``(field, count)`` pair,
+    which a rebuild reads back as a record of its own parse's cause. It reads
+    and compares as that pair, so a protocol reading the pair keeps working
+    until it moves onto :func:`cut_at`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        cause: 'Literal["capture", "declared"]'
+
+    def __new__(cls, field: 'str', count: 'int', cause: 'Literal["capture", "declared"]' = 'capture') -> 'Cut':
+        if cause not in ('capture', 'declared'):
+            raise ValueError(f'cut cause must be capture or declared, not {cause!r}')
+        self = super().__new__(cls, (field, count))
+        self.cause = cause
+        return self
+
+    def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared"]]':  # type: ignore[override]
+        return self.field, self.count, self.cause
+
+    @property
+    def field(self) -> 'str':
+        """The field the data ends inside."""
+        return cast('str', self[0])
+
+    @property
+    def count(self) -> 'int':
+        """Octets of it read."""
+        return cast('int', self[1])
+
+
+def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut]':
+    """The record of where the data ended.
+
+    Args:
+        holder: A schema just parsed, the packet its fields read, the info a
+            protocol is rebuilt from, or the protocol being rebuilt.
+
+    Returns:
+        Its :class:`Cut`, or :data:`None` where the data held it whole. A
+        ``(field, count)`` pair a protocol wrote itself reads as a capture cut.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if isinstance(holder, dict):
+        record = holder.get('__short_read__')
+    else:  # NOTE: A schema's attribute lookup falls back to its fields, so its own dict is read.
+        record = vars(holder).get('__short_read__')
+    if record is None or isinstance(record, Cut):
+        return record
+    return Cut(*record)
+
+
+def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int]' = None, *,
+              cause: 'Optional[Literal["capture", "declared"]]' = None) -> 'bool':
+    """Tell a check of a schema whether the data ended before what it reads.
+
+    Args:
+        schema: The schema just parsed.
+        name: Its field the check reads; :data:`None` for the whole schema.
+        end: How many octets of ``name``, from its start, the check reads;
+            :data:`None` for all of them.
+        cause: Only a cut of this cause counts; :data:`None` for either.
+
+    Returns:
+        Whether its :class:`Cut` ends the data before those octets of ``name``,
+        or inside a field whose ``sized_by`` names ``name``, or anywhere without
+        a ``name``. So a cut waives only the check whose own field it cut.
+
+    .. versionadded:: 1.13.0
+
+    """
+    record = cut_at(schema)
+    if record is None or cause is not None and record.cause != cause:
+        return False
+    if name is None:
+        return True
+    for key in schema.__fields__:
+        if key == record.field:
+            return key != name or end is None or record.count < end
+        if key == name:
+            sized = schema.__fields__.get(record.field)
+            return sized is not None and sized.sized_by == name
+    return False
+
+
+def record_cut(schema: 'Schema', field: 'str', count: 'int', *,
+               cause: 'Literal["capture", "declared"]' = 'capture',
+               packet: 'Optional[dict[str, Any]]' = None, replace: 'bool' = False) -> 'Cut':
+    """Record where the data ended in a schema, unless it ended earlier.
+
+    Args:
+        schema: The schema being parsed.
+        field: Its field the data ends inside.
+        count: Octets of it read.
+        cause: Why the data ended there; see :class:`Cut`.
+        packet: Its packet, where the fields after ``field`` find the record,
+            unless a forward match the data ended inside is there first.
+        replace: Record it over the record there, as a rebuild does with the one
+            its parse made (:issue:`2761`).
+
+    Returns:
+        The record ``schema`` keeps: the first one made, unless ``replace``.
+
+    .. versionadded:: 1.13.0
+
+    """
+    record = cut_at(schema)
+    if record is None or replace:
+        record = schema.__dict__['__short_read__'] = Cut(field, count, cause)
+        if packet is not None:
+            packet.setdefault('__short_read__', record)
+    return record
+
+
+def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':
+    """Tell a parse that its data ends where the capture does.
+
+    Args:
+        packet: The packet the parse is given, marked in place.
+
+    Returns:
+        ``packet``. Its fields running past the length the parse is given are
+        then the cut its :class:`Cut` records, of cause ``'capture'``, rather
+        than an overrun; see :meth:`Schema.unpack
+        <pcapkit.protocols.schema.Schema.unpack>`.
+
+    .. versionadded:: 1.13.0
+
+    """
+    packet['__data_end__'] = True
+    return packet
 
 
 def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) -> 'None':
@@ -86,8 +241,7 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     Where the capture cut the frame short, as
     :data:`~pcapkit.utilities.contextvars.frame_length` gives its lengths, a
     layer whose message runs to the end of the frame records the cut too, on the
-    field it runs to the end in, through :meth:`Schema._note_short_read
-    <pcapkit.protocols.schema.Schema._note_short_read>`, so its rebuild
+    field it runs to the end in, through :func:`record_cut`, so its rebuild
     reads as cut, as the layer did inside the frame (:issue:`2711`). A layer
     whose own header declares where its message ends records none, whether the
     cut falls at that end or past it; see :meth:`Schema._frame_end_field
@@ -101,12 +255,11 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     if lengths is not None and lengths[1] > lengths[0]:
         name = header._frame_end_field()  # pylint: disable=protected-access
         if name is not None:
-            octets = header.__buffer__[name]
-            header._note_short_read(name, len(octets) + lengths[1] - lengths[0], octets)  # pylint: disable=protected-access
-    record = header.__dict__.get('__short_read__')
+            record_cut(header, name, len(header.__buffer__[name]))
+    record = cut_at(header)
     if record is not None:
         width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
-        protocol._info.__update__({'__short_read__': record, '__short_width__': width})  # pylint: disable=protected-access
+        protocol._info.__update__({'__short_read__': tuple(record), '__short_width__': width})  # pylint: disable=protected-access
 
 
 def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
@@ -146,7 +299,8 @@ def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
     many of the cut octets.
 
     """
-    record = data.get('__short_read__') if isinstance(data, collections.abc.Mapping) else None
+    pair = data.get('__short_read__') if isinstance(data, collections.abc.Mapping) else None
+    record = None if pair is None else cut_at(data)
     header = cast('Optional[Schema]', getattr(protocol, '__header__', None))
     if record is None or header is None:
         return protocol
@@ -163,14 +317,16 @@ def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
     else:
         return protocol
 
-    header.__dict__['__short_read__'] = record
+    # NOTE: An info holds the pair alone, so the record keeps the cause the rebuild's own parse gave it.
+    current = cut_at(header)
+    record_cut(header, name, count, cause=record.cause if current is None else current.cause, replace=True)
     header._cut_short_read()  # pylint: disable=protected-access
 
     # pylint: disable=protected-access
     protocol._data = protocol._data[:offset]
     protocol._file = io.BytesIO(protocol._data)
     protocol.__cached__.pop('__len__', None)
-    protocol._info.__update__({'__short_read__': record})
+    protocol._info.__update__({'__short_read__': pair})
     return protocol
 
 
@@ -192,9 +348,13 @@ def hoist_short_read(schema: 'Schema', name: 'str', parts: 'Iterable[Optional[Sc
     .. versionadded:: 1.7.0
 
     """
-    if '__short_read__' not in schema.__dict__ and any(
-            part is not None and '__short_read__' in part.__dict__ for part in parts):
-        schema.__dict__['__short_read__'] = (name, len(schema.__buffer__[name]))
+    if cut_at(schema) is not None:
+        return
+    for part in parts:
+        record = None if part is None else cut_at(part)
+        if record is not None:
+            record_cut(schema, name, len(schema.__buffer__[name]), cause=record.cause)
+            return
 
 
 def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int]' = None) -> 'bool':
@@ -209,8 +369,8 @@ def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optiona
     Returns:
         Whether ``header`` was parsed with no layer before it, as
         :data:`~pcapkit.utilities.contextvars.frame_depth` tells, and the short
-        read it records ends the data before those octets of ``name``, or
-        anywhere in it without a ``name``.
+        read it records ends the data before those octets of ``name``, as
+        :func:`field_cut` tells.
 
     On its own the end of the data is a cut (:issue:`2880`), so a value past it is a
     zero the cut left, not one read. A check that would refuse such a value leaves it
@@ -222,18 +382,7 @@ def cut_on_its_own(header: 'Schema', name: 'Optional[str]' = None, end: 'Optiona
     .. versionadded:: 1.7.0
 
     """
-    record = header.__dict__.get('__short_read__')
-    if record is None or frame_depth.get():
-        return False
-    if name is None:
-        return True
-    cut, count = record
-    for key in header.__fields__:
-        if key == cut:
-            return key != name or end is None or count < end
-        if key == name:
-            return False
-    return False
+    return not frame_depth.get() and field_cut(header, name, end)
 
 
 def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'Optional[int]':
@@ -268,8 +417,8 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
 
     """
     header = cast('Schema', protocol.__header__)
-    record = header.__dict__.get('__short_read__')
-    if record is not None and record[0] != header.__payload__:
+    record = cut_at(header)
+    if record is not None and record.field != header.__payload__:
         return None
     if not (frame_depth.get() or constructing.get() == 'fields'):
         return None
@@ -342,7 +491,7 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
     .. versionadded:: 1.7.0
 
     """
-    if options is None or data.get('__short_read__') is None:
+    if options is None or cut_at(data) is None:
         return options, padding
     items = list(options.items(multi=True))
     fill = size - sum(option.length for _, option in items) - len(padding or b'')

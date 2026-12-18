@@ -92,6 +92,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text,
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.short_read import record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
@@ -1837,8 +1838,7 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         entries, end, overrun = self._split_options(area[len(MAGIC_COOKIE):])
         rest = area[len(MAGIC_COOKIE) + end:]
         if overrun:
-            missing = 1 if len(rest) < 2 else 2 + rest[1] - len(rest)
-            self.__header__._note_short_read('options', len(area) + missing, area)  # pylint: disable=protected-access
+            record_cut(self.__header__, 'options', len(area))
         return entries, rest, overrun
 
     def _read_dhcp_options(self, entries: 'Iterable[RawOption]', counts: 'collections.Counter[int]',

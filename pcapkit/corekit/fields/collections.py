@@ -8,6 +8,7 @@ from pcapkit.corekit.fields.field import FieldBase, _give_back_fill, _zero_fille
 from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import List
 from pcapkit.utilities.conformance import nonconforming
@@ -385,7 +386,7 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
             if is_schema:
                 # NOTE: A counted list runs to the end of the data, so an item it counts
                 # running past the octets left is cut, not overrunning a length (#2749).
-                context = dict(packet, __data_end__=True) if len(temp) < self._count else packet
+                context = carry_cut(dict(packet)) if len(temp) < self._count else packet
                 # NOTE: The item the data ends inside reads the fill past it, which the lists in it
                 # are told of, so they end with the data too (#2760).
                 if present >= 0:
@@ -935,7 +936,7 @@ class OptionField(ListField, Generic[_TS]):
         reads = _FieldReads(option)
         declared = measure(cast('_TS', reads))
         read = file.tell() - offset
-        record = cast('Optional[tuple[str, int]]', option.__dict__.get('__short_read__'))
+        record = cut_at(option)
         if declared < 0:
             return option
         past = record is not None or file.short
@@ -993,7 +994,7 @@ class OptionField(ListField, Generic[_TS]):
 
         # NOTE: Read as a cut at its Length, which the short read ``Schema.unpack`` records,
         # never through a clamped length callable (#2680).
-        option = schema.unpack(octets, declared, dict(packet, __data_end__=True))  # type: ignore[call-arg,misc]
+        option = schema.unpack(octets, declared, carry_cut(dict(packet)))  # type: ignore[call-arg,misc]
         if measure(option) != declared:
             raise ProtocolError(f'Field {self.name} has an option whose Length ends inside its own header: '
                                 f'{where} declares {declared} octet(s)')
@@ -1079,7 +1080,7 @@ class OptionField(ListField, Generic[_TS]):
 
         file.seek(offset, io.SEEK_SET)
         octets = file.read(declared)
-        option = schema.unpack(octets, declared, dict(packet, __data_end__=True))  # type: ignore[call-arg,misc]
+        option = schema.unpack(octets, declared, carry_cut(dict(packet)))  # type: ignore[call-arg,misc]
         option.__dict__['__remainder__'] = b''
         option.__dict__['__remainder_offset__'] = len(octets)
         # NOTE: Its Length, not its fields, takes the area, so the option the cut lands inside stands (#2694).
@@ -1108,11 +1109,11 @@ class OptionField(ListField, Generic[_TS]):
         .. versionadded:: 1.12.1
 
         """
-        record = packet.get('__short_read__')
+        record = cut_at(packet)
         names = list(schema.__fields__)
-        if not isinstance(record, tuple) or record[0] not in names:
+        if record is None or record.field not in names:
             return None
-        hidden = names[names.index(record[0]):]
+        hidden = names[names.index(record.field):]
         context = {key: value for key, value in packet.items() if key not in hidden}
         octets = 0
         try:
@@ -1223,14 +1224,19 @@ class OptionField(ListField, Generic[_TS]):
                 short of the area declared, and whose fields fit the area.
 
         Returns:
-            :data:`True`, so that :meth:`unpack` keeps the option, as the short
-            read :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
-            records (:issue:`2694`). A list that keeps such an area as the octets
-            captured instead may override this, as
+            Whether the list's :attr:`~pcapkit.corekit.fields.field.FieldBase.on_cut`
+            is ``'keep'``, its default, so that :meth:`unpack` keeps the option, as
+            the short read :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
+            records (:issue:`2694`); ``'refuse'`` refuses it. A list that keeps such
+            an area as the octets captured instead may override this, as
             :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField` does.
 
+        .. versionchanged:: 1.13.0
+
+           Follows the list's ``on_cut``.
+
         """
-        return True
+        return self.on_cut == 'keep'
 
     def _accepts_length_mismatch(self, option: '_TS') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option whose Length disagrees with its fields is read on.

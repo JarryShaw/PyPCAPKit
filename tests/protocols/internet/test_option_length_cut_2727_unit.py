@@ -427,6 +427,7 @@ class SchemaShortReadContextTests(unittest.TestCase):
         # ``packet`` is optional, for a caller with no packet to hand the record to,
         # and the first record still wins
         from pcapkit.corekit.fields.numbers import UInt8Field
+        from pcapkit.corekit.schema.short_read import record_cut
         from pcapkit.protocols.schema import Schema, schema_final
 
         @schema_final
@@ -434,16 +435,15 @@ class SchemaShortReadContextTests(unittest.TestCase):
             a: int = UInt8Field()
             b: int = UInt8Field()
 
-        # pylint: disable=protected-access
         schema = Tiny.unpack(b'\x01\x02', 2, {})
-        schema._note_short_read('b', 1, b'')
+        record_cut(schema, 'b', 0)
         self.assertEqual(schema.__dict__['__short_read__'], ('b', 0))
-        schema._note_short_read('a', 1, b'')
+        record_cut(schema, 'a', 0)
         self.assertEqual(schema.__dict__['__short_read__'], ('b', 0))
 
         packet = {}  # type: dict[str, Any]
         schema = Tiny.unpack(b'\x01\x02', 2, {})
-        schema._note_short_read('a', 1, b'', packet)
+        record_cut(schema, 'a', 0, packet=packet)
         self.assertEqual((schema.__dict__['__short_read__'], packet), (('a', 0), {'__short_read__': ('a', 0)}))
 
 
