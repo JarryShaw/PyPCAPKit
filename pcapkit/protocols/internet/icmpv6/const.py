@@ -171,9 +171,13 @@ RESERVED_BITS = {
     'NodeInformationResponse': {'unused': None},
     # RFC 3122 sections 2.1 and 2.2.
     'InverseNeighborDiscovery': {'reserved': None},
-    # RFC 6275 sections 6.5 and 6.6.
+    # RFC 6275 sections 6.5 to 6.8.
     'HomeAgentAddressDiscoveryRequest': {'reserved': None},
     'HomeAgentAddressDiscoveryReply': {'reserved': None},
+    'MobilePrefixSolicitation': {'reserved': None},
+    'MobilePrefixAdvertisement': {'reserved': None},
+    # RFC 3971 section 6.4.2; the Solicitation of section 6.4.1 has no Reserved.
+    'CertificationPathAdvertisement': {'reserved': None},
     # RFC 4065 section 8, RFC 4066 section 5.1.1 and RFC 4067 section 3.2.
     'ExperimentalMobility': {'reserved': None},
     # RFC 4286 sections 4.1.2 and 5.1.2, the Code octet.
@@ -253,9 +257,9 @@ RESERVED_READERS = {
     'wireshark': frozenset(RESERVED_BITS).union(SPARE_BITS),
     'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
     'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
-        'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport', 'ExperimentalMobility',
-        'ILNPv6LocatorUpdate', 'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest',
-        'ExtendedEchoReply',
+        'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
+        'CertificationPathAdvertisement', 'ExperimentalMobility', 'ILNPv6LocatorUpdate', 'DuplicateAddressRequest',
+        'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
     }),
 }
 

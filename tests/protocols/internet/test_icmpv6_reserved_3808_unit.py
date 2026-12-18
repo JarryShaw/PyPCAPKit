@@ -141,6 +141,13 @@ CASES = {
                      ['[TypeNo 144] invalid reserved: reserved bits 0x5, not 0'], READ),
     'haad reply': (bytes.fromhex('9100abcd' '1234' '8003') + ADDRESS,
                    ['[TypeNo 145] invalid reserved: reserved bits 0x3, not 0'], READ),
+    # RFC 6275 sections 6.7 and 6.8, and RFC 3971 section 6.4.2.
+    'mobile prefix solicitation': (bytes.fromhex('9200abcd' '1234' 'a1a2'),
+                                   ['[TypeNo 146] invalid reserved: reserved bits 0xa1a2, not 0'], READ),
+    'mobile prefix advertisement': (bytes.fromhex('9300abcd' '1234' 'c003'),
+                                    ['[TypeNo 147] invalid reserved: reserved bits 0x3, not 0'], READ),
+    'certification path advertisement': (bytes.fromhex('9500abcd' '1234' '0001' '0000' 'a1a2'),
+                                         ['[TypeNo 149] invalid reserved: reserved bits 0xa1a2, not 0'], WIRESHARK),
     # RFC 4066 section 5.1.1 and RFC 4067 section 3.2.
     'card': (bytes.fromhex('9600abcd' '00' 'a1a2a3') + CARD,
              ['[TypeNo 150] invalid reserved: reserved bits 0xa1a2a3, not 0'], WIRESHARK),

@@ -1489,7 +1489,9 @@ Data there.
    * -
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
-       field with no check (:file:`dissectors/packet-icmpv6.c`)
+       field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
+       shows the Reserved of a type 146, 147 or 149 message set with no
+       expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1499,9 +1501,10 @@ Data there.
    * -
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0 reads each such field
-       with no check, but as unset in a Router Renumbering, Experimental
-       Mobility, ILNPv6 Locator Update, Duplicate Address or Extended Echo
-       message, which it reads none of (:file:`scapy/layers/inet6.py`)
+       with no check, but as unset in a Router Renumbering, Certification
+       Path Advertisement, Experimental Mobility, ILNPv6 Locator Update,
+       Duplicate Address or Extended Echo message, which it reads none of
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
