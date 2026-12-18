@@ -16,7 +16,8 @@ option. As ruled on #3234, through :func:`pcapkit.utilities.conformance.nonconfo
   ``dissect_ipopt_record_route`` and ``dissect_ipopt_route`` flag as
   ``ei_ip_opt_ptr_before_address``, so it is as unset (#3316); ``dissect_ipopt_timestamp``
   only labels a Timestamp pointer;
-* parsed on its own, a pointer the cut left as zero is the short read's (#2880).
+* parsed on its own, a datagram cut inside the option reads short and rebuilds as
+  captured (#3830), a pointer the cut left as zero being the short read's (#2880).
 
 Each frame is extracted with :func:`pcapkit.extract` from a PCAP savefile built here.
 The value is patched where the readers look it up, as ``config.MIMIC``.
@@ -182,16 +183,20 @@ class TestIPv4OptionPointer(unittest.TestCase):
 
     def test_a_cut_pointer_on_its_own(self) -> None:
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
-        from pcapkit.utilities.exceptions import ProtocolError
 
         for label, (octets, code, pointer, _, _) in OPTIONS.items():
             data = datagram(octets)
-            # The data ends before the pointer, which reads as the cut's zero, then after it.
+            # The data ends before the pointer, which reads as the cut's zero, then after it; the
+            # datagram reads short either way, and rebuilds as captured (#3830).
             for cut, expected in ((22, []), (23, [message(code, pointer)])):
                 with self.subTest(option=label, cut=cut):
-                    with collect_protocol_warnings() as messages, self.assertRaises(ProtocolError):
-                        IPv4(data[:cut], cut)
-                    self.assertEqual(messages, expected)
+                    with collect_protocol_warnings() as messages:
+                        ipv4 = IPv4(data[:cut], cut)
+                    self.assertEqual((ipv4.info.__short_read__, messages), (('options', cut - 20), expected))
+                    for source in (ipv4.info, ipv4.info.to_dict()):
+                        with collect_protocol_warnings() as messages:
+                            rebuilt = IPv4.from_data(source)
+                        self.assertEqual((rebuilt.data.hex(), messages), (data[:cut].hex(), expected))
 
 
 if __name__ == '__main__':

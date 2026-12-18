@@ -28,6 +28,7 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.short_read import option_data_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
@@ -314,7 +315,7 @@ class UnassignedOption(Option):
     """Header schema for IPv4 unassigned options."""
 
     #: Option data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'] - 2)
+    data: 'bytes' = BytesField(length=option_data_length(2))
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_OptionNumber', length: 'int', data: 'bytes') -> 'None': ...

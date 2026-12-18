@@ -39,3 +39,5 @@ for type checking only, since those import it.
 .. autofunction:: pcapkit.corekit.schema.short_read.fill_short_options
 
 .. autofunction:: pcapkit.corekit.schema.short_read.ends_inside_option
+
+.. autofunction:: pcapkit.corekit.schema.short_read.option_data_length

@@ -63,8 +63,8 @@ from pcapkit.corekit.schema.declared_length import (check_declared, declared_oct
                                                     replay_declared)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import (carry_framing, cut_on_its_own, ends_inside_option,
-                                               fill_short_options, framing_length)
+from pcapkit.corekit.schema.short_read import (carry_framing, cut_on_its_own, fill_short_options,
+                                               framing_length)
 from pcapkit.protocols.internet.ip.protocol import IP
 from pcapkit.protocols.internet.ipv4.data import EOOLOption as Data_EOOLOption
 from pcapkit.protocols.internet.ipv4.data import ESECOption as Data_ESECOption
@@ -116,7 +116,7 @@ from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
-from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
+from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from datetime import timedelta
@@ -431,8 +431,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, if the
                 Total Length is longer than the packet. Parsed on its own, a
                 version the cut left as zero and the end of the data inside the
-                header are the short read's, whose rebuild cuts back to it,
-                unless the data ends inside an option (:issue:`2880`).
+                header are the short read's, whose rebuild cuts back to it
+                (:issue:`2880`), inside an option too (:issue:`3830`).
 
         Warns:
             ProtocolWarning: If the Total Length is below the header length, which
@@ -451,6 +451,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 :func:`~pcapkit.corekit.schema.short_read.framing_length`. A
                 packet parsed on its own is not checked, its data's end being a
                 cut.
+
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, a header the data ends inside an option of reads
+           short and rebuilds as captured, rather than being refused
+           (:issue:`3830`).
 
         """
         if length is None:
@@ -499,8 +505,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             _optl = 0
         if _optl:
             options = self._read_ipv4_options(_optl)
-            if overrun and ends_inside_option(options, len(self) - IPV4_HEADER_LEN):
-                raise ProtocolError(error)
             # NOTE: An option an engine framed by its fields took them, which ``__declared__`` holds (#3296).
             _used = sum(len(replay_declared(opt) or b'') or opt.length for _, opt in options.items(multi=True))
             ipv4.__update__([
@@ -748,6 +752,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         octets of another version are refused as such, rather than by whichever
         field of this header they break first, as an IPv6 header does with the IHL of ``0`` to ``4`` it reads (:issue:`2574`).
 
+        The warnings of the header's options are held until it is kept, so
+        that a header refused raises its
+        :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone (:issue:`3868`),
+        and one kept reports them, or hands them to an enclosing
+        :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds.
+
         Args:
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
@@ -758,12 +768,19 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Raises:
             ProtocolError: If the Version field is not ``4``.
 
+        .. versionchanged:: 1.12.1
+
+           A header refused reports none of its options' warnings (:issue:`3868`).
+
         """
         if cast('Optional[Schema_IPv4]', self.__header__) is None and self._data:
             version = self._data[0] >> 4
             if version != 4:
                 raise ProtocolError(f'[IPv4] invalid version: {version}')
-        return super().unpack(length, **kwargs)
+        # NOTE: The option list hands on the warnings of each option it keeps, which a refusal
+        # after it drops, as a trial parse drops those of a layer it replaces (#3791, #3868).
+        with hold_warnings(hand_on=True, discard_on_error=True):
+            return super().unpack(length, **kwargs)
 
     @classmethod
     def id(cls) -> 'tuple[Literal["IPv4"]]':  # type: ignore[override]
@@ -932,7 +949,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         Raises:
             ProtocolError: If the parsed options total more than ``length`` octets,
-                or the capture cut an option before its Length.
+                the Length of the one the data ends inside counted if read whole.
 
         .. versionchanged:: 1.10.0
 
@@ -941,6 +958,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            that Length declares for the rebuild to write, through
            :func:`~pcapkit.corekit.schema.declared_length.keep_declared`
            (:issue:`3258`).
+
+        .. versionchanged:: 1.12.1
+
+           The data of the option the data ends inside keeps the octets captured
+           for the rebuild to write, one cut before its Length included, which
+           was refused (:issue:`3830`).
 
         """
         counter = 0                   # length of read option list
@@ -957,15 +980,17 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             else:
                 meth = name[0]
 
-            # NOTE: The zero a cut leaves of a Length declares nothing to read the option by.
-            record = schema.__dict__.get('__short_read__')
-            if record is not None and record[0] == 'length':
-                raise ProtocolError(f'{self.alias}: [OptNo {kind}] option cut before its length')
             data = meth(schema, options=options)
 
             # record option data, by the octets it took where an engine framed it by its fields (#3296)
             declared = declared_octets(schema, option_length)
-            counter += data.length if declared is None else len(declared)
+            # NOTE: The option the data ends inside rebuilds as the octets captured, not as its maker writes the zeros
+            # past the cut (#3830); its Length, if read whole, counts against the area as a whole option's does.
+            if declared is None and '__short_read__' in schema.__dict__:
+                declared = bytes(schema) or None
+                counter += len(schema) if cut_on_its_own(schema, 'length') else option_length(schema)
+            else:
+                counter += data.length if declared is None else len(declared)
             options.add(kind, keep_declared(data, declared))
 
             # break when End of Option List (EOOL) triggered
@@ -1130,10 +1155,16 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             Parsed option data.
 
         Raises:
-            ProtocolError: If ``length`` is **LESS THAN** ``2``.
+            ProtocolError: If ``length`` is **LESS THAN** ``2``, unless the cut
+                left it as zero, parsed on its own.
+
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero is the short read's (:issue:`3830`).
 
         """
-        if schema.length < 2:
+        # NOTE: A Length the cut left as zero declares nothing to check (#3830).
+        if schema.length < 2 and not cut_on_its_own(schema, 'length'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.type}] invalid format')
 
         opt = Data_UnassignedOption(
@@ -1540,6 +1571,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             authority octet is the field termination indicator: ``0`` on the
             final octet, ``1`` when more octets follow.
 
+        .. versionchanged:: 1.12.1
+
+           Parsed on its own, an octet past the cut does not warn as ending
+           the field early (:issue:`3830`).
+
         """
         if schema.length > 3:
             flags = []  # type: list[Enum_ProtectionAuthority]
@@ -1551,7 +1587,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                             warn(f'{self.alias}: [OptNo {schema.type}] invalid format: unknown protection authority: {authority}', ProtocolWarning)
                         flags.append(authority)
 
-                if byte & 0x01 == 0 and base < schema.length - 4:
+                # NOTE: An octet past the cut is a zero the cut left, which ends no field (#3830).
+                if byte & 0x01 == 0 and base < schema.length - 4 and not cut_on_its_own(schema, 'data', base + 1):
                     warn(f'{self.alias}: [OptNo {schema.type}] invalid format: remaining data', ProtocolWarning)
 
             if schema.data[-1] & 0x01 == 1:

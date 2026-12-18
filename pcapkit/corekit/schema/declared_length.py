@@ -15,12 +15,14 @@ after its ``KeyShareEntry`` (:issue:`3474`), and, under ``scapy``, an
 ``OCSPStatusRequest`` whose ``request_extensions_length`` disagrees with its
 octets (:issue:`3351`), as IPv6-Route keeps the routing data of a cut header
 read under ``scapy`` where its routing type's fields would build more
-(:issue:`3398`). A maker writes those octets through :func:`check_declared`,
-which refuses, on a construction, octets that read as other fields than the
-data's, under every :envvar:`PCAPKIT_MIMIC` value (:issue:`3519`). It is one of
-the :mod:`pcapkit.corekit.schema` helpers shared across the schema layer, not
-part of the header schema framework in :mod:`pcapkit.protocols.schema`; see
-:ref:`utilities-or-corekit`.
+(:issue:`3398`). Parsed on its own, TCP and IPv4 keep so the octets captured of
+an option the data ends inside, and DCCP those of one it ends before the Length
+of (:issue:`3830`, :issue:`3832`). A maker writes those octets through
+:func:`check_declared`, which refuses, on a construction, octets that read as
+other fields than the data's, under every :envvar:`PCAPKIT_MIMIC` value
+(:issue:`3519`). It is one of the :mod:`pcapkit.corekit.schema` helpers shared
+across the schema layer, not part of the header schema framework in
+:mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
 
 .. versionadded:: 1.10.0
 
@@ -85,7 +87,8 @@ def keep_declared(data: '_DT', octets: 'Optional[bytes]') -> '_DT':
 
     Args:
         data: The option's data, as its reader made it from its fields.
-        octets: What :func:`declared_octets` returned for the option.
+        octets: What :func:`declared_octets` returned for the option, or the
+            octets captured of one the data ends inside.
 
     Returns:
         ``data``, holding ``octets`` as ``__declared__`` where they are given, a

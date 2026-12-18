@@ -1854,11 +1854,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         """
         # NOTE: The parameter list hands on the warnings of each parameter it keeps, which a refusal
         # after it drops, as a trial parse drops those of a layer it replaces (#3791, #3828).
-        with hold_warnings(hand_on=True) as held:
-            held.discard = True
-            info = super().unpack(length, **kwargs)
-            held.discard = False
-        return info
+        with hold_warnings(hand_on=True, discard_on_error=True):
+            return super().unpack(length, **kwargs)
 
     @classmethod
     def register_parameter(cls, code: 'Enum_Parameter', meth: 'str | tuple[ParameterParser, ParameterConstructor]') -> 'None':

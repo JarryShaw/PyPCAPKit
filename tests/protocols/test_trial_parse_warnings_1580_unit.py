@@ -25,6 +25,7 @@ survives a block left out of order.
 
 """
 
+import contextlib
 import contextvars
 import inspect
 import struct
@@ -37,7 +38,7 @@ from tests.utilities import _unrelated_warning
 from tests.utilities._harness import capture
 
 if TYPE_CHECKING:
-    from typing import Any
+    from typing import Any, Iterator
 
 #: Test tier (#1958): exercises the warning machinery itself, which free-threaded builds
 #: make context-aware.
@@ -85,14 +86,28 @@ class _HoldNothing:
 
     discard = False
 
-    def __init__(self, hold: 'bool' = True) -> None:
-        del hold
+    def __init__(self, hold: 'bool' = True, **keywords: 'bool') -> None:
+        del hold, keywords
 
     def __enter__(self) -> '_HoldNothing':
         return self
 
     def __exit__(self, *exc_info: 'object') -> None:
         return None
+
+
+@contextlib.contextmanager
+def _holding_nothing() -> 'Iterator[None]':
+    """Hold nothing, in a trial parse or in a header holding its options' warnings (#3828, #3830, #3868)."""
+    import pcapkit.protocols.internet.hip.protocol as hip_module
+    import pcapkit.protocols.internet.ipv4.protocol as ipv4_module
+    import pcapkit.protocols.protocol as protocol_module
+    import pcapkit.protocols.transport.tcp.protocol as tcp_module
+
+    with contextlib.ExitStack() as stack:
+        for module in (protocol_module, hip_module, ipv4_module, tcp_module):
+            stack.enter_context(unittest.mock.patch.object(module, 'hold_warnings', _HoldNothing))
+        yield
 
 
 def _block(endian: 'str', type_: 'int', body: 'bytes') -> 'bytes':
@@ -268,19 +283,20 @@ class TestTrialParseWarnings(unittest.TestCase):
         self.assertEqual({item.filename for item in caught}, {__file__})
 
     def test_layer_that_cannot_be_replaced_holds_nothing(self) -> None:
-        """TCP of 24 octets, past its hint and outside ``beholder``, holds nothing.
+        """HOPOPT of 8 octets, past its hint and outside ``beholder``, holds nothing.
 
         Nothing replaces it when it raises, so even a discarding block cannot
         drop its warnings: they are reported as they are raised. Under
         ``beholder`` the same layer is held and dropped with its warnings (#2516).
-        Its MSS option's Length of 3 warns as it is read on (#3236, #3258), and
-        the SACK option after it runs past the options, which the list refuses
-        quietly (#3791).
+        Its Router Alert's Length of 1 warns as it is read on (#3236, #3258), and
+        the PadN after it runs past the options, which the list refuses quietly
+        (#3791). A TCP or IPv4 refused so drops its options' warnings itself
+        (#3830, #3868).
         """
+        from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
         from pcapkit.protocols.misc.raw.protocol import Raw
         from pcapkit.protocols.protocol import ProtocolBase, _short_of_hint
-        from pcapkit.protocols.transport.tcp.protocol import TCP
         from pcapkit.utilities.exceptions import ProtocolError
         from pcapkit.utilities.warnings import hold_warnings
 
@@ -294,23 +310,25 @@ class TestTrialParseWarnings(unittest.TestCase):
                           _short_of_hint(Raw, 0), _short_of_hint(NeedsAnInstance, 10 ** 6)],  # type: ignore[arg-type]
                          [True, False, False, True])
 
-        frame = FRAMES[0][:58] + bytes.fromhex('02030505')  # TCP of 24 octets, past its hint, raises
-        segment = frame[38:]
+        # HOPOPT of 8 octets, past its hint, raises.
+        frame = (MACS + b'\x86\xdd' + bytes.fromhex('6000000000080040') + bytes(15) + b'\x01' + bytes(15) + b'\x02'
+                 + bytes.fromhex('3b00' '050100' '010500'))
+        header = frame[54:]
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             with self.assertRaises(ProtocolError):
                 with hold_warnings() as outer:
                     outer.discard = True
-                    ProtocolBase._parse_next_layer(TCP, segment, len(segment))  # pylint: disable=protected-access
+                    ProtocolBase._parse_next_layer(HOPOPT, header, len(header))  # pylint: disable=protected-access
         self.assertEqual(self._reported(caught), [
             'Field options has an option whose Length disagrees with its fields: '
-            '<Option.Maximum_Segment_Size: 2> at offset 0 of 4 declares 3 octet(s), fewer than its fields take',
+            '<Option.Router_Alert: 5> at offset 0 of 6 declares 3 octet(s), fewer than its fields take',
         ])
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
             parsed = ProtocolBase._parse_next_layer(Ethernet, frame, len(frame))  # pylint: disable=protected-access
-        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv4:TCP')
+        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:HOPOPT')
         self.assertIsInstance(parsed.payload.payload, Raw)
         self.assertEqual(self._reported(caught), [])
 
@@ -323,7 +341,6 @@ class TestTrialParseWarnings(unittest.TestCase):
         ends instead would turn the whole subtree into ``Raw``.
 
         """
-        import pcapkit.protocols.protocol as protocol_module
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
 
         def chains() -> 'list[str]':
@@ -339,7 +356,7 @@ class TestTrialParseWarnings(unittest.TestCase):
             return found
 
         held = chains()
-        with unittest.mock.patch.object(protocol_module, 'hold_warnings', _HoldNothing):
+        with _holding_nothing():
             reference = chains()
         self.assertEqual(len(held), sum(map(len, FRAMES)))
         self.assertEqual(held, reference)
@@ -352,7 +369,6 @@ class TestTrialParseWarnings(unittest.TestCase):
 
     def test_always_filter_only_drops_warnings(self) -> None:
         """Under ``always``, every cut reports the warnings it reports holding nothing, less some."""
-        import pcapkit.protocols.protocol as protocol_module
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
 
         def reports() -> 'list[list[tuple[Any, ...]]]':
@@ -370,7 +386,7 @@ class TestTrialParseWarnings(unittest.TestCase):
             return found
 
         held = reports()
-        with unittest.mock.patch.object(protocol_module, 'hold_warnings', _HoldNothing):
+        with _holding_nothing():
             reference = reports()
         for kept, every in zip(held, reference):
             remaining = iter(every)
