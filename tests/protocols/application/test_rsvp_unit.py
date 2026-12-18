@@ -3,19 +3,19 @@
 
 :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` reads the :rfc:`2205` common
 header and the objects of each Message Type the RFC gives a body of objects, each C-Type
-as the member of its class's IANA registry, and the contents of a SESSION, RSVP_HOP or
-TIME_VALUES object, or of a class a format is registered for. A rule broken warns on a
-parse and a rebuild and is refused on a fresh construction, and each value of
-``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows say, which
-:class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture cut inside
-the body is the short read's, on its own and in a frame :func:`pcapkit.extract` reads,
-and so is one inside an object, whose Length and C-Type are checked as a whole object's.
-Wireshark refuses a short SESSION, RSVP_HOP or TIME_VALUES where the first of its fields
-it reads past the capture runs past the wire too, and reads it as unset where that field
-ends on the wire, which :class:`TestShortObjectsUnderEachMimic` checks with each value set
-before a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Under every
-value an object is read by its C-Type, and contents of no format stay octets, short or
-not. Every octet string here is built by hand, and every message rebuilds byte-exactly.
+as the member of its class's IANA registry, and the contents of a SESSION, RSVP_HOP,
+TIME_VALUES, FILTER_SPEC or SENDER_TEMPLATE object, or of a class a format is registered
+for. A rule broken warns on a parse and a rebuild and is refused on a fresh construction,
+and each value of ``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows
+say, which :class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture
+cut inside the body is the short read's, on its own and in a frame :func:`pcapkit.extract`
+reads, and so is one inside an object, whose Length and C-Type are checked as a whole
+object's. Wireshark refuses a short object of those where the first of its fields it reads
+past the capture runs past the wire too, and reads it as unset where that field ends on
+the wire, which :class:`TestShortObjectsUnderEachMimic` checks with each value set before
+a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Under every value an
+object is read by its C-Type, and contents of no format stay octets, short or not. Every
+octet string here is built by hand, and every message rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -104,7 +104,7 @@ SESSION = obj(1, 1, bytes((198, 51, 100, 1, 17, 0x01)) + struct.pack('!H', 5004)
 HOP = obj(3, 1, bytes((192, 0, 2, 1)) + struct.pack('!I', 7))
 #: A TIME_VALUES of a refresh period of 30 seconds (RFC 2205 appendix A.4).
 TIME_VALUES = obj(5, 1, struct.pack('!I', 30000))
-#: An IPv4 SENDER_TEMPLATE (RFC 2205 appendix A.10), kept as octets.
+#: An IPv4 SENDER_TEMPLATE of 192.0.2.1 port 4000 (RFC 2205 appendix A.10).
 SENDER_TEMPLATE = obj(11, 1, bytes((192, 0, 2, 1)) + bytes(2) + struct.pack('!H', 4000))
 #: An Int-serv SENDER_TSPEC (RFC 2210), kept as octets.
 SENDER_TSPEC = obj(12, 2, bytes(8))
@@ -138,19 +138,29 @@ RULES = (
      '[Class-Num 1] zero DestAddress or Protocol Id', 'warn', 'accept', 'accept'),
     ('SESSION of Protocol Id 0', rsvp(1, obj(1, 1, bytes((198, 51, 100, 1)) + bytes(4))),
      '[Class-Num 1] zero DestAddress or Protocol Id', 'warn', 'accept', 'accept'),
+    ('FILTER_SPEC of 4 octets', rsvp(2, obj(10, 1, bytes((192, 0, 2, 1)))), '[Class-Num 10] invalid length: 8',
+     'warn', 'refuse', 'accept'),
+    ('IPv6 Flow-label SENDER_TEMPLATE of 8 octets', rsvp(1, obj(11, 3, bytes(8))),
+     '[Class-Num 11] invalid length: 12', 'warn', 'accept', 'accept'),
+    ('SENDER_TEMPLATE of SrcAddress 0', rsvp(1, obj(11, 1, bytes(6) + struct.pack('!H', 4000))),
+     '[Class-Num 11] zero SrcAddress', 'warn', 'accept', 'accept'),
+    ('IPv6 Flow-label FILTER_SPEC of SrcAddress 0', rsvp(2, obj(10, 3, bytes(16) + bytes((0, 0, 0, 1)))),
+     '[Class-Num 10] zero SrcAddress', 'warn', 'accept', 'accept'),
 )
 #: A message 8 octets short of its RSVP Length, which a datagram holding it whole overruns.
 OVERRUN = rsvp(1, SESSION, length=28)
 
 #: Each object short of the fields its C-Type gives (RFC 2205 appendix A), an object holding
 #: the octets those fields run into, and what its parse warns: a SESSION, an IPv6 SESSION, an
-#: RSVP_HOP, an IPv6 RSVP_HOP and a TIME_VALUES.
+#: RSVP_HOP, an IPv6 RSVP_HOP, a TIME_VALUES, a FILTER_SPEC and an IPv6 SENDER_TEMPLATE.
 SHORT = (
     (obj(1, 1, bytes((198, 51, 100, 1))), HOP, '[Class-Num 1] invalid length: 8'),
     (obj(1, 2, bytes(8)), HOP, '[Class-Num 1] invalid length: 12'),
     (obj(3, 1, bytes((192, 0, 2, 1))), TIME_VALUES, '[Class-Num 3] invalid length: 8'),
     (obj(3, 2, bytes(8)), HOP, '[Class-Num 3] invalid length: 12'),
     (obj(5, 1), HOP, '[Class-Num 5] invalid length: 4'),
+    (obj(10, 1, bytes((192, 0, 2, 1))), TIME_VALUES, '[Class-Num 10] invalid length: 8'),
+    (obj(11, 2, bytes(8)), HOP, '[Class-Num 11] invalid length: 12'),
 )
 #: A message holding a short object, what its parse warns, and whether Wireshark 5.0.1 reads
 #: the object's fields past the octets on the wire, which throws: each object last, then
@@ -261,10 +271,12 @@ print(json.dumps(out))
 #: not, cut at the RSVP Length; and an RSVP_HOP of no contents last, cut there ahead of five.
 CUTS = tuple((frame, len(frame) - uncaptured, warning, past) for frame, uncaptured, warning, past in (
     *((frames(rsvp(1, short, after))['IPv4'], len(after) - 2, warning, False) for short, after, warning in SHORT),
-    (frames(SHORTS[10][0])['IPv4'], len(TIME_VALUES) - 2, SHORT[1][2], False),
-    (frames(SHORTS[11][0])['IPv4'], 4, SHORT[0][2], False),
-    (frames(SHORTS[12][0])['IPv4'], 2, SHORT[0][2], True),
+    (frames(SHORTS[2 * len(SHORT)][0])['IPv4'], len(TIME_VALUES) - 2, SHORT[1][2], False),
+    (frames(SHORTS[2 * len(SHORT) + 1][0])['IPv4'], 4, SHORT[0][2], False),
+    (frames(SHORTS[2 * len(SHORT) + 2][0])['IPv4'], 2, SHORT[0][2], True),
     (frames(rsvp(1, obj(3, 1), trailer=bytes(5)))['IPv4'], 5, '[Class-Num 3] invalid length: 4', False),
+    # NOTE: summary_template reads an IPv4 SENDER_TEMPLATE's SrcPort first, which runs past the wire here.
+    (frames(rsvp(1, obj(11, 1), trailer=bytes(5)))['IPv4'], 5, '[Class-Num 11] invalid length: 4', True),
 ))
 #: An Ethernet frame over each IP layer whose Path message ends in a short object, the octets of
 #: the frame a capture holds, to two into the object's contents, the IP layer, and the warning:
@@ -354,7 +366,7 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.const.rsvp.sender_tspec_c_type import SenderTspecCType
         from pcapkit.const.rsvp.session_c_type import SessionCType
         from pcapkit.const.rsvp.time_values_c_type import TimeValuesCType
-        from pcapkit.protocols.application.rsvp.data import Hop, Session, TimeValues
+        from pcapkit.protocols.application.rsvp.data import FilterSpec, Hop, Session, TimeValues
 
         with collect_protocol_warnings() as messages:
             packet = self._parse(PATH)
@@ -374,7 +386,7 @@ class TestRSVP(unittest.TestCase):
             Session(address=ipaddress.ip_address('198.51.100.1'), protocol=TransType.UDP, police=True, reserved=0,
                     port=5004),
             Hop(address=ipaddress.ip_address('192.0.2.1'), lih=7), TimeValues(refresh_period=30000),
-            SENDER_TEMPLATE[4:], bytes(8),
+            FilterSpec(address=ipaddress.ip_address('192.0.2.1'), reserved=0, port=4000), bytes(8),
         ])
         self.assertEqual(type(packet.payload).__name__, 'NoPayload')
         self._assert_rebuilds(packet)
@@ -390,6 +402,25 @@ class TestRSVP(unittest.TestCase):
             Session(address=address, protocol=6, police=False, reserved=0x7F, port=80), Hop(address=address, lih=1),
         ])
         self._assert_rebuilds(packet)
+
+    def test_a_filter_spec_or_sender_template_reads_the_layout_of_its_c_type(self) -> None:
+        """RFC 2205 appendix A.9 and A.10: C-Type 1 of IPv4, 2 of IPv6, and 3 of IPv6 with a Flow Label."""
+        from pcapkit.protocols.application.rsvp.data import FilterSpec, FlowLabelFilterSpec
+
+        address = ipaddress.ip_address('2001:db8::1')
+        for class_num in (10, 11):
+            with self.subTest(class_num=class_num), collect_protocol_warnings() as messages:
+                packet = self._parse(rsvp(2, obj(class_num, 1, bytes((192, 0, 2, 1, 0, 1)) + struct.pack('!H', 0)),
+                                          obj(class_num, 2, address.packed + bytes((2, 0))
+                                              + struct.pack('!H', 4000)),
+                                          obj(class_num, 3, address.packed + bytes((0xFF, 0x12, 0x34, 0x56)))))
+                self.assertEqual([item.contents for item in packet.info.body], [
+                    FilterSpec(address=ipaddress.ip_address('192.0.2.1'), reserved=1, port=0),
+                    FilterSpec(address=address, reserved=0x200, port=4000),
+                    FlowLabelFilterSpec(address=address, reserved=0xFF, flow_label=0x123456),
+                ])
+                self._assert_rebuilds(packet)
+            self.assertEqual(messages, [])
 
     def test_each_message_type_of_rfc_2205_reads_its_objects(self) -> None:
         """RFC 2205 section 3.1: types 1 to 7 are of objects; any other body is kept as its octets."""
@@ -415,6 +446,7 @@ class TestRSVP(unittest.TestCase):
             (obj(1, 99, bytes(4)), ClassNum.SESSION, SessionCType.get(99)),
             (obj(3, 3, bytes(12)), ClassNum.RSVP_HOP, RSVPHopCType.IPv4_IF_ID_RSVP_HOP),  # RFC 3473 section 8.1.1
             (obj(5, 2, bytes(4)), ClassNum.TIME_VALUES, 2),
+            (obj(11, 7, bytes(12)), ClassNum.SENDER_TEMPLATE, 7),  # RFC 3209 section 4.6.2.1
             (obj(0, 0, bytes(8)), ClassNum.NULL, 0),
             (obj(200, 3, b'\x01\x02\x03\x04'), ClassNum.get(200), 3),
         )
@@ -449,6 +481,7 @@ class TestRSVP(unittest.TestCase):
             *((rsvp(1, obj(5, 2, contents), HOP), ('bytes', 'Hop')) for contents in (b'', bytes(4), bytes(8))),
             (rsvp(1, HOP, TIME_VALUES, obj(1, 7, bytes((198, 51, 100, 1)))), ('Hop', 'TimeValues', 'bytes')),
             (rsvp(1, SESSION, obj(3, 3)), ('Session', 'bytes')),
+            (rsvp(1, HOP, TIME_VALUES, obj(11, 7, bytes(4))), ('Hop', 'TimeValues', 'bytes')),
         )
         for (message, kinds), value in itertools.product(cases, VALUES):
             with self.subTest(message=message.hex(), mimic=value), mimic(value):
@@ -881,8 +914,9 @@ class TestRSVP(unittest.TestCase):
     def test_a_cut_keeps_the_size_rule(self) -> None:
         """Contents a cut ends inside are checked by the Length and C-Type it leaves, as a whole object's are.
 
-        Each object is last, so the fields Wireshark reads of a short one run past the wire; those
-        of a long TIME_VALUES end on it, or inside the octets captured.
+        Each object is last, so the fields Wireshark reads of a short one run past the wire, but
+        for the first it reads of an IPv6 SENDER_TEMPLATE, its SrcAddress, and a Flow-label one's
+        data, which end on it; those of a long TIME_VALUES end on it, or inside the octets captured.
 
         """
         from pcapkit.const.rsvp.class_num import ClassNum
@@ -896,6 +930,11 @@ class TestRSVP(unittest.TestCase):
             (obj(3, 2, bytes(12)), 2, '[Class-Num 3] invalid length: 16', 'refuse'),
             (obj(5, 1, bytes(8)), 2, '[Class-Num 5] invalid length: 12', 'warn'),
             (obj(5, 1, bytes(8)), 6, '[Class-Num 5] invalid length: 12', 'accept'),
+            (obj(10, 1, bytes((192, 0, 2, 1))), 2, '[Class-Num 10] invalid length: 8', 'refuse'),
+            # NOTE: Wireshark reads an IPv6 one's SrcAddress, which ends on the wire, ahead of its SrcPort.
+            (obj(11, 2, bytes(16)), 2, '[Class-Num 11] invalid length: 20', 'warn'),
+            # NOTE: And a Flow-label one's contents as data, to the Length.
+            (obj(11, 3, bytes(8)), 2, '[Class-Num 11] invalid length: 12', 'warn'),
         )
         for (item, held, warning, wireshark), value in itertools.product(cases, VALUES):
             message = rsvp(1, HOP, item)
@@ -965,7 +1004,7 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.const.rsvp.class_num import ClassNum
         from pcapkit.const.rsvp.message_type import MessageType
         from pcapkit.const.rsvp.rsvp_hop_c_type import RSVPHopCType
-        from pcapkit.protocols.application.rsvp.data import Hop, TimeValues
+        from pcapkit.protocols.application.rsvp.data import FilterSpec, Hop, TimeValues
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         address = ipaddress.ip_address('2001:db8::1')
@@ -992,6 +1031,11 @@ class TestRSVP(unittest.TestCase):
                 {'class_num': 11, 'contents': SENDER_TEMPLATE[4:]},
                 {'class_num': 12, 'c_type': 2, 'contents': bytes(8), 'length': 12},
             ]}, PATH),
+            ({'type': 2, 'body': [
+                {'class_num': 10, 'c_type': 3, 'contents': {'address': address, 'flow_label': 0x123456}},
+                {'class_num': 11, 'c_type': 2, 'contents': FilterSpec(address=address, reserved=1, port=80)},
+            ]}, rsvp(2, obj(10, 3, address.packed + bytes((0, 0x12, 0x34, 0x56))),
+                     obj(11, 2, address.packed + bytes((0, 1)) + struct.pack('!H', 80)))),
             ({'type': 20, 'flags': 1, 'reserved': 255, 'body': TIME_VALUES}, rsvp(20, TIME_VALUES, flags=1,
                                                                                  reserved=255)),
             ({'type': 5}, rsvp(5)),
@@ -1005,10 +1049,12 @@ class TestRSVP(unittest.TestCase):
             self.assertEqual(messages, [])
 
     def test_make_refuses_what_would_not_read_back(self) -> None:
+        from pcapkit.protocols.application.rsvp.data import FilterSpec, FlowLabelFilterSpec
         from pcapkit.protocols.application.rsvp.protocol import RSVP
         from pcapkit.utilities.exceptions import FieldValueError, ProtocolError, UnexpectedKeyword
 
         session = {'address': '198.51.100.1', 'protocol': 17}
+        address = ipaddress.ip_address('2001:db8::1')
         cases = (
             ({'type': 'Path'}, r"^RSVP: invalid type: 'Path'$"),
             ({'type': 256}, r'^RSVP: invalid type: 256$'),
@@ -1052,6 +1098,21 @@ class TestRSVP(unittest.TestCase):
              r'^RSVP: invalid \[Class-Num 5\] refresh_period: 4294967296$'),
             ({'body': [{'class_num': 1, 'contents': {'protocol': 17}}]},
              r'^RSVP: \[Class-Num 1\] zero DestAddress or Protocol Id$'),
+            ({'body': [{'class_num': 10, 'c_type': 4, 'contents': {}}]},
+             r'^RSVP: \[Class-Num 10\] no format for C-Type 4$'),
+            ({'body': [{'class_num': 11, 'contents': {'address': '192.0.2.1', 'reserved': 1 << 16}}]},
+             r'^RSVP: invalid \[Class-Num 11\] reserved: 65536$'),
+            ({'body': [{'class_num': 10, 'c_type': 3, 'contents': {'address': '2001:db8::1', 'reserved': 256}}]},
+             r'^RSVP: invalid \[Class-Num 10\] reserved: 256$'),
+            ({'body': [{'class_num': 10, 'c_type': 3, 'contents': {'address': '2001:db8::1', 'flow_label': 1 << 24}}]},
+             r'^RSVP: invalid \[Class-Num 10\] flow_label: 16777216$'),
+            ({'body': [{'class_num': 11, 'contents': {'port': 4000}}]}, r'^RSVP: \[Class-Num 11\] zero SrcAddress$'),
+            # NOTE: A model of the other C-Type's layout, whose fields the octets would drop (#3572).
+            ({'body': [{'class_num': 10, 'c_type': 3, 'contents': FilterSpec(address=address, reserved=0, port=1)}]},
+             r'^RSVP: \[Class-Num 10\] invalid contents for C-Type 3: FilterSpec$'),
+            ({'body': [{'class_num': 11, 'c_type': 2,
+                        'contents': FlowLabelFilterSpec(address=address, reserved=0, flow_label=1)}]},
+             r'^RSVP: \[Class-Num 11\] invalid contents for C-Type 2: FlowLabelFilterSpec$'),
         )
         for kwargs, message in cases:
             with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ProtocolError, message):
@@ -1060,9 +1121,18 @@ class TestRSVP(unittest.TestCase):
             RSVP.from_fields(body=[{'class_num': 1, 'contents': {'address': '2001:db8::1', 'protocol': 17}}])
         with self.assertRaisesRegex(FieldValueError, r'^RSVP: \[Class-Num 3\] address: must not be a bool'):
             RSVP.from_fields(body=[{'class_num': 3, 'contents': {'address': True}}])
+        with self.assertRaisesRegex(FieldValueError, r'^RSVP: \[Class-Num 10\] address: IP version mismatch: 4 != 6$'):
+            RSVP.from_fields(body=[{'class_num': 10, 'c_type': 3,
+                                    'contents': {'address': ipaddress.ip_address('192.0.2.1')}}])
         for item in ({'class_num': 1, 'contents': {**session, 'x': 1}}, {'class_num': 1, 'contents': b'', 'x': 1}):
             with self.subTest(item=item), self.assertRaisesRegex(UnexpectedKeyword, r"^RSVP: \[Class-Num 1\] "
                                                                                     r"unexpected keyword\(s\): 'x'$"):
+                RSVP.from_fields(body=[item])
+        # NOTE: A field of the other C-Type's layout, which the octets would drop (#3572).
+        for item, key in (({'class_num': 10, 'c_type': 3, 'contents': {'address': address, 'port': 1}}, 'port'),
+                          ({'class_num': 11, 'contents': {'address': '192.0.2.1', 'flow_label': 1}}, 'flow_label')):
+            message = rf"^RSVP: \[Class-Num {item['class_num']}\] unexpected keyword\(s\): '{key}'$"
+            with self.subTest(item=item), self.assertRaisesRegex(UnexpectedKeyword, message):
                 RSVP.from_fields(body=[item])
 
     ##########################################################################
@@ -1253,6 +1323,18 @@ class TheInstalledScapyTests(unittest.TestCase):
         message = rsvp(1, obj(5, 2, struct.pack('!I', 30000)), HOP)
         self.assertEqual(self.layers(message), ['RSVP', 'RSVP_Object', 'RSVP_Time', 'RSVP_Object', 'RSVP_HOP'])
         self.assertEqual(IP(ipv4(message))['RSVP_Time'].refresh, 30000)
+
+    def test_scapy_keeps_a_filter_spec_or_sender_template_as_data(self) -> None:
+        """``RSVP_Data`` reads its octets by the Length, whatever the C-Type or the size of the contents."""
+        from scapy.layers.inet import IP
+
+        for raw in (obj(10, 1, bytes((192, 0, 2, 1))), obj(11, 1, bytes(6) + struct.pack('!H', 4000)),
+                    obj(11, 2, bytes(8)), obj(10, 3, bytes(20))):
+            message = rsvp(1, HOP, raw, TIME_VALUES)
+            with self.subTest(object=raw.hex()), assert_no_logs(self, 'scapy', logging.WARNING):
+                self.assertEqual(self.layers(message), ['RSVP', 'RSVP_Object', 'RSVP_HOP', 'RSVP_Object', 'RSVP_Data',
+                                                        'RSVP_Object', 'RSVP_Time'])
+                self.assertEqual(IP(ipv4(message))['RSVP_Data'].Data, raw[4:])
 
     def test_scapy_binds_ipv4_alone(self) -> None:
         from scapy.contrib.rsvp import RSVP as Scapy_RSVP

@@ -23,6 +23,8 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 
 # Data Models
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
+from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
