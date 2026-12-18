@@ -96,10 +96,10 @@ class CutRecordTests(unittest.TestCase):
                 self.assertEqual(pickle.loads(pickle.dumps(record, protocol)).cause, 'declared')
         self.assertEqual((copy.copy(record).cause, copy.deepcopy(record).cause), ('declared', 'declared'))
 
-    def test_a_cause_outside_the_two_is_refused(self) -> None:
+    def test_a_cause_outside_the_three_is_refused(self) -> None:
         from pcapkit.corekit.schema.short_read import Cut
 
-        with self.assertRaisesRegex(ValueError, 'capture or declared'):
+        with self.assertRaisesRegex(ValueError, 'capture, declared or framing'):
             Cut('b', 0, 'frame')  # type: ignore[arg-type]
 
     def test_unpack_records_the_cause_its_packet_gives(self) -> None:
