@@ -7,18 +7,23 @@
 
 from typing import TYPE_CHECKING
 
+from pcapkit.const.ppp.atcp_option import ATCPOption as Enum_ATCPOption
 from pcapkit.const.ppp.bacp_option import BACPOption as Enum_BACPOption
 from pcapkit.const.ppp.bap_option import BAPOption as Enum_BAPOption
 from pcapkit.const.ppp.bap_type import BAPType as Enum_BAPType
 from pcapkit.const.ppp.bcp_option import BCPOption as Enum_BCPOption
+from pcapkit.const.ppp.bvcp_option import BVCPOption as Enum_BVCPOption
 from pcapkit.const.ppp.cbcp_code import CBCPCode as Enum_CBCPCode
 from pcapkit.const.ppp.cbcp_option import CBCPOption as Enum_CBCPOption
 from pcapkit.const.ppp.ccp_option import CCPOption as Enum_CCPOption
 from pcapkit.const.ppp.code import Code as Enum_Code
 from pcapkit.const.ppp.ecp_option import ECPOption as Enum_ECPOption
+from pcapkit.const.ppp.ipxcp_option import IPXCPOption as Enum_IPXCPOption
+from pcapkit.const.ppp.nbfcp_option import NBFCPOption as Enum_NBFCPOption
 from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
 from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as Enum_PPPMuxCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
+from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
 
 if TYPE_CHECKING:
     from typing import Container, Optional
@@ -98,7 +103,25 @@ _SILENT_SHORT_LENGTH = {
 #: (:rfc:`1979#section-3`, as verified erratum 527 corrects its 3); BACP's
 #: Favored-Peer 6 (:rfc:`2125#section-4.1`); and BAP's No-Phone-Number-Needed
 #: 2, and Link-Discriminator and Call-Status 4 (:rfc:`2125#section-6.3`,
-#: :rfc:`2125#section-6.5`, :rfc:`2125#section-6.6`).
+#: :rfc:`2125#section-6.5`, :rfc:`2125#section-6.6`). The Vendor-Specific
+#: option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and PPPMuxCP at least
+#: 6 (:rfc:`2153#section-2.1`, :issue:`3904`); OSINLCP's Align-NPDU 3
+#: (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
+#: Default-Router-Address 6, Routing-Protocol and AT-Compression-Protocol at
+#: least 4, Server-information at least 8 and Zone-Information at least 3
+#: (:rfc:`1378#section-3`); IPXCP's IPX-Network-Number 6, IPX-Node-Number 8,
+#: IPX-Compression-Protocol and IPX-Routing-Protocol at least 4, IPX-Router-Name
+#: at least 3 and IPX-Configuration-Complete 2 (:rfc:`1552#section-3`); BCP's
+#: Bridge-Identification and Line-Identification 4, MAC-Support,
+#: Tinygram-Compression and IEEE-802-Tagged-Frame 3, MAC-Address 8, and
+#: Management-Inline and Bridge-Control-Packet-Indicator 2
+#: (:rfc:`3518#section-5`); BVCP's options 2 (:rfc:`1763#section-3`); NBFCP's
+#: Peer-Information at least 8, Multicast-Filtering 5 and
+#: IEEE-MAC-Address-Required 2 (:rfc:`2097#section-3`); SDCP's Packet-Format,
+#: Header-Type, Length-Field-Present, Multi-Port and Allow-Odd-Frames 3,
+#: Transport-Mode and FCS-Type 4, Maximum-Frame-Size 7 and
+#: Flow-Expiration-Time 5 (:rfc:`1963#section-4`); and PPPMuxCP's Default-PID
+#: 4 (:rfc:`3153#section-2`).
 _OPTION_LENGTH = {
     Enum_ECPOption: {
         Enum_ECPOption.OUI: (6, False),
@@ -121,6 +144,68 @@ _OPTION_LENGTH = {
         Enum_BAPOption.No_Phone_Number_Needed: (2, True),
         Enum_BAPOption.Link_Discriminator: (4, True),
         Enum_BAPOption.Call_Status: (4, True),
+    },
+    Enum_OSINLCPOption: {
+        Enum_OSINLCPOption.Vendor_Specific: (6, False),
+        Enum_OSINLCPOption.Align_NPDU: (3, True),
+    },
+    Enum_ATCPOption: {
+        Enum_ATCPOption.Vendor_Specific: (6, False),
+        Enum_ATCPOption.AppleTalk_Address: (6, True),
+        Enum_ATCPOption.Routing_Protocol: (4, False),
+        Enum_ATCPOption.AT_Compression_Protocol: (4, False),
+        Enum_ATCPOption.Server_information: (8, False),
+        Enum_ATCPOption.Zone_information: (3, False),
+        Enum_ATCPOption.Default_Router_Address: (6, True),
+    },
+    Enum_IPXCPOption: {
+        Enum_IPXCPOption.Vendor_Specific: (6, False),
+        Enum_IPXCPOption.IPX_Network_Number: (6, True),
+        Enum_IPXCPOption.IPX_Node_Number: (8, True),
+        Enum_IPXCPOption.IPX_Compression_Protocol: (4, False),
+        Enum_IPXCPOption.IPX_Routing_Protocol: (4, False),
+        Enum_IPXCPOption.IPX_Router_Name: (3, False),
+        Enum_IPXCPOption.IPX_Configuration_Complete: (2, True),
+    },
+    Enum_BCPOption: {
+        Enum_BCPOption.Vendor_Specific: (6, False),
+        Enum_BCPOption.Bridge_Identification: (4, True),
+        Enum_BCPOption.Line_Identification: (4, True),
+        Enum_BCPOption.MAC_Support: (3, True),
+        Enum_BCPOption.Tinygram_Compression: (3, True),
+        Enum_BCPOption.MAC_Address: (8, True),
+        Enum_BCPOption.IEEE_802_Tagged_Frame: (3, True),
+        Enum_BCPOption.Management_Inline: (2, True),
+        Enum_BCPOption.Bridge_Control_Packet_Indicator: (2, True),
+    },
+    Enum_BVCPOption: {
+        Enum_BVCPOption.Vendor_Specific: (6, False),
+        Enum_BVCPOption.BV_NS_RTP_Link_Type: (2, True),
+        Enum_BVCPOption.BV_FRP: (2, True),
+        Enum_BVCPOption.BV_RTP: (2, True),
+        Enum_BVCPOption.BV_Suppress_Broadcast: (2, True),
+    },
+    Enum_NBFCPOption: {
+        Enum_NBFCPOption.Vendor_Specific: (6, False),
+        Enum_NBFCPOption.Peer_Information: (8, False),
+        Enum_NBFCPOption.Multicast_Filtering: (5, True),
+        Enum_NBFCPOption.IEEE_MAC_Address_Required: (2, True),
+    },
+    Enum_SDCPOption: {
+        Enum_SDCPOption.Vendor_Specific: (6, False),
+        Enum_SDCPOption.Packet_Format: (3, True),
+        Enum_SDCPOption.Header_Type: (3, True),
+        Enum_SDCPOption.Length_Field_Present: (3, True),
+        Enum_SDCPOption.Multi_Port: (3, True),
+        Enum_SDCPOption.Transport_Mode: (4, True),
+        Enum_SDCPOption.Maximum_Frame_Size: (7, True),
+        Enum_SDCPOption.Allow_Odd_Frames: (3, True),
+        Enum_SDCPOption.FCS_Type: (4, True),
+        Enum_SDCPOption.Flow_Expiration_Time: (5, True),
+    },
+    Enum_PPPMuxCPOption: {
+        Enum_PPPMuxCPOption.Vendor_Specific: (6, False),
+        Enum_PPPMuxCPOption.Default_PID: (4, True),
     },
 }  # type: dict[type, dict[int, tuple[int, bool]]]
 

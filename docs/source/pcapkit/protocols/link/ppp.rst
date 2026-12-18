@@ -119,7 +119,9 @@ other fragment is kept raw, as no fragment is reassembled.
    VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`). Under
    ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or CBCP option Length
    Wireshark flags is warned of, as are those of CCP's types 25 and 27 and
-   BAP's Link-Type and Phone-Delta (:issue:`3874`).
+   BAP's Link-Type and Phone-Delta (:issue:`3874`). An OSINLCP, ATCP, IPXCP,
+   BCP, BVCP, NBFCP, SDCP or PPPMuxCP option Length its specification does not
+   allow is warned of, and refused on construction (:issue:`3904`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -311,32 +313,50 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        other than 4 (:rfc:`1979#section-3`, as verified erratum 527 corrects
        its 3); BACP's Favored-Peer other than 6 (:rfc:`2125#section-4.1`); and
        BAP's No-Phone-Number-Needed other than 2, and Link-Discriminator and
-       Call-Status other than 4 (:rfc:`2125#section-6`). In a Configure-Reject,
+       Call-Status other than 4 (:rfc:`2125#section-6`); the Vendor-Specific
+       option of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP and PPPMuxCP
+       below 6 (:rfc:`2153#section-2.1`); OSINLCP's Align-NPDU other than 3
+       (:rfc:`1377#section-3.1`); ATCP's AppleTalk-Address and
+       Default-Router-Address other than 6, Routing-Protocol and
+       AT-Compression-Protocol below 4, Server-information below 8 and
+       Zone-Information below 3 (:rfc:`1378#section-3`); IPXCP's
+       IPX-Network-Number other than 6, IPX-Node-Number other than 8,
+       IPX-Compression-Protocol and IPX-Routing-Protocol below 4,
+       IPX-Router-Name below 3 and IPX-Configuration-Complete other than 2
+       (:rfc:`1552#section-3`); BCP's Bridge-Identification and
+       Line-Identification other than 4, MAC-Support, Tinygram-Compression and
+       IEEE-802-Tagged-Frame other than 3, MAC-Address other than 8, and
+       Management-Inline and Bridge-Control-Packet-Indicator other than 2
+       (:rfc:`3518#section-5`); BVCP's options other than 2
+       (:rfc:`1763#section-3`); NBFCP's Peer-Information below 8,
+       Multicast-Filtering other than 5 and IEEE-MAC-Address-Required other
+       than 2 (:rfc:`2097#section-3`); SDCP's Packet-Format, Header-Type,
+       Length-Field-Present, Multi-Port and Allow-Odd-Frames other than 3,
+       Transport-Mode and FCS-Type other than 4, Maximum-Frame-Size other than
+       7 and Flow-Expiration-Time other than 5 (:rfc:`1963#section-4`); and
+       PPPMuxCP's Default-PID other than 4 (:rfc:`3153#section-2`). In a
+       Configure-Reject,
        which echoes the options it rejects unmodified (:rfc:`1661#section-5.4`),
        such a Length is read and built silently. In a capture cut short, an
        option is checked where its Length octet is captured, as one the cut
        leaves out reads 0
    * -
      - ``wireshark``
-     - as unset, as ``dissect_ccp``, ``dissect_bacp`` and ``dissect_bap`` flag
-       each such Length and read on, but a Stac LZS option above 5, which
-       ``dissect_ccp_stac_opt`` reads unflagged, as Ascend's at 6, is read and
-       built silently, and a Length Wireshark flags in a Configure-Reject is
-       warned of on a parse, a rebuild and a construction, and built, as the
-       Reject echoes it. The Lengths ``dissect_osinlcp``, ``dissect_bcp_ncp``,
-       ``dissect_pppmuxcp``, ``dissect_cbcp`` and ``dissect_bap`` flag beyond
+     - as unset, as ``dissect_osinlcp``, ``dissect_bcp_ncp``,
+       ``dissect_pppmuxcp``, ``dissect_ccp``, ``dissect_bacp`` and
+       ``dissect_bap`` flag each such Length and read on, but a Stac LZS option
+       above 5, which ``dissect_ccp_stac_opt`` reads unflagged, as Ascend's at
+       6, is read and built silently, and a Length Wireshark flags in a
+       Configure-Reject is warned of on a parse, a rebuild and a construction,
+       and built, as the Reject echoes it. The Lengths Wireshark flags beyond
        those are warned of on a parse and a rebuild, and refused on a fresh
-       construction: OSINLCP's Align-NPDU other than 3
-       (:rfc:`1377#section-3.1`); BCP's Bridge-Identification and
-       Line-Identification other than 4, MAC-Support, Tinygram-Compression,
-       IEEE-802-Tagged-Frame, Management-Inline and
-       Bridge-Control-Packet-Indicator other than 3, and MAC-Address other than
-       8 (:rfc:`3518#section-5`), and LAN-Identification other than 3
-       (:rfc:`1638#section-5.5`), which :rfc:`3518` obsoletes; PPPMuxCP's
-       Default-PID other than 4 (:rfc:`3153#section-2`); CBCP's types 2 and 4
-       below 4, and type 3 other than 4; and BAP's Link-Type at 2 or 3, short
-       of its two-octet Link Speed (:rfc:`2125#section-6.1`), and Phone-Delta
-       below 4, short of the Unique-Digits Sub-Option it requires
+       construction: BCP's Management-Inline and
+       Bridge-Control-Packet-Indicator other than 2 or 3, checked against
+       Wireshark's 3, and LAN-Identification other than 3
+       (:rfc:`1638#section-5.5`), which :rfc:`3518` obsoletes; CBCP's types 2
+       and 4 below 4, and type 3 other than 4; and BAP's Link-Type at 2 or 3,
+       short of its two-octet Link Speed (:rfc:`2125#section-6.1`), and
+       Phone-Delta below 4, short of the Unique-Digits Sub-Option it requires
        (:rfc:`2125#section-6.2.1`). A Length the option's specification gives,
        or that none constrains, is built and warned of on a construction too:
        Management-Inline and Bridge-Control-Packet-Indicator at 2
@@ -347,11 +367,14 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:rfc:`2125#section-6.1`); and CCP's type 25 other than 3 and type 27,
        V.44/LZJH, below 4, which no specification constrains: IANA leaves type
        25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
-       option, and V.44/LZJH has only an expired Internet-Draft. ECP and the
-       individual-link ECP and CCP have no dissector, and are as unset;
-       VSNCP's options, which ``dissect_vsncp`` checks too, are as unset, left
-       to a later change; and LCP, IPCP and IPv6CP have no options read
-       (:file:`dissectors/packet-ppp.c`)
+       option, and V.44/LZJH has only an expired Internet-Draft. The
+       Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, and BCP's
+       Management-Inline and Bridge-Control-Packet-Indicator at 3, are read
+       and built silently, as Wireshark reads them unflagged. ATCP, IPXCP,
+       BVCP, NBFCP, SDCP, ECP and the individual-link ECP and CCP have no
+       dissector, and are as unset; VSNCP's options, which ``dissect_vsncp``
+       checks too, are as unset, left to a later change; and LCP, IPCP and
+       IPv6CP have no options read (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
@@ -362,9 +385,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``PPP_ECP_Option_OUI`` check no Length, an OUI option below 6 read by
        its Length where Scapy misreads past it, as third-party engines are best
        effort (:issue:`1687`); as unset otherwise, since Scapy 2.8.0 binds none
-       of OSINLCP, BCP, PPPMuxCP, the individual-link ECP, CCP and its
-       individual-link form, CBCP, BACP and BAP to ``PPP``
-       (:file:`scapy/layers/ppp.py`)
+       of OSINLCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, PPPMuxCP, the
+       individual-link ECP, CCP and its individual-link form, CBCP, BACP and
+       BAP to ``PPP`` (:file:`scapy/layers/ppp.py`)
    * - PPP, a CBCP Code other than 1 to 3,
        :meth:`PPP._read_control_cbcp
        <pcapkit.protocols.link.ppp.protocol.PPP._read_control_cbcp>`
