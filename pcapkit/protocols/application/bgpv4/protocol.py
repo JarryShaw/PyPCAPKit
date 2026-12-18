@@ -635,6 +635,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     than the fixed fields of its Type, an OPEN of a version other than 4, and an
     Optional Parameter, Withdrawn Routes, path attributes or a path attribute
     running past what holds them are refused, as no layout is known past them.
+    A message opening its segment that the capture cut short, inside a frame whose
+    lengths hold it, is read, the octets past its header kept as captured, zeros
+    past the cut, and not by its Type, and rebuilt as captured (:issue:`3842`),
+    save an OPEN holding a Version other than 4, refused as a whole one is;
+    parsed on its own, one the data ends inside is refused (:issue:`3835`).
 
     A message breaking one of these format and value rules warns on a parse and
     is refused on a construction, as :ref:`rfc-conformance` has it:
@@ -786,7 +791,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["BGP-4"]]':
+    def id(cls) -> 'tuple[Literal["BGP-4"]]':  # type: ignore[override]
         """Index ID of the protocol.
 
         Returns:
@@ -838,19 +843,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             length = len(self)
         schema = self.__header__
 
-        # NOTE: A cut or a short segment leaves no layout to read the message by, so it is
-        # refused wherever it falls, the header or the message past it.
-        cut = schema.__dict__.get('__short_read__')
-        if (cut is not None and cut[0] != 'message') or length < BGP_HEADER_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
-        if schema.length < BGP_HEADER_LENGTH:
-            raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
-        if cut is not None or schema.length > length:
-            raise ProtocolError(f'{self.alias}: length {schema.length} past the {min(length, len(self))} '
-                                'octet(s) on the wire')
+        # NOTE: A cut message's octets are kept as read, zeros past the cut, as a cut HTTP/2 DATA
+        # frame's are (#3842).
+        cut = self._check_bgp_header(schema, length, BGP_MINIMUM)
+        octets = schema.message if cut is None else schema.message[:cut]
         type_ = schema.type
-        if len(schema.message) < BGP_MINIMUM.get(int(type_), 0):
-            raise ProtocolError(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}')
 
         if schema.marker != BGP_MARKER:
             # NOTE: Wireshark finds no message where the Marker is not all ones, and flags one after
@@ -859,17 +856,19 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                           mimic=self._mimic(wireshark=None if chained else 'refuse', scapy='refuse'))
         if type_.name == 'Unassigned' or type_.name.startswith('Reserved'):
             # NOTE: Wireshark reads Type 6 as a dynamic capability message, and Type 128 as a
-            # ROUTE-REFRESH.
-            verdict = self._mimic_bgp_message(int(type_), schema.length, schema.message) \
+            # ROUTE-REFRESH, as far as the capture holds it.
+            verdict = self._mimic_bgp_message(int(type_), schema.length, octets) \
                 if config.MIMIC == 'wireshark' else 'accept'  # type: Verdict
             nonconforming(f'{self.alias}: invalid message type: {int(type_)}', mimic=self._mimic(wireshark=verdict))
         self._check_bgp_length(type_, schema.length)
+        if cut is not None:
+            self._check_bgp_version(type_, octets, BGP_VERSION)
 
         bgp = Data_BGPv4(
             marker=schema.marker,
             length=schema.length,
             type=type_,
-            message=self._read_bgp_message(type_, schema.message),
+            message=self._read_bgp_message(type_, octets) if cut is None else schema.message,
         )
         # NOTE: The rest of the segment may open with a further message (#2536).
         return self._decode_next_layer(bgp, -1, length - schema.length)
@@ -1012,60 +1011,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         cls.__attribute__[code] = meth
 
     ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __length_hint__(self) -> 'int':
-        """Return an estimated length for the object, the header's."""
-        return BGP_HEADER_LENGTH
-
-    ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_BGPv4') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'marker': data.marker,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
-            'type': data.type,
-            'message': data.message,
-            'payload': cls._make_payload(data),
-        }
-
-    @staticmethod
-    def _mimic(*, wireshark: 'Verdict', scapy: 'Verdict' = 'accept') -> 'Verdict':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message breaking a rule.
-
-        Args:
-            wireshark: What ``dissect_bgp`` in :file:`epan/dissectors/packet-bgp.c`
-                does with it, as the reader works out.
-            scapy: What Scapy 2.8.0's ``BGP`` layers in :file:`scapy/contrib/bgp.py`
-                do with it, which flag nothing: they read a value silently, or fail
-                on it, as :func:`_scapy_capability` and :func:`_scapy_attribute` work
-                out.
-
-        Returns:
-            ``wireshark`` under ``'wireshark'``; ``scapy`` under ``'scapy'``;
-            :obj:`None` under ``'dpkt'``, whose ``TCP`` dispatches no port to its
-            ``BGP``, and unset.
-
-        """
-        if config.MIMIC == 'wireshark':
-            return wireshark
-        if config.MIMIC == 'scapy':
-            return scapy
-        return None
 
     def _mimic_bgp_message(self, type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
         """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.

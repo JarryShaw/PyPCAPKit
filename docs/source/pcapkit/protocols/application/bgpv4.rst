@@ -62,14 +62,8 @@ header is:
    .. automethod:: register_capability
    .. automethod:: register_attribute
 
-   .. rubric:: Data Models
-
-   .. automethod:: __length_hint__
-
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
-   .. automethod:: _mimic
    .. automethod:: _mimic_bgp_message
    .. automethod:: _check_bgp_length
    .. automethod:: _read_bgp_message
@@ -227,7 +221,7 @@ the value breaks is judged as that engine reads it.
      - unset
      - it is read as a further layer where the segment holds the whole of it,
        by the Length of the one before, and kept as raw octets where the
-       segment ends inside it (:rfc:`4271#section-4.1`)
+       segment or the capture ends inside it (:rfc:`4271#section-4.1`)
    * -
      - ``wireshark``
      - as unset, departing from ``dissect_bgp``, whose ``tcp_dissect_pdus``
@@ -286,6 +280,30 @@ the value breaks is judged as that engine reads it.
        19 or past the octets on the wire it reads on by the fields, which
        :mod:`pcapkit` does not follow, as no layout is known past them
        (:file:`scapy/contrib/bgp.py`)
+   * - BGP-4, a message opening its segment that the capture cut short, inside
+       a frame whose lengths hold it, :meth:`BGPv4.read
+       <pcapkit.protocols.application.bgpv4.protocol.BGPv4.read>`
+     - unset
+     - it is read, the octets past its header kept as captured, zeros past the
+       cut, and rebuilt as captured, save an OPEN the capture holds a Version
+       other than 4 of, refused as a whole one is; parsed on its own, it is
+       refused (:issue:`3835`, :issue:`3842`)
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_bgp_pdu``, which reads the octets past
+       the header by its Type up to the cut, as ``dissect_tcp`` reassembles no
+       segment the capture cut and ``tcp_dissect_pdus`` hands it the message as
+       captured; :mod:`pcapkit` does not follow it, as no layout is known past
+       the cut (:file:`dissectors/packet-tcp.c`, :file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, departing from Scapy 2.8.0, which reads the octets captured
+       past the header by the class of its Type, or keeps them as ``Raw`` where
+       that class fails on them; :mod:`pcapkit` does not follow it, for the
+       reason it does not follow Wireshark (:file:`scapy/contrib/bgp.py`)
    * - BGP-4, a Type IANA leaves unassigned or reserves, :meth:`BGPv4.read
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4.read>`
      - unset
@@ -296,11 +314,11 @@ the value breaks is judged as that engine reads it.
      - it is read and built silently, as ``dissect_bgp_pdu`` flags none, but
        for the two it reads, Type 6 as a dynamic capability message and Type
        128 as Cisco's ROUTE-REFRESH: each is refused where it is read past the
-       message, which throws (:issue:`3296`), and is as unset where it is
-       flagged, as ``bgp_length_is_valid`` flags a Type 6 Length over 4096, and
-       ``dissect_bgp_capability_item`` and ``dissect_bgp_route_refresh`` a
-       capability and an ORF entry (:issue:`3316`,
-       :file:`dissectors/packet-bgp.c`)
+       message or the capture, which throws (:issue:`3296`), and is as unset
+       where it is flagged, as ``bgp_length_is_valid`` flags a Type 6 Length
+       over 4096, and ``dissect_bgp_capability_item`` and
+       ``dissect_bgp_route_refresh`` a capability and an ORF entry
+       (:issue:`3316`, :file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -354,7 +372,11 @@ the value breaks is judged as that engine reads it.
        one of them, run past what holds them, :meth:`BGPv4._read_msg_open
        <pcapkit.protocols.application.bgpv4.protocol.BGPv4._read_msg_open>`
      - unset
-     - it is refused, as no layout is known past them (:rfc:`4271#section-6.2`)
+     - it is refused, as no layout is known past them, as is one of another
+       version the capture cut past its Version, by
+       :meth:`BGP._check_bgp_version
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_bgp_version>`
+       (:rfc:`4271#section-6.2`, :issue:`3234`)
    * -
      - ``wireshark``
      - as unset where ``dissect_bgp_open`` throws reading past them; one of

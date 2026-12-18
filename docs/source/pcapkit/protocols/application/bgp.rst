@@ -9,7 +9,7 @@ BGP - Border Gateway Protocol
 the Border Gateway Protocol family [*]_, and
 :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`, the session state
 its members read messages under. The concrete versions live in modules of their
-own:
+own, each named as Appendix 3 of :rfc:`1267` names it:
 
 .. list-table::
    :header-rows: 1
@@ -18,10 +18,17 @@ own:
      - Class
      - Specification
      - TCP port
+   * - 2
+     - :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`
+     - :rfc:`1163`
+     - 179
    * - 4
      - :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`
      - :rfc:`4271`
      - 179
+
+The base holds what the members share, the refusals of a header and of an OPEN of
+another version, and the readers and builders of the BGP-2 header.
 
 .. versionadded:: 1.13.0
 
@@ -44,27 +51,36 @@ own:
 
    .. automethod:: __init__
    .. automethod:: __new__
+   .. automethod:: __length_hint__
 
    .. rubric:: Utilities
 
+   .. automethod:: _make_data
+   .. automethod:: _mimic
+   .. automethod:: _check_bgp_header
+   .. automethod:: _check_bgp_version
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
+   .. automethod:: _check_classful_header
+   .. automethod:: _make_classful_message
+   .. automethod:: _make_classful_length
 
 Version Dispatch
 ----------------
 
 Parsing octets through the base, or building it from fields, gives the member its
 ``version`` keyword names; without it, octets give
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, the one member, and
-fields are refused, since no field picks a member (:issue:`2574`). Parsing a member,
-``version`` must be its own (:issue:`2840`). A BGP-4 message carries a Version in
-an OPEN alone, which BGPv4 refuses but for 4 (:rfc:`4271#section-6.2`).
+:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, whatever message they
+open with, and fields are refused, since no field picks a member (:issue:`2574`).
+Parsing a member, ``version`` must be its own (:issue:`2840`). A BGP-4 message
+carries a Version in an OPEN alone, which BGPv4 refuses but for 4
+(:rfc:`4271#section-6.2`), so a BGP-2 message is read where ``version`` names it.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._member_of_version` maps
-``4`` to BGPv4 and refuses any other version.
+``2`` and ``4`` to BGPv2 and BGPv4, and refuses any other version.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP.from_data` picks the member
 by the class of the data model it is handed, and refuses a :obj:`dict`, as no key of
-one names a version. TCP port 179 (:rfc:`4271#section-8.2.1`) binds the base, which
-makes the switch.
+one names a version. TCP port 179 (:rfc:`1163#section-2`, :rfc:`4271#section-8.2.1`)
+binds the base, which makes the switch.
 
 Session State
 -------------
@@ -109,6 +125,146 @@ taken, and no prefix carries a Path Identifier.
 
    .. automethod:: __repr__
 
+.. _mimic-mode-bgp:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names, by the
+rules on :ref:`Engine Support <mimic-mode>`. Wireshark's dissector and Scapy
+2.8.0's read BGP at TCP port 179 by the layout of BGP-4 alone, whose header
+:rfc:`1163#section-4.1` lays out alike, and DPKT's at none: its ``TCP`` keeps its
+payload as octets, dispatching no port to its ``BGP`` (:file:`dpkt/tcp.py`).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - BGP-2, a Marker not all ones, :meth:`BGP._check_classful_header
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_header>`
+     - unset
+     - that of an OPEN is read on and warned of, and refused on construction;
+       another message's is read silently, as the authentication the OPEN names
+       may compute it (:rfc:`1163#section-4.1`)
+   * -
+     - ``wireshark``
+     - it is refused, as ``dissect_bgp`` reads no message there, scanning on for
+       a Marker of all ones (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - it is refused, as ``_bgp_dispatcher`` and ``BGP.guess_payload_class``
+       take the octets for no message, keeping them as ``Raw``
+       (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, a Type other than 1 to 4, :meth:`BGP._check_classful_header
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_header>`
+     - unset
+     - it is read on, its message kept as raw octets, and warned of, and refused
+       on construction (:rfc:`1163#section-6.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_bgp_pdu`` flags no Type
+       (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``BGPHeader.guess_payload_class`` keeps
+       the message of a Type it binds no class to as ``Raw``
+       (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, a Length over 4096, or a KEEPALIVE's other than 19,
+       :meth:`BGP._check_classful_header
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_header>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`1163#section-6.1`)
+   * -
+     - ``wireshark``
+     - as unset for a KEEPALIVE, an OPEN and a message of Type 6, as
+       ``bgp_length_is_valid`` flags them (:issue:`3316`); another message's
+       over 4096 is read and built silently, as ``bgp_ext_msg``, set by default,
+       takes one up to 65535 (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0 checks no Length against
+       its Type (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, a header cut short, a Length below 19, a message shorter on the
+       wire than its Length or than the fixed fields of its Type, or one
+       opening its segment that the capture cut short inside a frame whose
+       lengths hold it, :meth:`BGP._check_bgp_header
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_bgp_header>`
+     - unset
+     - as for BGP-4: the first four are refused, as no layout is known past
+       them (:rfc:`1163#section-4`), and the last is read, the octets past its
+       header kept as captured, zeros past the cut (:issue:`3835`,
+       :issue:`3842`)
+   * -
+     - ``wireshark``
+     - as for BGP-4, as :ref:`mimic-mode-bgpv4` has it, since ``dissect_bgp_pdu``
+       reads the header alike, and throws on a message shorter than the fixed
+       fields BGP-2 gives its Type (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as for BGP-4, as :ref:`mimic-mode-bgpv4` has it, since Scapy 2.8.0 reads
+       the header alike, and its classes fail on such a message
+       (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, an OPEN of a version other than 2, :meth:`BGP._check_bgp_version
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_bgp_version>`
+     - unset
+     - it is refused, cut or whole once the capture holds its Version, as a
+       version naming another layout is structural (:issue:`3234`)
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_bgp_open``, which reads an OPEN of any
+       Version by the layout of version 4; :mod:`pcapkit` does not follow it, as
+       :rfc:`1163#section-4.2` lays out version 2 alone
+       (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, departing from Scapy 2.8.0, whose ``BGPOpen`` reads one of any
+       Version by that layout, for the reason it does not follow Wireshark
+       (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2, the octets past the header, :meth:`BGPv2.read
+       <pcapkit.protocols.application.bgpv2.protocol.BGPv2.read>`
+     - unset
+     - they are kept as raw octets (:rfc:`1163#section-4`)
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_bgp_pdu``, which reads them by the
+       layout BGP-4 gives their Type: an OPEN's Authentication Code and Data as
+       a BGP Identifier and Optional Parameters, throwing on one of no
+       Authentication Data; an UPDATE's Total Path Attributes Length as its
+       Withdrawn Routes Length, which it flags; the Data of a NOTIFICATION by
+       subcodes :rfc:`1163` does not define; and messages of Types 5, 6 and
+       128; :mod:`pcapkit` does not follow it, as those are not the fields
+       :rfc:`1163#section-4` lays out (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, departing from Scapy 2.8.0, whose classes read them by the
+       layout BGP-4 gives their Type, keeping an OPEN of fewer than ten octets
+       past its header and an UPDATE they fail on as ``Raw``; :mod:`pcapkit`
+       does not follow it, for the reason it does not follow Wireshark
+       (:file:`scapy/contrib/bgp.py`)
+
 .. _bgp-constants:
 
 Constants
@@ -121,6 +277,9 @@ Constants
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_MARKER
 
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_MAX_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV2_MINIMUM
+   :no-value:
 
 Auxiliary Data
 --------------

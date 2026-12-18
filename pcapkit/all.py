@@ -175,7 +175,8 @@ __all__ = [
                                                             # IPv6 Extension Header
     'IP_Pseudo',                                            # IP Pseudo-Header
     'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
-    'BGP', 'BGPv4', 'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6',    # Application Layer
+    'BGP', 'BGPv2', 'BGPv4', 'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6',
+                                                            # Application Layer
     'DNS', 'FTP', 'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',
     'NTP', 'NTPMessage', 'NTPControl', 'OSPF', 'OSPFv1', 'OSPFv2', 'OSPFv3', 'POP3', 'RADIUS',
     'RARP', 'DRARP', 'RIP', 'RIPv1', 'RIPv2', 'RIPng', 'RSVP',
