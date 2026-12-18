@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
+from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.application import Application
@@ -817,13 +818,23 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Contents.
 
         Raises:
-            ProtocolError: If ``c_type`` is none of them, or a field does not
-                fit.
+            ProtocolError: If ``c_type`` is none of them, ``data`` is a data
+                model of another C-Type's layout, or a field does not fit.
+            UnexpectedKeyword: If ``data`` holds a key besides its C-Type's
+                fields, as ``port`` for C-Type 3 (:issue:`3572`).
             FieldValueError: If ``address`` is not of its C-Type's family.
 
         """
         name = self._rsvp_name('Class-Num', class_num)
         self._check_rsvp_c_type(name, c_type, (1, 2, 3))
+        # NOTE: A field of the other layout would be dropped from the octets, so that they read back
+        # otherwise (#3572), and a model of it holds one.
+        if isinstance(data, Info):
+            if not isinstance(data, Data_FlowLabelFilterSpec if c_type == 3 else Data_FilterSpec):
+                raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {int(c_type)}: '
+                                    f'{type(data).__name__}')
+        else:
+            self._check_keywords(data, ('address', 'reserved', 'flow_label' if c_type == 3 else 'port'), name=name)
         address = self._make_rsvp_address(name, 1 if c_type == 1 else 2, data.get('address', 0))
         if c_type == 3:
             return address + bytes((self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved'),)) + \

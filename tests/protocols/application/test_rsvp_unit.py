@@ -4,18 +4,18 @@
 :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` reads the :rfc:`2205` common
 header and the objects of each Message Type the RFC gives a body of objects, each C-Type
 as the member of its class's IANA registry, and the contents of a SESSION, RSVP_HOP,
-TIME_VALUES, FILTER_SPEC or SENDER_TEMPLATE object, or of a class a format is registered for. A rule broken warns on a
-parse and a rebuild and is refused on a fresh construction, and each value of
-``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows say, which
-:class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture cut inside
-the body is the short read's, on its own and in a frame :func:`pcapkit.extract` reads,
-and so is one inside an object, whose Length and C-Type are checked as a whole object's.
-Wireshark refuses a short object of those where the first of its fields
-it reads past the capture runs past the wire too, and reads it as unset where that field
-ends on the wire, which :class:`TestShortObjectsUnderEachMimic` checks with each value set
-before a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Under every
-value an object is read by its C-Type, and contents of no format stay octets, short or
-not. Every octet string here is built by hand, and every message rebuilds byte-exactly.
+TIME_VALUES, FILTER_SPEC or SENDER_TEMPLATE object, or of a class a format is registered
+for. A rule broken warns on a parse and a rebuild and is refused on a fresh construction,
+and each value of ``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows
+say, which :class:`TheInstalledScapyTests` checks against Scapy 2.8.0 itself. A capture
+cut inside the body is the short read's, on its own and in a frame :func:`pcapkit.extract`
+reads, and so is one inside an object, whose Length and C-Type are checked as a whole
+object's. Wireshark refuses a short object of those where the first of its fields it reads
+past the capture runs past the wire too, and reads it as unset where that field ends on
+the wire, which :class:`TestShortObjectsUnderEachMimic` checks with each value set before
+a fresh interpreter starts, as ``PCAPKIT_MIMIC`` is read at import. Under every value an
+object is read by its C-Type, and contents of no format stay octets, short or not. Every
+octet string here is built by hand, and every message rebuilds byte-exactly.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -1049,10 +1049,12 @@ class TestRSVP(unittest.TestCase):
             self.assertEqual(messages, [])
 
     def test_make_refuses_what_would_not_read_back(self) -> None:
+        from pcapkit.protocols.application.rsvp.data import FilterSpec, FlowLabelFilterSpec
         from pcapkit.protocols.application.rsvp.protocol import RSVP
         from pcapkit.utilities.exceptions import FieldValueError, ProtocolError, UnexpectedKeyword
 
         session = {'address': '198.51.100.1', 'protocol': 17}
+        address = ipaddress.ip_address('2001:db8::1')
         cases = (
             ({'type': 'Path'}, r"^RSVP: invalid type: 'Path'$"),
             ({'type': 256}, r'^RSVP: invalid type: 256$'),
@@ -1105,6 +1107,12 @@ class TestRSVP(unittest.TestCase):
             ({'body': [{'class_num': 10, 'c_type': 3, 'contents': {'address': '2001:db8::1', 'flow_label': 1 << 24}}]},
              r'^RSVP: invalid \[Class-Num 10\] flow_label: 16777216$'),
             ({'body': [{'class_num': 11, 'contents': {'port': 4000}}]}, r'^RSVP: \[Class-Num 11\] zero SrcAddress$'),
+            # NOTE: A model of the other C-Type's layout, whose fields the octets would drop (#3572).
+            ({'body': [{'class_num': 10, 'c_type': 3, 'contents': FilterSpec(address=address, reserved=0, port=1)}]},
+             r'^RSVP: \[Class-Num 10\] invalid contents for C-Type 3: FilterSpec$'),
+            ({'body': [{'class_num': 11, 'c_type': 2,
+                        'contents': FlowLabelFilterSpec(address=address, reserved=0, flow_label=1)}]},
+             r'^RSVP: \[Class-Num 11\] invalid contents for C-Type 2: FlowLabelFilterSpec$'),
         )
         for kwargs, message in cases:
             with self.subTest(kwargs=kwargs), self.assertRaisesRegex(ProtocolError, message):
@@ -1119,6 +1127,12 @@ class TestRSVP(unittest.TestCase):
         for item in ({'class_num': 1, 'contents': {**session, 'x': 1}}, {'class_num': 1, 'contents': b'', 'x': 1}):
             with self.subTest(item=item), self.assertRaisesRegex(UnexpectedKeyword, r"^RSVP: \[Class-Num 1\] "
                                                                                     r"unexpected keyword\(s\): 'x'$"):
+                RSVP.from_fields(body=[item])
+        # NOTE: A field of the other C-Type's layout, which the octets would drop (#3572).
+        for item, key in (({'class_num': 10, 'c_type': 3, 'contents': {'address': address, 'port': 1}}, 'port'),
+                          ({'class_num': 11, 'contents': {'address': '192.0.2.1', 'flow_label': 1}}, 'flow_label')):
+            message = rf"^RSVP: \[Class-Num {item['class_num']}\] unexpected keyword\(s\): '{key}'$"
+            with self.subTest(item=item), self.assertRaisesRegex(UnexpectedKeyword, message):
                 RSVP.from_fields(body=[item])
 
     ##########################################################################
