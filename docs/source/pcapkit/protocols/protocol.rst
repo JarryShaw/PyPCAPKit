@@ -206,6 +206,28 @@ path. Calling the class with a file parses, and with keywords alone constructs:
 .. mermaid::
 
    flowchart TD
+       accTitle: Parsing and Construction
+       accDescr {
+           Flowchart: from_schema(schema), setting __header__ to the schema and passing
+           its octets, and from_file(file, length, ...) call Proto(file, length, /, *,
+           layer, protocol, context), which, like Proto(field=value, ..., context),
+           reaches __init__, or an override taking keywords of its own. With a file,
+           _start_parse refuses no octets and any field, checks the stops and takes
+           __next_layer__ over the keywords. With none, _call_fields takes a stop as a
+           field where the class takes one, else refusing it as a length is, then, as
+           from_fields(field=value, ...) and from_data(data), through _make_data(data),
+           do, reaches _construction_member, where a versioned family's base picks its
+           member, and _check_construction_keywords, which raises UnexpectedKeyword for
+           an undeclared keyword, or warns for one _make_data gives. Both paths reach
+           _initialise, for the stops and the context, then __post_init__, which to
+           construct packs, make() giving the schema, kept as __header__, and its
+           octets, and to parse takes the octets given or file.read(length), giving
+           _data and _file over it. unpack calls __schema__.unpack(_file, length,
+           packet) where __header__ is unset, and otherwise keeps it, or replaces it by
+           the parse of its octets where it holds raw items, then read() builds the data
+           model, calling _decode_next_layer, and _info is updated with packet.
+       }
+
        FS["from_schema(schema)"] -->|"__header__ = schema,<br/>then its octets"| P
        PA["from_file(file, length, ...)"] --> P
        P["Proto(file, length, /, *,<br/>layer, protocol, context)"] --> INIT
@@ -266,6 +288,25 @@ How a layer picks and builds the layer it carries, and where it keeps
 .. mermaid::
 
    flowchart TD
+       accTitle: Next-Layer Dispatch
+       accDescr {
+           Flowchart: _decode_next_layer(dict_, proto, length), called from read(),
+           calls _import_next_layer, wrapped by beholder. Its _empty_next_layer gives
+           Raw for no octets and a length below 0, and NoPayload for any other with no
+           octets or a length of 0, while octets with a non-zero length get Raw where
+           layer= or protocol= is reached, else what _lookup_next_layer(__proto__,
+           proto) gives, the registered class or the registry's fallback, normally Raw.
+           _parse_next_layer gives Raw, marked _past_layer_limit with one
+           ProtocolWarning, past FRAME_LAYER_LIMIT unless the class is already Raw or
+           NoPayload, and otherwise klass._from_parent(file_, length, ...), passing the
+           stops and context to __init__ and the state on __next_layer__. A raise there
+           gives beholder's NoPayload for an end-of-file StructError, else Raw carrying
+           the error, and a parse capturing fewer octets than both __length_hint__() and
+           its length gives Raw, its held warnings dropped, else the parsed layer, and
+           each way dict_ gets its info, __next_type__ and __next_name__, and self._next
+           and self._protos are set.
+       }
+
        DEC["_decode_next_layer(dict_, proto, length)<br/>called from read()"] --> IMP["_import_next_layer, wrapped by beholder"]
        IMP --> EMP{"_empty_next_layer"}
        EMP -->|"octets and a non-zero length"| TERM{"layer= or protocol= reached?"}

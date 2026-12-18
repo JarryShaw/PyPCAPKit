@@ -41,6 +41,17 @@ What decides whether a constructed error is loud:
 .. mermaid::
 
    flowchart TD
+       accTitle: Loud and Quiet Errors
+       accDescr {
+           Flowchart: a BaseError constructed with quiet=True, or inside a
+           CaughtByCaller block naming one of its classes, is quiet, logging nothing and
+           touching no hook. Otherwise under PCAPKIT_DEVMODE logger.critical logs it,
+           with a traceback and stack under PCAPKIT_VERBOSE, and without PCAPKIT_DEVMODE
+           logger.critical logs it and _install_excepthook sets sys.excepthook and
+           threading.excepthook. Each way it is an ordinary exception for the caller to
+           catch.
+       }
+
        NEW["a BaseError<br/>is constructed"] --> QUIET{"quiet=True?"}
        QUIET -->|yes| SILENT["quiet: nothing logged,<br/>no hook touched"]
        QUIET -->|no| CAUGHT{"inside a CaughtByCaller<br/>block naming one<br/>of its classes?"}

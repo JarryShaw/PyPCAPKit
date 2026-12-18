@@ -25,6 +25,14 @@ parsing the input file and extracting its packets:
 .. mermaid::
 
    flowchart TD
+       accTitle: The Engine Class Hierarchy
+       accDescr {
+           Flowchart: EngineMeta is the metaclass of EngineBase, the base of the
+           built-in engines PCAP and PCAPNG, of the third-party engines Scapy, DPKT,
+           PyShark, PyPCAP, PCAP_CT and PyPCAPFile, and of Engine, which user
+           customisation derives.
+       }
+
        A{{EngineMeta}} -.->|metaclass| B(EngineBase)
 
        subgraph built-in [Built-in Engines]
@@ -314,6 +322,19 @@ The constructor settles the engine in this order, each fallback with its own war
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: Engine Selection
+       accDescr {
+           Flowchart: the engine= name is lowercased, default when not given, and a
+           RegistryError when not a str. A name in Extractor.__engine__ runs its engine
+           unless unsupported_reason() gives a reason, an EngineWarning that it is not
+           supported on this interpreter, or import_test(module) cannot import it, one
+           that it is not installed, and any other name but default or pcapkit gets one
+           that it is an unsupported extraction engine. Each warning falls back to the
+           default engine, as default and pcapkit do, which picks the built-in PCAP or
+           PCAP-NG engine by the input's magic number, or raises FormatError for an
+           unknown file format.
+       }
+
        REQ["engine= name,<br/>lowercased,<br/>'default' when not given,<br/>RegistryError<br/>when not a str"]
        K{"a name in<br/>Extractor.__engine__?"}
        U{"unsupported_reason()<br/>gives a reason?"}

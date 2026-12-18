@@ -27,6 +27,15 @@ parsing a packet from its octets or building one from field values:
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: The Protocol Class Hierarchy
+       accDescr {
+           Flowchart: ProtocolMeta is the metaclass of ProtocolBase, the base of Link,
+           Internet, Transport, Application, Protocol, which user customisation derives,
+           and the miscellaneous protocols: Header and Frame of the PCAP format, PCAPNG
+           of the PCAP-NG format, IP_Pseudo of the checksum pseudo-headers, Raw and
+           NoPayload.
+       }
+
        A{{ProtocolMeta}} -.->|metaclass| B(ProtocolBase)
        B --> Link & Internet & Transport & Application
        B --> C(Protocol)

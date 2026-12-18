@@ -156,6 +156,24 @@ Terminology
        .. mermaid::
 
           stateDiagram-v2
+              accTitle: TCP Flow States
+              accDescr {
+                  State diagram: the first packet on a BUFID creates a buffer, with its
+                  label and origin, and opens a flow, which records each packet in
+                  index, and in forward or reverse, adds a FIN's sender to fin, sets
+                  reset on a RST, finalising nothing, and sets a direction's base_seq
+                  from its first segment, or the peer's ACK before it. Bidirectionally,
+                  a FIN from both endpoints, or a RST, tears it down, a state _ended()
+                  derives from fin and reset rather than one stored, still recording the
+                  closing ACK and its duplicates, which a new connection's SYN on the
+                  same BUFID, TCP.finish() at the end of the capture or, given a
+                  timeout, that long idle finalises. An open flow is finalised by a SYN
+                  off its direction's base_seq, or after a FIN-ACK or a RST, by
+                  TCP.finish() in either mode, by this direction's FIN when
+                  unidirectional, or, given a timeout, that long idle, and _finalise
+                  pops the buffer, stores its Index, then calls each __callback_fn__.
+              }
+
               direction TB
               state "open" as O
               state "torn down" as T

@@ -43,6 +43,17 @@ A fragment names the message it belongs to differently in each chunk:
 .. mermaid::
 
    flowchart TD
+       accTitle: SCTP Fragment Reassembly
+       accDescr {
+           Flowchart: a DATA or I-DATA chunk with B and E not both set is held by its
+           type: a DATA chunk joins the run of TSNs either side of it, unless that run
+           ends a message, it begins one, or the stream, U bit or ordered SSN differ,
+           and an I-DATA chunk is held under its stream, U bit and MID, by its FSN. Once
+           B is at the lowest held, E at the highest and none between is missing, the
+           message leaves the buffer as COMPLETE, and otherwise it is held until the
+           buffer is submitted, as PARTIAL, or as TIMEOUT under a timeout.
+       }
+
        F["a DATA or I-DATA chunk,<br/>B and E not both set"]
        Q{"chunk type?"}
        D["DATA: joins the run of TSNs either side of it,<br/>unless that run ends a message, it begins one,<br/>or stream, U bit or ordered SSN differ"]

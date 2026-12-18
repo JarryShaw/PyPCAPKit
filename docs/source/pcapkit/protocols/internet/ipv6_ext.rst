@@ -146,6 +146,20 @@ header chain, and where it stops:
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: The Extension Header Walk
+       accDescr {
+           Flowchart: proto starts as the IPv6 Next Header, and the walk ends where it
+           is no ExtensionHeader member, or keeps the rest Raw with one warning once
+           EXTENSION_HEADER_LIMIT headers are walked or the frame is at
+           FRAME_LAYER_LIMIT layers. Otherwise _import_next_layer(proto, extension=True)
+           gives its dedicated class, or Raw for 253, 254 or a parser that raises, and a
+           header whose info has no next attribute ends the walk, the plain Raw reused
+           as the upper layer, while one with it is recorded among the extension
+           headers, the payload moving past it and proto becoming its next, then meets
+           the Fragment and stop checks below. The walk ends in
+           Internet._decode_next_layer, the upper layer with the extension header chain.
+       }
+
        S["proto = the IPv6<br/>Next Header"] --> Q1
        Q1{"proto an<br/>ExtensionHeader<br/>member?"}
        Q1 -->|yes| Q2{"EXTENSION_HEADER_LIMIT<br/>headers walked?"}
@@ -175,6 +189,18 @@ A recorded header then meets the Fragment and stop checks:
        nodeSpacing: 20
    ---
    flowchart TD
+       accTitle: The Fragment and Stop Checks
+       accDescr {
+           Flowchart: after a header is recorded, an IPv6-Frag header raises
+           ProtocolError where it is the first Fragment header, in a jumbogram, and ends
+           the walk opaque where its Fragment Offset is not zero, the upper layer
+           getting no code, so Raw. Any other header, and a Fragment header at offset
+           zero, meets the stop check: met at it, the walk ends there with the rest kept
+           Raw, as at a stop at IPv6, and otherwise it returns to the ExtensionHeader
+           member check above. Each end leads to Internet._decode_next_layer, the upper
+           layer with the extension header chain.
+       }
+
        REC["recorded among<br/>the extension headers<br/>payload moves past it;<br/>proto = its next"]
        REC --> Q5{"an IPv6-Frag<br/>header?"}
        Q5 -->|no| Q7{"a stop<br/>met at it?"}

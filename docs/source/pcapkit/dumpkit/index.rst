@@ -26,6 +26,15 @@ packet data to a formatted output file:
        nodeSpacing: 30
    ---
    flowchart TD
+       accTitle: The Dumper Class Hierarchy
+       accDescr {
+           Flowchart: DictDumper's Dumper is the base of other customisation, of the
+           built-in dumpers Tree, XML, whose subclass is PLIST, and JSON, whose
+           deprecated subclass is VueJS, and of DumperBase. DumperBase is the base of
+           the PyPCAPKit dumpers PCAPIO, PCAPNGIO, NotImplementedIO and Dumper, which
+           user customisation derives.
+       }
+
        A{{Dumper}} --> D([other customisation ...])
 
        subgraph builtins [Built-in Dumpers]

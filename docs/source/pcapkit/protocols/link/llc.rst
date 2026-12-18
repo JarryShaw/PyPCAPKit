@@ -29,6 +29,16 @@ Where the PDU comes from, and where its information field goes:
 .. mermaid::
 
    flowchart TD
+       accTitle: LLC Sources and Dispatch
+       accDescr {
+           Flowchart: Ethernet with a Length/Type up to 0x05DC, an 802.11 data frame
+           carrying an MSDU and LINKTYPE_ATM_RFC1483 carry LLC, whose control field
+           format sends an I PDU or a UI PDU to LLC.__proto__ by DSAP, and an S, or a U
+           other than UI, to Raw. DSAP 0xAA paired with SSAP 0xAA goes to SNAP, where
+           OUI 00-00-00 passes the PID as an EtherType to Link.__proto__, while any
+           other OUI, a paired DSAP with another SSAP and a DSAP with no entry are Raw.
+       }
+
        ETH["Ethernet, Length/Type up to 0x05DC"] --> LLC
        WLAN["802.11 data frame carrying an MSDU"] --> LLC
        ATM["LINKTYPE_ATM_RFC1483"] --> LLC
