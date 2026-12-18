@@ -198,6 +198,22 @@ class SegmentRoutingHeaderTests(RuleTests):
                 proto, parsed, octets, rebuilt = read(route[:size])
                 self.assertEqual((parsed, rebuilt, octets.hex()), ([], [], route[:size].hex()))
 
+    def test_a_last_entry_read_whole_is_checked_past_a_cut(self) -> None:
+        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        # a cut past Last Entry, the data's first octet, leaves it read, so both its rules hold (#3890)
+        refused, left = srh(0, 1, A1), srh(3, 0, A1)
+        warned = [message('TypeNo 4', 'Segments Left 3, more than 1 segment(s)')]
+        for size in (5, 6, 8, 12, 23):
+            with self.subTest(size=size):
+                with warnings.catch_warnings(), self.assertRaisesRegex(
+                        ProtocolError, re.escape(message('TypeNo 4', 'Last Entry 1 runs past Hdr Ext Len 2'))):
+                    warnings.simplefilter('ignore')
+                    IPv6_Route(refused[:size])
+                proto, parsed, octets, rebuilt = read(left[:size])
+                self.assertEqual((parsed, rebuilt, octets.hex()), (warned, warned, left[:size].hex()))
+
     def test_segments_left_above_last_entry(self) -> None:
         route = srh(3, 1, A1 + A2)
         warned = [message('TypeNo 4', 'Segments Left 3, more than 2 segment(s)')]
