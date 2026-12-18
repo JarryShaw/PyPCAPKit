@@ -891,8 +891,13 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             address: The address.
             name: The field, as messages name it.
 
+        Raises:
+            ProtocolError: On a construction, for one that is not; under
+                :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-bgp` has it.
+
         Warns:
-            ProtocolWarning: On a parse or a rebuild, for one that is not.
+            ProtocolWarning: On a parse or a rebuild, for one that is not; under
+                :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-bgp` has it.
 
         """
         first = address.packed[0]
@@ -902,7 +907,8 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 if first not in BGP_CLASSFUL_RESERVED and 0 < host < ones:
                     return
                 break
-        nonconforming(f'{self.alias}: {name} is no host address: {address}')
+        # NOTE: Wireshark and Scapy read a BGP-3 Identifier where BGP-4 lays its own out, and check none.
+        nonconforming(f'{self.alias}: {name} is no host address: {address}', mimic=self._mimic(wireshark='accept'))
 
     def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
         """Make a BGP-2 or BGP-3 field of undistinguished octets.

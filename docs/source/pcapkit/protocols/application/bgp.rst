@@ -424,7 +424,25 @@ its ``TCP`` keeps its payload as octets, dispatching no port to its ``BGP``
      - as unset, departing from Scapy 2.8.0, whose classes read them by the
        layout BGP-4 gives their Type, for the reason it does not follow
        Wireshark (:file:`scapy/contrib/bgp.py`)
-   * - BGP-2 and BGP-3, each rule the fields past the header are refused or warned of by,
+   * - BGP-3, a BGP Identifier that is no host address,
+       :meth:`BGP._check_classful_address
+       <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_address>`
+     - unset
+     - it is read on and warned of, and refused on construction
+       (:rfc:`1267#section-6.2`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_bgp_open`` reads the octets
+       BGP-3 gives it as the BGP Identifier of BGP-4, which lies alike, and
+       checks no value of it (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``BGPOpen`` reads those octets as its
+       ``bgp_id``, an ``IPField`` (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2 and BGP-3, each other rule the fields past the header are refused or warned of by,
        :meth:`BGPv2.read <pcapkit.protocols.application.bgpv2.protocol.BGPv2.read>`
        and :meth:`BGPv3.read <pcapkit.protocols.application.bgpv3.protocol.BGPv3.read>`
      - unset

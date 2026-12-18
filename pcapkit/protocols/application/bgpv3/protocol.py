@@ -64,8 +64,8 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
     no host address warns on a parse and is refused on a construction
     (:rfc:`1267#section-6.2`). A message the capture cut inside a frame, an OPEN
     too, is read as BGPv2 reads one (:issue:`3842`). Under
-    :envvar:`PCAPKIT_MIMIC`, its header follows the engine it names, as
-    :ref:`mimic-mode-bgp` tabulates.
+    :envvar:`PCAPKIT_MIMIC`, its header and the check of its BGP Identifier
+    follow the engine it names, as :ref:`mimic-mode-bgp` tabulates.
 
     .. versionadded:: 1.13.0
 
