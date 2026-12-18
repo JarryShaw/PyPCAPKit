@@ -96,11 +96,24 @@ LITERAL_DIRECTIVES = frozenset({
 })
 
 #: An explicit markup start: a directive, a target, a substitution or a footnote.
-DIRECTIVE = re.compile(r'\.\.\s+([\w:-]+)::')
+#: Spaces follow its ``..``, or tabs, which this reads unexpanded where docutils
+#: and Sphinx expand them.
+DIRECTIVE = re.compile(r'\.\.[ \t]+([\w:-]+)::')
 
 #: Explicit markup that is not a comment: a hyperlink target, a substitution
 #: definition or a footnote.
 NOT_COMMENT = ('.. _', '.. |', '.. [')
+
+#: A bullet or an enumerator opening a list item, before the item's text, as in
+#: docutils' ``Body.patterns``; one may follow another, nesting an item in an item.
+ITEM = re.compile(r'(?:[-+*\u2022\u2023\u2043]|\(?(?:[0-9]+|[a-z]|[A-Z]|[ivxlcdm]+|[IVXLCDM]+|#)\)'
+                  r'|(?:[0-9]+|[a-z]|[A-Z]|[ivxlcdm]+|[IVXLCDM]+|#)\.)(?: +|$)')
+
+#: A field marker, before its body's first line, as in docutils' ``Body.patterns``.
+FIELD = re.compile(r':(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)')
+
+#: A character opening a quoted literal block, docutils' ``nonalphanum7bit``.
+QUOTE = re.compile(r'[!-/:-@\[-`{-~]')
 
 #: Rendered text that is allowed to hold a match, as the path and the matched
 #: text. Each is checked to still match, so the list cannot go stale.
@@ -135,20 +148,67 @@ def _indent(line: 'str') -> 'int':
     return len(line) - len(line.lstrip())
 
 
+def _opening(line: 'str') -> 'tuple[int, int | None]':
+    """Where ``line``'s reST starts, past its indent, any :data:`ITEM` and a :data:`FIELD`,
+    and where that field marker starts, or :data:`None` for a line opening no field."""
+    start = _indent(line)
+    while (item := ITEM.match(line, start)) is not None:
+        start = item.end()
+    field = FIELD.match(line, start)
+    return (start, None) if field is None else (field.end(), start)
+
+
+def _body(lines: 'list[str]', index: 'int', field: 'int') -> 'int':
+    """The indent of the body of a field marked at column ``field`` of ``lines[index]``:
+    the least of its lines after, those indented past ``field`` up to the first that is
+    not, as docutils' ``get_first_known_indented`` takes it, or for none one past
+    ``field``, where none opens."""
+    indents: 'list[int]' = []
+    for line in lines[index + 1:]:
+        if line.strip():
+            if _indent(line) <= field:
+                break
+            indents.append(_indent(line))
+    return min(indents, default=field + 1)
+
+
+def _quoted(lines: 'list[str]', index: 'int', indent: 'int') -> 'int':
+    """The index past the quoted literal block after ``lines[index]``, a paragraph
+    ending ``::`` whose block is past ``indent``, or ``index + 1`` for none: as
+    docutils' ``QuotedLiteralBlock`` reads one, its next line that is not blank opens
+    at ``indent`` with a :data:`QUOTE`, and it holds each line right after that
+    opening there with the same character."""
+    first = next((n for n in range(index + 1, len(lines)) if lines[n].strip()), None)
+    if first is None or lines[first][:indent].strip() or not QUOTE.match(lines[first], indent):
+        return index + 1
+    end = first + 1
+    while end < len(lines) and lines[end][:indent + 1] == lines[first][:indent + 1]:
+        end += 1
+    return end
+
+
 def rendered_lines(text: 'str') -> 'list[str]':
     """``text`` with comments and literal or code blocks blanked, line for line.
 
     reST comments do not render, and a literal block or a code directive renders
     verbatim, so neither can hold a role. A blanked line stays in place as an
-    empty string, which keeps the line numbers of what is left.
+    empty string, which keeps the line numbers of what is left. A line's markup
+    is read past any bullet, enumerator or field marker (:func:`_opening`), and a
+    block it opens holds the lines indented past that, or in a field past its
+    :func:`_body`, as docutils indents a list item's body and a field's, or is a
+    paragraph's :func:`_quoted` literal block. A directive's name matches in any
+    case, as docutils matches it.
 
     """
     lines = text.splitlines()
     out = []
     skip_deeper_than: 'int | None' = None
-    literal_next, doctest, base = False, False, 0
-    for line in lines:
+    literal_next, doctest, base, quote = False, False, 0, 0
+    for index, line in enumerate(lines):
         stripped = line.strip()
+        if index < quote:
+            out.append('')
+            continue
         if doctest:
             # A doctest block runs until the next blank line.
             doctest = bool(stripped)
@@ -167,26 +227,30 @@ def rendered_lines(text: 'str') -> 'list[str]':
                 skip_deeper_than = base
                 out.append('')
                 continue
-        if stripped.startswith('>>>'):
+        start, field = _opening(line)
+        markup = line[start:].rstrip()
+        block = start if field is None else _body(lines, index, field)  # what a block opened here is past
+        if markup.startswith('>>>'):
             doctest = True
             out.append('')
             continue
-        directive = DIRECTIVE.match(stripped)
+        directive = DIRECTIVE.match(markup)
         if directive is not None:
-            if directive.group(1) in LITERAL_DIRECTIVES:
-                skip_deeper_than = _indent(line)
+            if directive.group(1).lower() in LITERAL_DIRECTIVES:
+                skip_deeper_than = block
                 out.append('')
                 continue
             out.append(line)
             continue
-        if (stripped == '..' or stripped.startswith('.. ')) and not stripped.startswith(NOT_COMMENT):
+        if (markup == '..' or markup.startswith('.. ')) and not markup.startswith(NOT_COMMENT):
             # A comment: ``..`` followed by anything that is not explicit markup.
-            skip_deeper_than = _indent(line)
+            skip_deeper_than = block
             out.append('')
             continue
-        if stripped.endswith('::'):
-            literal_next = True
-            base = _indent(line)
+        if markup.endswith('::'):  # not a field marker's own colons, as in ``:F::``
+            base = block
+            quote = _quoted(lines, index, base)
+            literal_next = quote == index + 1
             # ``Text::`` renders ``Text:``, so the paragraph itself still counts.
         out.append(line)
     return out
@@ -330,6 +394,58 @@ class ScannerTests(unittest.TestCase):
         text = ('A ``#12`` literal::\n\n    # see #34\n\nback.\n\n'
                 '.. code-block:: yaml\n\n   # #56\n\n.. a comment on #78\n   still #90\n\nEnd.\n')
         self.assertEqual(self.matches(text), [])
+
+    def test_skips_code_named_in_any_case(self) -> None:
+        """docutils matches a directive's name in any case, so a ``Code-Block``'s body is skipped."""
+        self.assertEqual(self.matches('.. Code-Block:: yaml\n\n   # #56\n\nEnd #12.\n'), ['#12'])
+
+    def test_reads_list_items_and_fields_as_docutils_indents_them(self) -> None:
+        """Markup is read past a bullet, an enumerator or a field marker, and a block it opens holds the
+        lines past the item's text, or past the least indent of the field's lines after its marker."""
+        text = ('* Example::\n\n     # #1\n\n  Fixed in #2.\n\n'
+                ':Example: Text::\n\n               # #3\n\n           Fixed in #4.\n\n'
+                '* .. code-block:: yaml\n\n     # #5\n\n  Fixed in #6.\n\n'
+                '#. .. a comment on #7\n\n      still #8\n\n   Fixed in #9.\n\n'
+                '* .. note::\n\n     Fixed in #10.\n')
+        self.assertEqual(self.matches(text), ['#2', '#4', '#6', '#9', '#10'])
+
+    def test_skips_quoted_literal_blocks(self) -> None:
+        """docutils takes the next line after a paragraph ending ``::``, at the paragraph's
+        block indent and opening with punctuation, as a quoted literal block holding each
+        line after it opening there with the same character, which ends before another."""
+        for text in ('Top::\n\n> #1\n> #2\n', '* Item::\n\n  > #1\n', '#. Enum::\n\n   > #1\n',
+                     ':Field: Text::\n\n    > #1\n'):
+            with self.subTest(text=text):
+                self.assertEqual(self.matches(text + '\nFixed in #9.\n'), ['#9'])
+        self.assertEqual(self.matches('Mixed::\n\n> #1\n#2 again.\n'), ['#2'])
+
+    def test_reads_past_a_field_without_a_body(self) -> None:
+        """docutils ends a field before a line no further indented than its marker, so
+        that line is read, in the page's docinfo and in a field list after a paragraph."""
+        for text in (':Field: Text::\n\n#99 here.\n', 'Para.\n\n:Field: Text::\n\n#99 here.\n'):
+            with self.subTest(text=text):
+                self.assertEqual(self.matches(text), ['#99'])
+
+    def test_reads_under_a_field_marker_ending_in_its_delimiter(self) -> None:
+        """A field name may end in ``:``, as in ``:Field::``, whose ``::`` is its
+        marker's, not its body's, so its body is read, in the page's docinfo and in a
+        field list after a paragraph."""
+        for text in (':Field::\n\n   #99 here.\n', 'Para.\n\n:Field::\n\n   #99 here.\n'):
+            with self.subTest(text=text):
+                self.assertEqual(self.matches(text), ['#99'])
+
+    def test_reads_an_alphanumeric_line_after_a_literal_marker(self) -> None:
+        """A line opening with a letter or a digit opens no quoted literal block, so a
+        number or a role on it is read."""
+        self.assertEqual(self.matches('Ex::\n\nFixed in #3.\n'), ['#3'])
+        self.assertEqual(list(scan_roles('Ex::\n\nSee :issue:`12`.\n')), [(3, 'issue', 12)])
+
+    def test_reads_explicit_markup_after_spaces_or_tabs_only(self) -> None:
+        """docutils takes only spaces after ``..``, once a page's or a docstring's tabs
+        are expanded, so a tab there opens a code block and a non-breaking space makes
+        a paragraph."""
+        self.assertEqual(self.matches('..\tcode-block:: yaml\n\n   # #56\n'), [])
+        self.assertEqual(self.matches('..\u00a0code-block:: yaml\n\n   # #56\n'), ['#56'])
 
     def test_skips_doctest_blocks_only(self) -> None:
         text = 'Example:\n\n>>> f()  # #12\n#34\n\nFixed in #56.\n'
