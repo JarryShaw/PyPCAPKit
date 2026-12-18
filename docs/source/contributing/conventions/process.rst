@@ -295,18 +295,20 @@ is coming; ``review: good-to-go`` and ``review: needs-changes`` are the verdicts
 identifies it: a push that leaves the id unchanged, such as a rebase, keeps the
 verdict, and one that changes it resets the label, since a verdict that outlives the
 patch it was given on is worse than none (:issue:`3860`, from JarryShaw/DictDumper#358).
-The reset is to ``review: running`` where a review of the new patch has already begun,
-as a fix round's delta review has on its first sha, and otherwise to
+The reset is to ``review: running`` where a review of the new patch is in flight, as a
+fix round's delta review is from its first sha until it ends, and otherwise to
 ``review: pending`` until a re-review is dispatched. ``review: running`` **is keyed on
 the head**: a push while it runs returns the label to ``review: pending`` whatever the
 patch, and the next review is dispatched on the new head, since a ``running`` label
 pointing at a review of a commit that is no longer the head is worse than none too. A
 review lost without a verdict, or stopped past its budget, also returns the label to
 ``review: pending``. During a fix round the label is the verdict that started it, not
-``running``, and the squash folds the commits under review into the new head, so
-``running`` then covers that head. A delta verdict that lands before the squash is
+``running``, even once its delta review has ended, and the squash folds the commits
+under review into the new head, so ``running`` then covers that head while that review
+is in flight. A delta verdict that lands before the squash is
 held for its push, which takes it where ``git patch-id --stable`` matches the reviewed
-commits and is otherwise ``running``.
+commits. Where it does not, or the delta review ended without one, the push takes
+``review: pending``.
 
 ``review: running`` exists because the alternative was reading ``review: pending`` two
 ways. A sweep that treats pending as "needs a reviewer dispatched" will dispatch one on

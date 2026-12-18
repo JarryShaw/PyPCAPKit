@@ -385,11 +385,13 @@ when its push does; the CI gate belongs to reporting the pull request as ready.
            good-to-go and NEEDS CHANGES to review: needs-changes, and a head that moves
            mid-review, or a review lost without a verdict or stopped past its budget,
            returns running to pending. A fix round pushed and verified, its delta review
-           dispatched, moves needs-changes, or good-to-go for a red job, to running. One
-           whose delta verdict was held for it on its patch moves needs-changes to
+           still running, moves needs-changes, or good-to-go for a red job, to running.
+           One whose delta verdict was held for it on its patch moves needs-changes to
            good-to-go on GOOD TO GO, and a red job's good-to-go to needs-changes on
-           NEEDS CHANGES. Any other new head that changes the patch returns good-to-go
-           to pending. The owner merges from good-to-go.
+           NEEDS CHANGES. One whose delta review ended with no verdict held on its patch
+           moves needs-changes, or a red job's good-to-go, to pending. Any other new
+           head that changes the patch returns good-to-go to pending. The owner merges
+           from good-to-go.
        }
 
        direction TB
@@ -404,10 +406,12 @@ when its push does; the CI gate belongs to reporting the pull request as ready.
        RR --> RN : NEEDS<br/>CHANGES
        RR --> RP : head<br/>moved<br/>mid-review
        RR --> RP : review lost<br/>without a<br/>verdict, or<br/>stopped past<br/>its budget
-       RN --> RR : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RN --> RR : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>still running
        RN --> RG : fix round<br/>pushed and<br/>verified, its<br/>delta GOOD<br/>TO GO held<br/>on its patch
-       RG --> RR : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>dispatched
+       RN --> RP : fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>ended, no<br/>verdict held<br/>on its patch
+       RG --> RR : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>still running
        RG --> RN : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta NEEDS<br/>CHANGES held<br/>on its patch
+       RG --> RP : red job's<br/>fix round<br/>pushed and<br/>verified, its<br/>delta review<br/>ended, no<br/>verdict held<br/>on its patch
        RG --> RP : any other<br/>new head,<br/>patch<br/>changed
        RG --> [*] : owner<br/>merges
 
@@ -476,10 +480,13 @@ The steps that the graphs compress:
    only full run there is.
 *  **A fix round's squashed push**, once verified, takes the delta verdict held for it
    where its ``git patch-id --stable`` matches the commits that verdict reviewed, and
-   is otherwise labelled ``review: running`` for the delta review begun on the round's
-   first sha, or for one dispatched on its head where none is running (:ref:`process`).
+   is otherwise labelled ``review: running`` while the delta review begun on the round's
+   first sha is still in flight, or ``review: pending`` once it has ended, so the sweep
+   dispatches a review on the pushed head (:ref:`process`).
 *  **A review lost without a verdict**, or stopped past its budget, returns the label
-   to ``review: pending``, so the sweep dispatches another (:ref:`process`).
+   to ``review: pending``, so the sweep dispatches another (:ref:`process`). During a
+   fix round the label stays the round's verdict, so a lost delta review leaves it
+   there until the squashed push, which takes ``review: pending``.
 *  **A green, conflict-free pull request can still break its base branch**: after a
    merge wave, merge it into the current head of its base (usually ``develop``) in a
    scratch tree and run the affected tests before calling it ready.
