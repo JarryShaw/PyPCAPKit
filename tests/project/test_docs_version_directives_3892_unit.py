@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
-"""#3892, #3901, #3913: every version directive names a final or post release.
+"""#3892, #3901, #3913, #3914: every version directive names a release.
 
 A ``versionadded``, ``versionchanged``, ``versionremoved`` or ``deprecated`` directive, or its
 hyphenated alias, in a :mod:`pcapkit` module or on a page under :file:`docs/source/` names a
-release pip installs without being asked for a pre-release: a final release or a post-release,
-never an alpha, beta, release candidate or development release.
+release pip installs without being asked for a pre-release, never an alpha, beta, release
+candidate or development release, nor a version that never shipped. CI checks out no tags, so the
+releases come from the tree (:func:`releases`): each page under :file:`docs/source/changelog/`, a
+post-release a page's *Also released* paragraph dates, and the release ``pcapkit.__version__``
+leads up to, or the patch, minor or major release after it. The changelog starts at 0.13.0, so a
+release before it counts only if :data:`EARLIER` lists it.
 
 A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf,
 JarryShaw/DictDumper@ce4a8d5, JarryShaw/DictDumper@379ae0b, JarryShaw/DictDumper@95f3927 and
@@ -46,6 +50,21 @@ __tier__ = 'LATEST'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: Where the directives are written: the package's modules and the documentation's pages.
 SOURCES = ((ROOT / 'pcapkit', '*.py'), (ROOT / 'docs' / 'source', '*.rst'))
+#: ``__version__`` as :file:`pcapkit/__init__.py` assigns it.
+DUNDER = re.compile(r"^__version__ = '(?P<version>[^']+)'$", re.MULTILINE)
+#: A changelog page's *Also released* paragraph, naming the post-releases of the page's release.
+ALSO = re.compile(r'^\*Also released:\*(?P<text>.*(?:\n.+)*)', re.MULTILINE)
+#: A post-release in double backquotes, capturing it.
+POST = re.compile(r'``(\d+(?:\.\d+)+\.post\d+)``')
+#: A run of post-releases sharing the date in parentheses after it, listed or as ``A`` through ``B``.
+DATED = re.compile(rf'(?P<run>{POST.pattern}(?:(?:,\s+|\s+through\s+){POST.pattern})*)'
+                   r'\s+\((?:through\s+)?\d{4}-\d{2}-\d{2}\)')
+#: ``A`` through ``B`` in a run, every post-release of their release from ``A`` to ``B``.
+RANGE = re.compile(rf'{POST.pattern}\s+through\s+{POST.pattern}')
+# NOTE: 0.8.0 shipped as ``jspcap`` on PyPI before the rename, and the changelog starts at 0.13.0,
+# so no page vouches for it (#3914).
+#: The releases before the changelog's first page that a directive names.
+EARLIER = frozenset({'0.8.0'})
 
 #: A version directive where a line's reST starts (:func:`opening`), capturing its name and the
 #: version it names; reST matches a directive's name in any case, takes spaces after the ``..``, at
@@ -472,12 +491,33 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     return found
 
 
-def is_final_or_post(version: 'str') -> 'bool':
-    """Whether ``version`` is a final or post release under :pep:`440`."""
-    try:
-        return not Version(version).is_prerelease
-    except InvalidVersion:
-        return False
+def releases(root: 'pathlib.Path') -> 'set[str]':
+    """The releases a directive may name in the tree under ``root``: each changelog page's, the
+    post-releases its *Also released* paragraph dates, the base version of ``__version__`` with the
+    patch, minor and major release after it, since a directive may name the release in progress
+    before its page exists, and :data:`EARLIER`. A page whose name is no version, such as an index,
+    or is a pre-release or a development release names no release."""
+    found = set(EARLIER)
+    for page in (root / 'docs' / 'source' / 'changelog').glob('*.rst'):
+        try:
+            named = Version(page.stem)
+        except InvalidVersion:
+            continue
+        if named.is_prerelease:  # true of a development release too
+            continue
+        found.add(str(named))
+        for also in ALSO.finditer(page.read_text(encoding='utf-8')):
+            for run in DATED.finditer(also['text']):
+                found.update(POST.findall(run['run']))
+                for first, last in RANGE.findall(run['run']):
+                    found.update(f'{Version(first).base_version}.post{post}'
+                                 for post in range(Version(first).post, Version(last).post + 1))
+    match = DUNDER.search((root / 'pcapkit' / '__init__.py').read_text(encoding='utf-8'))
+    if match is not None:
+        version = Version(Version(match['version']).base_version)
+        major, minor, micro = (*version.release, 0, 0)[:3]
+        found.update((str(version), f'{major}.{minor}.{micro + 1}', f'{major}.{minor + 1}.0', f'{major + 1}.0.0'))
+    return found
 
 
 class ReadingTests(unittest.TestCase):
@@ -783,12 +823,12 @@ class ReadingTests(unittest.TestCase):
     def test_a_hyphenated_alias_is_read(self) -> 'None':
         """Sphinx runs each directive under a hyphenated alias too, so each is read, in any case and as
         written, and a pre-release one is refused."""
-        found = self.read('page.rst', '.. version-added:: 9.9.9', '.. version-changed:: 9.9.8',
-                          '.. Version-Deprecated:: 9.9.7', '.. version-removed:: 1.0.0rc1')
-        self.assertEqual(found, [('page.rst:1: version-added', '9.9.9'), ('page.rst:2: version-changed', '9.9.8'),
-                                 ('page.rst:3: Version-Deprecated', '9.9.7'),
+        found = self.read('page.rst', '.. version-added:: 1.0.0', '.. version-changed:: 1.1.0',
+                          '.. Version-Deprecated:: 1.2.0', '.. version-removed:: 1.0.0rc1')
+        self.assertEqual(found, [('page.rst:1: version-added', '1.0.0'), ('page.rst:2: version-changed', '1.1.0'),
+                                 ('page.rst:3: Version-Deprecated', '1.2.0'),
                                  ('page.rst:4: version-removed', '1.0.0rc1')])
-        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+        self.assertEqual([where for where, version in found if version not in releases(ROOT)],
                          ['page.rst:4: version-removed'])
 
     def test_an_inline_literal_is_not_read(self) -> 'None':
@@ -857,7 +897,7 @@ class ReadingTests(unittest.TestCase):
     def test_a_spaced_pre_release_is_refused(self) -> 'None':
         """One space before the ``::`` hides no pre-release from :class:`DirectiveTests`' rule."""
         found = self.read('page.rst', '.. versionadded :: 1.0.0rc1')
-        self.assertEqual([where for where, version in found if not is_final_or_post(version)],
+        self.assertEqual([where for where, version in found if version not in releases(ROOT)],
                          ['page.rst:1: versionadded'])
 
     def test_a_directive_continuing_a_paragraph_is_not_read(self) -> 'None':
@@ -1124,33 +1164,93 @@ class ReadingTests(unittest.TestCase):
         ), [('page.rst:4: versionadded', '9.9.9'), ('page.rst:9: versionchanged', '9.9.8')])
 
 
-class DirectiveTests(unittest.TestCase):
-    """Every version directive names a final or post release."""
+class ReleaseTests(unittest.TestCase):
+    """The releases a tree's changelog and ``__version__`` give."""
 
-    def test_every_directive_names_a_final_or_post_release(self) -> 'None':
+    def releases(self, pages: 'dict[str, str]', init: 'str') -> 'set[str]':
+        """:func:`releases` over a tree whose changelog holds ``pages`` and whose package's
+        :file:`__init__.py` holds ``init``."""
+        with tempfile.TemporaryDirectory() as scratch:
+            root = pathlib.Path(scratch)
+            changelog = root / 'docs' / 'source' / 'changelog'
+            changelog.mkdir(parents=True)
+            for release, text in pages.items():
+                (changelog / f'{release}.rst').write_text(text, encoding='utf-8')
+            (root / 'pcapkit').mkdir()
+            (root / 'pcapkit' / '__init__.py').write_text(init, encoding='utf-8')
+            return releases(root)
+
+    def test_a_page_and_each_post_release_it_dates_count(self) -> 'None':
+        """A page's release counts, and each post-release its *Also released* paragraph dates, listed, as a
+        range or wrapped, after the bullets too; not one it names with no date, one a bullet dates, a
+        pre-release, nor a page whose name is no version, a pre-release or a development release."""
+        self.assertEqual(self.releases({'1.2.3': '\n'.join((
+            '1.2.3 -- 2020-01-01', '===================', '', 'Preceded by ``1.2.3rc1`` (2019-12-31).', '',
+            '* **Fixed** -- a bug, also shipped in ``1.2.3.post9`` (2020-01-05).', '',
+            '*Also released:* ``1.2.3.post1``, ``1.2.3.post2`` (through 2020-01-02), ``1.2.3.post4``',
+            'through ``1.2.3.post6`` (through 2020-01-03), and ``1.2.3.post8`` (2020-01-04);',
+            '``1.2.3.post7`` was never published.', '',
+        )), 'index': 'Changelog\n=========\n\n.. toctree::\n\n   1.2.3\n',
+            '1.2.3rc1': '1.2.3rc1 -- 2019-12-31\n======================\n',
+            '1.2.3.dev1': '1.2.3.dev1 -- 2019-12-30\n========================\n'}, ''),
+            EARLIER | {'1.2.3', '1.2.3.post1', '1.2.3.post2', '1.2.3.post4', '1.2.3.post5', '1.2.3.post6',
+                       '1.2.3.post8'})
+
+    def test_the_release_in_progress_and_the_next_ones_count(self) -> 'None':
+        """``__version__``'s base version counts before its page, and so do the patch, minor and major
+        releases after it, but not the pre-release itself; with no assignment, none of them do."""
+        page = {'0.1.0': '0.1.0 -- 2020-01-01\n===================\n\n* **Added** -- A dissector.\n'}
+        self.assertEqual(self.releases(page, "__version__ = '0.2.0a1'\n"),
+                         EARLIER | {'0.1.0', '0.2.0', '0.2.1', '0.3.0', '1.0.0'})
+        self.assertEqual(self.releases(page, "__all__ = []\n"), EARLIER | {'0.1.0'})
+
+    def test_the_tree_gives_every_kind_of_release(self) -> 'None':
+        """The tree's pages count, each form of its *Also released* paragraphs, and ``__version__``'s
+        base version."""
+        known = releases(ROOT)
+        self.assertLessEqual({page.stem for page in (ROOT / 'docs' / 'source' / 'changelog').glob('*.rst')}, known)
+        self.assertLessEqual({'0.13.0.post2', '0.15.1.post1', '1.3.5.post42'}, known)
+        match = DUNDER.search((ROOT / 'pcapkit' / '__init__.py').read_text(encoding='utf-8'))
+        assert match is not None
+        self.assertIn(Version(match['version']).base_version, known)
+
+
+class DirectiveTests(unittest.TestCase):
+    """Every version directive names a release."""
+
+    def test_every_directive_names_a_release(self) -> 'None':
         paths = sorted(path for directory, pattern in SOURCES for path in directory.rglob(pattern))
         found = directives(paths, ROOT)
         self.assertTrue(found, 'no version directive found, so this guards nothing')
-        self.assertEqual([f'{where} {version!r}' for where, version in found if not is_final_or_post(version)], [],
-                         'pip skips a pre-release unless asked for one, so a directive names a final or post release')
+        known = releases(ROOT)
+        self.assertEqual([f'{where} {version!r}' for where, version in found if version not in known], [],
+                         'a directive names a release a reader can install, which the changelog records or '
+                         '__version__ leads up to')
 
     def test_each_other_version_is_named(self) -> 'None':
-        """A pre-release, a development release, a malformed and an empty version are refused; a final and
-        a post release pass, after any whitespace reST allows, and another directive is not read."""
+        """A pre-release, a development release, a version that never shipped, a malformed and an empty
+        version are refused; a released final and post release pass, after any whitespace reST allows,
+        and so does one before the changelog's first page that :data:`EARLIER` lists, but not one it does
+        not; another directive is not read."""
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             page = root / 'page.rst'
             page.write_text('\n'.join((
-                '.. versionadded:: 1.2.0', '', '   .. versionchanged:: 1.2.0.post3', '..  deprecated:: 1.3.0',
+                '.. versionadded:: 1.2.0', '', '   .. versionchanged:: 1.2.1.post2', '..  deprecated:: 1.3.0',
                 '.. versionadded:: 1.2.0b1', '.. versionchanged:: 1.3.0rc1', '.. versionremoved:: 1.3.0.dev2',
-                '.. versionadded:: next', '.. deprecated::', '.. note:: 1.0.0b1',
+                '.. versionadded:: next', '.. deprecated::', '.. note:: 1.0.0b1', '.. versionadded:: 9.9.9',
+                '.. versionchanged:: 1.1.20', '.. versionchanged:: 1.2.0.post3', '.. deprecated:: 0.8.0',
+                '.. deprecated:: 0.8.1',
             )), encoding='utf-8')
             found = directives([page], root)
-            self.assertEqual(len(found), 8)
-            self.assertEqual([(where, version) for where, version in found if not is_final_or_post(version)], [
+            self.assertEqual(len(found), 13)
+            known = releases(ROOT)
+            self.assertEqual([(where, version) for where, version in found if version not in known], [
                 ('page.rst:5: versionadded', '1.2.0b1'), ('page.rst:6: versionchanged', '1.3.0rc1'),
                 ('page.rst:7: versionremoved', '1.3.0.dev2'), ('page.rst:8: versionadded', 'next'),
-                ('page.rst:9: deprecated', ''),
+                ('page.rst:9: deprecated', ''), ('page.rst:11: versionadded', '9.9.9'),
+                ('page.rst:12: versionchanged', '1.1.20'), ('page.rst:13: versionchanged', '1.2.0.post3'),
+                ('page.rst:15: deprecated', '0.8.1'),
             ])
 
 
