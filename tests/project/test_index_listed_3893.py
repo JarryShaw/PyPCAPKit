@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -162,12 +163,31 @@ class TestFetch(unittest.TestCase):
         self.assertEqual(request.get_header('Accept'), 'application/vnd.pypi.simple.v1+json')
         self.assertEqual(request.get_header('Cache-control'), 'max-age=0')
 
+    @staticmethod
+    def reply(**read: 'Any') -> 'mock.MagicMock':
+        """A ``200`` reply, its ``read`` configured with ``read``."""
+        answer = mock.MagicMock(status=200)
+        answer.__enter__.return_value = answer
+        answer.read.configure_mock(**read)
+        return answer
+
     def test_a_failure_reads_as_its_status_or_nothing(self) -> None:
         refused = index_listed.urllib.error.HTTPError(URL, 404, 'Not Found', {}, None)  # type: ignore[arg-type]
-        for error, expected in ((refused, (404, None)), (index_listed.urllib.error.URLError('down'), (0, None)),
-                                (TimeoutError(), (0, None))):
-            with self.subTest(error=type(error).__name__):
-                with mock.patch.object(index_listed.urllib.request, 'urlopen', side_effect=error):
+        cut = self.reply(side_effect=http.client.IncompleteRead(b'{"files', 89))
+        reset = self.reply(side_effect=ConnectionResetError(104, 'Connection reset by peer'))
+        # #4010: a reply cut short and a garbled status line raise HTTPExceptions, which are no OSErrors.
+        for error, urlopen, expected in (('HTTPError', {'side_effect': refused}, (404, None)),
+                                         ('URLError', {'side_effect': index_listed.urllib.error.URLError('down')},
+                                          (0, None)),
+                                         ('TimeoutError', {'side_effect': TimeoutError()}, (0, None)),
+                                         ('IncompleteRead', {'return_value': cut}, (0, None)),
+                                         ('BadStatusLine', {'side_effect': http.client.BadStatusLine('garbage')},
+                                          (0, None)),
+                                         ('ConnectionResetError', {'return_value': reset}, (0, None)),
+                                         ('JSONDecodeError', {'return_value': self.reply(return_value=b'<html>')},
+                                          (0, None))):
+            with self.subTest(error=error):
+                with mock.patch.object(index_listed.urllib.request, 'urlopen', **urlopen):
                     self.assertEqual(index_listed.fetch(URL), expected)
         with tempfile.TemporaryDirectory(prefix='pcapkit-3893-') as tmp:
             garbled = pathlib.Path(tmp) / 'page'

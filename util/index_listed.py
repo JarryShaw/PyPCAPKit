@@ -31,6 +31,7 @@ is read. Standard library only.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -75,7 +76,7 @@ def fetch(url: 'str') -> 'Tuple[int, Any]':
             return reply.status, json.load(reply)
     except urllib.error.HTTPError as error:
         return error.code, None
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):  # #4010: a reply cut short is no OSError
         return 0, None
 
 
