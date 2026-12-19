@@ -10,8 +10,8 @@ A **codes module** subclasses :class:`CodesLedger`. Per family of its module und
 enumeration with no per-entry handler, in wire order, in one of three tables:
 ``FORMATLESS`` those an experimental or private-use range, or the registry's own
 Reserved or Unassigned entry, leaves without a format, each citing it; ``WONTFIX``
-those an issue closed as not planned, each with its issue; and ``UNDISSECTED`` the
-rest, the codes still waiting for a handler. Each filed code must
+those an issue closed as not planned, each with its issue and reason; and
+``UNDISSECTED`` the rest, the codes still waiting for a handler. Each filed code must
 round-trip byte for byte through the family's generic reader. The module fails when a
 code gains or loses a handler or the crawler adds one, and names itself as the file to
 change.
@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from tests._support import load_source, time_limit
 from tests._tiers import ROOT
+from util.wontfix_ledger import ENTRY
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -56,8 +57,7 @@ CASE_TIMEOUT = 30
 #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as ``module:QualName``.
 RAW = 'pcapkit.protocols.misc.raw.protocol:Raw'
 
-#: What a ``WONTFIX`` entry holds: the issue that closed the code as not planned, then,
-#: where the entry records it, the reason after a colon.
+#: The issue a ``WONTFIX`` entry starts with, the one that closed the code as not planned.
 ISSUE = re.compile(r'#[1-9][0-9]*')
 
 #: What a ``FORMATLESS`` entry holds: the RFC, draft or NTCIP section, the ETSI clause,
@@ -117,7 +117,7 @@ class CodesLedger(unittest.TestCase):
     #: without a format, in wire order, each with that citation.
     FORMATLESS = {}  # type: dict[str, dict[str, str]]
     #: Per family label, its codes with no per-entry handler that an issue closed as
-    #: not planned, in wire order, each with that issue.
+    #: not planned, in wire order, each with that issue and its reason, as ``#NNN: reason``.
     WONTFIX = {}  # type: dict[str, dict[str, str]]
     #: Per family label, why the family has no enumeration to pin.
     UNENUMERATED = {}  # type: dict[str, str]
@@ -215,8 +215,8 @@ class CodesLedger(unittest.TestCase):
                                  f'{label}: these codes have no per-entry handler. If one had a '
                                  f'handler, it has lost it, a regression: restore the handler rather '
                                  f'than file the code. File any other in {here(self)}: in FORMATLESS '
-                                 f'citing what leaves it without a format, in WONTFIX with the issue '
-                                 f'that closed it as not planned, or else in UNDISSECTED')
+                                 f'citing what leaves it without a format, in WONTFIX as #NNN: reason '
+                                 f'with the issue that closed it as not planned, or else in UNDISSECTED')
                 for table, names in tables.items():
                     self.assertEqual(list(names), [name for name in unhandled if name in names],
                                      f'{label}: keep {table} in {here(self)} in wire order')
@@ -232,11 +232,12 @@ class CodesLedger(unittest.TestCase):
                                                          f'format in {here(self)}')
 
     def test_wontfix_entries_name_their_issue(self) -> None:
-        """Each ``WONTFIX`` entry names the issue that closed its code as not planned."""
+        """Each ``WONTFIX`` entry is ``#NNN: reason``, the form :file:`util/wontfix_ledger.py` reads."""
         for label, entries in self.WONTFIX.items():
-            for name, issue in entries.items():
+            for name, entry in entries.items():
                 with self.subTest(family=label, code=name):
-                    self.assertRegex(issue, ISSUE, f'{label}: name the issue closing {name} in {here(self)}')
+                    self.assertIsNotNone(ENTRY.fullmatch(entry), f'{label}: write {name} as #NNN: reason, the '
+                                                                 f'issue closing it and why, in {here(self)}')
 
     def test_each_pinned_code_round_trips_through_the_generic_reader(self) -> None:
         """Each filed code that still has no handler round-trips byte for byte."""

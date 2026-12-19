@@ -8,10 +8,10 @@ reads the tables with :mod:`ast`; these tests read them from the ledger classes,
 fail when the two disagree.
 
 * :class:`EntryTests` -- each entry has one row, each row an entry, with the entry's
-  issue and a reason.
-* :class:`NumberTests` -- each row's number is its code's value in the enumeration
-  the ledger's own registry is keyed by, and the summary groups the rows by reason.
-  It needs the runtime dependencies.
+  issue and reason, and the reader refuses an entry in another form.
+* :class:`NumberTests` -- each row's number is its code's value, written as its
+  registry writes numbers, in the enumeration the ledger's own registry is keyed by,
+  and the summary groups the rows by reason. It needs the runtime dependencies.
 * :class:`PageTests` -- the page renders the directive, conf.py registers it, and the
   root document's toctree lists the page.
 
@@ -22,6 +22,8 @@ import importlib
 import pathlib
 import re
 import runpy
+import shutil
+import tempfile
 import unittest
 
 from tests.protocols.undissected import _ledger
@@ -29,6 +31,10 @@ from tests.protocols.undissected import _ledger
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs' / 'source'
 SCRIPT = ROOT / 'util' / 'wontfix_ledger.py'
+
+#: How a family writing its numbers in hexadecimal writes them, at its field's width:
+#: 32 bits for a PCAP-NG block type, 16 for a PPP protocol number. The rest are decimal.
+HEXADECIMAL = {'pcapng-block': '0x{:08x}', 'ppp-control': '0x{:04x}'}
 
 
 def script() -> 'dict':
@@ -76,29 +82,39 @@ class EntryTests(unittest.TestCase):
                 self.assertEqual(f'#{row.issue}', _ledger.ISSUE.search(value).group(), 'the row cites another issue')
                 self.assertEqual(row.ledger, f'{cls.__module__.replace(".", "/")}.py', 'another ledger')
 
-    def test_each_entry_is_its_issue_then_maybe_its_reason(self) -> 'None':
-        """An entry is ``#NNN``, or ``#NNN: reason``, the two forms the page reads."""
+    def test_each_entry_is_its_issue_then_its_reason(self) -> 'None':
+        """An entry is ``#NNN: reason``, the form the page reads."""
         for (family, name), (value, cls) in self.ledgers.items():
             with self.subTest(family=family, code=name):
-                issue, colon, reason = value.partition(': ')
-                self.assertRegex(issue, r'^#[1-9][0-9]*$', f'{cls.__module__}: write {name} as #NNN: reason')
-                self.assertEqual(bool(colon), bool(reason.strip()), f'{cls.__module__}: {name} gives no reason')
+                self.assertRegex(value, r'^#[1-9][0-9]*: \S', f'{cls.__module__}: write {name} as #NNN: reason')
 
-    def test_each_row_gives_its_entrys_reason_or_its_issues(self) -> 'None':
-        """A row gives the reason its entry records, or else that issue's reason."""
-        reasons = self.script['REASONS']
+    def test_each_row_gives_its_entrys_reason(self) -> 'None':
+        """A row gives the reason its entry records."""
         for row in self.rows:
             with self.subTest(family=row.family, code=row.name):
                 value, _ = self.ledgers[(row.family, row.name)]
-                own = value.partition(': ')[2]
-                self.assertEqual(row.reason, own or reasons.get(row.issue),
-                                 f'give #{row.issue} its reason in REASONS in {SCRIPT.relative_to(ROOT)}')
+                self.assertEqual(row.reason, value.partition(': ')[2])
 
-    def test_each_reason_is_for_an_issue_a_ledger_names(self) -> 'None':
-        """``REASONS`` gives no reason for an issue that no entry names."""
-        named = {row.issue for row in self.rows}
-        self.assertEqual(sorted(set(self.script['REASONS']) - named), [],
-                         f'delete the reasons of issues no WONTFIX entry names from {SCRIPT.relative_to(ROOT)}')
+    def test_an_entry_in_another_form_is_refused(self) -> 'None':
+        """The reader reads ``#NNN: reason`` from a ledger, and refuses an entry in any other form."""
+        def read(value: 'str') -> 'list':
+            """The entries of a tree whose one ledger files TCP option Skeeter as ``value``."""
+            with tempfile.TemporaryDirectory() as tmp:
+                (pathlib.Path(tmp) / 'util').mkdir()
+                shutil.copy(SCRIPT, pathlib.Path(tmp) / 'util')
+                codes = pathlib.Path(tmp) / 'tests' / 'protocols' / 'undissected' / 'codes'
+                codes.mkdir(parents=True)
+                (codes / 'test_tcp_unit.py').write_text(f'WONTFIX = {{"tcp-option": {{"Skeeter": {value!r}}}}}\n',
+                                                        encoding='utf-8')
+                return runpy.run_path(str(pathlib.Path(tmp) / 'util' / SCRIPT.name))['entries']()
+
+        self.assertEqual([(row.family, row.name, row.issue, row.reason) for row in read('#3042: no published format')],
+                         [('tcp-option', 'Skeeter', 3042, 'no published format')])
+        for value in ('#3042', '#3042: ', '#3042 no published format', '3042: no published format',
+                      '#03042: no published format'):
+            with self.subTest(entry=value):
+                with self.assertRaisesRegex(ValueError, r'^test_tcp_unit\.py: tcp-option/Skeeter is not #NNN: reason$'):
+                    read(value)
 
     def test_each_family_has_a_registry(self) -> 'None':
         """Each family filing an entry has a title, an enumeration and a number format."""
@@ -125,7 +141,7 @@ class NumberTests(unittest.TestCase):
             enum = found['enumeration'](family)
             for number, entry in table:
                 with self.subTest(family=family, code=entry.name):
-                    self.assertEqual(int(number, 0), enum[entry.name].value)
+                    self.assertEqual(number, HEXADECIMAL.get(family, '{}').format(enum[entry.name].value))
 
     def test_each_registry_has_one_table_with_each_of_its_rows(self) -> 'None':
         """:func:`rst` gives one table per registry, holding a row per entry."""

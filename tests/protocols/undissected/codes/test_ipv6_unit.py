@@ -82,6 +82,6 @@ class IPv6CodesTests(_ledger.CodesLedger):
     }
     WONTFIX = {
         'ipv6-route-type': {
-            'Nimrod': '#3043',
+            'Nimrod': '#3043: no specification: the registry cites no document, and none gives a layout',
         },
     }

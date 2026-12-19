@@ -3,10 +3,11 @@
 
 Each ``test_*_unit.py`` under :file:`tests/protocols/undissected/codes/` files the
 codes an issue closed as not planned in its ``WONTFIX`` table, per family, each with
-that issue. :func:`rst` renders them by reason, then as one table per registry, which the
-``wontfix-ledger`` directive of :file:`docs/source/conf.py` parses as the page builds,
-so the page holds no copy of a ledger to drift from it. The tables are read with
-:mod:`ast`, and only :func:`rows` imports :mod:`pcapkit`, for each code's number.
+that issue and its reason. :func:`rst` renders them by reason, then as one table per
+registry, which the ``wontfix-ledger`` directive of :file:`docs/source/conf.py` parses
+as the page builds, so the page holds no copy of a ledger to drift from it. The tables
+are read with :mod:`ast`, and only :func:`rows` imports :mod:`pcapkit`, for each code's
+number.
 
 """
 from __future__ import annotations
@@ -21,9 +22,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 #: The code ledgers.
 LEDGERS = ROOT / 'tests' / 'protocols' / 'undissected' / 'codes'
 
-#: A ``WONTFIX`` entry: the issue that closed its code as not planned, then, where the
-#: entry records it, the reason after a colon.
-ENTRY = re.compile(r'#(?P<issue>[1-9][0-9]*)(?:: (?P<reason>\S.*))?')
+#: A ``WONTFIX`` entry: the issue that closed its code as not planned, then the reason
+#: after a colon. Each entry gives its own, so the reason sits beside its code (#3989).
+ENTRY = re.compile(r'#(?P<issue>[1-9][0-9]*): (?P<reason>\S.*)')
 
 #: Per family label, the registry's title, its enumeration as ``module:QualName``, and
 #: how a code's number is written.
@@ -38,19 +39,6 @@ REGISTRIES = {
     'tcp-option': ('TCP Options', 'pcapkit.const.tcp.option:Option', '{}'),
 }  # type: dict[str, tuple[str, str, str]]
 
-#: Per issue, the reason it gives for closing its codes as not planned, for the
-#: entries that record none of their own.
-REASONS = {
-    3026: 'no published format: registered without one, or defined only in its project\'s code',
-    3041: 'no published format',
-    3042: 'no published format',
-    3043: 'no specification: the registry cites no document, and none gives a layout',
-    3044: 'no specification: no public description of the message exists',
-    3045: 'no published format: the registration names no document',
-    3046: 'no payload format: the service carries arbitrary octets',
-    3543: 'no published format',
-}  # type: dict[int, str]
-
 
 class Entry(NamedTuple):
     """One ``WONTFIX`` entry of a ledger."""
@@ -63,8 +51,7 @@ class Entry(NamedTuple):
     name: 'str'
     #: The issue that closed it as not planned.
     issue: 'int'
-    #: Why: the entry's own reason, or else its issue's in :data:`REASONS`, empty
-    #: when neither gives one.
+    #: Why: the reason the entry gives.
     reason: 'str'
 
 
@@ -81,10 +68,9 @@ def entries() -> 'list[Entry]':
                 for name, value in codes.items():
                     match = ENTRY.fullmatch(value)
                     if match is None:
-                        raise ValueError(f'{path.name}: {family}/{name} is neither #NNN nor #NNN: reason')
-                    issue = int(match['issue'])
-                    found.append(Entry(path.relative_to(ROOT).as_posix(), family, name, issue,
-                                       match['reason'] or REASONS.get(issue, '')))
+                        raise ValueError(f'{path.name}: {family}/{name} is not #NNN: reason')
+                    found.append(Entry(path.relative_to(ROOT).as_posix(), family, name,
+                                       int(match['issue']), match['reason']))
     return found
 
 

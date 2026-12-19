@@ -100,8 +100,8 @@ class ICMPCodesTests(_ledger.CodesLedger):
     }
     WONTFIX = {
         'icmpv4-type': {
-            'Alternate_Host_Address': '#3044',
-            'Mobile_Host_Redirect': '#3044',
+            'Alternate_Host_Address': '#3044: no specification: no public description of the message exists',
+            'Mobile_Host_Redirect': '#3044: no specification: no public description of the message exists',
         },
     }
 

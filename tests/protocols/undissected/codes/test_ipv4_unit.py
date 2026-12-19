@@ -35,15 +35,15 @@ class IPv4CodesTests(_ledger.CodesLedger):
     }
     WONTFIX = {
         'ipv4-option': {
-            'ZSU': '#3041',
-            'ENCODE': '#3041',
-            'EXP_30': '#3041',
-            'EXP_94': '#3041',
-            'VISA': '#3041',
-            'IMITD': '#3041',
-            'DPS': '#3041',
-            'EXP_158': '#3041',
-            'FINN': '#3041',
-            'EXP_222': '#3041',
+            'ZSU': '#3041: no published format',
+            'ENCODE': '#3041: no published format',
+            'EXP_30': '#3041: no published format',
+            'EXP_94': '#3041: no published format',
+            'VISA': '#3041: no published format',
+            'IMITD': '#3041: no published format',
+            'DPS': '#3041: no published format',
+            'EXP_158': '#3041: no published format',
+            'FINN': '#3041: no published format',
+            'EXP_222': '#3041: no published format',
         },
     }

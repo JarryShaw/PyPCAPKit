@@ -50,10 +50,10 @@ class TCPCodesTests(_ledger.CodesLedger):
     }
     WONTFIX = {
         'tcp-option': {
-            'Skeeter': '#3042',
-            'Bubba': '#3042',
-            'Trailer_Checksum_Option': '#3042',
-            'SNAP': '#3042',
-            'TCP_Compression_Filter': '#3042',
+            'Skeeter': '#3042: no published format',
+            'Bubba': '#3042: no published format',
+            'Trailer_Checksum_Option': '#3042: no published format',
+            'SNAP': '#3042: no published format',
+            'TCP_Compression_Filter': '#3042: no published format',
         },
     }

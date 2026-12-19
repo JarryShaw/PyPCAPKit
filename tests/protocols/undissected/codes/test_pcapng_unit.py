@@ -37,23 +37,40 @@ class PCAPNGCodesTests(_ledger.CodesLedger):
     }
     WONTFIX = {
         'pcapng-block': {
-            'IRIG_Timestamp_Block': '#3026',
-            'ARINC_429_in_AFDX_Encapsulation_Information_Block': '#3026',
-            'Hone_Project_Machine_Info_Block': '#3026',
-            'Hone_Project_Connection_Event_Block': '#3026',
-            'Sysdig_Machine_Info_Block': '#3026',
-            'Sysdig_Process_Info_Block_version_1': '#3026',
-            'Sysdig_FD_List_Block': '#3026',
-            'Sysdig_Event_Block': '#3026',
-            'Sysdig_Interface_List_Block': '#3026',
-            'Sysdig_User_List_Block': '#3026',
-            'Sysdig_Process_Info_Block_version_2': '#3026',
-            'Sysdig_Event_Block_with_flags': '#3026',
-            'Sysdig_Process_Info_Block_version_3': '#3026',
-            'Sysdig_Process_Info_Block_version_4': '#3026',
-            'Sysdig_Process_Info_Block_version_5': '#3026',
-            'Sysdig_Process_Info_Block_version_6': '#3026',
-            'Sysdig_Process_Info_Block_version_7': '#3026',
+            'IRIG_Timestamp_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'ARINC_429_in_AFDX_Encapsulation_Information_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Hone_Project_Machine_Info_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Hone_Project_Connection_Event_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Machine_Info_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_1':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_FD_List_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Event_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Interface_List_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_User_List_Block':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_2':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Event_Block_with_flags':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_3':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_4':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_5':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_6':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
+            'Sysdig_Process_Info_Block_version_7':
+                '#3026: no published format: registered without one, or defined only in its project\'s code',
         },
     }
 
