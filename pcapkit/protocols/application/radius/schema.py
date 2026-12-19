@@ -12,6 +12,7 @@ from pcapkit.const.radius.code import Code as Enum_Code
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LENGTH,
                                                         RADIUS_HEADER_LENGTH)
 from pcapkit.protocols.schema import Schema, schema_final
@@ -67,13 +68,14 @@ class RADIUS(Schema):
             packet: Packet data.
 
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` the packet is
-        read with ``__data_end__``, as Scapy 2.8.0 reads the attributes from the
-        octets there are: a Length past its datagram is a cut there, and the
-        fields past it do not warn of an overrun.
+        read as ending with the data, through
+        :func:`~pcapkit.corekit.schema.short_read.carry_cut`, as Scapy 2.8.0 reads
+        the attributes from the octets there are: a Length past its datagram is a
+        cut there, and the fields past it do not warn of an overrun.
 
         """
         if config.MIMIC == 'scapy':
-            packet['__data_end__'] = True
+            carry_cut(packet)
 
     if TYPE_CHECKING:
         def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int', authenticator: 'bytes',

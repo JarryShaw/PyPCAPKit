@@ -581,6 +581,34 @@ class TestRADIUS(unittest.TestCase):
                         self.assertEqual(RADIUS.from_data(udp.payload.info).data, body)
                 self.assertEqual(messages, [])
 
+    def test_a_cut_past_the_length_leaves_it_checked(self) -> None:
+        """RFC 2865 section 3: a Length read whole is checked, whatever a cut past it leaves (#3890).
+
+        A cut at or before the Length leaves it zeros, which the short read skips.
+        """
+        from pcapkit.protocols.application.radius.protocol import RADIUS
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for length in (18, 4097):
+            packet = radius(1, 7, ACCESS_REQUEST[20:], length=length)
+            for size in range(1, len(packet)):
+                for value in VALUES:
+                    if size < 4 or value == 'scapy':
+                        outcome = 'accept'
+                    else:
+                        outcome = 'refuse' if value == 'wireshark' else 'warn'
+                    with self.subTest(length=length, size=size, mimic=value), mimic(value):
+                        if outcome == 'refuse':
+                            with self.assertRaisesRegex(ProtocolError, rf'^RADIUS: invalid length: {length}$'):
+                                self._parse(packet[:size])
+                            continue
+                        with collect_protocol_warnings() as messages:
+                            layer = self._parse(packet[:size])
+                            self.assertEqual(RADIUS.from_data(layer.info).data, packet[:size])
+                        # NOTE: Once on the parse, once on the rebuild.
+                        expected = [f'RADIUS: invalid length: {length}'] if outcome == 'warn' else []
+                        self.assertEqual(messages, expected * 2)
+
     def _parse_unset(self, data: bytes):  # type: ignore[no-untyped-def]
         with mimic(None), warnings.catch_warnings():
             warnings.simplefilter('ignore')
