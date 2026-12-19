@@ -537,12 +537,12 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         """
         # NOTE: Only IPv6, which passes ``ipv6_exthdr`` and checks its own walk, may be followed by a Hop-by-Hop Options
         # header (RFC 8200 s4.1); ``is`` keeps IPX's type 0 out, and a zero a cut left in the field is not read (#3975).
-        header = self.__header__
-        if proto is Enum_TransType.HOPOPT and ipv6_exthdr is None and not (
-                header is not None and field_cut(header, 'proto' if 'proto' in header.__fields__ else 'next')):
-            report(f'{self.alias}: Hop-by-Hop Options header follows {self.alias}, where RFC 8200 allows '
-                   'one only immediately after an IPv6 header',
-                   verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'carrier'))
+        if proto is Enum_TransType.HOPOPT and ipv6_exthdr is None:
+            header = self.__header__
+            if header is None or not field_cut(header, 'proto' if 'proto' in header.__fields__ else 'next'):
+                report(f'{self.alias}: Hop-by-Hop Options header follows {self.alias}, where RFC 8200 allows '
+                       'one only immediately after an IPv6 header',
+                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'carrier'))
 
         # NOTE: The length this layer hands on bounds the payload, so a cut past it is none of
         # the next layer's (#2653); a layer declaring none hands the frame's cut on (#2689).
