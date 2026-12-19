@@ -2,7 +2,8 @@ name: Issue and PR Kinds
 
 # #2561: keeps tests/project/issue_pr_roles_fixtures/kinds.json current, the
 # snapshot of issue and pull request numbers the #1103 roles test checks each
-# :issue: and :pr: role against. `detect` regenerates it with
+# :issue: and :pr: role against, and each :discussion: role, whose number it
+# must lack. `detect` regenerates it with
 # util/issue_pr_kinds.py; `pr` proposes a change on `bot/issue-pr-kinds` for the
 # owner to merge, and nothing here pushes `main`. `pr` pushes with the release
 # App's token, not GITHUB_TOKEN, whose pushes start nothing, so the pull
