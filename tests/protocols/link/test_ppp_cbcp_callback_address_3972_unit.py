@@ -40,7 +40,7 @@ FLAGGED = (
 #: Likewise, each with an Address Wireshark reads past, which #3971 refuses.
 READ_PAST = (
     (2, '020600014142', [f'{_NAME} Address has no terminating zero']),
-    (1, '02050001ff', [f'{_NAME} Address has no terminating zero']),
+    (1, '02050001ff', [f'{_NAME} Address has no terminating zero', f'{_NAME} Address is not ASCII']),
     (2, '0207000141004b', [f'{_NAME} has 1 octet(s) after its Address']),
     (1, '020600020000', [_TYPE.format(2), f'{_NAME} has 1 octet(s) after its Address']),
 )

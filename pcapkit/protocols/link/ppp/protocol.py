@@ -1785,8 +1785,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         Args:
             option: The option, of a Length of 5 or above: a Callback Delay,
-                then one Address Type, of 0x01, and an Address whose first zero
-                is the option's last octet.
+                then one Address Type, of 0x01, and an ASCII Address whose first
+                zero is the option's last octet.
             request: Whether a Callback Request carries it, where its Address is
                 empty (section 2.2.4.1).
 
@@ -1810,6 +1810,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             report(f'{name} Address has no terminating zero', verdict=verdict)
         elif end < len(data) - 1:
             report(f'{name} has {len(data) - 1 - end} octet(s) after its Address', verdict=verdict)
+        if not data[2:len(data) if end < 0 else end].isascii():
+            report(f'{name} Address is not ASCII', verdict=verdict)
         if request and end > 2:
             report(f'{name} Address is not empty in a Callback Request', verdict=verdict)
 
