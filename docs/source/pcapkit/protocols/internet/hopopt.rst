@@ -84,6 +84,48 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_opt_home
    .. automethod:: _make_opt_ip_dff
 
+.. _mimic-mode-hopopt:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - HOPOPT anywhere but immediately after an IPv6 header, behind another
+       extension header, as :meth:`IPv6._decode_next_layer
+       <pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer>`
+       walks it, or behind a carrier other than IPv6, as IPv4
+     - unset
+     - it is read on and warned of, and refused on construction of the layer
+       placing it (:rfc:`8200#section-4.1`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_opts`` flags it as ``ipv6.hopopts.not_first``
+       wherever the previous layer is not IPv6, and reads on
+       (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - read and built silently behind another extension header, as
+       ``IP6.unpack`` walks its extension headers in any order; as unset behind
+       IPv4, since DPKT reads none there: ``IP._protosw`` maps Protocol 0 to
+       ``IP``, its ``IP_PROTO_IP``, so the octets are tried as IPv4
+       (:file:`dpkt/ip6.py`, :file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - read and built silently behind another extension header, as
+       ``ipv6nhcls`` picks ``IPv6ExtHdrHopByHop`` behind any; as unset behind
+       IPv4, since ``IP`` binds nothing to Protocol 0, so the payload is ``Raw``
+       (:file:`scapy/layers/inet6.py`, :file:`scapy/layers/inet.py`)
+
 Header Schemas
 --------------
 

@@ -222,16 +222,28 @@ class TestMakeJumbogram(unittest.TestCase):
     def test_no_leading_jumbo_payload_option_keeps_the_payload_length(self) -> None:
         # RFC 2675 section 2: only a Hop-by-Hop Options header right after the IPv6 header holds one
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
-        for label, nxt, body in (
-            ('Hop-by-Hop Options header, no Jumbo Payload option', 0, bytes([6, 0, 1, 4, 0, 0, 0, 0]) + TCP),
-            ('Jumbo Payload option behind a Destination Options header', 60,
-             bytes([0, 0, 1, 4, 0, 0, 0, 0]) + hbh(6, 70000) + TCP),
-        ):
-            with self.subTest(case=label):
-                proto = IPv6.from_fields(next=nxt, src='::1', dst='::2', payload=body)
-                self.assertEqual(proto.data, ipv6(len(body), nxt, body))
-                self.assertEqual(IPv6.from_data(proto.info).data, proto.data)
+        body = bytes([6, 0, 1, 4, 0, 0, 0, 0]) + TCP
+        proto = IPv6.from_fields(next=0, src='::1', dst='::2', payload=body)
+        self.assertEqual(proto.data, ipv6(len(body), 0, body))
+        self.assertEqual(IPv6.from_data(proto.info).data, proto.data)
+
+        # NOTE: Behind a Destination Options header it is misplaced (RFC 8200 s4.1), so a
+        # construction is refused and the packet is parsed from its octets (#3975).
+        body = bytes([0, 0, 1, 4, 0, 0, 0, 0]) + hbh(6, 70000) + TCP
+        with self.assertRaisesRegex(ProtocolError, 'IPv6: Hop-by-Hop Options header follows IPv6-Opts'):
+            IPv6.from_fields(next=60, src='::1', dst='::2', payload=body)
+        frame = ipv6(len(body), 60, body)
+        for label, build in (('parse', lambda: IPv6(frame)), ('rebuild', lambda: IPv6.from_data(IPv6(frame).info))):
+            with self.subTest(case=label), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                proto = build()
+                self.assertEqual((proto.data, proto.info.payload), (frame, len(body)))
+                self.assertIn('IPv6: Hop-by-Hop Options header follows IPv6-Opts, where RFC 8200 allows one only '
+                              'immediately after the IPv6 header',
+                              [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)])
 
     def test_hopopt_alone_and_in_ipv4_are_unchanged(self) -> None:
         # the Payload Length rule is IPv6's, so a short Jumbo Payload Length elsewhere is kept as given
@@ -244,12 +256,24 @@ class TestMakeJumbogram(unittest.TestCase):
         self.assertEqual(str(hop.protochain), 'HOPOPT:TCP')
         self.assertEqual(HOPOPT.from_data(hop.info).data, hop.data)
 
-        proto = IPv4.from_fields(protocol=0, payload=hop)
-        self.assertEqual(proto.data[2:4], (20 + len(hop.data)).to_bytes(2, 'big'))
-        self.assertEqual(proto.data[20:], hop.data)
-        self.assertEqual(str(proto.protochain), 'IPv4:HOPOPT:TCP')
-        self.assertEqual(IPv4.from_data(proto.info).data, proto.data)
-        self.assertEqual(IPv4(proto.data).data, proto.data)
+        # NOTE: Behind IPv4 it is misplaced (RFC 8200 s4.1), so a construction is refused and the
+        # packet is parsed from its octets, warned of on a parse and a rebuild (#3975).
+        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
+        from tests.foundation import _roundtrip as wire
+
+        with self.assertRaisesRegex(ProtocolError, 'IPv4: Hop-by-Hop Options header follows IPv4'):
+            IPv4.from_fields(protocol=0, payload=hop)
+        frame = wire.ipv4(hop.data, proto=0)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            proto = IPv4(frame)
+            self.assertEqual(proto.data[20:], hop.data)
+            self.assertEqual(str(proto.protochain), 'IPv4:HOPOPT:TCP')
+            self.assertEqual(IPv4.from_data(proto.info).data, frame)
+        self.assertEqual([str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)],
+                         ['IPv4: Hop-by-Hop Options header follows IPv4, where RFC 8200 allows one only '
+                          'immediately after an IPv6 header'] * 2)
 
 
 if __name__ == '__main__':

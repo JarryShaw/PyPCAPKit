@@ -432,7 +432,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 Total Length is longer than the packet. Parsed on its own, a
                 version the cut left as zero and the end of the data inside the
                 header are the short read's, whose rebuild cuts back to it
-                (:issue:`2880`), inside an option too (:issue:`3830`).
+                (:issue:`2880`), inside an option too (:issue:`3830`). Or, on a
+                construction, if Protocol 0 puts a Hop-by-Hop Options header
+                behind it, which :rfc:`8200#section-4.1` allows only right after
+                an IPv6 header (:issue:`3975`).
 
         Warns:
             ProtocolWarning: If the Total Length is below the header length, which
@@ -450,13 +453,19 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 all it had behind a Total Length of 0 (:issue:`3541`); see
                 :func:`~pcapkit.corekit.schema.short_read.framing_length`. A
                 packet parsed on its own is not checked, its data's end being a
-                cut.
+                cut. Or if, on a parse or a rebuild, Protocol 0 puts a Hop-by-Hop
+                Options header behind it, read on (:issue:`3975`).
 
         .. versionchanged:: 1.12.1
 
            Parsed on its own, a header the data ends inside an option of reads
            short and rebuilds as captured, rather than being refused
            (:issue:`3830`).
+
+        .. versionchanged:: 1.13.0
+
+           A Hop-by-Hop Options header behind it warns, and is refused on
+           construction (:issue:`3975`).
 
         """
         if length is None:

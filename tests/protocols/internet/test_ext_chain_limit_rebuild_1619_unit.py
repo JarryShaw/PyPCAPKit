@@ -41,6 +41,10 @@ HEADERS = {'HOPOPT': 0, 'IPv6-Opts': 60}
 #: Chain lengths: at the limit, past it by one, and by far.
 COUNTS = (32, 33, 100, 1000)
 
+#: What each Hop-by-Hop Options header not right after IPv6 warns of (#3975), which a
+#: chain of them repeats; ``warned`` counts the chain limit's warnings alone.
+MISPLACED = 'Hop-by-Hop Options header follows'
+
 #: Little-endian PCAP global header: v2.4, snaplen 65535, Ethernet.
 GLOBAL = bytes.fromhex('d4c3b2a1' '0200' '0400' '00000000' '00000000' 'ffff0000' '01000000')
 
@@ -91,11 +95,12 @@ class ExtensionHeaderChainRebuildTests(unittest.TestCase):
         return result, [str(item.message) for item in caught if issubclass(item.category, ProtocolWarning)]
 
     def assert_rebuilds_as_parsed(self, klass: type, data: bytes, warned: int, **kwargs: object) -> 'list[str]':
-        """``klass`` parses ``data`` with ``warned`` warnings, and rebuilds it, from
-        its info and from that info as a :obj:`dict`, byte-exact, to the same
-        protocol chain and with the same warnings, which are returned."""
+        """``klass`` parses ``data`` with ``warned`` warnings besides :data:`MISPLACED`,
+        and rebuilds it, from its info and from that info as a :obj:`dict`, byte-exact,
+        to the same protocol chain and with the same warnings, which are returned."""
         parsed, messages = self.messages(lambda: klass(data, **kwargs))  # type: ignore[operator]
-        self.assertEqual(len(messages), warned, messages)
+        limited = [message for message in messages if MISPLACED not in message]
+        self.assertEqual(len(limited), warned, limited)
         for info in (parsed.info, parsed.info.to_dict()):  # type: ignore[attr-defined]
             with self.subTest(info=type(info).__name__):
                 rebuilt, again = self.messages(lambda: klass.from_data(info, **kwargs))  # type: ignore[attr-defined] # pylint: disable=cell-var-from-loop

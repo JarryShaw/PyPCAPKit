@@ -21,9 +21,10 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
-from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
+from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import frame_length, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ospf.protocol import OSPF
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.internet.igmp.protocol import IGMP
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['Internet']
 
@@ -45,6 +47,18 @@ __all__ = ['Internet']
 #: the layer it is the payload of, as :meth:`Internet._next_exthdr_depth` places
 #: it while parsing, see :data:`~pcapkit.utilities.config.EXTENSION_HEADER_LIMIT`.
 _exthdr_rebuilt = contextvars.ContextVar('_exthdr_rebuilt', default=0)
+
+#: Each engine's verdict on a Hop-by-Hop Options header anywhere but immediately
+#: after an IPv6 header, which :rfc:`8200#section-4.1` forbids: met by
+#: :meth:`IPv6._decode_next_layer
+#: <pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer>` behind
+#: another extension header (``'extension'``), or named by a carrier other than
+#: IPv6, as IPv4 (``'carrier'``), where neither DPKT nor Scapy reads one
+#: (:issue:`3975`).
+_MIMIC_HOPOPT_PLACEMENT = {
+    'extension': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'},
+    'carrier': {'wireshark': 'flag'},
+}  # type: dict[str, dict[str, Verdict]]
 
 #: The IGMP base :meth:`Internet._next_layer_class` hands a message to, to pick its
 #: version class. Resolved there rather than imported, so its first import holds
@@ -521,6 +535,15 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             or to the end of the parent's (:issue:`2689`).
 
         """
+        # NOTE: Only IPv6, which passes ``ipv6_exthdr`` and checks its own walk, may be followed by a Hop-by-Hop Options
+        # header (RFC 8200 s4.1); ``is`` keeps IPX's type 0 out, and a zero a cut left in the field is not read (#3975).
+        header = self.__header__
+        if proto is Enum_TransType.HOPOPT and ipv6_exthdr is None and not (
+                header is not None and field_cut(header, 'proto' if 'proto' in header.__fields__ else 'next')):
+            report(f'{self.alias}: Hop-by-Hop Options header follows {self.alias}, where RFC 8200 allows '
+                   'one only immediately after an IPv6 header',
+                   verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'carrier'))
+
         # NOTE: The length this layer hands on bounds the payload, so a cut past it is none of
         # the next layer's (#2653); a layer declaring none hands the frame's cut on (#2689).
         token = frame_length.set(None) if declared else None

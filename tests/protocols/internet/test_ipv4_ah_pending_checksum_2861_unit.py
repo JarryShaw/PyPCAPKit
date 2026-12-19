@@ -203,13 +203,12 @@ class LeftPendingTests(PendingChecksumTestCase):
     def test_a_layer_the_packet_does_not_reach(self) -> None:
         from pcapkit.protocols.internet.esp.protocol import ESP
         from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
+        from pcapkit.utilities.exceptions import ProtocolError
 
         tcp = self.upper(self.uppers[6])
         cases = {
             # The AH names UDP, so the segment behind it is read as UDP.
             'next header': (AH_PROTO, self.AH.from_fields(next=17, icv=bytes(12), payload=tcp)),
-            # IPv4 walks no IPv6 extension header (RFC 8200 section 4).
-            'hop-by-hop options': (0, HOPOPT.from_fields(next=6, payload=tcp)),
             # The upper layer of ESP is encrypted (RFC 4303).
             'ESP': (50, ESP.from_fields(spi=1, seq=1, payload=tcp)),
             'AH behind ESP': (50, ESP.from_fields(spi=1, seq=1, payload=self.behind(6, tcp, 1))),
@@ -219,6 +218,13 @@ class LeftPendingTests(PendingChecksumTestCase):
                 made = self.ipv4(protocol, payload)
                 self.assertEqual(made[20:], payload.data)
                 self.assertRoundTrips(made)
+        # NOTE: IPv4 walks no IPv6 extension header, and refuses to construct a Hop-by-Hop Options
+        # header behind it (RFC 8200 s4.1), so that packet is parsed from its octets (#3975).
+        hop = HOPOPT.from_fields(next=6, payload=tcp)
+        with self.subTest('hop-by-hop options'):
+            with self.assertRaisesRegex(ProtocolError, 'IPv4: Hop-by-Hop Options header follows IPv4'):
+                self.ipv4(0, hop)
+            self.assertRoundTrips(wire.ipv4(hop.data, proto=0))
         # The AH that names the segment computes it.
         self.assertComputed(self.ipv4(AH_PROTO, self.behind(6, tcp, 1))[20 + AH_LEN:], 6)
 
