@@ -287,6 +287,27 @@ class ReportCountPastTheRecordsTests(unittest.TestCase):
                     self.assertEqual(layer.info.get('__short_read__') is not None, cut < 8)
                     self.assertEqual(bytes(layer.payload), raw[records.stop:cut])
 
+    def test_a_cut_another_value_read_rebuilds_as_read_under_wireshark(self) -> None:
+        from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
+
+        # the cuts ``wireshark`` refuses, on their own inside a record counted and behind IPv4 where tshark
+        # ends the frame "Malformed Packet", read under another value: a rebuild reads them as their parse did
+        raw = report(LEADING, RECORD, tail=b'ABCD')
+        own = [(raw, cut, False) for cut in range(8, 8 + len(LEADING) + len(RECORD))]
+        framed = [(message(case), captured, True) for case, captured, malformed in CUTS if malformed]
+        for whole, captured, behind in own + framed:
+            part = whole[:captured]
+            for value in UNSET:
+                with self.subTest(message=whole.hex(), captured=captured, framed=behind, mimic=value):
+                    with mimic(value):
+                        layer = self.read(whole if behind else part, framed=behind,
+                                          captured=captured if behind else None)[1]
+                    self.assertIsNotNone(layer.info.get('__short_read__'))
+                    for data in (layer.info, layer.info.to_dict()):
+                        with mimic('wireshark'), reported() as messages:
+                            again = IGMPv3.from_data(data)
+                        self.assertEqual((bytes(again).hex(), messages), (part.hex(), []))
+
     def test_a_capture_cut_stays_a_short_read(self) -> None:
         from pcapkit.protocols.internet.igmpv3.protocol import IGMPv3
 
