@@ -2665,9 +2665,9 @@ Issue and PR Kinds (:issue:`2561`)
 **Issue and PR Kinds** (:file:`cron-issue-pr-kinds.yml`) keeps
 :file:`tests/project/issue_pr_roles_fixtures/kinds.json` current, the snapshot of
 issue and pull request numbers :file:`tests/project/test_docs_issue_pr_roles_1103_unit.py`
-checks each ``:issue:`` and ``:pr:`` role against (:doc:`conventions/documentation`).
-Every Monday, or on dispatch, its ``detect`` job runs
-``python3 util/issue_pr_kinds.py --github-output`` with a read-only token and no
+checks each ``:issue:``, ``:pr:`` and ``:discussion:`` role against
+(:doc:`conventions/documentation`). Every Monday, or on dispatch, its ``detect`` job
+runs ``python3 util/issue_pr_kinds.py --github-output`` with a read-only token and no
 secret. It proposes nothing when the file is unchanged, or when the open pull
 request from ``bot/issue-pr-kinds`` already holds it, so an unmerged proposal is
 not re-pushed every week. Otherwise ``pr`` enters ``release-app``, mints a

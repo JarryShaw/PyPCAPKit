@@ -2,12 +2,13 @@
 """Regenerate the issue and pull request kinds the #1103 roles test reads.
 
 :file:`tests/project/test_docs_issue_pr_roles_1103_unit.py` checks that each
-``:issue:`` and ``:pr:`` role in rendered text names what its number is, against
+``:issue:`` and ``:pr:`` role in rendered text names what its number is, and that
+no ``:discussion:`` role names an issue or a pull request, against
 :file:`tests/project/issue_pr_roles_fixtures/kinds.json`. That file maps the role
-each issue and pull request of this repository takes to their numbers, and the
-test skips a number above its highest. This script rewrites it from the tracker,
-read with ``gh api --paginate``, so a role citing such a number is checked after
-one run from the repository root::
+each issue and pull request of this repository takes to their numbers, recording
+no Discussion, and the test skips a number above its highest. This script rewrites
+it from the tracker, read with ``gh api --paginate``, so a role citing such a number
+is checked after one run from the repository root::
 
     python util/issue_pr_kinds.py
 

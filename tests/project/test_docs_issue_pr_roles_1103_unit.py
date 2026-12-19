@@ -13,8 +13,10 @@ tests and other unrendered files keep ``#NNN``, which
   link captions and URL fragments, and flag the rest; a link to an issue or a pull
   request of this repository is flagged at its URL, whatever form of link holds
   it, and one with a fragment, a further path or a suffix is skipped.
-* :class:`KindTests` -- a role up to :data:`NEWEST` is flagged when :data:`KINDS`
-  records its number as the other kind or as neither; one above it is skipped.
+* :class:`KindTests` -- up to :data:`NEWEST`, an ``:issue:`` or ``:pr:`` role is
+  flagged when :data:`KINDS` records its number as the other kind or as neither,
+  and a ``:discussion:`` role when it records the number at all, since it records
+  no Discussion; a role above :data:`NEWEST` is skipped.
 * :class:`RefreshScriptTests` -- :file:`util/issue_pr_kinds.py` writes
   :data:`KINDS_FILE` in the form it is committed in, from ``gh api --paginate``.
 * :class:`RenderedTextTests` -- no ``.rst`` page under :file:`docs/source`, no
@@ -72,8 +74,9 @@ HAND_LINK = re.compile(r'(?i:https?://(?:www\.)?github\.com/JarryShaw/PyPCAPKit)
 #: character references (``&#12;``) and ``##12``.
 BARE_NUMBER = re.compile(r'(?<![\w&#/])#\d+(?![\w-])')
 
-#: An ``:issue:`` or ``:pr:`` role, with or without a caption, and its number.
-ROLE = re.compile(r'(?<![\w`]):(issue|pr):`(?:[^`<]*<)?(\d+)>?`')
+#: An ``:issue:``, ``:pr:`` or ``:discussion:`` role, with or without a caption,
+#: and its number.
+ROLE = re.compile(r'(?<![\w`]):(issue|pr|discussion):`(?:[^`<]*<)?(\d+)>?`')
 
 #: Each issue and pull request number of this repository's tracker, mapped to the
 #: role it takes, as ``python util/issue_pr_kinds.py`` last wrote them; re-run it
@@ -85,7 +88,7 @@ KINDS = {number: kind for kind, numbers in json.loads(KINDS_FILE.read_text('utf-
 #: Discussion's, is neither an issue nor a pull request.
 NEWEST = max(KINDS)
 
-#: What each role names, for a failure message.
+#: Each kind :data:`KINDS` records, as a failure message names it.
 KIND_NAMES = {'issue': 'an issue', 'pr': 'a pull request'}
 
 #: An inline literal, which renders verbatim.
@@ -336,7 +339,7 @@ def scan_python(source: 'str') -> 'Iterator[tuple[int, str]]':
 
 
 def scan_roles(text: 'str', first_line: 'int' = 1) -> 'Iterator[tuple[int, str, int]]':
-    """The line, role and number of each ``:issue:`` and ``:pr:`` role in ``text``."""
+    """The line, role and number of each ``:issue:``, ``:pr:`` and ``:discussion:`` role in ``text``."""
     body = INLINE_LITERAL.sub(_blank, '\n'.join(rendered_lines(text)))
     for match in ROLE.finditer(body):
         yield first_line + body.count('\n', 0, match.start()), match.group(1), int(match.group(2))
@@ -359,23 +362,27 @@ def repository_matches() -> 'list[tuple[str, int, str]]':
 
 
 def repository_roles() -> 'list[tuple[str, int, str, int]]':
-    """Every ``:issue:`` and ``:pr:`` role in the rendered text of the repository."""
+    """Every ``:issue:``, ``:pr:`` and ``:discussion:`` role in the rendered text of the repository."""
     return [(name, line, role, number) for name, first, body in rendered_texts()
             for line, role, number in scan_roles(body, first)]
 
 
 def wrong_kinds(roles: 'list[tuple[str, int, str, int]]',
                 kinds: 'dict[int, str]') -> 'list[str]':
-    """Each role up to the highest number in ``kinds`` that it records as another kind or lacks.
+    """Each role up to the highest number in ``kinds`` whose number is not of its kind.
 
-    A number above that highest is newer than ``kinds`` and is skipped.
+    ``kinds`` records each issue and pull request and no Discussion, so an ``:issue:`` or
+    ``:pr:`` role is flagged on a number it records as the other kind or lacks, and a
+    ``:discussion:`` role on one it records. A number above that highest is newer than
+    ``kinds`` and is skipped.
 
     """
     newest = max(kinds)
     return [f'{path}:{line}: :{role}:`{number}` '
             + (f'names {KIND_NAMES[kinds[number]]}' if number in kinds
                else 'is neither an issue nor a pull request')
-            for path, line, role, number in roles if number <= newest and kinds.get(number) != role]
+            for path, line, role, number in roles
+            if number <= newest and (number in kinds if role == 'discussion' else kinds.get(number) != role)]
 
 
 class ScannerTests(unittest.TestCase):
@@ -521,8 +528,8 @@ class ScannerTests(unittest.TestCase):
     def test_reads_roles_outside_literals(self) -> None:
         text = (':issue:`12`, :pr:`34`, :issue:`a caption <56>`, :discussion:`78`,\n'
                 '``:issue:`90``` and::\n\n    :pr:`91`\n\nend :pr:`92`.\n')
-        self.assertEqual(list(scan_roles(text)),
-                         [(1, 'issue', 12), (1, 'pr', 34), (1, 'issue', 56), (6, 'pr', 92)])
+        self.assertEqual(list(scan_roles(text)), [(1, 'issue', 12), (1, 'pr', 34), (1, 'issue', 56),
+                                                  (1, 'discussion', 78), (6, 'pr', 92)])
 
 
 class KindTests(unittest.TestCase):
@@ -535,6 +542,24 @@ class KindTests(unittest.TestCase):
                          ['a.rst:1: :issue:`2` names a pull request',
                           'a.rst:2: :pr:`3` names an issue',
                           'a.rst:4: :pr:`5` is neither an issue nor a pull request'])
+
+    def test_flags_a_discussion_role_on_an_issue_or_a_pull_request(self) -> None:
+        """A ``:discussion:`` role is read and flagged on a number :data:`KINDS` records, here issue
+        1103 and pull request 2599, and skipped above :data:`NEWEST`, as an ``:issue:`` one is."""
+        self.assertEqual((KINDS.get(1103), KINDS.get(2599)), ('issue', 'pr'))
+        text = f'See :discussion:`1103`, :discussion:`the review <2599>` and :discussion:`{NEWEST + 1}`.\n'
+        roles = [('a.rst', line, role, number) for line, role, number in scan_roles(text)]
+        self.assertEqual(wrong_kinds(roles, KINDS), ['a.rst:1: :discussion:`1103` names an issue',
+                                                    'a.rst:1: :discussion:`2599` names a pull request'])
+
+    def test_passes_the_changelog_discussion_roles(self) -> None:
+        """The changelog cites Discussions 106 and 251 by role, numbers below :data:`NEWEST` that
+        :data:`KINDS` lacks, and neither is flagged."""
+        pages = ('docs/source/changelog/0.16.0.rst', 'docs/source/changelog/1.5.0.rst')
+        roles = [(path, line, role, number) for path in pages
+                 for line, role, number in scan_roles(_sources.text(ROOT / path)) if role == 'discussion']
+        self.assertEqual([(path, number) for path, _, _, number in roles], list(zip(pages, (106, 251))))
+        self.assertEqual(wrong_kinds(roles, KINDS), [])
 
     def test_kinds_file_records_each_number_once(self) -> None:
         data = json.loads(KINDS_FILE.read_text('utf-8'))
