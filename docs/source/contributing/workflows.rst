@@ -2488,6 +2488,40 @@ step uploaded one, so a re-run that wrote no report posts none (:issue:`3985`,
 :issue:`3987`). :file:`tests/project/test_report_attempt.py` runs each
 ``Pick the latest attempt's report`` step through the histories of re-runs.
 
+.. _Sparse Checkouts:
+
+Sparse Checkouts (:issue:`3977`)
+--------------------------------
+
+A sparse ``actions/checkout`` fetches with ``--filter=blob:none``, so its sparse set's
+blobs come from the promisor remote during ``git checkout``, which the action runs
+once: only its ``git fetch`` is retried (`git-command-manager.ts
+<https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-command-manager.ts>`__).
+A network stall there would fail the job, so every sparse checkout is a pair, by the
+owner's ruling on :issue:`3977`:
+
+* **The first attempt** has the ``id`` ``checkout``, ``continue-on-error: true`` and a
+  ``timeout-minutes`` of its own, small enough that its job's cap still holds the
+  second attempt and the steps after it.
+* **The second**, ``Retry the checkout``, has the ``id`` ``checkout-retry`` and the
+  same ``uses`` and ``with``, and runs only when the first attempt's ``outcome`` is
+  ``failure``. It keeps whatever ``continue-on-error`` the checkout carried before,
+  such as a KTLO leg's, and in a job behind ``Check for the release App's key`` it
+  waits on that step as the others do (:issue:`2648`).
+
+The second run of the action recovers from what the first left: its
+``prepareExistingDirectory`` (`git-directory-helper.ts
+<https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-directory-helper.ts>`__)
+resets the ``.git`` it finds, or, on the unborn ``HEAD`` a failed checkout leaves,
+deletes it for ``getSource`` to initialise afresh. Each job keeps its sparse set, and a
+local composite action cannot hold the pair, as it needs the checkout first.
+:file:`util/leg_summary.py` leaves out a step whose ``<id>-retry`` ran, so a recovered
+checkout raises no ``KTLO summary`` warning.
+
+:file:`tests/project/test_sparse_checkout_retry_3977.py` fails on a sparse checkout
+without the pair, and when twice the first attempt's cap, with every other step's
+cap, overruns its job's.
+
 Workflow Lint (:issue:`1967`)
 ------------------------------------------------------------------------------
 

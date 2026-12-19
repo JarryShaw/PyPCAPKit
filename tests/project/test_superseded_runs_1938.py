@@ -165,7 +165,7 @@ class TestTheGate(unittest.TestCase):
     def test_the_gate_checks_on_latest_with_requests(self) -> None:
         """The gate reads ``latest`` as every job reads it, sets it up and installs requests before the check."""
         ids = [entry.get('id') for entry in self.jobs[GATE]['steps']]
-        self.assertEqual(ids, [None, 'versions', 'python', 'requests', 'check'])
+        self.assertEqual(ids, ['checkout', 'checkout-retry', 'versions', 'python', 'requests', 'check'])
         steps = {entry.get('id'): entry for entry in self.jobs[GATE]['steps']}
         self.assertEqual(steps['versions']['run'], 'python3 util/python_versions.py --github-output')
         setup = steps['python']

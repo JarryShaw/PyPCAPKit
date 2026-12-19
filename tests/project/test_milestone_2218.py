@@ -59,6 +59,14 @@ DOC = ROOT / 'docs' / 'source' / 'contributing' / 'workflows.rst'
 REPO = 'JarryShaw/PyPCAPKit'
 #: A pinned ``uses:`` line's version comment, which :func:`scan` refuses as part of a plain scalar.
 PIN_COMMENT = re.compile(r'(?m)^(\s*(?:- )?uses: \S+@[0-9a-f]{40}) # v\S+$')
+#: The second attempt of the job's checkout (#3977), which :func:`steps` skips.
+RETRY = 'Retry the checkout'
+_steps = steps
+
+
+def steps(path: 'str', job_id: 'str') -> 'list[dict[str, Any]]':
+    """The job's steps, as :func:`tests._workflows.steps` reads them, bar its checkout's second attempt."""
+    return [entry for entry in _steps(path, job_id) if entry.get('name') != RETRY]
 
 
 milestone = load_source(ROOT / 'util' / 'milestone.py', 'milestone')
@@ -632,7 +640,8 @@ class TestWorkflow(unittest.TestCase):
         self.pairs = scan(PIN_COMMENT.sub(r'\1', self.raw))
 
     def test_the_scanner_reads_what_yaml_reads(self) -> None:
-        self.assertEqual(PIN_COMMENT.subn('', self.raw)[1], 1)
+        # The checkout and its second attempt (#3977).
+        self.assertEqual(PIN_COMMENT.subn('', self.raw)[1], 2)
 
         def norm(pairs):
             return sorted((path, ' '.join(str(value).split()).lower()) for path, value in pairs)

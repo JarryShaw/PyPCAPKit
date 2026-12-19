@@ -72,6 +72,23 @@ jobs:
     steps:
       # The default branch, or a dispatch's ref, and only the files the next step reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            pcapkit/__init__.py
+            util/_actions.py
+            util/milestone.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # #3977: the first attempt's blob fetch has no retry of its own.
+      - name: Retry the checkout
+        id: checkout-retry
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           sparse-checkout: |

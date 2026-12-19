@@ -37,6 +37,21 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          sparse-checkout: |
+            util/_actions.py
+            util/sync_develop.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # #3977: the first attempt's blob fetch has no retry of its own.
+      - name: Retry the checkout
+        id: checkout-retry
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             util/_actions.py
@@ -74,6 +89,21 @@ jobs:
       # main's copy of the script, which merges in the checkout of develop
       # below, so the merge never swaps it for develop's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          sparse-checkout: |
+            util/_actions.py
+            util/sync_develop.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # #3977: the first attempt's blob fetch has no retry of its own.
+      - name: Retry the checkout
+        id: checkout-retry
+        if: ${{ steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             util/_actions.py
@@ -154,6 +184,22 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ steps.key.outputs.set == 'true' }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          sparse-checkout: |
+            util/_actions.py
+            util/sync_develop.py
+            .github/PULL_REQUEST_TEMPLATE.md
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # #3977: the first attempt's blob fetch has no retry of its own.
+      - name: Retry the checkout
+        id: checkout-retry
+        if: ${{ steps.key.outputs.set == 'true' && steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             util/_actions.py

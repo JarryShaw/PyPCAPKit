@@ -66,6 +66,7 @@ EVERY_SECRET = re.compile(r'(?i)toJSON\(\s*secrets\s*\)')
 CHECK_STEP = "Check for the release App's key"
 CHECK_ENV = {'KEY_SET': "${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}"}
 GATED = "${{ steps.key.outputs.set == 'true' }}"
+RETRY_GATED = "${{ steps.key.outputs.set == 'true' && steps.checkout.outcome == 'failure' }}"
 
 #: Every reader's step minting the App's token: the action, its major version,
 #: and the inputs naming the App. Without a ``permission-*`` input the token
@@ -317,7 +318,9 @@ class TestTheKeyCheck(unittest.TestCase):
                                  (CHECK_STEP, 'key', CHECK_ENV))
                 self.assertNotIn('if', check)
                 self.assertTrue(rest)
-                self.assertEqual([step.get('if') for step in rest], [GATED] * len(rest))
+                # #3977: the checkout's second attempt also waits on the first.
+                self.assertEqual([step.get('if') for step in rest],
+                                 [RETRY_GATED if step.get('name') == 'Retry the checkout' else GATED for step in rest])
         self.assertEqual(len({self.generic(reader, job['steps'][0]) for reader, job in self.jobs.items()}), 1,
                          'the checks differ beyond what their jobs make')
 

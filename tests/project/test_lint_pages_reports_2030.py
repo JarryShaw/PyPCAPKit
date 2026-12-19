@@ -168,8 +168,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
     def test_pages_reads_no_artifact_and_checks_out_the_script_and_its_helper(self) -> None:
         job = load(PAGES)['jobs']['discussion']
         uses = [entry['uses'] for entry in job['steps'] if 'uses' in entry]
-        self.assertEqual(len(uses), 1)
-        self.assertTrue(pinned(uses[0], 'actions/checkout'))
+        # The checkout and its second attempt (#3977).
+        self.assertEqual(len(uses), 2)
+        self.assertTrue(all(pinned(entry, 'actions/checkout') for entry in uses))
         # The script imports util/_actions.py (#2047).
         self.assertEqual(job['steps'][0]['with'], {'sparse-checkout': 'util/_actions.py\nutil/discussion_report.py\n',
                                                    'sparse-checkout-cone-mode': False,
