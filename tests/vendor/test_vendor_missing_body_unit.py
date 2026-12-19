@@ -86,6 +86,7 @@ CRAWLERS_WITH_CONSTANT_MISS_LINES = (
     'pcapkit/vendor/bgpv2/path_attribute.py',
     'pcapkit/vendor/bgpv2/update_message_error.py',
     'pcapkit/vendor/bgpv3/open_message_error.py',
+    'pcapkit/vendor/cdp/tlv_type.py',
     'pcapkit/vendor/dhcp/opcode.py',
     'pcapkit/vendor/dhcpv6/binding_status.py',
     'pcapkit/vendor/dhcpv6/server_state.py',
