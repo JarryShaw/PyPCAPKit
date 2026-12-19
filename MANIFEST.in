@@ -83,9 +83,8 @@ include CHANGELOG.md
 # distribution would describe one release and no history. ``prune docs`` above
 # drops the rest, which is where the history lives, so re-add just that one
 # directory afterwards -- the same shape as ``include CHANGELOG.md`` above, and for
-# the same reason. Each of those files is a self-contained reStructuredText entry
-# that renders standalone; the Sphinx index beside them is deliberately *not*
-# shipped, because it is a ``toctree`` that only Sphinx can read.
+# the same reason. The index beside them stays out with the rest of ``docs/``, so
+# ``util/changelog_md.py``, which reads its ``toctree``, needs a checkout.
 recursive-include docs/source/changelog *.rst
 
 # Nothing here names ``pcapkit/_extern``. ``conda/pypcapkit/build.sh`` creates
