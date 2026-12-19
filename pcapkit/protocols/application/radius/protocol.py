@@ -41,7 +41,7 @@ from pcapkit.const.radius.code import Code as Enum_Code
 from pcapkit.const.radius.extended_attribute import ExtendedAttribute as Enum_ExtendedAttribute
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LENGTH, RADIUS_FIXED,
                                                         RADIUS_FRAGMENT_LENGTH,
@@ -487,21 +487,27 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         Warns:
             ProtocolWarning: On a rebuild as on a parse.
 
+        .. versionchanged:: 1.13.0
+
+           A Length outside 20 to 4096 before a capture cut is warned of, and
+           under ``'wireshark'`` refused, as on a whole packet (:issue:`3890`).
+
         """
         schema = self.__header__
 
-        # NOTE: A capture cut leaves the Length and the attributes zeros it did not read, so the
-        # Length check is the short read's to skip, as EAP's, and the attributes end at the cut.
-        cut = getattr(schema, '__short_read__', None)
+        # NOTE: The attributes end at a capture cut, past which it leaves zeros it did not read.
+        cut = cut_at(schema)
         octets = schema.attributes
         if cut is not None:
             # NOTE: Inside a frame the octets on the wire are ``length``, so a packet short of its Length
             # there is malformed (RFC 2865 section 3), as ``is_radius`` has it; Scapy reads what there is.
-            if (cut[0] == 'attributes' and length is not None and length < schema.length and frame_depth.get()
+            if (cut.field == 'attributes' and length is not None and length < schema.length and frame_depth.get()
                     and not constructing.get() and config.MIMIC != 'scapy'):
                 raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
-            octets = octets[:cut[1]] if cut[0] == 'attributes' else b''
-        elif not RADIUS_HEADER_LENGTH <= schema.length <= RADIUS_MAX_LENGTH:
+            octets = octets[:cut.count] if cut.field == 'attributes' else b''
+        # NOTE: A cut at or before the Length leaves it zeros, so its check is the short read's; past
+        # it the Length was read, as ``is_radius`` reads it (#3890).
+        if not (field_cut(schema, 'length') or RADIUS_HEADER_LENGTH <= schema.length <= RADIUS_MAX_LENGTH):
             nonconforming(f'{self.alias}: invalid length: {schema.length}', mimic=self._mimic(wireshark='refuse'))
         if not cut_on_its_own(schema, 'code'):
             # NOTE: A Code IANA leaves unassigned or reserves is invalid (RFC 2865 section 3); Wireshark
@@ -591,7 +597,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         code_ = self._make_index(code, Enum_Code, bits=8, name='code')
         identifier = self._make_uint(identifier, bits=8, name='identifier')
         if not isinstance(authenticator, (bytes, bytearray)) or (
-                len(authenticator) != RADIUS_AUTHENTICATOR_LENGTH and self.__short_read__ is None):
+                len(authenticator) != RADIUS_AUTHENTICATOR_LENGTH and cut_at(self) is None):
             raise ProtocolError(f'{self.alias}: invalid authenticator: must be {RADIUS_AUTHENTICATOR_LENGTH} '
                                 f'octets, not {authenticator!r}')
 
@@ -603,7 +609,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         # NOTE: Another Length would read back with octets moved between the attributes and the
         # trailer, unless it is below an empty header's, or a rebuild of a cut packet carries it.
         if (total_length != size and not (not octets and total_length < RADIUS_HEADER_LENGTH)
-                and self.__short_read__ is None):
+                and cut_at(self) is None):
             raise ProtocolError(f'{self.alias}: length {total_length} is not the {size} octet(s) of the packet')
 
         return Schema_RADIUS(
@@ -812,7 +818,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         if not isinstance(remainder, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid remainder: {remainder!r}')
-        if remainder and self.__short_read__ is None:
+        if remainder and cut_at(self) is None:
             raise ProtocolError(f'{self.alias}: invalid remainder: {bytes(remainder)!r} outside a cut packet')
         if len(remainder) >= 2 and remainder[1] <= len(remainder):
             raise ProtocolError(f'{self.alias}: invalid remainder: {bytes(remainder)!r} is no attribute a cut '
