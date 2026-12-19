@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.eap.code import Code as Enum_Code
 from pcapkit.const.eap.method_type import MethodType as Enum_MethodType
 from pcapkit.const.eapol.packet_type import PacketType as Enum_PacketType
+from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.protocols.link.eap.const import EXPANDED_NAK, TEXT_RULES
 from pcapkit.protocols.link.eap.data import EAP as Data_EAP
 from pcapkit.protocols.link.eap.data import Expanded as Data_Expanded
@@ -179,18 +180,17 @@ class EAP(Link[Data_EAP, Schema_EAP],
         schema = self.__header__
 
         # NOTE: A capture cut leaves the Length, the Type and the data as zeros it did not
-        # read, so the checks of them are the short read's to skip.
-        cut = getattr(schema, '__short_read__', None) is not None
+        # read, so the check of each it ends before or inside is the short read's to skip.
         typed = schema.code in (Enum_Code.Request, Enum_Code.Response)
         # NOTE: Wireshark and Scapy read a Type from the octet past the first four, the
         # trailer's first here, and throw where there is none.
         bare = not schema.trailer
-        if not cut and schema.length < 4:
+        if not field_cut(schema, 'length') and schema.length < 4:
             untyped = schema.code in (Enum_Code.Success, Enum_Code.Failure)
             nonconforming(f'{self.alias}: invalid length: {schema.length}',
                           mimic=self._mimic(wireshark='refuse' if typed and bare else None,
                                             scapy='refuse' if bare and not untyped else 'accept'))
-        elif not cut and typed and schema.type is None:
+        elif not field_cut(schema, 'type') and typed and schema.type is None:
             nonconforming(f'{self.alias}: {schema.code!r} has no Type',
                           mimic=self._mimic(wireshark='refuse' if bare else 'accept',
                                             scapy='refuse' if bare else 'accept'))
@@ -206,7 +206,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
 
         data = schema.data  # type: Union[Data_TypeData, bytes]
         if schema.type is not None:
-            if not cut:
+            if not field_cut(schema, 'data'):
                 self._check_type_data(schema.code, schema.type, schema.data)
             parser, _ = self._lookup_type(schema.type)
             try:
@@ -316,7 +316,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         # NOTE: Another Length would read back with octets moved between the data and the
         # trailer, unless it is below an empty header's, or a rebuild of a cut packet carries it.
         if (total_length != size and not (size == 4 and total_length < 4)
-                and self.__short_read__ is None):
+                and cut_at(self) is None):
             raise ProtocolError(f'{self.alias}: length {total_length} is not the {size} octet(s) '
                                 'of the packet')
 

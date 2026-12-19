@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
 from pcapkit.protocols.link.ethernet.data import Ethernet as Data_Ethernet
 from pcapkit.protocols.link.ethernet.schema import Ethernet as Schema_Ethernet
@@ -211,7 +212,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         # another length moves octets between the two, unless a rebuild of a cut frame carries it.
         if _type <= LENGTH_MAX:
             size = len(payload if isinstance(payload, (bytes, bytearray)) else bytes(payload))
-            if _type != size and self.__short_read__ is None:
+            if _type != size and cut_at(self) is None:
                 raise ProtocolError(f'{self.alias}: length {int(_type)} is not the {size} octet(s) of the payload')
         elif trailer:
             raise ProtocolError(f'{self.alias}: trailer given, but EtherType {_type!r} gives no length')

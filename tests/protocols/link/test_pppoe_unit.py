@@ -130,6 +130,21 @@ class TestPPPoE(RebuildMixin, unittest.TestCase):
         self.assertEqual(ethernet.payload.data, padi)
         self.assertEqual(ethernet.payload.info.error, 'PPPoE: length 6 ends inside a tag')
 
+    def test_a_record_past_the_tags_excuses_no_length_above_them(self) -> None:
+        """A record naming a field past the tags says they are whole, so a Length above them is refused (#3890)."""
+        from pcapkit.protocols.link.pppoe.protocol import PPPoE
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            info = self._parse(PADI[:10]).info.to_dict()
+        self.assertEqual(info['__short_read__'], ('tags', 4))
+        self.assertEqual(PPPoE.from_data(info).data, PADI[:10])
+        for field in ('payload', 'trailer'):
+            with self.subTest(field=field), \
+                    self.assertRaisesRegex(ProtocolError, r'^PPPoE: length 12 ends inside a tag$'):
+                PPPoE.from_data({**info, '__short_read__': (field, 0)})
+
     def test_another_version_or_type_is_refused(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError
 

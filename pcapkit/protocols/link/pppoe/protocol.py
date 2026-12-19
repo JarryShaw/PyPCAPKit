@@ -37,7 +37,7 @@ from pcapkit.const.pppoe.code import Code as Enum_Code
 from pcapkit.const.pppoe.tag import Tag as Enum_Tag
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.pppoe.data import PPPoE as Data_PPPoE
 from pcapkit.protocols.link.pppoe.data import Tag as Data_Tag
@@ -154,7 +154,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
             # NOTE: A Length ending inside a tag leaves a tag the list read past its octets, which would
             # rebuild longer; tags short of it only as the capture cut them are the short read's (#3800).
             size = sum(4 + tag.length for tag in schema.tags)
-            if size > schema.length or (size < schema.length and getattr(schema, '__short_read__', None) is None):
+            if size > schema.length or (size < schema.length and not field_cut(schema, 'tags')):
                 raise ProtocolError(f'{self.alias}: length {schema.length} ends inside a tag')
         pppoe = Data_PPPoE(
             version=schema.info['ver'],
@@ -241,7 +241,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
         payload_length = self._make_uint(payload_length, bits=16, name='length')
         # NOTE: Another Length would read back with octets moved between the payload or tags
         # and the trailer, unless a rebuild of a cut packet carries it, cut back by ``pack``.
-        if payload_length != size and self.__short_read__ is None:
+        if payload_length != size and cut_at(self) is None:
             raise ProtocolError(f'{self.alias}: length {payload_length} is not the {size} octet(s) '
                                 'after the header')
 

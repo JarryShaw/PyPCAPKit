@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.eapol.packet_type import PacketType as Enum_PacketType
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.eapol.data import EAPOL as Data_EAPOL
 from pcapkit.protocols.link.eapol.schema import EAPOL as Schema_EAPOL
 from pcapkit.protocols.link.link import Link
@@ -204,7 +205,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         body_length = self._make_uint(body_length, bits=16, name='body length')
         # NOTE: Another length would read back with octets moved between the body and the
         # trailer, unless a rebuild of a cut PDU carries it, cut back by ``pack``.
-        if body_length != size and self.__short_read__ is None:
+        if body_length != size and cut_at(self) is None:
             raise ProtocolError(f'{self.alias}: body length {body_length} is not the {size} octet(s) '
                                 'of the payload')
 
