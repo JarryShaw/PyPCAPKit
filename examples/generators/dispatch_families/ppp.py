@@ -24,6 +24,7 @@ def _registry() -> 'Any':
 
 def _build(code: 'Any') -> 'Any':
     from pcapkit.const.ppp.protocol import Protocol
+    from pcapkit.protocols.application.cdp.protocol import CDP
     from pcapkit.protocols.internet.ipx.protocol import IPX
     from pcapkit.protocols.link.eap.protocol import EAP
     from pcapkit.protocols.link.mpls.protocol import MPLS
@@ -49,6 +50,8 @@ def _build(code: 'Any') -> 'Any':
         payload = bytes(MPLS.from_fields(stack=[{'label': 0, 'ttl': 64}], payload=_ip4(6, _tcp(9999))))
     elif code == Protocol.NTCITS_IPI:
         payload = bytes(T2.from_fields(aid=0x41, srcport=69, dstport=69, payload=b'\x00\x01'))
+    elif code == Protocol.Cisco_Discovery_Protocol:
+        payload = bytes(CDP.from_fields(tlvs=[(1, b'R1'), (3, b'Eth0')]))
     else:  # pragma: no cover
         raise LookupError(f'ppp: no payload builder for {code!r}')
     frame = generator._ppp(payload, protocol=int(code))
@@ -71,4 +74,5 @@ PINNED_TARGETS = {
     'ppp/MPLS_Unicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'ppp/MPLS_Multicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'ppp/NTCITS_IPI': ('pcapkit.protocols.transport.t2.protocol', 'T2'),
+    'ppp/Cisco_Discovery_Protocol': ('pcapkit.protocols.application.cdp.protocol', 'CDP'),
 }

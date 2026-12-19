@@ -165,8 +165,9 @@ EXPECTED = {
 #: ARPHRD_NETLINK, as LINKTYPE_NETLINK (253) names the SLL-framed form (#2627).
 #: SNAP keeps its LSAP, as none of the four registries names it (#2936), and so does
 #: the STP family, at LSAP 0x42 (#3115). EAP keeps its EAPOL Packet Type, for the
-#: same reason (#2974), and T2 its PPP protocol number (#3546).
+#: same reason (#2974), and T2 and CDP their PPP protocol numbers (#3546).
 EXCEPTIONS = {
+    'pcapkit.protocols.application.cdp.protocol.CDP': (PPP_PROTOCOL, 0x0207),
     'pcapkit.protocols.application.mstp.protocol.MSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.rstp.protocol.RSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.stp.protocol.STP': (LSAP, 0x42),

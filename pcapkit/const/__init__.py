@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from pcapkit.const.bgp import *
     from pcapkit.const.bgpv2 import *
     from pcapkit.const.bgpv3 import *
+    from pcapkit.const.cdp import *
     from pcapkit.const.dccp import *
     from pcapkit.const.dhcp import *
     from pcapkit.const.dhcpv6 import *
@@ -108,6 +109,8 @@ __all__ = [
     'BGPv2_UpdateMessageError',
     # BGPv3
     'BGPv3_OpenMessageError',
+    # CDP
+    'CDP_TLVType',
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',
@@ -298,8 +301,8 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'bgp', 'bgpv2', 'bgpv3', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol', 'esp',
-    'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
+    'reg', 'pcapng', 'arp', 'bgp', 'bgpv2', 'bgpv3', 'cdp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol',
+    'esp', 'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
     'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',
     'rserpool', 'rsvp', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp',

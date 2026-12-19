@@ -255,6 +255,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
          - :class:`pcapkit.protocols.internet.ipv6.protocol.IPv6`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.NTCITS_IPI`
          - :class:`pcapkit.protocols.transport.t2.protocol.T2`
+       * - :attr:`~pcapkit.const.ppp.protocol.Protocol.Cisco_Discovery_Protocol`
+         - :class:`pcapkit.protocols.application.cdp.protocol.CDP`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.MPLS_Unicast`
          - :class:`pcapkit.protocols.link.mpls.protocol.MPLS`
        * - :attr:`~pcapkit.const.ppp.protocol.Protocol.MPLS_Multicast`
@@ -272,8 +274,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
     .. versionchanged:: 1.13.0
 
        OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP,
-       PPPMuxCP, VSNCP, TNCP, VSAP and CBCP packets, and the T2 PDUs of
-       NTCITS IPI, are read (:issue:`3546`).
+       PPPMuxCP, VSNCP, TNCP, VSAP, CBCP and CDP packets, and the T2 PDUs
+       of NTCITS IPI, are read (:issue:`3546`).
 
     """
 
@@ -298,6 +300,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             Enum_Protocol.Multi_Link: ModuleDescriptor('pcapkit.protocols.link.ppp.protocol', 'PPP'),
             Enum_Protocol.Internet_Protocol_version_6: ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6'),
             Enum_Protocol.NTCITS_IPI: ModuleDescriptor('pcapkit.protocols.transport.t2.protocol', 'T2'),
+            Enum_Protocol.Cisco_Discovery_Protocol: ModuleDescriptor(
+                'pcapkit.protocols.application.cdp.protocol', 'CDP'),
             Enum_Protocol.MPLS_Unicast: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
             Enum_Protocol.MPLS_Multicast: ModuleDescriptor('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
             Enum_Protocol.Extensible_Authentication_Protocol: ModuleDescriptor('pcapkit.protocols.link.eap.protocol', 'EAP'),

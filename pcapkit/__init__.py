@@ -101,7 +101,7 @@ __all__ = [
     'RARP', 'DRARP', 'RIP', 'RIPv1', 'RIPv2', 'RIPng', 'RSVP',
     'SMTP', 'SNMP', 'SNMPv1', 'SNMPv2c', 'SNMPv3', 'SSH', 'SSL', 'SSLv2', 'SSLv3', 'TLS',
     'DTLS', 'STP', 'STPv0', 'RSTP', 'MSTP', 'TALI', 'TALIv1', 'TALIv2', 'RSerPool', 'ASAP', 'ENRP', 'SIMCO', 'DDP',
-    'ForCES', 'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
+    'CDP', 'ForCES', 'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
     'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
 
     'Data',                                                 # Protocol Data

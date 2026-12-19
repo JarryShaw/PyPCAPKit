@@ -59,7 +59,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'Protocol_802_1d_Hello_Packets',
             'IBM_Source_Routing_BPDU',
             'DEC_LANBridge100_Spanning_Tree',
-            'Cisco_Discovery_Protocol',
             'RTP_IPHC_Compressed_TCP_No_Delta',
             'RTP_IPHC_Context_State',
             'RTP_IPHC_Compressed_UDP_16',
