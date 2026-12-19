@@ -221,7 +221,7 @@ class ICMPExtensionTests(unittest.TestCase):
 
         for case, packet, words, field in (
                 # A Port Unreachable whose attribute counts 8 of the 28 octets it quotes.
-                ('36 octets', bytes([3, 3, 0, 0, 0xAA, 2, 0, 0]) + QUOTED, 2, QUOTED),
+                ('36 octets', bytes([3, 3, 0, 0, 0, 2, 0, 0]) + QUOTED, 2, QUOTED),
                 ('a structure after 32 octets', error(structure(MPLS), words=8, field=QUOTED + bytes(4)), 8,
                  QUOTED + bytes(4) + structure(MPLS)),
         ):

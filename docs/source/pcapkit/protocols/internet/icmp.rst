@@ -231,6 +231,7 @@ by its subtype:
    .. automethod:: _read_fmipv4_options
    .. automethod:: _make_fmipv4_options
    .. automethod:: _mimic
+   .. automethod:: _check_reserved
 
 .. _mimic-mode-icmp:
 

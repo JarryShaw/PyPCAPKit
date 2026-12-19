@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+"""constants for ICMPv4 protocol
+
+.. versionadded:: 1.13.0
+
+"""
+
+from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+
+__all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS']
+
+#: Reserved bits a sender zeroes, by the data model of the message or body
+#: holding them and its field, each field reserved whole, as
+#: :meth:`ICMP._check_reserved <pcapkit.protocols.internet.icmp.protocol.ICMP._check_reserved>`
+#: takes them. :rfc:`792` has a sender zero any field it labels unused, and the
+#: Traceroute and Mobile Registration messages label theirs so, with no rule of
+#: their own. :data:`RESERVED_WHERE` limits some.
+RESERVED_BITS = {
+    # RFC 792 (Message Formats), whose unused octets past the Length RFC 4884 sections 4.1 to 4.3 keep; the
+    # Next-Hop MTU of RFC 1191 section 4 takes the second at code 4.
+    'DestinationUnreachable': {'unused': None, 'unused_2': None},
+    'SourceQuench': {'unused': None},
+    'TimeExceeded': {'unused': None, 'unused_2': None},
+    'ParameterProblem': {'unused': None},
+    # RFC 1256 section 3.
+    'RouterSolicitation': {'reserved': None},
+    # RFC 1393 section 2.3, and draft-simpson-ipv6-discov-formats-01 sections 1.3 and 1.4.
+    'Traceroute': {'unused': None},
+    'MobileRegistrationRequest': {'unused': None},
+    'MobileRegistrationReply': {'unused': None},
+    # draft-simpson-ipv6-discov-formats-02 section 1.1.
+    'WhereAreYou': {'reserved': None},
+    # draft-ietf-ipsec-skip-adp-00 section 1.
+    'SKIP': {'reserved': None},
+    # RFC 2521 section 2.
+    'Photuris': {'reserved': None},
+    # RFC 4065 section 8, RFC 4066 section 5.1.1 and RFC 4067 section 3.2.
+    'ExperimentalMobility': {'reserved': None},
+    # RFC 4988 sections 5.3 to 5.6, the bits after an HI's S and U flags.
+    'RtSolPrMessage': {'reserved': None},
+    'PrRtAdvMessage': {'reserved': None},
+    'HIMessage': {'reserved': None},
+    'HAckMessage': {'reserved': None},
+    # RFC 8335 sections 2 and 3.
+    'ExtendedEchoRequest': {'reserved': None},
+    'ExtendedEchoReply': {'reserved': None},
+}
+
+#: Fields of :data:`RESERVED_BITS` reserved only where another field of their
+#: data model holds one of the values given, as that field's name and the
+#: values, by data model and field: the RESRVD of a SKIP message of version 1,
+#: as another version names another layout, and the Reserved of a CARD or CXTP
+#: message, as another Experimental Mobility protocol may define it
+#: (:rfc:`4065#section-8`).
+RESERVED_WHERE = {
+    'SKIP': {
+        'reserved': ('version', (1,)),
+    },
+    'ExperimentalMobility': {
+        'reserved': ('subtype', (Enum_MobilitySubtype.CARD, Enum_MobilitySubtype.CXTP)),
+    },
+}
+
+#: Data models of :data:`RESERVED_BITS` whose fields each engine reads,
+#: silently, by its name: Wireshark the errors and Extended Echo messages
+#: ``dissect_icmp`` reads the second word of (:file:`dissectors/packet-icmp.c`),
+#: dpkt the errors ``ICMP`` reads it of (:file:`dpkt/icmp.py`), and Scapy 2.8.0
+#: all of them, as ``ICMP`` reads it of any type (:file:`scapy/layers/inet.py`).
+RESERVED_READERS = {
+    'wireshark': frozenset({'DestinationUnreachable', 'TimeExceeded', 'ParameterProblem', 'ExtendedEchoRequest',
+                            'ExtendedEchoReply'}),
+    'dpkt': frozenset({'DestinationUnreachable', 'SourceQuench', 'TimeExceeded'}),
+    'scapy': frozenset(RESERVED_BITS),
+}

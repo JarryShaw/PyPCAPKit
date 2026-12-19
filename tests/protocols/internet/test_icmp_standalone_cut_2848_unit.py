@@ -27,8 +27,8 @@ __tier__ = 'ALL'
 #: The quoted invoking packet, or the echoed data.
 QUOTED = b'invoking-packet'
 
-#: The warning of the ICMPv6 Unused octets set, which are reserved bits (#3808).
-UNUSED = r'ICMPv6: \[TypeNo [13]\] invalid unused: reserved bits'
+#: The warning of the Unused octets set, which are reserved bits (#3808, #3886).
+UNUSED = r'ICMPv(6: \[TypeNo [13]\]|4: \[TypeNo (3|11|12)\]) invalid unused(_2)?: reserved bits'
 
 #: ICMPv6 messages: type, code, checksum, the four octets after them, and the rest;
 #: an error message's second word holds the length attribute, zero with no extension
