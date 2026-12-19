@@ -68,9 +68,15 @@ quotes. An attribute's, a data's or a property's first line ending ``::`` once n
 a paragraph's and not a list's, holds the rest of the doc as ``_fix_field_desc`` indents it: a
 literal block after a blank line, and with none a definition list's definition, which runs. A
 property is a function in a class's scope, as autodoc takes one under a class only, decorated by one
-of :data:`PROPERTIES`, by a name the module imports one as or by a class it derives from one, at any
-depth. A block a line opens, a literal or a doctest
+of :data:`PROPERTIES`, by a name the module imports one as or binds to one or by a class it derives
+from one, at any depth. A block a line opens, a literal or a doctest
 block, a line block's line or a directive's arguments, ends with its string or run of ``#:`` lines.
+
+A docstring autodoc does not reach is not read: one in a function's scope, an attribute's whose first
+target Sphinx records no name for (:func:`recorded`), a setter's or a deleter's, and one
+``functools.wraps`` replaces, by a name the module binds to it and nothing else, with no argument
+unpacked.
+An enumerator opening a run of ``#:`` lines is an item only as docutils takes it by the line below.
 
 """
 
@@ -434,30 +440,31 @@ def variables(target: 'ast.expr', first: 'str | None') -> 'list[str] | None':
 
 
 def recorded(node: 'ast.AST', scope: 'tuple[str | None, bool] | None' = None,
-             nested: 'bool' = False) -> 'Iterator[ast.stmt]':
+             nested: 'bool' = False, leading: 'bool' = False) -> 'Iterator[ast.stmt]':
     """Each of :data:`ASSIGNMENTS` under ``node`` whose doc-comment Sphinx's ``VariableCommentPicker``
     records: in a module's or a class's body, or a class's ``__init__``, defining a name
     (:func:`variables`), but not in a ``try`` statement's ``except`` or ``finally`` clause, another
     function or a function in one. ``scope`` is the first argument of the function ``node`` is in and
-    whether that is such an ``__init__``, and ``nested`` whether ``node`` is in a class."""
+    whether that is such an ``__init__``, and ``nested`` whether ``node`` is in a class; with
+    ``leading``, whose docstring it records, as its ``visit_Expr`` takes only the first target."""
     for child in (node.body + node.orelse if isinstance(node, ast.Try) else ast.iter_child_nodes(node)):
         if isinstance(child, ast.ClassDef):
-            yield from recorded(child, scope and (scope[0], False), True)
+            yield from recorded(child, scope and (scope[0], False), True, leading)
         elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if scope is None:  # not a function in one
                 arguments = child.args.args or child.args.posonlyargs
                 yield from recorded(child, (arguments[0].arg if arguments else None,
-                                            nested and child.name == '__init__'), nested)
+                                            nested and child.name == '__init__'), nested, leading)
         elif isinstance(child, (ast.Assign, ast.AnnAssign)):
             names = [variables(target, scope and scope[0])
                      for target in (child.targets if isinstance(child, ast.Assign) else [child.target])]
-            if (scope is None or scope[1]) and None not in names and any(names):
+            if (scope is None or scope[1]) and (names[0] if leading else None not in names and any(names)):
                 yield child
         elif isinstance(child, ASSIGNMENTS):  # a ``type`` statement, whose name Sphinx takes as it is
             if scope is None or scope[1]:
                 yield child
         else:
-            yield from recorded(child, scope, nested)
+            yield from recorded(child, scope, nested, leading)
 
 
 def after(text: 'str') -> 'tuple[dict[int, tuple[int, str]], set[int]]':
@@ -584,14 +591,20 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
     found: 'dict[int, str]' = {}
     joined: 'set[int]' = set()
     attributes: 'set[int]' = set()
+    hidden: 'set[int]' = set()
     tree = ast.parse(text)
     # NOTE: a name imported for a property's class, or a class derived from one, makes one too
     # (JarryShaw/DictDumper@1cc6735).
     kinds = set(PROPERTIES) | {alias.asname for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                                for alias in node.names if alias.name in PROPERTIES and alias.asname}
     classes = [node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)]
+    # NOTE: so does a name bound to one, as ``p = property`` binds ``p`` (#3941).
+    aliases = [(target.id, node.value) for node in ast.walk(tree) if isinstance(node, ast.Assign)
+               for target in node.targets if isinstance(target, ast.Name)]
     while derived := {node.name for node in classes if node.name not in kinds
-                      and any(getattr(base, 'id', getattr(base, 'attr', None)) in kinds for base in node.bases)}:
+                      and any(getattr(base, 'id', getattr(base, 'attr', None)) in kinds for base in node.bases)} | {
+                          name for name, value in aliases
+                          if name not in kinds and getattr(value, 'id', getattr(value, 'attr', None)) in kinds}:
         kinds |= derived
     # NOTE: autodoc's PropertyDocumenter takes a property under a class only, so only a function whose
     # innermost class or function is a class makes one.
@@ -600,14 +613,62 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
     for parent in ast.walk(tree):
         for child in ast.iter_child_nodes(parent):
             owners[child] = parent if isinstance(parent, (ast.ClassDef, *defs)) else owners.get(parent)
+    records = set(recorded(tree, leading=True))
+    # NOTE: a decorator is functools.wraps only by a name bound to it and nothing else, by any statement, and
+    # it copies the wrapped function's doc unless its ``assigned`` leaves ``__doc__`` out (#3941).
+    binders = (ast.ClassDef, ast.ExceptHandler, *defs,
+               *(getattr(ast, kind, ()) for kind in ('MatchAs', 'MatchStar', 'MatchMapping')))  # 3.10+
+    bound = [name for node in ast.walk(tree) for name in (
+        [node.id] if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)) else
+        [alias.asname or alias.name.split('.')[0] for alias in node.names]
+        if isinstance(node, (ast.Import, ast.ImportFrom)) else
+        node.names if isinstance(node, (ast.Global, ast.Nonlocal)) else
+        [getattr(node, 'name', None) or getattr(node, 'rest', None)] if isinstance(node, binders) else ()) if name]
+
+    def once(name: 'str') -> 'bool':  # whether the module binds ``name`` once, as a star import binds any
+        return bound.count(name) == 1 and '*' not in bound
+
+    modules = {alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+               for alias in node.names if alias.name == 'functools' and once(alias.asname or alias.name)}
+    wrappers = {alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+                and node.module == 'functools' for alias in node.names
+                if alias.name == 'wraps' and once(alias.asname or alias.name)}
+
+    def wrapping(expr: 'ast.expr') -> 'bool':  # whether ``expr`` is functools.wraps
+        return (isinstance(expr, ast.Attribute) and expr.attr == 'wraps' and getattr(expr.value, 'id', None) in modules
+                or isinstance(expr, ast.Name) and expr.id in wrappers)
+
+    def copying(expr: 'ast.expr') -> 'bool':  # whether decorator ``expr`` copies the wrapped function's doc
+        if not isinstance(expr, ast.Call):
+            return wrapping(expr)  # a bare one gives a partial
+        given = next((keyword.value for keyword in expr.keywords if keyword.arg == 'assigned'),
+                     expr.args[1] if len(expr.args) > 1 else None)
+        known = not any(isinstance(arg, ast.Starred) for arg in expr.args) and all(
+            keyword.arg is not None for keyword in expr.keywords)  # unknown when any argument is unpacked
+        return wrapping(expr.func) and known and (given is None or isinstance(given, (ast.Tuple, ast.List)) and any(
+            isinstance(item, ast.Constant) and item.value == '__doc__' for item in given.elts))
+
+    wrappers |= {target.id for node in ast.walk(tree) if isinstance(node, ast.Assign) and wrapping(node.value)
+                 for target in node.targets if isinstance(target, ast.Name) and once(target.id)}
     for node in ast.walk(tree):
         prop = isinstance(node, defs) and isinstance(owners.get(node), ast.ClassDef) and any(
             getattr(decorator, 'id', getattr(decorator, 'attr', None)) in kinds for decorator in node.decorator_list)
+        # NOTE: autodoc reaches no object in a function, imports a setter's or a deleter's property with its
+        # getter's doc, and one functools.wraps wraps with the wrapped one's (#3941).
+        chain, owner = [], owners.get(node)
+        while owner is not None:
+            chain.append(owner)
+            owner = owners.get(owner)
+        unread = any(isinstance(owner, defs) for owner in chain) or isinstance(node, defs) and any(
+            isinstance(decorator, ast.Attribute) and decorator.attr in ('setter', 'deleter') or copying(decorator)
+            for decorator in node.decorator_list)
         for name in ('body', 'orelse', 'finalbody'):
             block = getattr(node, name, None)
             if not isinstance(block, list) or not block:
                 continue
-            strings = [stmt for prev, stmt in zip(block, block[1:]) if isinstance(prev, (ast.Assign, ast.AnnAssign))]
+            later = {stmt: prev for prev, stmt in zip(block, block[1:])
+                     if isinstance(prev, (ast.Assign, ast.AnnAssign))}  # each string after an assignment
+            strings = list(later)
             if name == 'body' and isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 strings.append(block[0])
             for stmt in strings:
@@ -619,6 +680,8 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
                 quote = QUOTED.match(line, len(line.encode('utf-8')[:value.col_offset].decode('utf-8')))
                 head = '' if quote is None or 'r' in quote['prefix'].lower() else line[quote.end():]
                 row = value.lineno
+                if stmt in later and later[stmt] not in records or stmt not in later and unread:
+                    hidden.add(row)  # an attribute's Sphinx records no doc for (recorded()), or one autodoc reaches not
                 if stmt is not block[0] or prop:
                     attributes.add(row)
                 if value.end_lineno == row or (len(head) - len(head.rstrip('\\'))) % 2 == 0 or head.rstrip('\\').strip():
@@ -627,7 +690,7 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
                     row += 1
                     joined.add(row)
                     head = lines[row - 1]
-    return found, joined, attributes
+    return found, joined, attributes, hidden
 
 
 def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple[str, str]]':
@@ -673,7 +736,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         module = path.suffix == '.py'
         inline, anchors = after(text) if module else ({}, set())
         units, margins, closing, columns = prose(text, anchors) if module else ({}, {}, {}, {})
-        heads, joined, attributes = openers(text) if module else ({}, set(), set())
+        heads, joined, attributes, hidden = openers(text) if module else ({}, set(), set(), set())
+        heads = {number: head for number, head in heads.items() if number not in hidden}
         extra = {number: doc for number, (_, doc) in inline.items()} | heads
         lines: 'list[str]' = []
         remarks: 'set[int]' = set()  # the lines of ``#:`` doc-comments
@@ -695,6 +759,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 lifted = (split(heads[number], 0) or [0])[-1] if number in attributes else 0
                 line = ' ' * margins[number] + heads[number][lifted:]
                 aligned.add(number)
+            if units.get(number) in hidden:  # a docstring autodoc does not read (openers())
+                line = ''
             lines.append(line)
         last = {unit: number for number, unit in units.items()}  # each string's or run's last line
         # NOTE: napoleon reads an attribute's, a data's or a property's doc, a doc-comment's too, from its first
@@ -1079,7 +1145,9 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 elif unit is not None and not other and unit in margins:
                     doc = ((line[splits[-1]:] if splits else line.lstrip()) if number in remarks
                            else heads.get(number, '')[(cuts.get(number) or [0])[-1]:])
-                    if doc and opening(doc) == (0, None) and not BREAK.match(doc):
+                    # NOTE: docutils takes a run's enumerator as an item only by the line below it (#3941).
+                    below = beneath[len(line) - len(doc):] if number in remarks and beneath is not None else None
+                    if doc and opening(doc, below) == (0, None) and not BREAK.match(doc):
                         para, lead = (margins[unit], unit), (number, width(doc.rstrip()))
                 if unit is not None and DOCTEST.match(line, start):
                     doctest = start
@@ -2012,6 +2080,243 @@ class ReadingTests(unittest.TestCase):
         ), [('module.py:3: versionadded', '1.0.0rc1'), ('module.py:14: versionadded', '1.0.0rc2'),
             ('module.py:16: versionchanged', '1.0.0rc3'), ('module.py:24: versionadded', '1.0.0rc4'),
             ('module.py:39: versionadded', '1.0.0rc5')])
+
+    def test_a_function_decorated_by_a_name_bound_to_a_property_s_class_is_a_property(self) -> 'None':
+        """A name bound to a property's class, as ``p = property`` binds ``p``, makes a function it decorates in a
+        class's scope a property, whose first line napoleon splits."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', '', 'p = property', 'pp = p', 'cp = functools.cached_property', '', '',       # 1
+            'class A:', '    """Class."""', '', '    @p', '    def a(self):',                                 # 8
+            '        """int: .. versionadded:: 1.0.0rc1"""', '', '    @pp', '    def b(self):',               # 13
+            '        """int: .. versionchanged:: 1.0.0rc2"""', '', '    @cp', '    def c(self):',             # 17
+            '        """int: .. deprecated:: 1.0.0rc3"""', '', '    def d(self):',                            # 21
+            '        """int: .. versionadded:: 9.9.1"""',                                                     # 24
+        ), [('module.py:13: versionadded', '1.0.0rc1'), ('module.py:17: versionchanged', '1.0.0rc2'),
+            ('module.py:21: deprecated', '1.0.0rc3')])
+
+    def test_a_setter_s_or_a_deleter_s_docstring_is_not_read(self) -> 'None':
+        """A property's setter or deleter keeps its getter's doc, so autodoc reads neither one's docstring."""
+        self.assertEqual(self.read(
+            'module.py',
+            'class A:', '    """Class."""', '', '    @property', '    def x(self):',                          # 1
+            '        """int: .. versionadded:: 1.0.0rc1"""', '', '    @x.setter',                             # 6
+            '    def x(self, value):', '        """.. versionadded:: 9.9.1"""', '', '    @x.deleter',         # 9
+            '    def x(self):', '        """Text.', '', '        .. versionadded:: 9.9.2',                    # 13
+            '        """',                                                                                    # 17
+        ), [('module.py:6: versionadded', '1.0.0rc1')])
+
+    def test_an_enumerator_opening_a_doc_comment_run_is_an_item_only_by_the_line_below_it(self) -> 'None':
+        """docutils takes an enumerator opening a run of ``#:`` lines as an item only when the line below it is
+        blank, indented or the next one, so a directive right below goes on its paragraph; a bullet always."""
+        self.assertEqual(self.read(
+            'module.py',
+            '#: 1.', '#: .. versionadded:: 9.9.1', 'a = 1', '', '#: (1)', '#: .. versionadded:: 9.9.2',       # 1
+            'b = 1', '', '#: i. Text', '#: .. versionadded:: 9.9.3', 'c = 1', '', '#: #.',                    # 7
+            '#: .. versionadded:: 9.9.4', 'd = 1', '', '#: - Text', '#: .. versionadded:: 1.0.0rc1',          # 14
+            'e = 1', '', '#: 1. Text', '#: 2. .. versionadded:: 1.0.0rc2', 'f = 1',                           # 19
+        ), [('module.py:18: versionadded', '1.0.0rc1'), ('module.py:22: versionadded', '1.0.0rc2')])
+
+    def test_an_object_in_a_function_s_scope_is_not_read(self) -> 'None':
+        """autodoc reaches no class, function or attribute in a function's scope, and Sphinx records an attribute's
+        docstring in a method only in a class's ``__init__``."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def outer():', '    """Outer."""', '', '    class C:', '        """Nested."""', '',              # 1
+            '        @property', '        def p(self):', '            """.. versionadded:: 9.9.1"""',         # 7
+            '', '        def m(self):', '            """Text.', '',                                           # 10
+            '            .. versionadded:: 9.9.2', '            """', '', '    def inner():',                 # 14
+            '        """.. versionadded:: 9.9.3"""', '', '    z = 1',                                         # 18
+            '    """.. versionadded:: 9.9.4"""', '    return C, inner, z', '', '', 'class B:',                # 21
+            '    """Class."""', '', '    def __init__(self):', '        """Init."""',                         # 26
+            '        self.u = 1', '        """.. versionadded:: 1.0.0rc1"""', '',                             # 30
+            '    def method(self):', '        """.. versionadded:: 1.0.0rc2"""', '        self.t = 1',        # 33
+            '        """.. versionadded:: 9.9.5"""',                                                          # 36
+        ), [('module.py:31: versionadded', '1.0.0rc1'), ('module.py:34: versionadded', '1.0.0rc2')])
+
+    def test_a_function_functools_wraps_wraps_takes_the_wrapped_one_s_doc(self) -> 'None':
+        """``functools.wraps`` gives the function it decorates the doc of the one it wraps, so autodoc reads not
+        the function's own docstring."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', 'from functools import wraps', '', '', 'class A:', '    """Class."""',        # 1
+            '', '    @wraps(len)', '    def w(self):', '        """.. versionadded:: 9.9.1"""', '',           # 7
+            '    @functools.wraps(len)', '    def v(self):', '        """Text.', '',                          # 12
+            '        .. versionadded:: 9.9.2', '        """', '', '    def u(self):',                         # 16
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 20
+        ), [('module.py:20: versionadded', '1.0.0rc1')])
+
+    def test_a_docstring_below_a_module_s_assignment_is_read_by_its_first_target(self) -> 'None':
+        """Sphinx's ``visit_Expr`` records a docstring below an assignment by its first target alone, so one
+        whose first target names a variable is read whatever the targets after it are."""
+        self.assertEqual(self.read(
+            'module.py',
+            'D = {}', '', 'a = D["k"] = 1', '"""int: .. versionadded:: 1.0.0rc1"""', '',                      # 1
+            'D["k"] = b = 1', '"""int: .. versionadded:: 9.9.1"""',                                           # 6
+        ), [('module.py:4: versionadded', '1.0.0rc1')])
+
+    def test_a_docstring_below_a_class_s_assignment_is_read_by_its_first_target(self) -> 'None':
+        """In a class's body too, a docstring below an assignment is read when its first target names a
+        variable, as Sphinx's ``visit_Expr`` records it, whatever the targets after it are."""
+        self.assertEqual(self.read(
+            'module.py',
+            'D = {}', '', '', 'class K:', '    """Class."""', '', '    k = D["k"] = 1',                       # 1
+            '    """int: .. versionadded:: 1.0.0rc1"""', '', '    D["k"] = m = 1',                            # 8
+            '    """int: .. versionadded:: 9.9.1"""',                                                         # 11
+        ), [('module.py:8: versionadded', '1.0.0rc1')])
+
+    def test_a_docstring_below_an_init_s_assignment_is_read_by_its_first_target(self) -> 'None':
+        """In a class's ``__init__``, a docstring below an assignment whose first target is an attribute of its
+        first argument is read, as Sphinx's ``visit_Expr`` records it, whatever the targets after it are."""
+        self.assertEqual(self.read(
+            'module.py',
+            'class K:', '    """Class."""', '', '    def __init__(self):', '        """Init."""',             # 1
+            '        self.i = local = 1', '        """int: .. versionadded:: 1.0.0rc1"""', '',                # 6
+            '        local = self.j = 1', '        """int: .. versionadded:: 9.9.1"""',                       # 9
+        ), [('module.py:7: versionadded', '1.0.0rc1')])
+
+    def test_a_function_a_name_imported_for_functools_wraps_wraps_takes_the_wrapped_one_s_doc(self) -> 'None':
+        """A name imported for ``functools.wraps`` wraps as it does, so autodoc reads the wrapped function's doc
+        and not the docstring of the one it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'from functools import wraps as w', '', '', 'class A:', '    """Class."""', '',                   # 1
+            '    @w(len)', '    def f(self):', '        """.. versionadded:: 9.9.1"""', '',                   # 7
+            '    def g(self):', '        """.. versionadded:: 1.0.0rc1"""',                                   # 11
+        ), [('module.py:12: versionadded', '1.0.0rc1')])
+
+    def test_a_decorator_named_wraps_is_functools_wraps_only_when_imported_from_there(self) -> 'None':
+        """A ``wraps`` the module defines is not ``functools.wraps``, so autodoc reads the docstring of a function
+        it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def wraps(f):', '    """Deco."""', '    def deco(g):', '        return g',                       # 1
+            '    return deco', '', '', 'class A:', '    """Class."""', '', '    @wraps(len)',                 # 5
+            '    def a(self):', '        """.. versionadded:: 1.0.0rc1"""',                                   # 12
+        ), [('module.py:13: versionadded', '1.0.0rc1')])
+
+    def test_functools_wraps_leaving_the_doc_out_of_its_assigned_keeps_the_function_s_doc(self) -> 'None':
+        """``functools.wraps`` copies the wrapped function's doc only when its ``assigned``, by keyword or by
+        position, is absent or names ``__doc__``, so a docstring it leaves is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', 'import functools as ft', '', '', 'class B:', '    """Class."""', '',         # 1
+            '    @functools.wraps(len, assigned=())', '    def b(self):',                                     # 8
+            '        """.. versionadded:: 1.0.0rc1"""', '', "    @functools.wraps(len, ('__name__',))",       # 10
+            '    def c(self):', '        """.. versionchanged:: 1.0.0rc2"""', '',                             # 13
+            "    @ft.wraps(len, assigned=['__doc__'])", '    def d(self):',                                   # 16
+            '        """.. versionadded:: 9.9.1"""', '', '    @functools.wraps(len)',                         # 18
+            '    def e(self):', '        """.. versionadded:: 9.9.2"""',                                      # 21
+        ), [('module.py:10: versionadded', '1.0.0rc1'), ('module.py:14: versionchanged', '1.0.0rc2')])
+
+    def test_a_name_imported_for_functools_wraps_and_bound_again_is_not_it(self) -> 'None':
+        """A name imported for ``functools.wraps`` and bound again in the module is not ``functools.wraps``, so
+        autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'from functools import wraps', '', '', 'def mine(f):', '    """Mine."""',                         # 1
+            '    def deco(g):', '        return g', '    return deco', '', '', 'wraps = mine', '', '',        # 6
+            'class C:', '    """Class."""', '', '    @wraps(len)', '    def c(self):',                        # 14
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 19
+        ), [('module.py:19: versionadded', '1.0.0rc1')])
+
+    def test_a_name_bound_to_functools_wraps_or_a_bare_one_takes_the_wrapped_one_s_doc_too(self) -> 'None':
+        """A name bound to ``functools.wraps`` wraps as it does, and a bare one gives a partial, so autodoc reads
+        neither function's own docstring."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', '', 'w2 = ft.wraps', '', '', 'class D:', '    """Class."""', '',        # 1
+            '    @w2(len)', '    def a(self):', '        """.. versionadded:: 9.9.1"""', '',                  # 9
+            '    @ft.wraps', '    def b(self):', '        """.. versionadded:: 9.9.2"""', '',                 # 13
+            '    def c(self):', '        """.. versionadded:: 1.0.0rc1"""',                                   # 17
+        ), [('module.py:18: versionadded', '1.0.0rc1')])
+
+    def test_functools_wraps_given_an_unpacked_argument_keeps_the_function_s_doc(self) -> 'None':
+        """``functools.wraps`` given an unpacked argument may leave ``__doc__`` out of its ``assigned``, so the
+        docstring of a function it decorates is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', '', '', 'class A:', '    """Class."""', '',                                   # 1
+            "    @functools.wraps(len, **{'assigned': ()})", '    def a(self):',                              # 7
+            '        """.. versionadded:: 1.0.0rc1"""', '', '    @functools.wraps(*(len, ()))',               # 9
+            '    def b(self):', '        """.. versionchanged:: 1.0.0rc2"""', '',                             # 12
+            '    @functools.wraps(len)', '    def c(self):', '        """.. versionadded:: 9.9.1"""',         # 15
+        ), [('module.py:9: versionadded', '1.0.0rc1'), ('module.py:13: versionchanged', '1.0.0rc2')])
+
+    def test_a_name_imported_for_functools_wraps_and_bound_again_by_any_statement_is_not_it(self) -> 'None':
+        """A name imported for ``functools.wraps`` and bound again by any statement, an unpacking, a loop, a
+        ``with``, an assignment expression, an ``except``, a ``del``, a ``def``, a ``class`` or an import, is
+        not ``functools.wraps``, so autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import builtins', 'import contextlib',                                                           # 1
+            'from functools import wraps as w0, wraps as w1, wraps as w2, wraps as w3, wraps as w4',          # 3
+            'from functools import wraps as w5, wraps as w6, wraps as w7, wraps as w8, wraps as w9',          # 4
+            '', '', 'def mine(f):', '    """Mine."""', '    def deco(g):', '        return g',                # 5
+            '    return deco', '', '', 'class E(Exception):', '    """Error."""', '',                         # 11
+            '    def __call__(self, f):', '        return mine(f)', '', '', 'w1, y = mine, 1',                # 17
+            'for w2 in (mine,):', '    pass', 'with contextlib.nullcontext(mine) as w3:', '    pass',         # 22
+            '(w4 := mine)', 'try:', '    raise E', 'except E as w5:', '    class F:',                         # 26
+            '        """Class."""', '', '        @w5(len)', '        def f(self):',                           # 31
+            '            """.. versionadded:: 1.0.0rc5"""', '', '', 'builtins.w6 = mine', 'del w6', '',       # 35
+            '', 'def w7(f):', '    """Deco."""', '    return mine(f)', '', '',                                # 41
+            'from functools import lru_cache as w8', '', '', 'class w9:', '    """Deco."""', '',              # 47
+            '    def __init__(self, f):', '        pass', '', '    def __call__(self, g):',                   # 53
+            '        return g', '', '', 'class B:', '    """Class."""', '', '    @w1(len)',                   # 57
+            '    def a(self):', '        """.. versionadded:: 1.0.0rc1"""', '', '    @w2(len)',               # 64
+            '    def b(self):', '        """.. versionadded:: 1.0.0rc2"""', '', '    @w3(len)',               # 68
+            '    def c(self):', '        """.. versionadded:: 1.0.0rc3"""', '', '    @w4(len)',               # 72
+            '    def d(self):', '        """.. versionadded:: 1.0.0rc4"""', '', '    @w6(len)',               # 76
+            '    def g(self):', '        """.. versionadded:: 1.0.0rc6"""', '', '    @w7(len)',               # 80
+            '    def h(self):', '        """.. versionadded:: 1.0.0rc7"""', '', '    @w8(None)',              # 84
+            '    def i(self):', '        """.. versionadded:: 1.0.0rc8"""', '', '    @w9(len)',               # 88
+            '    def j(self):', '        """.. versionadded:: 1.0.0rc9"""', '', '    @w0(len)',               # 92
+            '    def e(self):', '        """.. versionadded:: 9.9.1"""',                                      # 96
+        ), [('module.py:35: versionadded', '1.0.0rc5'), ('module.py:65: versionadded', '1.0.0rc1'),
+            ('module.py:69: versionadded', '1.0.0rc2'), ('module.py:73: versionadded', '1.0.0rc3'),
+            ('module.py:77: versionadded', '1.0.0rc4'), ('module.py:81: versionadded', '1.0.0rc6'),
+            ('module.py:85: versionadded', '1.0.0rc7'), ('module.py:89: versionadded', '1.0.0rc8'),
+            ('module.py:93: versionadded', '1.0.0rc9')])
+
+    def test_functools_or_a_name_bound_to_its_wraps_bound_again_is_not_it(self) -> 'None':
+        """``functools``, or a name bound to its ``wraps``, bound again in the module is not it, so autodoc reads
+        the docstring of a function its ``wraps`` decorates, as it does one any other of its decorators does."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', 'import types', '', '', 'def mine(f):', '    """Mine."""',              # 1
+            '    def deco(g):', '        return g', '    return deco', '', '', 'w2 = ft.wraps',               # 7
+            'for w2 in (mine,):', '    pass', 'import functools',                                             # 13
+            'for functools in (types.SimpleNamespace(wraps=mine),):', '    pass', '', '', 'class C:',         # 16
+            '    """Class."""', '', '    @w2(len)', '    def a(self):',                                       # 21
+            '        """.. versionadded:: 1.0.0rc1"""', '', '    @functools.wraps(len)',                      # 25
+            '    def b(self):', '        """.. versionadded:: 1.0.0rc2"""', '',                               # 28
+            '    @ft.lru_cache(maxsize=None)', '    def c(self):',                                            # 31
+            '        """.. versionadded:: 1.0.0rc3"""', '', '    @ft.wraps(len)', '    def d(self):',         # 33
+            '        """.. versionadded:: 9.9.1"""',                                                          # 37
+        ), [('module.py:25: versionadded', '1.0.0rc1'), ('module.py:29: versionadded', '1.0.0rc2'),
+            ('module.py:33: versionadded', '1.0.0rc3')])
+
+    def test_a_name_imported_for_functools_wraps_and_bound_again_by_a_star_import_is_not_it(self) -> 'None':
+        """A star import may bind any name again, so a name imported for ``functools.wraps`` in a module with one is
+        not it, and autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'from functools import wraps as lru_cache', 'from functools import *', '', '', 'class G:',        # 1
+            '    """Class."""', '', '    @lru_cache(None)', '    def a(self):',                               # 6
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 10
+        ), [('module.py:10: versionadded', '1.0.0rc1')])
+
+    @unittest.skipUnless(hasattr(ast, 'MatchAs'), 'a match statement needs Python 3.10')
+    def test_a_name_imported_for_functools_wraps_and_bound_again_by_a_match_is_not_it(self) -> 'None':
+        """A name imported for ``functools.wraps`` and bound again by a ``match`` capture is not it, so autodoc reads
+        the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'from functools import wraps as w6', '', '', 'def mine(f):', '    """Mine."""',                   # 1
+            '    def deco(g):', '        return g', '    return deco', '', '', 'match mine:',                 # 6
+            '    case w6:', '        pass', '', '', 'class H:', '    """Class."""', '', '    @w6(len)',       # 12
+            '    def a(self):', '        """.. versionadded:: 1.0.0rc1"""',                                   # 20
+        ), [('module.py:21: versionadded', '1.0.0rc1')])
 
     def test_markup_where_a_doc_s_first_line_starts_opens_no_literal_block(self) -> 'None':
         """A docstring's first line is read past its quotes, and an attribute's or a doc-comment's past
