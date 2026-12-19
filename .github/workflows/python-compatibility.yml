@@ -5,6 +5,8 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  # No `workflow_dispatch`: every push to main or develop runs the legs, and so
+  # does every pull request into them.
   schedule:
     - cron: '0 4 * * 6'
 
