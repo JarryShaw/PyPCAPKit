@@ -4339,8 +4339,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                        self._make_uint(data.get('ea_len', 0), bits=8, name=f'[Option {code}] EA-bits length'),
                        self._make_uint(data.get('prefix4_len', 0), bits=8,
                                        name=f'[Option {code}] IPv4 prefix length')))
-                + parse_ip_address(data.get('ipv4_prefix', '0.0.0.0'), f'{self.alias}: [Option {code}] IPv4 prefix',
-                                   version=4).packed
+                # NOTE: bandit's B104 takes ``'0.0.0.0'`` for a bind to all interfaces;
+                # here it is the IPv4 prefix built when the data leaves it out (#4004).
+                + parse_ip_address(data.get('ipv4_prefix', '0.0.0.0'),  # nosec B104
+                                   f'{self.alias}: [Option {code}] IPv4 prefix', version=4).packed
                 + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
                 + self._make_dhcpv6_options(data.get('options', ())))
 
@@ -4377,8 +4379,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 prefix has an octet set past those it takes.
 
         """
-        return (parse_ip_address(data.get('ipv4_address', '0.0.0.0'), f'{self.alias}: [Option {code}] IPv4 address',
-                                 version=4).packed
+        # NOTE: bandit's B104 takes ``'0.0.0.0'`` for a bind to all interfaces;
+        # here it is the IPv4 address built when the data leaves it out (#4004).
+        return (parse_ip_address(data.get('ipv4_address', '0.0.0.0'),  # nosec B104
+                                 f'{self.alias}: [Option {code}] IPv4 address', version=4).packed
                 + self._make_dhcpv6_length_prefix(code, data.get('prefix6_len', 0), data.get('ipv6_prefix', '::'))
                 + self._make_dhcpv6_options(data.get('options', ())))
 
@@ -4447,7 +4451,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         flags = ((0x80 if data.get('w', False) else 0)
                  | self._make_uint(data.get('reserved', 0), bits=7, name=f'[Option {code}] reserved bits'))
         return (bytes((*lengths, flags))
-                + parse_ip_address(data.get('rule_ipv4_prefix', '0.0.0.0'),
+                # NOTE: bandit's B104 takes ``'0.0.0.0'`` for a bind to all interfaces;
+                # here it is the rule IPv4 prefix built when the data leaves it out (#4004).
+                + parse_ip_address(data.get('rule_ipv4_prefix', '0.0.0.0'),  # nosec B104
                                    f'{self.alias}: [Option {code}] rule IPv4 prefix', version=4).packed
                 + self._make_dhcpv6_prefix(code, data.get('rule_ipv6_prefix', '::'), 96, name='rule IPv6 prefix'))
 
