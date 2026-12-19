@@ -906,7 +906,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', None)
-        if data.get('__short_read__') is not None:
+        if cut_at(data) is not None:
             # NOTE: An IHL the data ended before rebuilds as parsed (#2880).
             kind = Data_OptionType.from_dict({'change': False, 'class': Enum_OptionClass.get(0), 'number': 0})
             eool = Data_EOOLOption(code=cast('Enum_OptionNumber', Enum_OptionNumber.EOOL), length=1, type=kind)

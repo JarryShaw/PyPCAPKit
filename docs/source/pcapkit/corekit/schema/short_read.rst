@@ -9,7 +9,8 @@ is cut back to the octets its header had (:issue:`1458`), for the layer base cla
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
 its own where the cut fell (:issue:`2880`), and those of its own length how many octets
 were on the wire (:issue:`3531`, :issue:`3537`). Every cut is one :class:`Cut` record,
-read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`
+read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`,
+an IP layer's framing through :func:`carry_framing` and :func:`framing_length`
 (:issue:`3890`). It names the protocol and schema classes for type checking only,
 since those import it.
 
