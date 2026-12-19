@@ -56,8 +56,12 @@ REASONS = {
 
 
 def failed_steps(steps: 'dict[str, Any]') -> 'list[str]':
-    """The ``id`` of each step in ``steps``, ``toJSON(steps)`` parsed, whose ``outcome`` is ``failure``."""
-    return [key for key, value in steps.items() if value['outcome'] == 'failure']
+    """The ``id`` of each step in ``steps``, ``toJSON(steps)`` parsed, whose ``outcome`` is ``failure``.
+
+    A step with a second attempt, ``<id>-retry`` (#3977), is left out, since that attempt reports for it.
+
+    """
+    return [key for key, value in steps.items() if value['outcome'] == 'failure' and f'{key}-retry' not in steps]
 
 
 def main(argv: 'Optional[list[str]]' = None) -> 'int':

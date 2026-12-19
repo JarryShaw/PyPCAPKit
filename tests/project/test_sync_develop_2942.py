@@ -64,7 +64,8 @@ MIRROR_REF = f'repos/{REPO}/git/refs/heads/{MIRROR}'
 KEY_STEP, DEVELOP_STEP = 'Load maintenance deploy key', 'Check out develop'
 CONFIGURE, MERGE = 'Configure git for the deploy key', 'Merge main into develop and push it'
 WARN = 'Say why no pull request opens'
-MERGE_STEPS = [KEY_STEP, None, DEVELOP_STEP, CONFIGURE, MERGE, WARN]
+#: ``Retry the checkout`` is the second attempt of the checkout before it (#3977).
+MERGE_STEPS = [KEY_STEP, None, 'Retry the checkout', DEVELOP_STEP, CONFIGURE, MERGE, WARN]
 GIT = shutil.which('git')
 
 

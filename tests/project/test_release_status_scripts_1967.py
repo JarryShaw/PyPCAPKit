@@ -705,11 +705,12 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         for job, (name, run, permissions) in sorted(JOBS.items()):
             found = steps(WORKFLOW, job)
             with self.subTest(job=job):
-                self.assertEqual([step.get('name') for step in found], ['Checkout code', name])
+                # #3977: the checkout's second attempt.
+                self.assertEqual([step.get('name') for step in found], ['Checkout code', 'Retry the checkout', name])
                 self.assertEqual(found[0]['uses'], pin)
                 self.assertEqual(found[0]['with'], CHECKOUT)
                 self.assertIn(f'uses: {pin} # v', blocks[job])
-                self.assertEqual(found[1]['run'], run)
+                self.assertEqual(found[2]['run'], run)
                 self.assertEqual(load(WORKFLOW)['jobs'][job]['permissions'], permissions)
                 self.assertFalse([step for step in found if 'setup-python' in str(step.get('uses', ''))])
 

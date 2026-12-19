@@ -950,7 +950,8 @@ class TestEveryVersionComesFromTheFile(unittest.TestCase):
                 self.assertEqual(checkout['with']['sparse-checkout'].split(),
                                  ['.github/python-versions.toml', 'util/_actions.py', 'util/python_versions.py'])
                 self.assertIs(checkout['with']['sparse-checkout-cone-mode'], False)
-                self.assertEqual(job['steps'][1]['run'].strip(), SCRIPT_STEP)
+                # [1]: the checkout's second attempt (#3977).
+                self.assertEqual(job['steps'][2]['run'].strip(), SCRIPT_STEP)
                 self.assertNotIn('if', job)
 
 

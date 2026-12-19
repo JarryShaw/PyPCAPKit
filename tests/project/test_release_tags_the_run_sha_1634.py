@@ -303,7 +303,9 @@ class TestEveryCheckoutPinsTheRunSha(WorkflowMixin, unittest.TestCase):
 
     def test_the_scan_found_every_checkout(self) -> None:
         found = {job: len(steps) for job, steps in self.checkouts().items() if steps}
-        self.assertEqual(found, dict.fromkeys(CHECKOUT_JOBS, 1))
+        # #3977: a sparse checkout has a second attempt.
+        retried = {'conda-test', 'conda-test-ktlo', 'release_status'}
+        self.assertEqual(found, {job: 2 if job in retried else 1 for job in CHECKOUT_JOBS})
 
     def test_every_checkout_pins_the_run_sha(self) -> None:
         """Guards against ``tag``'s with no ``ref:``, ``pypi``'s at ``v<version>`` and ``conda``'s at

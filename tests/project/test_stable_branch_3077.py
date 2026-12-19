@@ -110,7 +110,8 @@ def problems(spec: 'dict[str, Any]') -> 'list[str]':
         found.append(f"the mirror step runs {move.get('run')!r}, not util/stable_branch.py")
     listed = [str((entry.get('with') or {}).get('sparse-checkout') or '').split()
               for entry in job.get('steps') or [] if str(entry.get('uses', '')).startswith('actions/checkout@')]
-    if listed != [['util/_actions.py', 'util/sync_develop.py', 'util/stable_branch.py']]:
+    # The checkout and its second attempt (#3977).
+    if listed != [['util/_actions.py', 'util/sync_develop.py', 'util/stable_branch.py']] * 2:
         found.append(f'the checkout holds {listed}, not the script and what it imports')
     text = repr(spec)
     for word in ('github.token', 'secrets.GITHUB_TOKEN', 'git push', 'write-all'):
@@ -176,7 +177,8 @@ def guard_problems(spec: 'dict[str, Any]') -> 'list[str]':
     mirror = (spec.get('jobs') or {}).get('mirror') or {}
     env = (step(mirror, CHECK_STEP) or {}).get('env')
     found = [] if env == CHECK_ENV else [f"the key check's env is {env!r}, not whether the key is set"]
-    every = [step_name(entry) for entry in mirror.get('steps') or []]
+    # #3977: the checkout's second attempt runs only when the first fails.
+    every = [step_name(entry) for entry in mirror.get('steps') or [] if entry.get('name') != 'Retry the checkout']
     for client, key, steps, warnings in ((CLIENT, KEY, every, []), ('', KEY, [EXPLAIN], [NO_APP]),
                                          (CLIENT, '', [CHECK_STEP], [NO_KEY]), ('', '', [EXPLAIN], [NO_APP])):
         missing = ' or '.join(name for (_, name), value in ((NO_APP, client), (NO_KEY, key)) if not value)
