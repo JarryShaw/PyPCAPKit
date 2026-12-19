@@ -13,8 +13,16 @@ through :func:`tests._support.bash_argv`, which does the same. Pinned here:
   stdin and ``SSH_CLIENT`` set, a plain ``bash -c`` sources a stand-in
   :file:`~/.bashrc`, and the helper's argv does not;
 * :class:`TestEveryBashGoesThroughTheHelper`: no module under :file:`tests/` spells
-  out a ``bash`` argv of its own. This module is exempt, since its control run is
-  the plain ``bash -c`` the others must not be.
+  out a ``bash`` argv of its own: a list or tuple, alone or leftmost in a ``+``,
+  whose head is ``'bash'`` or a path to it, ``str()`` or :func:`shutil.which` of one,
+  a name or attribute called ``BASH`` or bound to one in the module, or, splatted
+  with ``*``, a list or tuple opening with one or a name bound to such a list. A
+  binding marks its identifier for the whole module: once ``shell`` or ``x.shell`` is
+  bound to one, every name ``shell`` and every attribute ``.shell``, on any object,
+  counts in every scope, even after a rebinding, so the scan errs towards flagging. The
+  scan does not see a ``shell=True`` string, an argv a helper assembles from its
+  arguments, or an alias of an alias. This module is exempt, since its control run
+  is the plain ``bash -c`` the others must not be.
 
 """
 
@@ -39,6 +47,8 @@ BASH = shutil.which('bash')
 
 #: What the stand-in :file:`~/.bashrc` prints, so a run that sourced it shows it.
 MARKER = 'pcapkit-2306-bashrc-ran'
+#: The name the tests resolve ``bash`` into: a ``bash`` in any module, as a name or an attribute, bound there or not.
+BOUND = frozenset({'BASH'})
 
 
 @unittest.skipIf(os.name == 'nt' or BASH is None, 'needs bash and a POSIX socket on stdin')
@@ -70,27 +80,69 @@ class TestTheHelperSkipsTheStartupFiles(unittest.TestCase):
         self.assertEqual(self.run_bash(_support.bash_argv('-e', '-c', 'echo step', executable=str(BASH))), 'step\n')
 
 
-def names_bash(node: 'ast.expr') -> 'bool':
-    """Whether ``node`` is ``'bash'``, a path to it, or ``BASH`` as the tests resolve it."""
+def names_bash(node: 'ast.expr', bound: 'frozenset[str]' = BOUND) -> 'bool':
+    """Whether ``node`` is ``'bash'``, a path to it, a name or attribute in ``bound``, or a list or tuple
+    opening with one, splatted or not."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value.replace('\\', '/').rsplit('/', 1)[-1] in ('bash', 'bash.exe')
-    if isinstance(node, ast.Name):
-        return node.id == 'BASH'
+    if isinstance(node, (ast.Name, ast.Attribute)):
+        return (node.id if isinstance(node, ast.Name) else node.attr) in bound
+    if isinstance(node, ast.Starred):
+        return names_bash(node.value, bound)
+    if isinstance(node, (ast.List, ast.Tuple)):
+        return bool(node.elts) and names_bash(node.elts[0], bound)
     if isinstance(node, ast.Call) and node.args:
         callee = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, 'attr', None)
-        return callee in ('str', 'which') and names_bash(node.args[0])
+        return callee in ('str', 'which') and names_bash(node.args[0], bound)
     if isinstance(node, ast.BoolOp):
-        return any(names_bash(value) for value in node.values)
+        return any(names_bash(value, bound) for value in node.values)
     return False
 
 
-def is_bash_argv(node: 'ast.AST') -> 'bool':
-    """A list or tuple opening with a ``bash``, and not a list of tool names."""
-    if not (isinstance(node, (ast.List, ast.Tuple)) and len(node.elts) > 1 and names_bash(node.elts[0])):
+def bash_names(tree: 'ast.AST') -> 'frozenset[str]':
+    """:data:`BOUND`, and each name or attribute ``tree`` binds to what :func:`names_bash` takes for a ``bash``."""
+    found = set(BOUND)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)) and node.value is not None:
+            targets = [node.target]
+        else:
+            continue
+        if names_bash(node.value):
+            found.update(name for target in targets if (name := getattr(target, 'id', getattr(target, 'attr', None))))
+    return frozenset(found)
+
+
+def items(node: 'ast.AST') -> 'list[ast.AST]':
+    """The elements of a list or tuple, or of each in a ``+`` of them; any other operand stands as itself."""
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        return items(node.left) + items(node.right)
+    return list(node.elts) if isinstance(node, (ast.List, ast.Tuple)) else [node]
+
+
+def is_bash_argv(node: 'ast.AST', bound: 'frozenset[str]' = BOUND) -> 'bool':
+    """A list or tuple opening with a ``bash``, alone or leftmost in a ``+``, and not a list of tool names."""
+    leftmost = node
+    while isinstance(leftmost, ast.BinOp) and isinstance(leftmost.op, ast.Add):
+        leftmost = leftmost.left
+    elts = items(node)
+    if not (isinstance(leftmost, (ast.List, ast.Tuple)) and len(elts) > 1 and names_bash(elts[0], bound)):
         return False
     return not all(isinstance(item, ast.Constant)
                    and (item.value is None or isinstance(item.value, str) and not item.value.startswith('-'))
-                   for item in node.elts[1:])
+                   for item in elts[1:])
+
+
+def spelled_out(source: 'str', filename: 'str' = '<unknown>') -> 'list[ast.AST]':
+    """Each ``bash`` argv ``source`` writes out, none inside another."""
+    tree = ast.parse(source, filename)
+    bound, found, inside = bash_names(tree), [], set()  # type: frozenset[str], list[ast.AST], set[int]
+    for node in ast.walk(tree):  # outermost first
+        if id(node) not in inside and is_bash_argv(node, bound):
+            found.append(node)
+            inside.update(id(child) for child in ast.walk(node))
+    return found
 
 
 class TestEveryBashGoesThroughTheHelper(unittest.TestCase):
@@ -102,20 +154,27 @@ class TestEveryBashGoesThroughTheHelper(unittest.TestCase):
             if path.resolve() == pathlib.Path(__file__).resolve():
                 continue
             source = path.read_text(encoding='utf-8')
-            tree = ast.parse(source, str(path))
             found.extend(f'{path.relative_to(TESTS.parent).as_posix()}:{node.lineno}: '
-                         f'{ast.get_source_segment(source, node)}'
-                         for node in ast.walk(tree) if is_bash_argv(node))
+                         f'{ast.get_source_segment(source, node)}' for node in spelled_out(source, str(path)))
         self.assertEqual(found, [], 'build these with tests._support.bash_argv')
 
     def test_the_scan_sees_the_shapes_it_replaced(self) -> None:
         for source in ("['bash', '-e', '-c', script]", "(str(BASH), '-e')", "[BASH or 'bash', *flags]",
-                       "['/bin/bash', str(path), py]", "[str(shutil.which('bash')), '-c', 'true']"):
+                       "['/bin/bash', str(path), py]", "[str(shutil.which('bash')), '-c', 'true']",
+                       "['bash'] + ['-eu', '-o', 'pipefail', str(path)]", "list(('bash',) + ('-eu', str(path)))",
+                       "[BASH, '-e'] + flags + [script]", "shell = shutil.which('bash')\n[shell, '-c', run]",
+                       "SHELL: str = '/bin/bash'\n(SHELL, '-e', x)", "[*['bash'], '-eu', str(path)]",
+                       "head = ['bash']\n[*head, '-eu', x]", "[_support.BASH, '-eu', str(path)]",
+                       "self.shell = shutil.which('bash')\n[self.shell, '-c', run]"):
             with self.subTest(source=source):
-                self.assertTrue(is_bash_argv(ast.parse(source, mode='eval').body))
-        for source in ("('bash', 'timeout', 'prlimit')", "('bash', None)", "bash_argv('-e', '-c', script)"):
+                self.assertEqual(len(spelled_out(source)), 1)
+        # The last three are what the module docstring says the scan does not see.
+        for source in ("('bash', 'timeout', 'prlimit')", "('bash', None)", "bash_argv('-e', '-c', script)",
+                       "('bash',) + ('timeout', 'prlimit')", "shell = shutil.which('sh')\n[shell, '-c', run]",
+                       "subprocess.run('bash -c true', shell=True)", "def argv(exe, *args):\n    return [exe, *args]",
+                       "shell = BASH\nalias = shell\n[alias, '-c', run]"):
             with self.subTest(source=source):
-                self.assertFalse(is_bash_argv(ast.parse(source, mode='eval').body))
+                self.assertEqual(spelled_out(source), [])
 
 
 if __name__ == '__main__':

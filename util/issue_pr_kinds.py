@@ -159,7 +159,8 @@ def publish(repo: 'str', source: 'pathlib.Path', run_url: 'str') -> 'int':
     pushed = push(lease)
     if pushed.returncode and lease and WORKFLOWS_REFUSAL in pushed.stderr:
         # main changed a workflow file since the branch was cut; a new branch moves none.
-        print(f'recreating {BRANCH}, which this token cannot move past a workflow change; its pull request closes')
+        print(f'recreating {BRANCH}, which this token cannot move past a workflow change; '
+              'its open pull request, if any, closes and a new one opens')
         run('git', 'push', f'--force-with-lease=refs/heads/{BRANCH}:{lease}', 'origin', f':refs/heads/{BRANCH}')
         pushed = push('')
     if pushed.returncode:

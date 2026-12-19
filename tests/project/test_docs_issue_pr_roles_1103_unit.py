@@ -10,19 +10,22 @@ tests and other unrendered files keep ``#NNN``, which
 :mod:`tests.project.test_issue_refs_in_comments` pins from the other side.
 
 * :class:`ScannerTests` -- the scanners skip literals, code blocks, comments,
-  link targets and URL fragments, and flag the rest.
+  link captions and URL fragments, and flag the rest; a link to an issue or a pull
+  request of this repository is flagged at its URL, whatever form of link holds
+  it, and one with a fragment, a further path or a suffix is skipped.
 * :class:`KindTests` -- a role up to :data:`NEWEST` is flagged when :data:`KINDS`
   records its number as the other kind or as neither; one above it is skipped.
 * :class:`RefreshScriptTests` -- :file:`util/issue_pr_kinds.py` writes
   :data:`KINDS_FILE` in the form it is committed in, from ``gh api --paginate``.
 * :class:`RenderedTextTests` -- no ``.rst`` page under :file:`docs/source`, no
-  :file:`pcapkit/` docstring and no ``#:`` doc-comment holds a hand-written link
-  to an issue or pull request of this repository, or a bare ``#NNN``, and every
-  role there names what its number is.
+  :file:`pcapkit/` docstring and no ``#:`` doc-comment holds the URL of an issue
+  or a pull request of this repository, in a link of any form or on its own, or a
+  bare ``#NNN``, and every role there names what its number is.
 
-Links to other repositories, to Discussions and to a comment on an issue keep
-their explicit URLs, which a role cannot express; ``GH-NNN`` is a deliberate
-issue form and is not matched. Everything is read as text or parsed with
+Links to other repositories and to Discussions keep their explicit URLs, and so
+does one to an issue or a pull request with a fragment, a further path or a
+suffix, such as a comment, a pull request's files or its ``.diff``, which a role
+cannot express; ``GH-NNN`` is a deliberate issue form and is not matched. Everything is read as text or parsed with
 :mod:`ast` and :mod:`tokenize`; :mod:`pcapkit` is not imported, nothing is
 built, and the refresh script's ``gh`` call is mocked.
 
@@ -54,10 +57,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = ROOT / 'docs' / 'source'
 PACKAGE = ROOT / 'pcapkit'
 
-#: A hand-written link, of any caption, to an issue or pull request of this
-#: repository. A URL with a fragment or a further path, such as a comment on an
-#: issue, is not matched: no role can express it.
-HAND_LINK = re.compile(r'`[^`<]*<https://github\.com/JarryShaw/PyPCAPKit/(?:issues|pull)/\d+/?>`_{1,2}')
+#: The URL of an issue or a pull request of this repository, which makes a
+#: hand-written link whatever form holds it: an inline link, a standalone URL or a
+#: named or an anonymous target. ``http``, a ``www.`` host and any case of the
+#: scheme, the host, the owner and the repository match too. It ends at the number,
+#: or a ``/`` after it, where what follows past any closing punctuation is a space,
+#: a ``>`` or the end, so one with a fragment, a further path or a suffix, such as a
+#: comment on an issue, a pull request's files or its ``.diff``, is not matched: no
+#: role can express it.
+HAND_LINK = re.compile(r'(?i:https?://(?:www\.)?github\.com/JarryShaw/PyPCAPKit)/(?:issues|pull)/\d+/?'
+                       r'''(?=[.,;:!?)\]'"]*(?:[\s>]|$))''')
 
 #: A bare ``#NNN``. The look-behind leaves out URL fragments (``page#12``),
 #: character references (``&#12;``) and ``##12``.
@@ -127,20 +136,20 @@ ALLOWED = frozenset({
     # test_pypy_worker_memory_2005 pin the ``#NNN`` its caption renders; and
     # test_memory_error_count_1962 pins the bare ``(#1962)``.
     ('docs/source/contributing/workflows.rst',
-     '`#1753 <https://github.com/JarryShaw/PyPCAPKit/issues/1753>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/1753'),
     ('docs/source/contributing/workflows.rst',
-     '`#1938 <https://github.com/JarryShaw/PyPCAPKit/issues/1938>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/1938'),
     ('docs/source/contributing/workflows.rst',
-     '`#1954 <https://github.com/JarryShaw/PyPCAPKit/issues/1954>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/1954'),
     ('docs/source/contributing/workflows.rst', '#1962'),
     ('docs/source/contributing/workflows.rst',
-     '`#1963 <https://github.com/JarryShaw/PyPCAPKit/issues/1963>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/1963'),
     ('docs/source/contributing/workflows.rst',
-     '`#2005 <https://github.com/JarryShaw/PyPCAPKit/issues/2005>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/2005'),
     ('docs/source/contributing/workflows.rst',
-     '`#2073 <https://github.com/JarryShaw/PyPCAPKit/issues/2073>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/2073'),
     ('docs/source/contributing/workflows.rst',
-     '`#2077 <https://github.com/JarryShaw/PyPCAPKit/issues/2077>`__'),
+     'https://github.com/JarryShaw/PyPCAPKit/issues/2077'),
 })
 
 
@@ -262,16 +271,16 @@ def _blank(match: 're.Match[str]') -> 'str':
 
 
 def scan_text(text: 'str', first_line: 'int' = 1) -> 'Iterator[tuple[int, str]]':
-    """The line and text of each hand-written link and bare ``#NNN`` in ``text``.
+    """The line and text of each hand-written link's URL and bare ``#NNN`` in ``text``.
 
     Inline literals render verbatim, so they are removed first; then the
-    hand-written links are reported, and every link and role is removed, so
-    that a caption is not read as a bare number.
+    hand-written links are reported at their URLs, and every link and role is
+    removed, so that a caption is not read as a bare number.
 
     """
     body = INLINE_LITERAL.sub(_blank, '\n'.join(rendered_lines(text)))
     for match in HAND_LINK.finditer(body):
-        yield first_line + body.count('\n', 0, match.start()), ' '.join(match.group().split())
+        yield first_line + body.count('\n', 0, match.start()), match.group()
     rest = INTERPRETED.sub(_blank, body)
     for match in BARE_NUMBER.finditer(rest):
         yield first_line + rest.count('\n', 0, match.start()), match.group()
@@ -376,9 +385,55 @@ class ScannerTests(unittest.TestCase):
         return [match for _, match in scan_text(text)]
 
     def test_flags_a_hand_written_link(self) -> None:
+        """An inline link is flagged at its URL, on the line its URL is on."""
         text = 'See `#12\n<https://github.com/JarryShaw/PyPCAPKit/issues/12>`__ and\n' \
                '`the fix <https://github.com/JarryShaw/PyPCAPKit/pull/34>`_.\n'
-        self.assertEqual([line for line, _ in scan_text(text)], [1, 3])
+        self.assertEqual(list(scan_text(text)), [(2, 'https://github.com/JarryShaw/PyPCAPKit/issues/12'),
+                                                 (3, 'https://github.com/JarryShaw/PyPCAPKit/pull/34')])
+
+    def test_flags_a_link_of_any_form_at_its_url(self) -> None:
+        """A standalone URL, whether in parentheses, brackets or quotes or before closing punctuation, a named or
+        an anonymous target, ``http``, a ``www.`` host, a scheme, a host, an owner or a repository in another case
+        and a trailing ``/`` each render a link to the issue."""
+        url = 'https://github.com/JarryShaw/PyPCAPKit/issues/12'
+        for text, flagged in ((f'See {url}.\n', [url]),
+                              (f'See the fix (see {url}).\n', [url]),
+                              (f'See the fix [{url}].\n', [url]),
+                              (f"See '{url}'.\n", [url]),
+                              (f'See "{url}".\n', [url]),
+                              (f'See {url}, then\n', [url]),
+                              (f'See {url}; then\n', [url]),
+                              (f'See {url}: then\n', [url]),
+                              (f'See {url}!\n', [url]),
+                              (f'See <{url}>, or {url}?\n', [url, url]),
+                              (f'See `the fix`_.\n\n.. _the fix: {url}\n', [url]),
+                              (f'See `#12`_.\n\n.. _#12:\n   {url}\n', [url]),
+                              (f'See `the fix`__.\n\n__ {url}\n', [url]),
+                              (f'See `the fix`__.\n\n.. __: {url}\n', [url]),
+                              ('See `the fix <http://github.com/JarryShaw/PyPCAPKit/pull/34>`_.\n',
+                               ['http://github.com/JarryShaw/PyPCAPKit/pull/34']),
+                              ('See https://github.com/jarryshaw/pypcapkit/pull/34 (or\n'
+                               '`it <https://github.com/JARRYSHAW/PyPCAPKit/issues/12>`__).\n',
+                               ['https://github.com/jarryshaw/pypcapkit/pull/34',
+                                'https://github.com/JARRYSHAW/PyPCAPKit/issues/12']),
+                              ('See https://GitHub.com/JarryShaw/PyPCAPKit/pull/34.\n',
+                               ['https://GitHub.com/JarryShaw/PyPCAPKit/pull/34']),
+                              ('See https://www.github.com/JarryShaw/PyPCAPKit/issues/12 and\n'
+                               '`it <HTTP://WWW.GitHub.COM/JarryShaw/PyPCAPKit/pull/34>`__.\n',
+                               ['https://www.github.com/JarryShaw/PyPCAPKit/issues/12',
+                                'HTTP://WWW.GitHub.COM/JarryShaw/PyPCAPKit/pull/34']),
+                              (f'See {url}/ and `the fix <{url}/>`__.\n', [f'{url}/', f'{url}/'])):
+            with self.subTest(text=text):
+                self.assertEqual(self.matches(text), flagged)
+
+    def test_keeps_a_url_past_the_number_and_a_literal_one(self) -> None:
+        """A fragment, a further path or a suffix, such as a comment, a pull request's files or its ``.diff``,
+        is no role's target, an inline literal renders no link, and a Discussion keeps its URL."""
+        url = 'https://github.com/JarryShaw/PyPCAPKit/pull/34'
+        text = (f'See {url}#issuecomment-9, {url}/#discussion_r9, {url}/files,\n'
+                f'{url}.diff, {url}?w=1, `the files <{url}/files>`__, ``{url}``, ``gh pr view {url} -w`` and\n'
+                'https://github.com/JarryShaw/PyPCAPKit/discussions/56.\n')
+        self.assertEqual(self.matches(text), [])
 
     def test_flags_a_bare_number(self) -> None:
         self.assertEqual(self.matches('Fixed in #12 (#34).\n'), ['#12', '#34'])

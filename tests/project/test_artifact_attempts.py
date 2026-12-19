@@ -369,21 +369,28 @@ class TestTheLatestAttempt(unittest.TestCase):
                 self.assertEqual(after['run'], 'python3 util/release_conda.py downloaded "$PACKAGE_DIR"')
 
     def test_coverage_comment_reads_the_latest_summary_up_to_its_attempt(self) -> None:
+        """Through the guard after the loop, which posts nothing when every summary is from a later attempt."""
         (step,) = _workflows.steps('coverage-comment.yml', 'comment')
         self.assertEqual(step['env']['RUN_ATTEMPT'], '${{ github.event.workflow_run.run_attempt }}')
         self.assertIn('*[!0-9]*|\'\') echo "::error::unexpected run attempt"; exit 1 ;;', step['run'])
         self.assertIn('python3 - "$summary" > "$RUNNER_TEMP/body.md"', step['run'])
-        found = re.search(r'\n(\s*summary=\n.*?\n\s*done\n)', step['run'], re.S)
-        assert found is not None, 'the comment step picks no summary'
-        script = found.group(1) + 'printf \'%s\\n\' "$summary"\n'
-        for attempts, run_attempt, latest in CASES:
+        found = re.search(r'\n(\s*summary=\n.*?\n\s*done\nif \[ -z "\$summary" \]; then\n.*?\nfi\n)', step['run'],
+                          re.S)
+        assert found is not None, 'the comment step picks no summary, or goes on without one'
+        # The trap prints `summary` at the guard's `exit 0` as at the end.
+        script = 'trap \'printf "summary=%s\\n" "$summary"\' EXIT\n' + found.group(1)
+        for attempts, run_attempt, latest in (*CASES, ((3,), 2, None)):
             with self.subTest(attempts=attempts, run_attempt=run_attempt):
                 work = self.tmp / f"comment-{'-'.join(map(str, attempts))}-{run_attempt}"
                 for attempt in (*attempts, 'latest'):
                     (work / f'coverage-summary-{attempt}').mkdir(parents=True)
-                result = self.bash(script, self.tmp, dir=str(work), RUN_ATTEMPT=str(run_attempt))
-                self.assertEqual(result.stdout, f'{work}/coverage-summary-{latest}/coverage-summary.json\n',
-                                 result.stderr)
+                result = self.bash(script, self.tmp, dir=str(work), RUN_ID='7', RUN_ATTEMPT=str(run_attempt))
+                if latest is None:
+                    expected = [f'::notice::Run 7 has no coverage-summary from attempt {run_attempt} or earlier.',
+                                'summary=']
+                else:
+                    expected = [f'summary={work}/coverage-summary-{latest}/coverage-summary.json']
+                self.assertEqual((result.returncode, result.stdout.splitlines()), (0, expected), result.stderr)
 
     def test_ci_timing_takes_the_previous_runs_last_report(self) -> None:
         steps = _workflows.steps('ci-timing.yml', 'report')

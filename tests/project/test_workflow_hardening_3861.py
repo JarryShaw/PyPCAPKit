@@ -9,7 +9,9 @@
   text, which a branch name or a matrix value could turn into code; values reach
   scripts through ``env:``. No checkout keeps its token in the repository's git
   config for a later step to reuse: a push goes over the deploy key's ssh, or
-  through ``gh auth setup-git`` with the release App's token.
+  through ``gh auth setup-git`` with the release App's token. Coverage Comment
+  stops on a head sha or run attempt of another shape before its first ``gh``
+  call, and posts nothing for a run that uploaded no summary.
 * :class:`TestCaps`: every job that runs steps has a whole-minute
   ``timeout-minutes``. A call of a reusable workflow cannot take one, so it calls
   a workflow here, held to the same test.
@@ -18,10 +20,15 @@
 
 from __future__ import annotations
 
+import os
+import re
+import subprocess  # nosec: B404
 import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
+from tests._steps import BASH
+from tests._support import bash_argv
 
 if TYPE_CHECKING:
     import pathlib
@@ -100,6 +107,32 @@ class TestUntrustedInput(unittest.TestCase):
                 with self.subTest(workflow=name, job=job_id, step=index):
                     self.assertIs((step.get('with') or {}).get('persist-credentials'), False)
         self.assertTrue(found)
+
+    def test_coverage_comment_posts_nothing_for_a_run_with_no_summary(self) -> None:
+        """A run whose ``coverage`` job uploaded nothing stays green."""
+        (step,) = _workflows.steps('coverage-comment.yml', 'comment')
+        self.assertIn('if ! gh run download "$RUN_ID" --repo "$REPO" --pattern \'coverage-summary-*\' --dir "$dir"; '
+                      'then\n  echo "::notice::Run $RUN_ID uploaded no coverage-summary artifact (the coverage job did '
+                      'not get that far)."\n  exit 0\nfi\n', step['run'])
+
+    @unittest.skipIf(not BASH or os.name == 'nt', 'needs bash and a POSIX shell')
+    def test_coverage_comment_stops_on_a_head_sha_or_run_attempt_of_another_shape(self) -> None:
+        """Each guard reads its own variable, before the first ``gh`` call puts either in a query."""
+        (step,) = _workflows.steps('coverage-comment.yml', 'comment')
+        first = re.search(r'^[^#\n]*\bgh ', step['run'], re.MULTILINE)
+        assert first is not None, 'the comment step calls no gh'
+        guards = step['run'][:first.start()]
+        # The step's other variables are set too, as the runner sets them.
+        env = {'PATH': os.environ.get('PATH', ''), 'LC_ALL': 'C', **{name: 'x' for name in step['env']},
+               'RUN_ID': '7', 'RUN_ATTEMPT': '2', 'HEAD_SHA': '0123456789abcdef' * 2 + '01234567'}
+        cases = [({}, 0, '')]
+        cases += [({'HEAD_SHA': sha}, 1, '::error::unexpected head sha\n') for sha in ('', 'zz', 'ABCDEF', '"; id')]
+        cases += [({'RUN_ATTEMPT': attempt}, 1, '::error::unexpected run attempt\n') for attempt in ('', '1x', '-1')]
+        for change, status, output in cases:
+            with self.subTest(**change):
+                done = subprocess.run(bash_argv('-e', '-c', guards, executable=str(BASH)),  # nosec: B603
+                                      env={**env, **change}, capture_output=True, text=True, check=False, timeout=30)
+                self.assertEqual((done.returncode, done.stdout), (status, output), done.stderr)
 
 
 @unittest.skipUnless(_workflows.HAS_YAML, _workflows.NO_YAML)

@@ -2678,7 +2678,7 @@ commits the file on top of the commit ``detect`` read, force-pushes
 edit to the branch is replaced by the next proposal, so edit ``main`` instead.
 Where moving the branch would change a workflow file ``main`` changed since, which
 that token cannot push, it deletes the branch and pushes it afresh, which closes
-the old pull request and opens a new one.
+its open pull request, if any, and opens a new one.
 
 Sync Develop (:issue:`2942`)
 -------------------------------------------------------------------------------
