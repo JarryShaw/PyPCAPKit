@@ -103,9 +103,26 @@ class TestPPPCBCPOptionLength(unittest.TestCase):
         """A Length [MS-CBCP] allows, or a type it defines no Length for, is read and built silently."""
         for code in (1, 2, 3):
             for type_, length in ALLOWED:
+                # NOTE: Zero-filled, a User-Specified Number's Callback Address breaks [MS-CBCP] (#3972).
+                if type_ == 2:
+                    continue
                 with self.subTest(code=code, type=type_, length=length), mimic(None):
                     self.assertEqual(self._results(type_, length, code),
                                      ([], [], (_frame(_packet(code, (type_, length))), [])))
+
+    def test_a_user_specified_number_with_its_address(self) -> None:
+        """At 5 and above, one holding a Callback Address [MS-CBCP] allows is read and built silently (#3972)."""
+        from pcapkit.protocols.link.ppp.protocol import PPP
+
+        for code, length in ((1, 5), (2, 5), (2, 6), (2, 12), (3, 6), (3, 12)):
+            option = bytes((2, length, 0, 1)) + b'1' * (length - 5) + b'\x00'
+            frame = _frame(struct.pack('!BBH', code, 1, 4 + length) + option)
+            fields = {'code': code, 'identifier': 1, 'options': [(2, option[2:])]}
+            with mimic(None), collect_protocol_warnings() as caught:
+                ppp = PPP(frame, len(frame))
+                built = PPP.from_data(ppp.info).data, PPP.from_fields(protocol=0xC029, control_packet=fields).data
+            with self.subTest(code=code, length=length):
+                self.assertEqual((built, caught), ((frame, frame), []))
 
     def test_the_wireshark_rows_read_as_before(self) -> None:
         """Wireshark's flag warns, building only the Lengths [MS-CBCP] gives, and the rest read silently."""

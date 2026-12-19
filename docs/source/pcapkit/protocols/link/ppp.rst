@@ -130,7 +130,9 @@ other fragment is kept raw, as no fragment is reassembled.
    User-Specified Number, Pre-Specified Number and List of Numbers at 4 are
    refused, and its List of Numbers below 4 is built with a warning
    (:issue:`3966`), and a User-Specified Number or List of Numbers whose
-   Address has no terminating zero within it is refused (:issue:`3972`).
+   Address has no terminating zero within it is refused (:issue:`3972`). With
+   no engine set, a User-Specified Number whose Callback Address [MS-CBCP] does
+   not allow is warned of, and refused on construction (:issue:`3972`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -448,9 +450,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :meth:`PPP._read_options
        <pcapkit.protocols.link.ppp.protocol.PPP._read_options>`
      - unset
-     - read and built silently, as :mod:`pcapkit` keeps a CBCP option's data
-       as octets, though [MS-CBCP] has an Address a null-terminated ASCII
-       string (section 2.2.2)
+     - a User-Specified Number as the row below has it; a List of Numbers
+       read and built silently, its data kept as octets, as [MS-CBCP] does not
+       define it
    * -
      - ``wireshark``
      - refused on a parse and a construction, and warned of on a rebuild, as
@@ -460,6 +462,32 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        terminated Address included, and tshark reports the packet malformed.
        In a capture cut short, it is as unset, as the cut reads the octets it
        leaves out as zeros (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy 2.8.0 binds nothing to ``PPP`` at ``0xC029``
+       (:file:`scapy/layers/ppp.py`)
+   * - PPP, a CBCP User-Specified Number above a Length of 4 whose Callback
+       Address [MS-CBCP] does not allow,
+       :meth:`PPP._check_callback_address
+       <pcapkit.protocols.link.ppp.protocol.PPP._check_callback_address>`
+     - unset
+     - warned of on a parse and a rebuild, and refused on a construction, as
+       [MS-CBCP] gives it one Address Type, of 0x01, then an Address whose
+       first zero is the option's last octet (sections 2.2.2 and 2.2.3), and an
+       empty Address in a Callback Request (section 2.2.4.1): an Address Type
+       other than 0x01, an Address with no terminating zero, octets after it,
+       and an Address not empty in a Callback Request. In a capture cut short,
+       it is unchecked, as the cut reads the octets it leaves out as zeros
+   * -
+     - ``wireshark``
+     - read and built silently, as ``dissect_cbcp_callback_opt_common`` reads
+       any Address Type, and each Address Type and Address after the first,
+       unflagged, whatever the Code, but an Address it reads past, which the
+       row above refuses (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
