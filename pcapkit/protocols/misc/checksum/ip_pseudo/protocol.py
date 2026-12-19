@@ -68,6 +68,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.internet.ipv4.protocol import IPv4
 from pcapkit.protocols.internet.ipv4.schema import IPv4 as Schema_IPv4
 from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -480,7 +481,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
             seg_left = route.get('seg_left')
             # NOTE: Unparsed where the capture cut it, as its schema's short read or, under Scapy, the
             # ``__declared__`` octets of a span cut inside the routing type's fields record (#3398).
-            cut = '__short_read__' in header.__header__.__dict__ or route.get('__declared__') is not None
+            cut = cut_at(header.__header__) is not None or route.get('__declared__') is not None
             if seg_left is None or cut:
                 raise ProtocolError(f'{self.alias}: Routing header of {ip.alias} not parsed; give dst')
             if not seg_left:
@@ -497,7 +498,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
                 final = final[0 if srh else -1]
             # NOTE: A Type 2 home address or a Source Route's last address its Hdr Ext Len cuts is no address
             # either, but its routing data's short read; the last whole address is not the last (#3429, #3439).
-            if not isinstance(final, ipaddress.IPv6Address) or route.get('__short_read__') is not None:
+            if not isinstance(final, ipaddress.IPv6Address) or cut_at(route) is not None:
                 raise ProtocolError(f'{self.alias}: final destination of Routing type '
                                     f'{route.type} not parsed; give dst')
             dst = final
@@ -592,7 +593,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
                 break
             # NOTE: A header the capture cut short is its schema's short read (#2694), and as unwalked as
             # one not captured at all; a Routing header's info may hold its routing data's (#3429).
-            if '__short_read__' in header.__header__.__dict__:
+            if cut_at(header.__header__) is not None:
                 break
             before += header.length
             code = header.info.next

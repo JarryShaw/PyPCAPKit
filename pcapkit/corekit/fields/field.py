@@ -239,6 +239,12 @@ def _give_back_fill(count: 'int') -> 'None':
 #: :issue:`825`.
 _RE_NEGATIVE_LENGTH_TEMPLATE = re.compile(r'^[@=<>!]?-\d+')
 
+#: Bytes template ``Ns``, after at most a byte-order character, whose size is its
+#: count ``N`` (:issue:`3955`).
+_RE_BYTES_TEMPLATE = re.compile(r'[@=<>!]?([0-9]+)s')
+#: Largest count :func:`struct.calcsize` sizes on a 64-bit build, past which it raises.
+_MAX_BYTES_COUNT = 2 ** 63 - 1
+
 
 class FieldMeta(abc.ABCMeta, Generic[_T]):
     """Meta class to add dynamic support to :class:`FieldBase`.
@@ -406,10 +412,21 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
            :func:`struct.calcsize` raised a bare :exc:`struct.error`
            (:issue:`805`, :issue:`825`).
 
+        .. versionchanged:: 1.13.0
+
+           Sizes a bytes template ``Ns`` as a 64-bit build does, on every interpreter,
+           where :func:`struct.calcsize` refuses a large count on GraalPy and 32-bit
+           CPython (:issue:`3955`).
+
         """
         try:
             return struct.calcsize(self.template)
         except struct.error as error:
+            # NOTE: struct.calcsize() refuses an ``Ns`` template a declared length can reach on GraalPy
+            # and 32-bit CPython, so it is sized from its count, as a 64-bit build sizes it (#3955).
+            match = _RE_BYTES_TEMPLATE.fullmatch(self.template)
+            if match is not None and int(match[1]) <= _MAX_BYTES_COUNT:
+                return int(match[1])
             if _RE_NEGATIVE_LENGTH_TEMPLATE.match(self.template) is not None:
                 raise ProtocolError(
                     f'Field {self.name} resolved to a negative length; '

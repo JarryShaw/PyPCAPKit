@@ -4,6 +4,7 @@ import struct
 import sys
 import threading
 import unittest
+import unittest.mock
 
 from tests._support import time_limit
 
@@ -1044,6 +1045,44 @@ class FieldBaseLengthNegativeResolvedLengthTests(unittest.TestCase):
 
                 self.assertNotIsInstance(ctx.exception, struct.error)
                 self.assertIsInstance(ctx.exception.__cause__, struct.error)
+
+    def test_a_bytes_count_struct_refuses_is_sized_from_the_count(self) -> None:
+        """An ``Ns`` count :func:`struct.calcsize` refuses is sized as on a 64-bit build (#3955).
+
+        The patched :func:`struct.calcsize` refuses a count past ``2 ** 31 - 1``,
+        as GraalPy's and 32-bit CPython's do. A count past ``2 ** 63 - 1``, which a
+        64-bit build refuses too, and any other template keep their refusal.
+        """
+        calcsize = struct.calcsize
+
+        def narrow_calcsize(template: 'str') -> 'int':
+            size = calcsize(template)
+            if size > 2 ** 31 - 1:
+                raise struct.error('total struct size too long')
+            return size
+
+        counts = {'4294967196s': 4294967196, '<4294967196s': 4294967196,
+                  f'{2 ** 63 - 1}s': 2 ** 63 - 1}
+        refused = {f'{2 ** 63}s': 'malformed template', '-5s': 'negative length',
+                   '4294967196H': 'malformed template'}
+        field = self.BytesField(length=4)
+        with unittest.mock.patch('pcapkit.corekit.fields.field.struct.calcsize', narrow_calcsize):
+            for template, count in counts.items():
+                with self.subTest(template=template):
+                    field._template = template
+                    self.assertEqual(field.length, count)
+            for template, message in refused.items():
+                with self.subTest(template=template):
+                    field._template = template
+                    with self.assertRaisesRegex(self.ProtocolError, message):
+                        field.length  # noqa: B018 -- property access is the point
+
+        # NOTE: Unpatched, calcsize() refuses ``2 ** 63`` on every build, so the cap alone keeps it
+        # malformed (#3955).
+        with self.subTest(template=f'{2 ** 63}s', calcsize='real'):
+            field._template = f'{2 ** 63}s'
+            with self.assertRaisesRegex(self.ProtocolError, 'malformed template'):
+                field.length  # noqa: B018 -- property access is the point
 
 
 if __name__ == '__main__':
