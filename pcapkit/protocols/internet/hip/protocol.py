@@ -93,7 +93,7 @@ from pcapkit.corekit.schema.declared_length import (check_declared, declared_oct
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.protocols.internet.hip.const import (CIPHER_KEY_LEN, ECDSA_CURVE_LEN, EDDSA_CURVE_LEN,
                                                   HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ID_LIST_LIMIT,
                                                   ORCHID_PREFIX, REGISTRATION_HMAC)
@@ -1957,7 +1957,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         """
         # ``read`` sets ``parameters`` only when the packet carries some.
         parameters = getattr(data, 'parameters', None)
-        if parameters is not None and data.get('__short_read__') is not None:
+        if parameters is not None and cut_at(data) is not None:
             # NOTE: Each parameter rebuilds at its Length, or as the octets it keeps, those captured for the one
             # the data ends inside (#3827); the filler lies past the cut, as ``fill_short_options`` fills (#2880).
             items = list(parameters.items(multi=True))
@@ -2038,14 +2038,14 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # NOTE: The parameter the data ends inside rebuilds as the octets captured, not as its maker
             # would write the zeros its read left past the cut (#3827).
             declared = declared_octets(schema, parameter_length)
-            if declared is None and '__short_read__' in schema.__dict__:
+            if declared is None and cut_at(schema) is not None:
                 declared = bytes(schema)
             options.add(dscp, keep_declared(data, declared))
             size += parameter_length(schema)
 
         # NOTE: The parameters declare the Header Length, never more, as PPPoE's tags (#3800); the data
         # may end inside them, and they declare fewer, only in a header parsed on its own (#3827).
-        cut = '__short_read__' in self.__header__.__dict__
+        cut = cut_at(self.__header__) is not None
         if size > length or ((size < length or cut) and not cut_on_its_own(self.__header__, 'param')):
             raise ProtocolError(f'HIPv{version}: invalid format')
         return options

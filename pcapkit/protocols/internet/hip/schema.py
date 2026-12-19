@@ -31,6 +31,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import cut_at, record_cut
 from pcapkit.protocols.internet.hip.const import ID_LIST_LIMIT, LOCATOR_SET_LEN
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
@@ -214,8 +215,8 @@ def _param_len_cut(pkt: 'dict[str, Any]') -> 'bool':
         zeros a capture cut leaves rather than a length read (:issue:`3827`).
 
     """
-    record = pkt.get('__short_read__')
-    return record is not None and record[0] in ('type', 'len')
+    record = cut_at(pkt)
+    return record is not None and record.field in ('type', 'len')
 
 
 def _param_contents_len(less: 'int', parts: 'int' = 1) -> 'Callable[[dict[str, Any]], int]':
@@ -645,7 +646,7 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
        A ``Length`` the data ends before gives zero (:issue:`3827`).
 
     """
-    return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN], '__short_read__': pkt.get('__short_read__')})
+    return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN], '__short_read__': cut_at(pkt)})
 
 
 def locator_set_extent(pkt: 'dict[str, Any]') -> 'int':
@@ -838,8 +839,8 @@ class Locator(Schema):
         .. versionadded:: 1.12.1
 
         """
-        record = self.__dict__.get('__short_read__')
-        packet['__locator_present__'] = {'traffic': 0, 'type': 1, 'len': 2}.get(record[0], -1) if record else -1
+        record = cut_at(self)
+        packet['__locator_present__'] = {'traffic': 0, 'type': 1, 'len': 2}.get(record.field, -1) if record else -1
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Locator':
         """Revise ``schema`` data after packing and/or unpacking process.
@@ -860,7 +861,7 @@ class Locator(Schema):
         """
         present = packet.get('__locator_present__', -1)
         if 0 <= present < 3:
-            self.__dict__.setdefault('__short_read__', (('traffic', 'type', 'len')[present], 0))
+            record_cut(self, ('traffic', 'type', 'len')[present], 0)
         return self
 
     if TYPE_CHECKING:
