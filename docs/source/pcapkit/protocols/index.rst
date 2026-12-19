@@ -161,7 +161,8 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.transport.t2.protocol.T2`
    * - :doc:`Application <application/index>`
      - :class:`~pcapkit.protocols.application.application.Application`
-     - :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
+     - :class:`~pcapkit.protocols.application.cdp.protocol.CDP`,
+       :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
        :class:`~pcapkit.protocols.application.dns.protocol.DNS`,
        :class:`~pcapkit.protocols.application.forces.protocol.ForCES`,
        :class:`~pcapkit.protocols.application.imap.protocol.IMAP`,

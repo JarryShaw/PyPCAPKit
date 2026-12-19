@@ -35,6 +35,8 @@ since those import it.
 
 .. autofunction:: pcapkit.corekit.schema.short_read.record_cut
 
+.. autofunction:: pcapkit.corekit.schema.short_read.record_frame_cut
+
 .. autofunction:: pcapkit.corekit.schema.short_read.carry_cut
 
 .. autofunction:: pcapkit.corekit.schema.short_read.keep_short_read

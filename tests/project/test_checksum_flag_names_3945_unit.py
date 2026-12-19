@@ -30,6 +30,7 @@ FLAGS = frozenset({'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE'})
 
 #: The name the documentation gives each package reading the flags; a family shares its base's.
 NAMES = {
+    'application/cdp': 'CDP',
     'application/ospf': 'OSPF',
     'application/ospfv1': 'OSPF',
     'application/ospfv2': 'OSPF',

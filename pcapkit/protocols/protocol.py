@@ -1240,6 +1240,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'BGPV3': ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3'),
         'BGPV4': ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4'),
         'BOOTP': ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
+        'CDP': ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP'),
         'DDP': ModuleDescriptor('pcapkit.protocols.application.ddp.protocol', 'DDP'),
         'DHCP': ModuleDescriptor('pcapkit.protocols.application.dhcp.protocol', 'DHCP'),
         'DHCPV4': ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),

@@ -31,6 +31,7 @@ protocol's layer is decided by function rather than encapsulation; see
    bgpv2
    bgpv3
    bgpv4
+   cdp
    ddp
    dhcp
    bootp

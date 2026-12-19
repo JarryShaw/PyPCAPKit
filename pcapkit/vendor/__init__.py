@@ -108,6 +108,7 @@ else:
     from pcapkit.vendor.bgp import *
     from pcapkit.vendor.bgpv2 import *
     from pcapkit.vendor.bgpv3 import *
+    from pcapkit.vendor.cdp import *
     from pcapkit.vendor.dccp import *
     from pcapkit.vendor.dhcp import *
     from pcapkit.vendor.dhcpv6 import *
@@ -192,6 +193,8 @@ __all__ = [
     'BGPv2_UpdateMessageError',
     # BGPv3
     'BGPv3_OpenMessageError',
+    # CDP
+    'CDP_TLVType',
     # DCCP
     'DCCP_PacketType', 'DCCP_ResetCode', 'DCCP_Option', 'DCCP_Feature',
     'DCCP_AckVectorState', 'DCCP_DropCode',

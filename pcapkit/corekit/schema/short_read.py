@@ -51,7 +51,7 @@ if TYPE_CHECKING:
 
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
-__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'carry_cut',
+__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carry_cut',
            'keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
            'carry_framing', 'fill_short_options', 'ends_inside_option', 'option_data_length']
 
@@ -215,6 +215,34 @@ def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':
     return packet
 
 
+def record_frame_cut(header: 'Schema') -> 'Optional[Cut]':
+    """Record a frame the capture cut short on the field a header runs to its end in.
+
+    Args:
+        header: The header just parsed.
+
+    Returns:
+        The record ``header`` keeps, as :func:`cut_at` gives it.
+
+    Where :data:`~pcapkit.utilities.contextvars.frame_length` says the capture
+    cut the frame short, the field :meth:`Schema._frame_end_field
+    <pcapkit.protocols.schema.Schema._frame_end_field>` names records the cut,
+    through :func:`record_cut`; a header declaring where its message ends
+    records none. :func:`keep_short_read` records it once a parse is done, and
+    a protocol reading what that field holds records it first, so that a check
+    there waives through :func:`field_cut` what the cut left (:issue:`3546`).
+
+    .. versionadded:: 1.13.0
+
+    """
+    lengths = frame_length.get()
+    if lengths is not None and lengths[1] > lengths[0]:
+        name = header._frame_end_field()  # pylint: disable=protected-access
+        if name is not None:
+            record_cut(header, name, len(header.__buffer__[name]))
+    return cut_at(header)
+
+
 def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) -> 'None':
     """Carry a parsed header's short read into the protocol's info.
 
@@ -242,7 +270,7 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     Where the capture cut the frame short, as
     :data:`~pcapkit.utilities.contextvars.frame_length` gives its lengths, a
     layer whose message runs to the end of the frame records the cut too, on the
-    field it runs to the end in, through :func:`record_cut`, so its rebuild
+    field it runs to the end in, through :func:`record_frame_cut`, so its rebuild
     reads as cut, as the layer did inside the frame (:issue:`2711`). A layer
     whose own header declares where its message ends records none, whether the
     cut falls at that end or past it; see :meth:`Schema._frame_end_field
@@ -252,12 +280,7 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     header = cast('Optional[Schema]', getattr(protocol, '__header__', None))
     if header is None:
         return
-    lengths = frame_length.get()
-    if lengths is not None and lengths[1] > lengths[0]:
-        name = header._frame_end_field()  # pylint: disable=protected-access
-        if name is not None:
-            record_cut(header, name, len(header.__buffer__[name]))
-    record = cut_at(header)
+    record = record_frame_cut(header)
     if record is not None:
         width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
         protocol._info.__update__({'__short_read__': tuple(record), '__short_width__': width})  # pylint: disable=protected-access

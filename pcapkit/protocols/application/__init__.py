@@ -79,6 +79,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.asap import ASAP
     from pcapkit.protocols.application.enrp import ENRP
     from pcapkit.protocols.application.simco import SIMCO
+    from pcapkit.protocols.application.cdp import CDP
     from pcapkit.protocols.application.ddp import DDP
     from pcapkit.protocols.application.forces import ForCES
     from pcapkit.protocols.application.s1ap import S1AP
@@ -117,6 +118,7 @@ __all__ = [
     'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
     'XwAP', 'NGAP', 'XnAP', 'F1AP', 'E1AP', 'E2AP',
     'BGP', 'BGPv2', 'BGPv3', 'BGPv4',
+    'CDP',
     'DDP',
     'DHCP', 'BOOTP', 'DHCPv4',
     'DHCPv6',
@@ -166,6 +168,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'BGPv2': ('bgpv2', 'BGPv2'),
     'BGPv3': ('bgpv3', 'BGPv3'),
     'BGPv4': ('bgpv4', 'BGPv4'),
+    'CDP': ('cdp', 'CDP'),
     'DDP': ('ddp', 'DDP'),
     'DHCP': ('dhcp', 'DHCP'),
     'BOOTP': ('bootp', 'BOOTP'),
