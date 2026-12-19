@@ -49,12 +49,13 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
 from pcapkit.corekit.schema.short_read import carry_framing, cut_on_its_own, framing_length
+from pcapkit.protocols.internet.internet import _MIMIC_HOPOPT_PLACEMENT
 from pcapkit.protocols.internet.ip.protocol import IP
 from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -255,7 +256,11 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 its Payload Length, or a jumbogram's Jumbo Payload Length, is
                 longer than the octets past its header. Parsed on its own, a
                 version, Payload Length or Next Header the cut left as zero is
-                the short read's (:issue:`2880`).
+                the short read's (:issue:`2880`). Or, on a construction, if a
+                Hop-by-Hop Options header follows another extension header,
+                which :rfc:`8200#section-4.1` forbids, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
+                ``'scapy'`` (:issue:`3975`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the packet makes such
@@ -269,7 +274,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 not checked, its data's end being a cut. Under ``'wireshark'``
                 too, if its Payload Length is 0 beside neither a Hop-by-Hop
                 Options header nor No Next Header, on a construction as well
-                (:issue:`3536`).
+                (:issue:`3536`). Or if, on a parse or a rebuild, a Hop-by-Hop
+                Options header follows another extension header, read on,
+                unless ``'dpkt'`` or ``'scapy'`` (:issue:`3975`).
 
         .. versionchanged:: 1.12.1
 
@@ -277,6 +284,11 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
            Options header is not taken to lack the Jumbo Payload option the
            cut may hide, but under :data:`~pcapkit.utilities.config.MIMIC`
            ``'wireshark'``, as tshark flags such a cut (:issue:`3870`).
+
+        .. versionchanged:: 1.13.0
+
+           A Hop-by-Hop Options header behind another extension header warns,
+           and is refused on construction (:issue:`3975`).
 
         """
         if length is None:
@@ -690,6 +702,13 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             # if proto.name == 'IPv6-NoNxt':
             #     proto = None
             #     break
+
+            # NOTE: RFC 8200 s4.1 allows a Hop-by-Hop Options header only immediately after the IPv6
+            # header, as tshark's ``ei_ipv6_hopopts_not_first`` flags; it is read on (#3975).
+            if ex_proto == Enum_ExtensionHeader.HOPOPT and _protos:
+                report(f'{self.alias}: Hop-by-Hop Options header follows {_protos[-1].alias}, where RFC 8200 '
+                       'allows one only immediately after the IPv6 header',
+                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'extension'))
 
             # NOTE: The Payload Length left bounds this header, so with all of it present a longer
             # header is malformed, not capture-cut, which its option area is told (#2694).

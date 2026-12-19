@@ -9,6 +9,8 @@ octets the header carries and it reads on into UDP, and the seed is ``None``, un
 parse and a rebuild, unless the value is ``wireshark``: tshark 5.0.1 keeps
 the RPL routing data as ``Data (20 bytes)``, reads the UDP behind it, sets no MPL seed, and
 flags neither. Behind IPv6 the prefix and the seed still come from the IPv6 addresses.
+IPv4 also warns of the Hop-by-Hop Options header behind it under every value, as
+RFC 8200 section 4.1 allows one only right after an IPv6 header (#3975).
 
 """
 from __future__ import annotations
@@ -46,9 +48,14 @@ WARNED = {
 }
 
 
+#: What IPv4 warns of, under every value, for the Hop-by-Hop Options header behind it (#3975).
+MISPLACED = ['IPv4: Hop-by-Hop Options header follows IPv4, where RFC 8200 allows one only immediately after an '
+             'IPv6 header']
+
+
 def expected(name: str, value: 'str | None') -> 'list[str]':
     """What a parse or a rebuild of ``name`` warns of under ``value``."""
-    return [] if value == 'wireshark' else WARNED[name]
+    return ([] if value == 'wireshark' else WARNED[name]) + (MISPLACED if name == 'HOPOPT' else [])
 
 
 class OverIPv4Tests(unittest.TestCase):
