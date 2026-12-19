@@ -355,6 +355,12 @@ class MPLOption(Option):
        ``seed_id`` may be an :class:`~ipaddress.IPv6Address`, the source
        address, for a seed-id type of ``IPV6_SOURCE_ADDRESS`` (:issue:`1185`).
 
+    .. versionchanged:: 1.13.0
+
+       ``seed_id`` is :obj:`None` for that type with no IPv6 source address, as
+       behind IPv4, where it was the IPv4 one, as
+       :ref:`mimic-mode-ipv6-option` lists (:issue:`3967`).
+
     """
 
     #: Seed-ID type, which gives the length of the Seed-ID.

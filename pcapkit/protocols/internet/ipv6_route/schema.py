@@ -401,8 +401,10 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
             ]
             return self
 
-        dst_val = cast('Optional[IPv6Address]', packet.get('dst'))
-        dst = dst_val.packed if dst_val is not None else None
+        # NOTE: The elided prefix is the IPv6 Destination Address's (RFC 6554 s3), so with none, as
+        # behind IPv4, each address is the octets carried (#3967).
+        dst_val = packet.get('dst')
+        dst = dst_val.packed if isinstance(dst_val, ipaddress.IPv6Address) else None
 
         cmpr_i = self.cmpr['cmpr_i']
         cmpr_e = self.cmpr['cmpr_e']

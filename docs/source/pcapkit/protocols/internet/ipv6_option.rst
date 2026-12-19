@@ -77,6 +77,34 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - as unset
+   * - HOPOPT and IPv6-Opts, the seed of an MPL option whose ``S`` is ``0``,
+       :meth:`HOPOPT._read_opt_mpl
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_mpl>` and
+       :meth:`IPv6_Opts._read_opt_mpl
+       <pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_mpl>`
+     - unset
+     - ``seed_id`` is the IPv6 Source Address, the seed such an ``S`` names
+       (:rfc:`7731#section-6.1`), and :obj:`None`, without a warning, where no
+       IPv6 source reaches the option, as behind IPv4
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_opt_mpl`` reads no seed for it, over any carrier,
+       and its ``ei_ipv6_opt_mpl_ipv6_src_seed_id``, a comment that the seed is
+       the IPv6 Source Address, is added for every such option and flags none.
+       Behind IPv6 :mod:`pcapkit` gives that address as ``seed_id``, as the
+       RFC makes it the seed (:file:`dissectors/packet-ipv6.c`, :issue:`1185`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no seed: ``IP6OptsHeader.unpack`` keeps an
+       option's type, length and data alone, and behind IPv4 ``IP._protosw``
+       holds no class for an Options header (:file:`dpkt/ip6.py`,
+       :file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy reads no seed: it has no class for the option,
+       which ``HBHOptUnknown`` reads as octets, and behind IPv4 ``IP`` binds no
+       Options header (:file:`scapy/layers/inet6.py`,
+       :file:`scapy/layers/inet.py`)
    * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``,
        :func:`~pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic`
      - unset

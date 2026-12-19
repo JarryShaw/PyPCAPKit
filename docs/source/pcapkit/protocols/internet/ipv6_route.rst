@@ -512,6 +512,33 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - as for a Source Route header's
+   * - IPv6-Route, an RPL header with no IPv6 Destination Address, as behind
+       IPv4, :meth:`RPL.post_process
+       <pcapkit.protocols.internet.ipv6_route.schema.RPL.post_process>`
+     - unset
+     - each address is the octets the header carries, an
+       :class:`~ipaddress.IPv6Address` only where its ``CmprI`` or ``CmprE`` is
+       ``0``, as the prefix it elides is the IPv6 Destination Address's
+       (:rfc:`6554#section-3`), and the next layer is read on, without a
+       warning
+   * -
+     - ``wireshark``
+     - as unset, though ``dissect_routing6_rpl`` reads nothing where the source
+       or destination address is not IPv6, leaving the routing data to the data
+       dissector: :mod:`pcapkit` reads ``CmprI``, ``CmprE``, ``Pad`` and the
+       addresses, and checks the rules above, as they are the header's own
+       octets and need no IPv6 address (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no IPv6 extension header behind IPv4:
+       ``IP.unpack`` keeps the payload as octets, as ``IP._protosw`` holds no
+       class for one (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy reads no IPv6 extension header behind IPv4:
+       ``IPv6.default_payload_class`` picks one by ``ipv6nhcls``, and ``IP``
+       binds none, so the payload is ``Raw`` (:file:`scapy/layers/inet6.py`,
+       :file:`scapy/layers/inet.py`)
    * - IPv6-Route, a Segment Routing Header's ``Last Entry``,
        :meth:`IPv6_Route._read_data_type_srh
        <pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route._read_data_type_srh>`
