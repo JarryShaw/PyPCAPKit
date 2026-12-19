@@ -34,6 +34,7 @@ analysis.
    :hidden:
 
    engines
+   wontfix
    ext
    demo
    glossary

@@ -37,6 +37,7 @@ if os.environ.get('READTHEDOCS'):
 from docutils import nodes
 from docutils.parsers.rst import directives
 from docutils.parsers.rst.directives.tables import ListTable
+from docutils.statemachine import StringList
 from sphinx import addnodes
 from sphinx.domains.python import PythonDomain
 from sphinx.errors import ConfigError, NoUri, SphinxError
@@ -45,8 +46,9 @@ from sphinx.ext.napoleon.docstring import GoogleDocstring
 from sphinx.locale import _ as translate
 from sphinx.transforms.post_transforms import SphinxPostTransform
 from sphinx.util import logging as sphinx_logging
-from sphinx.util.docutils import ReferenceRole
+from sphinx.util.docutils import ReferenceRole, SphinxDirective
 from sphinx.util.inspect import safe_getattr, stringify_signature
+from sphinx.util.nodes import nested_parse_with_titles
 
 # NB: private modules of ``sphinx-autodoc-typehints``, used deliberately -- see
 # ``bind_type_checking_names``, ``restore_class_signature`` and
@@ -1726,6 +1728,29 @@ UNBUILT_RELEASES = frozenset(tag[1:] for tag in runpy.run_path(str(PAGES_VERSION
 CHANGELOG_ENTRY = re.compile(r'changelog/(?P<release>\d+(?:\.\d+)*)')
 
 
+#: The script that reads the code ledgers' ``WONTFIX`` tables (#3984), run by its
+#: path as :data:`PAGES_VERSIONS` is.
+WONTFIX_LEDGER = PAGES_VERSIONS.with_name('wontfix_ledger.py')
+
+
+class WontfixLedger(SphinxDirective):
+    """Render the code ledgers' ``WONTFIX`` entries, one table per registry.
+
+    The rows are read from the ledgers as the page builds (:issue:`3984`), so the
+    page holds no copy of them to drift from.
+
+    """
+
+    def run(self) -> 'List[nodes.Node]':
+        script = runpy.run_path(str(WONTFIX_LEDGER))
+        for path in sorted(script['LEDGERS'].glob('test_*_unit.py')):
+            self.env.note_dependency(str(path))
+        container = nodes.section()
+        container.document = self.state.document
+        nested_parse_with_titles(self.state, StringList(script['rst'](), str(WONTFIX_LEDGER)), container)
+        return container.children
+
+
 def link_release_docs(app: 'Sphinx', doctree: 'document') -> None:
     """Link each changelog entry to its release's documentation on Read the Docs.
 
@@ -2016,6 +2041,7 @@ def setup(app: 'Sphinx') -> None:
     app.connect('env-updated', freeze_heap)
     app.add_post_transform(DropTableWrapperIds)
     app.add_directive('list-table', MergingListTable, override=True)
+    app.add_directive('wontfix-ledger', WontfixLedger)
     app.connect('doctree-resolved', link_pcap_module)
     app.connect('doctree-read', resolve_builtins_exactly)
     app.connect('doctree-read', qualify_type_parameters)
