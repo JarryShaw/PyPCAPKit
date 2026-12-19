@@ -64,6 +64,7 @@ from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_MIN,
                                                      _BINDING_HASH_LENGTHS,
@@ -642,7 +643,7 @@ def _read_whole(schema: 'Schema', size: 'int') -> 'bool':
         any span are left unread, as a TLS vector holds exactly its contents.
 
     """
-    if '__short_read__' in schema.__dict__ or '__remainder__' in schema.__dict__:
+    if cut_at(schema) is not None or '__remainder__' in schema.__dict__:
         return False
     if sum(map(len, schema.__buffer__.values())) != size:
         return False
@@ -1318,7 +1319,7 @@ def _read_tlmsp_middlebox_list(proto: 'SSL', ext_type: 'Enum_ExtensionType', oct
     try:
         with CaughtByCaller(FieldValueError):
             schema = cast('Schema_TLMSPMiddleboxList', Schema_TLMSPMiddleboxList.unpack(  # type: ignore[call-arg,misc]
-                octets, len(octets), {'is_client_resumption_req': flag, '__data_end__': True}))
+                octets, len(octets), carry_cut({'is_client_resumption_req': flag})))
     except FieldValueError as error:
         raise ProtocolError(f'{proto.alias}: invalid format: [Extension {ext_type}] {error}') from error
     if not _read_whole(schema, len(octets)):
@@ -11017,8 +11018,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         layout = Schema_Extension.registry[ext_type]
         try:
             with CaughtByCaller(FieldValueError):
-                schema = layout.unpack(data, len(data), {'__msg_type__': msg_type, '__dtls__': self._dtls,
-                                                         '__data_end__': True})
+                schema = layout.unpack(data, len(data), carry_cut({'__msg_type__': msg_type, '__dtls__': self._dtls}))
         except FieldValueError as error:
             raise ProtocolError(f'{self.alias}: invalid format: [Extension {ext_type}] {error}') from error
         if not _read_whole(schema, len(data)):
