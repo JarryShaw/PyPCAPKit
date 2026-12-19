@@ -57,6 +57,11 @@ jobs:
     permissions:
       actions: read
       contents: read
+    outputs:
+      # The attempt whose report this job uploaded, for `discussion` to post
+      # (#3987). Empty where it uploaded none: `artifact-id` is empty unless the
+      # upload succeeded, and an empty output is not set.
+      report-attempt: ${{ case(steps.upload-report.outputs.artifact-id != '', github.run_attempt, '') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,6 +146,7 @@ jobs:
       # Named by attempt, as `discussion` and the next run's baseline read it
       # (#3970).
       - name: Upload the report
+        id: upload-report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -179,26 +185,21 @@ jobs:
           pattern: ci-timing-report-*
           path: report
 
-      # The highest attempt's up to this run's, where the next step reads it.
-      # download-artifact writes a lone match into `path` itself, and each of
+      # The report of the attempt `report` names, where the next step reads it,
+      # or none where it names none (#3987). The attempt is `report`'s output,
+      # not the highest one: a re-run that skips `report` keeps its outputs, and
+      # one that re-runs it posts what that run uploaded. download-artifact
+      # writes a lone match, then the named one, into `path` itself, and each of
       # several into `path/<name>`.
       - name: Pick the latest attempt's report
         continue-on-error: true
+        env:
+          ATTEMPT: ${{ needs.report.outputs.report-attempt }}
         run: |
-          dir=report
-          attempt=0
-          for part in report/ci-timing-report-*/; do
-            n=${part%/}
-            n=${n##*/ci-timing-report-}
-            case "$n" in
-              ''|*[!0-9]*) continue ;;
-            esac
-            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
-              attempt=$n
-              dir=${part%/}
-            fi
-          done
-          if [ "$dir" != report ]; then
+          dir=report/ci-timing-report-$ATTEMPT
+          if [ -z "$ATTEMPT" ]; then
+            rm -f report/report.md
+          elif [ -d "$dir" ]; then
             cp "$dir/report.md" report/
           fi
 
