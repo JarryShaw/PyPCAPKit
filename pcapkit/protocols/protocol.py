@@ -1733,35 +1733,39 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            :attr:`__hold_warnings__` to :data:`False` (:issue:`3945`).
 
         """
+        # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
+        # ``return`` to the block's own handler (pypy/pypy#5815, #3979).
         with _hold_parse(self.__hold_warnings__):
             packet = kwargs.get('__packet__', {})  # packet data
             # NOTE: On its own a layer is given the octets captured, so the header it parses ends
             # with the data; inside a frame the frame's lengths say where it ends (#2880).
             if cast('Optional[_ST]', self.__header__) is None and not frame_depth.get():
                 carry_cut(packet)
-            if cast('Optional[_ST]', self.__header__) is None and self.__short_read__ is not None:
-                # NOTE: A rebuilt short read is parsed as quietly as its made header was read,
-                # and keeps the record of a cut its octets may not show (#2711, #2761).
-                with hold_warnings() as held:
-                    held.discard = True
-                    header = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
-                record = cast('Cut', cut_at(self))
-                record_cut(header, record.field, record.count, replace=True,
-                           cause='declared' if frame_depth.get() else 'capture')
-                self.__header__ = header
-            elif cast('Optional[_ST]', self.__header__) is None:
-                self.__header__ = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
-            elif self._make_raw and _holds_raw(self.__header__):
+            if cast('Optional[_ST]', self.__header__) is not None and self._make_raw and _holds_raw(self.__header__):
                 # NOTE: A schema may accept octets :meth:`read` rejects, e.g. an option
                 # overrunning the option area, so the read is covered too (#1394).
                 try:
                     parsed = cast('_ST', type(self.__header__).unpack(io.BytesIO(self._data), length, packet))  # type: ignore[call-arg,misc]
                     if _raw_where_parsed(self.__header__, parsed):
                         self.__header__ = parsed
-                    return self.read(length, **kwargs)
+                    data = self.read(length, **kwargs)
                 except (BaseError, struct.error) as error:  # pylint: disable=no-member
                     raise ProtocolError(f'{type(self).__name__}: malformed raw item given to make(): {error}') from error
-            return self.read(length, **kwargs)
+            else:
+                if cast('Optional[_ST]', self.__header__) is None and self.__short_read__ is not None:
+                    # NOTE: A rebuilt short read is parsed as quietly as its made header was read,
+                    # and keeps the record of a cut its octets may not show (#2711, #2761).
+                    with hold_warnings() as held:
+                        held.discard = True
+                        header = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+                    record = cast('Cut', cut_at(self))
+                    record_cut(header, record.field, record.count, replace=True,
+                               cause='declared' if frame_depth.get() else 'capture')
+                    self.__header__ = header
+                elif cast('Optional[_ST]', self.__header__) is None:
+                    self.__header__ = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+                data = self.read(length, **kwargs)
+        return data
 
     @staticmethod
     def decode(byte: bytes, *, encoding: 'Optional[str]' = None,
