@@ -168,7 +168,9 @@ length, which :issue:`1404` refused because the rebuild filled the zeros in. A c
 the cut leaves nothing to decide by still refuses: the PCAP magic number, IGMP's
 classification by length, the AP family's PER decoding, the TLS, DTLS and HTTP/2
 framing, and BGP-4's, which delimits each message in its TCP stream by its Length
-[:rfc:`4271#section-4.1`] (:issue:`3835`).
+[:rfc:`4271#section-4.1`] (:issue:`3835`). A construction refuses data ending inside
+an option of an ICMPv4 type 41 FMIPv4 message or an ICMPv6 type 150 FMIPv6 message
+with a :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`3958`).
 
 **A helper in one protocol's own schema module moves there too once code outside that
 protocol or its family uses it**, so other implementors can find it; a helper only its
