@@ -85,7 +85,10 @@ Its commands:
 ``publish``
     In the ``pr`` job: commit the proposal on :data:`BRANCH`, force-push that
     branch only, or recreate it from ``main`` when it has no open pull request,
-    and open its pull request or update the open one.
+    and open its pull request or update the open one. Where GitHub refuses the
+    push (:data:`WORKFLOWS_REFUSAL`), as moving the branch would change a
+    workflow file ``main`` changed since, it deletes the branch and pushes it
+    afresh, which closes its open pull request and opens a new one.
 
 """
 
