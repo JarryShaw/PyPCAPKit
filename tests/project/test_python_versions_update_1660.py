@@ -1150,6 +1150,15 @@ class TestPublishing(ScratchOrigin):
         self.assertEqual(self.calls()[-1][:3], ['pr', 'edit', '7'])
         self.assertEqual(self.module.proposed(self.checkout(shallow=True), self.module.BRANCH), ['f317'])
 
+    def test_the_open_pull_requests_are_this_repositorys_into_main(self) -> None:
+        """A fork's branch of that name, or another branch into ``main``, is not the bot's to edit."""
+        self.pull_request('5')
+        self.assertEqual(self.module.open_pull_requests(self.module.BRANCH), ['5'])
+        self.assertEqual(self.calls(), [
+            ['pr', 'list', '--repo', 'JarryShaw/PyPCAPKit', '--head', 'bot/python-versions', '--base', 'main',
+             '--state', 'open', '--json', 'number,isCrossRepository',
+             '--jq', '.[] | select(.isCrossRepository | not) | .number']])
+
     def test_it_keeps_commits_it_did_not_make(self) -> None:
         """While the pull request it opened is open."""
         self.assertEqual(self.publish(self.checkout(), self.proposal('3.16'))[0], 0)

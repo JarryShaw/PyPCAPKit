@@ -153,6 +153,16 @@ class TestDeciding(unittest.TestCase):
                     self.assertEqual(fake.calls[-1][-1], f'repos/o/r/contents/{issue_pr_kinds.PATH}'
                                                          f'?ref={issue_pr_kinds.BRANCH}')
 
+    def test_the_open_pull_request_is_this_repositorys_into_main(self) -> None:
+        """A fork's branch of that name, or another branch into ``main``, is not the bot's."""
+        fake = FakeRun(lambda argv: done(stdout='41\n'))
+        with mock.patch.object(issue_pr_kinds, 'run', fake):
+            self.assertEqual(issue_pr_kinds.open_pull_request('o/r'), '41')
+        self.assertEqual(fake.made('gh', 'pr', 'list'), [
+            ('gh', 'pr', 'list', '--repo', 'o/r', '--head', 'bot/issue-pr-kinds', '--base', 'main',
+             '--state', 'open', '--json', 'number,isCrossRepository',
+             '--jq', '.[] | select(.isCrossRepository | not) | .number')])
+
     def test_main_writes_the_decision(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             output, kinds = pathlib.Path(tmp, 'out'), pathlib.Path(tmp, 'kinds.json')
@@ -224,12 +234,19 @@ class TestPublishing(unittest.TestCase):
         self.assertEqual(fake.made('gh', 'pr', 'create'), [])
 
     def test_a_workflow_change_on_main_recreates_the_branch(self) -> None:
+        """The branch is deleted under its lease and pushed afresh, and one pull request opens from it."""
         fake = self.publish(remote='a' * 40, pushes=(f'refusing {issue_pr_kinds.WORKFLOWS_REFUSAL}', ''))
+        ref = f'refs/heads/{issue_pr_kinds.BRANCH}'
+        lease = f'--force-with-lease={ref}:'
         pushes = fake.made('git', 'push')
-        self.assertEqual([push[-1] for push in pushes], [f'HEAD:refs/heads/{issue_pr_kinds.BRANCH}',
-                                                         f':refs/heads/{issue_pr_kinds.BRANCH}',
-                                                         f'HEAD:refs/heads/{issue_pr_kinds.BRANCH}'])
-        self.assertEqual(pushes[-1][2], f'--force-with-lease=refs/heads/{issue_pr_kinds.BRANCH}:')
+        self.assertEqual(pushes, [('git', 'push', lease + 'a' * 40, 'origin', f'HEAD:{ref}'),
+                                  ('git', 'push', lease + 'a' * 40, 'origin', f':{ref}'),
+                                  ('git', 'push', lease, 'origin', f'HEAD:{ref}')])
+        created = fake.made('gh', 'pr', 'create')
+        self.assertEqual(len(created), 1)
+        self.assertGreater(fake.calls.index(created[0]), fake.calls.index(pushes[-1]))
+        self.assertEqual(created[0][created[0].index('--head') + 1], issue_pr_kinds.BRANCH)
+        self.assertEqual(created[0][created[0].index('--base') + 1], 'main')
 
     def test_another_push_failure_raises(self) -> None:
         with self.assertRaises(RuntimeError):
