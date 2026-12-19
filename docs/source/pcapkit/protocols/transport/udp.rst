@@ -130,6 +130,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        follows ``scapy.all``, which :mod:`pcapkit` does not follow, as that
        order is Scapy's import order, which the datagram does not carry
        (:file:`scapy/packet.py`)
+   * - UDP, a Length below the header's 8 octets, :meth:`UDP.read
+       <pcapkit.protocols.transport.udp.protocol.UDP.read>`
+     - unset
+     - it is read on and warned of, and refused on construction, the rest of
+       the datagram its payload, kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw` as no Length bounds
+       it (:rfc:`768`); a Length of 0 is a jumbogram's, and is read silently,
+       on a datagram over 65,535 octets, as declared rather than as captured,
+       in an IPv6 packet, which only a Jumbo Payload option sizes so, or in no
+       IP layer, as on construction (:rfc:`2675#section-4`)
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect`` flags it as ``udp.length.bad`` and dissects no
+       payload, taking a zero for a jumbogram's beside an IPv6 source alone
+       (:file:`dissectors/packet-udp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``UDP`` reads no Length, its data the
+       rest of the datagram (:file:`dpkt/udp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as ``UDP.extract_padding`` cuts the
+       payload at the Length less 8, a negative index, with no warning
+       (:file:`scapy/layers/inet.py`)
 
 Header Schemas
 --------------

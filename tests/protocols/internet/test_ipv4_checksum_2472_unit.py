@@ -114,7 +114,8 @@ class IPv4ChecksumTests(unittest.TestCase):
 
         for options in (None, [(OptionNumber.RR, {'counts': 2, 'route': ['203.0.113.9']})]):
             with self.subTest(options=options):
-                octets = self.make(options=options, payload=b'\x00' * 8)
+                # A whole UDP header, as one of Length 0 warns (#3947) and the parse is asserted silent.
+                octets = self.make(options=options, payload=wire.udp(b''))
                 header = octets[:(octets[0] & 0x0F) * 4]
                 self.assertEqual(header[10:12], wire.checksum(with_checksum(header, b'\x00\x00')).to_bytes(2, 'big'))
                 ipv4, messages = self.parse(octets)

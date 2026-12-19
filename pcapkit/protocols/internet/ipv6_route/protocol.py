@@ -672,7 +672,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # IPv6 header, so hold NoPayload here so that membership does not raise (#2487).
             self._next = NoPayload.from_fields()  # pylint: disable=attribute-defined-outside-init
             return ipv6_route
-        return self._decode_next_layer(ipv6_route, schema.next, length - ipv6_route.length + self._tail)
+        # NOTE: The packet info goes on, so a UDP knows its IP layer by its ``src`` (#3947).
+        return self._decode_next_layer(ipv6_route, schema.next, length - ipv6_route.length + self._tail,
+                                       packet=kwargs.get('packet'))
 
     def make(self, *,
              dst: 'Optional[IPv6Address | str | int| bytes]' = None,

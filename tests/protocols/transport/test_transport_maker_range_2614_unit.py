@@ -258,8 +258,9 @@ class UDPRangeTests(RangeTestCase):
 
         self.assertEqual(UDP.from_fields(payload=bytes(0xFFF7)).data[4:6], b'\xff\xff')
         self.assertEqual(UDP.from_fields(total_length=0xFFFF, checksum=b'\x00\x00').data, bytes(4) + b'\xff\xff' + bytes(2))
-        # A jumbogram's Length is zero (RFC 2675 section 4).
-        self.assertEqual(UDP.from_fields(total_length=0, payload=b'x', checksum=b'\x00\x00').data[4:6], b'\x00\x00')
+        # A jumbogram's Length is zero (RFC 2675 section 4), on a datagram over 65,535 octets (#3947).
+        self.assertEqual(UDP.from_fields(total_length=0, payload=bytes(0x10000), checksum=b'\x00\x00').data[4:6],
+                         b'\x00\x00')
 
 
 class DCCPRangeTests(RangeTestCase):

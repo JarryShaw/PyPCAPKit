@@ -63,6 +63,8 @@ class TestUDPTrailerKept(unittest.TestCase):
         for name, (raw, payload) in NO_TRAILER.items():
             with self.subTest(datagram=name), warnings.catch_warnings():
                 warnings.simplefilter('error')
+                # A Length below 8 is warned of (#3947), and is not the trailer's.
+                warnings.filterwarnings('ignore', message=r'UDP: Length \d is below its header length 8')
                 parsed = UDP(raw, len(raw))
                 self.assertNotIn('trailer', parsed.info)
                 self.assertEqual(bytes(parsed.__header__.payload), payload)
