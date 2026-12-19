@@ -1343,8 +1343,8 @@ thresholds are on <a class="reference internal" href="../workflows.html"><span c
 <li><p><strong>The owner reads the Monday summary.</strong> Warnings are annotations on it. A run fails,
 which is what sends the email, on a HARD threshold or when it could not read the API
 or crashed; its annotation says which.</p></li>
-<li><p><strong>A HARD failure gets an issue</strong> labelled <code class="docutils literal notranslate"><span class="pre">ci</span></code>, with the run’s <code class="docutils literal notranslate"><span class="pre">ci-timing-report</span></code>
-artifact attached and the summary’s slowest-module table pasted in. The cap
+<li><p><strong>A HARD failure gets an issue</strong> labelled <code class="docutils literal notranslate"><span class="pre">ci</span></code>, with the run’s
+<code class="docutils literal notranslate"><span class="pre">ci-timing-report-&lt;attempt&gt;</span></code> artifact attached and the summary’s slowest-module table pasted in. The cap
 thresholds are set to fire with about two weeks to spare.</p></li>
 <li><p><strong>Re-baseline after a shape change.</strong> When a merged <code class="docutils literal notranslate"><span class="pre">ci</span></code> pull request changes a
 job’s shape or selection – a leg added, split or moved – dispatch the workflow, so

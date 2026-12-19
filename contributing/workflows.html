@@ -1478,13 +1478,14 @@ worker that dies during shutdown from losing its file
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1423">#1423</a>). Each such leg’s
 <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">coverage</span> <span class="pre">data</span></code> step then runs <code class="file docutils literal notranslate"><span class="pre">util/coverage_report.py</span></code>’s <code class="docutils literal notranslate"><span class="pre">check</span></code>,
 which fails the leg unless the controller and every xdist worker saved a data file
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1387">#1387</a>), and only then uploads the leg’s part as a <code class="docutils literal notranslate"><span class="pre">coverage-data-*</span></code>
-artifact; the per-process debug log goes up as <code class="docutils literal notranslate"><span class="pre">coverage-processes-log-*</span></code> either
-way. The <code class="docutils literal notranslate"><span class="pre">coverage</span></code> job combines the parts: its <code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">coverage</span></code> step’s
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1387">#1387</a>), and only then uploads the leg’s part as a
+<code class="docutils literal notranslate"><span class="pre">coverage-data-&lt;part&gt;-&lt;attempt&gt;</span></code> artifact; the per-process debug log goes up as
+<code class="docutils literal notranslate"><span class="pre">coverage-processes-log-*</span></code> either way. The <code class="docutils literal notranslate"><span class="pre">coverage</span></code> job combines each part’s
+latest attempt: its <code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">coverage</span></code> step’s
 <code class="docutils literal notranslate"><span class="pre">combine</span></code> fails, posting no total, unless every part arrived, and otherwise
 writes the total and a per-package table to the job summary, partial where a
 part’s tests failed. It uploads the HTML report as the <code class="docutils literal notranslate"><span class="pre">coverage-html</span></code> artifact
-(30 days), with the bare numbers as the <code class="docutils literal notranslate"><span class="pre">coverage-summary</span></code> artifact.</p>
+(30 days), with the bare numbers as the <code class="docutils literal notranslate"><span class="pre">coverage-summary-&lt;attempt&gt;</span></code> artifact.</p>
 <p>The PR comment comes from <strong>Coverage Comment</strong> (<code class="file docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code>),
 not from <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>. That file is also a reusable workflow, a called
 workflow can only narrow the token its caller passes, and every caller grants
@@ -1539,8 +1540,9 @@ Progress goes to the log as the script runs. A job is measured by its own outcom
 cancelled at 95% of its cap or later timed out and counts, even in a run that reads
 <code class="docutils literal notranslate"><span class="pre">cancelled</span></code> for that reason; one cancelled earlier was superseded and does not. A
 step cap written as an expression differs by leg and reads as none.
-The report goes to the job summary and to the <code class="docutils literal notranslate"><span class="pre">ci-timing-report</span></code> artifact (90
-days), and the newest earlier report is the next run’s baseline. <code class="docutils literal notranslate"><span class="pre">H3</span></code> alone
+The report goes to the job summary and to the <code class="docutils literal notranslate"><span class="pre">ci-timing-report-&lt;attempt&gt;</span></code> artifact
+(90 days), and the newest earlier report, its run’s highest attempt’s, is the next
+run’s baseline. <code class="docutils literal notranslate"><span class="pre">H3</span></code> alone
 compares only like windows (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2915">#2915</a>): its baseline is the newest earlier
 report of the same <code class="docutils literal notranslate"><span class="pre">days</span></code>, whose figures each report carries forward, so a
 one-day dispatch is not the next weekly report’s. With none, <code class="docutils literal notranslate"><span class="pre">H3</span></code> is not
@@ -3096,7 +3098,7 @@ rows writes its header too, as <code class="docutils literal notranslate"><span 
 is escaped, as <code class="file docutils literal notranslate"><span class="pre">util/ci_timing.py</span></code> does (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3054">#3054</a>). The job then
 ends in <code class="docutils literal notranslate"><span class="pre">Name</span> <span class="pre">the</span> <span class="pre">job</span> <span class="pre">summary</span></code>, which writes the job’s name beside it, and
 <code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">the</span> <span class="pre">job</span> <span class="pre">summary</span></code>, which uploads both as the
-<code class="docutils literal notranslate"><span class="pre">job-summary-&lt;job&gt;-&lt;index&gt;</span></code> artifact (7 days) for the report to download;
+<code class="docutils literal notranslate"><span class="pre">job-summary-&lt;job&gt;-&lt;index&gt;-&lt;attempt&gt;</span></code> artifact (7 days) for the report to download;
 both run on <code class="docutils literal notranslate"><span class="pre">always()</span></code> and are
 <code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code>. The summaries share the room a comment leaves, smallest first,
 and one cut to fit links the run. <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code> sets
@@ -3189,6 +3191,16 @@ for a write scope, since a called job may ask no more than its caller grants.</p
 through <code class="docutils literal notranslate"><span class="pre">${{</span> <span class="pre">}}</span></code> in its text, where a branch name or a matrix value would
 become code.</p></li>
 </ul>
+</section>
+<section id="artifacts-by-attempt-3970">
+<h2>Artifacts by Attempt (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3970">#3970</a>)<a class="headerlink" href="#artifacts-by-attempt-3970" title="Link to this heading">¶</a></h2>
+<p>A re-run’s upload lands beside the earlier attempt’s under the same name, and neither
+<code class="docutils literal notranslate"><span class="pre">actions/download-artifact</span></code> nor <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">run</span> <span class="pre">download</span></code> picks by attempt
+(JarryShaw/DictDumper#443), so each artifact a job reads from its own run, or from the
+run a <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> reports, is uploaded as <code class="docutils literal notranslate"><span class="pre">&lt;name&gt;-${{</span> <span class="pre">github.run_attempt</span> <span class="pre">}}</span></code> and
+read from the highest attempt up to that run’s, and CI Timing’s baseline from the
+highest of the run it reads. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_artifact_attempts.py</span></code> fails on
+an upload or a read that strays from it.</p>
 </section>
 <section id="workflow-lint-1967">
 <h2>Workflow Lint (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1967">#1967</a>)<a class="headerlink" href="#workflow-lint-1967" title="Link to this heading">¶</a></h2>
@@ -3692,6 +3704,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#codeql-configuration-2130">CodeQL Configuration (#2130)</a></li>
 <li><a class="reference internal" href="#action-pins-1968">Action Pins (#1968)</a></li>
 <li><a class="reference internal" href="#workflow-hardening-3861">Workflow Hardening (#3861)</a></li>
+<li><a class="reference internal" href="#artifacts-by-attempt-3970">Artifacts by Attempt (#3970)</a></li>
 <li><a class="reference internal" href="#workflow-lint-1967">Workflow Lint (#1967)</a></li>
 <li><a class="reference internal" href="#dependency-updates-1968">Dependency Updates (#1968)</a></li>
 <li><a class="reference internal" href="#python-versions">Python Versions</a></li>
