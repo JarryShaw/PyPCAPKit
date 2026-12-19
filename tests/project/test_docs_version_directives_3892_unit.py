@@ -66,7 +66,9 @@ As JarryShaw/DictDumper@00025e2 and JarryShaw/DictDumper@1cc6735 read them, a do
 sits at the margin of the lines after it, as Sphinx's ``prepare_docstring`` sets it, not at its
 quotes. An attribute's, a data's or a property's first line ending ``::`` once napoleon splits it,
 a paragraph's and not a list's, holds the rest of the doc as ``_fix_field_desc`` indents it: a
-literal block after a blank line, and with none a definition list's definition, which runs. A
+literal block after a blank line, and with none a definition list's definition, which runs. Unless
+the line below is deeper, an admonition's text or a line block's line there takes the lines up to a
+blank one, as its paragraph's or its own, the former's opening a literal block after it. A
 property is a function in a class's scope, as autodoc takes one under a class only, decorated by one
 of :data:`PROPERTIES`, by a name the module imports one as or binds to one or by a class it derives
 from one, at any depth. A block a line opens, a literal or a doctest
@@ -75,7 +77,8 @@ block, a line block's line or a directive's arguments, ends with its string or r
 A docstring autodoc does not reach is not read: one in a function's scope, an attribute's whose first
 target Sphinx records no name for (:func:`recorded`), a setter's or a deleter's, and one
 ``functools.wraps`` replaces, by a name the module binds to it and nothing else, with no argument
-unpacked.
+unpacked, through the module only where it stores to no ``wraps`` and into no ``__dict__`` of a
+name it imports functools as; a from-import's name holds it wherever the import sits.
 An enumerator opening a run of ``#:`` lines is an item only as docutils takes it by the line below.
 
 """
@@ -633,12 +636,26 @@ def openers(text: 'str') -> 'tuple[dict[int, str], set[int], set[int]]':
     wrappers = {alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
                 and node.module == 'functools' for alias in node.names
                 if alias.name == 'wraps' and once(alias.asname or alias.name)}
+    held = set(wrappers)  # the names a from-import binds, holding the original whatever is stored on functools
 
     def wrapping(expr: 'ast.expr') -> 'bool':  # whether ``expr`` is functools.wraps
         return (isinstance(expr, ast.Attribute) and expr.attr == 'wraps' and getattr(expr.value, 'id', None) in modules
                 or isinstance(expr, ast.Name) and expr.id in wrappers)
 
+    # NOTE: a store to ``wraps`` or into the ``__dict__`` of a name the module imports functools as binds its
+    # own again, for a decorator reaching it through the module.
+    imported = {alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+                for alias in node.names if alias.name == 'functools'}
+    patched = any(isinstance(node, ast.Attribute) and node.attr == 'wraps'
+                  and getattr(node.value, 'id', None) in imported
+                  or isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute)
+                  and node.value.attr == '__dict__' and getattr(node.value.value, 'id', None) in imported
+                  for node in ast.walk(tree) if isinstance(getattr(node, 'ctx', None), ast.Store))
+
     def copying(expr: 'ast.expr') -> 'bool':  # whether decorator ``expr`` copies the wrapped function's doc
+        func = expr.func if isinstance(expr, ast.Call) else expr
+        if patched and not (isinstance(func, ast.Name) and func.id in held):
+            return False
         if not isinstance(expr, ast.Call):
             return wrapping(expr)  # a bare one gives a partial
         given = next((keyword.value for keyword in expr.keywords if keyword.arg == 'assigned'),
@@ -1067,6 +1084,14 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                         # NOTE: _fix_field_desc moves all the lines below past the text unless the first is deeper.
                         literal = rim if below > rim else indent if section[2] not in UNFIXED else literal
                 lead = (number, width(line[rest:].rstrip()))
+                # NOTE: _fix_field_desc indents the rest of an attribute's doc by four under a first line ending
+                # ``::`` unless the line below is deeper, so it goes on an admonition's text or a line block's line,
+                # up to a blank line (#3941).
+                moved = (attribute and number in heads and field is None and line.rstrip().endswith('::')
+                         and bool(remainder := [row for row in lines[number:last.get(unit, len(lines))]
+                                                if row.strip() not in ('', '"""', "'''")])
+                         and len(remainder[0]) - len(remainder[0].lstrip())
+                         == min(len(row) - len(row.lstrip()) for row in remainder))
                 if unit is not None and other and not glued and (markup := EXPLICIT.match(line, at)):
                     # NOTE: explicit markup's text goes on on the lines indented past it, as its arguments, its content
                     # or a comment, a version directive's arguments and an admonition's title however deep (#3941).
@@ -1128,6 +1153,13 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                         if edge > column or number in (returns, yielded[0]) and edge == (
                                 indent if number == returns else yielded[1]):
                             quote = max(quote, quoted(lines, number - 1, edge))
+                    if moved and noted and not DIRECTIVE.match(line, end):
+                        # its paragraph's text, or after a blank line its literal block, at the rest's edge
+                        edge = len(remainder[0]) - len(remainder[0].lstrip())
+                        if beneath is not None and beneath.strip():
+                            para = (edge, unit)
+                        else:
+                            quote = max(quote, quoted(lines, number - 1, edge))
                     if NOTED.match(line, markup.end()) and (inner := DIRECTIVE.match(line, end)) is not None:
                         # NOTE: an admonition's first-line text opens its content, so a version directive there is read,
                         # and a line below at its edge opens its own, unless a field list fails it as options (#3941).
@@ -1154,7 +1186,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 if unit is not None and not glued and ANONYMOUS.match(line, at):
                     verse = column  # an anonymous target's link block, up to a blank line, as docutils reads it
                 if unit is not None and field is None and line[start:start + 2] in ('|', '| '):
-                    verse = start  # as docutils' line_block_line reads it, up to a blank line
+                    verse = start - moved  # as docutils' line_block_line reads it, up to a blank line
                 if unit is not None and number > rows and TOP.match(line, start):  # not a table's own border
                     limit = last[unit] - 1 if module else len(lines) - 1
                     if module and lines[limit].strip() in ('"""', "'''"):
@@ -2317,6 +2349,118 @@ class ReadingTests(unittest.TestCase):
             '    case w6:', '        pass', '', '', 'class H:', '    """Class."""', '', '    @w6(len)',       # 12
             '    def a(self):', '        """.. versionadded:: 1.0.0rc1"""',                                   # 20
         ), [('module.py:21: versionadded', '1.0.0rc1')])
+
+    def test_an_attribute_s_first_line_admonition_ending_two_colons_takes_the_lines_below_it(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` indents the lines below an attribute's first line ending ``::`` past it
+        unless the first is deeper, so an admonition's text there takes them up to a blank line, and right
+        before one opens a literal block; a function's docstring is not moved."""
+        self.assertEqual(self.read(
+            'module.py',
+            'X1 = 1', '""".. note:: Text::', '.. versionadded:: 9.9.1', '', 'End.', '"""', 'X2 = 1',          # 1
+            '""".. note:: Text::', '', '.. versionadded:: 9.9.2', '', 'End.', '"""', 'X3 = 1',                # 8
+            '""".. note:: Text::', '.. versionadded:: 9.9.3', '', '.. versionadded:: 1.0.0rc1', '"""',        # 15
+            'X4 = 1', '"""int: .. note:: Text::', '', 'Plain.', '', '.. versionadded:: 1.0.0rc2',             # 20
+            '"""', '', '', 'class C:', '    """Class."""', '', '    a = 1', '    """.. note:: Text::',        # 26
+            '    .. versionadded:: 9.9.4', '    """', '', '    @property', '    def p(self):',                # 34
+            '        """.. note:: Text::', '', '        .. versionadded:: 9.9.5', '        """', '',          # 39
+            '', 'def f():', '    """.. note:: Text::', '    .. versionadded:: 1.0.0rc3', '    """',           # 44
+        ), [('module.py:18: versionadded', '1.0.0rc1'), ('module.py:25: versionadded', '1.0.0rc2'),
+            ('module.py:47: versionadded', '1.0.0rc3')])
+
+    def test_an_attribute_s_first_line_line_block_ending_two_colons_takes_the_lines_below_it(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` indents the lines below an attribute's first line ending ``::`` past it
+        unless the first is deeper, so a line block's line there takes them up to a blank line, and the lines
+        after it run; a function's docstring is not moved."""
+        self.assertEqual(self.read(
+            'module.py',
+            'X1 = 1', '"""| x::', '.. versionadded:: 9.9.1', '', 'End.', '"""', 'X2 = 1', '"""| x::',         # 1
+            '', '.. versionadded:: 1.0.0rc1', '"""', 'X3 = 1', '"""| x::', '.. versionadded:: 9.9.2',         # 9
+            '', '.. versionadded:: 1.0.0rc2', '"""', 'X4 = 1', '"""| x::', '    Deeper.',                     # 15
+            '.. versionadded:: 1.0.0rc4', '"""', '', '', 'def f():', '    """| x::',                          # 21
+            '    .. versionadded:: 1.0.0rc3', '    """',                                                      # 27
+        ), [('module.py:10: versionadded', '1.0.0rc1'), ('module.py:16: versionadded', '1.0.0rc2'),
+            ('module.py:21: versionadded', '1.0.0rc4'), ('module.py:27: versionadded', '1.0.0rc3')])
+
+    def test_functools_wraps_bound_again_by_an_attribute_store_is_not_it(self) -> 'None':
+        """``functools.wraps`` bound again on its module by an attribute store,
+        is not it, so autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', '', '', 'def mine(f):', '    """Mine."""', '    def deco(g):',          # 1
+            '        return g', '    return deco', '', '', 'ft.wraps = mine', '', '', 'class A:',             # 7
+            '    """Class."""', '', '    @ft.wraps(len)', '    def a(self):',                                 # 15
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 19
+        ), [('module.py:19: versionadded', '1.0.0rc1')])
+
+    def test_functools_wraps_bound_again_by_an_unpacking_into_its_attribute_is_not_it(self) -> 'None':
+        """``functools.wraps`` bound again on its module by an unpacking into its attribute,
+        is not it, so autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', '', '', 'def mine(f):', '    """Mine."""', '    def deco(g):',          # 1
+            '        return g', '    return deco', '', '', 'ft.wraps, y = mine, 1', '', '', 'class A:',       # 7
+            '    """Class."""', '', '    @ft.wraps(len)', '    def a(self):',                                 # 15
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 19
+        ), [('module.py:19: versionadded', '1.0.0rc1')])
+
+    def test_functools_wraps_bound_again_by_a_loop_over_its_attribute_is_not_it(self) -> 'None':
+        """``functools.wraps`` bound again on its module by a loop over its attribute,
+        is not it, so autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', '', '', 'def mine(f):', '    """Mine."""', '    def deco(g):',          # 1
+            '        return g', '    return deco', '', '', 'for ft.wraps in (mine,):', '    pass', '',        # 7
+            '', 'class A:', '    """Class."""', '', '    @ft.wraps(len)', '    def a(self):',                 # 14
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 20
+        ), [('module.py:20: versionadded', '1.0.0rc1')])
+
+    def test_functools_wraps_bound_again_through_its_module_s_dict_is_not_it(self) -> 'None':
+        """``functools.wraps`` bound again on its module through its module's ``__dict__``,
+        is not it, so autodoc reads the docstring of a function it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools as ft', '', '', 'def mine(f):', '    """Mine."""', '    def deco(g):',          # 1
+            '        return g', '    return deco', '', '', "ft.__dict__['wraps'] = mine", '', '',             # 7
+            'class A:', '    """Class."""', '', '    @ft.wraps(len)', '    def a(self):',                     # 14
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 19
+        ), [('module.py:19: versionadded', '1.0.0rc1')])
+
+    def test_a_store_into_another_object_s_dict_leaves_functools_wraps_as_it_is(self) -> 'None':
+        """A store into the ``__dict__`` of an object that is not functools binds no ``functools.wraps`` again,
+        so autodoc reads the wrapped function's doc in place of a function's it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', '', '', 'def base():', '    """Base."""', '', '', 'class A:',                 # 1
+            '    """Class."""', '', '    def __init__(self):', '        """Init."""',                         # 9
+            "        self.__dict__['k'] = 1", '', '    @functools.wraps(base)', '    def a(self):',           # 13
+            '        """.. versionadded:: 9.9.1"""', '', '    def b(self):',                                  # 17
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 20
+        ), [('module.py:20: versionadded', '1.0.0rc1')])
+
+    def test_a_store_to_another_object_s_wraps_leaves_functools_wraps_as_it_is(self) -> 'None':
+        """A store to ``wraps`` on an object that is not functools binds no ``functools.wraps`` again, so autodoc
+        reads the wrapped function's doc in place of a function's it decorates."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', 'import types', '', '', 'def base():', '    """Base."""', '', '',             # 1
+            'obj = types.SimpleNamespace()', 'obj.wraps = 1', '', '', 'class B:', '    """Class."""',         # 9
+            '', '    @functools.wraps(base)', '    def a(self):',                                             # 15
+            '        """.. versionadded:: 9.9.1"""', '', '    def b(self):',                                  # 18
+            '        """.. versionadded:: 1.0.0rc1"""',                                                       # 21
+        ), [('module.py:21: versionadded', '1.0.0rc1')])
+
+    def test_a_name_from_imported_for_functools_wraps_holds_it_past_a_store_on_the_module(self) -> 'None':
+        """A name a from-import binds to ``functools.wraps`` holds it whatever the module stores on functools
+        later, so autodoc reads the wrapped function's doc in place of a function's it decorates, while
+        ``functools.wraps`` reached through the module is the one stored."""
+        self.assertEqual(self.read(
+            'module.py',
+            'import functools', 'from functools import wraps', '', '', 'def mine(f):',                        # 1
+            '    """Mine."""', '    def deco(g):', '        return g', '    return deco', '', '',             # 6
+            'functools.wraps = mine', '', '', 'def base():', '    """Base."""', '', '', '@wraps(base)',       # 12
+            'def g():', '    """.. versionadded:: 9.9.1"""', '', '', '@functools.wraps(base)',                # 20
+            'def h():', '    """.. versionadded:: 1.0.0rc1"""',                                               # 25
+        ), [('module.py:26: versionadded', '1.0.0rc1')])
 
     def test_markup_where_a_doc_s_first_line_starts_opens_no_literal_block(self) -> 'None':
         """A docstring's first line is read past its quotes, and an attribute's or a doc-comment's past
