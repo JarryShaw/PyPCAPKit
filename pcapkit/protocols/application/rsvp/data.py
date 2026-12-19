@@ -24,7 +24,8 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'FilterSpec', 'FlowLabelFilterSpec']
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'Scope', 'Style',
+           'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm']
 
 
 class ObjectContents(Data):
@@ -135,6 +136,58 @@ class TimeValues(ObjectContents):
 
 
 @info_final
+class ErrorSpec(ObjectContents):
+    """Data model for an IPv4 or IPv6 ERROR_SPEC object (:rfc:`2205#appendix-A.5`)."""
+
+    #: Error Node Address.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: InPlace flag, the low bit of Flags.
+    in_place: 'bool'
+    #: NotGuilty flag, the next bit of Flags.
+    not_guilty: 'bool'
+    #: Path_State_Removed flag, the bit after NotGuilty (:rfc:`3473#section-4.4`).
+    path_state_removed: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: Error Code (:rfc:`2205#appendix-B`).
+    code: 'int'
+    #: Error Value, its meaning by :attr:`code`.
+    value: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]', in_place: 'bool', not_guilty: 'bool',  # pylint: disable=unused-argument,super-init-not-called
+                     path_state_removed: 'bool', reserved: 'int', code: 'int', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class Scope(ObjectContents):
+    """Data model for an IPv4 or IPv6 SCOPE list object (:rfc:`2205#appendix-A.6`)."""
+
+    #: Src Addresses, which the RFC lists in ascending order.
+    addresses: 'tuple[Union[IPv4Address, IPv6Address], ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, addresses: 'tuple[Union[IPv4Address, IPv6Address], ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Style(ObjectContents):
+    """Data model for a STYLE object (:rfc:`2205#appendix-A.7`)."""
+
+    #: Flags, of which the RFC assigns none.
+    flags: 'int'
+    #: The 19 bits of the Option Vector ahead of Sharing control, which the RFC reserves.
+    reserved: 'int'
+    #: Sharing control, ``0b01`` for distinct and ``0b10`` for shared reservations.
+    sharing: 'int'
+    #: Sender selection control, ``0b001`` for wildcard and ``0b010`` for explicit.
+    selection: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, flags: 'int', reserved: 'int', sharing: 'int', selection: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
 class FilterSpec(ObjectContents):
     """Data model for an IPv4/UDP or IPv6/UDP FILTER_SPEC or SENDER_TEMPLATE object (:rfc:`2205#appendix-A.9`)."""
 
@@ -162,3 +215,14 @@ class FlowLabelFilterSpec(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, address: 'IPv6Address', reserved: 'int', flow_label: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class ResvConfirm(ObjectContents):
+    """Data model for an IPv4 or IPv6 RESV_CONFIRM object (:rfc:`2205#appendix-A.14`)."""
+
+    #: Receiver Address.
+    address: 'Union[IPv4Address, IPv6Address]'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements

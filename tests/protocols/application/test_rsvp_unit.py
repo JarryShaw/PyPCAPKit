@@ -110,8 +110,9 @@ SENDER_TEMPLATE = obj(11, 1, bytes((192, 0, 2, 1)) + bytes(2) + struct.pack('!H'
 SENDER_TSPEC = obj(12, 2, bytes(8))
 #: A Path message (RFC 2205 section 3.1.3).
 PATH = rsvp(1, SESSION, HOP, TIME_VALUES, SENDER_TEMPLATE, SENDER_TSPEC, ttl=63)
-#: A STYLE of the FF style (RFC 2205 appendix A.7), for the format :meth:`TestRSVP._style_format` registers.
-STYLE = obj(8, 1, bytes((0, 0, 0, 0b01010)))
+#: A NULL object (RFC 2205 section 3.1.2), which no format reads, laid out as a STYLE of the FF style
+#: (RFC 2205 appendix A.7) for the format :meth:`TestRSVP._style_format` registers.
+NULL = obj(0, 1, bytes((0, 0, 0, 0b01010)))
 
 #: A message breaking each rule, what its parse refuses or warns, and what the unset
 #: mimic, Wireshark and Scapy do with it: ``refuse`` refused, ``warn`` warned of on a
@@ -734,37 +735,37 @@ class TestRSVP(unittest.TestCase):
         hello = MessageType.Hello
         try:
             RSVP.register_message(hello, 'objects')
-            packet = self._parse(rsvp(20, STYLE))
+            packet = self._parse(rsvp(20, NULL))
             self.assertEqual([(item.class_num, item.contents) for item in packet.info.body],
-                             [(ClassNum.STYLE, STYLE[4:])])
+                             [(ClassNum.NULL, NULL[4:])])
             self._assert_rebuilds(packet)
         finally:
             RSVP.__message__.pop(hello, None)
 
-        # STYLE read by a pair of callables, once registered.
+        # A NULL object read by a pair of callables, once registered.
         style, parser, constructor = self._style_format()
-        code = ClassNum.STYLE
+        code = ClassNum.NULL
         self.assertNotIn(code, RSVP.__object__)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error', RegistryWarning)
                 register_rsvp_object(code, (parser, constructor))
                 RSVP.register_object(code, (parser, constructor))
-            packet = self._parse(rsvp(1, STYLE))
+            packet = self._parse(rsvp(1, NULL))
             self.assertEqual(packet.info.body[0].contents, style(flags=0, option_vector=0b01010))
             self.assertEqual(RSVP.from_fields(checksum=bytes(2), body=[
-                {'class_num': 8, 'contents': {'flags': 0, 'option_vector': 0b01010}}]).data, rsvp(1, STYLE))
+                {'class_num': 0, 'contents': {'flags': 0, 'option_vector': 0b01010}}]).data, rsvp(1, NULL))
             self._assert_rebuilds(packet)
             # NOTE: Contents a cut ends inside are short of the format, which reads none of them.
             with collect_protocol_warnings() as messages:
-                packet = self._parse(rsvp(1, STYLE)[:14])
-            self.assertEqual((packet.info.body[0].contents, messages), (STYLE[4:6], []))
+                packet = self._parse(rsvp(1, NULL)[:14])
+            self.assertEqual((packet.info.body[0].contents, messages), (NULL[4:6], []))
             self._assert_rebuilds(packet)
             with self.assertWarnsRegex(RegistryWarning, r'^RSVP object .+ already registered, overwriting$'):
                 RSVP.register_object(code, 'unknown')
         finally:
             RSVP.__object__.pop(code, None)
-        self.assertEqual(self._parse(rsvp(1, STYLE)).info.body[0].contents, STYLE[4:])
+        self.assertEqual(self._parse(rsvp(1, NULL)).info.body[0].contents, NULL[4:])
 
         with self.assertRaises(RegistryError):
             register_rsvp_object(8, 'unknown')  # type: ignore[arg-type]
@@ -880,17 +881,17 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         style, parser, constructor = self._style_format()
-        RSVP.register_object(ClassNum.STYLE, (parser, constructor))
+        RSVP.register_object(ClassNum.NULL, (parser, constructor))
         try:
-            self._assert_rule('STYLE of 8 octets', rsvp(1, obj(8, 1, bytes(8))), '[Class-Num 8] invalid length: 12',
+            self._assert_rule('NULL of 8 octets', rsvp(1, obj(0, 1, bytes(8))), '[Class-Num 0] invalid length: 12',
                               'warn', 'accept', 'accept')
             # NOTE: The objects after it are read on.
             with collect_protocol_warnings():
-                packet = self._parse(rsvp(1, obj(8, 1, bytes(8)), STYLE))
+                packet = self._parse(rsvp(1, obj(0, 1, bytes(8)), NULL))
             self.assertEqual([item.contents for item in packet.info.body],
                              [bytes(8), style(flags=0, option_vector=0b01010)])
         finally:
-            RSVP.__object__.pop(ClassNum.STYLE, None)
+            RSVP.__object__.pop(ClassNum.NULL, None)
 
     def test_a_cut_keeps_the_object_rules(self) -> None:
         """An object Length a cut leaves is checked as a whole object's is, and one it ends inside is not."""
