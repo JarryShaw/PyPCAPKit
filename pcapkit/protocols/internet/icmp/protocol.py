@@ -2801,26 +2801,39 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
         return cls
 
-    def _cut_short(self, schema: 'Schema') -> 'bool':
+    def _cut_short(self, schema: 'Schema', name: 'Optional[str]' = None) -> 'bool':
         """Tell whether the capture cut a message body short.
 
         Args:
             schema: parsed message body schema
+            name: its field a check reads; :data:`None` for the whole body
 
         Returns:
-            Whether the body records a short read, this is the header
-            :meth:`from_data` makes from the data model of a message the
-            capture cut (:issue:`3880`), or the frame it runs to the end of
-            was cut.
+            Whether the body or the header records a short read
+            (:issue:`3888`), this is the header :meth:`from_data` makes from
+            the data model of a message the capture cut (:issue:`3880`), or
+            the frame it runs to the end of was cut. Given ``name``, whether
+            the body's record ends the data before that field's end, behind IP
+            as on its own, which
+            :func:`~pcapkit.corekit.schema.short_read.cut_on_its_own` tells on
+            its own alone (:issue:`3888`).
 
         .. versionadded:: 1.13.0
 
         """
+        if name is not None:
+            # NOTE: A field the body's record ends the data in or before holds a zero the cut left, behind IP as on its
+            # own, as a cut is a short read (#2880).
+            record = schema.__dict__.get('__short_read__')
+            names = list(schema.__fields__)
+            return record is not None and names.index(record[0]) <= names.index(name)
+        # NOTE: The header records a cut its body reads as whole within the octets captured, as past a HAAD Reply's
+        # whole addresses (#3888).
         # NOTE: The header ``from_data`` makes from a cut data model holds zeros past the octets captured and records
         # the cut on itself alone, so its body reads as cut, as the parse it rebuilds read it (#2880, #3880).
         lengths = frame_length.get()
-        return ('__short_read__' in schema.__dict__ or self.__short_read__ is not None
-                or (lengths is not None and lengths[1] > lengths[0]))
+        return ('__short_read__' in schema.__dict__ or '__short_read__' in self.__header__.__dict__
+                or self.__short_read__ is not None or (lengths is not None and lengths[1] > lengths[0]))
 
     def _read_original_datagram(self, data: 'bytes', *, words: 'int', unit: 'int', message: 'int',
                                 cut: 'bool') -> 'tuple[bytes, Optional[Data_Extension]]':
