@@ -256,7 +256,8 @@ Board Sweep
 #. **Run every failed check down to its root cause**, from the job's log and its
    failing step, never reporting a bare red mark. A timeout kill and a lost runner
    both read *the operation was canceled*; compare the job's duration against its cap
-   across several runs before deciding which.
+   across several runs before deciding which. A run cancelled as superseded
+   (`The Post-Merge Routine and the Main-CI Watch`_) needs no fix.
 #. **Watch** ``main`` (`The Post-Merge Routine and the Main-CI Watch`_), and
    ``develop``'s Unit Tests push runs too.
 #. **Keep the loops scheduled**, re-creating any that expired.
@@ -309,12 +310,14 @@ as one of:
 *  ``NEW`` -- a rule only DictDumper holds, which applies here too;
 *  ``CONFLICTS`` -- one that contradicts a ruling these pages record.
 
-A ``REFINED`` or ``NEW`` item is ported through issues batched by lane
-(`The Pull Request Lifecycle`_), and a ``CONFLICTS`` item goes to the owner as an
-issue of its own labelled ``needs: decision`` (`The Decision Loop`_). An item that
-applies only to DictDumper, or ports a change made here, is left alone. DictDumper's
-own issues and pull requests are cited as ``JarryShaw/DictDumper#NNN``, in plain text,
-since a bare ``#NNN`` and the ``:issue:`` and ``:pr:`` roles name this repository's.
+A ``REFINED`` or ``NEW`` item that is
+:ref:`a direct change <maintenance-direct-changes>` goes straight to its branch, and any
+other is ported through issues batched by lane (`The Pull Request Lifecycle`_). A
+``CONFLICTS`` item goes to the owner as an issue of its own labelled ``needs: decision``
+(`The Decision Loop`_). An item that applies only to DictDumper, or ports a change made
+here, is left alone. DictDumper's own issues and pull requests are cited as
+``JarryShaw/DictDumper#NNN``, in plain text, since a bare ``#NNN`` and the ``:issue:``
+and ``:pr:`` roles name this repository's.
 
 DictDumper's process docs (:file:`CONTRIBUTING.md` and the contributing pages) and its
 workflow, CI and release changes are classified and ported as they appear, without
@@ -607,13 +610,14 @@ After every merge the sweep runs, in order:
    any its keyword did not, unblock any whose condition was this merge.
 #. **Superseded runs on** ``main`` **and** ``develop`` (:issue:`3062`): cancel the
    queued and running push runs of Unit Tests, Python Compatibility, CodeQL and
-   Experimental Tests on every sha of either branch older than its head, whose results
-   the head makes moot. The head is read afresh from the API inside the cancelling
-   script, since a stale local ``origin/main`` or ``origin/develop`` would cancel the
-   real head's runs, and when the head is docs-only, the newest code-changing commit
-   keeps its runs. **This step never cancels**: Create Release, Project Status, Project
-   Status on Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any
-   scheduled run, and the head's own runs.
+   Experimental Tests on every sha of either branch older than its head. A head that
+   changes code makes every older sha's results moot; under a docs-only head, the
+   newest code-changing commit keeps its runs, which test the code the head carries.
+   The head is read afresh from the API inside the cancelling script, since a stale
+   local ``origin/main`` or ``origin/develop`` would cancel the real head's runs.
+   **This step never cancels**: Create Release, Project Status, Project Status on
+   Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any scheduled run,
+   and the head's own runs.
 #. **The latest-tier sweeps, locally**: the project modules that only CI's
    ``latest`` leg runs (Test Tiers on :doc:`workflows`) are run on a scratch tree of
    the new head of the branch the merge landed on (usually ``develop``), because a
@@ -694,9 +698,10 @@ It lands as one commit per logical change, never a stack of worker or fix commit
 squashed tree checked against the verified tree. All of ``tests/project/`` runs first,
 not only the docs tests, with the docs build where Sphinx renders the change, and
 ``actionlint``, as Lint runs it, where it touches a workflow: no push runs Lint, so a
-finding there would turn the next pull request's ``Lint`` red. For a direct change that
-adds a test, the fail-without-fix proof, or the named mutation (:ref:`test-coverage`),
-goes in its worker's report, since no pull request carries it.
+finding there would turn the next pull request's ``Lint`` red. Lint lints nothing under
+:file:`util/`, so before the push a script there is checked by ``tests/project/`` alone.
+For a direct change that adds a test, the fail-without-fix proof, or the named mutation
+(:ref:`test-coverage`), goes in its worker's report, since no pull request carries it.
 
 **The release freeze.** The push that moves ``__version__`` follows the release's docs
 sweep (:ref:`release-lines`). Once it lands, nothing else does until Create Release's

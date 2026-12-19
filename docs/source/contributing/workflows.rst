@@ -588,7 +588,11 @@ release waits for the next Vendor Update on ``main``.
 
 **Project Status** and **Milestone** are the workflows on ``pull_request_target``,
 which runs the default branch's copy of a workflow with a write token on an event a
-fork can cause, so neither runs anything the pull request supplies.
+fork can cause, so neither runs anything the pull request supplies. Whatever the pull
+request's base, GitHub runs ``main``'s copy, at its tip (`Events that trigger workflows
+<https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target>`__),
+so a change to either workflow, or to a script it runs, reaches that event once it is
+on ``main``.
 
 **Project Status** is the one that runs with a secret: it writes the project board's
 *Status* field, and each open issue's own status (:issue:`3558`), with
