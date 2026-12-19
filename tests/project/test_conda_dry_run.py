@@ -280,7 +280,10 @@ class TestItPublishesNothing(unittest.TestCase):
         for job_id in ('conda-test', 'conda-test-ktlo'):
             with self.subTest(job=job_id):
                 download = next(step for step in spec['jobs'][job_id]['steps'] if step.get('id') == 'download')
-                self.assertEqual(download['with']['name'], uploads[0][1]['with']['name'])
+                # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+                name, attempt = uploads[0][1]['with']['name'].rsplit('-', 1)
+                self.assertEqual(attempt, '${{ github.run_attempt }}')
+                self.assertEqual(download['with']['pattern'], f'{name}-*')
 
 
 @unittest.skipUnless(_workflows.HAS_YAML, _workflows.NO_YAML)

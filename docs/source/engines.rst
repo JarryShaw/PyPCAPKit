@@ -88,7 +88,7 @@ fallback in order.
    environment and ratio tables to the ``benchmark: weekly engine benchmark
    report`` thread in the ``CI reports`` Discussions category (see
    :ref:`ci reports`); the per-version table is in the run's job summary and its
-   ``benchmark-out`` artifact. :file:`examples/benchmark/run.sh` produces the same
+   ``benchmark-out-<attempt>`` artifact. :file:`examples/benchmark/run.sh` produces the same
    tables on any machine with Docker, and :file:`examples/benchmark/README.md`
    explains what each one measures.
 

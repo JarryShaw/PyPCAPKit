@@ -307,7 +307,8 @@ class TestAManualRunStillBuilds(unittest.TestCase):
     def test_conda_dist_builds_the_dispatched_commit_with_the_changes(self) -> None:
         steps = _workflows.steps('cron-conda.yml', 'conda-build')
         names = [step.get('id') or step.get('name') for step in steps]
-        self.assertEqual(names[:4], ['checkout', 'checkout-dispatched', 'download-changes', 'apply-changes'])
+        self.assertEqual(names[:5], ['checkout', 'checkout-dispatched', 'download-changes', 'pick-changes',
+                                     'apply-changes'])
         update = [step.get('name') for step in _workflows.steps('cron-conda.yml', 'conda-update')]
         self.assertLess(update.index('Get Version'), update.index('Save the changes for conda-build'))
         for step in steps:
@@ -320,7 +321,8 @@ class TestAManualRunStillBuilds(unittest.TestCase):
                                STATUS: {'cancelled': False}}
                     runs = evaluate_condition(str(step.get('if', 'true')), context)
                     with self.subTest(step=name, os=os_label, event=event_name):
-                        if name in ('checkout', 'checkout-dispatched', 'download-changes', 'apply-changes'):
+                        if name in ('checkout', 'checkout-dispatched', 'download-changes', 'pick-changes',
+                                    'apply-changes'):
                             self.assertEqual(runs, (name == 'checkout') == (event_name != DISPATCH))
                         elif name in ('install', 'download', 'conda_build', 'smoke'):
                             self.assertTrue(runs)

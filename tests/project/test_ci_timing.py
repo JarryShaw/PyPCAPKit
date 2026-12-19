@@ -2248,9 +2248,9 @@ class TestReviewWorkflow(unittest.TestCase):
         self.assertEqual([(spec['name'], spec['timeout']) for spec in specs],
                          [('CI timing report', 40), ('Post the CI timing report', 10)])
         self.assertIn('python util/ci_timing.py', self.code)
-        # The upload and the baseline download name the same artifact.
-        self.assertIn('name: ci-timing-report', self.code)
-        self.assertIn('-n ci-timing-report', self.code)
+        # The upload and the baseline download name the same artifact, by attempt (#3970).
+        self.assertIn('name: ci-timing-report-${{ github.run_attempt }}', self.code)
+        self.assertIn("-p 'ci-timing-report-*'", self.code)
 
     def test_a_capped_run_still_publishes_its_report(self) -> 'None':
         """#1930: the script's budget sits under its step's cap, which sits under the job's."""

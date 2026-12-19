@@ -71,6 +71,7 @@ jobs:
           WORKFLOW: ${{ github.event.workflow_run.name }}
           SUITE: ${{ github.event.workflow_run.check_suite_node_id }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
