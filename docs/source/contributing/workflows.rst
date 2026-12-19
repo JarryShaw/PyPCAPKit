@@ -1956,7 +1956,7 @@ A test that writes without bound fills the runner's disk rather than failing, as
 :issue:`1372`'s ``out.json`` did at several gigabytes a run. So every pytest and
 unittest command in
 :file:`.github/workflows/unit-tests.yml` runs as ``python util/cap_file_size.py
-python -m ...``: ``test``'s ``Run unit tests``; ``integration``'s,
+<command>``: ``test``'s ``Run unit tests``; ``integration``'s,
 ``pypcap-parity``'s and ``gate``'s ``Run full test suite``; the KTLO twins of
 ``test``, ``integration`` and ``pypcap-parity``, and ``test-latest-tier``, which
 share their steps; the
