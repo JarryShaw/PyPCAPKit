@@ -44,6 +44,7 @@ TCP = 'pcapkit.protocols.transport.tcp.protocol:TCP'
 UDP = 'pcapkit.protocols.transport.udp.protocol:UDP'
 DCCP = 'pcapkit.protocols.transport.dccp.protocol:DCCP'
 SCTP = 'pcapkit.protocols.transport.sctp.protocol:SCTP'
+T2 = 'pcapkit.protocols.transport.t2.protocol:T2'
 IPX = 'pcapkit.protocols.internet.ipx.protocol:IPX'
 MPLS = 'pcapkit.protocols.link.mpls.protocol:MPLS'
 LOOPBACK = 'pcapkit.protocols.link.loopback.protocol:Loopback'
@@ -57,6 +58,7 @@ OWNERS = {
     UDP: (16, 'AppType'),                     # RFC 768, Source and Destination Port
     DCCP: (16, 'AppType'),                    # RFC 4340 s5.1, Source and Destination Ports
     SCTP: (32, 'PayloadProtocolIdentifier'),  # RFC 9260 s3.3.1, Payload Protocol Identifier
+    T2: (16, None),                           # NTCIP 2201 s2.2.5, Source and Destination Port
     IPX: (8, 'Packet'),                       # the one-octet Packet Type at offset 5
     MPLS: (20, 'Label'),                      # RFC 3032 s2.1, Label (#3788)
     LOOPBACK: (32, None),                     # LINKTYPE_NULL's 4-octet address family
@@ -72,6 +74,7 @@ REGISTRARS = (
     ('register_dccp', (DCCP,), {}),
     ('register_apptype', (TCP, UDP), {'transport': ['tcp', 'udp']}),
     ('register_sctp', (SCTP,), {}),
+    ('register_t2', (T2,), {}),
     ('register_ipx', (IPX,), {}),
     ('register_mpls', (MPLS,), {}),
     ('register_loopback', (LOOPBACK,), {}),

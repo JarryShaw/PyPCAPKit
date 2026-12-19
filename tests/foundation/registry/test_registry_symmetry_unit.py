@@ -88,6 +88,7 @@ DISPATCH = {
     'TCP': 'pcapkit.protocols.transport.tcp.protocol:TCP',
     'UDP': 'pcapkit.protocols.transport.udp.protocol:UDP',
     'SCTP': 'pcapkit.protocols.transport.sctp.protocol:SCTP',
+    'T2': 'pcapkit.protocols.transport.t2.protocol:T2',
 }
 
 
@@ -237,6 +238,7 @@ MODULE_REGISTRARS = (
                     'pcapkit.protocols.transport.transport:Transport'),
     ModuleRegistrar('register_tcp', 80, 'TCP', 'pcapkit.protocols.application.application:Application'),
     ModuleRegistrar('register_udp', 1701, 'UDP', 'pcapkit.protocols.link.link:Link'),
+    ModuleRegistrar('register_t2', 161, 'T2', 'pcapkit.protocols.application.application:Application'),
     ModuleRegistrar('register_apptype', 80, 'TCP',
                     'pcapkit.protocols.application.application:Application', (('transport', 'tcp'),)),
     ModuleRegistrar('register_sctp',

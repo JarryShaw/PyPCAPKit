@@ -49,7 +49,7 @@ __all__ = [
     'register_apptype',
     'register_tcp', 'register_udp', 'register_sctp', 'register_dccp',
     'register_tcp_option', 'register_tcp_mp_option',
-    'register_udp_dstport',
+    'register_udp_dstport', 'register_t2',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
 

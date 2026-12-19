@@ -28,18 +28,20 @@ if TYPE_CHECKING:
     # Transport Layer Protocols
     from pcapkit.protocols.transport.dccp import DCCP
     from pcapkit.protocols.transport.sctp import SCTP
+    from pcapkit.protocols.transport.t2 import T2
     from pcapkit.protocols.transport.tcp import TCP
     from pcapkit.protocols.transport.udp import UDP
 
 __all__ = [
     'TRANSTYPE',   # Protocol Numbers
-    'DCCP', 'TCP', 'UDP', 'SCTP',  # Transport Layer Protocols
+    'DCCP', 'TCP', 'UDP', 'SCTP', 'T2',  # Transport Layer Protocols
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'Transport': ('transport', 'Transport'),
     'DCCP': ('dccp', 'DCCP'),
     'SCTP': ('sctp', 'SCTP'),
+    'T2': ('t2', 'T2'),
     'TCP': ('tcp', 'TCP'),
     'UDP': ('udp', 'UDP'),
 })

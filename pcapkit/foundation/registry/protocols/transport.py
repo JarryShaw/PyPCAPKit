@@ -35,6 +35,7 @@ from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_SCTP_Chunk
 from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_SCTP_ErrorCause
 from pcapkit.protocols.transport.sctp.schema import Parameter as Schema_SCTP_Parameter
+from pcapkit.protocols.transport.t2.protocol import T2
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_TCP_MPTCP
 from pcapkit.protocols.transport.tcp.schema import Option as Schema_TCP_Option
@@ -68,7 +69,7 @@ __all__ = [
     'register_apptype',
     'register_tcp', 'register_udp', 'register_sctp', 'register_dccp',
     'register_tcp_option', 'register_tcp_mp_option',
-    'register_udp_dstport',
+    'register_udp_dstport', 'register_t2',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
 ]
@@ -393,6 +394,43 @@ def register_udp_dstport(code: 'int | Enum_AppType',
 
     UDP.register_dstport(code, protocol)
     logger.debug('registered UDP destination port: %s', code)
+
+
+# NOTE: pcapkit.protocols.transport.t2.protocol.T2.__proto__
+def register_t2(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]') -> 'None':
+    r"""Register a new protocol class.
+
+    The function will register the given protocol class to the
+    :data:`pcapkit.protocols.transport.t2.protocol.T2.__proto__` registry.
+
+    Arguments:
+        code: port number
+        protocol: module descriptor or a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+
+    Important:
+        Unlike :func:`register_udp`, ``code`` is a bare port number: NTCIP 7001
+        assigns T2's ports, which no enum names.
+
+    Raises:
+        RegistryError: If ``code`` is not an :class:`int` (a :class:`bool` is
+            not accepted, even though it is one), is a member of an enum or is
+            outside the port's ``0`` to ``65535``.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, T2)
+
+    with _restoring() as held:
+        held.extend(_held_entries(T2, code))
+        T2.register(code, protocol)
+        logger.debug('registered T2 port: %s', code)
+
+        # register protocol to protocol registry
+        if isinstance(protocol, ModuleDescriptor):
+            protocol = protocol.klass
+        _register_name(protocol, (T2, code))
 
 
 # NOTE: pcapkit.protocols.transport.sctp.protocol.SCTP.__proto__

@@ -28,6 +28,7 @@ def _build(code: 'Any') -> 'Any':
     from pcapkit.protocols.link.eap.protocol import EAP
     from pcapkit.protocols.link.mpls.protocol import MPLS
     from pcapkit.protocols.link.ppp.protocol import PPP
+    from pcapkit.protocols.transport.t2.protocol import T2
 
     _ip4, _ip6, _tcp = generator._ip4, generator._ip6, generator._tcp
     if code == Protocol.Internet_Protocol_version_4:
@@ -46,6 +47,8 @@ def _build(code: 'Any') -> 'Any':
         payload = bytes(EAP.from_fields(code=2, identifier=1, data={'text': 'user'}))
     elif code in (Protocol.MPLS_Unicast, Protocol.MPLS_Multicast):
         payload = bytes(MPLS.from_fields(stack=[{'label': 0, 'ttl': 64}], payload=_ip4(6, _tcp(9999))))
+    elif code == Protocol.NTCITS_IPI:
+        payload = bytes(T2.from_fields(aid=0x41, srcport=69, dstport=69, payload=b'\x00\x01'))
     else:  # pragma: no cover
         raise LookupError(f'ppp: no payload builder for {code!r}')
     frame = generator._ppp(payload, protocol=int(code))
@@ -67,4 +70,5 @@ PINNED_TARGETS = {
     'ppp/Extensible_Authentication_Protocol': ('pcapkit.protocols.link.eap.protocol', 'EAP'),
     'ppp/MPLS_Unicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
     'ppp/MPLS_Multicast': ('pcapkit.protocols.link.mpls.protocol', 'MPLS'),
+    'ppp/NTCITS_IPI': ('pcapkit.protocols.transport.t2.protocol', 'T2'),
 }

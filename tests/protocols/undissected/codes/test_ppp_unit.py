@@ -54,7 +54,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'RTP_IPHC_Compressed_UDP_8',
             'RTP_IPHC_Compressed_RTP_8',
             'MP_Protocol',
-            'NTCITS_IPI',
             'Single_link_compression_in_multilink',
             'Compressed_datagram',
             'Protocol_802_1d_Hello_Packets',

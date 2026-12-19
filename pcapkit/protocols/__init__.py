@@ -70,7 +70,7 @@ __all__ = [
     'IPv6_Route', 'MH',
 
     # Transport Layer
-    'DCCP', 'TCP', 'UDP', 'SCTP',
+    'DCCP', 'TCP', 'UDP', 'SCTP', 'T2',
 
     # Application Layer
     'AP', 'S1AP', 'RUA', 'HNBAP', 'NBAP', 'X2AP', 'SABP', 'RNA', 'M2AP', 'M3AP',
