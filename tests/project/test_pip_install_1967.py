@@ -104,6 +104,17 @@ ELSEWHERE = {
         'env': {'LEG': 'Python ${{ needs.python-versions.outputs.latest }} on Windows (experimental, non-blocking)'},
         'run': "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
     }, 'warning'),
+    # #3995: the macOS leg's, the Windows leg's install.
+    ('experimental.yml', 'macos'): ({
+        'name': 'Install package and test dependencies',
+        'id': 'install',
+        'if': "${{ steps.python.outcome == 'success' }}",
+        'continue-on-error': True,
+        'timeout-minutes': 10,
+        'shell': 'bash',
+        'env': {'LEG': 'Python ${{ needs.python-versions.outputs.latest }} on macOS (experimental, non-blocking)'},
+        'run': "python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'",
+    }, 'warning'),
     ('python-compatibility.yml', 'compatibility'): ({
         'name': 'Install package',
         'id': 'install',

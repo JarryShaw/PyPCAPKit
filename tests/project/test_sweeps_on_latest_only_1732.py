@@ -693,8 +693,9 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
         # #2030: the last step but the steps that name and upload the job's summary.
         self.assertEqual([entry['name'] for entry in spec['steps'][-3:]],
                          ['Experimental summary', 'Name the job summary', 'Upload the job summary'])
-        # #2060: the Windows leg's job, as tests/project/test_windows_test_leg_2060.py pins.
-        expected = {'experimental.yml': ['experimental', 'windows'],
+        # #2060: the Windows leg's job, as tests/project/test_windows_test_leg_2060.py pins,
+        # and #3995's macOS one, as tests/project/test_macos_test_leg_3995.py does.
+        expected = {'experimental.yml': ['experimental', 'windows', 'macos'],
                     'unit-tests.yml': ['test-ktlo', 'integration-ktlo', 'pypcap-parity-ktlo']}
         for name in ('unit-tests.yml', 'experimental.yml'):
             with self.subTest(workflow=name):

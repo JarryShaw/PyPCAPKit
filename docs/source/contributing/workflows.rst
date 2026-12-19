@@ -1049,7 +1049,7 @@ one runs everything:
    * - ``unit-tests.yml``: ``project-tests``
      - ✅ [#project-docs-only]_
      - ✅ the project pins, a half per cell
-   * - ``experimental.yml``: ``experimental``, ``windows``
+   * - ``experimental.yml``: ``experimental``, ``windows``, ``macos``
      - ❌ skipped
      - ❌ skipped
    * - ``python-compatibility.yml``: ``compatibility``
@@ -1769,6 +1769,24 @@ every label a job installs it on, but counts no job with ``continue-on-error: tr
 so this leg never holds ``latest`` back for the blocking jobs.
 :file:`tests/project/test_windows_test_leg_2060.py` pins the job.
 
+**The macOS leg.** :file:`experimental.yml`'s ``macos`` job runs the ``ALL`` tier
+on ``macos-latest`` under ``latest``, as ``Python <latest> on macOS (experimental)``
+(:issue:`3995`), beside the Windows leg and set up as it is: the same ``needs``,
+condition, caps, pinned actions and steps, less ``Keep LF line endings``, since the
+macOS image checks text out with LF. ``Run unit tests`` hands pytest the Windows
+leg's flags and ``@`` argument file under :file:`util/cap_file_size.py`, as
+``test`` runs it, since macOS has ``RLIMIT_FSIZE``. Nothing else of the Linux
+containment runs: macOS has no cgroup scope, ``prlimit`` or ``/proc``, and the leg
+runs no superseded watcher, as the Windows leg runs none. ``Experimental summary``
+runs on the image's ``/usr/bin/python3``, as ``experimental``'s does. No extra the
+leg installs links :program:`libpcap`, so it installs none, Homebrew's keg-only one
+included. A test whose mechanism macOS lacks skips there by ``sys.platform``, as
+one Windows lacks skips by ``os.name``: the ``RLIMIT_AS`` cap
+:file:`tests/protocols/misc/test_pcapng_unit.py` measures a parse under is one,
+since macOS's ``RLIMIT_AS`` is its ``RLIMIT_RSS``. Python Versions' weekly job
+counts neither leg, as neither gates anything.
+:file:`tests/project/test_macos_test_leg_3995.py` pins the job.
+
 Test Tiers
 ----------
 
@@ -1845,7 +1863,7 @@ Which legs run which tier:
    * - ``project-tests``, on ``latest``, a half per cell
      - the project pins
    * - ``test``, ``latest``'s coverage leg and PyPy's among them, ``test-ktlo``,
-       ``experimental``, ``windows``
+       ``experimental``, ``windows``, ``macos``
      - ``ALL``
    * - ``integration`` on ``latest``
      - ``ALL`` and ``LATEST``
@@ -1970,8 +1988,8 @@ inherits the cap. A write past it raises ``OSError: [Errno 27] File too large`` 
 Python, since CPython ignores ``SIGXFSZ``, so the test errors; any other program is
 killed by the signal, whose default action the script restores before it execs.
 ``experimental.yml``'s ``experimental`` legs get the same 2 GiB through
-``prlimit --fsize`` (see above); its ``windows`` leg has no cap, as Windows has no
-``RLIMIT_FSIZE``.
+``prlimit --fsize`` (see above), and its ``macos`` leg through the script; its
+``windows`` leg has no cap, as Windows has no ``RLIMIT_FSIZE``.
 
 :file:`tests/project/test_file_size_caps_1969.py` fails when a command in
 ``unit-tests.yml`` runs pytest, unittest or :file:`util/run_unittest_leg.py`
@@ -2001,8 +2019,8 @@ to a script. Each script's docstring says what it does; each has tests under
        ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` and
        ``cron-conda.yml``'s ``conda-test`` (and so their KTLO twins), as
        ``leg_summary.py ktlo``;
-       ``Experimental summary`` in ``experimental.yml``'s ``experimental`` and
-       ``windows``, as ``leg_summary.py experimental``.
+       ``Experimental summary`` in ``experimental.yml``'s ``experimental``,
+       ``windows`` and ``macos``, as ``leg_summary.py experimental``.
      - ❌
    * - :file:`util/classify_changes.py`
      - ``Classify the diff`` in the ``changes`` job of ``unit-tests.yml``, of
@@ -2027,7 +2045,7 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/pip_install.py`
      - The install step of ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``experimental.yml``'s
-       ``experimental`` and ``windows`` and ``python-compatibility.yml``'s
+       ``experimental``, ``windows`` and ``macos`` and ``python-compatibility.yml``'s
        ``compatibility``, at the
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.

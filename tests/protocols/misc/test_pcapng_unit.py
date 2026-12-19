@@ -4700,6 +4700,8 @@ class PCAPNGNegativeLengthTests(unittest.TestCase):
         """
         if importlib.util.find_spec('resource') is None:  # pragma: no cover
             self.skipTest('the resource module is unavailable on this platform')
+        if sys.platform == 'darwin':  # pragma: no cover
+            self.skipTest("macOS's RLIMIT_AS is its RLIMIT_RSS, which caps no address space (#3995)")
         if sys.implementation.name == 'graalpy':  # pragma: no cover
             self.skipTest('GraalPy has no resource.setrlimit to cap the subprocess with (#1963)')
 

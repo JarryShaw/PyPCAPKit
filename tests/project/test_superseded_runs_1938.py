@@ -206,8 +206,8 @@ class TestTheGate(unittest.TestCase):
 
     def test_every_other_job_needs_it_and_skips_on_its_output(self) -> None:
         others = [job_id for job_id in self.jobs if job_id != GATE]
-        # #2060: `windows`, the Windows leg, skips with the rest.
-        self.assertEqual(sorted(others), ['changes', 'experimental', 'python-versions', 'windows'])
+        # #2060: `windows`, the Windows leg, skips with the rest, as does #3995's `macos`.
+        self.assertEqual(sorted(others), ['changes', 'experimental', 'macos', 'python-versions', 'windows'])
         for job_id in others:
             body = self.jobs[job_id]
             needs = body['needs'] if isinstance(body['needs'], list) else [body['needs']]
@@ -235,7 +235,7 @@ class TestTheGate(unittest.TestCase):
         return runs
 
     def test_a_superseded_commit_skips_every_job_and_anything_else_runs_them(self) -> None:
-        for job_id in ('python-versions', 'changes', 'experimental', 'windows'):
+        for job_id in ('python-versions', 'changes', 'experimental', 'windows', 'macos'):
             with self.subTest(job=job_id):
                 self.assertFalse(self.run_if(job_id, 'false'))
                 self.assertTrue(self.run_if(job_id, 'true'))
@@ -246,7 +246,7 @@ class TestTheGate(unittest.TestCase):
                 self.assertTrue(self.run_if(job_id, '', gate='cancelled'))
                 # A cancelled run stays cancelled.
                 self.assertFalse(self.run_if(job_id, 'true', cancelled=True))
-        for legs in ('experimental', 'windows'):
+        for legs in ('experimental', 'windows', 'macos'):
             # A docs-only pull request still skips the legs.
             self.assertFalse(self.run_if(legs, 'true', code='false'))
             # And the legs still need the jobs they read: `!cancelled()` drops only the implicit `success()`.

@@ -573,10 +573,11 @@ class TestItGatesNothing(unittest.TestCase):
         self.assertTrue(ci_timing.JUNIT_ARTIFACT.startswith('junit-'))
         self.assertEqual([path.name for path in sorted((ROOT / 'util').glob('*.py'))
                           if 'resource-monitor' in path.read_text(encoding='utf-8')], [])
-        # #2060's `windows` runs no monitor and downloads nothing.
+        # #2060's `windows` and #3995's `macos` run no monitor and download nothing.
         jobs = workflow(EXPERIMENTAL[0])['jobs']
-        self.assertEqual(list(jobs), ['current', 'python-versions', 'changes', 'experimental', 'windows'])
-        self.assertNotIn('resource-monitor', json.dumps(jobs['windows']))
+        self.assertEqual(list(jobs), ['current', 'python-versions', 'changes', 'experimental', 'windows', 'macos'])
+        for job_id in ('windows', 'macos'):
+            self.assertNotIn('resource-monitor', json.dumps(jobs[job_id]))
 
 
 class TestTheDocsSayIt(unittest.TestCase):

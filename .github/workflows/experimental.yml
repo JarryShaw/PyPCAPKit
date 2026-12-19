@@ -10,8 +10,9 @@ name: Experimental Tests
 #
 # Its check names, `Python <version> (experimental)`, follow unit-tests.yml's
 # `Python <version>` form, a GraalPy part's `Python <version> (part <K>)
-# (experimental)` as a PyPy part's does there (#3320), and `windows`'s is
-# `Python <latest> on Windows (experimental)` (#2060); no required context of
+# (experimental)` as a PyPy part's does there (#3320), `windows`'s is
+# `Python <latest> on Windows (experimental)` (#2060), and `macos`'s
+# `Python <latest> on macOS (experimental)` (#3995); no required context of
 # ruleset 23497679 names one.
 #
 # The same events and `changes` job as unit-tests.yml, so a docs-only pull
@@ -808,6 +809,128 @@ jobs:
         shell: bash
         env:
           JOB_NAME: Python ${{ needs.python-versions.outputs.latest }} on Windows (experimental)
+        run: if [ -s "$RUNNER_TEMP/job-summary.md" ]; then printf '%s\n' "$JOB_NAME" > "$RUNNER_TEMP/job-summary.name"; fi
+
+      - name: Upload the job summary
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: job-summary-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/job-summary.md
+            ${{ runner.temp }}/job-summary.name
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # #3995: the unit tier on macOS, as `windows` runs it on Windows (#2060), so
+  # that a release has had a test run there too. One leg, on `latest`, and
+  # non-blocking by the same mechanics. Of `experimental`'s Linux containment
+  # only the file-size cap runs here, as util/cap_file_size.py, since macOS has
+  # `resource` but no `prlimit`; no scope, which needs systemd; no resource
+  # monitor, which reads /proc; no superseded watcher, as on Windows. So the
+  # tests' cap is the step's own. The image checks text out with LF, so there
+  # is no line-ending step, and no extra installed here links libpcap, so not
+  # Homebrew's keg-only one either.
+  macos:
+    name: Python ${{ needs.python-versions.outputs.latest }} on macOS (experimental)
+    if: >-
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.python-versions.result == 'success'
+      && needs.current.outputs.current != 'false' && needs.changes.outputs.code != 'false'
+      && needs.changes.outputs.test-only != 'true' }}
+    needs: [current, changes, python-versions]
+    runs-on: macos-latest
+    timeout-minutes: 80
+    continue-on-error: true
+    permissions:
+      contents: read
+    env:
+      ANNOTATION_LEVEL: warning
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
+        continue-on-error: true
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        id: python
+        if: ${{ steps.checkout.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          python-version: ${{ needs.python-versions.outputs.latest }}
+          cache: pip
+
+      - name: Install package and test dependencies
+        id: install
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: bash
+        env:
+          LEG: Python ${{ needs.python-versions.outputs.latest }} on macOS (experimental, non-blocking)
+        run: python util/pip_install.py -e '.[test,DPKT,crypto,asn1]'
+
+      - name: Report available parallelism
+        id: parallelism
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        run: python -c "import os; print('cpu_count', os.cpu_count())"
+
+      # `windows`'s selection, flags and `@` argument file, under
+      # util/cap_file_size.py, as unit-tests.yml `test` runs pytest (#1969).
+      - name: Run unit tests
+        id: tests
+        if: ${{ steps.install.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 60
+        shell: bash
+        run: |
+          if ! skipped=$(python -c "from tests._tiers import latest_tier_paths; print(' '.join(latest_tier_paths()))"); then
+            echo "::${ANNOTATION_LEVEL} title=Could not compute the LATEST tier::tests._tiers.latest_tier_paths() failed -- see the traceback above."
+            exit 1
+          fi
+          set -- -q -n logical --dist load \
+            --durations=30 --durations-min=1.0 --junitxml="$RUNNER_TEMP/junit.xml" \
+            --ignore=tests/integration \
+            --ignore-glob='*_runtime.py' \
+            --ignore-glob='*_regression.py'
+          args="$RUNNER_TEMP/latest-tier.args"
+          for module in $skipped; do
+            printf '%s\n' "--ignore=$module"
+          done > "$args"
+          python util/cap_file_size.py python -m pytest "$@" "@$args"
+
+      - name: Upload test timings
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: junit-experimental-macos-${{ needs.python-versions.outputs.latest }}
+          path: ${{ runner.temp }}/junit.xml
+          if-no-files-found: warn
+          retention-days: 14
+
+      # `experimental`'s, on the image's /usr/bin/python3, as there (#1967).
+      - name: Experimental summary
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        env:
+          LEG: Python ${{ needs.python-versions.outputs.latest }} on macOS (experimental, non-blocking)
+          STEPS: ${{ toJSON(steps) }}
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: /usr/bin/python3 util/leg_summary.py experimental
+
+      - name: Name the job summary
+        if: ${{ always() }}
+        continue-on-error: true
+        shell: bash
+        env:
+          JOB_NAME: Python ${{ needs.python-versions.outputs.latest }} on macOS (experimental)
         run: if [ -s "$RUNNER_TEMP/job-summary.md" ]; then printf '%s\n' "$JOB_NAME" > "$RUNNER_TEMP/job-summary.name"; fi
 
       - name: Upload the job summary
