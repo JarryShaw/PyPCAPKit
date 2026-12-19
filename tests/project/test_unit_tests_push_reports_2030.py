@@ -331,7 +331,9 @@ class TestTheJobs(unittest.TestCase):
     def test_it_never_checks_out_the_runs_head(self) -> None:
         """The default branch's scripts alone, as ``workflow_run`` checks out; the head is data in ``env:``."""
         uses = [entry for entry in discussion()['steps'] if 'uses' in entry]
-        self.assertEqual(len(uses), 1)
+        # The checkout and its second attempt (#3977).
+        self.assertEqual(len(uses), 2)
+        self.assertEqual((uses[1]['uses'], uses[1]['with']), (uses[0]['uses'], uses[0]['with']))
         self.assertTrue(pinned(uses[0]['uses'], 'actions/checkout'), uses[0]['uses'])
         self.assertEqual(uses[0]['with'], {
             'sparse-checkout': ''.join(f'util/{script}\n' for script in SCRIPTS),

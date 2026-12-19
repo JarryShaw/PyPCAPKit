@@ -97,6 +97,9 @@ MASKED_ON_EVERY_LEG = {
     ('unit-tests.yml', 'test-ktlo'): ('Upload test timings',),
     ('unit-tests.yml', 'integration-ktlo'): ('Upload test timings',),
     ('create-release.yml', 'pypi-ktlo'): ('Publish package to TestPyPI',),
+    # #3977: a sparse checkout's first attempt, which ``Retry the checkout`` backs.
+    ('create-release.yml', 'conda-test-ktlo'): ('Checkout code',),
+    ('cron-conda.yml', 'conda-test-ktlo'): ('Checkout code',),
 }
 #: ``engine-tests``'s KTLO steps: the KTLO cells, and the setup step of their
 #: interpreters, which reads :data:`ENGINE_KTLO_OUTPUT` (#1660).
