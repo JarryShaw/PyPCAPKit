@@ -55,7 +55,7 @@ from pcapkit.corekit.schema.short_read import cut_at, hoist_short_read
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN,
+from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, CODE_REGISTRIES,
                                                      DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      FMIPV6_OPTIONS_OFFSET, IND_REQUIRED_OPTIONS,
@@ -806,10 +806,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            A reserved bit set is warned of, and refused on a construction
            (:issue:`3808`).
 
+           ``code`` is read as a member of the type's Code registry, where
+           :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES`
+           names one (:issue:`3755`).
+
         """
         if length is None:
             length = len(self)
         schema = self.__header__
+        registry = CODE_REGISTRIES.get(schema.type)
+        if registry is not None:
+            schema.code = registry.get(schema.code)
         self._message_code = schema.code
 
         name = self._lookup_registry(self.__type__, schema.type)
@@ -858,7 +865,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Args:
             type: ICMPv6 type.
-            code: ICMPv6 code; meaning is entirely ``type``-dependent.
+            code: ICMPv6 code; meaning is entirely ``type``-dependent. A
+                member of the type's Code registry, where
+                :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES`
+                names one, or an :class:`int`.
             checksum: Checksum; if :data:`None` and
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on,
                 computed over ``pseudo`` (:rfc:`4443#section-2.3`), or left to
@@ -919,9 +929,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            A :obj:`bytes` body is parsed with ``type`` and ``code`` at hand,
            which lay out a Duplicate Address message (:issue:`3753`).
 
+           ``code`` resolves against the type's Code registry, where
+           :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES`
+           names one (:issue:`3755`).
+
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
-        code_val = self._make_uint(code, bits=8, name='code')
+        registry = CODE_REGISTRIES.get(type_val)
+        if registry is None:
+            code_val = self._make_uint(code, bits=8, name='code')
+        else:
+            code_val = self._make_index(code, registry, bits=8, name='code')
 
         if isinstance(body, bytes):
             # NOTE: A body with a fixed part, which ``code`` sizes for a Duplicate Address one, ends with its octets,

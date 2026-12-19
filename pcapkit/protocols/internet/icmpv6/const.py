@@ -5,16 +5,44 @@
 
 """
 
+from typing import TYPE_CHECKING
+
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.extended_echo_reply_code import \
+    ExtendedEchoReplyCode as Enum_ExtendedEchoReplyCode
+from pcapkit.const.icmpv6.extended_echo_request_code import \
+    ExtendedEchoRequestCode as Enum_ExtendedEchoRequestCode
 from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
+from pcapkit.const.icmpv6.node_information_query_code import \
+    NodeInformationQueryCode as Enum_NodeInformationQueryCode
+from pcapkit.const.icmpv6.node_information_response_code import \
+    NodeInformationResponseCode as Enum_NodeInformationResponseCode
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
+from pcapkit.const.icmpv6.router_renumbering_code import \
+    RouterRenumberingCode as Enum_RouterRenumberingCode
 from pcapkit.const.icmpv6.type import Type as Enum_Type
+
+if TYPE_CHECKING:
+    from pcapkit.corekit.enum import EnumLookup
 
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
            'FMIPV6_OPTIONS_OFFSET', 'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET',
-           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS']
+           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS',
+           'CODE_REGISTRIES']
+
+#: IANA's Code registry of each type, which its ``code`` is read and made as a
+#: member of.
+#:
+#: .. versionadded:: 1.13.0
+CODE_REGISTRIES = {
+    Enum_Type.Router_Renumbering: Enum_RouterRenumberingCode,
+    Enum_Type.ICMP_Node_Information_Query: Enum_NodeInformationQueryCode,
+    Enum_Type.ICMP_Node_Information_Response: Enum_NodeInformationResponseCode,
+    Enum_Type.Extended_Echo_Request: Enum_ExtendedEchoRequestCode,
+    Enum_Type.Extended_Echo_Reply: Enum_ExtendedEchoReplyCode,
+}  # type: dict[int, type[EnumLookup]]
 
 #: NAT64 prefix length, in bits, by the PREF64 option's Prefix Length Code
 #: (:rfc:`8781#section-4`).

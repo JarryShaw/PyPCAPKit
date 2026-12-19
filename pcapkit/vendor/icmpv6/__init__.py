@@ -35,6 +35,16 @@ enumerations include:
      - ICMPv6 Duplicate Address Confirmation Code Suffixes [*]_
    * - :class:`ICMPv6_PField <pcapkit.vendor.icmpv6.p_field.PField>`
      - ICMPv6 P-Field Values [*]_
+   * - :class:`ICMPv6_RouterRenumberingCode <pcapkit.vendor.icmpv6.router_renumbering_code.RouterRenumberingCode>`
+     - ICMPv6 Router Renumbering Codes [*]_
+   * - :class:`ICMPv6_NodeInformationQueryCode <pcapkit.vendor.icmpv6.node_information_query_code.NodeInformationQueryCode>`
+     - ICMPv6 Node Information Query Codes [*]_
+   * - :class:`ICMPv6_NodeInformationResponseCode <pcapkit.vendor.icmpv6.node_information_response_code.NodeInformationResponseCode>`
+     - ICMPv6 Node Information Response Codes [*]_
+   * - :class:`ICMPv6_ExtendedEchoRequestCode <pcapkit.vendor.icmpv6.extended_echo_request_code.ExtendedEchoRequestCode>`
+     - ICMPv6 Extended Echo Request Codes [*]_
+   * - :class:`ICMPv6_ExtendedEchoReplyCode <pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode>`
+     - ICMPv6 Extended Echo Reply Codes [*]_
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-1
@@ -48,6 +58,11 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-157-code-suffix
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-158-code-suffix
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#p-field-values
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-16
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-17
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-18
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-160
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-161
 
 """
 
@@ -58,13 +73,23 @@ from pcapkit.vendor.icmpv6.duplicate_address_confirmation_code_suffix import \
     DuplicateAddressConfirmationCodeSuffix as ICMPv6_DuplicateAddressConfirmationCodeSuffix
 from pcapkit.vendor.icmpv6.duplicate_address_request_code_suffix import \
     DuplicateAddressRequestCodeSuffix as ICMPv6_DuplicateAddressRequestCodeSuffix
+from pcapkit.vendor.icmpv6.extended_echo_reply_code import \
+    ExtendedEchoReplyCode as ICMPv6_ExtendedEchoReplyCode
+from pcapkit.vendor.icmpv6.extended_echo_request_code import \
+    ExtendedEchoRequestCode as ICMPv6_ExtendedEchoRequestCode
 from pcapkit.vendor.icmpv6.fmipv6_message_type import FMIPv6MessageType as ICMPv6_FMIPv6MessageType
 from pcapkit.vendor.icmpv6.nd_option import NDOption as ICMPv6_NDOption
+from pcapkit.vendor.icmpv6.node_information_query_code import \
+    NodeInformationQueryCode as ICMPv6_NodeInformationQueryCode
+from pcapkit.vendor.icmpv6.node_information_response_code import \
+    NodeInformationResponseCode as ICMPv6_NodeInformationResponseCode
 from pcapkit.vendor.icmpv6.p_field import PField as ICMPv6_PField
 from pcapkit.vendor.icmpv6.parameter_problem_code import \
     ParameterProblemCode as ICMPv6_ParameterProblemCode
 from pcapkit.vendor.icmpv6.qtype import Qtype as ICMPv6_Qtype
 from pcapkit.vendor.icmpv6.router_preference import RouterPreference as ICMPv6_RouterPreference
+from pcapkit.vendor.icmpv6.router_renumbering_code import \
+    RouterRenumberingCode as ICMPv6_RouterRenumberingCode
 from pcapkit.vendor.icmpv6.time_exceeded_code import TimeExceededCode as ICMPv6_TimeExceededCode
 from pcapkit.vendor.icmpv6.type import Type as ICMPv6_Type
 
@@ -73,4 +98,6 @@ __all__ = [
     'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode', 'ICMPv6_ParameterProblemCode',
     'ICMPv6_FMIPv6MessageType', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference', 'ICMPv6_Qtype', 'ICMPv6_AROStatus',
     'ICMPv6_DuplicateAddressRequestCodeSuffix', 'ICMPv6_DuplicateAddressConfirmationCodeSuffix', 'ICMPv6_PField',
+    'ICMPv6_RouterRenumberingCode', 'ICMPv6_NodeInformationQueryCode', 'ICMPv6_NodeInformationResponseCode',
+    'ICMPv6_ExtendedEchoRequestCode', 'ICMPv6_ExtendedEchoReplyCode',
 ]
