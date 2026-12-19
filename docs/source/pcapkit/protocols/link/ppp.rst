@@ -125,7 +125,11 @@ other fragment is kept raw, as no fragment is reassembled.
    construction (:issue:`3904`), as are BAP's Link-Type and Phone-Delta below 4,
    NBFCP's Name-Projection other than 2 plus 17 per NetBIOS name
    (:issue:`3929`), and a CBCP option Length [MS-CBCP] does not allow, with no
-   engine set (:issue:`3962`).
+   engine set (:issue:`3962`). Under ``PCAPKIT_MIMIC=wireshark``, CBCP's
+   User-Specified Number, Pre-Specified Number and List of Numbers at 4 are
+   refused, and its List of Numbers below 4 is built with a warning
+   (:issue:`3966`), and a User-Specified Number or List of Numbers whose
+   Address has no terminating zero within it is refused (:issue:`3972`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -365,21 +369,22 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Wireshark flags beyond those are warned of on a parse and a rebuild, and
        refused on a fresh construction: BCP's Management-Inline and
        Bridge-Control-Packet-Indicator other than 2 or 3, checked against
-       Wireshark's 3; and CBCP's List of Numbers below 4. A Length the option's
-       specification gives, or that none constrains, is built and warned of on
-       a construction too: Management-Inline and
-       Bridge-Control-Packet-Indicator at 2 (:rfc:`3518#section-5.8`,
-       :rfc:`3518#section-5.9`); BCP's LAN-Identification other than 3, which
-       :rfc:`1638#section-5.5` gives and :rfc:`3518` does not, listing the
-       option as obsoleted; CBCP's Pre-Specified Number at 2 or 3, checked
-       against Wireshark's 4; BAP's Link-Type at 4 or above 5, as
-       a receiver sets the Link Type bits it is not sent to 0 and ignores any
-       past those defined (:rfc:`2125#section-6.1`); CCP's type 25 other than 3
-       and type 27, V.44/LZJH, below 4, which no specification constrains: IANA
-       leaves type 25 unassigned, :rfc:`1976#section-3` giving its Length of 3
-       to an LCP option, and V.44/LZJH has only an expired Internet-Draft; and
-       the VSNCP options below, which ``dissect_vsncp`` checks, whatever the
-       OUI, as 3GPP2's, and :rfc:`3772#section-2` leaves to the vendor:
+       Wireshark's 3. A Length the option's specification gives, or that none
+       constrains, is built and warned of on a construction too:
+       Management-Inline and Bridge-Control-Packet-Indicator at 2
+       (:rfc:`3518#section-5.8`, :rfc:`3518#section-5.9`); BCP's
+       LAN-Identification other than 3, which :rfc:`1638#section-5.5` gives and
+       :rfc:`3518` does not, listing the option as obsoleted; CBCP's
+       Pre-Specified Number at 2 or 3, checked against Wireshark's 4, and its
+       List of Numbers below 4, which [MS-CBCP] gives no Length; BAP's
+       Link-Type at 4 or above 5, as a receiver sets the Link Type bits it is
+       not sent to 0 and ignores any past those defined
+       (:rfc:`2125#section-6.1`); CCP's type 25 other than 3 and type 27,
+       V.44/LZJH, below 4, which no specification constrains: IANA leaves type
+       25 unassigned, :rfc:`1976#section-3` giving its Length of 3 to an LCP
+       option, and V.44/LZJH has only an expired Internet-Draft; and the VSNCP
+       options below, which ``dissect_vsncp`` checks, whatever the OUI, as
+       3GPP2's, and :rfc:`3772#section-2` leaves to the vendor:
 
        * PDN Identifier (1), PDN Type (3), Attach Type (7) and Address
          Allocation Cause (9) other than 3;
@@ -390,8 +395,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        The Vendor-Specific option of OSINLCP, BCP and PPPMuxCP, BCP's
        Management-Inline and Bridge-Control-Packet-Indicator at 3, and CBCP's
        No Callback at any Length are read and built silently, as Wireshark
-       reads them unflagged, and so are CBCP's User-Specified Number and
-       Pre-Specified Number at 4, which pass ``dissect_cbcp``'s Length checks.
+       reads them unflagged. CBCP's User-Specified Number, Pre-Specified Number
+       and List of Numbers at 4 pass ``dissect_cbcp``'s Length checks, but its
+       reading of the Callback Address runs past them and throws, so they are
+       refused on a parse and a construction, and warned of on a rebuild, as
+       too short to read, where tshark reports the packet malformed.
        Where ``dissect_vsncp`` reads a Terminate-Request's or Terminate-Ack's
        data as options too, :mod:`pcapkit` keeps it as octets, as that data is
        uninterpreted (:rfc:`1661#section-5.5`). ATCP, IPXCP, BVCP, NBFCP,
@@ -426,6 +434,31 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``dissect_cp`` reads Code 4's as options, as for a Configure-Reject, and
        those of Codes 0 and 8 to 13 as LCP's fields, as CBCP gives those Codes
        no layout (:file:`dissectors/packet-ppp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
+       (:file:`dpkt/ppp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy 2.8.0 binds nothing to ``PPP`` at ``0xC029``
+       (:file:`scapy/layers/ppp.py`)
+   * - PPP, a CBCP User-Specified Number or List of Numbers above a Length of
+       4 an Address of which has no terminating zero within it,
+       :meth:`PPP._read_options
+       <pcapkit.protocols.link.ppp.protocol.PPP._read_options>`
+     - unset
+     - read and built silently, as :mod:`pcapkit` keeps a CBCP option's data
+       as octets, though [MS-CBCP] has an Address a null-terminated ASCII
+       string (section 2.2.2)
+   * -
+     - ``wireshark``
+     - refused on a parse and a construction, and warned of on a rebuild, as
+       ``dissect_cbcp_callback_opt_common`` reads the Callback Delay, then each
+       Address Type and its Address with ``tvb_strsize``, which throws where an
+       Address has no zero before the option ends, a lone Address Type after a
+       terminated Address included, and tshark reports the packet malformed.
+       In a capture cut short, it is as unset, as the cut reads the octets it
+       leaves out as zeros (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone
