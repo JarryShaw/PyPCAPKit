@@ -1254,7 +1254,10 @@ already idempotent (<code class="docutils literal notranslate"><span class="pre"
 check exists only to save the cost of the build matrix, not for correctness.
 After the GitHub upload, <code class="file docutils literal notranslate"><span class="pre">util/index_listed.py</span></code> reads PyPI’s simple
 API, retrying for its lag, and fails a leg whose files it does not list by
-name: <code class="docutils literal notranslate"><span class="pre">skip-existing</span></code> passes a refused upload too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3893">#3893</a>).</p></li>
+name: <code class="docutils literal notranslate"><span class="pre">skip-existing</span></code> passes a refused upload too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3893">#3893</a>). A read’s
+timeout holds for each address PyPI resolves to in turn, so the reads and the
+waits share one deadline, past which the files are unchecked, and the step’s
+cap is a minute longer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3938">#3938</a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conda</span></code> compares Anaconda’s count against the expected one – the one
 <code class="docutils literal notranslate"><span class="pre">noarch</span></code> file (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>) – as the same kind of job-level cost saver,
 which <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> reads too, so a complete release builds and installs
