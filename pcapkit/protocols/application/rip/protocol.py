@@ -52,6 +52,7 @@ import ipaddress
 from typing import TYPE_CHECKING, Generic, TypeVar, cast, overload
 
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_ENTRY_COMMANDS,
@@ -453,8 +454,8 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             The version for :meth:`make`.
 
         """
-        record = data.get('__short_read__')
-        if record is not None and (record[0] == 'command' or tuple(record) == ('version', 0)):
+        record = cut_at(data)
+        if record is not None and (record.field == 'command' or record == ('version', 0)):
             return own
         return data.version
 
@@ -489,16 +490,10 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             data ends before.
 
         """
-        record = schema.__dict__.get('__short_read__')
-        if record is None:
+        record = cut_at(schema)
+        if record is None or not field_cut(schema, name):
             return None
-        cut, count = record
-        for key in schema.__fields__:
-            if key == cut:
-                return count if key == name else 0
-            if key == name:
-                return None
-        return None
+        return record.count if record.field == name else 0
 
     def _check_framing(self, start: 'int', entries: 'bool', length: 'Optional[int]') -> 'None':
         """Refuse a message the octets on the wire end inside the headers or an entry of.

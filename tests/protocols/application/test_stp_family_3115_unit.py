@@ -220,6 +220,11 @@ class SpecificationTests(_STPTestCase):
         cut = self.RSTP(RST[:2])
         self.assertEqual(cut.info.__short_read__[0], 'version')
         self.assertEqual(bytes(self.RSTP.from_data(cut.info)), RST[:2])
+        # NOTE: A record past the Version 1 Length leaves the one read, which the rebuild writes back (#3890).
+        rst = self.STP(RST[:35] + b'\x05')
+        self.assertEqual(rst.info.version_1_length, 5)
+        self.assertEqual(bytes(self.RSTP.from_data({**rst.info.to_dict(), '__short_read__': ('payload', 0)})),
+                         RST[:35] + b'\x05')
         mstp = self.STP(MST)
         self.assertEqual([klass.__length_hint__(mstp) for klass in (self.STP, self.STPv0, self.RSTP, self.MSTP)],
                          [102, 35, 36, 102])

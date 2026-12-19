@@ -600,6 +600,23 @@ class CutTests(unittest.TestCase):
                         rebuilt = member.from_data(member(cut).info).data
                     self.assertEqual((rebuilt, messages), (cut, []))
 
+    def test_an_entry_held_before_the_cut_is_checked(self) -> 'None':
+        """A cut inside a later entry leaves those before it whole, so their rules still apply (#3890)."""
+        from pcapkit.protocols.application.rip.protocol import RIP
+
+        with collect_protocol_warnings() as messages:
+            layer = RIP(header(2, 1) + v1_entry(metric=17) + v1_entry()[:5])
+        self.assertEqual(layer.info.__short_read__, ('entries', 25))
+        self.assertEqual(messages, ['RIPv1: entry 0: invalid metric: 17'])
+
+    def test_a_later_version_cut_past_it_rebuilds_it(self) -> 'None':
+        """A later version read as RIPv1 rebuilds the Version captured where the data ends after it (#3890)."""
+        from pcapkit.protocols.application.rip.protocol import RIP
+
+        layer = RIP(header(2, 3)[:2])
+        self.assertEqual((type(layer).__name__, layer.info.__short_read__), ('RIPv1', ('reserved', 0)))
+        self.assertEqual(RIP.from_data(layer.info).data, header(2, 3)[:2])
+
 
 class RuleTests(unittest.TestCase):
     """Each rule a parse warns of, under each mimic: Wireshark and Scapy read and build it silently.
