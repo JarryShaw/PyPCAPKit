@@ -49,11 +49,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 util/issue_pr_kinds.py --github-output
 
+      # Named by attempt, as `pr` reads it (#3970).
       - name: Upload the kinds
         if: ${{ steps.regenerate.outputs.publish == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: issue-pr-kinds
+          name: issue-pr-kinds-${{ github.run_attempt }}
           path: tests/project/issue_pr_roles_fixtures/kinds.json
           retention-days: 30
 
@@ -111,13 +112,33 @@ jobs:
           token: ${{ steps.app.outputs.token }}
           persist-credentials: false
 
+      # Every attempt's kinds the run holds, and the highest attempt's up to this
+      # run's, as GitHub Pages reads its site (#3970).
       - name: Download the kinds
         if: ${{ steps.key.outputs.set == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name issue-pr-kinds
-          --dir "$RUNNER_TEMP/kinds"
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'issue-pr-kinds-*' \
+            --dir "$RUNNER_TEMP/issue-pr-kinds"
+          found=
+          attempt=0
+          for part in "$RUNNER_TEMP"/issue-pr-kinds/issue-pr-kinds-*/; do
+            n=${part%/}
+            n=${n##*/issue-pr-kinds-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              found=${part%/}
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::error::Run $GITHUB_RUN_ID has no issue-pr-kinds artifact from attempt $GITHUB_RUN_ATTEMPT or earlier."
+            exit 1
+          fi
+          mv "$found" "$RUNNER_TEMP/kinds"
 
       # #3861: as cron-python-versions.yml's push, through `gh auth setup-git`.
       - name: Push the kinds and open or update their pull request

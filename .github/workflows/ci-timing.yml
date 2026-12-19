@@ -77,8 +77,9 @@ jobs:
         run: python -m pip install requests lxml
 
       # The newest earlier run that uploaded a report, so a week whose run failed
-      # on a HARD threshold is still next week's baseline. A first run, or one
-      # after 90 days without a report, has none and says so.
+      # on a HARD threshold is still next week's baseline. Of its attempts, the
+      # highest, its last report: a finished run holds no later one (#3970). A
+      # first run, or one after 90 days without a report, has none and says so.
       - name: Fetch the previous report as the baseline
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,9 +90,26 @@ jobs:
           mkdir -p prev
           for id in $(gh run list -R "$REPO" --workflow ci-timing.yml --limit 10 --json databaseId -q '.[].databaseId'); do
             [ "$id" = "$RUN_ID" ] && continue
-            if gh run download "$id" -R "$REPO" -n ci-timing-report -D prev 2>/dev/null; then
-              echo "Baseline: run $id"
-              exit 0
+            dir="$RUNNER_TEMP/baseline-$id"
+            if gh run download "$id" -R "$REPO" -p 'ci-timing-report-*' -D "$dir" 2>/dev/null; then
+              report=
+              attempt=0
+              for part in "$dir"/ci-timing-report-*/; do
+                n=${part%/}
+                n=${n##*/ci-timing-report-}
+                case "$n" in
+                  ''|*[!0-9]*) continue ;;
+                esac
+                if [ "$n" -gt "$attempt" ]; then
+                  attempt=$n
+                  report=${part%/}
+                fi
+              done
+              if [ -n "$report" ]; then
+                cp "$report"/* prev/
+                echo "Baseline: run $id, attempt $attempt"
+                exit 0
+              fi
             fi
           done
           echo "::notice title=No baseline::No earlier ci-timing-report artifact was found, so the week-over-week checks are skipped."
@@ -120,11 +138,13 @@ jobs:
           fi
 
       # 90 days, so the trend is a series of weekly reports rather than one.
+      # Named by attempt, as `discussion` and the next run's baseline read it
+      # (#3970).
       - name: Upload the report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ci-timing-report
+          name: ci-timing-report-${{ github.run_attempt }}
           path: |
             report.json
             report.md
@@ -150,13 +170,37 @@ jobs:
         with:
           persist-credentials: false
 
-      # A run that never wrote a report uploaded none; the script then warns.
+      # Every attempt's report the run holds (#3970). A run that never wrote a
+      # report uploaded none; the script then warns.
       - name: Download the report
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ci-timing-report
+          pattern: ci-timing-report-*
           path: report
+
+      # The highest attempt's up to this run's, where the next step reads it.
+      # download-artifact writes a lone match into `path` itself, and each of
+      # several into `path/<name>`.
+      - name: Pick the latest attempt's report
+        continue-on-error: true
+        run: |
+          dir=report
+          attempt=0
+          for part in report/ci-timing-report-*/; do
+            n=${part%/}
+            n=${n##*/ci-timing-report-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          if [ "$dir" != report ]; then
+            cp "$dir/report.md" report/
+          fi
 
       - name: Post the report to Discussions
         continue-on-error: true

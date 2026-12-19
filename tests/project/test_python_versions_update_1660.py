@@ -1691,7 +1691,10 @@ class TestTheWorkflow(unittest.TestCase):
         # The proposal's files/.github/python-versions.toml is a hidden path.
         self.assertIs(upload['with']['include-hidden-files'], True)
         download = self.step('pr', 'Download the proposal')
-        self.assertIn(f'--name {upload["with"]["name"]}', ' '.join(download['run'].split()))
+        # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+        name, attempt = upload['with']['name'].rsplit('-', 1)
+        self.assertEqual(attempt, '${{ github.run_attempt }}')
+        self.assertIn(f"--pattern '{name}-*'", ' '.join(download['run'].split()))
         self.assertEqual(download['env'], {'GH_TOKEN': '${{ github.token }}'})
 
     def test_pr_runs_only_with_something_to_propose_the_app_and_main(self) -> None:

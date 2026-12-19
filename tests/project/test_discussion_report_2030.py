@@ -589,11 +589,12 @@ class TestTheWorkflowsPost(unittest.TestCase):
 
                 [upload] = [entry for entry in spec['jobs'][reporter]['steps']
                             if pinned(entry.get('uses'), 'actions/upload-artifact')]
-                self.assertEqual(upload['with']['name'], artifact)
+                # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+                self.assertEqual(upload['with']['name'], f'{artifact}-${{{{ github.run_attempt }}}}')
                 self.assertIn(file, upload['with']['path'])
 
                 [download] = [entry for entry in job['steps'] if pinned(entry.get('uses'), 'actions/download-artifact')]
-                self.assertEqual(download['with'], {'name': artifact, 'path': 'report'})
+                self.assertEqual(download['with'], {'pattern': f'{artifact}-*', 'path': 'report'})
                 self.assertIs(download['continue-on-error'], True)
 
                 post = post_step(name)

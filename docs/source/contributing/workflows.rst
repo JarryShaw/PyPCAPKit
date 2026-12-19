@@ -743,13 +743,14 @@ worker that dies during shutdown from losing its file
 (:issue:`1423`). Each such leg's
 ``Check coverage data`` step then runs :file:`util/coverage_report.py`'s ``check``,
 which fails the leg unless the controller and every xdist worker saved a data file
-(:issue:`1387`), and only then uploads the leg's part as a ``coverage-data-*``
-artifact; the per-process debug log goes up as ``coverage-processes-log-*`` either
-way. The ``coverage`` job combines the parts: its ``Report coverage`` step's
+(:issue:`1387`), and only then uploads the leg's part as a
+``coverage-data-<part>-<attempt>`` artifact; the per-process debug log goes up as
+``coverage-processes-log-*`` either way. The ``coverage`` job combines each part's
+latest attempt: its ``Report coverage`` step's
 ``combine`` fails, posting no total, unless every part arrived, and otherwise
 writes the total and a per-package table to the job summary, partial where a
 part's tests failed. It uploads the HTML report as the ``coverage-html`` artifact
-(30 days), with the bare numbers as the ``coverage-summary`` artifact.
+(30 days), with the bare numbers as the ``coverage-summary-<attempt>`` artifact.
 
 The PR comment comes from **Coverage Comment** (:file:`coverage-comment.yml`),
 not from ``unit-tests.yml``. That file is also a reusable workflow, a called
@@ -806,8 +807,9 @@ Progress goes to the log as the script runs. A job is measured by its own outcom
 cancelled at 95% of its cap or later timed out and counts, even in a run that reads
 ``cancelled`` for that reason; one cancelled earlier was superseded and does not. A
 step cap written as an expression differs by leg and reads as none.
-The report goes to the job summary and to the ``ci-timing-report`` artifact (90
-days), and the newest earlier report is the next run's baseline. ``H3`` alone
+The report goes to the job summary and to the ``ci-timing-report-<attempt>`` artifact
+(90 days), and the newest earlier report, its run's highest attempt's, is the next
+run's baseline. ``H3`` alone
 compares only like windows (:issue:`2915`): its baseline is the newest earlier
 report of the same ``days``, whose figures each report carries forward, so a
 one-day dispatch is not the next weekly report's. With none, ``H3`` is not
@@ -2359,7 +2361,7 @@ rows writes its header too, as ``engine-tests``' ``Run the supported cells`` and
 is escaped, as :file:`util/ci_timing.py` does (:issue:`3054`). The job then
 ends in ``Name the job summary``, which writes the job's name beside it, and
 ``Upload the job summary``, which uploads both as the
-``job-summary-<job>-<index>`` artifact (7 days) for the report to download;
+``job-summary-<job>-<index>-<attempt>`` artifact (7 days) for the report to download;
 both run on ``always()`` and are
 ``continue-on-error``. The summaries share the room a comment leaves, smallest first,
 and one cut to fit links the run. ``Run unit tests`` in ``experimental.yml`` sets
@@ -2466,6 +2468,17 @@ Every workflow follows these rules, which
 * **No expression in a script.** A ``run:`` reads a value through ``env:``, never
   through ``${{ }}`` in its text, where a branch name or a matrix value would
   become code.
+
+Artifacts by Attempt (:issue:`3970`)
+------------------------------------
+
+A re-run's upload lands beside the earlier attempt's under the same name, and neither
+``actions/download-artifact`` nor ``gh run download`` picks by attempt
+(JarryShaw/DictDumper#443), so each artifact a job reads from its own run, or from the
+run a ``workflow_run`` reports, is uploaded as ``<name>-${{ github.run_attempt }}`` and
+read from the highest attempt up to that run's, and CI Timing's baseline from the
+highest of the run it reads. :file:`tests/project/test_artifact_attempts.py` fails on
+an upload or a read that strays from it.
 
 Workflow Lint (:issue:`1967`)
 ------------------------------------------------------------------------------

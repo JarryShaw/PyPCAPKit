@@ -308,7 +308,7 @@ class TestTheJobs(unittest.TestCase):
             'SUITE': f'${{{{ {run}.check_suite_node_id }}}}', 'RUN_ID': f'${{{{ {run}.id }}}}',
             'RUN_URL': f'${{{{ {run}.html_url }}}}', 'RUN_EVENT': f'${{{{ {run}.event }}}}',
             'RUN_CONCLUSION': f'${{{{ {run}.conclusion }}}}', 'HEAD_SHA': f'${{{{ {run}.head_sha }}}}',
-            'HEAD_BRANCH': f'${{{{ {run}.head_branch }}}}'})
+            'HEAD_BRANCH': f'${{{{ {run}.head_branch }}}}', 'RUN_ATTEMPT': f'${{{{ {run}.run_attempt }}}}'})
         post = named('Post the report to Discussions')
         self.assertEqual(post['if'], "${{ steps.report.outputs.post == 'true' }}")
         command = ' '.join(post['run'].replace('\\\n', ' ').split())
@@ -423,7 +423,7 @@ class TestTheJobSummaries(unittest.TestCase):
                                               '"$JOB_NAME" > "$RUNNER_TEMP/job-summary.name"; fi')
                 self.assertTrue(pinned(upload['uses'], 'actions/upload-artifact'), upload['uses'])
                 self.assertEqual(upload['with'], {
-                    'name': 'job-summary-${{ github.job }}-${{ strategy.job-index }}',
+                    'name': 'job-summary-${{ github.job }}-${{ strategy.job-index }}-${{ github.run_attempt }}',
                     'path': f'{COPY}\n${{{{ runner.temp }}}}/job-summary.name\n',
                     'if-no-files-found': 'ignore', 'retention-days': 7})
                 for step in (save, upload):

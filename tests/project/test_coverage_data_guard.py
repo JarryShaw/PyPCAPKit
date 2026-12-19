@@ -274,7 +274,10 @@ class CoveragePartsTests(unittest.TestCase):
                    if leg.get('coverage')]
         self.assertEqual(sorted(leg.get('half') for leg in covered if leg.get('half')),
                          [str(half) for half in _tiers.LATEST_TIER_HALVES])
-        names = [interpolate(upload['with']['name'], {'matrix': leg}) for leg in covered]
+        # #3970: each attempt's under its own name, the part's name and the attempt.
+        part, attempt = upload['with']['name'].rsplit('-', 1)
+        self.assertEqual(attempt, '${{ github.run_attempt }}')
+        names = [interpolate(part, {'matrix': leg}) for leg in covered]
         self.assertEqual(names, ['coverage-data-all'] + [f'coverage-data-latest-half-{half}'
                                                          for half in _tiers.LATEST_TIER_HALVES])
         download = next(step for step in jobs['coverage']['steps'] if step.get('name') == 'Download coverage data')

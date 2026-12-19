@@ -64,6 +64,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -74,6 +75,9 @@ jobs:
           case "$HEAD_SHA" in
             *[!0-9a-f]*|'') echo "::error::unexpected head sha"; exit 1 ;;
           esac
+          case "$RUN_ATTEMPT" in
+            *[!0-9]*|'') echo "::error::unexpected run attempt"; exit 1 ;;
+          esac
 
           # `workflow_run.pull_requests` is empty for fork PRs, so ask the API.
           pr=$(gh api -X GET "repos/$REPO/pulls" -f state=open -f head="$HEAD_OWNER:$HEAD_BRANCH" \
@@ -82,13 +86,34 @@ jobs:
             *[!0-9]*|'') echo "::notice::No open PR has $HEAD_SHA as its head; nothing to comment on."; exit 0 ;;
           esac
 
+          # The `coverage` job names its summary by attempt, since `gh run
+          # download --name` takes whichever the API lists first (#3970). A
+          # pattern puts each in "$dir/<name>"; the latest attempt up to this
+          # run's is the one that attempt reported, re-run or kept.
           dir="$RUNNER_TEMP/coverage"
-          if ! gh run download "$RUN_ID" --repo "$REPO" --name coverage-summary --dir "$dir"; then
+          if ! gh run download "$RUN_ID" --repo "$REPO" --pattern 'coverage-summary-*' --dir "$dir"; then
             echo "::notice::Run $RUN_ID uploaded no coverage-summary artifact (the coverage job did not get that far)."
             exit 0
           fi
+          summary=
+          attempt=0
+          for part in "$dir"/coverage-summary-*/; do
+            n=${part%/}
+            n=${n##*/coverage-summary-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              summary="${part}coverage-summary.json"
+            fi
+          done
+          if [ -z "$summary" ]; then
+            echo "::notice::Run $RUN_ID has no coverage-summary from attempt $RUN_ATTEMPT or earlier."
+            exit 0
+          fi
 
-          python3 - "$dir/coverage-summary.json" > "$RUNNER_TEMP/body.md" <<'PY'
+          python3 - "$summary" > "$RUNNER_TEMP/body.md" <<'PY'
           import json, os, re, sys
           data = json.load(open(sys.argv[1]))
           def number(value, ints=False):
@@ -174,6 +199,7 @@ jobs:
           WORKFLOW: ${{ github.event.workflow_run.name }}
           SUITE: ${{ github.event.workflow_run.check_suite_node_id }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
           RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}

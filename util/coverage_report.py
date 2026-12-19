@@ -6,9 +6,10 @@ Each coverage leg of :file:`.github/workflows/unit-tests.yml` -- ``test``'s
 a half of the ``LATEST`` one (#2751) -- measures its part of the unit tier in ``Run
 unit tests``, with ``COVERAGE_DEBUG=pid,process`` logging every measured process to
 :data:`LOG`. Its ``Check coverage data`` step runs ``python util/coverage_report.py
-check``, and uploads the part only if that passed; the ``coverage`` job's ``Report
-coverage`` step then runs ``python util/coverage_report.py combine PART...``. In the
-checkout, in order:
+check``, and uploads the part only if that passed, as ``coverage-data-<part>-<attempt>``,
+named by ``github.run_attempt`` (#3970); the ``coverage`` job downloads every attempt's,
+and its ``Report coverage`` step runs ``python util/coverage_report.py combine PART...``.
+In the checkout, in order:
 
 1. :func:`check`, on each leg: a worker killed before its atexit save leaves no
    ``.coverage.*`` file, and ``coverage combine`` then reports the rest as the
@@ -19,7 +20,8 @@ checkout, in order:
    handler ran in it at all.
 2. :func:`gather`, in ``coverage``: each part's data moved into the checkout, and
    the same failure, naming the part, for one that did not arrive. Its
-   :data:`OUTCOME` file holds its tests step's ``outcome``.
+   :data:`OUTCOME` file holds its tests step's ``outcome``. :func:`latest` reads
+   each part from its highest attempt up to ``GITHUB_RUN_ATTEMPT``.
 3. :data:`COMMANDS`: ``coverage combine``, ``report``, ``html`` into
    ``coverage-html/`` and ``json`` into ``coverage.json``, each under
    :data:`RCFILE`. The first to fail ends the script with its exit status.
@@ -58,7 +60,7 @@ except ImportError:  # imported as util.<script>, or loaded by path, from the re
 if TYPE_CHECKING:
     from typing import Optional, TextIO
 
-__all__ = ['COMMANDS', 'LOG', 'OUTCOME', 'RCFILE', 'check', 'gather', 'main', 'summary']
+__all__ = ['COMMANDS', 'LOG', 'OUTCOME', 'RCFILE', 'check', 'latest', 'gather', 'main', 'summary']
 
 #: The process log ``Run unit tests`` writes through ``COVERAGE_DEBUG_FILE``.
 LOG = 'coverage-processes.log'
@@ -115,6 +117,28 @@ def _not_reported(why: 'str') -> 'int':
     # #2047: deliberately unescaped.
     _actions.annotate('error', f'Coverage data is incomplete: {why}.', escape=False)
     return 1
+
+
+def latest(part: 'str', attempt: 'Optional[int]' = None) -> 'str':
+    """``part`` from its highest attempt up to ``attempt``, or ``part`` itself where none is (#3970).
+
+    A re-run's upload lands beside the earlier attempt's, and a download by name
+    takes the higher artifact id, which need not be the newer upload. So each leg
+    uploads its part as ``<part>-<attempt>``, which download-artifact puts in a
+    directory of that name. ``attempt`` is the run's own, read from
+    ``GITHUB_RUN_ATTEMPT`` where it is not given; with neither, the highest is taken.
+
+    """
+    if attempt is None:
+        given = os.environ.get('GITHUB_RUN_ATTEMPT', '')
+        attempt = int(given) if re.fullmatch('[0-9]+', given) else None
+    found, best = part, 0
+    for path in glob.glob(f'{glob.escape(part)}-*'):
+        suffix = path[len(part) + 1:]
+        number = int(suffix) if re.fullmatch('[0-9]+', suffix) else 0
+        if best < number and (attempt is None or number <= attempt) and os.path.isdir(path):
+            found, best = path, number
+    return found
 
 
 def gather(parts: 'list[str]') -> 'tuple[int, str]':
@@ -190,7 +214,8 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
     parser.add_argument('stage', nargs='?', choices=('all', 'check', 'combine', 'summary'), default='all',
                         help='the stage to run alone, or `combine` to report the parts (default: every stage)')
     parser.add_argument('parts', nargs='*', metavar='PART',
-                        help='for `combine`: each directory a coverage leg uploaded (#2751)')
+                        help='for `combine`: each directory a coverage leg uploaded (#2751), or the name '
+                             'its attempts share (#3970)')
     args = parser.parse_args(argv)
     if args.parts and args.stage != 'combine':
         parser.error('only `combine` takes parts')
@@ -200,7 +225,7 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
         return _summary_to_job_page()
     tests = None  # type: Optional[str]
     if args.stage == 'combine':
-        status, tests = gather(args.parts)
+        status, tests = gather([latest(part) for part in args.parts])
     else:
         status = check()
     if status:
