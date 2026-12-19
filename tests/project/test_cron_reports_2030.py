@@ -186,7 +186,10 @@ class TestTheWorkflowsPost(unittest.TestCase):
     def test_the_reporting_jobs_hand_on_their_status(self) -> None:
         conda = load(CONDA)['jobs']['conda-update']['outputs']
         self.assertEqual(conda['status'], '${{ steps.run-report.outputs.status }}')
-        self.assertEqual(load(VERSIONS)['jobs']['detect']['outputs'], {
+        outputs = load(VERSIONS)['jobs']['detect']['outputs']
+        # tests.project.test_report_attempt evaluates `report-attempt` (#3985).
+        self.assertEqual(set(outputs), {'changed', 'publish', 'status', 'report-attempt'})
+        self.assertEqual({key: value for key, value in outputs.items() if key != 'report-attempt'}, {
             'changed': '${{ steps.update.outputs.changed }}', 'publish': '${{ steps.update.outputs.publish }}',
             'status': '${{ steps.run-report.outputs.status }}'})
 

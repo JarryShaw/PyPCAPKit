@@ -79,6 +79,10 @@ jobs:
     # #2030: `warning` where the job passed over a failed target or test gate.
     outputs:
       status: ${{ steps.run-report.outputs.status }}
+      # The attempt whose report this job uploaded, for `discussion` to post
+      # (#3987). Empty where it uploaded none: `artifact-id` is empty unless the
+      # upload succeeded, and an empty output is not set.
+      report-attempt: ${{ case(steps.upload-report.outputs.artifact-id != '', github.run_attempt, '') }}
     concurrency:
       group: ${{ github.event_name == 'workflow_dispatch' && format('repository-maintenance-{0}', github.run_id) || 'repository-maintenance' }}
       cancel-in-progress: false
@@ -391,6 +395,7 @@ jobs:
 
       # Named by attempt, as `discussion` reads it (#3970).
       - name: Upload the run report
+        id: upload-report
         if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -435,26 +440,21 @@ jobs:
           pattern: vendor-report-*
           path: report
 
-      # The highest attempt's up to this run's, where the next step reads it.
-      # download-artifact writes a lone match into `path` itself, and each of
-      # several into `path/<name>`.
+      # The report of the attempt `vendor-update` names, where the next step
+      # reads it, or none where it names none (#3987). The attempt is
+      # `vendor-update`'s output, not the highest one: a re-run that skips
+      # `vendor-update` keeps its outputs, and one that re-runs it posts what
+      # that run uploaded. download-artifact writes a lone match, then the named
+      # one, into `path` itself, and each of several into `path/<name>`.
       - name: Pick the latest attempt's report
         continue-on-error: true
+        env:
+          ATTEMPT: ${{ needs.vendor-update.outputs.report-attempt }}
         run: |
-          dir=report
-          attempt=0
-          for part in report/vendor-report-*/; do
-            n=${part%/}
-            n=${n##*/vendor-report-}
-            case "$n" in
-              ''|*[!0-9]*) continue ;;
-            esac
-            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
-              attempt=$n
-              dir=${part%/}
-            fi
-          done
-          if [ "$dir" != report ]; then
+          dir=report/vendor-report-$ATTEMPT
+          if [ -z "$ATTEMPT" ]; then
+            rm -f report/vendor-report.md
+          elif [ -d "$dir" ]; then
             cp "$dir/vendor-report.md" report/
           fi
 

@@ -7,7 +7,8 @@ artifact id, ``gh run download --name`` the first listed, and ids do not follow
 upload time (JarryShaw/DictDumper#443). So each artifact a job reads from its own
 run, or from the run a ``workflow_run`` reports, is uploaded as
 ``<name>-${{ github.run_attempt }}`` and read by pattern, and the reader takes the
-highest attempt up to that run's own.
+highest attempt up to that run's own. The ``discussion`` jobs posting a report take
+the attempt their producing job names instead (#3985, #3987).
 
 * :class:`TestNoBareName`: no ``actions/download-artifact`` step and no ``gh run
   download`` in :file:`.github/workflows/` reads by name, or by a pattern matching
@@ -18,6 +19,7 @@ highest attempt up to that run's own.
   attempt and a name that is no attempt; so do Coverage Comment's, CI Timing's
   baseline, and the two scripts that read a part per job, ``latest`` in
   :mod:`util.coverage_report` and :mod:`util.check_suite_report`.
+  :mod:`tests.project.test_report_attempt` runs the ``discussion`` jobs'.
 
 """
 
@@ -64,8 +66,6 @@ CONDA, CHANNEL = 'pypcapkit-1.0.0-py_0.conda', '$RUNNER_TEMP/conda-channel/noarc
 #: and where the latest attempt's lands, in the workspace or ``$RUNNER_TEMP``, or
 #: ``None`` for the directory the step outputs as ``dir``.
 READERS = {
-    ('benchmark.yml', 'discussion'): ('report.md', 'report'),
-    ('ci-timing.yml', 'discussion'): ('report.md', 'report'),
     ('conda-dry-run.yml', 'conda-test'): (CONDA, CHANNEL),
     ('conda-dry-run.yml', 'conda-test-ktlo'): (CONDA, CHANNEL),
     ('create-release.yml', 'conda'): (CONDA, None),
@@ -75,16 +75,16 @@ READERS = {
     ('cron-conda.yml', 'conda-dist'): (CONDA, None),
     ('cron-conda.yml', 'conda-test'): (CONDA, CHANNEL),
     ('cron-conda.yml', 'conda-test-ktlo'): (CONDA, CHANNEL),
-    ('cron-conda.yml', 'discussion'): ('conda-report.md', 'report'),
     ('cron-issue-pr-kinds.yml', 'pr'): ('kinds.json', '$RUNNER_TEMP/kinds'),
-    ('cron-python-versions.yml', 'discussion'): ('python-versions-report.md', 'report'),
     ('cron-python-versions.yml', 'pr'): ('plan.json', '$RUNNER_TEMP/proposal'),
-    ('cron-vendor.yml', 'discussion'): ('vendor-report.md', 'report'),
     ('deploy-pages.yml', 'publish-pages'): ('index.html', 'docs/build/html'),
-    ('lint.yml', 'discussion'): ('lint-report.md', 'report'),
 }
 #: The reader of a part per leg, each its own latest attempt, which :func:`coverage_report.latest` takes.
 COVERAGE = ('unit-tests.yml', 'coverage')
+#: The readers taking the attempt their producing job names, which
+#: :mod:`tests.project.test_report_attempt` runs (#3985, #3987).
+NAMED = {(name, 'discussion') for name in ('benchmark.yml', 'ci-timing.yml', 'cron-conda.yml',
+                                           'cron-python-versions.yml', 'cron-vendor.yml', 'lint.yml')}
 #: The readers of another run's artifact: Coverage Comment's of the Unit Tests run it
 #: reports, and CI Timing's of its previous run's report.
 OTHER_RUN = {('coverage-comment.yml', 'comment'), ('ci-timing.yml', 'report')}
@@ -199,7 +199,7 @@ class TestNoBareName(unittest.TestCase):
         found = {(name, job_id, run == 'own', kind) for name, document in self.documents.items()
                  for job_id, _, run, kind, _ in reads(document)}
         self.assertEqual(found, {(name, job_id, (name, job_id) not in OTHER_RUN, 'pattern')
-                                 for name, job_id in [*READERS, COVERAGE, *OTHER_RUN]})
+                                 for name, job_id in [*READERS, *NAMED, COVERAGE, *OTHER_RUN]})
 
     def test_each_upload_by_attempt_is_read(self) -> None:
         """An upload by attempt that nothing reads is a stale rename; ``job-summary-*`` is the report's."""
@@ -218,7 +218,7 @@ class TestNoBareName(unittest.TestCase):
                 self.assertTrue(any(upload.startswith(prefix) for upload in every), prefix)
 
     def test_a_read_by_name_is_caught(self) -> None:
-        for name, job_id in sorted([*READERS, *OTHER_RUN]):
+        for name, job_id in sorted([*READERS, *NAMED, *OTHER_RUN]):
             with self.subTest(workflow=name, job=job_id):
                 found = _workflows.load(name)
                 [(_, index, _, _, value)] = [read for read in reads(found) if read[0] == job_id]
@@ -335,7 +335,7 @@ class TestTheLatestAttempt(unittest.TestCase):
 
     def test_each_reader_is_tested(self) -> None:
         found = {(name, job_id) for name, document in self.documents.items() for job_id, *_ in reads(document)}
-        self.assertEqual(found - {COVERAGE, *OTHER_RUN}, set(READERS))
+        self.assertEqual(found - {COVERAGE, *OTHER_RUN} - NAMED, set(READERS))
 
     def test_each_reader_takes_the_latest_attempt_up_to_its_runs(self) -> None:
         for (name, job_id), (file, landing) in sorted(READERS.items()):

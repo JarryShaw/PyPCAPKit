@@ -2480,6 +2480,14 @@ read from the highest attempt up to that run's, and CI Timing's baseline from th
 highest of the run it reads. :file:`tests/project/test_artifact_attempts.py` fails on
 an upload or a read that strays from it.
 
+The ``discussion`` jobs of Lint, Python Versions, Engine Benchmark, CI Timing, Conda
+Update and Vendor Update read their report from the attempt their producing job (``lint``,
+``detect``, ``benchmark``, ``report``, ``conda-update`` or ``vendor-update``) exports as
+``report-attempt``, not from the highest: the output is empty unless that job's upload
+step uploaded one, so a re-run that wrote no report posts none (:issue:`3985`,
+:issue:`3987`). :file:`tests/project/test_report_attempt.py` runs each
+``Pick the latest attempt's report`` step through the histories of re-runs.
+
 Workflow Lint (:issue:`1967`)
 ------------------------------------------------------------------------------
 

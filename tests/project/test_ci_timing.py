@@ -2262,7 +2262,9 @@ class TestReviewWorkflow(unittest.TestCase):
         # Neither the summary nor the upload is skipped when a cap stops the job.
         for name in ('Add the report to the job summary', 'Upload the report'):
             with self.subTest(step=name):
-                self.assertRegex(self.code, rf"- name: {name}\n        if: \$\{{\{{ always\(\) \}}\}}\n")
+                # The upload's id names it for `report-attempt` (#3987).
+                self.assertRegex(self.code, rf"- name: {name}\n(?:        id: upload-report\n)?"
+                                            rf"        if: \$\{{\{{ always\(\) \}}\}}\n")
         self.assertNotIn('!cancelled()', self.code)
 
     def test_yaml_agrees(self) -> 'None':

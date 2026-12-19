@@ -95,11 +95,12 @@ mutation fails.
 
 :func:`evaluate_condition` implements only the subset this workflow uses: ``!``,
 ``&&``, ``||``, parentheses, ``==``/``!=`` against single-quoted literals, integer
-literals, ``startsWith``, ``contains``, ``fromJSON``, the status-check functions,
+literals, ``startsWith``, ``contains``, ``fromJSON``, ``case``, the status-check functions,
 and ``needs.<job>.result`` / ``needs.<job>.outputs.<NAME>`` / ``github.*`` lookups.
 ``contains``, ``fromJSON`` and ``always()`` appear in no gate; they exist so the
 mutation table is *evaluated* rather than rejected, since a parse error would look
-like a caught mutation. Anything else raises :exc:`UnsupportedExpression`, and
+like a caught mutation. ``case`` evaluates ``conda-update``'s ``report-attempt``
+output (:issue:`3987`). Anything else raises :exc:`UnsupportedExpression`, and
 ``test_every_declared_if_is_evaluable`` makes the file outgrowing the subset a loud
 failure.
 
@@ -649,6 +650,8 @@ _FUNCTIONS = {
     'startswith': 2,
     'contains': 2,
     'fromjson': 1,
+    # Any odd count from three: `case(pred1, val1, ..., default)` (#3987).
+    'case': 3,
 }
 
 
@@ -801,7 +804,13 @@ class _Parser:
                 f'`{name}()` is outside the subset this module implements; see '
                 f'the module docstring'
             )
-        if len(arguments) != _FUNCTIONS[lowered]:
+        if lowered == 'case':
+            if len(arguments) < 3 or len(arguments) % 2 == 0:
+                raise UnsupportedExpression(
+                    f'`{name}()` takes an odd count of three or more arguments, called with '
+                    f'{len(arguments)}'
+                )
+        elif len(arguments) != _FUNCTIONS[lowered]:
             raise UnsupportedExpression(
                 f'`{name}()` takes {_FUNCTIONS[lowered]} argument(s), called with '
                 f'{len(arguments)}'
@@ -982,6 +991,14 @@ def _evaluate(node: 'tuple', context: 'dict[str, object]') -> 'object':
         return _loose_eq(_evaluate(node[1], context), _evaluate(node[2], context))
     if kind == 'ne':
         return not _loose_eq(_evaluate(node[1], context), _evaluate(node[2], context))
+    if kind == 'call' and node[1].casefold() == 'case':
+        # The first true predicate's value, else the last argument, looking at
+        # no other value, as `&&` and `||` do.
+        arguments = node[2]
+        for predicate, value in zip(arguments[:-1:2], arguments[1::2]):
+            if _truthy(_evaluate(predicate, context)):
+                return _evaluate(value, context)
+        return _evaluate(arguments[-1], context)
     if kind == 'call':
         return _call(node[1], [_evaluate(argument, context) for argument in node[2]], context)
     raise UnsupportedExpression(f'no evaluation rule for {node!r}')  # pragma: no cover
