@@ -231,7 +231,8 @@ missing ``next`` would end the walk (:issue:`891`); this module registers this
 class for that code instead. The registration is global, shared by every
 :class:`~pcapkit.protocols.internet.internet.Internet` subclass, so
 :meth:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.__post_init__` gates on
-``version == 6`` to keep an IPv4 payload of protocol number 140 out. That ``version``
+``version == 6`` to keep an IPv4 payload of protocol number 140 out, except under
+:envvar:`PCAPKIT_MIMIC` ``wireshark``, as :ref:`mimic-mode-ipv6-ext` has it. That ``version``
 is the enclosing IP layer's, which reaches a header only from that layer, through
 :meth:`~pcapkit.protocols.protocol.Protocol._from_parent`; a header parsed on its own
 takes ``extension`` alone, and the gate reads its default of ``6`` (:issue:`2840`).
@@ -263,6 +264,48 @@ reads as a parsed fact. So :meth:`~pcapkit.protocols.internet.ipv6_ext.protocol.
 warns, then **stops the walk**: this instance absorbs every remaining octet and
 reports a ``next`` of :data:`None`, which the walk already reads as no more
 extension headers.
+
+.. _mimic-mode-ipv6-ext:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - Shim6 over IPv4,
+       :meth:`IPv6_Ext.__post_init__
+       <pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext.__post_init__>`
+     - unset
+     - refused: the header is kept as
+       :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, without a warning, and
+       nothing behind it is read, since :rfc:`5533` defines Shim6 for IPv6 alone and
+       an IPv4 payload of protocol number 140 is not to be walked as a chain of IPv6
+       extension headers (:ref:`ipv6-ext-entry-paths`)
+   * -
+     - ``wireshark``
+     - it is read as over IPv6, and its next layer after it, as ``dissect_shim6``,
+       which ``proto_reg_handoff_shim6`` registers under ``ip.proto`` for either IP
+       version, hands what follows the header on to ``ipv6_dissect_next``
+       (:file:`dissectors/packet-shim6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Shim6 header over IPv4: ``IP.unpack`` keeps
+       the payload of a protocol number it has no class for as octets
+       (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy reads no Shim6 header over IPv4: ``IP`` binds no class
+       to protocol number 140, so ``Packet.guess_payload_class`` reads the payload
+       as ``Raw`` (:file:`scapy/packet.py`)
 
 Header Schemas
 --------------
