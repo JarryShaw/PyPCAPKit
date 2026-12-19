@@ -1039,7 +1039,8 @@ request whose required check went red. Holds: <a class="reference internal" href
 <li><p><strong>Run every failed check down to its root cause</strong>, from the job’s log and its
 failing step, never reporting a bare red mark. A timeout kill and a lost runner
 both read <em>the operation was canceled</em>; compare the job’s duration against its cap
-across several runs before deciding which.</p></li>
+across several runs before deciding which. A run cancelled as superseded
+(<a class="reference internal" href="#the-post-merge-routine-and-the-main-ci-watch">The Post-Merge Routine and the Main-CI Watch</a>) needs no fix.</p></li>
 <li><p><strong>Watch</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> (<a class="reference internal" href="#the-post-merge-routine-and-the-main-ci-watch">The Post-Merge Routine and the Main-CI Watch</a>), and
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s Unit Tests push runs too.</p></li>
 <li><p><strong>Keep the loops scheduled</strong>, re-creating any that expired.</p></li>
@@ -1091,12 +1092,14 @@ as one of:</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">NEW</span></code> – a rule only DictDumper holds, which applies here too;</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">CONFLICTS</span></code> – one that contradicts a ruling these pages record.</p></li>
 </ul>
-<p>A <code class="docutils literal notranslate"><span class="pre">REFINED</span></code> or <code class="docutils literal notranslate"><span class="pre">NEW</span></code> item is ported through issues batched by lane
-(<a class="reference internal" href="#the-pull-request-lifecycle">The Pull Request Lifecycle</a>), and a <code class="docutils literal notranslate"><span class="pre">CONFLICTS</span></code> item goes to the owner as an
-issue of its own labelled <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> (<a class="reference internal" href="#the-decision-loop">The Decision Loop</a>). An item that
-applies only to DictDumper, or ports a change made here, is left alone. DictDumper’s
-own issues and pull requests are cited as <code class="docutils literal notranslate"><span class="pre">JarryShaw/DictDumper#NNN</span></code>, in plain text,
-since a bare <code class="docutils literal notranslate"><span class="pre">#NNN</span></code> and the <code class="docutils literal notranslate"><span class="pre">:issue:</span></code> and <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> roles name this repository’s.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">REFINED</span></code> or <code class="docutils literal notranslate"><span class="pre">NEW</span></code> item that is
+<a class="reference internal" href="#maintenance-direct-changes"><span class="std std-ref">a direct change</span></a> goes straight to its branch, and any
+other is ported through issues batched by lane (<a class="reference internal" href="#the-pull-request-lifecycle">The Pull Request Lifecycle</a>). A
+<code class="docutils literal notranslate"><span class="pre">CONFLICTS</span></code> item goes to the owner as an issue of its own labelled <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code>
+(<a class="reference internal" href="#the-decision-loop">The Decision Loop</a>). An item that applies only to DictDumper, or ports a change made
+here, is left alone. DictDumper’s own issues and pull requests are cited as
+<code class="docutils literal notranslate"><span class="pre">JarryShaw/DictDumper#NNN</span></code>, in plain text, since a bare <code class="docutils literal notranslate"><span class="pre">#NNN</span></code> and the <code class="docutils literal notranslate"><span class="pre">:issue:</span></code>
+and <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> roles name this repository’s.</p>
 <p>DictDumper’s process docs (<code class="file docutils literal notranslate"><span class="pre">CONTRIBUTING.md</span></code> and the contributing pages) and its
 workflow, CI and release changes are classified and ported as they appear, without
 waiting behind an open cycle. The workflow changes cover <code class="file docutils literal notranslate"><span class="pre">.github/</span></code>, the
@@ -1353,13 +1356,14 @@ change that implements it.</p></li>
 any its keyword did not, unblock any whose condition was this merge.</p></li>
 <li><p><strong>Superseded runs on</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>and</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>): cancel the
 queued and running push runs of Unit Tests, Python Compatibility, CodeQL and
-Experimental Tests on every sha of either branch older than its head, whose results
-the head makes moot. The head is read afresh from the API inside the cancelling
-script, since a stale local <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> would cancel the
-real head’s runs, and when the head is docs-only, the newest code-changing commit
-keeps its runs. <strong>This step never cancels</strong>: Create Release, Project Status, Project
-Status on Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any
-scheduled run, and the head’s own runs.</p></li>
+Experimental Tests on every sha of either branch older than its head. A head that
+changes code makes every older sha’s results moot; under a docs-only head, the
+newest code-changing commit keeps its runs, which test the code the head carries.
+The head is read afresh from the API inside the cancelling script, since a stale
+local <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> would cancel the real head’s runs.
+<strong>This step never cancels</strong>: Create Release, Project Status, Project Status on
+Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any scheduled run,
+and the head’s own runs.</p></li>
 <li><p><strong>The latest-tier sweeps, locally</strong>: the project modules that only CI’s
 <code class="docutils literal notranslate"><span class="pre">latest</span></code> leg runs (Test Tiers on <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>) are run on a scratch tree of
 the new head of the branch the merge landed on (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>), because a
@@ -1433,9 +1437,10 @@ It lands as one commit per logical change, never a stack of worker or fix commit
 squashed tree checked against the verified tree. All of <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> runs first,
 not only the docs tests, with the docs build where Sphinx renders the change, and
 <code class="docutils literal notranslate"><span class="pre">actionlint</span></code>, as Lint runs it, where it touches a workflow: no push runs Lint, so a
-finding there would turn the next pull request’s <code class="docutils literal notranslate"><span class="pre">Lint</span></code> red. For a direct change that
-adds a test, the fail-without-fix proof, or the named mutation (<a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a>),
-goes in its worker’s report, since no pull request carries it.</p>
+finding there would turn the next pull request’s <code class="docutils literal notranslate"><span class="pre">Lint</span></code> red. Lint lints nothing under
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code>, so before the push a script there is checked by <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> alone.
+For a direct change that adds a test, the fail-without-fix proof, or the named mutation
+(<a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a>), goes in its worker’s report, since no pull request carries it.</p>
 <p><strong>The release freeze.</strong> The push that moves <code class="docutils literal notranslate"><span class="pre">__version__</span></code> follows the release’s docs
 sweep (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). Once it lands, nothing else does until Create Release’s
 <code class="docutils literal notranslate"><span class="pre">github</span></code> job is waiting on approval (<a class="reference internal" href="releasing.html"><span class="doc">Release Process</span></a>), and that commit’s own Unit

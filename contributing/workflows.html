@@ -1338,7 +1338,10 @@ release waits for the next Vendor Update on <code class="docutils literal notran
 <h2><code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code><a class="headerlink" href="#pull-request-target" title="Link to this heading">¶</a></h2>
 <p><strong>Project Status</strong> and <strong>Milestone</strong> are the workflows on <code class="docutils literal notranslate"><span class="pre">pull_request_target</span></code>,
 which runs the default branch’s copy of a workflow with a write token on an event a
-fork can cause, so neither runs anything the pull request supplies.</p>
+fork can cause, so neither runs anything the pull request supplies. Whatever the pull
+request’s base, GitHub runs <code class="docutils literal notranslate"><span class="pre">main</span></code>’s copy, at its tip (<a class="reference external" href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target">Events that trigger workflows</a>),
+so a change to either workflow, or to a script it runs, reaches that event once it is
+on <code class="docutils literal notranslate"><span class="pre">main</span></code>.</p>
 <p><strong>Project Status</strong> is the one that runs with a secret: it writes the project board’s
 <em>Status</em> field, and each open issue’s own status (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3558">#3558</a>), with
 <code class="docutils literal notranslate"><span class="pre">PROJECT_TOKEN</span></code>, which a fork’s <code class="docutils literal notranslate"><span class="pre">pull_request</span></code> run would not receive. It therefore
