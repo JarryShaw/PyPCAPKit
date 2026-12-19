@@ -161,7 +161,7 @@ through this base give it.
    .. automethod:: _make_opt_classless_route
    .. automethod:: _make_opt_vendor_class
    .. automethod:: _make_opt_vendor_specific
-   .. automethod:: _construction_member
+   .. automethod:: _member_of_octets
    .. automethod:: _classify
    .. automethod:: _split_options
    .. automethod:: _overloaded_fields
@@ -193,6 +193,7 @@ through this base give it.
    .. automethod:: _check_dhcp_size
    .. automethod:: _wireshark_size
    .. automethod:: _check_dhcp_name
+   .. automethod:: _construction_member
 
 .. _mimic-mode-dhcp:
 

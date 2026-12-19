@@ -143,7 +143,7 @@ class NTPFamilyTests(NTPTestCase):
                     ntp = NTP(source)
                     self.assertIs(type(ntp), klass)
                     self.assertEqual(ntp.data, raw)
-        for raw, error in ((b'', r'^NTP: no mode in an empty packet$'),
+        for raw, error in ((b'', r'^NTP: an empty packet names no member$'),
                            (bytes([0x27]) + SERVER[1:], r'^NTP: unsupported mode: 7, reserved for private use$')):
             self.assertRefused(raw, error)
         with self.assertRaises(TypeError):
@@ -197,7 +197,7 @@ class NTPFamilyTests(NTPTestCase):
                 self.assertEqual((type(rebuilt), rebuilt.data), (klass, raw))
         for data in (NTP(SERVER).info.to_dict(), NTP(CONTROL).info.to_dict(), {}, {'mode': 3}, None, 5, b'\x24'):
             with self.subTest(data=type(data)), self.assertRaisesRegex(
-                    ProtocolError, r'^NTP: invalid data: must be an NTPMessage or NTPControl data model$'):
+                    ProtocolError, r'^NTP: invalid data: must be a data model of NTPMessage or NTPControl$'):
                 NTP.from_data(data)
 
     def test_a_subclass_is_constructed_as_itself(self) -> None:

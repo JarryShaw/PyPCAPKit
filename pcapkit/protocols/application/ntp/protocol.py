@@ -32,25 +32,24 @@ Mode 7, reserved for private use, has no member.
 .. versionadded:: 1.11.0
 
 """
-from typing import TYPE_CHECKING, Generic, cast
+from typing import TYPE_CHECKING, Generic
 
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_MODE, NTP_MIMIC_ACCEPT,
                                                      NTP_PRIVATE_MODE, NTP_VERSIONS)
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Optional, Type
+    from typing import Any, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.sentinels import NoValueType
 
 __all__ = ['NTP']
 
@@ -61,23 +60,16 @@ __all__ = ['NTP']
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 #: tuple[ModuleDescriptor[NTP], ModuleDescriptor[NTP]]: The NTP message and NTP
-#: control message members, resolved in :meth:`NTP._member_of_mode` and
-#: :meth:`NTP.from_data` rather than imported, so that their first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: control message members, resolved on first use rather than imported, so that
+#: their first import holds :data:`~pcapkit.utilities.importlib.import_lock`
+#: (:issue:`2771`); ``from_data`` tries their data models in this order.
 _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.ntp_message.protocol', 'NTPMessage'),
     ModuleDescriptor('pcapkit.protocols.application.ntp_control.protocol', 'NTPControl'),
 )  # type: tuple[ModuleDescriptor[NTP], ModuleDescriptor[NTP]]
 
-#: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]: The members' data models,
-#: by which :meth:`NTP.from_data` picks the member, in the order of :data:`_MEMBERS`.
-_DATA = (
-    ModuleDescriptor('pcapkit.protocols.application.ntp_message.data', 'NTPMessage'),
-    ModuleDescriptor('pcapkit.protocols.application.ntp_control.data', 'NTPControl'),
-)  # type: tuple[ModuleDescriptor[Any], ModuleDescriptor[Any]]
 
-
-class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements the Network Time Protocol family.
 
     - NTP message (:class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage`)
@@ -104,6 +96,10 @@ class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     .. versionadded:: 1.11.0
 
     """
+
+    __members__ = _MEMBERS
+    #: The first octet, whose low three bits are the Mode.
+    __version_head__ = 1
 
     ##########################################################################
     # Properties.
@@ -138,31 +134,6 @@ class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return ('NTP', 'NTPControl')
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is.
-
-        Raises:
-            ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused, since no key picks the member.
-
-        """
-        if cls is not NTP:
-            return super().from_data(data, **kwargs)
-        for member, model in zip(_MEMBERS, _DATA):
-            if isinstance(data, model.klass):
-                return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('NTP: invalid data: must be an NTPMessage or NTPControl data model')
-
-    @classmethod
     def index_member(cls) -> 'AppType_UDP':
         """Registry member of the protocol.
 
@@ -179,55 +150,25 @@ class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return _UDP.klass.ntp  # type: ignore[return-value]
 
     ##########################################################################
-    # Data models.
-    ##########################################################################
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'NTP':
-        """Create the member a parse of this class describes.
-
-        Octets give the member the Mode in the low three bits of their first octet
-        names, whose ``__init__`` then runs with the same arguments; fields are
-        refused, as no field names a member. A subclass of this class is created as
-        itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if fields are given, or if the octets
-                are empty or of Mode 7.
-
-        """
-        if cls is not NTP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)  # pragma: no cover
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(NTP)
-        if isinstance(file, bytes):
-            head = file[:1]
-        else:
-            offset = file.tell()
-            head = file.read(1)
-            file.seek(offset)
-        if not head:
-            raise ProtocolError('NTP: no mode in an empty packet')
-        member = cls._member_of_mode(head[0] & 0b111)
-        return member.__new__(member, file, length, **kwargs)
-
-    ##########################################################################
     # Utilities.
     ##########################################################################
+
+    @classmethod
+    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[NTP]':  # pylint: disable=unused-argument
+        """The member the Mode of a message opening with ``head`` names.
+
+        Args:
+            head: The message's first octet, whose low three bits are the Mode.
+            context: The ``context`` of the parse, which NTP does not read.
+
+        Returns:
+            The member :meth:`_member_of_mode` gives.
+
+        Raises:
+            ProtocolError: If the Mode is 7.
+
+        """
+        return cls._member_of_mode(head[0] & 0b111)
 
     @staticmethod
     def _member_of_mode(mode: 'int') -> 'Type[NTP]':
@@ -249,24 +190,6 @@ class NTP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if mode == NTP_PRIVATE_MODE:
             raise ProtocolError(f'NTP: unsupported mode: {mode}, reserved for private use')
         return _MEMBERS[1].klass if mode == NTP_CONTROL_MODE else _MEMBERS[0].klass
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The class :meth:`from_fields` and a call given no file construct.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The class itself, which must be a member.
-
-        Raises:
-            ProtocolError: On this class, since no field names the member.
-
-        """
-        if cls is NTP:
-            raise ProtocolError('NTP: no member to build with; build NTPMessage or NTPControl')
-        return cls
 
     def _read_version(self, version: 'int') -> 'None':
         """Check a Version Number read, which names the layout of what follows.

@@ -75,8 +75,8 @@ further one is a further layer of the member that read the first, as
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -86,9 +86,8 @@ further one is a further layer of the member that read the first, as
 
    .. rubric:: Utilities
 
-   .. automethod:: _member_of_version
+   .. automethod:: _peek
    .. automethod:: _version_of
-   .. automethod:: _construction_member
    .. automethod:: _read_fixed_header
    .. automethod:: _make_fixed_header
    .. automethod:: _read_variable_integer
@@ -114,6 +113,8 @@ further one is a further layer of the member that read the first, as
    .. automethod:: _check_topic_filter
    .. automethod:: _import_next_layer
    .. automethod:: _import_next_packet
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
 
 .. autoclass:: pcapkit.protocols.application.mqtt.protocol.MQTTContext
    :no-members:

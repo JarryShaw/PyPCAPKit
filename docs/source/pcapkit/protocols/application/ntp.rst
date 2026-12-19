@@ -49,17 +49,17 @@ reads too.
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
+
+   .. rubric:: Utilities
+
+   .. automethod:: _member_of_octets
+   .. automethod:: _member_of_mode
 
    .. rubric:: Data Models
 
    .. automethod:: __new__
-
-   .. rubric:: Utilities
-
-   .. automethod:: _member_of_mode
-   .. automethod:: _construction_member
 
 .. _mimic-mode-ntp:
 

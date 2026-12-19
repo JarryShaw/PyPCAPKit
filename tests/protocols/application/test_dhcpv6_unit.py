@@ -667,7 +667,7 @@ class OptionTests(DHCPv6TestCase):
                 made = DHCPv6.from_fields(msg_type=20, flags={'unicast': True}, options=options)
                 self.assertEqual(made.data.hex(), raw.hex())
                 self.assertIsInstance(made.info.options[0].data.message, DHCPv4)
-        with self.assertRaisesRegex(ProtocolError, r'^DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model$'):
+        with self.assertRaisesRegex(ProtocolError, r'^DHCP: invalid data: must be a data model of BOOTP, DHCPv4 or DHCPv6$'):
             DHCP.from_data(message)
 
     def test_dhcpv4_message_refuses_a_dict_dhcpv4_cannot_build(self) -> None:
