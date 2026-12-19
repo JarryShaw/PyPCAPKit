@@ -24,6 +24,8 @@ from pcapkit.protocols.internet.ipv6_ext import schema as ipv6_option
 from pcapkit.protocols.internet.ipv6_ext.schema import (option_length, option_length_mimic,
                                                         pad_opt_data_len, rpl_opt_sub_tlv_len)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -605,12 +607,24 @@ class MPLOption(Option, code=Enum_Option.MPL_Option):
         Returns:
             Revised schema.
 
+        Warns:
+            ProtocolWarning: If ``S`` is ``0`` behind IPv4, which has no IPv6
+                Source Address for :rfc:`7731#section-6.1` to make the seed,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, as :ref:`mimic-mode-ipv6-option` lists.
+
         """
         if self.flags['type'] == Enum_SeedID.IPV6_SOURCE_ADDRESS:
             # NOTE: S=0 makes the seed the IPv6 Source Address (RFC 7731 s6.1), so with none, as
             # behind IPv4, there is no seed (#3967).
             src = packet.get('src')
             self.seed = src if isinstance(src, ipaddress.IPv6Address) else NO_VALUE
+            # NOTE: RFC 7731 is silent on an IPv4 carrier, so it is reported (#3234); Wireshark's
+            # seed comment is added over any carrier, flagging none (#3967).
+            if isinstance(src, ipaddress.IPv4Address):
+                anomalous(f'IPv6-Opts: [OptNo {self.type}] S 0 behind IPv4, with no IPv6 Source Address '
+                          'for the seed',
+                          mimic='accept' if config.MIMIC == 'wireshark' else None)
         return self
 
     if TYPE_CHECKING:

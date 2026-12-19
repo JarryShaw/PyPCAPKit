@@ -471,8 +471,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
        * Given an :class:`SRHContext`, a Segment Routing Header's HMAC TLVs are
          verified, as :ref:`srh-hmac-verification` describes (:issue:`3748`).
        * An RPL header with no IPv6 Destination Address, as behind IPv4, takes
-         its addresses as the octets it carries and reads on, where it was kept
-         as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
+         its addresses as the octets it carries and reads on, warning behind
+         IPv4 of an elided prefix, where it was kept as
+         :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as
          :ref:`mimic-mode-ipv6-route` lists (:issue:`3967`).
 
     """
