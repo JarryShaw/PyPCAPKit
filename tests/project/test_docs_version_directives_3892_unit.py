@@ -10,29 +10,57 @@ post-release a page's *Also released* paragraph dates, and the release ``pcapkit
 leads up to, or the patch, minor or major release after it. The changelog starts at 0.13.0, so a
 release before it counts only if :data:`EARLIER` lists it.
 
-A directive is read where reST runs one, as JarryShaw/DictDumper@c2cc2cf,
+A directive is read where Sphinx renders it into the doctree, as JarryShaw/DictDumper@c2cc2cf,
 JarryShaw/DictDumper@ce4a8d5, JarryShaw/DictDumper@379ae0b, JarryShaw/DictDumper@95f3927 and
 JarryShaw/DictDumper@d00a5e8 read it: opening its line past any indent, bullet, enumerator, field
-marker, option or footnote's or citation's label, so not in an inline literal, not on the next line
-of a paragraph or of explicit markup's text, not in a doctest block, a comment, a page's overline
-title or a simple table docutils refuses, and not in a literal block's body, after a paragraph
-ending ``::`` or a ``code-block``, ``code`` or ``sourcecode`` directive. That body is the lines
-indented past where its opening line's reST starts, or in a field or an option past the least indent
-of its lines after the marker, as docutils indents a list item's body and a field's; after the
-paragraph and a blank line it may instead be a quoted literal block, at that indent. In a module
-only a docstring or a ``#:`` doc-comment holds reST, the latter only where Sphinx's
-``VariableCommentPicker`` records one: for an assignment defining a name in a module's body or a
-class's outside a function, or its first argument's attribute in a class's ``__init__``, and as a run
-of ``#:`` lines, at any columns, right above one with no ``#:`` comment after its value. A
-docstring's or an attribute's first line is read as Sphinx takes it, and a Google entry's text past
-its colon and the list items opening it, and its literal block, as napoleon writes them, each line
-at an entry's indent opening an entry. One indented in another directive, a
-docstring or a ``#:`` doc-comment is read, and so is a ``#:`` doc-comment after an assignment, as
-Sphinx's ``AfterCommentParser`` reads it. Its ``::`` follows at
-most one space and precedes a space or the line's end, as docutils' directive pattern has it, once
-tabs expand to every 8 columns: from the source line's start, or for a ``#:`` doc-comment before an
-assignment from its text's, as Sphinx expands each; one after an assignment keeps its tabs, as
-Sphinx does, past the whitespace napoleon strips from its start.
+marker, option, footnote's or citation's label or admonition's ``::``, past which its content opens
+unless a field list below fails it as options, an admonition's known ones, each a paragraph of text,
+leaving the lines above them its content, so not in an inline literal, not on the next line of
+a paragraph or of explicit markup's text, laid in a field at its body's edge, or in a version
+directive's arguments, the lines indented past it up to a blank line however deep, or a directive's
+options, a field list at its block's edge before a blank line, not in a doctest block, a comment, an
+anonymous target, a page's docinfo or overline title or a simple table docutils refuses, and not in
+a literal block's body, after a paragraph ending ``::`` or a ``code-block``, ``code`` or
+``sourcecode`` directive. That body is the lines indented past where its opening line's reST starts,
+or in a field or an option past the least indent of its lines after the marker, as docutils indents
+a list item's body and a field's; after the paragraph and a blank line it may instead be a quoted
+literal block, at that indent. A page's docinfo, as JarryShaw/DictDumper@79faa9e reads it, is the
+field list opening it past blank lines, comments, targets, substitution definitions and directives
+writing no node docutils' ``DocInfo`` transform stops at: a version directive there runs, and the
+``changes`` builder records it, but the page drops it. In a module only a docstring or a ``#:``
+doc-comment holds reST, the latter only where Sphinx's ``VariableCommentPicker`` records one: for an
+assignment defining a name in a module's body or a class's outside a function, or its first
+argument's attribute in a class's ``__init__``, and as a run of ``#:`` lines, at any columns, right
+above one with no ``#:`` comment after its value. A docstring's or an attribute's first line is read
+as Sphinx takes it, and, under a header at the docstring's margin or at an entry's text's, or at a
+``Returns`` or ``Yields`` section's text's past its first line, where napoleon parses that text as
+a docstring of its own, unless explicit markup or a field opening the text takes the lines
+_fix_field_desc moves, or a paragraph or a ``Yields`` section's type right above the header takes
+them, as that parse writes no blank line after it, but for ``Methods``' text, the fields napoleon
+writes for a section there too, a Google entry's text past its colon, or below a ``Returns`` or
+``Yields`` section's type with none past it, with the list items and the field markers opening it,
+and its literal block, as napoleon writes them: each line at an entry's indent opens an entry,
+ending whatever the entry's text opened, a ``Raises`` entry's lines all go on the first holding
+its text, a ``Returns`` section's or an admonition's opening it included, an entry's text goes on
+at its edge the paragraph docutils opens in a field's body past a name holding ``:: ``, before its
+colon too, text past ``--`` goes on as a paragraph's whatever opens it, a ``Yields`` section's type,
+which napoleon writes inline, opens nothing, a ``Returns`` or ``Yields`` section's text, or an
+entry's outside ``Attributes``, ``Raises`` and ``Warns``, ending ``::`` and opening no list holds
+its lines below deeper than it that napoleon indents by four when none is deeper, as a directive's
+arguments or an admonition's paragraph, which a deeper line ends, a line short of the section's
+indent ending the section, explicit markup's text goes on past the column napoleon lays it at, the
+entry's body's edge or the section's, an admonition's title however deep up to a blank line, an
+admonition's text ending ``::`` takes a quoted literal block after a blank line, one opening with
+explicit markup holds only the lines past its edge, an item's text goes on only at its known indent,
+lines napoleon moves below a field marker opening an entry's text go on that field's paragraph, and
+a field's text past each field marker opening it at the least indent of the field's lines below, as
+docutils lays it, but not where another field list opens it, or a section's text on its own line. A
+directive indented in another directive, a docstring or a ``#:`` doc-comment is read, and so is a
+``#:`` doc-comment after an assignment, as Sphinx's ``AfterCommentParser`` reads it. Its ``::``
+follows at most one space and precedes a space or the line's end, as docutils' directive pattern has
+it, once tabs expand to every 8 columns: from the source line's start, or for a ``#:`` doc-comment
+before an assignment from its text's, as Sphinx expands each; one after an assignment keeps its
+tabs, as Sphinx does, past the whitespace napoleon strips from its start.
 
 """
 
@@ -87,6 +115,16 @@ DIRECTIVE = re.compile(r'\.\.[ ]+(?P<name>version(?:added|changed|removed)|depre
 #: one space before its ``::``; nothing need follow it, as a line docutils reads as a comment runs
 #: no body either.
 CODE = re.compile(r'\.\.[ ]+(?:code-block|code|sourcecode)[ ]?::', re.IGNORECASE)
+#: An admonition, after its ``..``, taking no arguments, so its first line's text opens its content.
+NOTED = re.compile(r'(?:attention|caution|danger|error|hint|important|note|tip|warning|seealso)[ ]?::(?:[ ]+|$)',
+                   re.IGNORECASE)
+#: A directive, after its ``..``, taking no arguments, so its first block is its content: an admonition, Sphinx's
+#: ``todo`` and ``glossary``, and docutils' body elements.
+BODIED = re.compile(r'(?:attention|caution|danger|error|hint|important|note|tip|warning|seealso|todo|glossary'
+                    r'|epigraph|highlights|pull-quote|compound|header|footer)[ ]?::(?:[ ]+|$)', re.IGNORECASE)
+#: The generic admonition, after its ``..``, whose one argument takes the whitespace in it, so its
+#: title runs from its first line's text up to a blank line, as docutils' ``Admonition`` reads it.
+TITLED = re.compile(r'admonition[ ]?::(?:[ ]+|$)', re.IGNORECASE)
 #: Explicit markup, such as a directive, a line block or a doctest block, which may end in ``::``
 #: without opening a literal block; docutils opens explicit markup with ``..`` and spaces or the
 #: line's end.
@@ -100,9 +138,11 @@ OPTION = (r'(?:[-+][a-zA-Z0-9](?: ?(?:[a-zA-Z][a-zA-Z0-9_-]*|<[^<>]+>))?'
           r'|(?:--|/)[a-zA-Z0-9][a-zA-Z0-9_-]*(?:[ =](?:[a-zA-Z][a-zA-Z0-9_-]*|<[^<>]+>))?)')
 #: A simple reference name, docutils' ``Inliner.simplename``.
 NAME = r'[^\W_]+(?:[-._+:][^\W_]+)*'
+#: A field marker, as in docutils' ``Body.patterns``.
+MARKER = re.compile(r':(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)')
 #: A field marker, an option list item's options, or a footnote's or a citation's label, before its
 #: body's first line, as in docutils' ``Body.patterns`` and ``Body.explicit.constructs``.
-FIELD = re.compile(r':(?![: ])(?:[^:\\]|\\.|:(?![ `]|$))*(?<! ):(?: +|$)|' + OPTION + '(?:, ' + OPTION
+FIELD = re.compile(MARKER.pattern + '|' + OPTION + '(?:, ' + OPTION
                    + r')*(?:  +| ?$)|\.\.[ ]+\[(?:[0-9]+|#(?:' + NAME + r')?|\*|' + NAME + r')\](?: +|$)')
 #: Explicit markup, and a directive or a substitution definition, before its text, as in docutils'
 #: ``Body.explicit.constructs``.
@@ -118,16 +158,25 @@ BORDER = re.compile(r'=+[ =]*$')
 QUOTE = re.compile(r'[!-/:-@\[-`{-~]')
 #: A line ending the paragraph above it, as docutils' ``Text`` state takes a section's underline.
 UNDERLINE = re.compile(r'(?P<mark>[!-/:-@\[-`{-~])(?P=mark)* *$')
+#: An anonymous target, as in docutils' ``Body.patterns``.
+ANONYMOUS = re.compile(r'__(?: |$)')
+#: A directive, after its ``..``, writing no node docutils' ``DocInfo`` transform stops at, so a field list
+#: after it may still be a page's docinfo; one in :data:`HOLDING` writes its content's nodes.
+QUIET = re.compile(r'(?:default-role|role|rst-class|cssclass|meta|sectionauthor|codeauthor|moduleauthor'
+                   r'|default-domain|index|(?:py:|js:)?module|(?:py:)?currentmodule|c:namespace(?:-push|-pop)?'
+                   r'|cpp:namespace(?:-push|-pop)?|sectnum|target-notes|title)[ ]?::(?:[ ]+|$)', re.IGNORECASE)
+HOLDING = re.compile(r'(?:rst-class|cssclass|(?:py:|js:)?module)[ ]?::(?:[ ]+|$)', re.IGNORECASE)
 #: A line no directive line below it continues: explicit markup, an anonymous target, a line block, a
 #: doctest block, a section adornment or a table's border, as in docutils' ``Body.patterns``.
-BREAK = re.compile(MARKUP.pattern + r'|__(?: |$)|' + UNDERLINE.pattern + r'|\+[-=+]+ *$|' + TOP.pattern)
+BREAK = re.compile(MARKUP.pattern + '|' + ANONYMOUS.pattern + '|' + UNDERLINE.pattern + r'|\+[-=+]+ *$|'
+                   + TOP.pattern)
 #: A Google section's header, as napoleon's ``_google_section_regex`` takes it, capturing its name.
 HEADER = re.compile(r'(?P<name>[\w ]+?) *: *$')
 #: A NumPy section's underline, napoleon's ``_numpy_section_regex``.
 NUMPY = re.compile(r'[=\-`:\'"~^_*+#<>]{2,}\s*$')
 #: The Google sections napoleon writes as fields whose body holds each entry's text.
 FIELDS = ('args', 'arguments', 'attributes', 'keyword args', 'keyword arguments', 'other parameters',
-          'parameters', 'raise', 'raises', 'receive', 'receives', 'warn', 'warns')
+          'methods', 'parameters', 'raise', 'raises', 'receive', 'receives', 'warn', 'warns')
 #: The sections of :data:`FIELDS` whose entry's text napoleon writes after its name and ``--``
 #: (:func:`dashed`).
 WARNS = ('warn', 'warns')
@@ -142,7 +191,10 @@ ROMAN = (('m', 1000), ('cm', 900), ('d', 500), ('cd', 400), ('c', 100), ('xc', 9
          ('x', 10), ('ix', 9), ('v', 5), ('iv', 4), ('i', 1))
 #: The sections of :data:`FIELDS` napoleon writes without ``_fix_field_desc``, which elsewhere indents
 #: an entry's block into its literal block when the block's first line is at its least indent.
-UNFIXED = ('attributes', 'raise', 'raises')
+UNFIXED = ('attributes', 'methods', 'raise', 'raises')
+#: The Google sections napoleon writes as an admonition holding their lines, with the project's settings.
+NOTES = ('attention', 'caution', 'danger', 'error', 'example', 'examples', 'hint', 'important', 'note', 'notes',
+         'references', 'see also', 'tip', 'todo', 'warning', 'warnings')
 #: The Google sections napoleon reads a type from at their first line's colon, the text after it.
 RETURNS = ('return', 'returns')
 #: The sections napoleon reads as :data:`RETURNS`, writing the text after the type and ``--`` as a
@@ -154,6 +206,8 @@ XREF = re.compile(r'((?::(?:[a-zA-Z0-9]+[\-_+:.])*[a-zA-Z0-9]+:`.+?`)|(?:``.+?``
                   r'|(?:`.+?\s*(?<!\x00)<.*?>`))')
 #: The colon ending an entry's name and type, napoleon's ``_single_colon_regex``.
 COLON = re.compile(r'(?<!:):(?!:)')
+#: An entry's name with its type, napoleon's ``_google_typed_arg_regex``.
+TYPED = re.compile(r'(.+?)\(\s*(.*[^\s]+)\s*\)')
 #: A string's prefix and opening quotes.
 QUOTED = re.compile(r'(?P<prefix>[a-zA-Z]*)(?:"""|\'\'\'|"|\')')
 #: A doc-comment's ``#:`` and the space after it, which Sphinx drops from its text.
@@ -241,6 +295,50 @@ def opening(line: 'str', below: 'str | None' = None) -> 'tuple[int, int | None]'
         start = item.end()
     field = FIELD.match(line, start)
     return (start, None) if field is None else (field.end(), start)
+
+
+def preamble(lines: 'list[str]') -> 'int':
+    """The index of the first of ``lines`` past those docutils' ``DocInfo`` transform passes looking for a
+    page's docinfo: blank lines, and a comment, a target, a substitution definition or a :data:`QUIET`
+    directive with its indented block, a target's up to a blank line, but not a :data:`HOLDING` one given
+    an argument whose content, dedented, it would not pass."""
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        anonymous = ANONYMOUS.match(line) is not None
+        markup = EXPLICIT.match(line)
+        if line.strip() and not anonymous and (
+                markup is None or line.startswith('[', markup.end())  # text, or a footnote's or a citation's
+                or CONSTRUCT.match(line) and not line.startswith('|', markup.end())
+                and QUIET.match(line, markup.end()) is None):
+            return index
+        target = anonymous or markup is not None and line.startswith('_', markup.end())
+        end = index + 1  # past its block, a target's up to a blank line
+        while line.strip() and end < len(lines) and (lines[end][:1] == ' ' if lines[end].strip() else not target):
+            end += 1
+        holding = None if markup is None else HOLDING.match(line, markup.end())
+        if holding is not None:
+            block = lines[index + 1:end]
+            blank = next((row for row, text in enumerate(block) if not text.strip()), len(block))
+            margin = min((len(text) - len(text.lstrip()) for text in block[blank + 1:] if text.strip()), default=0)
+            content = [text[margin:] for text in block[blank + 1:]]  # past the blank line ending its arguments
+            if (line[holding.end():].strip() or blank) and preamble(content) < len(content):
+                return index
+        index = end
+    return index
+
+
+def docinfo(lines: 'list[str]') -> 'int':
+    """How many of a page's ``lines`` run to the end of the field list opening it past its :func:`preamble`,
+    which docutils' ``DocInfo`` transform takes as its docinfo and Sphinx's ``MetadataCollector`` keeps as
+    its metadata, unrendered; none for no such field list."""
+    index = preamble(lines)
+    if index == len(lines) or MARKER.match(lines[index]) is None:
+        return 0
+    end = index + 1
+    while end < len(lines) and (not lines[end].strip() or lines[end][:1] == ' ' or MARKER.match(lines[end])):
+        end += 1
+    return end
 
 
 def body(lines: 'list[str]', index: 'int', field: 'int') -> 'int':
@@ -512,19 +610,25 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     a Google entry outside :data:`UNFIXED`, or a :data:`RETURNS` section's first line, whose block opens
     at its body's edge, the body is the whole block, which napoleon indents. In a ``.py`` file only a
     string or a run of ``#:`` lines (:func:`prose`) opens one. A doctest block, up to a blank line or
-    one short of its ``>>>``, a comment's indented block, the title and underline after a page's
-    overline, and a simple table docutils refuses (:func:`table`) are skipped. A directive line continuing a paragraph,
-    at its edge with no blank line or :data:`BREAK` between, is not read, nor one continuing explicit
-    markup's text, as its arguments, content or comment; a marker with no text after it, and a table's
+    one short of its ``>>>``, a comment's indented block, a page's :func:`docinfo`, the title and underline after
+    its overline, and a simple table docutils refuses (:func:`table`) are skipped. A directive line continuing a
+    paragraph, at its edge with no blank line or :data:`BREAK` between, is not read, nor one continuing explicit
+    markup's text, as its arguments, content or comment, or a version directive's arguments, on the
+    lines indented past it up to a blank line however deep; a marker with no text after it, and a table's
     row, opens none. In a ``.py`` file both lines are in one string or run, whose first line's edge
     Sphinx takes from the lines after. A docstring's first line, with any line it goes on to past a
     backslash, is read as Sphinx takes it (:func:`openers`), and an entry of a Google section in
     :data:`FIELDS`, any line at its indent, or a :data:`RETURNS` or :data:`YIELDS` section's first line,
-    past its colon (:func:`partition`) and the items docutils takes there (:func:`items`), but not a
-    :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), on its line
-    or the next one that is not blank, nor a :data:`YIELDS` section's after its type, unless napoleon's
-    ``_is_list`` starts it on its own line, in a NumPy section named over a :data:`NUMPY` line too,
-    whose entry's line is its name. A ``.py`` file's ``#:`` doc-comment is read without its
+    past its colon (:func:`partition`), the items docutils takes there (:func:`items`) and the
+    :data:`FIELD` markers, its text opening on the next line that is not blank if none is there, but not
+    a :data:`WARNS` entry's text that napoleon writes after the entry's name (:func:`dashed`), nor a
+    :data:`YIELDS` section's after its type, unless napoleon's ``_is_list`` starts it on its own line,
+    in a NumPy section named over a :data:`NUMPY` line too, whose entry's line is its name, the lines
+    below it going on as its paragraph's whatever opens it; a :data:`RAISES` entry's other lines go on
+    the first holding its text, as napoleon joins them.
+    Explicit markup's text goes on past the column napoleon lays it at, an entry's body's edge or a
+    :data:`RETURNS` section's, and a field's text past each :data:`FIELD` marker opening it at the
+    field's :func:`body`. A ``.py`` file's ``#:`` doc-comment is read without its
     marker, a run's text at the column its first line's ``#:`` opens at (:func:`prose`), and one after
     an assignment (:func:`after`) apart from the code before it. Tabs expand to
     every :data:`TAB_WIDTH` columns, from the line's start, or for a doc-comment before an assignment
@@ -544,7 +648,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         for number, line in enumerate(text.splitlines(), start=1):
             if number in inline:
                 line = line[:inline[number][0]]
-            if line[:closing.get(number, 0)].strip():  # reST before a string's closing quotes, as Sphinx reads it
+            if number in closing:  # reST before a string's closing quotes, a blank line for none, as Sphinx reads it
                 line = line[:closing[number]]
             comment = COMMENT.match(line) if number in columns else None  # not a docstring's line
             if comment is None:
@@ -561,16 +665,28 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
         cuts: 'dict[int, list[int]]' = {}  # where napoleon splits an attribute's first line in extra (split())
         where = path.relative_to(root).as_posix()
         literal: 'int | None' = None  # the indent a literal block's body is past, while one is open
-        quote = skip = rows = 0  # the index past a quoted literal block, a refused table and a table's rows
+        quote = rows = 0  # the index past a quoted literal block, and a table's rows
+        skip = 0 if module else docinfo(lines)  # past a page's docinfo (#3941), then a refused table
         doctest: 'int | None' = None  # the column of an open doctest block
-        verse: 'int | None' = None  # the column of a line block's line, whose text goes on past it
+        verse: 'int | None' = None  # a line block's line's column, or a version directive's, its text going on past it
         para: 'tuple[int, int] | None' = None  # the edge and the text of a paragraph a line may continue
         lead: 'tuple[int, int] | None' = None  # the line opening that paragraph, and its text's width
         # a FIELDS section's text, entry indent and name, and for a NumPy one its first entry's line
         section: 'tuple[int, int, str, int | None] | None' = None
+        outer: 'tuple[int, int, str, int | None] | None' = None  # the section a header in an entry's text is in
+        carried = False  # whether napoleon moves the last entry's lines below its text by four
+        hushed: 'tuple[int, int, str, int | None] | None' = None  # a section napoleon writes into such lines
+        noting: 'int | None' = None  # the indent of an admonition section's header opening a RAISES entry's text
         returns = 0  # the line of a RETURNS section's first line
+        # the string and margin of that section's text, while a line is in it, whether its first line takes the rest,
+        # whether that line opens with explicit markup, and whether it holds only a type
+        returned: 'tuple[int, int, bool, bool, bool] | None' = None
+        dropped: 'set[int]' = set()  # the lines of a directive's options, which hold no reST
         yields = False  # whether that section is a YIELDS one
+        enclosing: 'list[tuple[tuple[int, int, bool, bool, bool], bool]]' = []  # the texts and yields it is in
         opens = 0  # the line a WARNS entry's text opens on, below an entry with none on its own line
+        raised = 0  # the line a RAISES entry's text opens on, the same way
+        yielded = (0, 0)  # the line a YIELDS section's text opens on, below its type, and the section's edge
         second: 'tuple[int, tuple[str, ...]]' = (0, ())  # an enumerated item's second line, and its successors
         edges: 'list[int]' = []  # the edges of the blocks a string's or run's line is in, outermost first
         owner: 'int | None' = None  # the string or run those edges are in
@@ -590,10 +706,11 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             indent = len(line) - len(line.lstrip())
             if doctest is not None and (not line.strip() or indent < doctest):
                 doctest = None
-            if verse is not None and (not line.strip() or indent <= verse):
-                verse = None
+            if verse is not None and (not line.strip() or indent <= verse
+                                      or section is not None and indent <= section[1]):
+                verse = None  # napoleon writes the next entry as a field of its own
             if (number <= quote or number <= skip or doctest is not None or verse is not None or not line.strip()
-                    or (literal is not None and indent > literal)):
+                    or (literal is not None and indent > literal) or number in dropped):
                 para = None
                 continue
             literal = None
@@ -616,17 +733,82 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             gap = section is not None and section[3] is not None and number > section[3] + 2 and not ''.join(
                 lines[number - 3:number - 1]).strip()
             if section is not None and (section[0] != unit or indent < section[1] or gap):
-                section = None
+                restored = outer is not None and outer[0] == unit and indent >= outer[1]
+                section, outer = outer if restored else None, None  # the section an entry's own one is in
+            if number == returns:
+                # NOTE: _fix_field_desc moves the lines below text ending ``::`` past it unless the first is deeper, so
+                # explicit markup or a field opening the text takes a section they hold, as an entry's does (#3941).
+                lip = partition(line) or indent
+                low = next((len(row) - len(row.lstrip()) for row in lines[number:last.get(unit, len(lines))]
+                            if row.strip()), indent)
+                returned = (unit, indent, line.rstrip().endswith('::') and bool(line[lip:].strip()) and low == indent
+                            and not LISTED.match(line, lip) and (EXPLICIT.match(line, lip) or FIELD.match(line, lip))
+                            is not None, EXPLICIT.match(line, lip) is not None, not line[lip:].strip())
+            elif returned is not None and (returned[0] != unit or indent < returned[1]):
+                # as _is_section_break ends it, back in the text the section is in, whose parse goes on past it
+                while enclosing and not (enclosing[-1][0][0] == unit and indent >= enclosing[-1][0][1]):
+                    enclosing.pop()
+                returned, yields = enclosing.pop() if enclosing else (None, yields)
             # NOTE: napoleon takes each line at a section's entry indent as an entry, a marker opening it too (#3935).
             entry = section is not None and indent == section[1]
+            if section is not None and section[2] in RAISES and indent > section[1]:
+                # NOTE: napoleon joins a RAISES entry's lines into its field's first line, the first holding its
+                # text, so no other opens a block (#3941).
+                if number == raised and line.rstrip().endswith(':') and line[indent:].lower().strip(':') in NOTES:
+                    noting = indent  # napoleon's _parse_admonition writes the section's lines as its content
+                if number not in (raised, returns) and not (noting is not None and indent > noting):
+                    para = None  # a RETURNS section's, in its text, opens it, and an admonition's content (#3941)
+                    continue
+                start, field = opening(line, None)
             # an entry's text napoleon starts on its own line as a list, by a bullet, and as an item docutils takes
-            listed = bullet = first = False
+            listed = bullet = first = moved = named = False
+            nested: 'list[re.Match[str]]' = []  # the field markers opening the line's text, an entry's too
+            if field is not None and not entry and number != returns and not splits:
+                # NOTE: docutils lays a field's text at its body's edge, in prose as in a Google entry (#3941).
+                nested.append(FIELD.match(line, field))
+            outside = bool(nested)  # a field list opening the line's text outside a Google entry and a RETURNS section
             if entry:  # napoleon writes it as a field, its text past the colon
-                begin = partition(line)
-                start, field = len(line) if begin is None else begin, indent
-                if section[2] in WARNS and not line[start:].strip():  # as napoleon's _strip_empty opens it
-                    opens = next((n + 1 for n in range(number, len(lines)) if lines[n].strip()), 0)
+                noting = None
+                begin = past = partition(line)
+                quiet = section is hushed  # napoleon writes it into the carried text its section goes on (#3941)
                 rim = body(lines, number - 1, indent)  # where napoleon dedents the entry's text to
+                # NOTE: docutils ends the field marker napoleon writes for a name holding ``:: `` there, its colon's
+                # too, so the name's rest opens a paragraph in the field's body, the entry's text going on it (#3941).
+                name = line[indent:].strip() if begin is None else line[indent:begin].rstrip()[:-1].strip()
+                ending = next((row for row in lines[number:last.get(unit, len(lines))] if row.strip() not in (
+                    '', '"""', "'''") and len(row) - len(row.lstrip()) <= indent), '')
+                below = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0)
+                # NOTE: a line short of the entry's indent goes on the last field's body, a type's that Sphinx's
+                # DocFieldTransformer drops, or a definition docutils opens at the name's rest, the term holding the
+                # text unless _fix_field_desc starts it on its own line; napoleon's _convert_type_spec breaks a
+                # RAISES one's marker, so its line and the fields after go on a paragraph.
+                shallow = (section[2] not in RAISES
+                           and margins.get(unit, 0) < len(ending) - len(ending.lstrip()) < indent)
+                typed = shallow and section[2] not in UNFIXED and TYPED.match(name) is not None
+                own = shallow and not typed and section[2] not in UNFIXED and begin is not None and bool(
+                    line[begin:].strip()) and (line.rstrip().endswith('::') or LISTED.match(line, begin) is not None
+                                               or below > rim)
+                named = ': ' in name and section[2] not in WARNS + ('methods',) and not quiet and not own
+                termed = named and shallow and not typed  # its line the term, the lines below its definition
+                hushed = section if named and section[2] in RAISES else hushed  # a paragraph the next fields go on
+                if named and typed:
+                    skip = max(skip, next((n for n in range(number, last.get(unit, len(lines))) if lines[n].strip()
+                                           and len(lines[n]) - len(lines[n].lstrip()) <= margins.get(unit, 0)),
+                                          last.get(unit, number)))
+                start, field = len(line) if begin is None or named or quiet else begin, indent
+                if section[2] in RAISES and not (named or quiet) and not line[start:].strip():  # as _strip_empty does
+                    raised = next((n + 1 for n in range(number, len(lines)) if lines[n].strip()), 0)
+                if section[2] in WARNS and not quiet and not line[start:].strip():  # as _strip_empty opens it
+                    opens = next((n + 1 for n in range(number, len(lines)) if lines[n].strip()), 0)
+                # NOTE: napoleon's _fix_field_desc indents an entry's own lines below its text ending ``::`` by four,
+                # those deeper than it, when the first is no deeper than the rest, unless _is_list takes it (#3941).
+                moved = (section[2] not in UNFIXED + WARNS and line.rstrip().endswith('::')
+                         and bool(line[start:].strip()) and not LISTED.match(line, start)
+                         and indent < next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0)
+                         <= rim)
+                # NOTE: napoleon's _consume_field parses those lines before _fix_field_desc moves them, so explicit
+                # markup or a field opening the text takes the section they hold as its own text, a paragraph not.
+                carried = moved and (EXPLICIT.match(line, start) or FIELD.match(line, start)) is not None
                 # NOTE: napoleon starts on its own line, the lines below kept, the text _is_list takes by its markers
                 # and any a deeper line hangs from, as _fix_field_desc does one ending ``::`` too (#3918).
                 deeper = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0) > rim
@@ -641,16 +823,37 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 # into its field's first line, so no line is below its items (#3935).
                 if listed or section[2] in RAISES:
                     start = items(line, start, None if section[2] in RAISES else inner)
-                if listed or section[2] not in WARNS + RAISES:  # where reST opens, unless past a name and ``--``
+                if listed or section[2] not in WARNS:  # where reST opens, unless past a name and ``--``
+                    while (marker := FIELD.match(line, start)) is not None:  # docutils opens a field list at each
+                        nested.append(marker)
+                        start = marker.end()
                     head = line[start:]
                 first = listed and start > marked
             header = HEADER.match(line, indent) if module and unit is not None else None
-            if header is not None and header['name'].lower() in FIELDS + RETURNS + YIELDS:
+            # NOTE: napoleon's _is_section_header takes a header at the margin, and _consume_field parses an entry's
+            # lines as a docstring of its own, at the margin it dedents them to, before _fix_field_desc moves them.
+            inner = section is not None and section[1] < indent == rim
+            # NOTE: _consume_returns_section parses a RETURNS or YIELDS section's text past its first line that way too.
+            back = (header is not None and header['name'].lower() in FIELDS + RETURNS + YIELDS and returned is not None
+                    and number != returns and returned[:2] == (unit, indent))
+            # NOTE: that parse ends a section, not a paragraph, with a blank line, so a section's fields right after a
+            # line at its indent go on it, and on a Yields section's lone type, but not Methods' text (#3941).
+            prior = lines[number - 2]  # the line above, a paragraph's at the header's indent
+            stuck = back and header['name'].lower() != 'methods' and (
+                returned[2] or (yields if returned[4] else len(prior) - len(prior.lstrip()) == indent < len(prior)
+                                and not (number - 1 == returns and returned[3])))
+            if (header is not None and header['name'].lower() in FIELDS + RETURNS + YIELDS
+                    and line[indent:].lower().strip(':') == header['name'].lower() and (
+                    indent == margins.get(unit) or back or inner and (
+                        not carried or header['name'].lower() in FIELDS))):
                 below = next((n for n in range(number, len(lines)) if lines[n].strip()), number - 1)
                 margin = len(lines[below]) - len(lines[below].lstrip())
                 if margin > indent and header['name'].lower() in FIELDS:
-                    section = (unit, margin, header['name'].lower(), None)
-                elif margin > indent:
+                    section, outer = (unit, margin, header['name'].lower(), None), section
+                    # NOTE: the moved fields go on the text explicit markup or a field opens, so no entry opens (#3941).
+                    hushed = section if (inner and carried or stuck) and indent != margins.get(unit) else hushed
+                elif margin > indent and not stuck:
+                    enclosing = [*enclosing, (returned, yields)] if back else []  # the texts the section is in
                     returns, yields = below + 1, header['name'].lower() in YIELDS
             elif (module and unit is not None and unit != number and indent == margins.get(unit)
                   and line[indent:].lower() in WARNS and NUMPY.match(''.join(lines[number:number + 1]), indent)):
@@ -671,7 +874,12 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 glued = (entry and section[2] in WARNS and not listed
                          and dashed(lines, number - 1, body(lines, number - 1, field))
                          or number == opens and section is not None and dashed(lines, number - 1, indent)
-                         and not (indent == rim and LISTED.match(line, indent)))
+                         and not (indent == rim and LISTED.match(line, indent))
+                         or number == yielded[0] and dashed(lines, number - 1, indent)
+                         and not (indent == yielded[1] and LISTED.match(line, indent)))
+                trailing = glued and number == yielded[0]  # a YIELDS section's text, on the line below its type
+                if trailing:  # napoleon writes it past ``--``, so nothing opens on it (#3941)
+                    start, field, nested, outside, head = indent, None, [], False, line[indent:]
                 # NOTE: docutils indents by spaces only, so another space, such as a no-break space, opens a
                 # paragraph at the edge of a block the line is in, a page's or the margin Sphinx cuts (#3913, #3918).
                 cut = (margins.get(unit) if module else 0) if unit != number else None
@@ -681,14 +889,28 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 begun = told = partition(line) if number == returns else None  # a RETURNS section's text
                 if begun is not None:
                     # NOTE: a RETURNS section's text opens its field's body, so docutils takes the items there, and a
-                    # YIELDS one's is past its type and ``--`` unless napoleon's _is_list starts it on its own line.
+                    # YIELDS one's is past its type and ``--`` unless _is_list or a ``::`` starts it on its own line.
                     hung = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0) > indent
                     within = beneath[indent:] if beneath is not None and not beneath[:indent].strip() else None
-                    listing = LISTED.match(line, begun) is not None or hung and bool(line[begun:].strip())
+                    listing = (LISTED.match(line, begun) is not None
+                               or (hung or line.rstrip().endswith('::')) and bool(line[begun:].strip()))
                     told = items(line, begun, within) if listing or not yields else None
+                    # NOTE: napoleon writes the text below past ``--`` too, unless the line is short of the first's
+                    # indent, where _is_section_break ends the section.
+                    below = next((n + 1 for n in range(number, len(lines)) if lines[n].strip()), 0)
+                    below = below if below and len(lines[below - 1]) - len(lines[below - 1].lstrip()) >= indent else 0
+                    if yields and not line[begun:].strip():
+                        yielded = (below, indent)
+                    while told is not None and (marker := FIELD.match(line, told)) is not None:
+                        nested.append(marker)
+                        told = marker.end()
                     head = head if told is None else line[told:]
-                for begin in (None if glued or bare is not None else start, told, *splits):
-                    match = None if begin is None else DIRECTIVE.match(line, begin)
+                # NOTE: napoleon writes a RETURNS section's first line past its colon, a Returns one's type before
+                # it as an ``:rtype:`` field's body, so reST opens there too, up to the colon (#3941).
+                typed = line if begun is None else '' if yields else line[:len(line[:begun].rstrip()) - 1]
+                for text, begin in ((typed, None if glued or bare is not None else start), (line, told),
+                                    *((line, begin) for begin in splits)):
+                    match = None if begin is None else DIRECTIVE.match(text, begin)
                     if match is not None:
                         found.append((f'{where}:{number}: {match["name"]}', match['version']))
                 edge = start if field is None else body(lines, number - 1, field)
@@ -698,16 +920,106 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 rest = splits[-1] if splits else start  # where the doc's first line goes on once napoleon splits it
                 # NOTE: a listed entry's marker docutils takes as an item goes on at its text, any other at the
                 # body's edge, where napoleon dedents its list (#3918).
+                # NOTE: text napoleon writes past ``--`` goes on as a paragraph's, whatever opens it (#3941).
                 para = (None if unit is None or unit == number or not (line[rest:].strip() or listed and not first)
-                        or BREAK.match(line, rest) else (edge + start - marked if first else edge, unit))
-                if begun is not None and told is not None and told > begun:  # an item's, at the section's edge
-                    para = (indent + told - begun, unit)
+                        or BREAK.match(line, rest) and not glued else (edge + start - marked if first else edge, unit))
+                laid = begun is not None and told is not None  # a RETURNS section's text, read past its type
+                # NOTE: napoleon writes a YIELDS section's type inline, and its text past ``--`` as the paragraph it
+                # opens, so neither opens a block (#3941).
+                at = told if laid else len(line) if begun is not None else start  # where the line's reST opens
+                # NOTE: napoleon lays an entry's text at its body's edge, a RETURNS section's at the section's, so a
+                # field list's body and explicit markup's text go on past the column it lays them at (#3941).
+                lay = indent - begun if laid else edge - marked - 4 * moved if entry else 0
+                if laid and told > begun:  # an item's, at the section's edge
+                    para = (lay + told, unit)
+                elif begun is not None and not line[begun:].strip():  # its text opens below, on its own line
+                    para = None
+                elif begun is not None and not laid:  # a YIELDS section's text past its type, whatever opens it
+                    para = (edge, unit)
+                elif trailing:  # its paragraph goes on at the least indent of the section's lines below
+                    para = (body(lines, number - 1, yielded[1] - 1), unit)
+                column = lay + (nested[0].start() if nested else at)  # where the line's reST is laid
+                for _ in nested:  # docutils lays a field's body, its first line's text too, at its lines' least indent
+                    column = body(lines, number - 1, max(column, indent) if entry else column)  # the entry's own
+                if nested:  # the field's text opens a paragraph there, or with none the next line a block
+                    para = (None if outside and para is None or FIELD.match(line, at) and (
+                        number == yielded[0] or outside)
+                            else (column, unit)) if line[at:].strip() else None  # a field list goes on nothing (#3941)
+                if named and not termed:  # its paragraph, ending ``::`` before a literal block of the lines below
+                    para = (rim, unit)
+                    if past is not None and line[past:].rstrip().endswith('::'):
+                        # NOTE: _fix_field_desc moves all the lines below past the text unless the first is deeper.
+                        literal = rim if below > rim else indent if section[2] not in UNFIXED else literal
                 lead = (number, width(line[rest:].rstrip()))
-                if unit is not None and unit != number and (markup := EXPLICIT.match(line, start)) is not None:
-                    # NOTE: explicit markup's text goes on on the lines indented past it, as its arguments,
-                    # its content or a comment.
-                    end = (CONSTRUCT.match(line, start) or markup).end()
-                    para = (body(lines, number - 1, start), unit) if line[end:].strip() else None
+                if unit is not None and unit != number and not glued and (markup := EXPLICIT.match(line, at)):
+                    # NOTE: explicit markup's text goes on on the lines indented past it, as its arguments, its content
+                    # or a comment, a version directive's arguments and an admonition's title however deep (#3941).
+                    end = (CONSTRUCT.match(line, at) or markup).end()
+                    para = (body(lines, number - 1, column), unit) if line[end:].strip() else None
+                    titled = TITLED.match(line, markup.end()) is not None and bool(line[end:].strip())
+                    # NOTE: parse_directive_block takes a directive's lines up to a blank line, past an empty first one,
+                    # as its arguments however deep, or for one taking none as its content; CODE's are its own (#3941).
+                    argued = (CONSTRUCT.match(line, at) is not None and not CODE.match(line, at)
+                              and BODIED.match(line, markup.end()) is None)
+                    verse = column if DIRECTIVE.match(line, at) or titled or argued else verse  # up to a blank line
+                    indented = None if beneath is None else len(beneath) - len(beneath.lstrip())
+                    # NOTE: napoleon's _fix_field_desc indents the lines below a section's text ending ``::`` by
+                    # four unless _is_list takes it or one is deeper; one short of the section ends it (#3941).
+                    sill = indent if number == returns else yielded[1]  # the section's indent, its first line's
+                    shifted = (number in (returns, yielded[0]) and line.rstrip().endswith('::') and indented is not None
+                               and sill <= indented <= (sill if number == returns else indent) and indented > indent - 4
+                               and at == (indent if begun is None else begun)
+                               and not ((begun is not None or indent == sill)
+                                        and LISTED.match(line, indent if begun is None else begun)))
+                    noted = NOTED.match(line, markup.end()) is not None and bool(line[end:].strip())  # its content
+                    if shifted and (DIRECTIVE.match(line, at) or line[end:].strip() and not noted):
+                        verse = sill - 1  # its arguments, up to a blank line
+                    elif shifted and noted and not DIRECTIVE.match(line, end):  # its paragraph, at the lines' edge
+                        para = (body(lines, number - 1, sill - 1), unit)
+                    if noted and EXPLICIT.match(line, end) and not DIRECTIVE.match(line, end):
+                        para = None  # explicit markup opening its content holds only the lines past that content's edge
+                    inside = indented if shifted else body(lines, number - 1, column)  # its block's edge
+                    block = next((lines[number:row] for row in range(number, len(lines)) if not lines[row].strip()),
+                                 lines[number:])  # up to a blank line
+                    # NOTE: a field list at a directive's block's edge, up to a blank line, is its options, as
+                    # docutils' ``parse_directive_options`` takes them, and an unknown one fails it (#3941).
+                    optioned = any(len(row) - len(row.lstrip()) == inside and MARKER.match(row, inside)
+                                   for row in block)
+                    opened = next((n for n, row in enumerate(block) if len(row) - len(row.lstrip()) == inside
+                                   and MARKER.match(row, inside)), len(block))
+                    # NOTE: parse_directive_block takes the lines above known options as the content of a directive
+                    # taking no arguments, an admonition's, dropping those options' lines; extract_options takes
+                    # an option's body only as one paragraph, so a line deeper than its others fails it (#3941).
+                    options = block[opened:]
+                    options = options[:next((n for n, row in enumerate(options) if len(row) - len(row.lstrip())
+                                             < inside), len(options))]  # up to the block's end
+                    marks = [n for n, row in enumerate(options) if len(row) - len(row.lstrip()) == inside]
+                    if optioned and marks and NOTED.match(line, markup.end()) and all(
+                            (option := MARKER.match(options[n], inside)) is not None
+                            and option[0].strip(': ').lower() in ('class', 'name') and options[n][option.end():].strip()
+                            and len({len(row) - len(row.lstrip()) for row in options[n + 1:(marks + [len(options)])[
+                                k + 1]]}) < 2 for k, n in enumerate(marks)):
+                        optioned = False
+                        dropped.update(range(number + 1 + opened, number + 1 + opened + len(options)))
+                    if optioned and not line[end:].strip() and CONSTRUCT.match(line, at):
+                        verse = sill - 1 if shifted else column
+                    if (noted and line.rstrip().endswith('::') and not DIRECTIVE.match(line, end)
+                            and beneath is not None and not beneath.strip()):
+                        # NOTE: an admonition's first-line text ending ``::`` takes a quoted literal block after a
+                        # blank line at its content's edge, where _fix_field_desc moves a section's lines (#3941).
+                        first = next((row for row in lines[number:] if row.strip()), '')
+                        edge = len(first) - len(first.lstrip())
+                        if edge > column or number in (returns, yielded[0]) and edge == (
+                                indent if number == returns else yielded[1]):
+                            quote = max(quote, quoted(lines, number - 1, edge))
+                    if NOTED.match(line, markup.end()) and (inner := DIRECTIVE.match(line, end)) is not None:
+                        # NOTE: an admonition's first-line text opens its content, so a version directive there is read,
+                        # and a line below at its edge opens its own, unless a field list fails it as options (#3941).
+                        if optioned:
+                            para, verse = None, sill - 1 if shifted else column
+                        else:
+                            found.append((f'{where}:{number}: {inner["name"]}', inner['version']))
+                            para, verse = None, inside
                     lead = (number, width(line[end:].strip()))
                     if end == markup.end() and not line.startswith('_', end) and (
                             line[end:].strip() or ''.join(lines[number:number + 1]).strip()):
@@ -721,6 +1033,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                         para, lead = (margins[unit], unit), (number, width(doc.rstrip()))
                 if unit is not None and DOCTEST.match(line, start):
                     doctest = start
+                if unit is not None and not glued and ANONYMOUS.match(line, at):
+                    verse = column  # an anonymous target's link block, up to a blank line, as docutils reads it
                 if unit is not None and field is None and line[start:start + 2] in ('|', '| '):
                     verse = start  # as docutils' line_block_line reads it, up to a blank line
                 if unit is not None and number > rows and TOP.match(line, start):  # not a table's own border
@@ -750,7 +1064,9 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
             if unit is not None and (paragraph or (not continuing and CODE.match(head))):
                 literal = start if field is None else body(lines, number - 1, field)
                 inset = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), indent)
-                if listed:  # napoleon keeps a list's lines as they are, so its block is past its text, an item's too
+                if nested and not paragraph:  # a code directive opening a field's text, past that field's edge
+                    literal = column
+                elif listed:  # napoleon keeps a list's lines as they are, so its block is past its text, an item's too
                     literal += start - marked
                 elif entry and section is not None and section[2] not in UNFIXED:
                     literal = indent if inset == literal else literal
@@ -771,11 +1087,19 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 elif (paragraph and not continuing and unit != number
                       and (field is None or entry and section[2] not in UNFIXED) and number < len(lines)
                       and lines[number].strip() and (units.get(number + 1) if module else 0) == unit
-                      and len(lines[number]) - len(lines[number].lstrip(' '))
-                      > (start if field is None else literal if listed else field)):
+                      and (laid and told > begun and para is not None
+                           or len(lines[number]) - len(lines[number].lstrip(' '))
+                           > (start if field is None else literal if listed else field))):
                     # NOTE: docutils reads a paragraph's one line ending ``::``, with a line right after it deeper than
                     # its text or its item's, as a definition list's term, as napoleon writes fields (#3913, #3918).
-                    literal = para = None
+                    # NOTE: a RETURNS section's item or field text goes on only at the column docutils lays it at, a
+                    # field's too at the section's indent, which _fix_field_desc moves to its body's edge (#3941).
+                    below = len(lines[number]) - len(lines[number].lstrip(' '))
+                    lain = laid and told > begun and para is not None and (
+                        below == para[0] or below == indent and not LISTED.match(line, begun))
+                    # NOTE: a field marker opening an entry's text holds the lines _fix_field_desc moves below it at
+                    # that field's edge, where docutils lays its first line too, so they go on its paragraph (#3941).
+                    literal, para = None, (below, unit) if lain else para if entry and nested else None
     return found
 
 
@@ -1069,12 +1393,13 @@ class ReadingTests(unittest.TestCase):
 
     def test_a_field_marker_ending_in_its_delimiter_opens_no_literal_block(self) -> 'None':
         """A field name may end in ``:``, as in ``:Field::``, whose ``::`` is its marker's, not its body's,
-        so a directive in its body is read, in the page's docinfo and in a field list after a paragraph."""
-        for lines in ((':Field::', '', '   .. versionadded:: 1.0.0rc1'),
-                      ('Para.', '', ':Field::', '', '   .. versionadded:: 1.0.0rc1')):
+        so a directive in its body is read in a field list after a paragraph, while one opening a page is
+        its docinfo, which Sphinx keeps unrendered."""
+        for lines, found in (((':Field::', '', '   .. versionadded:: 1.0.0rc1'), []),
+                             (('Para.', '', ':Field::', '', '   .. versionadded:: 1.0.0rc1'),
+                              [('page.rst:5: versionadded', '1.0.0rc1')])):
             with self.subTest(lines=lines):
-                self.assertEqual(self.read('page.rst', *lines),
-                                 [(f'page.rst:{len(lines)}: versionadded', '1.0.0rc1')])
+                self.assertEqual(self.read('page.rst', *lines), found)
 
     def test_an_alphanumeric_line_opens_no_quoted_literal_block(self) -> 'None':
         """A line opening with a letter or a digit opens no quoted literal block, so its own ``::`` opens
@@ -1453,19 +1778,18 @@ class ReadingTests(unittest.TestCase):
 
     def test_a_google_entry_holds_its_literal_block_as_napoleon_writes_it(self) -> 'None':
         """An entry's literal block holds the lines past its body's edge, or when the block's first line is
-        at that edge the whole block, which napoleon's ``_fix_field_desc`` indents; ``Attributes`` and
-        ``Raises`` entries go without it."""
+        at that edge the whole block, which napoleon's ``_fix_field_desc`` indents; an ``Attributes`` entry
+        goes without it, and a ``Raises`` entry's lines all go on its first."""
         self.assertEqual(self.read(
             'module.py',
             'def f(x, y):', '    """Summary.', '', '    Args:',                                              # 1
             '        x: Example::', '', '                code', '', '            .. versionadded:: 1.0.0rc1',  # 5
             '        y: Example::', '', '            code', '', '            .. versionadded:: 9.9.9', '',    # 10
             '    Raises:', '        ValueError: Example::', '', '            code', '',                         # 16
-            '            .. versionchanged:: 1.0.0rc2', '',                                                     # 21
+            '            .. versionchanged:: 9.9.8', '',                                                        # 21
             '    Attributes:', '        z: Example::', '', '            code', '',                              # 23
             '            .. deprecated:: 1.0.0rc3', '    """',                                                  # 28
-        ), [('module.py:9: versionadded', '1.0.0rc1'), ('module.py:21: versionchanged', '1.0.0rc2'),
-            ('module.py:28: deprecated', '1.0.0rc3')])
+        ), [('module.py:9: versionadded', '1.0.0rc1'), ('module.py:28: deprecated', '1.0.0rc3')])
 
     def test_a_warns_entry_is_read_as_napoleon_writes_its_field(self) -> 'None':
         """napoleon writes a ``Warns`` entry's text after its name and ``--``, so a directive opening it
@@ -1764,6 +2088,28 @@ class ReadingTests(unittest.TestCase):
                 ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionadded', '9.9.2'),
                     ('module.py:8: versionadded', '9.9.3')])
 
+    def test_a_raises_entry_s_lines_go_on_the_first_holding_its_text(self) -> 'None':
+        """napoleon joins a Raises entry's lines into its field's first line, the entry's text or, with none,
+        the next line that is not blank, so a directive is read only there, past any item docutils takes
+        there with no line below: not on a line below it, past a literal block or a ``code-block``, nor in
+        a note."""
+        for name in ('Raise', 'Raises'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:',                                       # 1
+                    '        ValueError: .. versionadded:: 9.9.1', '                .. versionadded:: 1.0.0rc1',  # 5
+                    '        TypeError: Text', '', '            .. versionadded:: 1.0.0rc2',               # 7
+                    '        KeyError: Example::', '', '                code', '',                         # 10
+                    '            .. versionadded:: 1.0.0rc3', '        OSError:',                          # 14
+                    '            .. versionadded:: 9.9.2', '            .. versionadded:: 1.0.0rc4',      # 16
+                    '        IndexError: .. code-block:: rst', '', '               .. versionadded:: 1.0.0rc5',  # 18
+                    '        NameError:', '', '            1. .. versionadded:: 9.9.3', '            more',  # 21
+                    '        EOFError:', '            .. note::', '', '               .. versionadded:: 1.0.0rc6',  # 25
+                    '    """',                                                                              # 29
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:16: versionadded', '9.9.2'),
+                    ('module.py:23: versionadded', '9.9.3')])
+
     def test_a_returns_or_yields_section_s_text_opening_with_an_item_is_read(self) -> 'None':
         """A Returns section's text past its type opens its field's body, so docutils takes each item
         opening it, and a Yields one's when napoleon's ``_is_list`` starts it on its own line, past the
@@ -1801,6 +2147,978 @@ class ReadingTests(unittest.TestCase):
             'def g():', '    """Summary.', '', '    Warns', '    -----', '    * .. versionadded:: 1.0.0rc4',   # 15
             '    """',                                                                                      # 21
         ), [('module.py:12: versionadded', '9.9.1')])
+
+    def test_an_entry_s_text_opening_with_a_field_marker_is_a_field_list(self) -> 'None':
+        """docutils opens a field list at a field marker opening an entry's text, past its items too, so a
+        directive past the marker is read; napoleon lays the text at the body's edge, so one on the line
+        below at that edge is read too, past a field list or a directive opening the text."""
+        for name in ('Args', 'Arguments', 'Attributes', 'Keyword Args', 'Keyword Arguments', 'Other Parameters',
+                     'Parameters', 'Receive', 'Receives'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f(x):', '    """Summary.', '', f'    {name}:',                                    # 1
+                    '        x: :f: .. versionadded:: 9.9.1', '        y: * :f: .. versionadded:: 9.9.2',  # 5
+                    '        z: :f: Text', '            .. versionadded:: 9.9.3',                          # 7
+                    '        w: .. versionadded:: 9.9.4', '            .. versionchanged:: 9.9.5', '    """',  # 9
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionadded', '9.9.2'),
+                    ('module.py:8: versionadded', '9.9.3'), ('module.py:9: versionadded', '9.9.4'),
+                    ('module.py:10: versionchanged', '9.9.5')])
+
+    def test_a_raises_or_a_listed_warns_entry_s_field_marker_is_a_field_list(self) -> 'None':
+        """A Raises entry's text opening with a field marker, past its items too, is a field list as an
+        Args entry's is, and a Warns entry's only where napoleon's ``_is_list`` starts it on its own line:
+        past the entry's name and ``--``, the line below at the body's edge goes on as its paragraph's."""
+        for name, entry in (('Raise', 'ValueError'), ('Raises', 'ValueError'), ('Warns', 'UserWarning')):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:',                                     # 1
+                    f'        {entry}: :f: .. versionadded:: 9.9.1',                                       # 5
+                    f'        {entry}: * :f: .. versionadded:: 9.9.2', f'        {entry}: :f: Text',      # 6
+                    '            .. versionadded:: 1.0.0rc1', '    """',                                   # 8
+                ), ([] if name == 'Warns' else [('module.py:5: versionadded', '9.9.1')])
+                   + [('module.py:6: versionadded', '9.9.2')])
+
+    def test_a_returns_section_s_text_goes_on_past_the_column_napoleon_lays_it_at(self) -> 'None':
+        """napoleon lays a Returns or Yields section's text at the section's edge, so explicit markup's
+        text and a field list's body there go on only on lines indented past the column it lays them at,
+        in an item too: a directive in the next item, at that edge or past a field marker is read, but not
+        one in a Yields section's text that napoleon writes past its type and ``--``."""
+        for name in ('Returns', 'Yields'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        int: * .. versionadded:: 9.9.1',  # 1
+                    '          * .. versionchanged:: 9.9.2', '    """', '', 'def g():', '    """Summary.', '',  # 6
+                    f'    {name}:', '        int: * .. versionadded:: 9.9.3',                              # 12
+                    '            .. versionchanged:: 1.0.0rc1', '    """', '', 'def h():', '    """Summary.',  # 14
+                    '', f'    {name}:', '        int: * :f: .. versionadded:: 9.9.4', '    """', '',       # 19
+                    'def i():', '    """Summary.', '', f'    {name}:', '        int: :f: Text',            # 24
+                    '            .. versionadded:: 1.0.0rc2', '    """', '', 'def j():', '    """Summary.', '',  # 29
+                    f'    {name}:', '        int: :f: .. versionadded:: 9.9.5', '    """', '', 'def k():',  # 35
+                    '    """Summary.', '', f'    {name}:', '        int: .. versionadded:: 9.9.6',         # 40
+                    '        .. versionchanged:: 9.9.7', '    """',                                        # 44
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionchanged', '9.9.2'),
+                    ('module.py:13: versionadded', '9.9.3'), ('module.py:21: versionadded', '9.9.4')]
+                   + ([('module.py:36: versionadded', '9.9.5'), ('module.py:43: versionadded', '9.9.6'),
+                       ('module.py:44: versionchanged', '9.9.7')] if name == 'Returns' else []))
+
+    def test_a_returns_section_s_text_below_its_type_is_read_as_napoleon_writes_it(self) -> 'None':
+        """napoleon takes the lines below a Returns or Yields section's type with no text past it as its
+        text, one at the section's edge too, and writes them on the field's line, a Yields section's past
+        its type and ``--``, unless its ``_is_list`` starts them on their own line, for a marker at the
+        section's edge or a line deeper than the first."""
+        for name in ('Returns', 'Yields'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        int:',                     # 1
+                    '        * .. versionadded:: 9.9.1', '    """', '', 'def g():', '    """Summary.', '',  # 6
+                    f'    {name}:', '        int:', '            * .. versionadded:: 9.9.2', '    """', '',  # 12
+                    'def h():', '    """Summary.', '', f'    {name}:', '        int:',                     # 17
+                    '            .. versionadded:: 9.9.3', '                more', '    """', '', 'def i():',  # 22
+                    '    """Summary.', '', f'    {name}:', '        int:', '            Text', '',         # 27
+                    '            .. versionadded:: 9.9.4', '    """',                                      # 33
+                ), [('module.py:6: versionadded', '9.9.1')]
+                   + ([('module.py:14: versionadded', '9.9.2')] if name == 'Returns' else [])
+                   + [('module.py:22: versionadded', '9.9.3'), ('module.py:33: versionadded', '9.9.4')])
+
+    def test_text_napoleon_writes_past_dashes_goes_on_as_a_paragraph_whatever_opens_it(self) -> 'None':
+        """napoleon writes a Warns entry's text, and a Yields section's below its type, past ``--`` unless
+        ``_is_list`` starts it on its own line, so the lines below at its edge go on as its paragraph's,
+        whatever opens it, explicit markup or an underline, up to a blank line."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Warns:', '        UserWarning: .. versionadded:: 1.0.0rc1',  # 1
+            '            .. versionchanged:: 1.0.0rc2', '        UserWarning:',                        # 6
+            '            .. versionadded:: 1.0.0rc3', '            .. versionchanged:: 1.0.0rc4',      # 8
+            '        UserWarning: ----', '            .. versionadded:: 1.0.0rc5', '',                 # 10
+            '            .. versionadded:: 9.9.1', '    """', '', 'def g():', '    """Summary.', '',   # 13
+            '    Yields:', '        int:', '        .. versionadded:: 1.0.0rc6',                       # 19
+            '        .. versionchanged:: 1.0.0rc7', '', '        .. versionadded:: 9.9.2', '    """', '',  # 22
+            'def h():', '    """Summary.', '', '    Yields:', '        int:',                          # 27
+            '            .. versionadded:: 1.0.0rc8', '            .. versionchanged:: 1.0.0rc9', '    """',  # 32
+        ), [('module.py:13: versionadded', '9.9.1'), ('module.py:24: versionadded', '9.9.2')])
+
+    def test_a_version_directive_s_arguments_run_to_a_blank_line_however_deep(self) -> 'None':
+        """A version directive's arguments run to the first blank line, as docutils'
+        ``parse_directive_block`` takes them, on the lines indented past it however deep, on a page and in
+        a Returns or Yields section's text, so a directive there is not read, but one past the blank line
+        in its content is, as is one in a note's, which takes no arguments."""
+        for name in ('Returns', 'Return', 'Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        int: .. versionadded:: 9.9.4',  # 1
+                    '          * Text', '            .. versionadded:: 1.0.0rc3', '    """',               # 6
+                ), [('module.py:5: versionadded', '9.9.4')])
+        self.assertEqual(self.read(
+            'page.rst',
+            '.. versionadded:: 9.9.1', '   * Text', '     .. versionadded:: 1.0.0rc1', '',                 # 1
+            '.. versionchanged:: 9.9.2', '   Text', '     .. versionadded:: 1.0.0rc2', '',                 # 5
+            '   .. versionadded:: 9.9.3', '', '.. note:: Text', '   more', '     .. versionadded:: 9.9.4', '',  # 9
+            '.. note:: Text', '   * more', '     .. versionadded:: 9.9.5',                                 # 15
+        ), [('page.rst:1: versionadded', '9.9.1'), ('page.rst:5: versionchanged', '9.9.2'),
+            ('page.rst:9: versionadded', '9.9.3'), ('page.rst:13: versionadded', '9.9.4'),
+            ('page.rst:17: versionadded', '9.9.5')])
+
+    def test_a_field_marker_with_no_text_opens_its_body_on_the_next_line(self) -> 'None':
+        """A field marker with no text past it opens no paragraph, so in a Returns or Yields section's
+        text the next line opens the first block of the field's body, a directive however deep past the
+        marker, and an item's text there goes on as a paragraph's."""
+        for name in ('Returns', 'Return', 'Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        int: :f:',                 # 1
+                    '          .. versionadded:: 9.9.1', '    """', '', '', 'def g():', '    """Summary.', '',  # 6
+                    f'    {name}:', '        int: :f:', '            .. versionadded:: 9.9.2', '    """', '',  # 13
+                    '', 'def h():', '    """Summary.', '', f'    {name}:', '        int: :f:',             # 18
+                    '              .. versionadded:: 9.9.3', '    """', '', '', 'def k():', '    """Summary.',  # 24
+                    '', f'    {name}:', '        int: :f:', '          * Text',                            # 30
+                    '            .. versionadded:: 1.0.0rc1', '    """',                                   # 34
+                ), [('module.py:6: versionadded', '9.9.1'), ('module.py:15: versionadded', '9.9.2'),
+                    ('module.py:24: versionadded', '9.9.3')])
+
+    def test_a_field_s_text_is_laid_at_its_body_s_edge(self) -> 'None':
+        """docutils lays a field's text at its body's edge, the least indent of its lines below, so in a
+        Returns or Yields section's text a directive below one opening the field's text is read at that
+        edge, past each field marker opening it, as in an Args entry's text."""
+        for name in ('Returns', 'Return', 'Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:',                                     # 1
+                    '        int: :f: .. versionadded:: 9.9.1', '                  .. versionadded:: 9.9.2',  # 5
+                    '    """', '', '', 'def g():', '    """Summary.', '', f'    {name}:',                  # 7
+                    '        int: :f: .. versionadded:: 9.9.3', '                   .. versionchanged:: 9.9.4',  # 14
+                    '    """', '', '', 'def h():', '    """Summary.', '', f'    {name}:',                  # 16
+                    '        int: :f: :g: .. versionadded:: 9.9.5', '          * Text',                    # 23
+                    '            .. versionadded:: 1.0.0rc1', '    """', '', '', 'def k():', '    """Summary.',  # 25
+                    '', f'    {name}:', '        int: :f: Text', '          * Text',                       # 31
+                    '            .. versionadded:: 9.9.6', '    """', '', '', 'def m():', '    """Summary.',  # 35
+                    '', f'    {name}:', '        int: :f: :g: Text', '          * Text',                   # 41
+                    '            .. versionadded:: 1.0.0rc2', '    """',                                   # 45
+                ), [('module.py:5: versionadded', '9.9.1'), ('module.py:6: versionadded', '9.9.2'),
+                    ('module.py:14: versionadded', '9.9.3'), ('module.py:15: versionchanged', '9.9.4'),
+                    ('module.py:23: versionadded', '9.9.5'), ('module.py:35: versionadded', '9.9.6')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f(x):', '    """Summary.', '', '    Args:', '        x: :f: :g: .. versionadded:: 9.9.4',  # 1
+            '          * Text', '            .. versionadded:: 1.0.0rc2', '    """',                       # 6
+        ), [('module.py:5: versionadded', '9.9.4')])
+
+    def test_a_returns_section_s_first_line_is_read_past_its_colon(self) -> 'None':
+        """napoleon writes a Returns or Yields section's first line past its colon, a field marker opening
+        it too, and a Returns one's type before the colon as an ``:rtype:`` field's body, so a directive is
+        read past the colon, or up to it in a Returns section's type."""
+        for name in ('Returns', 'Return', 'Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        :f: .. versionadded:: 1.0.0rc1',  # 1
+                    '    """', '', '', 'def g():', '    """Summary.', '', f'    {name}:',                  # 6
+                    '        * :f: .. versionadded:: 1.0.0rc2', '    """', '', '', 'def h():',             # 13
+                    '    """Summary.', '', f'    {name}:', '        .. versionadded:: 9.9.1: Text', '    """',  # 18
+                ), [('module.py:21: versionadded', '9.9.1')] if name.startswith('Return') else [])
+
+    def test_a_yields_section_s_type_opens_no_block(self) -> 'None':
+        """napoleon writes a Yields section's type inline, and its text past ``--`` as the paragraph it
+        opens, so a directive below a version directive's type is read, and one going on its text is not."""
+        for name in ('Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        .. versionadded:: 1.0.0rc1:',       # 1
+                    '          Text', '                .. versionadded:: 9.9.1', '    """', '', '', 'def g():',     # 6
+                    '    """Summary.', '', f'    {name}:', '        .. versionadded:: 1.0.0rc2:', '          :f:',  # 12
+                    '            .. versionadded:: 9.9.2', '    """', '', '', 'def h():', '    """Summary.', '',    # 17
+                    f'    {name}:', '        .. versionadded:: 1.0.0rc3: Text',                                     # 24
+                    '        .. versionadded:: 1.0.0rc4', '    """',                                                # 26
+                ), [('module.py:7: versionadded', '9.9.1'), ('module.py:17: versionadded', '9.9.2')])
+
+    def test_a_yields_section_s_text_below_its_type_opens_nothing(self) -> 'None':
+        """napoleon writes the text below a Yields section's type past ``--``, so a directive below it goes on
+        its paragraph, unless a deeper line starts it on its own: then an admonition's first-line text opens
+        its content, and a line below at its content's edge opens its own."""
+        for name in ('Yields', 'Yield'):
+            with self.subTest(name):
+                self.assertEqual(self.read(
+                    'module.py',
+                    'def f():', '    """Summary.', '', f'    {name}:', '        .. versionadded:: 1.0.0rc1:',     # 1
+                    '          :f:', '          .. versionadded:: 1.0.0rc2', '    """', '', '', 'def g():',       # 6
+                    '    """Summary.', '', f'    {name}:', '        .. versionadded:: 1.0.0rc3:',                 # 12
+                    '          * Text', '          .. versionadded:: 1.0.0rc4', '    """', '', '', 'def h():',    # 16
+                    '    """Summary.', '', f'    {name}:', '        .. versionadded:: 1.0.0rc5:',                 # 22
+                    '          .. note:: .. versionadded:: 9.9.1', '            .. versionadded:: 9.9.2',         # 26
+                    '    """',                                                                                    # 28
+                ), [('module.py:26: versionadded', '9.9.1'), ('module.py:27: versionadded', '9.9.2')])
+
+    def test_a_yields_section_s_text_ending_colons_opens_its_own_line(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` starts a Yields section's text ending ``::`` on its own line, so a
+        directive in it is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Yields:',                                                 # 1
+            '        int: :f: .. versionadded:: 9.9.1 ::', '    """',                                         # 5
+        ), [('module.py:5: versionadded', '9.9.1')])
+
+    def test_a_section_s_text_ending_colons_holds_the_lines_below_at_its_indent(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` indents the lines below a Returns or Yields section's text ending
+        ``::`` by four when none is deeper, so a version directive there takes them as its arguments, but
+        a line short of the section's indent ends the section and is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. versionadded:: 9.9.1 ::',          # 1
+            '        .. versionadded:: 1.0.0rc1', '    """', '', '', 'def g():', '    """Summary.', '',       # 6
+            '    Returns:', '        .. versionadded:: 9.9.2 ::', '      .. versionadded:: 9.9.3',            # 13
+            '    """', '', '', 'def h():', '    """Summary.', '', '    Yields:',                              # 16
+            '        .. versionadded:: 1.0.0rc2:', '          .. versionadded:: 9.9.4 ::',                    # 23
+            '        .. versionadded:: 1.0.0rc3', '    """',                                                  # 25
+        ), [('module.py:5: versionadded', '9.9.1'), ('module.py:14: versionadded', '9.9.2'),
+            ('module.py:15: versionadded', '9.9.3'), ('module.py:24: versionadded', '9.9.4')])
+
+    def test_an_anonymous_target_s_link_block_opens_nothing(self) -> 'None':
+        """docutils takes the lines indented past an anonymous target, up to a blank line, as its link block."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Intro', '', '__ http://x', '   .. versionadded:: 1.0.0rc1', '', '.. versionadded:: 9.9.1',       # 1
+        ), [('page.rst:6: versionadded', '9.9.1')])
+
+    def test_a_field_list_below_an_admonition_fails_it_as_options(self) -> 'None':
+        """A field list right below an admonition is its options, and an unknown one fails it, so a version
+        directive in its first line's text is not read."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Intro', '', '.. note:: .. versionadded:: 1.0.0rc1', '   :f: x', '',                              # 1
+            '.. note:: .. versionadded:: 9.9.1', '   Text',                                                   # 6
+        ), [('page.rst:6: versionadded', '9.9.1')])
+
+    def test_an_item_s_text_ending_colons_is_laid_at_its_body_s_edge(self) -> 'None':
+        """docutils lays a Returns section's item's text at its body's edge, so a line there goes on its
+        paragraph whatever it ends with, and only a deeper one opens a definition list's term."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        int: * Text::',                       # 1
+            '          .. versionadded:: 1.0.0rc1', '    """', '', '', 'def g():', '    """Summary.',         # 6
+            '', '    Returns:', '        int: * Text::', '            .. versionadded:: 9.9.1',               # 12
+            '    """',                                                                                        # 16
+        ), [('module.py:15: versionadded', '9.9.1')])
+
+    def test_a_field_list_in_a_yields_field_s_text_goes_on_nothing(self) -> 'None':
+        """A field list opening a Yields field's text on its own line ends at a line at the field's body's
+        edge, so a directive there is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Yields:', '        .. versionadded:: 1.0.0rc1:',          # 1
+            '          :f: :g: Text', '            .. versionadded:: 9.9.1', '    """',                       # 6
+        ), [('module.py:7: versionadded', '9.9.1')])
+
+    def test_a_section_s_text_ending_colons_moves_the_lines_below_into_its_markup(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` indents the lines below a Returns or Yields section's text ending
+        ``::`` by four, into an admonition's arguments or its content's paragraph, which a deeper line
+        ends."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. note:: Text::',                    # 1
+            '        .. note:: .. versionadded:: 1.0.0rc1', '    """', '', '', 'def g():',                    # 6
+            '    """Summary.', '', '    Yields:', '        int: .. admonition:: T::',                         # 11
+            '        .. versionadded:: 1.0.0rc2', '    """', '', '', 'def h():', '    """Summary.', '',       # 15
+            '    Returns:', '        int: .. note:: Text::', '        .. versionadded:: 1.0.0rc3',            # 22
+            '            .. versionadded:: 9.9.1', '    """',                                                 # 25
+        ), [('module.py:25: versionadded', '9.9.1')])
+
+    def test_an_item_s_text_goes_on_only_at_its_text_s_column(self) -> 'None':
+        """docutils lays a Returns section's item's text at its known indent, so a shallower line, or a deeper
+        one below its paragraph, opens a block, and ``_fix_field_desc`` moves a field's text's line at
+        the section's indent to its body's edge."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        int: 1. Text::',                      # 1
+            '          .. versionadded:: 9.9.1', '    """', '', '', 'def g():', '    """Summary.', '',        # 6
+            '    Returns:', '        int: * Text::', '          Text',                                        # 13
+            '            .. versionadded:: 9.9.2', '    """', '', '', 'def h():', '    """Summary.',          # 16
+            '', '    Returns:', '        int: :f: Text::', '        .. versionadded:: 1.0.0rc1',              # 22
+            '    """',                                                                                        # 26
+        ), [('module.py:6: versionadded', '9.9.1'), ('module.py:16: versionadded', '9.9.2')])
+
+    def test_an_admonition_s_text_ending_colons_takes_a_quoted_literal_block(self) -> 'None':
+        """docutils takes the lines after a blank one below an admonition's first-line text ending ``::``, at
+        its content's edge, as a quoted literal block."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Yields:', '        int: .. note:: Text::', '',            # 1
+            '        .. versionadded:: 1.0.0rc1', '    """', '', '', 'def g():', '    """Summary.', '',       # 7
+            '    .. note:: Text::', '', '       .. versionadded:: 1.0.0rc2', '',                              # 14
+            '    .. versionadded:: 9.9.1', '    """',                                                         # 18
+        ), [('module.py:18: versionadded', '9.9.1')])
+
+    def test_a_field_list_in_a_returns_section_s_text_goes_on_nothing(self) -> 'None':
+        """A field list opening a Returns section's text below a first line with none past its colon ends at
+        a line at the field's body's edge, so a directive there is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        int:',                                # 1
+            '          :f: :g: Text', '            .. versionadded:: 9.9.1', '    """',                       # 6
+        ), [('module.py:7: versionadded', '9.9.1')])
+
+    def test_an_admonition_s_title_takes_the_lines_below_up_to_a_blank_line(self) -> 'None':
+        """docutils' ``Admonition`` takes its one argument with the whitespace in it, so its title runs from
+        its first line's text over the lines below, however deep, up to a blank line."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        int: .. admonition:: T::',            # 1
+            '            .. versionadded:: 1.0.0rc1', '                .. versionadded:: 1.0.0rc2',           # 6
+            '    """', '', '', 'def g():', '    """Summary.', '', '    .. admonition:: T',                    # 8
+            '       .. versionadded:: 1.0.0rc3', '          .. versionadded:: 1.0.0rc4', '',                  # 15
+            '       Text', '', '    .. versionadded:: 9.9.1', '    """',                                      # 18
+        ), [('module.py:20: versionadded', '9.9.1')])
+
+    def test_a_line_short_of_a_section_s_indent_ends_its_text_below(self) -> 'None':
+        """napoleon's ``_is_section_break`` ends a section at a line short of its first line's indent, so a
+        Yields section's text does not open there below a first line with none past its colon."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Yields:', '        .. __:',                               # 1
+            '      .. versionadded:: 9.9.1', '    """',                                                       # 6
+        ), [('module.py:6: versionadded', '9.9.1')])
+
+    def test_a_field_list_opening_a_field_s_text_in_prose_goes_on_nothing(self) -> 'None':
+        """docutils lays a field's body at its lines' least indent, so a field list opening its text ends
+        there, and a directive there is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    :f: :g: Text', '      .. versionadded:: 9.9.1',           # 1
+            '    """',                                                                                        # 6
+        ), [('module.py:5: versionadded', '9.9.1')])
+
+    def test_a_field_list_anywhere_at_a_directive_s_block_s_edge_fails_it(self) -> 'None':
+        """docutils' ``parse_directive_options`` takes a field list at a directive's block's edge, up to a
+        blank line, as its options, so an unknown one fails it and nothing in it is read."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Intro', '', '.. note::', '   * .. versionadded:: 1.0.0rc1', '   :f:', '',                        # 1
+            '.. versionadded:: 9.9.1',                                                                        # 7
+        ), [('page.rst:7: versionadded', '9.9.1')])
+
+    def test_an_entry_s_text_ending_colons_moves_the_lines_below_into_its_markup(self) -> 'None':
+        """napoleon's ``_fix_field_desc`` indents the lines below an Args entry's text ending ``::`` by four,
+        into an admonition's content, so only a line deeper than the rest opens a block there."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. note:: x::',                       # 1
+            '            .. versionadded:: 1.0.0rc1', '            .. versionadded:: 1.0.0rc2',               # 6
+            '        y: .. note:: x::', '            Text', '                .. versionadded:: 9.9.1',        # 8
+            '    """',                                                                                        # 11
+        ), [('module.py:10: versionadded', '9.9.1')])
+
+    def test_a_code_directive_opening_a_field_s_text_holds_only_lines_past_that_field_s_edge(self) -> 'None':
+        """docutils lays a field's body at its lines' least indent, so a code directive opening a field's
+        text in an Args entry holds no line below, napoleon laying them all at that edge."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: :f: .. code-block:: python',          # 1
+            '', '            .. versionadded:: 9.9.1', '    """',                                             # 6
+        ), [('module.py:7: versionadded', '9.9.1')])
+
+    def test_a_field_list_opening_an_entry_s_line_s_text_goes_on_nothing(self) -> 'None':
+        """A field list opening the text of a Receives entry's line below its first ends at the field's
+        body's edge, as docutils lays it, so a directive there is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Receives:',                                               # 1
+            '        x: :f: :g: .. versionadded:: 9.9.1', '         :f: :g: Text',                            # 5
+            '                    .. versionadded:: 9.9.2', '    """',                                         # 7
+        ), [('module.py:5: versionadded', '9.9.1'), ('module.py:7: versionadded', '9.9.2')])
+
+    def test_an_entry_s_text_ending_a_literal_marker_leaves_its_sibling_entry_an_entry(self) -> 'None':
+        """napoleon's _fix_field_desc moves only an entry's own lines, those deeper than it, below its
+        text ending ``::``, so a sibling entry stays an entry and its directive is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. admonition:: x::',                 # 1
+            '        y: .. versionadded:: 9.9.1', '    """',                                                  # 6
+        ), [('module.py:6: versionadded', '9.9.1')])
+
+    def test_an_entry_s_text_ending_a_literal_marker_leaves_later_entries_entries(self) -> 'None':
+        """Entries after the sibling of one whose text ends ``::`` stay entries too."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. note:: x::',                       # 1
+            '        y: Text', '        z: .. versionadded:: 9.9.2', '    """',                               # 6
+        ), [('module.py:7: versionadded', '9.9.2')])
+
+    def test_a_line_short_of_an_entry_after_a_blank_ends_its_section(self) -> 'None':
+        """A line short of an entry whose text ends ``::`` ends the section past a blank line, by
+        napoleon's _is_section_break, so its directive is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. note:: x::', '',                   # 1
+            '      .. versionadded:: 9.9.3', '    """',                                                       # 7
+        ), [('module.py:7: versionadded', '9.9.3')])
+
+    def test_a_line_short_of_an_entry_ends_its_section(self) -> 'None':
+        """And with no blank line before it, in an ``Other Parameters`` section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Other Parameters:', '        x: .. note:: x::',           # 1
+            '      .. versionadded:: 9.9.4', '    """',                                                       # 6
+        ), [('module.py:6: versionadded', '9.9.4')])
+
+    def test_a_comment_opening_an_admonition_s_content_leaves_the_next_line_to_that_content(self) -> 'None':
+        """docutils lays an admonition's content at its lines' least indent, so a comment opening it ends
+        there and a directive on the next line is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    .. note:: .. x',                                          # 1
+            '          .. versionadded:: 9.9.6', '    """',                                                   # 5
+        ), [('module.py:5: versionadded', '9.9.6')])
+
+    def test_a_section_header_at_an_entry_s_text_s_margin_opens_a_section(self) -> 'None':
+        """napoleon's _consume_field parses an entry's lines as a docstring of its own, at the
+        margin it dedents them to, so a header there opens a section, unlike one past the margin."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        a: b', '', '            Returns:',       # 1
+            '                x: .. versionadded:: 9.9.1', '    .. note::', '', '        Args:',               # 8
+            '            x: .. versionadded:: 9.9.2', '    """',                                              # 12
+        ), [('module.py:8: versionadded', '9.9.1')])
+
+    def test_a_section_in_an_entry_s_text_ends_at_the_next_entry(self) -> 'None':
+        """And the entry's own section ends at the next entry, which _fix_field_desc leaves unmoved
+        in an ``Attributes`` or ``Methods`` section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Attributes:', '        x: .. note:: x::',                 # 1
+            '            Returns:', '                y: .. versionadded:: 9.9.3',                             # 6
+            '        z: .. versionadded:: 9.9.4', '    Methods:', '        m: .. note:: x::',                 # 8
+            '            Returns:', '                y: .. versionadded:: 9.9.5', '    """',                  # 11
+        ), [('module.py:7: versionadded', '9.9.3'), ('module.py:8: versionadded', '9.9.4'),
+            ('module.py:12: versionadded', '9.9.5')])
+
+    def test_an_admonition_s_title_in_an_entry_s_text_ends_at_the_next_entry(self) -> 'None':
+        """napoleon writes the next entry as a field of its own, so an admonition's title in an entry's
+        text ends there."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. admonition:: x::',                 # 1
+            '         .. versionadded:: 9.9.6', '        z: .. versionadded:: 9.9.7', '    """',              # 6
+        ), [('module.py:7: versionadded', '9.9.7')])
+
+    def test_lines_moved_below_a_field_marker_opening_an_entry_s_text_go_on_its_paragraph(self) -> 'None':
+        """docutils lays the lines _fix_field_desc moves below a field marker opening an entry's text at
+        that field's edge, so they go on its paragraph, unless _is_list takes the text."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: :f: Text::',                          # 1
+            '          .. note:: .. versionadded:: 9.9.8', '        z: .. versionadded:: 9.9.9',              # 6
+            '        y: *   item::', '          .. versionadded:: 9.9.10', '    """',                         # 8
+        ), [('module.py:7: versionadded', '9.9.9'), ('module.py:9: versionadded', '9.9.10')])
+
+    def test_a_header_in_an_entry_s_moved_lines_opens_no_section(self) -> 'None':
+        """_fix_field_desc moves an entry's lines below its text ending ``::`` into that text's markup, so a
+        header there opens no section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. note:: x::',                       # 1
+            '            Returns:', '                y: .. versionadded:: 9.9.1',                             # 6
+            '        z: .. versionadded:: 9.9.2', '    """',                                                  # 8
+        ), [('module.py:8: versionadded', '9.9.2')])
+
+    def test_a_header_with_a_space_before_its_colon_opens_no_section(self) -> 'None':
+        """napoleon's _is_section_header takes a header's name right before its colon, so one with a space
+        between opens no section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Attributes:', '        x: .. note:: x::',                 # 1
+            '            Args :', '', '                y: .. versionadded:: 9.9.3',                           # 6
+            '        z: .. versionadded:: 9.9.4', '    """',                                                  # 9
+        ), [('module.py:9: versionadded', '9.9.4')])
+
+    def test_an_entry_after_a_section_in_an_entry_s_text_is_the_outer_section_s(self) -> 'None':
+        """A fields section in an entry's text ends at the outer section's next entry, still an entry."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Attributes:', '        x: .. note:: x::',                 # 1
+            '            Args:', '                y: .. versionadded:: 9.9.5',                                # 6
+            '        z: .. versionadded:: 9.9.6', '    """',                                                  # 8
+        ), [('module.py:7: versionadded', '9.9.5'), ('module.py:8: versionadded', '9.9.6')])
+
+    def test_a_header_below_a_listed_entry_s_text_ending_a_literal_marker_opens_a_section(self) -> 'None':
+        """napoleon's _is_list keeps a listed entry's lines below its text ending ``::`` where they are, so
+        a header at their margin opens a section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: * item::',                            # 1
+            '            Returns:', '                y: .. versionadded:: 9.9.7', '    """',                  # 6
+        ), [('module.py:7: versionadded', '9.9.7')])
+
+    def test_a_header_in_a_moved_paragraph_s_lines_opens_a_section(self) -> 'None':
+        """napoleon's _consume_field parses an entry's lines before _fix_field_desc moves them below its
+        paragraph ending ``::``, so a header there opens a section, whose entries' names hold no
+        text."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: Text::', '          Returns:',        # 1
+            '              y: .. versionadded:: 9.9.1', '        z: .. versionadded:: 9.9.2',                 # 7
+            '    """', 'def g():', '    """Summary.', '', '    Args:', '        x: Text::',                   # 9
+            '          Args:', '              .. versionadded:: 9.9.3',                                       # 15
+            '        z: .. versionadded:: 9.9.4', '    """',                                                  # 17
+        ), [('module.py:7: versionadded', '9.9.1'), ('module.py:8: versionadded', '9.9.2'),
+            ('module.py:17: versionadded', '9.9.4')])
+
+    def test_a_section_opening_a_raises_entry_s_text_below_its_line_is_read(self) -> 'None':
+        """A section opening a ``Raises`` entry's text below its line goes on its field's first line, as
+        napoleon writes a ``Returns`` section's field or a ``Note`` section's admonition."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Raises:', '        x:', '          Returns:',             # 1
+            '              y: .. versionadded:: 9.9.5', '    """', 'def g():', '    """Summary.', '',         # 7
+            '    Raises:', '        x:', '          Note:', '              .. versionadded:: 9.9.6',          # 12
+            '    """',                                                                                        # 16
+        ), [('module.py:7: versionadded', '9.9.5'), ('module.py:15: versionadded', '9.9.6')])
+
+    def test_an_entry_s_name_holding_a_literal_marker_takes_its_text_into_that_field_s_body(self) -> 'None':
+        """docutils ends the field marker napoleon writes for an entry's name holding ``:: `` there, so the
+        entry's text goes on the paragraph the name's rest opens in the field's body."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Arguments:', '        .. note:: Text',                    # 1
+            '          .. note:: .. versionadded:: 9.9.7', '    """',                                         # 6
+        ), [])
+
+    def test_a_header_in_lines_moved_below_a_field_marker_opening_an_entry_s_text_opens_no_section(self) -> 'None':
+        """A field marker opening an entry's text takes the lines _fix_field_desc moves below it as its
+        paragraph's, so a header there opens no section."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: :f: Text::',                          # 1
+            '          Returns:', '              y: .. versionadded:: 9.9.9', '    """',                      # 6
+        ), [])
+
+    def test_a_listed_entry_s_admonition_keeps_the_line_below_out_of_its_title(self) -> 'None':
+        """napoleon's _is_list keeps a listed entry's lines below its text ending ``::`` where they are, so
+        an admonition opening its item takes none as its title."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: * .. admonition:: x::',               # 1
+            '          .. versionadded:: 9.9.10', '    """',                                                  # 6
+        ), [('module.py:6: versionadded', '9.9.10')])
+
+    def test_a_line_deeper_than_an_entry_s_text_below_a_name_holding_a_literal_marker_opens_a_block(self) -> 'None':
+        """docutils ends the paragraph a name holding ``:: `` opens in its field's body at a deeper line
+        of the entry's text, as anywhere, so that line opens a block."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        .. note:: Text', '          Text',       # 1
+            '            .. versionadded:: 9.9.11', '    """',                                                # 7
+        ), [('module.py:7: versionadded', '9.9.11')])
+
+    def test_a_name_holding_a_literal_marker_opens_no_field_in_a_warns_or_methods_section(self) -> 'None':
+        """napoleon writes a ``Warns`` entry's name as an item's text and a ``Methods`` one's as a method's
+        signature, so no field opens past its ``::`` and the entry's text opens its own blocks."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Warns:', '        .. note:: Text',                        # 1
+            '          * .. versionadded:: 9.9.12', '    """', 'def g():', '    """Summary.', '',             # 6
+            '    Methods:', '        .. note:: Text', '          .. versionadded:: 9.9.13', '    """',        # 11
+        ), [('module.py:6: versionadded', '9.9.12'), ('module.py:13: versionadded', '9.9.13')])
+
+    def test_a_name_holding_a_literal_marker_before_its_colon_opens_a_paragraph(self) -> 'None':
+        """napoleon's _partition_field_on_colon splits an entry at its first single colon, so a name before
+        it holding ``:: `` ends the field marker there too, and its text goes on the paragraph that opens."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Attributes:',                                             # 1
+            '        x:: y: .. note:: .. versionadded:: 9.9.14', '    """', 'def g():',                       # 5
+            '    """Summary.', '', '    Args:', '        a :: b: :f: .. versionadded:: 9.9.15',               # 8
+            '    """',                                                                                        # 12
+        ), [])
+
+    def test_a_section_in_lines_moved_below_explicit_markup_opening_an_entry_s_text_opens_no_entry(self) -> 'None':
+        """napoleon's _consume_field parses a section in an entry's lines before _fix_field_desc moves them,
+        so explicit markup opening the text takes the fields it writes as its own text."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x: .. note:: Text::',                    # 1
+            '            Attributes:', '                .. versionadded:: 9.9.16', '    """',                 # 6
+            'def g():', '    """Summary.', '', '    Args:', '        x: .. note:: Text::',                    # 9
+            '            Attributes:', '                y: .. versionadded:: 9.9.17', '    """',              # 14
+        ), [])
+
+    def test_a_line_short_of_a_named_entry_opens_a_definition_or_goes_on_its_type(self) -> 'None':
+        """docutils lays a field's body at its lines' least indent, so a line short of a named entry's indent
+        opens a definition at the name's rest, its line the term, unless napoleon writes a type field
+        after it, whose body Sphinx's DocFieldTransformer drops."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Parameters:',                                             # 1
+            '        x:: y: :f: .. versionadded:: 9.9.18', '            .. versionadded:: 9.9.19',            # 5
+            '      Text', '    """', 'def g():', '    """Summary.', '', '    Keyword Args:',                  # 7
+            '        a:: b (int): Text', '      Text', '            .. versionadded:: 9.9.20',                # 13
+            '    """',                                                                                        # 16
+        ), [('module.py:6: versionadded', '9.9.19')])
+
+    def test_a_named_entry_s_text_ending_a_literal_marker_opens_a_literal_block(self) -> 'None':
+        """A named entry's paragraph ending ``::`` takes the lines deeper than its text as its literal block,
+        or all the lines below, which _fix_field_desc moves past it when the first is not deeper."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Args:', '        x:: y: :f: Text::',                      # 1
+            '           :f: .. versionadded:: 9.9.21', '          1. Text', '    """', 'def g():',            # 6
+            '    """Summary.', '', '    Args:', '        x:: y: Text::', '          Text',                    # 10
+            '              .. versionadded:: 9.9.22', '    """',                                              # 15
+        ), [])
+
+    def test_a_named_raises_entry_s_paragraph_takes_the_entries_after_it(self) -> 'None':
+        """napoleon's _convert_type_spec breaks the field marker it writes for a Raises entry's name holding
+        ``: ``, so the entries after it go on the paragraph docutils opens there."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Raises:', '        x:: y: Text',                          # 1
+            '        n2: :f: .. versionadded:: 9.9.41', '    """',                                            # 6
+        ), [])
+
+    def test_a_code_directive_in_a_listed_field_holds_the_lines_past_the_field_s_edge(self) -> 'None':
+        """A code directive opening a field in a listed entry's text holds the lines past that field's edge,
+        not past the list's."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Warn:',                                                   # 1
+            '        x:: y: :f: .. code-block:: python', '                .. versionadded:: 9.9.42',          # 5
+            '          .. note:: Text', '    """',                                                            # 7
+        ), [('module.py:6: versionadded', '9.9.42')])
+
+    def test_a_docstring_s_closing_quotes_alone_on_their_line_leave_it_blank(self) -> 'None':
+        """Sphinx drops a docstring's closing quotes, so a line holding only them is blank, not a line of a
+        directive's block, and a field list at that block's edge is still its options."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '  .. note:: .. versionadded:: 9.9.44',                        # 1
+            '            :f: .. versionadded:: 9.9.45', '    """',                                            # 5
+        ), [])
+
+    def test_a_raises_header_in_a_returns_section_s_text_opens_a_section(self) -> 'None':
+        """_consume_returns_section parses a Returns section's text past its first line as a docstring of its
+        own, so a Raises header at its margin opens a section, whose named entry opens a paragraph."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:',                                                # 1
+            '        x: .. note:: .. versionadded:: 9.9.46', '', '        Raises:',                           # 5
+            '            .. versionadded:: 9.9.47', '          .. versionadded:: 9.9.48', '    """',          # 8
+        ), [('module.py:5: versionadded', '9.9.46'), ('module.py:9: versionadded', '9.9.48')])
+
+    def test_an_admonition_s_known_options_leave_the_lines_above_them_its_content(self) -> 'None':
+        """docutils' parse_directive_block takes the lines above an admonition's known options as its content,
+        as it takes no arguments, and an unknown option fails it."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '  .. note::', '      .. versionadded:: 9.9.49',               # 1
+            '    :class: x', '    """', 'def g():', '    """Summary.', '', '  .. note::',                     # 6
+            '      .. versionadded:: 9.9.50', '    :f: x', '    """',                                         # 12
+        ), [('module.py:5: versionadded', '9.9.49')])
+
+    def test_a_raises_section_moved_under_a_returns_section_s_explicit_markup_opens_no_entry(self) -> 'None':
+        """_fix_field_desc moves a Returns or Yields section's lines below its text ending ``::`` past it, so
+        explicit markup opening that text takes the fields napoleon writes for a Raises section there."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Yields:', '        x: .. note:: x::',                     # 1
+            '        Raises:', '            y: .. versionadded:: 9.9.51',                                     # 6
+            '        z: .. versionadded:: 9.9.52', '    """', 'def g():', '    """Summary.', '',              # 8
+            '    Returns:', '        x: .. note:: x::', '        Raises:',                                    # 13
+            '            y: .. versionadded:: 9.9.53', '    """',                                             # 16
+        ), [])
+
+    def test_an_option_s_body_holding_more_than_a_paragraph_fails_its_admonition(self) -> 'None':
+        """docutils' extract_options takes an option's body only as one paragraph of text, so a line deeper
+        than its others fails the admonition, and the lines above the options are not its content."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '  .. note::', '      .. versionadded:: 9.9.54',               # 1
+            '    :class: x', '      Text', '          .. __:', '    """', 'def g():',                         # 6
+            '    """Summary.', '', '  .. note::', '      .. versionadded:: 9.9.55', '    :class: x',          # 11
+            '      Text', '    """',                                                                          # 16
+        ), [('module.py:14: versionadded', '9.9.55')])
+
+    def test_an_admonition_s_known_option_s_value_is_not_read(self) -> 'None':
+        """An admonition's known option's value is no reST, so a version directive there is not read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '  .. note::', '      .. versionadded:: 9.9.56',               # 1
+            '    :name: .. versionadded:: 9.9.57', '    """',                                                 # 6
+        ), [('module.py:5: versionadded', '9.9.56')])
+
+    def test_an_admonition_s_options_end_at_its_block_s_end(self) -> 'None':
+        """An admonition's options end where its block does, at a line no deeper than its markup, so that line
+        is read as the text it opens."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    .. note::', '      :class: x',                            # 1
+            '   * .. versionadded:: 9.9.58', '    """',                                                       # 6
+        ), [('module.py:6: versionadded', '9.9.58')])
+
+    def test_a_section_right_after_a_returns_section_s_paragraph_goes_on_it(self) -> 'None':
+        """napoleon parses a Returns or Yields section's text as a docstring of its own and writes no blank line
+        after its paragraph, so the fields of a section right after it go on that paragraph."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '        Raises:',             # 1
+            '            ValueError: .. versionadded:: 9.9.59',                                               # 7
+            '            KeyError: .. versionadded:: 9.9.60', '    """', 'def g():', '    """Summary.',       # 8
+            '', '    Yields:', '        int: desc', '        more', '        Raises:',                        # 12
+            '            ValueError: .. versionadded:: 9.9.61', '    """',                                    # 17
+        ), [])
+
+    def test_a_section_after_explicit_markup_opening_a_returns_section_s_text_opens_its_fields(self) -> 'None':
+        """A section after explicit markup opening a Returns section's text opens its fields there, as napoleon
+        writes them, a Returns one's or an Args one's too."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. comment',                          # 1
+            '        Returns:', '            ValueError: .. versionadded:: 9.9.62', '    """',                # 6
+            'def g():', '    """Summary.', '', '    Returns:', '        .. note:: x', '        Args:',        # 9
+            '            y: .. versionadded:: 9.9.63', '    """',                                             # 15
+        ), [('module.py:7: versionadded', '9.9.62'), ('module.py:15: versionadded', '9.9.63')])
+
+    def test_a_section_after_a_blank_line_in_a_returns_section_s_text_opens_its_fields(self) -> 'None':
+        """After a blank line a section in a Returns section's text opens its fields, but past a Yields one's
+        type with no text, where napoleon writes them on."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '', '        Args:',           # 1
+            '            y: .. versionadded:: 9.9.64', '    """', 'def g():', '    """Summary.', '',          # 8
+            '    Yields:', '        int:', '        Raises:',                                                 # 13
+            '            y: .. versionadded:: 9.9.65', '    """',                                             # 16
+        ), [('module.py:8: versionadded', '9.9.64')])
+
+    def test_a_methods_section_right_after_a_returns_section_s_paragraph_opens_its_text(self) -> 'None':
+        """A Methods section right after a paragraph in a Returns section's text puts its name on that paragraph,
+        but napoleon writes its text after a blank line, so the text is read."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '        Methods:',            # 1
+            '            y: .. versionadded:: 9.9.66', '    """',                                             # 7
+        ), [('module.py:7: versionadded', '9.9.66')])
+
+    def test_a_section_right_after_another_in_a_returns_section_s_text_opens_its_fields(self) -> 'None':
+        """napoleon ends each section it writes in a Returns section's text with a blank line, so a section right
+        after another's lines opens its fields there."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '', '        Args:',           # 1
+            '            y: Text', '        Raises:',                                                         # 8
+            '            ValueError: .. versionadded:: 9.9.67', '    """', 'def g():',                        # 10
+            '    """Summary.', '', '    Returns:', '        .. image:: x.png', '        Note:',               # 13
+            '            .. versionadded:: 9.9.68', '        Raises:',                                        # 18
+            '            ValueError: .. versionadded:: 9.9.69', '    """',                                    # 20
+        ), [('module.py:10: versionadded', '9.9.67'), ('module.py:18: versionadded', '9.9.68'),
+            ('module.py:20: versionadded', '9.9.69')])
+
+    def test_a_section_after_a_returns_section_in_a_returns_section_s_text_opens_its_fields(self) -> 'None':
+        """napoleon's parse of a Returns or Yields section's text goes on past such a section in it, so a
+        section after that one opens its fields."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '', '        Return:',         # 1
+            '            int: desc', '        Raises:',                                                       # 8
+            '            ValueError: .. versionadded:: 9.9.70', '    """', 'def g():',                        # 10
+            '    """Summary.', '', '    Yields:', '        text', '', '        Yield:',                       # 13
+            '            int: desc', '        Raises:',                                                       # 19
+            '            ValueError: .. versionadded:: 9.9.71', '    """',                                    # 21
+        ), [('module.py:10: versionadded', '9.9.70'), ('module.py:21: versionadded', '9.9.71')])
+
+    def test_a_directive_s_lines_up_to_a_blank_line_are_its_arguments_however_deep(self) -> 'None':
+        """A directive taking arguments takes the lines below it up to a blank line as them, however deep, so
+        none is read there, but an admonition's are its content."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. image:: x.png',                    # 1
+            '          Receive:', '              .. versionadded:: 9.9.72', '    """', 'def g():',            # 6
+            '    """Summary.', '', '    Returns:', '        .. note:: x', '          Receive:',               # 10
+            '              .. versionadded:: 9.9.73', '    """',                                              # 15
+        ), [('module.py:15: versionadded', '9.9.73')])
+
+    def test_a_directive_taking_no_arguments_takes_the_lines_below_it_as_its_content(self) -> 'None':
+        """A directive taking no arguments, such as an epigraph or a compound, takes the lines below it up to a blank
+        line as its content, as an admonition does."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. epigraph:: x',                     # 1
+            '          Receive:', '              .. versionadded:: 9.9.75', '    """', 'def g():',            # 6
+            '    """Summary.', '', '    Returns:', '        .. compound:: x', '          Receive:',           # 10
+            '              .. versionadded:: 9.9.76', '    """',                                              # 15
+        ), [('module.py:7: versionadded', '9.9.75'), ('module.py:15: versionadded', '9.9.76')])
+
+    def test_a_section_after_nested_returns_sections_in_a_returns_section_s_text_opens_its_fields(self) -> 'None':
+        """napoleon's parse of a Returns section's text goes on past each Returns section nested in it."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        text', '', '        Return:',         # 1
+            '            int: desc', '', '            Return:', '                int: d2', '',                # 8
+            '        Raises:', '            ValueError: .. versionadded:: 9.9.77', '    """',                 # 13
+        ), [('module.py:14: versionadded', '9.9.77')])
+
+    def test_a_directive_s_lines_past_an_empty_first_line_are_its_arguments(self) -> 'None':
+        """docutils trims a directive's empty first line, so the lines below up to a blank line are its arguments."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Returns:', '        .. image::',                          # 1
+            '          Receive:', '              .. versionadded:: 9.9.78', '    """', 'def g():',            # 6
+            '    """Summary.', '', '    Returns:', '        .. rubric::', '          Receive:',               # 10
+            '              .. versionadded:: 9.9.79', '    """',                                              # 15
+        ), [])
+
+    def test_a_field_s_text_in_prose_is_laid_at_its_body_s_edge(self) -> 'None':
+        """docutils lays a field's text at its body's edge on a page and in a Google section napoleon writes
+        as prose, so a directive below one opening it is read at that edge, a version directive's arguments
+        running on past it; a field list right below a directive, at its block's edge, is its options."""
+        self.assertEqual(self.read(
+            'page.rst',
+            'Intro', '', ':f: .. versionadded:: 9.9.1', '          Text', '        .. versionadded:: 9.9.2', '',  # 1
+            ':f: .. versionadded:: 9.9.3', '        .. versionadded:: 9.9.4', '', '.. note::',             # 7
+            '   :f: .. versionadded:: 1.0.0rc1', '           .. versionadded:: 1.0.0rc2', '', '.. note::',  # 11
+            '      :f:', '   .. versionadded:: 9.9.5',                                                     # 15
+        ), [('page.rst:3: versionadded', '9.9.1'), ('page.rst:5: versionadded', '9.9.2'),
+            ('page.rst:7: versionadded', '9.9.3'), ('page.rst:8: versionadded', '9.9.4'),
+            ('page.rst:16: versionadded', '9.9.5')])
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    Example:', '        :f: .. versionadded:: 9.9.6',      # 1
+            '                  Text', '                .. versionadded:: 9.9.7', '',                       # 6
+            '        :f: .. versionadded:: 9.9.8', '                .. versionadded:: 9.9.9', '',          # 9
+            '        .. note::', '           :f: .. versionadded:: 1.0.0rc3',                              # 12
+            '                   .. versionadded:: 1.0.0rc4', '    """',                                    # 14
+        ), [('module.py:5: versionadded', '9.9.6'), ('module.py:7: versionadded', '9.9.7'),
+            ('module.py:9: versionadded', '9.9.8'), ('module.py:10: versionadded', '9.9.9')])
+
+    def test_a_field_list_opening_a_page_is_its_docinfo(self) -> 'None':
+        """A field list opening a page, past blank lines, comments, targets and substitution definitions, is
+        its docinfo, which Sphinx keeps as metadata unrendered, so a directive in it is not read; text, a
+        title, an option list, a footnote, a citation or another directive before it leaves it a field
+        list."""
+        for row, (lines, found) in enumerate((
+                (['', '.. A comment.', '   Its text.', '', '.. _label:', '', '.. |s| replace:: x', '', ':orphan:',
+                  ':Field: .. versionadded:: 9.9.9', '   .. versionchanged:: 9.9.8', '', ':Other:', '',
+                  '   .. deprecated:: 9.9.7', '', '.. versionadded:: 1.0.0rc1'],
+                 [('page.rst:17: versionadded', '1.0.0rc1')]),
+                (['Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:4: versionadded', '1.0.0rc2')]),
+                (['Title', '=====', '', ':Field:', '   .. versionadded:: 1.0.0rc3'],
+                 [('page.rst:5: versionadded', '1.0.0rc3')]),
+                (['-v', '    .. versionadded:: 1.0.0rc4'], [('page.rst:2: versionadded', '1.0.0rc4')]),
+                (['__ http://x', '', '__', '', ':Field:', '   .. versionadded:: 9.9.6'], []),
+                (['Para.', '', '__ http://x', '', ':Field:', '   .. versionadded:: 1.0.0rc5'],
+                 [('page.rst:6: versionadded', '1.0.0rc5')]),
+                (['.. [1] Note.', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:4: versionadded', '1.0.0rc1')]),
+                (['.. [Cite] Note.', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:4: versionadded', '1.0.0rc1')]),
+                (['.. note::', '', '   Content.', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:6: versionadded', '1.0.0rc1')]),
+                ([':f:', '  .. versionadded:: 9.9.1'], []),
+                ([':f: .. versionadded:: 9.9.1', '    .. versionadded:: 9.9.2'], []),
+                ([':f: :g: .. versionadded:: 9.9.1', '  * Text', '    .. versionadded:: 1.0.0rc1'], []),
+        )):
+            with self.subTest(row):
+                self.assertEqual(self.read('page.rst', *lines), found)
+
+    def test_a_directive_writing_no_node_leaves_a_page_s_field_list_its_docinfo(self) -> 'None':
+        """A directive writing no node docutils' ``DocInfo`` transform stops at, with its indented block,
+        leaves the field list after it a page's docinfo; one writing a node, such as ``highlight`` or
+        ``note``, ends it."""
+        for row, (lines, found) in enumerate((
+                (['.. default-role:: code', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. sectionauthor:: Someone', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. default-domain:: py', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. title:: T', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. currentmodule:: m8', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. py:currentmodule:: m8', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. sectnum::', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. target-notes::', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. codeauthor:: Someone', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. moduleauthor:: Someone', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. c:namespace:: ns', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. cpp:namespace:: ns', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. default-role:: code', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. sectionauthor:: Someone', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. default-domain:: py', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. title:: T', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. currentmodule:: m8', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. py:currentmodule:: m8', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. sectnum::', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. target-notes::', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. codeauthor:: Someone', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. moduleauthor:: Someone', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. c:namespace:: ns', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. cpp:namespace:: ns', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. role:: custom', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. rst-class:: x', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. meta::', '   :description: x', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. index:: single: x', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. py:module:: m5', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. cssclass:: x', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. TITLE:: T', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. INDEX:: single: x', '', ':Field:', '   .. versionadded:: 9.9.9'], []),
+                (['.. highlight:: python', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:4: versionadded', '1.0.0rc1')]),
+                (['.. only:: html', '', '   Text.', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:6: versionadded', '1.0.0rc1')]),
+                (['.. contents::', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:4: versionadded', '1.0.0rc1')]),
+                (['.. note:: See the index:: directive.', '', ':Field:', '   .. versionadded:: 1.0.0rc1'],
+                 [('page.rst:4: versionadded', '1.0.0rc1')]),
+        )):
+            with self.subTest(row):
+                self.assertEqual(self.read('page.rst', *lines), found)
+
+    def test_a_directive_writing_its_content_s_nodes_ends_a_page_s_docinfo(self) -> 'None':
+        """An ``rst-class``, a ``cssclass`` or a ``module`` directive given an argument writes its content's
+        nodes, so content writing one ends a page's docinfo, but none, a comment, or a directive writing
+        none leaves the field list after it the page's docinfo."""
+        for row, (lines, found) in enumerate((
+                (['.. rst-class:: x', '', '   Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:6: versionadded', '1.0.0rc2')]),
+                (['.. cssclass:: x', '', '   Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:6: versionadded', '1.0.0rc2')]),
+                (['.. py:module:: m7', '', '   Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:6: versionadded', '1.0.0rc2')]),
+                (['.. py:module:: m7', '   :synopsis: s', '', '   Para.', '', ':Field:',
+                  '   .. versionadded:: 1.0.0rc2'], [('page.rst:7: versionadded', '1.0.0rc2')]),
+                (['.. py:module:: m7', '   :no-index:', '', '   Para.', '', ':Field:',
+                  '   .. versionadded:: 1.0.0rc2'], [('page.rst:7: versionadded', '1.0.0rc2')]),
+                (['.. rst-class::', '   x', '', '   Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:7: versionadded', '1.0.0rc2')]),
+                (['.. RST-CLASS:: x', '', '   Para.', '', ':Field:', '   .. versionadded:: 1.0.0rc2'],
+                 [('page.rst:6: versionadded', '1.0.0rc2')]),
+                (['.. rst-class:: x', '   y', '', ':Field:', '   .. versionadded:: 9.9.8'], []),
+                (['.. py:module:: m7', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.8'], []),
+                (['.. py:module:: m7', '   :synopsis: s', '   :platform: p', '', ':Field:',
+                  '   .. versionadded:: 9.9.8'], []),
+                (['.. rst-class::', '', '   Para.', '', ':Field:', '   .. versionadded:: 9.9.8'], []),
+                (['.. rst-class:: x', '', '   .. a comment', '', ':Field:', '   .. versionadded:: 9.9.8'], []),
+                (['.. py:module:: m7', '', '   .. a comment', '', ':Field:', '   .. versionadded:: 9.9.8'], []),
+                (['.. rst-class:: x', '', '   .. index:: single: y', '', ':Field:', '   .. versionadded:: 9.9.8'],
+                 []),
+        )):
+            with self.subTest(row):
+                self.assertEqual(self.read('page.rst', *lines), found)
+
+    def test_a_field_s_text_opening_no_paragraph_leaves_the_line_below_its_own(self) -> 'None':
+        """A field's text docutils takes as no paragraph's, such as an adornment or an anonymous target,
+        leaves the line below it its own, so a directive there is read, on a page and in a docstring."""
+        for row, (name, lines, found) in enumerate((
+                ('page.rst', ('Intro', '', ':f: ----', '    .. versionadded:: 9.9.1'),
+                 [('page.rst:4: versionadded', '9.9.1')]),
+                ('page.rst', ('Intro', '', ':f: __ http://x', '    .. versionadded:: 9.9.2'),
+                 [('page.rst:4: versionadded', '9.9.2')]),
+                ('module.py', ('def f():', '    """Summary.', '', '    Example:', '        :f: ----',
+                               '            .. versionadded:: 9.9.3', '    """'),
+                 [('module.py:6: versionadded', '9.9.3')]),
+        )):
+            with self.subTest(row):
+                self.assertEqual(self.read(name, *lines), found)
 
     def test_a_docstring_s_last_line_is_read_up_to_its_closing_quotes(self) -> 'None':
         """A docstring's last line holds reST up to its closing quotes, as Sphinx reads it, and the code
