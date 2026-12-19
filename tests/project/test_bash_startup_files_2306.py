@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
 """#2306: every ``bash`` a test starts skips the startup files, as a runner's does.
 
-A ``bash -c`` whose parent is a top-level shell sources :file:`~/.bashrc` when
-``SSH_CLIENT`` is set or its stdin is a socket. Run from an SSH session, that
-file's output and ``PATH`` leak into the step under test: a stray line in output a
+A ``bash -c`` started with ``SHLVL`` unset or 0, as a top-level shell is, sources
+:file:`~/.bashrc` when ``SSH_CLIENT`` is set or its stdin is a socket. At ``SHLVL``
+1 or 2 it never does, so only a ``bash -c`` the tests start with ``SHLVL`` unset or 0
+leaks that file's output and ``PATH`` into the step under test: a stray line in output a
 test compares, or the real ``gh`` found ahead of a stub. GitHub Actions runs a
 ``shell: bash`` step as ``bash --noprofile --norc``, and the tests run theirs
 through :func:`tests._support.bash_argv`, which does the same. Pinned here:
 
-* :class:`TestTheHelperSkipsTheStartupFiles`: with a socket on stdin and
-  ``SSH_CLIENT`` set, a plain ``bash -c`` sources a stand-in :file:`~/.bashrc`, and
-  the helper's argv does not;
+* :class:`TestTheHelperSkipsTheStartupFiles`: at ``SHLVL`` 0, with a socket on
+  stdin and ``SSH_CLIENT`` set, a plain ``bash -c`` sources a stand-in
+  :file:`~/.bashrc`, and the helper's argv does not;
 * :class:`TestEveryBashGoesThroughTheHelper`: no module under :file:`tests/` spells
   out a ``bash`` argv of its own. This module is exempt, since its control run is
   the plain ``bash -c`` the others must not be.
