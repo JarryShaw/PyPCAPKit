@@ -49,7 +49,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import cut_on_its_own, fill_short_options
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MAX_HEADER_LEN,
                                                     DCCP_MIN_HEADER_LEN,
@@ -565,7 +565,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         """
         options, type_, x = data.get('options'), data.type, data.x
-        if data.get('__short_read__') is not None:
+        if cut_at(data) is not None:
             # NOTE: A Data Offset the data ended before rebuilds as parsed (#2880). Only a Type the
             # cut left as zero has more header than it, and a DCCP-Data stands in, past the cut.
             fixed = header_length({'reserved': data.reserved, 'type': int(type_), 'x': int(x)})
