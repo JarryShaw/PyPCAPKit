@@ -452,9 +452,12 @@ Format and Mechanics
    which of the two it names. A plain ``#`` comment, a workflow's YAML comment,
    :file:`tests/` and any other unrendered file keep ``#NNN``, which GitHub links. A
    link into another repository or to a Discussion keeps its URL, and ``GH-NNN`` is a
-   deliberate issue form. Ruled on :issue:`1103`.
+   deliberate issue form. Ruled on :issue:`1103`. A link to an issue or a pull request
+   with a fragment, a further path or a suffix, such as a comment, a pull request's
+   files or its ``.diff``, keeps its URL too, since no role can express it.
    :file:`tests/project/test_docs_issue_pr_roles_1103_unit.py` fails on a bare number,
-   a hand-written link or a role of the wrong kind in rendered text, and
+   the URL of an issue or a pull request, in a link of any form or on its own, or a
+   role of the wrong kind in rendered text, and
    :file:`tests/project/test_issue_refs_in_comments.py` on a role in a plain comment.
    Each number's kind comes from
    :file:`tests/project/issue_pr_roles_fixtures/kinds.json`, which
