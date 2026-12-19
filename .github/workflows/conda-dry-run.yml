@@ -10,8 +10,10 @@ name: Conda Dry Run
 # tests/project/test_conda_dry_run.py holds each job to Create Release's, so an
 # edit to one goes in both, and an ``if:`` beyond the ``conda-test`` jobs' own
 # in neither. Nothing, in a step or outside one, tags, pushes, uploads to an
-# index or a release, posts or reads a secret or the job's token, no job names
-# an environment or passes on secrets, and each only reads.
+# index or a release, posts or refers to a secret or the job's token (by name,
+# by index or whole), no job names an environment or passes on secrets, and
+# each only reads. The checkouts and setup-python read the token through their
+# default inputs, under ``contents: read``.
 on:
   # #3917: a pull request changing a file the jobs read: the recipe, the license
   # file it names, pyproject.toml, which its ``pip install .`` builds,

@@ -2760,8 +2760,10 @@ its committed :file:`conda/requirements.txt`, a dev version too, and the
 :file:`tests/project/test_conda_dry_run.py` holds each job to Create Release's, so a
 change to one goes in both and an ``if:`` beyond the ``conda-test`` jobs' own in
 neither, and fails anything, in a step or outside one, that tags, pushes, uploads to
-an index or a release, posts or reads a secret or the job's token, a job naming an
-environment or passing on secrets, and a scope beyond ``contents: read``. Conda
+an index or a release, posts or refers to a secret or the job's token (by name, by
+index or whole), a job naming an environment or passing on secrets, and a scope
+beyond ``contents: read``. The checkouts and setup-python read the token through
+their default inputs, under ``contents: read``. Conda
 Update's build-only dispatch is no dry run: it builds the commit with
 :file:`conda/requirements.txt` re-vendored to the newest releases, at a bumped build
 where that changed, after Cron Head's full test gate.

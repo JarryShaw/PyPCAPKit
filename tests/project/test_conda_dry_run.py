@@ -15,11 +15,13 @@ on a dispatch, and on a pull request changing what they read
   job and each job needing it, or a step the release runs, so no job or step has
   one but the ``conda-test`` jobs' own.
 * :class:`TestItPublishesNothing`: nothing tags, pushes, uploads to an index or a
-  release, posts, or reads a secret or the job's token, by name, by index or
-  whole, in a step, a job's other keys or the workflow's own, as its ``env:``; no job names an environment or
-  passes on secrets, and each holds ``contents: read`` alone; its one upload is
-  the artifact the ``conda-test`` jobs install. The same scan finds each of
-  Create Release's publishers, so it reads what it passes.
+  release, posts, or refers to a secret or the job's token (by name, by index or
+  whole) in a step, a job's other keys or the workflow's own, as its ``env:``; no
+  job names an environment or passes on secrets, and each holds
+  ``contents: read`` alone; its one upload is the artifact the ``conda-test`` jobs
+  install. The checkouts and setup-python read the token through their default
+  inputs, under ``contents: read``. The same scan finds each of Create Release's
+  publishers, so it reads what it passes.
 * :class:`TestWhenItRuns`: a dispatch, and a pull request into Unit Tests' branches
   changing a file the jobs read: the recipe and the license file it names,
   :file:`pyproject.toml`, which the recipe's ``pip install .`` builds, the module it
@@ -361,6 +363,23 @@ class TestItPublishesNothing(unittest.TestCase):
         spec = _workflows.load(NAME)
         spec['jobs']['conda-build']['secrets'] = 'inherit'
         self.assertEqual(exposed(spec), ['conda-build'])
+
+    def test_a_read_in_a_bare_if_is_caught(self) -> 'None':
+        """An ``if:`` without ``${{ }}`` is an expression too, so a bare ``github`` there reads the context whole."""
+        step = 'Build conda packages'
+        for where, key, value, flagged in (
+                ('job', 'if', 'github || false', ['conda-build']),
+                ('step', 'if', "github && github.event_name == 'workflow_dispatch'", [f'conda-build: {step}']),
+                ('step', 'if', "github.event_name == 'workflow_dispatch'", []),
+                ('step', 'name', 'github || false', []),
+        ):
+            with self.subTest(where=where, key=key, value=value):
+                spec = _workflows.load(NAME)
+                job = spec['jobs']['conda-build']
+                target = {'job': job, 'step': next(found for found in job['steps'] if found.get('name') == step)}[where]
+                target[key] = value
+                self.assertEqual(exposed(spec), flagged)
+                self.assertEqual(_workflows.job_reads(spec, 'conda-build'), {'github'} if flagged else set())
 
     def test_its_one_upload_is_the_artifact_conda_test_installs(self) -> 'None':
         spec = _workflows.load(NAME)
