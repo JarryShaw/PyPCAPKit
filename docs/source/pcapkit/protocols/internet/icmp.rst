@@ -82,7 +82,9 @@ by its subtype:
            as CARDRequestOption and CARDReplyOption, and any other as UnknownCARDOption.
            Subtype 1, CXTP, goes to _read_mobility_cxtp, which reads by type through
            __cxtp_message__ at version 1: 1 and 2 as CTARMessage and CTAAMessage, and
-           any other as UnknownCXTPMessage. 6 to 9, FMIPv4, of ICMPv4 alone, are
+           any other as UnknownCXTPMessage. 2 to 5, FMIPv6, of ICMPv6 alone, are
+           FMIPv6Message with the reserved octets read, its options read by
+           _read_nd_options as Neighbor Discovery options. 6 to 9, FMIPv4, of ICMPv4 alone, are
            RtSolPrMessage, PrRtAdvMessage, HIMessage and HAckMessage with the reserved
            octets read, then go to _read_fmipv4_options, which reads each option by type
            through __fmipv4_option__: 20, 21 and 22 as FMIPv4LinkLayerAddressOption,
@@ -94,6 +96,7 @@ by its subtype:
        MOB["_read_mobility"] --> SUB{"__mobility__,<br/>by subtype"}
        SUB -->|"0, CARD"| CARD{"_read_card_options<br/>__card_option__,<br/>by type"}
        SUB -->|"1, CXTP"| CXTP{"_read_mobility_cxtp<br/>__cxtp_message__,<br/>by type, at version 1"}
+       SUB -->|"2 to 5, FMIPv6,<br/>ICMPv6 alone"| FMIP6["FMIPv6Message<br/>the reserved octets read"]
        SUB -->|"6 to 9, FMIPv4,<br/>ICMPv4 alone"| FMIP["RtSolPrMessage, PrRtAdvMessage<br/>HIMessage, HAckMessage<br/>the reserved octets read"]
        SUB -->|"any other, or out<br/>of the message's scope"| NONE["_read_mobility_none<br/>kept as its octets"]
        CARD -->|"137, of ICMPv4"| SIGNATURE["CARDSignatureOption"]
@@ -101,6 +104,7 @@ by its subtype:
        CARD -->|"any other"| UOPTION["UnknownCARDOption"]
        CXTP -->|"1, 2"| MESSAGE["CTARMessage<br/>CTAAMessage"]
        CXTP -->|"any other"| UMESSAGE["UnknownCXTPMessage"]
+       FMIP6 --> NDOPT["_read_nd_options<br/>Neighbor Discovery options"]
        FMIP --> FOPT{"_read_fmipv4_options<br/>__fmipv4_option__,<br/>by type"}
        FOPT -->|"20, 21, 22"| FOPTION["FMIPv4LinkLayerAddressOption<br/>FMIPv4NewIPv4AddressOption<br/>FMIPv4NewRouterPrefixInformationOption"]
        FOPT -->|"any other"| UFOPT["UnknownFMIPv4Option"]
@@ -109,6 +113,7 @@ by its subtype:
        click CARD "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_card_options"
        click CXTP "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_cxtp"
        click NONE "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_none"
+       click FMIP6 "icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_fmipv6_body"
        click FOPT "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_fmipv4_options"
 
 .. versionadded:: 1.6.0
@@ -236,8 +241,9 @@ Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
 by the rules on :ref:`Engine Support <mimic-mode>`. No engine reads the CARD,
 CXTP and FMIPv4 bodies of the Experimental Mobility messages, whose rules have no
 site; the codes of the FMIPv4 messages are on :ref:`the ICMPv4 page
-<mimic-mode-icmpv4>`. Wireshark reads an ICMPv6 one of any subtype as the FMIPv6
-message of :rfc:`4068` that subtypes 2 to 5 carry, its body as Neighbor Discovery
+<mimic-mode-icmpv4>`, and the FMIPv6 bodies of subtypes 2 to 5 on :ref:`the ICMPv6
+page <mimic-mode-icmpv6>`. Wireshark reads an ICMPv6 one of any other subtype as
+the FMIPv6 message of :rfc:`4068` that those carry, its body as Neighbor Discovery
 options, a misreading of subtypes 0 and 1 (:rfc:`4065#section-8`), and of subtypes 6
 to 9, which ICMPv4 alone carries (:rfc:`4988#section-8`), that :mod:`pcapkit` does
 not follow (:file:`dissectors/packet-icmpv6.c`).

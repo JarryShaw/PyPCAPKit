@@ -70,7 +70,8 @@ its Code Suffix, see
    (:issue:`3751`).
 
    The FMIPv6 messages of :rfc:`5568`, and the HI and HAck of :rfc:`5268`,
-   are read and made (:issue:`3751`).
+   are read and made (:issue:`3751`), and so are those of :rfc:`4068`, of
+   type 150 (:issue:`3768`).
 
    The Node Information Query and Reply of :rfc:`4620` are read and made
    (:issue:`3753`).
@@ -232,6 +233,16 @@ its Code Suffix, see
    .. automethod:: _read_node_name
    .. automethod:: _make_node_name
    .. automethod:: _verify_pseudo_checksum
+   .. automethod:: _read_mobility_rtsolpr
+   .. automethod:: _read_mobility_prrtadv
+   .. automethod:: _read_mobility_hi
+   .. automethod:: _read_mobility_hack
+   .. automethod:: _make_mobility_rtsolpr
+   .. automethod:: _make_mobility_prrtadv
+   .. automethod:: _make_mobility_hi
+   .. automethod:: _make_mobility_hack
+   .. automethod:: _read_fmipv6_body
+   .. automethod:: _make_fmipv6_body
 
 .. _mimic-mode-icmpv6:
 
@@ -1326,6 +1337,28 @@ Data there.
      - ``scapy``
      - as unset: Scapy 2.8.0 reads no FMIPv6 message, keeping it as ``Raw``
        (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, the layout and options of an FMIPv6 message of type 150,
+       :meth:`ICMPv6._read_fmipv6_body
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_fmipv6_body>`
+     - unset
+     - Subtypes 2 to 5 are read as :rfc:`4068#section-6.1.1` to
+       :rfc:`4068#section-6.2.2` lay them out, their options as Neighbor
+       Discovery options, each as the rows above have it. None is warned of
+       as deprecated, as :rfc:`5568#section-1` bars the HI and HAck of type
+       154 alone; the Code, and an HI's S flag set with Code 1, are not
+       checked, as for type 154
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_icmpv6`` reads type 150 as it reads type 154,
+       with no expert info (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Experimental Mobility message
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no Experimental Mobility message, keeping
+       it as ``Raw`` (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, an ILNPv6 Locator Update's Num of Locs of zero,
        :meth:`ICMPv6._read_data_type_ilnpv6_locator_update
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_data_type_ilnpv6_locator_update>`
@@ -1598,8 +1631,8 @@ Data there.
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
-       shows the Reserved of a type 146, 147, 149 or 154 message set with no
-       expert info
+       shows the Reserved of a type 146, 147, 149, 150 or 154 message set with
+       no expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -2027,6 +2060,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.ExperimentalMobility
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.FMIPv6Message
    :members:
    :show-inheritance:
 

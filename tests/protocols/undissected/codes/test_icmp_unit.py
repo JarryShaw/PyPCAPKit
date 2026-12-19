@@ -65,8 +65,7 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Encrypted_DNS_Option',
         ),
         'icmp-extension-object': (),
-        # The Fast Handovers messages of RFC 4068 section 9 (#3768).
-        'icmp-mobility-subtype': ('RtSolPr', 'PrRtAdv', 'HI', 'HAck'),
+        'icmp-mobility-subtype': (),
         'icmp-card-option': (),
         'icmp-cxtp-message': (),
         'icmp-fmipv4-option': (),

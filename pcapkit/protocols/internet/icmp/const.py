@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 __all__ = ['MPLS_LABEL_STACK_MESSAGES', 'INTERFACE_INFORMATION_MESSAGES', 'INTERFACE_IDENTIFICATION_MESSAGES',
            'EXTENDED_INFORMATION_MESSAGES', 'REFLECT_ALL_MESSAGES', 'FMIPV4_MESSAGES', 'FMIPV4_CODES',
-           'FMIPV4_REQUIRED_OPTIONS', 'FMIPV4_RESERVED_BITS']
+           'FMIPV4_REQUIRED_OPTIONS', 'FMIPV4_RESERVED_BITS', 'FMIPV6_MESSAGES', 'FMIPV6_CODES']
 
 #: Messages, as ``(alias, type)``, that the MPLS Label Stack Object is appended to
 #: (:rfc:`4950#section-5`).
@@ -108,6 +108,18 @@ FMIPV4_RESERVED_BITS = {
     Enum_MobilitySubtype.HI_for_IPv4: 0x3F,
     Enum_MobilitySubtype.HAck_for_IPv4: 0xFF,
 }  # type: dict[int, int]
+
+#: Messages, as ``(alias, type)``, that carry the FMIPv6 subtypes of
+#: :data:`FMIPV6_CODES` (:rfc:`4068#section-6`).
+FMIPV6_MESSAGES = frozenset({
+    ('ICMPv6', Enum_ICMPv6Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby),
+})
+
+#: Subtypes of the FMIPv6 messages (:rfc:`4068#section-6`), whose bodies lay
+#: out the reserved octets.
+FMIPV6_CODES = frozenset({
+    Enum_MobilitySubtype.RtSolPr, Enum_MobilitySubtype.PrRtAdv, Enum_MobilitySubtype.HI, Enum_MobilitySubtype.HAck,
+})
 
 #: Messages, as ``(alias, type)``, whose extension structure Scapy 2.8.0 reads
 #: (``ICMP`` in :file:`scapy/layers/inet.py`, ``ICMPv6DestUnreach`` and

@@ -51,7 +51,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import hoist_short_read
+from pcapkit.corekit.schema.short_read import cut_at, hoist_short_read
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
@@ -87,6 +87,7 @@ from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.data import FMIPv6 as Data_FMIPv6
+from pcapkit.protocols.internet.icmpv6.data import FMIPv6Message as Data_FMIPv6Message
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentAddressDiscoveryReply as Data_HomeAgentAddressDiscoveryReply
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -7709,3 +7710,272 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             return super().unpack(length, **kwargs)
         finally:
             scapy_reads_captured.reset(token)
+
+    def _read_mobility_rtsolpr(self, data: 'bytes', *,
+                               message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of an FMIPv6 Router Solicitation for Proxy Advertisement message (:rfc:`4068#section-6.1.1`).
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body and the octets kept, see :meth:`_read_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.RtSolPr, message=message)
+
+    def _read_mobility_prrtadv(self, data: 'bytes', *,
+                               message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of an FMIPv6 Proxy Router Advertisement message (:rfc:`4068#section-6.1.2`).
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body and the octets kept, see :meth:`_read_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.PrRtAdv, message=message)
+
+    def _read_mobility_hi(self, data: 'bytes', *,
+                          message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of an FMIPv6 Handover Initiate message (:rfc:`4068#section-6.2.1`).
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body and the octets kept, see :meth:`_read_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.HI_Deprecated, message=message)
+
+    def _read_mobility_hack(self, data: 'bytes', *,
+                            message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
+        """Read the body of an FMIPv6 Handover Acknowledge message (:rfc:`4068#section-6.2.2`).
+
+        Args:
+            data: octets after the subtype
+            message: type of the message
+
+        Returns:
+            The body and the octets kept, see :meth:`_read_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._read_fmipv6_body(data, subtype=Enum_FMIPv6MessageType.HAck_Deprecated, message=message)
+
+    def _make_mobility_rtsolpr(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                               message: 'Optional[Data_FMIPv6Message]' = None, /, *,
+                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
+                               reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                               options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv6 Router Solicitation for Proxy Advertisement message (:rfc:`4068#section-6.1.1`).
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s_flag: S flag, which an HI alone lays out
+            u_flag: U flag, which an HI alone lays out
+            reserved: Reserved, the octet after the subtype
+            id: identifier
+            options: options, see :meth:`_make_nd_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on, see
+            :meth:`_make_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
+                                      options=options)
+
+    def _make_mobility_prrtadv(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                               message: 'Optional[Data_FMIPv6Message]' = None, /, *,
+                               s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
+                               reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                               options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv6 Proxy Router Advertisement message (:rfc:`4068#section-6.1.2`).
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s_flag: S flag, which an HI alone lays out
+            u_flag: U flag, which an HI alone lays out
+            reserved: Reserved, the octet after the subtype
+            id: identifier
+            options: options, see :meth:`_make_nd_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on, see
+            :meth:`_make_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
+                                      options=options)
+
+    def _make_mobility_hi(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                          message: 'Optional[Data_FMIPv6Message]' = None, /, *,
+                          s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
+                          reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                          options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv6 Handover Initiate message (:rfc:`4068#section-6.2.1`).
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s_flag: assigned address configuration flag, unset by default
+            u_flag: buffer flag, unset by default
+            reserved: Reserved, the six bits after the flags
+            id: identifier
+            options: options, see :meth:`_make_nd_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on, see
+            :meth:`_make_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
+                                      options=options)
+
+    def _make_mobility_hack(self, code: 'Enum_MobilitySubtype',  # pylint: disable=unused-argument
+                            message: 'Optional[Data_FMIPv6Message]' = None, /, *,
+                            s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None,
+                            reserved: 'int' = 0, id: 'int' = 0,  # pylint: disable=redefined-builtin
+                            options: 'Optional[NDOptionsLike]' = None, **kwargs: 'Any') -> 'bytes':
+        """Make the body of an FMIPv6 Handover Acknowledge message (:rfc:`4068#section-6.2.2`).
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s_flag: S flag, which an HI alone lays out
+            u_flag: U flag, which an HI alone lays out
+            reserved: Reserved, the octet after the subtype
+            id: identifier
+            options: options, see :meth:`_make_nd_options`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on, see
+            :meth:`_make_fmipv6_body`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._make_fmipv6_body(code, message, s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id,
+                                      options=options)
+
+    def _read_fmipv6_body(self, data: 'bytes', *, subtype: 'Enum_FMIPv6MessageType | int',
+                          message: 'int') -> 'tuple[Optional[Data_FMIPv6Message], bytes]':
+        """Read the body of an FMIPv6 message of type 150 as :meth:`_read_data_type_fmipv6` reads one of type 154.
+
+        Structure of the message [:rfc:`4068#section-6`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Code      |          Checksum             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Subtype     |   Reserved    |          Identifier           |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |   Options ...
+           +-+-+-+-+-+-+-+-+-+-+-+-
+
+        An HI holds its S and U flags ahead of a six-bit Reserved
+        (:rfc:`4068#section-6.2.1`). :rfc:`5268#section-6` keeps the layouts
+        for type 154, numbering the subtypes alike. On its own the end of the
+        data is a cut (:issue:`2880`), so a body it ends inside is recorded as
+        the message's cut and kept as its octets, as behind a frame cut; on a
+        construction, the option it ends inside overruns the message.
+
+        Args:
+            data: octets after the subtype
+            subtype: subtype of the message, as type 154 numbers it
+            message: type of the message
+
+        Returns:
+            The body, its options read as a Neighbor Discovery message's, and no
+            octets after it; or, where the data ends inside it on its own, no
+            body and the octets after the reserved octets.
+
+        Raises:
+            ProtocolError: If an option runs past ``data`` on a construction, or
+                inside a frame, where the option list refuses it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        # NOTE: The Reserved field is "ignored by the receiver" (RFC 4068 section 6.1.1), so it is kept as read.
+        schema = cast('Schema_FMIPv6', Schema_FMIPv6.unpack(  # type: ignore[call-arg,misc]
+            bytes([subtype]) + data, len(data) + 1, {}))
+        parts = (schema, *(schema.options or ()))
+        # NOTE: On its own, the rebuild reads the message as cut from its record, so the parse keeps a cut body as the
+        # rebuild does, as _read_mobility keeps a cut message's (#2880, #3880); on a construction it overruns (#3958).
+        if constructing.get() is None:
+            hoist_short_read(self.__header__, 'data', parts)
+            if cut_at(self.__header__) is not None:
+                return None, data[3:]
+        elif any(cut_at(part) is not None for part in parts):
+            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: ND option running past the '
+                                f'{len(data) - 3} octet(s) of options')
+        flags = schema.flags
+        return Data_FMIPv6Message(
+            s_flag=None if flags is None else bool(flags['s_flag']),
+            u_flag=None if flags is None else bool(flags['u_flag']),
+            reserved=cast('int', schema.reserved if flags is None else flags['reserved']),
+            id=cast('int', schema.id),
+            options=self._read_nd_options(cast('list[Schema_NDOption]', schema.options)),
+        ), b''
+
+    def _make_fmipv6_body(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_FMIPv6Message]', *,
+                          s_flag: 'Optional[bool]' = None, u_flag: 'Optional[bool]' = None, reserved: 'int' = 0,
+                          id: 'int' = 0, options: 'Optional[NDOptionsLike]' = None) -> 'bytes':  # pylint: disable=redefined-builtin
+        """Make the body of an FMIPv6 message of type 150 as :meth:`_make_data_type_fmipv6` makes one of type 154.
+
+        Args:
+            code: subtype of the message
+            message: body data
+            s_flag: assigned address configuration flag of an HI
+            u_flag: buffer flag of an HI
+            reserved: Reserved
+            id: identifier
+            options: options, see :meth:`_make_nd_options`
+
+        Returns:
+            Octets of the body, from the reserved octets of the message on.
+
+        Raises:
+            ProtocolError: If a value does not fit its field, an option is
+                refused, or a flag is given that ``code``'s layout lacks.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if message is not None:
+            s_flag, u_flag, reserved = message.s_flag, message.u_flag, message.reserved
+            id, options = message.id, message.options
+        schema = self._make_data_type_fmipv6(
+            cast('Enum_Type', Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby),
+            subtype=int(code), s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id, options=options,
+        )
+        return schema.pack()[1:]

@@ -425,6 +425,11 @@ def _mobility_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_MobilitySubtype.HI_for_IPv4: {'s': True, 'u': True, 'id': 1, 'options': [
             mn, {'type': 21, 'code': 1, 'address': '10.0.0.1'}]},
         Enum_MobilitySubtype.HAck_for_IPv4: {'id': 1},
+        # An FMIPv6 message's identifier, and an HI's flags [RFC 4068 sections 6.1.1 to 6.2.2].
+        Enum_MobilitySubtype.RtSolPr: {'id': 1},
+        Enum_MobilitySubtype.PrRtAdv: {'id': 1},
+        Enum_MobilitySubtype.HI: {'s_flag': True, 'u_flag': True, 'id': 1},
+        Enum_MobilitySubtype.HAck: {'id': 1},
     }
 
 
@@ -437,11 +442,21 @@ def _mobility_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
 
 
 def _mobility_message(pair: 'Any') -> 'Any':
-    """An Experimental Mobility message of a ``(subtype, body)`` pair [:rfc:`4065#section-8`]."""
+    """An Experimental Mobility message of a ``(subtype, body)`` pair [:rfc:`4065#section-8`]: of
+    ICMPv6 for an FMIPv6 subtype, which ICMPv6 alone carries [:rfc:`4068#section-6`]."""
+    from pcapkit.protocols.internet.icmp.const import FMIPV6_CODES
     from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
     subtype, body = pair
+    if subtype in FMIPV6_CODES:
+        return ICMPv6.from_fields(type=150, code=0, body={'subtype': subtype, 'body': body})
     return ICMPv4.from_fields(type=41, code=0, body={'subtype': subtype, 'body': body})
+
+
+def _mobility_parse(octets: 'bytes') -> 'Any':
+    """``octets`` as the message :func:`_mobility_message` made: ICMPv6 for its type 150."""
+    return _icmpv6_parse(octets) if octets[0] == 150 else _icmpv4_parse(octets)
 
 
 def _mobility_extract(parsed: 'Any') -> 'Any':
@@ -560,7 +575,7 @@ FAMILIES = (
                      _object_build, _object_parse, _object_extract, _object_message,
                      capture=None, envelope=None),
     generator.Family('icmp-mobility-subtype', _mobility_registry, _mobility_overrides,
-                     _mobility_build, _icmpv4_parse, _mobility_extract, _mobility_message,
+                     _mobility_build, _mobility_parse, _mobility_extract, _mobility_message,
                      capture=None, envelope=None),
     generator.Family('icmp-card-option', _card_option_registry, _card_option_overrides,
                      _card_option_build, _icmpv4_parse, _card_option_extract, _card_option_message,

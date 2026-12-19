@@ -274,7 +274,7 @@ class WhereTests(unittest.TestCase):
     def test_another_mobility_protocol_keeps_its_reserved(self) -> None:
         # RFC 4065 section 8 leaves the octets past the Subtype to each protocol.
         self.check({subtype: bytes.fromhex('9600abcd') + bytes([subtype]) + bytes.fromhex('a1a2a3') + body
-                    for subtype, body in ((0, CARD), (1, CXTP), (2, b''))},
+                    for subtype, body in ((0, CARD), (1, CXTP), (10, b''))},
                    {subtype: ['[TypeNo 150] invalid reserved: reserved bits 0xa1a2a3, not 0'] for subtype in (0, 1)})
 
     def test_the_tid_is_reserved_under_code_suffix_0(self) -> None:

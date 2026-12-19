@@ -383,16 +383,16 @@ class MobilityTests(unittest.TestCase):
                 self.assertEqual(made.data.hex(), packet.hex())
 
     def test_a_subtype_not_decoded_keeps_its_octets(self) -> None:
-        # RFC 4068 sections 6.1 and 6.2 lay out subtypes 2 to 5, which no reader is registered for.
+        # IANA's registry leaves subtype 10 unassigned.
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
-        packet = mobility(5, bytes(8))
+        packet = mobility(10, bytes(8))
         with collect_protocol_warnings() as messages:
             info = parse(packet).info
-        self.assertEqual((info.subtype, info.body, info.data, messages), (5, None, bytes(8), []))
+        self.assertEqual((info.subtype, info.body, info.data, messages), (10, None, bytes(8), []))
         self.assertEqual(ICMPv6.from_data(info).data.hex(), packet.hex())
-        made = ICMPv6.from_fields(type=150, code=0, body={'subtype': 5, 'reserved': b'abc', 'data': bytes(8)})
-        self.assertEqual(made.data.hex(), (bytes([150, 0, 0, 0, 5]) + b'abc' + bytes(8)).hex())
+        made = ICMPv6.from_fields(type=150, code=0, body={'subtype': 10, 'reserved': b'abc', 'data': bytes(8)})
+        self.assertEqual(made.data.hex(), (bytes([150, 0, 0, 0, 10]) + b'abc' + bytes(8)).hex())
 
     def test_a_reserved_field_of_another_width_is_refused(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
