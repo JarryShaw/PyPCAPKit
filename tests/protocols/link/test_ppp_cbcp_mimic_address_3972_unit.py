@@ -9,8 +9,9 @@ tshark 5.0.1 reports each frame of :data:`REFUSED` malformed, and reads those
 of :data:`CLEAN` clean. Under ``wireshark`` such an option is refused there
 alone (#3296): on a parse, kept as ``Raw`` quietly behind Ethernet, and on a
 construction, and warned of on a rebuild. With no engine set, and under
-``dpkt`` and ``scapy``, its data is kept as octets, read and built silently, as
-is a capture cut short under ``wireshark``. #3966 pins a Length of 4. Each octet string here is built by hand, the first
+``dpkt`` and ``scapy``, a List of Numbers is read and built silently, and a
+User-Specified Number is checked as ``test_ppp_cbcp_callback_address_3972_unit``
+pins; a capture cut short under ``wireshark`` is as unset. #3966 pins a Length of 4. Each octet string here is built by hand, the first
 three of :data:`REFUSED` and the first of :data:`CLEAN` those #3972 lists.
 
 Each test imports :mod:`pcapkit` itself.
@@ -78,6 +79,14 @@ def _silent() -> 'dict[str, object]':
     return {'parse': (None, []), 'ethernet': ('PPP', True, []), 'rebuild': (True, []), 'construction': (True, [])}
 
 
+def _unset(option: bytes) -> 'dict[str, object]':
+    """As with no engine set: a List of Numbers silent, a User-Specified Number checked (#3972)."""
+    if option[0] == 4:
+        return _silent()
+    with mimic(None):
+        return _results(option)
+
+
 def _refused(option: bytes) -> 'dict[str, object]':
     message = _message(option)
     return {'parse': (message, []), 'ethernet': ('Raw', True, []), 'rebuild': (True, [message]),
@@ -91,13 +100,13 @@ class TestCBCPAddressWithNoZero(unittest.TestCase):
         for option in map(bytes.fromhex, REFUSED):
             for value in VALUES:
                 with self.subTest(option=option.hex(), mimic=value), mimic(value):
-                    self.assertEqual(_results(option), _refused(option) if value == 'wireshark' else _silent())
+                    self.assertEqual(_results(option), _refused(option) if value == 'wireshark' else _unset(option))
 
-    def test_an_address_with_its_zero_is_silent(self) -> None:
+    def test_an_address_with_its_zero_is_silent_under_wireshark(self) -> None:
         for option in map(bytes.fromhex, CLEAN):
             for value in VALUES:
                 with self.subTest(option=option.hex(), mimic=value), mimic(value):
-                    self.assertEqual(_results(option), _silent())
+                    self.assertEqual(_results(option), _silent() if value == 'wireshark' else _unset(option))
 
     def test_a_cut_capture_is_as_unset(self) -> None:
         """A capture cut short is as unset, as the cut reads the octets it leaves out as zeros."""

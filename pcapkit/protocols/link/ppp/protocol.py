@@ -56,10 +56,11 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_OPTION_LENGTH,
-                                              _OPTION_LENGTH, _SILENT_SHORT_LENGTH,
-                                              PPP_BAP_RESPONSES, PPP_CBCP_CODES,
-                                              PPP_CONFIGURE_CODES, PPP_VSNCP_FIXED_LENGTH)
+from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_CBCP_CALLBACK_ADDRESS,
+                                              _MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
+                                              _SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
+                                              PPP_CBCP_CODES, PPP_CONFIGURE_CODES,
+                                              PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import CBCPPacket as Data_CBCPPacket
@@ -420,17 +421,20 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 :rfc:`1994#section-4`, :rfc:`2125#section-5.5`); if a
                 Multilink header's reserved bits are not zero
                 (:rfc:`1990#section-3`); or if a CBCP packet's Code is not one
-                [MS-CBCP] section 2.2.4 defines. Under :envvar:`PCAPKIT_MIMIC`,
-                each is as :ref:`mimic-mode-ppp` has it.
+                [MS-CBCP] section 2.2.4 defines, or a User-Specified Number's
+                Callback Address one :meth:`_check_callback_address` does not
+                allow. Under :envvar:`PCAPKIT_MIMIC`, each is as
+                :ref:`mimic-mode-ppp` has it.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a control packet's
                 Length is below its fixed fields; its data is then empty, as
                 :func:`~pcapkit.utilities.conformance.nonconforming` reads on.
                 Likewise for a Multilink header's reserved bits other than zero,
-                for such a CBCP Code, and for an option Length its specification
-                does not allow, as :meth:`_read_options` says. Under
-                :envvar:`PCAPKIT_MIMIC`, each is as :ref:`mimic-mode-ppp` has it.
+                for such a CBCP Code and Callback Address, and for an option
+                Length its specification does not allow, as :meth:`_read_options`
+                says. Under :envvar:`PCAPKIT_MIMIC`, each is as
+                :ref:`mimic-mode-ppp` has it.
 
         .. versionchanged:: 1.10.0
 
@@ -1139,23 +1143,31 @@ class PPP(Link[Data_PPP, Schema_PPP],
         Raises:
             ProtocolError: On a construction, if its Code is not one CBCP
                 defines, as :func:`~pcapkit.utilities.conformance.nonconforming`
-                refuses it; under :envvar:`PCAPKIT_MIMIC`, as
-                :ref:`mimic-mode-ppp` has it.
+                refuses it, or a User-Specified Number's Callback Address one
+                :meth:`_check_callback_address` does not allow; under
+                :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-ppp` has it.
 
         Warns:
             ProtocolWarning: Likewise, on a parse or a rebuild.
 
         """
+        short = getattr(self.__header__, '__short_read__', None) is not None
         # NOTE: A receiver drops any other Code ([MS-CBCP] sections 3.1.5.1 and 3.2.5.1).
-        if packet.code not in PPP_CBCP_CODES and getattr(self.__header__, '__short_read__', None) is None:
+        if packet.code not in PPP_CBCP_CODES and not short:
             nonconforming(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
                           mimic='accept' if config.MIMIC == 'wireshark' else None)
+        options = (None if packet.options is None
+                   else self._read_options(packet.options, Enum_CBCPOption, max(packet.length - 4, 0)))
+        # NOTE: A Length below 5 is the Length check's to report, and a cut reads the octets it leaves
+        # out as zeros, so its Address is not that sent (#3972).
+        for option in () if options is None or short else options:
+            if option.type == Enum_CBCPOption.User_Specified_Number and option.length >= 5:
+                self._check_callback_address(option, request=packet.code == Enum_CBCPCode.Callback_Request)
         return Data_CBCPPacket(
             code=packet.code,
             identifier=packet.identifier,
             length=packet.length,
-            options=(None if packet.options is None
-                     else self._read_options(packet.options, Enum_CBCPOption, max(packet.length - 4, 0))),
+            options=options,
             data=packet.data,
         )
 
@@ -1767,6 +1779,39 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 return True
             offset = end + 1
         return False
+
+    def _check_callback_address(self, option: 'Data_Option', *, request: 'bool') -> 'None':
+        """Check a CBCP User-Specified Number's Callback Address ([MS-CBCP] sections 2.2.2 and 2.2.3).
+
+        Args:
+            option: The option, of a Length of 5 or above: a Callback Delay,
+                then one Address Type, of 0x01, and an Address whose first zero
+                is the option's last octet.
+            request: Whether a Callback Request carries it, where its Address is
+                empty (section 2.2.4.1).
+
+        Raises:
+            ProtocolError: On a construction, if the Callback Address breaks
+                those rules, as :func:`~pcapkit.utilities.conformance.report`
+                refuses it; under :envvar:`PCAPKIT_MIMIC`, as
+                :ref:`mimic-mode-ppp` has it.
+
+        Warns:
+            ProtocolWarning: Likewise, on a parse or a rebuild.
+
+        """
+        verdict = engine_verdict(_MIMIC_CBCP_CALLBACK_ADDRESS, (self.__header__.protocol, option.type))
+        name = f'{self.alias}: {option.type!r} option'
+        data = option.data
+        if data[1] != 0x01:
+            report(f'{self.alias}: invalid {option.type!r} option Address Type: {data[1]}, not 1', verdict=verdict)
+        end = data.find(b'\x00', 2)
+        if end < 0:
+            report(f'{name} Address has no terminating zero', verdict=verdict)
+        elif end < len(data) - 1:
+            report(f'{name} has {len(data) - 1 - end} octet(s) after its Address', verdict=verdict)
+        if request and end > 2:
+            report(f'{name} Address is not empty in a Callback Request', verdict=verdict)
 
     def _make_options(self, options: 'Optional[Iterable[OptionArg]]',
                       namespace: 'Optional[OptionNamespace]') -> 'list[Schema_Option]':
