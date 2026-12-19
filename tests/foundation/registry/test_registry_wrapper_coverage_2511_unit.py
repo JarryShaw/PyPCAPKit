@@ -51,6 +51,8 @@ EXCUSED = {
 INHERITED = {
     'pcapkit.protocols.transport.dccp.protocol.DCCP.__proto__':
         ('pcapkit.protocols.transport.transport.Transport.register', 'typed for the port the map is keyed by'),
+    'pcapkit.protocols.transport.t2.protocol.T2.__proto__':
+        ('pcapkit.protocols.transport.transport.Transport.register', 'typed for the port the map is keyed by'),
     'pcapkit.protocols.transport.tcp.protocol.TCP.__proto__':
         ('pcapkit.protocols.transport.transport.Transport.register', 'typed for the port the map is keyed by'),
     'pcapkit.protocols.transport.udp.protocol.UDP.__proto__':

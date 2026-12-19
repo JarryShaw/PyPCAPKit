@@ -37,7 +37,7 @@ number then decides what follows:
            ppp.control_packet, the rest kept Raw. Multi-Link, 0x003D, gives
            ppp.multilink in PPPContext's format, and the packet as PPP where B and E are
            set and no 0xFF 0x03 is next, else Raw, and any other protocol goes to
-           PPP.__proto__, for IPv4, IPX, IPv6, MPLS or EAP, else Raw.
+           PPP.__proto__, for IPv4, IPX, IPv6, MPLS, EAP or T2, else Raw.
        }
 
        P["ppp.protocol"] --> C{"a ControlPacket layout<br/>registered for it?"}
@@ -47,7 +47,7 @@ number then decides what follows:
        MH --> W{"B and E set, and no<br/>0xFF 0x03 next?"}
        W -->|yes| IN["the packet, as PPP"]
        W -->|no| RAW["Raw"]
-       M -->|no| NL["PPP.__proto__: IPv4, IPX,<br/>IPv6, MPLS, EAP; else Raw"]
+       M -->|no| NL["PPP.__proto__: IPv4, IPX,<br/>IPv6, MPLS, EAP, T2; else Raw"]
 
 The control packets are read as ``ppp.control_packet``:
 
@@ -116,7 +116,8 @@ other fragment is kept raw, as no fragment is reassembled.
 .. versionchanged:: 1.13.0
 
    OSINLCP, XNSCP, DNCP, ATCP, IPXCP, BCP, BVCP, NBFCP, SDCP, SNACP, PPPMuxCP,
-   VSNCP, TNCP, VSAP and CBCP packets are read (:issue:`3546`). Under
+   VSNCP, TNCP, VSAP and CBCP packets, and the T2 PDUs of NTCITS IPI, are read
+   (:issue:`3546`). Under
    ``PCAPKIT_MIMIC=wireshark``, an OSINLCP, BCP, PPPMuxCP or CBCP option Length
    Wireshark flags is warned of, as are those of CCP's types 25 and 27 and
    BAP's Link-Type and Phone-Delta (:issue:`3874`), and VSNCP's

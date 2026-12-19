@@ -1,0 +1,108 @@
+T2 - Transportation Transport Protocol
+======================================
+
+.. module:: pcapkit.protocols.transport.t2
+.. module:: pcapkit.protocols.transport.t2.protocol
+
+:mod:`pcapkit.protocols.transport.t2.protocol` contains
+:class:`~pcapkit.protocols.transport.t2.protocol.T2` only, which implements the
+extractor for the Transportation Transport (T2) Protocol of NTCIP 2201
+v01.15 [*]_, which PPP carries as NTCITS IPI, ``0x00C1``. Its PDU is:
+
+======= ========= ===================== ===================================
+Octets      Bits        Name                    Description
+======= ========= ===================== ===================================
+  0           0   ``t2.aid``                  Application Identifier (AID)
+  1           8   ``t2.srcport``              Source Port (AID ``0x41``)
+  3          24   ``t2.dstport``              Destination Port (AID ``0x41``)
+======= ========= ===================== ===================================
+
+The AID gives how the upper layer PDU is carried, and the port its next layer is
+looked up by (NTCIP 2201 v01.15 section 2.2.4):
+
+.. mermaid::
+
+   flowchart TD
+       accTitle: T2 Application Identifier Dispatch
+       accDescr {
+           Flowchart: an AID of 0x30 opens an SNMP message, read at port 161; 0x31 is
+           followed by an SNMP trap, read at port 162; 0x81 to 0xFD open an STMP
+           message, read at port 501; and 0x41 is followed by the Source and
+           Destination Ports, the upper layer PDU read at the Destination Port. Any
+           other AID is warned of, and the octets after it kept Raw.
+       }
+
+       AID{"t2.aid"}
+       AID -->|"0x30"| SNMP["the SNMP message, AID included,<br/>at port 161"]
+       AID -->|"0x31"| TRAP["the SNMP trap after the AID,<br/>at port 162"]
+       AID -->|"0x81 to 0xFD"| STMP["the STMP message, AID included,<br/>at port 501"]
+       AID -->|"0x41"| PORTS["t2.srcport and t2.dstport, then the<br/>upper layer PDU, at t2.dstport"]
+       AID -->|"any other"| RAW["warned of, the octets<br/>after it kept Raw"]
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.protocols.transport.t2.protocol.T2
+   :no-members:
+   :show-inheritance:
+
+   .. rubric:: Defaults
+
+   .. autoattribute:: __proto__
+      :no-value:
+
+   .. autoattribute:: __proto_bits__
+
+   .. rubric:: Properties
+
+   .. autoproperty:: name
+   .. autoproperty:: length
+   .. autoproperty:: src
+   .. autoproperty:: dst
+
+   .. rubric:: Methods
+
+   .. automethod:: read
+   .. automethod:: make
+   .. automethod:: index_member
+
+   .. rubric:: Utilities
+
+   .. automethod:: _make_data
+   .. automethod:: _header_length
+   .. automethod:: _next_layer_port
+
+Header Schemas
+--------------
+
+.. module:: pcapkit.protocols.transport.t2.schema
+
+.. autoclass:: pcapkit.protocols.transport.t2.schema.T2
+   :members:
+   :show-inheritance:
+
+.. autofunction:: pcapkit.protocols.transport.t2.schema.t2_aid_opens_pdu
+
+Data Models
+-----------
+
+.. module:: pcapkit.protocols.transport.t2.data
+
+.. autoclass:: pcapkit.protocols.transport.t2.data.T2
+   :members:
+   :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.transport.t2.const
+
+.. autodata:: pcapkit.protocols.transport.t2.const.T2_AID_SNMP_TRAP
+
+.. autodata:: pcapkit.protocols.transport.t2.const.T2_AID_PORTS
+
+.. autodata:: pcapkit.protocols.transport.t2.const.T2_IMPLICIT_PORT
+   :no-value:
+
+.. rubric:: Footnotes
+
+.. [*] https://www.ntcip.org/file/2018/11/NTCIP2201v0115f.pdf

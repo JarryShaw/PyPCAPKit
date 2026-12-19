@@ -1229,6 +1229,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # Transport Layer
         'DCCP': ModuleDescriptor('pcapkit.protocols.transport.dccp.protocol', 'DCCP'),
         'SCTP': ModuleDescriptor('pcapkit.protocols.transport.sctp.protocol', 'SCTP'),
+        'T2': ModuleDescriptor('pcapkit.protocols.transport.t2.protocol', 'T2'),
         'TCP': ModuleDescriptor('pcapkit.protocols.transport.tcp.protocol', 'TCP'),
         'UDP': ModuleDescriptor('pcapkit.protocols.transport.udp.protocol', 'UDP'),
         # Application Layer

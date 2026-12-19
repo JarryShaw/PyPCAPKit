@@ -135,7 +135,7 @@ __all__ = [
     'register_apptype',
     'register_tcp', 'register_udp', 'register_sctp', 'register_dccp',
     'register_tcp_option', 'register_tcp_mp_option',
-    'register_udp_dstport',
+    'register_udp_dstport', 'register_t2',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
     'register_bgp_message', 'register_bgp_capability', 'register_bgp_attribute',
@@ -175,7 +175,7 @@ __all__ = [
     'HIP', 'HOPOPT', 'IPv6_Ext', 'IPv6_Frag', 'IPv6_Opts', 'IPv6_Route', 'MH',
                                                             # IPv6 Extension Header
     'IP_Pseudo',                                            # IP Pseudo-Header
-    'DCCP', 'TCP', 'UDP', 'SCTP',                           # Transport Layer
+    'DCCP', 'TCP', 'UDP', 'SCTP', 'T2',                     # Transport Layer
     'BGP', 'BGPv2', 'BGPv3', 'BGPv4', 'DHCP', 'BOOTP', 'DHCPv4', 'DHCPv6',
                                                             # Application Layer
     'DNS', 'FTP', 'FTP_DATA', 'HTTP', 'HTTPv1', 'HTTPv2', 'IMAP', 'MQTT', 'MQTTv311', 'MQTTv5', 'NNTP',

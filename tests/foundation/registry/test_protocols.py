@@ -516,6 +516,7 @@ class ProtocolRegistryTests(unittest.TestCase):
             (registry.register_radiotap, LinkType.IEEE802_11, [(reg_link.Radiotap, 'register')]),
             (registry.register_transtype, TransType.TCP, [(reg_internet.Internet, 'register')]),
             (registry.register_ipx, IPXPacket.NCP, [(reg_internet.IPX, 'register')]),
+            (registry.register_t2, 161, [(reg_transport.T2, 'register')]),
         ]
         for func, code, targets in class_routes:
             with self.subTest(func=f'{func.__name__}-class'):

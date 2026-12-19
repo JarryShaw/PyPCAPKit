@@ -47,6 +47,7 @@ APP_SCTP = 'pcapkit.const.reg.apptype.sctp.SCTP'
 ARPHRD = 'pcapkit.const.linux.arphrd.ARPHRD'
 LSAP = 'pcapkit.const.llc.lsap.LSAP'
 PACKETTYPE = 'pcapkit.const.eapol.packet_type.PacketType'
+PPP_PROTOCOL = 'pcapkit.const.ppp.protocol.Protocol'
 
 #: The AppType registries, whose member a class's index gives as its port.
 APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
@@ -164,7 +165,7 @@ EXPECTED = {
 #: ARPHRD_NETLINK, as LINKTYPE_NETLINK (253) names the SLL-framed form (#2627).
 #: SNAP keeps its LSAP, as none of the four registries names it (#2936), and so does
 #: the STP family, at LSAP 0x42 (#3115). EAP keeps its EAPOL Packet Type, for the
-#: same reason (#2974).
+#: same reason (#2974), and T2 its PPP protocol number (#3546).
 EXCEPTIONS = {
     'pcapkit.protocols.application.mstp.protocol.MSTP': (LSAP, 0x42),
     'pcapkit.protocols.application.rstp.protocol.RSTP': (LSAP, 0x42),
@@ -173,6 +174,7 @@ EXCEPTIONS = {
     'pcapkit.protocols.link.eap.protocol.EAP': (PACKETTYPE, 0x00),
     'pcapkit.protocols.link.netlink.protocol.Netlink': (ARPHRD, 824),
     'pcapkit.protocols.link.snap.protocol.SNAP': (LSAP, 0xAA),
+    'pcapkit.protocols.transport.t2.protocol.T2': (PPP_PROTOCOL, 0x00C1),
 }
 
 

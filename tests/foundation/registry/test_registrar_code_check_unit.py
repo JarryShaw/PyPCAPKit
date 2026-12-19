@@ -165,6 +165,7 @@ NUMBER_REGISTRARS = (
     ('register_udp_dstport', 6635, ('pcapkit.protocols.transport.udp.protocol:UDP',), {}),
     ('register_sctp', 60, ('pcapkit.protocols.transport.sctp.protocol:SCTP',), {}),
     ('register_dccp', 5004, ('pcapkit.protocols.transport.dccp.protocol:DCCP',), {}),
+    ('register_t2', 161, ('pcapkit.protocols.transport.t2.protocol:T2',), {}),
     ('register_apptype', 80, ('pcapkit.protocols.transport.tcp.protocol:TCP',
                               'pcapkit.protocols.transport.udp.protocol:UDP'), {'transport': 'tcp'}),
     ('register_frad', 0xCC, ('pcapkit.protocols.link.frad.protocol:FRAD',), {}),
@@ -174,7 +175,7 @@ NUMBER_REGISTRARS = (
 
 #: The registrars above whose registry no enum keys, so a plain ``int`` is the
 #: only code they take (#2510, #2511).
-INT_ONLY_REGISTRARS = ('register_loopback', 'register_frad', 'register_netlink')
+INT_ONLY_REGISTRARS = ('register_loopback', 'register_frad', 'register_netlink', 'register_t2')
 
 
 

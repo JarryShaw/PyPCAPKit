@@ -157,7 +157,8 @@ Each layer's protocols subclass its base, directly or through a family:
      - :class:`~pcapkit.protocols.transport.tcp.protocol.TCP`,
        :class:`~pcapkit.protocols.transport.udp.protocol.UDP`,
        :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
-       :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`
+       :class:`~pcapkit.protocols.transport.dccp.protocol.DCCP`,
+       :class:`~pcapkit.protocols.transport.t2.protocol.T2`
    * - :doc:`Application <application/index>`
      - :class:`~pcapkit.protocols.application.application.Application`
      - :class:`~pcapkit.protocols.application.ddp.protocol.DDP`,
