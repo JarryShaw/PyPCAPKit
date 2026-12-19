@@ -251,12 +251,17 @@ class ClassSignatureTests(OwnImportTestCase):
 
     def test_a_new_that_picks_the_member_is_walked_past(self) -> 'None':
         """A versioned base's ``__new__`` names what it reads and hands the rest on (#3081)."""
+        from pcapkit.protocols.family import VersionedBase  # pylint: disable=import-outside-toplevel
         from pcapkit.protocols.internet.ip.protocol import IP  # pylint: disable=import-outside-toplevel
 
         for name in ('pcapkit.protocols.internet.ip.protocol.IP', 'pcapkit.protocols.internet.ipv4.protocol.IPv4'):
             with self.subTest(name=name):
                 self.assertIs(self.conf.hidden_init(resolve(name)), vars(IP)['__init__'])
-        self.assertTrue(self.conf.hands_on(vars(IP)['__new__'], vars(IP)['__init__']))
+        # NOTE: IP inherits the shared base's ``__new__`` (#3945).
+        self.assertNotIn('__new__', vars(IP))
+        new = vars(VersionedBase)['__new__']
+        new = new.__func__ if isinstance(new, staticmethod) else new
+        self.assertTrue(self.conf.hands_on(new, vars(IP)['__init__']))
         # NOTE: ``Built``'s takes no ``**kwargs``, so it is the constructor.
         self.assertFalse(self.conf.hands_on(Built.__new__, Built.__init__))
 

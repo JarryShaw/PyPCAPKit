@@ -1174,8 +1174,8 @@ def passes_through(new: 'FunctionType') -> bool:
 def hands_on(new: 'FunctionType', init: 'Any') -> bool:
     """Whether a ``__new__`` only picks the class, handing its arguments on to ``init``.
 
-    A versioned family's base, such as :class:`~pcapkit.protocols.internet.ip.protocol.IP`,
-    defines one: it names the ``file`` and ``length`` it reads to pick the member,
+    A versioned family's base has one, :class:`~pcapkit.protocols.family.VersionedBase`'s
+    or its own: it names the ``file`` and ``length`` it reads to pick the member,
     and takes the rest as ``**kwargs`` for the member's ``__init__`` (:issue:`3081`).
 
     Args:
