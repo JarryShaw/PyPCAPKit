@@ -45,6 +45,7 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_Mobilit
 from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvMessage
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
+from pcapkit.protocols.internet.icmpv4.const import RESERVED_BITS, RESERVED_READERS, RESERVED_WHERE
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
 from pcapkit.protocols.internet.icmpv4.data import AddressMask as Data_AddressMask
 from pcapkit.protocols.internet.icmpv4.data import \
@@ -355,6 +356,23 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         Returns:
             Parsed packet data.
 
+        Raises:
+            ProtocolError: On a construction, if an unused or reserved field
+                is nonzero, as
+                :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._check_reserved`
+                checks.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, an unused or reserved
+                field is nonzero, as
+                :meth:`~pcapkit.protocols.internet.icmp.protocol.ICMP._check_reserved`
+                checks.
+
+        .. versionchanged:: 1.13.0
+
+           A nonzero unused or reserved field is warned of, and refused on a
+           construction (:issue:`3886`).
+
         """
         if length is None:
             length = len(self)
@@ -369,6 +387,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         else:
             meth = name[0]
         icmp = meth(schema.data, header=schema, length=length)
+        self._check_reserved(icmp, bits=RESERVED_BITS, readers=RESERVED_READERS, where=RESERVED_WHERE)
 
         # NOTE: Every schema in the body reads to the end of the data, so a cut
         # inside one is the message's (#2848).

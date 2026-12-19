@@ -10,7 +10,8 @@ is cut back to the octets its header had (:issue:`1458`), for the layer base cla
 and the PCAP global header alike, and tells a protocol's checks of a header parsed on
 its own where the cut fell (:issue:`2880`), and those of its own length how many octets
 were on the wire (:issue:`3531`, :issue:`3537`). Every cut is one :class:`Cut` record,
-read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`
+read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`,
+an IP layer's framing through :func:`carry_framing` and :func:`framing_length`
 (:issue:`3890`). It names the protocol and schema classes for type checking only,
 since those import it. It is one of the :mod:`pcapkit.corekit.schema`
 helpers shared across the schema layer, not part of the header schema framework in
@@ -55,14 +56,13 @@ __all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carr
            'keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
            'carry_framing', 'fill_short_options', 'ends_inside_option', 'option_data_length']
 
-#: contextvars.ContextVar[tuple[int, bool] | None]: The octets on the wire past
-#: the data of the IP layer enclosing the one being parsed, and whether that
-#: layer declares its payload's length, as :func:`carry_framing` sets it and
-#: :func:`framing_length` reads it; :data:`None` where no IP layer counted them.
-#: Only this module uses it, so it stays here (:issue:`2616`).
+#: contextvars.ContextVar[Cut | None]: The record of where the data of the IP
+#: layer enclosing the one being parsed ended on the wire, as :func:`carry_framing`
+#: makes it and :func:`framing_length` reads it; :data:`None` where no IP layer
+#: counted it. Only this module uses it, so it stays here (:issue:`2616`).
 _framing_cut = contextvars.ContextVar(
     'pcapkit.corekit.schema.short_read._framing_cut', default=None,
-)  # type: contextvars.ContextVar[Optional[tuple[int, bool]]]
+)  # type: contextvars.ContextVar[Optional[Cut]]
 
 
 class Cut(tuple):
@@ -70,12 +70,15 @@ class Cut(tuple):
 
     Args:
         field: The field the data ends inside.
-        count: Octets of it read.
+        count: Octets of it read; in a record :func:`carry_framing` makes, the
+            octets on the wire past it.
         cause: ``'capture'`` where the parse was told its data ends where the
             capture does, as a layer parsed on its own is (:issue:`2880`) and a
             list item the data ends inside (:issue:`2749`), so a field running
             past it is cut; ``'declared'`` where it ends at a length declared
-            around it, which such a field overruns.
+            around it, which such a field overruns; ``'framing'`` where it ends
+            at the length an IP layer around it declares, which bounds the
+            octets on the wire counted past it (:func:`carry_framing`).
 
     A schema and the packet of its fields after the cut hold the one record,
     as ``__short_read__``, and its protocol's info its ``(field, count)`` pair,
@@ -88,16 +91,17 @@ class Cut(tuple):
     """
 
     if TYPE_CHECKING:
-        cause: 'Literal["capture", "declared"]'
+        cause: 'Literal["capture", "declared", "framing"]'
 
-    def __new__(cls, field: 'str', count: 'int', cause: 'Literal["capture", "declared"]' = 'capture') -> 'Cut':
-        if cause not in ('capture', 'declared'):
-            raise ValueError(f'cut cause must be capture or declared, not {cause!r}')
+    def __new__(cls, field: 'str', count: 'int',
+                cause: 'Literal["capture", "declared", "framing"]' = 'capture') -> 'Cut':
+        if cause not in ('capture', 'declared', 'framing'):
+            raise ValueError(f'cut cause must be capture, declared or framing, not {cause!r}')
         self = super().__new__(cls, (field, count))
         self.cause = cause
         return self
 
-    def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared"]]':  # type: ignore[override]
+    def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared", "framing"]]':  # type: ignore[override]
         return self.field, self.count, self.cause
 
     @property
@@ -138,7 +142,7 @@ def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut
 
 
 def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int]' = None, *,
-              cause: 'Optional[Literal["capture", "declared"]]' = None) -> 'bool':
+              cause: 'Optional[Literal["capture", "declared", "framing"]]' = None) -> 'bool':
     """Tell a check of a schema whether the data ended before what it reads.
 
     Args:
@@ -146,7 +150,7 @@ def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int
         name: Its field the check reads; :data:`None` for the whole schema.
         end: How many octets of ``name``, from its start, the check reads;
             :data:`None` for all of them.
-        cause: Only a cut of this cause counts; :data:`None` for either.
+        cause: Only a cut of this cause counts; :data:`None` for any.
 
     Returns:
         Whether its :class:`Cut` ends the data before those octets of ``name``,
@@ -171,7 +175,7 @@ def field_cut(schema: 'Schema', name: 'Optional[str]' = None, end: 'Optional[int
 
 
 def record_cut(schema: 'Schema', field: 'str', count: 'int', *,
-               cause: 'Literal["capture", "declared"]' = 'capture',
+               cause: 'Literal["capture", "declared", "framing"]' = 'capture',
                packet: 'Optional[dict[str, Any]]' = None, replace: 'bool' = False) -> 'Cut':
     """Record where the data ended in a schema, unless it ended earlier.
 
@@ -425,9 +429,10 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
         data's own, as the layer before it declares them, or those the capture cut
         off the frame, as :data:`~pcapkit.utilities.contextvars.frame_length` gives
         its lengths, whichever is more, but no more than the enclosing IP layer had
-        on the wire past its own, as :func:`carry_framing` carries them, or all of
-        those where that layer declares no length (:issue:`3541`). A construction
-        returns this count too, its data ending with the packet.
+        on the wire past its own, as the ``'framing'`` record :func:`carry_framing`
+        makes counts them, or all of those where that layer declares none, the
+        record then of cause ``'capture'`` (:issue:`3541`). A construction returns
+        this count too, its data ending with the packet.
         :data:`None` in two cases: a header the data ends inside, and a layer
         parsed on its own, whose data's end is a cut (:issue:`2880`).
 
@@ -453,7 +458,7 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
     cut = max(length - len(protocol), 0, 0 if lengths is None else lengths[1] - lengths[0])
     carried = _framing_cut.get()
     if carried is not None:
-        cut = min(cut, carried[0]) if carried[1] else max(cut, carried[0])
+        cut = min(cut, carried.count) if carried.cause == 'framing' else max(cut, carried.count)
     return octets + cut
 
 
@@ -467,14 +472,16 @@ def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = Tr
         octets: Octets of its data that length counts.
         declared: Whether the IP layer declares its payload's length.
 
-    Its payload is read with the octets on the wire past its data, ``framing``
-    less ``octets``, as the most :func:`framing_length` counts past the data of an
-    IP layer inside it, through any layer between them. So a declared length
+    Its payload is read with a :class:`Cut` of its payload, of cause
+    ``'framing'``, counting the octets on the wire past its data, ``framing``
+    less ``octets``, as the most :func:`framing_length` counts past the data of
+    an IP layer inside it, through any layer between them. So a declared length
     past the wire hides no flag of the layer it carries, as Wireshark flags both
     (:issue:`3537`). A layer declaring none, as behind an IPv4 Total Length of 0,
-    hands those octets on as a cut, as the frame's lengths are handed on
-    (:issue:`2689`, :issue:`3541`). With ``framing`` :data:`None` nothing is
-    carried.
+    hands those octets on as a cut, of cause ``'capture'``, as the frame's lengths
+    are handed on (:issue:`2689`, :issue:`3541`). With ``framing`` :data:`None`
+    nothing is carried. A context holds the record, since a layer between, as
+    GRE, hands no packet on.
 
     .. versionadded:: 1.10.0
 
@@ -482,7 +489,7 @@ def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = Tr
     if framing is None:
         yield
         return
-    token = _framing_cut.set((framing - octets, declared))
+    token = _framing_cut.set(Cut('payload', framing - octets, 'framing' if declared else 'capture'))
     try:
         yield
     finally:

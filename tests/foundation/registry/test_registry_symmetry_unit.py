@@ -533,7 +533,8 @@ class TestRegistrySymmetry(harness.RoundTripBase):
                                     'test_udp_dstport_3763_unit',
             'register_ipx': 'IPX.__proto__ ships no entry, so an override has nothing to be restored to',
             'register_netlink': 'Netlink.__proto__ ships no entry, so there is none to restore',
-            'register_snap_pid': 'SNAP.__pid__ ships no entry, so there is none to restore',
+            'register_snap_pid': 'not a __proto__ map; override and restore are in '
+                                 'test_snap_cdp_3546_unit',
             'register_dccp': 'DCCP.__proto__ ships no entry, so there is none to restore',
             'register_engine_reassembly': 'takes an adapter, not a class; override and restore are in '
                                           'test_foundation.test_engine_reassembly_wrapper',

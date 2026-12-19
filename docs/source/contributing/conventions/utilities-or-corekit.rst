@@ -113,9 +113,11 @@ logic simply configured and shared across protocols.
 
 *  :class:`~pcapkit.corekit.schema.short_read.Cut` holds where the data ended and
    why: ``'capture'`` where the parse was told its data ends where the capture does,
-   through :func:`~pcapkit.corekit.schema.short_read.carry_cut`, or ``'declared'``
-   where it ends at a length declared around it. A schema and its packet hold the
-   one record, a list item's or an option's as much as the header's, and the
+   through :func:`~pcapkit.corekit.schema.short_read.carry_cut`, ``'declared'``
+   where it ends at a length declared around it, or ``'framing'`` where it ends at
+   the length an IP layer around it declares, through
+   :func:`~pcapkit.corekit.schema.short_read.carry_framing`. A schema and its packet
+   hold the one record, a list item's or an option's as much as the header's, and the
    protocol's info its ``(field, count)`` pair, since a dump writes each value's type.
 *  A protocol asks the core rather than the record's keys:
    :func:`~pcapkit.corekit.schema.short_read.cut_at` for the record,

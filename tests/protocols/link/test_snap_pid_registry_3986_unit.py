@@ -6,9 +6,9 @@ OUI and a PID to the protocol class the payload is parsed as, and
 :func:`~pcapkit.foundation.registry.protocols.link.register_snap_pid` writes it.
 OUI ``00-00-00`` keeps reading its PID as an EtherType through
 :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`, and a pair
-with no entry stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. The
-registry ships empty, so the cases bind a test-only protocol under Cisco's
-``00-00-0C`` and ``0x2000``, where CDP is to bind (#3546).
+with no entry stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Each case
+starts from an empty registry and binds a test-only protocol under Cisco's
+``00-00-0C`` and ``0x2000``, the key CDP ships under (#3546).
 
 """
 
@@ -40,7 +40,7 @@ class SNAPPIDRegistryTests(unittest.TestCase):
         from pcapkit.protocols.protocol import ProtocolBase
 
         for table in (SNAP.__pid__, Link.__proto__, ProtocolBase.__registry__):
-            patch = mock.patch.dict(table)
+            patch = mock.patch.dict(table, clear=table is SNAP.__pid__)
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -59,13 +59,12 @@ class SNAPPIDRegistryTests(unittest.TestCase):
 
         register_snap_pid(code, protocol, oui=oui)  # type: ignore[arg-type]
 
-    def test_the_registry_ships_empty_beside_link_s(self) -> None:
+    def test_the_registry_is_snap_s_own_beside_link_s(self) -> None:
         """OUI ``00-00-00`` keeps Link's table and its EtherType ``register``."""
         from pcapkit.protocols.link.link import Link
         from pcapkit.protocols.link.snap.protocol import SNAP
 
         self.assertIn('__pid__', vars(SNAP))
-        self.assertEqual(dict(SNAP.__pid__), {})
         self.assertNotIn('__proto__', vars(SNAP))
         self.assertIs(SNAP.__proto__, Link.__proto__)
         self.assertIs(SNAP.register.__func__, Link.register.__func__)  # type: ignore[attr-defined]

@@ -74,10 +74,13 @@ PINNED = re.compile(r'(?m)^\s*(?:- )?uses: (?P<action>[\w.-]+/[\w.-]+(?:/[^@\s]+
 #: A read of a secret or of the run's token, in any case, as the runner looks up a
 #: context and its keys: ``secrets`` by name, by index or whole, as ``secrets.X``,
 #: ``secrets['X']``, ``toJSON(secrets)`` or a job's ``secrets:``; the token by name
-#: or by index; and ``github`` whole, as ``toJSON(github)``, ``${{ github }}``,
-#: ``github.*`` or by a key that is no literal, which may be the token.
+#: or by index; and ``github`` whole, as ``toJSON(github)``, ``github.*``, by a key
+#: that is no literal, which may be the token, or bare anywhere in a ``${{ }}``
+#: expression but its strings, as ``${{ github || '' }}``, since ``||`` and ``&&``
+#: return an operand.
 READ = re.compile(r"(?i:(?P<secrets>\bsecrets\b)(?:\s*\.\s*(?P<name>\w+)|\s*\[\s*'(?P<index>\w+)'\s*\])?|"
-                  r'(?P<token>\bgithub\W+token\b)|[(,]\s*github\s*[,)]|\$\{\{\s*github\s*\}\}|'
+                  r'(?P<token>\bgithub\W+token\b)|[(,]\s*github\s*[,)]|'
+                  r"\$\{\{(?=(?:[^'}]|\}(?!\})|'[^']*')*?(?<![\w.-])github(?![\w-])(?!\s*[.\[]))|"
                   r"\bgithub\s*\.\s*\*|\bgithub\s*\[(?!\s*'[^']*'\s*\]))")
 #: Each form of :data:`READ`, as a positive control feeds it to a scan: where it
 #: goes, the ``env:`` of the ``workflow``, a ``job`` or a ``step``, its value, and
@@ -96,6 +99,10 @@ FORMS = (
     ('step', '${{ toJSON(github) }}', 'github'),
     ('step', '${{ github[matrix.key] }}', 'github'),
     ('step', '${{ join(github.*) }}', 'github'),
+    ('step', '${{ toJSON(false || github) }}', 'github'),
+    ('step', '${{ toJSON(true && github) }}', 'github'),
+    ('step', '${{ toJSON(github || false) }}', 'github'),
+    ('step', "${{ github || '' }}", 'github'),
 )
 
 
@@ -152,13 +159,18 @@ def strings(value: 'object') -> 'Iterator[str]':
     """Each string of ``value``, a parsed workflow or a part of one: each key and each value, at any depth.
 
     A scan searches each as it stands: :func:`repr` escapes a quote, and writes a
-    line break as ``\\n``, which leaves no word boundary before the next line.
+    line break as ``\\n``, which leaves no word boundary before the next line. An
+    ``if:`` holding no ``${{`` comes wrapped in ``${{ }}``, as GitHub evaluates a
+    job's or a step's ``if:`` as an expression without one, so :data:`READ` reads
+    ``if: github || false`` as it reads ``${{ github || false }}``.
     """
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
         for key, item in value.items():
             yield from strings(key)
+            if key == 'if' and isinstance(item, str) and '${{' not in item:
+                item = '${{ ' + item + ' }}'
             yield from strings(item)
     elif isinstance(value, list):
         for item in value:

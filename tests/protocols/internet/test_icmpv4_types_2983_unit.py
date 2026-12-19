@@ -253,13 +253,19 @@ class ICMPv4TypeTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # RFC 1191 section 4: code 4 carries the Next-Hop MTU in the last two octets.
-        for code, mtu, unused in ((4, 1500, None), (1, None, b'\x05\xdc')):
+        # RFC 1191 section 4: code 4 carries the Next-Hop MTU in the last two octets, which another code
+        # leaves unused, and a sender zeroes (RFC 792, #3886).
+        unused = 'ICMPv4: [TypeNo 3] invalid unused_2: reserved bits 0x5dc, not 0'
+        for code, mtu, octets, expected in ((4, 1500, None, []), (1, None, b'\x05\xdc', [unused])):
             packet = bytes([3, code, 0, 0, 0, 0, 0x05, 0xdc]) + QUOTED
             with self.subTest(code=code), collect_protocol_warnings() as messages:
                 layer = parse(packet)
-            self.assertEqual((layer.info.next_hop_mtu, layer.info.unused_2, messages), (mtu, unused, []))
-            self.assertEqual(construct(layer).data.hex(), packet.hex())
+            self.assertEqual((layer.info.next_hop_mtu, layer.info.unused_2, messages), (mtu, octets, expected))
+            if expected:
+                with self.assertRaisesRegex(ProtocolError, f'^{re.escape(unused)}$'):
+                    construct(layer)
+            else:
+                self.assertEqual(construct(layer).data.hex(), packet.hex())
         made = ICMPv4.from_fields(type=3, code=4, checksum=b'\x00\x00', body={'next_hop_mtu': 576, 'data': QUOTED})
         self.assertEqual(made.data[4:8].hex(), '00000240')
         message = 'both a next-hop MTU and unused octets given for the last two octets of the second word'

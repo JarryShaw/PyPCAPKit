@@ -8,7 +8,8 @@ CDP - Cisco Discovery Protocol
 :class:`~pcapkit.protocols.application.cdp.protocol.CDP` only, which implements
 the extractor for the Cisco Discovery Protocol (CDP) of the CDP Packet Format
 section of Cisco's *LAN Products Frame Formats* [*]_, which PPP carries as
-``0x0207``. Its packet is:
+``0x0207`` and SNAP as PID ``0x2000`` of Cisco's OUI ``00-00-0C``. Its packet
+is:
 
 ======= ========= ===================== =========================================
 Octets      Bits        Name                    Description
@@ -24,8 +25,7 @@ counting all three, then its Value. The Address count and the Capabilities take
 four octets each, as Scapy reads them; an IP Prefix is a run of four-octet
 networks, each with a one-octet mask. A malformed field is warned of and kept as
 octets, and refused on construction. Under ``PCAPKIT_CHECKSUM_VERIFY``, a packet
-the capture cut reports its checksum truncated rather than wrong. CDP is read
-under PPP alone, since its SNAP binding waits on an OUI registry (:issue:`3986`).
+the capture cut reports its checksum truncated rather than wrong.
 
 .. versionadded:: 1.13.0
 

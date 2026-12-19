@@ -725,7 +725,9 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             if isinstance(field, PaddingField):
                 length = field.length
 
-                byte = data.read(length)
+                # NOTE: bounded as the payload read above is (#1975), for padding an area
+                # declared past the data leaves (#3955).
+                byte = data.read(min(length, sys.maxsize))
                 self.__buffer__[field.name] = byte
                 _note_cut(self, field, length, byte, packet, cause)
 
