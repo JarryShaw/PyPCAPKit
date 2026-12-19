@@ -56,13 +56,15 @@ CASE_TIMEOUT = 30
 #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as ``module:QualName``.
 RAW = 'pcapkit.protocols.misc.raw.protocol:Raw'
 
-#: What a ``WONTFIX`` entry holds: the issue that closed the code as not planned.
+#: What a ``WONTFIX`` entry holds: the issue that closed the code as not planned, then,
+#: where the entry records it, the reason after a colon.
 ISSUE = re.compile(r'#[1-9][0-9]*')
 
-#: What a ``FORMATLESS`` entry holds: the RFC or draft section, the IANA registry, or
-#: the IEEE standard or registry, then the entry there that leaves the code without a
-#: format.
+#: What a ``FORMATLESS`` entry holds: the RFC, draft or NTCIP section, the ETSI clause,
+#: the IANA registry, or the IEEE standard or registry, then the entry there that leaves
+#: the code without a format.
 CITATION = re.compile(r'^(RFC [1-9][0-9]* section [1-9][0-9.]*|draft-[a-z0-9-]+ section [1-9][0-9.]*'
+                      r'|NTCIP [1-9][0-9]* section [1-9][0-9.]*|ETSI EN [1-9][0-9 -]* clause [1-9][0-9.]*'
                       r'|IANA [^:]+|IEEE [^:]+): \S')
 
 
@@ -224,9 +226,10 @@ class CodesLedger(unittest.TestCase):
         for label, entries in self.FORMATLESS.items():
             for name, citation in entries.items():
                 with self.subTest(family=label, code=name):
-                    self.assertRegex(citation, CITATION, f'{label}: cite the RFC or draft section, the '
-                                                         f'IANA registry, or the IEEE standard or registry, '
-                                                         f'leaving {name} without a format in {here(self)}')
+                    self.assertRegex(citation, CITATION, f'{label}: cite the RFC, draft or NTCIP section, the '
+                                                         f'ETSI clause, the IANA registry, or the IEEE '
+                                                         f'standard or registry, leaving {name} without a '
+                                                         f'format in {here(self)}')
 
     def test_wontfix_entries_name_their_issue(self) -> None:
         """Each ``WONTFIX`` entry names the issue that closed its code as not planned."""

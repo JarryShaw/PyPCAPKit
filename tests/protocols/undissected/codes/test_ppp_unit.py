@@ -60,8 +60,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'IBM_Source_Routing_BPDU',
             'DEC_LANBridge100_Spanning_Tree',
             'Cisco_Discovery_Protocol',
-            'IEEE_p1284_4_standard_data_packets',
-            'ETSI_TETRA_Network_Protocol_Type_1',
             'RTP_IPHC_Compressed_TCP_No_Delta',
             'RTP_IPHC_Context_State',
             'RTP_IPHC_Compressed_UDP_16',
@@ -70,10 +68,6 @@ class PPPCodesTests(_ledger.CodesLedger):
             'OpenDOF',
             'Vendor_Specific_Protocol',
             'TRILL_Link_State_Protocol',
-            'NTCITS_IPI_Control_Protocol',
-            'Cisco_Discovery_Protocol_Control',
-            'IEEE_p1284_4_standard_Protocol_Control',
-            'ETSI_TETRA_TNP1_Control_Protocol',
         ),
     }
     FORMATLESS = {
@@ -86,6 +80,8 @@ class PPPCodesTests(_ledger.CodesLedger):
             'Unassigned_0x0083': 'IANA PPP DLL Protocol Numbers: Unassigned',
             'Reserved_0x00CF': 'IANA PPP DLL Protocol Numbers: Reserved (PPP NLPID)',
             'Reserved_0x00FF': 'IANA PPP DLL Protocol Numbers: Reserved (compression inefficient)',
+            'ETSI_TETRA_Network_Protocol_Type_1': ('ETSI EN 300 392-5 clause 4.10.1: TNP1 rides '
+                                                   'UDP port 4024 and defines no PPP packet'),
             'Reserved_0x802D': 'IANA PPP DLL Protocol Numbers: Reserved',
             'Reserved_0x802F': 'IANA PPP DLL Protocol Numbers: Reserved',
             'Unassigned_0x8037': 'IANA PPP DLL Protocol Numbers: Unassigned',
@@ -96,8 +92,13 @@ class PPPCodesTests(_ledger.CodesLedger):
             'Not_Used_reserved_0x807D': 'IANA PPP DLL Protocol Numbers: Not Used - reserved',
             'Unassigned_0x8081': 'IANA PPP DLL Protocol Numbers: Unassigned',
             'Unassigned_0x8083': 'IANA PPP DLL Protocol Numbers: Unassigned',
+            'NTCITS_IPI_Control_Protocol': ('NTCIP 2103 section 2.2.1.1: T2 Control Protocol, '
+                                            'a null protocol'),
             'Not_Used_reserved_0x80CF': 'IANA PPP DLL Protocol Numbers: Not Used - reserved',
             'Not_Used_reserved_0x80FF': 'IANA PPP DLL Protocol Numbers: Not Used - reserved',
+            'ETSI_TETRA_TNP1_Control_Protocol': ('ETSI EN 300 392-5 clause 4.10.1: TNP1 rides '
+                                                 'UDP port 4024 and defines no PPP control '
+                                                 'protocol'),
         },
     }
 
@@ -120,6 +121,8 @@ class PPPCodesTests(_ledger.CodesLedger):
             'Luxcom': '#3543',
             'Sigma_Network_Systems': '#3543',
             'Apple_Client_Server_Protocol': '#3543',
+            'IEEE_p1284_4_standard_data_packets': ('#3546: IEEE 1284.4 is paywalled, '
+                                                   'and no public text puts it on PPP'),
             'Multichannel_Flow_Treatment_Protocol_0x0289': '#3543',
             'Cray_Communications_Control_Protocol': '#3543',
             'CDPD_Mobile_Network_Registration_Protocol': '#3543',
@@ -138,10 +141,13 @@ class PPPCodesTests(_ledger.CodesLedger):
             'KNX_Bridging_Control_Protocol': '#3543',
             'Stampede_Bridging_Control_Protocol': '#3543',
             'MP_Control_Protocol': '#3543',
+            'Cisco_Discovery_Protocol_Control': '#3546: no published document',
             'Netcs_Twin_Routing_0x8209': '#3543',
             'STP_Control_Protocol': '#3543',
             'EDPCP_Extreme_Discovery_Protocol_Ctrl_Prtcl': '#3543',
             'Apple_Client_Server_Protocol_Control': '#3543',
+            'IEEE_p1284_4_standard_Protocol_Control': ('#3546: IEEE 1284.4 is paywalled, '
+                                                       'and no public text puts it on PPP'),
             'Multichannel_Flow_Treatment_Protocol_0x8289': '#3543',
             'Shiva_Password_Authentication_Protocol': '#3543',
             'Container_Control_Protocol': '#3543',
