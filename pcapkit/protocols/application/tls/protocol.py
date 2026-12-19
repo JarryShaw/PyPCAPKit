@@ -361,9 +361,11 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
            rather than reporting them past it.
 
         """
+        # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
+        # ``return`` to the block's own handler (pypy/pypy#5815, #3979).
         with hold_warnings(hand_on=True) as trial:
             try:
-                return super().unpack(length, **kwargs)
+                parsed = super().unpack(length, **kwargs)
             except ProtocolError:
                 parsed = None
                 if not chained:
@@ -374,7 +376,7 @@ class TLS(SSL[Data_TLS, Schema_TLS], schema=Schema_TLS, data=Data_TLS):
                 if parsed is None:
                     trial.discard = beholding.get()
                     raise
-                return parsed
+        return parsed
 
     @classmethod
     def from_data(cls, data: 'Any', /, **kwargs: 'Any') -> 'Any':

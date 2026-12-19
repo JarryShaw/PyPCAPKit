@@ -752,36 +752,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                           f'is short of the {fixed}-octet fixed part')
         # NOTE: A refusal drops the warnings its options gave before it, which the option list hands on
         # (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).
+        # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
+        # ``return`` to the block's own handler (pypy/pypy#5815, #3979).
         with hold_warnings(hand_on=True) as held:
             try:
                 whole = length is None or len(data) >= length
                 if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
                         or kind not in ND_MESSAGE_TYPES):
-                    return super().unpack(length, **kwargs)
-                header = self.__header__
-                with hold_warnings() as trial:
-                    reader = scapy_nd_option_reader.set(
-                        (lambda option: self._read_nd_options([option])) if whole else None)
-                    try:
-                        with CaughtByCaller(ProtocolError):
-                            return super().unpack(
-                                length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
-                    except ProtocolError:
-                        trial.discard = True
-                    finally:
-                        scapy_nd_option_reader.reset(reader)
-                self.__header__ = header
-                self._file.seek(0)
-                if whole:
-                    return super().unpack(length, **kwargs)
-                token = scapy_reads_captured.set(False)
-                try:
-                    return super().unpack(length, **kwargs)
-                finally:
-                    scapy_reads_captured.reset(token)
+                    parsed = super().unpack(length, **kwargs)
+                else:
+                    parsed = self._unpack_like_scapy(length, whole, **kwargs)
             except Exception:
                 held.discard = True
                 raise
+        return parsed
 
     def read(self, length: 'Optional[int]' = None, *,
              __packet__: 'Optional[dict[str, Any]]' = None, **kwargs: 'Any') -> 'Data_ICMPv6':  # pylint: disable=unused-argument
@@ -7687,3 +7671,41 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             status = verify_checksum(self.alias, self._data, self._info.checksum,
                                      length=pseudo.info.len, prefix=pseudo.data)
         self._info.__update__(checksum_status=status)
+
+    def _unpack_like_scapy(self, length: 'Optional[int]', whole: 'bool', **kwargs: 'Any') -> 'Data_ICMPv6':
+        """Parse an ND message as Scapy does, for :meth:`unpack`.
+
+        A trial parse reads the options as Scapy does where the octets are whole. A trial
+        refused drops its warnings, and the message is parsed again from its first octet,
+        reading only the octets captured where they fall short of ``length``.
+
+        Args:
+            length: Length of packet data.
+            whole: Whether the octets captured hold ``length`` of them.
+            **kwargs: As :meth:`unpack` takes them.
+
+        Returns:
+            Parsed packet data.
+
+        """
+        header = self.__header__
+        with hold_warnings() as trial:
+            reader = scapy_nd_option_reader.set(
+                (lambda option: self._read_nd_options([option])) if whole else None)
+            try:
+                with CaughtByCaller(ProtocolError):
+                    return super().unpack(
+                        length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+            except ProtocolError:
+                trial.discard = True
+            finally:
+                scapy_nd_option_reader.reset(reader)
+        self.__header__ = header
+        self._file.seek(0)
+        if whole:
+            return super().unpack(length, **kwargs)
+        token = scapy_reads_captured.set(False)
+        try:
+            return super().unpack(length, **kwargs)
+        finally:
+            scapy_reads_captured.reset(token)
