@@ -1193,10 +1193,12 @@ Each number’s kind comes from
 <code class="file docutils literal notranslate"><span class="pre">tests/project/issue_pr_roles_fixtures/kinds.json</span></code>, which
 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/issue_pr_kinds.py</span></code> regenerates from the tracker and the scheduled
 Issue and PR Kinds workflow proposes refreshing (<a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).
-The test skips a number above the file’s highest until a refresh, and fails on a
-lower one the file lacks, such as a Discussion’s. Its <code class="docutils literal notranslate"><span class="pre">ALLOWED</span></code> set exempts the
-hand-written links and the bare <code class="docutils literal notranslate"><span class="pre">#1962</span></code> on <a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>, which
-other tests pin in that form, so converting one changes its pin in the same commit.</p></li>
+The test skips a number above the file’s highest until a refresh. Below that, it
+fails an <code class="docutils literal notranslate"><span class="pre">:issue:</span></code> or <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> role on a number the file lacks, such as a
+Discussion’s, and a <code class="docutils literal notranslate"><span class="pre">:discussion:</span></code> role on one it records, since it records no
+Discussion (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4003">#4003</a>). Its <code class="docutils literal notranslate"><span class="pre">ALLOWED</span></code> set exempts the hand-written links and
+the bare <code class="docutils literal notranslate"><span class="pre">#1962</span></code> on <a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>, which other tests pin in that
+form, so converting one changes its pin in the same commit.</p></li>
 <li><p><strong>Cite an IEEE standard by role, by the edition the text relies on</strong>, wherever
 Sphinx renders the text, as <code class="docutils literal notranslate"><span class="pre">:rfc:</span></code> cites an RFC: <code class="docutils literal notranslate"><span class="pre">:ieee:`802.1Q-2022`</span></code>
 renders as <span class="target" id="index-0"></span><a class="ieee reference external" href="https://standards.ieee.org/ieee/802.1Q/10323/"><strong>IEEE Std 802.1Q-2022</strong></a>, linked to that edition’s IEEE SA page. A clause

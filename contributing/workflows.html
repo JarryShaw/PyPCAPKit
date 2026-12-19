@@ -3368,9 +3368,9 @@ proposal.</p>
 <p><strong>Issue and PR Kinds</strong> (<code class="file docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code>) keeps
 <code class="file docutils literal notranslate"><span class="pre">tests/project/issue_pr_roles_fixtures/kinds.json</span></code> current, the snapshot of
 issue and pull request numbers <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_issue_pr_roles_1103_unit.py</span></code>
-checks each <code class="docutils literal notranslate"><span class="pre">:issue:</span></code> and <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> role against (<a class="reference internal" href="conventions/documentation.html"><span class="doc">Writing the Documentation</span></a>).
-Every Monday, or on dispatch, its <code class="docutils literal notranslate"><span class="pre">detect</span></code> job runs
-<code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">util/issue_pr_kinds.py</span> <span class="pre">--github-output</span></code> with a read-only token and no
+checks each <code class="docutils literal notranslate"><span class="pre">:issue:</span></code>, <code class="docutils literal notranslate"><span class="pre">:pr:</span></code> and <code class="docutils literal notranslate"><span class="pre">:discussion:</span></code> role against
+(<a class="reference internal" href="conventions/documentation.html"><span class="doc">Writing the Documentation</span></a>). Every Monday, or on dispatch, its <code class="docutils literal notranslate"><span class="pre">detect</span></code> job
+runs <code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">util/issue_pr_kinds.py</span> <span class="pre">--github-output</span></code> with a read-only token and no
 secret. It proposes nothing when the file is unchanged, or when the open pull
 request from <code class="docutils literal notranslate"><span class="pre">bot/issue-pr-kinds</span></code> already holds it, so an unmerged proposal is
 not re-pushed every week. Otherwise <code class="docutils literal notranslate"><span class="pre">pr</span></code> enters <code class="docutils literal notranslate"><span class="pre">release-app</span></code>, mints a

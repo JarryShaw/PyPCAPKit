@@ -476,10 +476,12 @@ Format and Mechanics
    :file:`tests/project/issue_pr_roles_fixtures/kinds.json`, which
    ``python util/issue_pr_kinds.py`` regenerates from the tracker and the scheduled
    Issue and PR Kinds workflow proposes refreshing (:doc:`/contributing/workflows`).
-   The test skips a number above the file's highest until a refresh, and fails on a
-   lower one the file lacks, such as a Discussion's. Its ``ALLOWED`` set exempts the
-   hand-written links and the bare ``#1962`` on :doc:`/contributing/workflows`, which
-   other tests pin in that form, so converting one changes its pin in the same commit.
+   The test skips a number above the file's highest until a refresh. Below that, it
+   fails an ``:issue:`` or ``:pr:`` role on a number the file lacks, such as a
+   Discussion's, and a ``:discussion:`` role on one it records, since it records no
+   Discussion (:issue:`4003`). Its ``ALLOWED`` set exempts the hand-written links and
+   the bare ``#1962`` on :doc:`/contributing/workflows`, which other tests pin in that
+   form, so converting one changes its pin in the same commit.
 *  **Cite an IEEE standard by role, by the edition the text relies on**, wherever
    Sphinx renders the text, as ``:rfc:`` cites an RFC: ``:ieee:`802.1Q-2022```
    renders as :ieee:`802.1Q-2022`, linked to that edition's IEEE SA page. A clause
