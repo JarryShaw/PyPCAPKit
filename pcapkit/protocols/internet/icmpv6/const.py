@@ -194,6 +194,8 @@ RESERVED_BITS = {
     'CertificationPathAdvertisement': {'reserved': None},
     # RFC 4065 section 8, RFC 4066 section 5.1.1 and RFC 4067 section 3.2.
     'ExperimentalMobility': {'reserved': None},
+    # RFC 4068 sections 6.1.1 to 6.2.2.
+    'FMIPv6Message': {'reserved': None},
     # RFC 4286 sections 4.1.2 and 5.1.2, the Code octet.
     'MulticastRouterDiscovery': {'code': None},
     # RFC 5568 sections 6.1.1 and 6.1.2, and RFC 5268 sections 6.2.1 and 6.2.2.
@@ -274,7 +276,7 @@ RESERVED_READERS = {
     'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
     'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
-        'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6', 'ILNPv6LocatorUpdate',
+        'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
     }),
 }

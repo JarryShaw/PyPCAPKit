@@ -36,7 +36,8 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import cut_on_its_own, hoist_short_read
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
-                                                   FMIPV4_CODES, FMIPV4_MESSAGES,
+                                                   FMIPV4_CODES, FMIPV4_MESSAGES, FMIPV6_CODES,
+                                                   FMIPV6_MESSAGES,
                                                    INTERFACE_IDENTIFICATION_MESSAGES,
                                                    INTERFACE_INFORMATION_MESSAGES,
                                                    MPLS_LABEL_STACK_MESSAGES, REFLECT_ALL_MESSAGES)
@@ -214,13 +215,19 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
     #: ``_read_mobility_${name}`` and ``_make_mobility_${name}``, falling back to
     #: ``_read_mobility_none`` / ``_make_mobility_none``; any other value is a
     #: ``(parser, constructor)`` pair of callables. The body of a subtype of
-    #: :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` holds the
-    #: reserved octets as well, see :meth:`_read_mobility`.
+    #: :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` or
+    #: :data:`~pcapkit.protocols.internet.icmp.const.FMIPV6_CODES` holds the
+    #: reserved octets as well, see :meth:`_read_mobility`; ICMPv6 alone
+    #: defines the methods of the latter.
     __mobility__ = collections.defaultdict(
         lambda: 'none',
         {
             Enum_MobilitySubtype.CARD: 'card',
             Enum_MobilitySubtype.CXTP: 'cxtp',
+            Enum_MobilitySubtype.RtSolPr: 'rtsolpr',
+            Enum_MobilitySubtype.PrRtAdv: 'prrtadv',
+            Enum_MobilitySubtype.HI: 'hi',
+            Enum_MobilitySubtype.HAck: 'hack',
             Enum_MobilitySubtype.RtSolPr_for_IPv4: 'rtsolpr_for_ipv4',
             Enum_MobilitySubtype.PrRtAdv_for_IPv4: 'prrtadv_for_ipv4',
             Enum_MobilitySubtype.HI_for_IPv4: 'hi_for_ipv4',
@@ -3537,6 +3544,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         if code in FMIPV4_CODES:
             return (self.alias, message) in FMIPV4_MESSAGES
+        if code in FMIPV6_CODES:
+            return (self.alias, message) in FMIPV6_MESSAGES
         return True
 
     def _read_mobility(self, data: 'bytes', *, code: 'Enum_MobilitySubtype', message: 'int', reserved: 'bytes',
@@ -3545,9 +3554,11 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
 
         The body is read by the method :attr:`__mobility__` registers for its
         subtype, and as not decoded in a message its specification does not
-        carry it in, see :meth:`_mobility_in_scope`. An FMIPv4 message lays out
-        the reserved octets (:rfc:`4988#section-5`), so the reader of a subtype
-        of :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` reads them
+        carry it in, see :meth:`_mobility_in_scope`. An FMIPv4 or FMIPv6 message
+        lays out the reserved octets (:rfc:`4988#section-5`,
+        :rfc:`4068#section-6`), so the reader of a subtype of
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` or
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV6_CODES` reads them
         ahead of ``data``. Past a cut nothing is decoded, so all of ``data`` is
         kept as its octets.
 
@@ -3573,7 +3584,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             meth = cast('MobilityParser', getattr(self, f'_read_mobility_{name}', self._read_mobility_none))
         else:
             meth = name[0]
-        if code in FMIPV4_CODES and meth != self._read_mobility_none:  # pylint: disable=comparison-with-callable
+        laid_out = code in FMIPV4_CODES or code in FMIPV6_CODES
+        if laid_out and meth != self._read_mobility_none:  # pylint: disable=comparison-with-callable
             return meth(reserved + data, message=message)
         return meth(data, message=message)
 
@@ -3582,9 +3594,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """Make the body of an Experimental Mobility message.
 
         The body of a subtype of
-        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` lays out the
-        reserved octets (:rfc:`4988#section-5`), so its first three octets are
-        made in their place.
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_CODES` or
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV6_CODES` lays out the
+        reserved octets (:rfc:`4988#section-5`, :rfc:`4068#section-6`), so its
+        first three octets are made in their place.
 
         Args:
             code: subtype of the message
@@ -3600,7 +3613,8 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             ProtocolError: If ``body`` is neither, or cannot be made; if the
                 specification of ``code`` does not carry it in ``message``, see
                 :meth:`_mobility_in_scope`; or if ``reserved`` is not three
-                octets, or is nonzero and not those an FMIPv4 body lays out.
+                octets, or is nonzero and not those an FMIPv4 or FMIPv6 body lays
+                out.
             UnexpectedKeyword: If a mapping holds a key the constructor does not take.
 
         .. versionadded:: 1.13.0
@@ -3623,7 +3637,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             octets = meth(code, **fields)
         else:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid Experimental Mobility body: {body!r}')
-        if code not in FMIPV4_CODES:
+        if code not in FMIPV4_CODES and code not in FMIPV6_CODES:
             return reserved, octets
         if any(reserved) and reserved != octets[:3]:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] [Subtype {code}] invalid reserved octets: '

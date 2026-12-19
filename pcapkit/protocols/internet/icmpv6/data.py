@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
+from pcapkit.protocols.internet.icmp.data import MobilityMessage
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
-    from pcapkit.protocols.internet.icmp.data import Extension, MobilityMessage
+    from pcapkit.protocols.internet.icmp.data import Extension
 
 __all__ = [
     'ICMPv6',
@@ -46,7 +47,7 @@ __all__ = [
     'DuplicateAddressConfirmation', 'MPLControlMessage', 'ExtendedEchoRequest', 'ExtendedEchoReply',
 
     'UsePrefixPart', 'PrefixControlOperation', 'MatchReport',
-    'MulticastAddressRecord', 'NodeName', 'NodeAddress', 'ILNPLocator', 'MPLSeedInfo',
+    'MulticastAddressRecord', 'NodeName', 'NodeAddress', 'FMIPv6Message', 'ILNPLocator', 'MPLSeedInfo',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
@@ -1006,6 +1007,32 @@ class ExperimentalMobility(ICMPv6):
         def __init__(self, type: 'Enum_Type', code: 'int', checksum: 'bytes', length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      subtype: 'Enum_MobilitySubtype', reserved: 'bytes', body: 'Optional[MobilityMessage]',  # pylint: disable=unused-argument
                      data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument
+
+
+@info_final
+class FMIPv6Message(MobilityMessage):
+    """Data model for the body of an FMIPv6 message of type 150 (:rfc:`4068#section-6`).
+
+    The flags are :data:`None` but for an HI (:rfc:`4068#section-6.2.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Assigned address configuration flag of an HI.
+    s_flag: 'Optional[bool]'
+    #: Buffer flag of an HI.
+    u_flag: 'Optional[bool]'
+    #: Reserved, the octet after the subtype, or the six bits after an HI's flags, as captured.
+    reserved: 'int'
+    #: Identifier.
+    id: 'int'
+    #: Options (:rfc:`4068#section-6.4`).
+    options: 'OrderedMultiInfo[Enum_NDOption, NDOption]'
+
+    if TYPE_CHECKING:
+        def __init__(self, s_flag: 'Optional[bool]', u_flag: 'Optional[bool]', reserved: 'int', id: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     options: 'OrderedMultiDict[Enum_NDOption, NDOption]') -> 'None': ...  # pylint: disable=unused-argument
 
 
 @info_final
