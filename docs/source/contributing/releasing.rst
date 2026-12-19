@@ -529,7 +529,10 @@ a version whose tag names another commit (`One Commit per Release`_):
   check exists only to save the cost of the build matrix, not for correctness.
   After the GitHub upload, :file:`util/index_listed.py` reads PyPI's simple
   API, retrying for its lag, and fails a leg whose files it does not list by
-  name: ``skip-existing`` passes a refused upload too (:issue:`3893`).
+  name: ``skip-existing`` passes a refused upload too (:issue:`3893`). A read's
+  timeout holds for each address PyPI resolves to in turn, so the reads and the
+  waits share one deadline, past which the files are unchecked, and the step's
+  cap is a minute longer (:issue:`3938`).
 * ``conda`` compares Anaconda's count against the expected one -- the one
   ``noarch`` file (:issue:`3133`) -- as the same kind of job-level cost saver,
   which ``conda-build`` reads too, so a complete release builds and installs

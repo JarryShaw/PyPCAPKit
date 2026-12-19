@@ -727,9 +727,14 @@ jobs:
       ## real release. A transient ``test.pypi.org`` read timeout failed the
       ## 1.5.0b2 Python 3.12 leg *after* PyPI had already accepted the upload,
       ## which skipped the GitHub Release step below and lost that wheel.
+      ## #3938: a stalled upload fails this step at its cap, where the job's
+      ## would cancel the leg before "Upload package to GitHub Release". The
+      ## cap is 10 times the slowest upload, 9 s (job 136923694222), rounded
+      ## up to a whole minute.
       - name: Publish package to TestPyPI
         if: ${{ steps.publish.outcome == 'success' }}
         continue-on-error: true
+        timeout-minutes: 2
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
@@ -757,11 +762,14 @@ jobs:
 
       # #3893: ``skip-existing`` passes a refused upload, so PyPI has to list
       # each file by name; a re-run's files, already there, pass. After the
-      # GitHub upload, so that an unread index cannot hold it back.
+      # GitHub upload, so that an unread index cannot hold it back. #3938: the
+      # cap sits a minute past the script's DEADLINE, a backstop that fails the
+      # step rather than cancelling the job.
       - name: Check PyPI lists this leg's files
         id: listed
         if: ${{ steps.publish.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: 4
         env:
           PCAPKIT_INDEX_URL: https://pypi.org/simple/
           PCAPKIT_FILES: dist/*
