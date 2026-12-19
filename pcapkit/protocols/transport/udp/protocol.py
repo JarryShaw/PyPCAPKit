@@ -22,18 +22,22 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+from ipaddress import IPv6Address
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -331,7 +335,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_UDP':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_UDP':
         """Read User Datagram Protocol (UDP).
 
         Structure of UDP header [:rfc:`768`]:
@@ -350,12 +354,36 @@ class UDP(Transport[Data_UDP, Schema_UDP],
            |          data octets ...
            +---------------- ...
 
+        A Length below the 8 octets of the header breaks :rfc:`768`, which
+        counts the header in it. It is read on and warned of, and refused on
+        construction (:func:`~pcapkit.utilities.conformance.nonconforming`):
+        the rest of the datagram is the payload, kept as
+        :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, since no Length
+        bounds it. A Length of 0 is a jumbogram's (:rfc:`2675#section-4`), and
+        is read silently, on a datagram over 65,535 octets in an IPv6 packet,
+        which only a Jumbo Payload option sizes so, or in no IP layer, as on
+        construction. Its size is the ``length`` the IP layer declares rather
+        than the octets captured.
+
         Args:
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
             Parsed packet data.
+
+        Raises:
+            ProtocolError: If, on a construction, the Length is below 8, unless
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, the Length is below 8,
+                unless :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+
+        .. versionchanged:: 1.13.0
+
+           A Length below 8 warns, and is refused on construction
+           (:issue:`3947`).
 
         """
         if length is None:
@@ -375,6 +403,17 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             udp.__update__([
                 ('trailer', schema.trailer),
             ])
+
+        # NOTE: A jumbogram is IPv6's, as tshark tests ``AT_IPv6``, sized as its IP layer declares (#3947); one in
+        # no IP layer, whose ``src`` the packet info lacks, is sized alone, as ``make`` cannot know its carrier.
+        src = kwargs.get('__packet__', {}).get('src')
+        jumbogram = not udp.len and length > IP_MAX_LENGTH and (src is None or isinstance(src, IPv6Address))
+        # NOTE: Wireshark flags such a Length as ``ei_udp_length_bad`` and dissects no payload,
+        # and DPKT and Scapy read it silently (#3947). One the cut left as zero is the short read's.
+        if udp.len < 8 and not jumbogram and not cut_on_its_own(schema, 'len'):
+            nonconforming(f'{self.alias}: Length {udp.len} is below its header length 8, so the rest of the data '
+                          'is its payload, kept raw as no Length bounds it',
+                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
 
         return self._decode_next_layer(udp, (udp.srcport.port, udp.dstport.port), udp.len - 8)
 

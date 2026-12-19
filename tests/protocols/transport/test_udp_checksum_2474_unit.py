@@ -176,11 +176,14 @@ class UDPChecksumTests(unittest.TestCase):
         datagram = self.UDP.from_fields(srcport=40000, dstport=9, payload=b'alone', pseudo=pseudo).data
         self.assertEqual(datagram[6:8], expected(pseudo4(wire.IPV4_A, wire.IPV4_B, 13), datagram))
 
-        # A jumbogram's zero Length (RFC 2675): the datagram is all but the trailer.
+        # A jumbogram's zero Length (RFC 2675), on a datagram over 65,535 octets (#3947): the
+        # datagram is all but the trailer.
+        payload = b'alone' + bytes(0x10000)
         pseudo = self.IP_Pseudo.from_fields(src='2001:db8::1', dst='2001:db8::2', protocol=self.TransType.UDP, upper_length=0)
-        datagram = self.UDP.from_fields(srcport=40000, dstport=9, payload=b'alone', total_length=0,
+        datagram = self.UDP.from_fields(srcport=40000, dstport=9, payload=payload, total_length=0,
                                         trailer=b'pad', pseudo=pseudo).data
-        self.assertEqual(datagram[6:8], expected(pseudo6(wire.IPV6_A, wire.IPV6_B, 13), datagram[:13]))
+        size = 8 + len(payload)
+        self.assertEqual(datagram[6:8], expected(pseudo6(wire.IPV6_A, wire.IPV6_B, size), datagram[:size]))
 
     @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
     def test_make_agrees_with_scapy(self) -> None:

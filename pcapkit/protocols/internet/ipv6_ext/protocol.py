@@ -507,8 +507,9 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             # IPv6 header, so hold NoPayload here so that membership does not raise (#2487).
             self._next = NoPayload.from_fields()  # pylint: disable=attribute-defined-outside-init
             return cast('_PT', generic_ext)
+        # NOTE: The packet info goes on, so a UDP knows its IP layer by its ``src`` (#3947).
         return self._decode_next_layer(cast('_PT', generic_ext), next_header, length - ext_len,
-                                       payload=rest[max(ext_len - 2, 0):])
+                                       payload=rest[max(ext_len - 2, 0):], packet=kwargs.get('packet'))
 
     def make(self, *,
              next: 'Enum_TransType | int' = Enum_TransType.UDP,  # pylint: disable=redefined-builtin

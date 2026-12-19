@@ -405,7 +405,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             # IPv6 header, so hold NoPayload here so that membership does not raise (#2487).
             self._next = NoPayload.from_fields()  # pylint: disable=attribute-defined-outside-init
             return hopopt
-        return self._decode_next_layer(hopopt, schema.next, length - hopopt.length)
+        # NOTE: The packet info goes on, so a UDP knows its IP layer by its ``src`` (#3947).
+        return self._decode_next_layer(hopopt, schema.next, length - hopopt.length, packet=kwargs.get('packet'))
 
     def make(self, *,
              next: 'Enum_TransType | int' = Enum_TransType.UDP,

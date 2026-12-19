@@ -210,6 +210,8 @@ READERS = (
     ('pcapkit/protocols/internet/ipv4/schema.py', 'pcapkit.corekit.const.ip_header', 'IPV4_HEADER_LEN'),
     ('pcapkit/protocols/internet/ah/schema.py', 'pcapkit.corekit.const.ip_header', 'AH_HEADER_LEN'),
     ('pcapkit/protocols/transport/tcp/schema.py', 'pcapkit.corekit.const.tcp_header', 'TCP_MIN_HEADER_LEN'),
+    # #3947: the size a UDP jumbogram's zero Length needs.
+    ('pcapkit/protocols/transport/udp/protocol.py', 'pcapkit.corekit.const.ip_header', 'IP_MAX_LENGTH'),
     # #3520: the DNSSL option's name cap.
     ('pcapkit/protocols/internet/icmpv6/protocol.py', 'pcapkit.corekit.const.domain_name', 'NAME_LIMIT'),
 )

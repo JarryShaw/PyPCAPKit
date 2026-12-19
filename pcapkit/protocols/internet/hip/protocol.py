@@ -1710,7 +1710,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         # NOTE: ``_decode_next_layer`` builds the chain from :attr:`self.alias <HIP.alias>`, which
         # reads ``self._info``, and ``__post_init__`` assigns that only after this method returns.
         self._info = hip
-        return self._decode_next_layer(hip, schema.next, length - hip.length)
+        # NOTE: The packet info goes on, as from AH and ESP, so a UDP knows its IP layer by its ``src`` (#3947).
+        return self._decode_next_layer(hip, schema.next, length - hip.length, packet=kwargs.get('packet'))
 
     def make(self, *,
              next: 'Enum_TransType | int' = Enum_TransType.UDP,

@@ -714,9 +714,10 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             # IPv6 header, so hold NoPayload here so that membership does not raise (#2484).
             self._next = NoPayload.from_fields()  # pylint: disable=attribute-defined-outside-init
             return ah
-        # NOTE: The payload is the rest of the parent's, so a frame's cut the
-        # parent handed on is handed on in turn (#2689).
-        return self._decode_next_layer(ah, schema.next, length - ah.length, declared=False)
+        # NOTE: The payload is the rest of the parent's, so a frame's cut the parent handed on is handed on in turn
+        # (#2689); so is the packet info, as from ESP, so a UDP knows its IP layer by its ``src`` (#3947).
+        return self._decode_next_layer(ah, schema.next, length - ah.length, packet=kwargs.get('packet'),
+                                       declared=False)
 
     def make(self, *,
              next: 'Enum_TransType | int' = Enum_TransType.UDP,
