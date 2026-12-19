@@ -66,6 +66,7 @@ from pcapkit.const.http.frame import Frame as Enum_Frame
 from pcapkit.const.http.setting import Setting as Enum_Setting
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2_FRAME_SIZE,
                                                       _HTTP2_PREFACE)
 from pcapkit.protocols.application.http.protocol import HTTP as HTTPBase
@@ -1038,8 +1039,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             self._conform('ack', f'HTTP/2: [Type {header.type}] invalid length for an ACK: {header.length}')
 
         # NOTE: Only the settings the data holds whole; one a capture cut is read as zeros past it.
-        record = schema.__dict__.get('__short_read__')
-        for setting in schema.settings if record is None else schema.settings[:record[1] // 6]:
+        record = cut_at(schema)
+        for setting in schema.settings if record is None else schema.settings[:record.count // 6]:
             if setting.id == Enum_Setting.ENABLE_PUSH and setting.value not in (0, 1):
                 self._conform('enable_push', f'HTTP/2: [Type {header.type}] invalid '
                                              f'SETTINGS_ENABLE_PUSH: {setting.value}')
@@ -1661,11 +1662,11 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         # NOTE: An unedited cut frame packs the octets its ``packet`` captured, zero to the pair, and
         # keeps its Length in the zeros past them (#2756); a dict rebuilds as the base data model.
-        record = frame.get('__short_read__') if isinstance(frame, Data_HTTP) else None
+        record = cut_at(frame) if isinstance(frame, Data_HTTP) else None
         if frame is not None and record is not None and isinstance(settings_val, list):
             packed = b''.join(pair.pack() for pair in settings_val)
             # A cut in the frame header leaves no setting captured.
-            read = cast('bytes', frame.get('packet', b''))[:record[1]] if record[0] == 'frame' else b''
+            read = cast('bytes', frame.get('packet', b''))[:record.count] if record.field == 'frame' else b''
             if packed == read + bytes(-len(read) % 6) and len(packed) < frame.length:
                 settings_val = packed + bytes(frame.length - len(packed))
         # NOTE: The octets of a Length no multiple of 6 past its whole settings follow them (#3273).

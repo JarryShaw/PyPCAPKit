@@ -23,6 +23,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, PayloadField, Refusab
                                          SchemaField, SwitchField)
 from pcapkit.corekit.fields.numbers import EnumField, NumberField, UInt8Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.http.const import _HTTP2_FRAME_SIZE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
@@ -116,7 +117,7 @@ def http_frame_selector(pkt: 'dict[str, Any]') -> 'Field':
     # and by the buffer, so ``HTTPv2.read`` rejects a Length nothing backs.
     length = min(pkt['length'], pkt['__length__'])
     if pkt['length'] < _HTTP2_FRAME_SIZE.get(type, 0):
-        return FrameField(length=length, schema=schema, packet={'__data_end__': True})
+        return FrameField(length=length, schema=schema, packet=carry_cut({}))
     return FrameField(length=length, schema=schema)
 
 
