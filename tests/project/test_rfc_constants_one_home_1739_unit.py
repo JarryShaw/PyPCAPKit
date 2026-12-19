@@ -374,6 +374,9 @@ NOT_A_COPY = {
         "the 6-bit RU allocation offset of the HE field's data2, not the IPv6 Next Header offset",
     ('pcapkit/protocols/link/snap/protocol.py', 'oui >> 16'):
         'a bit shift: the first octet of a 24-bit OUI, printed in hex',
+    ('pcapkit/protocols/link/snap/protocol.py',
+     "{(0x00000C, 0x2000): ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP')}"):
+        "Cisco's OUI 00-00-0C beside CDP's PID, the key of a SNAP.__pid__ entry, not a header length or offset",
     ('pcapkit/protocols/misc/pcap/frame/protocol.py', 'version == 6'):
         'the IP version number, not the decimal places of a resolution',
     ('pcapkit/protocols/misc/pcapng/const.py', "{'crc_error': (24, 1)}"):

@@ -65,7 +65,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
     .. versionchanged:: 1.13.0
 
-       A payload under a vendor OUI dispatches through :attr:`__pid__`.
+       A payload under a vendor OUI dispatches through :attr:`__pid__`, and a
+       CDP packet under Cisco's OUI ``00-00-0C`` and PID ``0x2000`` is read as
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`.
 
     """
 
@@ -75,10 +77,14 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
     #: OUI and PID to the protocol class a payload under a vendor OUI is parsed
     #: as, written by :meth:`register_pid`; a pair with no entry is
-    #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. OUI ``00-00-00`` keys
+    #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Cisco's OUI
+    #: ``00-00-0C`` carries CDP as PID ``0x2000``. OUI ``00-00-00`` keys
     #: nothing here, its PID being an EtherType.
     __pid__ = collections.defaultdict(
         lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
+        {
+            (0x00000C, 0x2000): ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP'),
+        },
     )  # type: DefaultDict[tuple[int, int], ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
     ##########################################################################

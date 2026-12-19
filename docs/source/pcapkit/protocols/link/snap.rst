@@ -28,6 +28,9 @@ it; under any other it is dispatched through
 and the PID, which
 :func:`~pcapkit.foundation.registry.protocols.link.register_snap_pid` writes, and
 kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` where it holds no entry.
+CDP rides it under Cisco's OUI ``00-00-0C`` as PID ``0x2000``, read as
+:class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as Wireshark's
+``packet-cdp.c`` and Scapy's :file:`scapy/contrib/cdp.py` bind it.
 
 .. versionadded:: 1.9.0
 

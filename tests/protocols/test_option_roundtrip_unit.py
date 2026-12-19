@@ -100,6 +100,9 @@ CASE_TIMEOUT = 30
 UNCOVERED = {
     'pcapkit.protocols.link.llc.protocol.LLC.__paired__':
         "LLC's paired flags, a DSAP mapped to a flag rather than to a payload; test_llc_unit.py covers it (#2936)",
+    'pcapkit.protocols.link.snap.protocol.SNAP.__pid__':
+        "SNAP's next layer by vendor OUI and PID, a dispatch table as __proto__ is; "
+        'tests/protocols/link/test_snap_cdp_3546_unit.py covers it (#3546)',
     'pcapkit.protocols.protocol.ProtocolBase.__registry__':
         'the by-name protocol registry, keyed by class name rather than by an option code; '
         'tests/protocols/test_protocol_registry_2763_unit.py covers it (#2763)',

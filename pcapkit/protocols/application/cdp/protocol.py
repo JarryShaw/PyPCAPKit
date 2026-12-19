@@ -83,8 +83,8 @@ class CDP(Application[Data_CDP, Schema_CDP],
     than wrong, as :func:`~pcapkit.corekit.checksum.internet.verify_message`
     covers the octets cut off. A version other than
     ``1`` is warned of and refused on construction, and accepted under the
-    ``wireshark`` mimic. CDP is read under PPP protocol ``0x0207`` alone, since
-    its SNAP binding waits on an OUI registry (:issue:`3986`).
+    ``wireshark`` mimic. CDP is read under PPP protocol ``0x0207``, and under
+    SNAP as PID ``0x2000`` of Cisco's OUI ``00-00-0C``.
 
     .. versionadded:: 1.13.0
 

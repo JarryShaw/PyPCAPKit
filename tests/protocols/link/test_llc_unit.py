@@ -334,9 +334,9 @@ class TestLLC(_Base):
                 self._assert_rebuilds(snap)
 
     def test_snap_another_oui_keeps_its_payload_raw(self) -> None:
-        """Cisco's ``00-00-0C`` with PID ``0x2000`` is that organization's protocol, not an EtherType."""
-        snap = self._snap(bytes.fromhex('00000c' '2000') + IPV4)
-        self.assertEqual((snap.info.oui, snap.info.pid), (0x00000C, 0x2000))
+        """Cisco's ``00-00-0C`` with PID ``0x0800`` is that organization's protocol, not IPv4's EtherType."""
+        snap = self._snap(bytes.fromhex('00000c' '0800') + IPV4)
+        self.assertEqual((snap.info.oui, snap.info.pid), (0x00000C, 0x0800))
         self.assertIs(type(snap.info.pid), int)
         self.assertEqual(type(snap.payload).__name__, 'Raw')
         self.assertEqual(bytes(snap.payload.data), IPV4)
