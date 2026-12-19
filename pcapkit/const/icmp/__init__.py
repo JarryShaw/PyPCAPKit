@@ -43,6 +43,18 @@ enumerations include:
      - FMIPv4 Option Types [*]_
    * - :class:`ICMP_FMIPv4AddressCode <pcapkit.const.icmp.fmipv4_address_code.FMIPv4AddressCode>`
      - FMIPv4 New IPv4 Address Option Codes [*]_
+   * - :class:`ICMP_RedirectCode <pcapkit.const.icmp.redirect_code.RedirectCode>`
+     - ICMP Redirect Codes [*]_
+   * - :class:`ICMP_AlternateHostAddressCode <pcapkit.const.icmp.alternate_host_address_code.AlternateHostAddressCode>`
+     - ICMP Alternate Host Address Codes [*]_
+   * - :class:`ICMP_RouterAdvertisementCode <pcapkit.const.icmp.router_advertisement_code.RouterAdvertisementCode>`
+     - ICMP Router Advertisement Codes [*]_
+   * - :class:`ICMP_PhoturisCode <pcapkit.const.icmp.photuris_code.PhoturisCode>`
+     - ICMP Photuris Codes [*]_
+   * - :class:`ICMP_ExtendedEchoRequestCode <pcapkit.const.icmp.extended_echo_request_code.ExtendedEchoRequestCode>`
+     - ICMP Extended Echo Request Codes [*]_
+   * - :class:`ICMP_ExtendedEchoReplyCode <pcapkit.const.icmp.extended_echo_reply_code.ExtendedEchoReplyCode>`
+     - ICMP Extended Echo Reply Codes [*]_
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
@@ -61,6 +73,12 @@ enumerations include:
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
 .. [*] https://www.rfc-editor.org/rfc/rfc4988#section-6.2
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-5
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-6
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-9
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-40
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-42
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-43
 
 """
 
@@ -69,10 +87,16 @@ from typing import TYPE_CHECKING
 from pcapkit.utilities.importlib import lazy_exports
 
 if TYPE_CHECKING:
+    from pcapkit.const.icmp.alternate_host_address_code import \
+        AlternateHostAddressCode as ICMP_AlternateHostAddressCode
     from pcapkit.const.icmp.card_option_type import CARDOptionType as ICMP_CARDOptionType
     from pcapkit.const.icmp.cxtp_message_type import CXTPMessageType as ICMP_CXTPMessageType
     from pcapkit.const.icmp.destination_unreachable_code import \
         DestinationUnreachableCode as ICMP_DestinationUnreachableCode
+    from pcapkit.const.icmp.extended_echo_reply_code import \
+        ExtendedEchoReplyCode as ICMP_ExtendedEchoReplyCode
+    from pcapkit.const.icmp.extended_echo_request_code import \
+        ExtendedEchoRequestCode as ICMP_ExtendedEchoRequestCode
     from pcapkit.const.icmp.extended_information_subtype import \
         ExtendedInformationSubtype as ICMP_ExtendedInformationSubtype
     from pcapkit.const.icmp.extension_class import ExtensionClass as ICMP_ExtensionClass
@@ -88,7 +112,11 @@ if TYPE_CHECKING:
         MPLSLabelStackSubtype as ICMP_MPLSLabelStackSubtype
     from pcapkit.const.icmp.parameter_problem_code import \
         ParameterProblemCode as ICMP_ParameterProblemCode
+    from pcapkit.const.icmp.photuris_code import PhoturisCode as ICMP_PhoturisCode
+    from pcapkit.const.icmp.redirect_code import RedirectCode as ICMP_RedirectCode
     from pcapkit.const.icmp.reflect_all_subtype import ReflectAllSubtype as ICMP_ReflectAllSubtype
+    from pcapkit.const.icmp.router_advertisement_code import \
+        RouterAdvertisementCode as ICMP_RouterAdvertisementCode
     from pcapkit.const.icmp.time_exceeded_code import TimeExceededCode as ICMP_TimeExceededCode
     from pcapkit.const.icmp.type import Type as ICMP_Type
 
@@ -100,6 +128,8 @@ __all__ = [
     'ICMP_ReflectAllSubtype',
     'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType', 'ICMP_FMIPv4OptionType',
     'ICMP_FMIPv4AddressCode',
+    'ICMP_RedirectCode', 'ICMP_AlternateHostAddressCode', 'ICMP_RouterAdvertisementCode', 'ICMP_PhoturisCode',
+    'ICMP_ExtendedEchoRequestCode', 'ICMP_ExtendedEchoReplyCode',
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -119,4 +149,10 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'ICMP_CXTPMessageType': ('cxtp_message_type', 'CXTPMessageType'),
     'ICMP_FMIPv4OptionType': ('fmipv4_option_type', 'FMIPv4OptionType'),
     'ICMP_FMIPv4AddressCode': ('fmipv4_address_code', 'FMIPv4AddressCode'),
+    'ICMP_RedirectCode': ('redirect_code', 'RedirectCode'),
+    'ICMP_AlternateHostAddressCode': ('alternate_host_address_code', 'AlternateHostAddressCode'),
+    'ICMP_RouterAdvertisementCode': ('router_advertisement_code', 'RouterAdvertisementCode'),
+    'ICMP_PhoturisCode': ('photuris_code', 'PhoturisCode'),
+    'ICMP_ExtendedEchoRequestCode': ('extended_echo_request_code', 'ExtendedEchoRequestCode'),
+    'ICMP_ExtendedEchoReplyCode': ('extended_echo_reply_code', 'ExtendedEchoReplyCode'),
 })

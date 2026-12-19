@@ -30,14 +30,20 @@ GroupingInformation` and :class:`~pcapkit.const.ftp.return_code.ResponseKind`
 onto :class:`~pcapkit.corekit.enum.EnumRegistry`, giving each the base
 ``get(key, default)`` it never had before -- moving both out of the set with
 no integer ``default`` at all and into the main sweep. The full composition,
-spelled out rather than left to imply a total that silently dropped
-:class:`~pcapkit.const.pcapng.filter_type.FilterType` (in
+spelled out rather than left to imply a total that silently dropped the
+registries declaring no member,
+:class:`~pcapkit.const.pcapng.filter_type.FilterType` and the ICMPv6 Code
+registries of types 144 to 147 (#3755),
+:class:`~pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode`,
+:class:`~pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode`,
+:class:`~pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode` and
+:class:`~pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode` (in
 :data:`EXPECTED_WITHOUT_A_CACHEABLE_FALLBACK`, excused from the main sweep
-for a separate reason and covered by its own test below): the main sweep,
-plus :data:`EXPECTED_TO_RESOLVE_ANYTHING`, plus
-:data:`EXPECTED_WITHOUT_AN_INTEGER_DEFAULT`, plus ``FilterType`` -- together,
-the population :meth:`test_the_sweep_matches_the_census` holds to
-:mod:`tests.const.census`.
+for a separate reason and covered by tests of their own below): the main
+sweep, plus :data:`EXPECTED_TO_RESOLVE_ANYTHING`, plus
+:data:`EXPECTED_WITHOUT_AN_INTEGER_DEFAULT`, plus those memberless registries
+-- together, the population :meth:`test_the_sweep_matches_the_census` holds
+to :mod:`tests.const.census`.
 
 :class:`~pcapkit.const.pcapng.option_type.OptionType` and
 :class:`~pcapkit.const.reg.apptype.AppType` are outside this sweep because
@@ -139,8 +145,14 @@ EXPECTED_WITHOUT_AN_INTEGER_DEFAULT = frozenset()  # type: frozenset[str]
 #: main sweep for that reason and covered by its own test instead,
 #: :meth:`ConstEnumGetDefaultTests.
 #: test_filter_type_default_never_resolves_but_key_path_still_uses_an_uncached_member`.
+#: The ICMPv6 Code registries of types 144 to 147 declare none either, as IANA
+#: names none of their codes (#3755).
 EXPECTED_WITHOUT_A_CACHEABLE_FALLBACK = frozenset({
     'pcapkit.const.pcapng.filter_type.FilterType',
+    'pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode',
+    'pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode',
+    'pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode',
+    'pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode',
 })
 
 
@@ -437,6 +449,31 @@ class ConstEnumGetDefaultTests(unittest.TestCase):
         self.assertEqual(resolved, FilterType(0))
         self.assertIsNot(resolved, FilterType(0))
         self.assertEqual(len(FilterType.__members__), before)
+
+    def test_the_icmpv6_memberless_registries_resolve_as_filter_type_does(self) -> None:
+        """The ICMPv6 Code registries of types 144 to 147, which declare no member (#3755).
+
+        :meth:`test_filter_type_default_never_resolves_but_key_path_still_uses_an_uncached_member`'s
+        checks, for each: no ``default`` resolves, and ``0`` as the *key* reaches
+        ``_missing_``, resolving to a fresh, equal-but-not-identical ``Unassigned``.
+        """
+        for qualname in sorted(EXPECTED_WITHOUT_A_CACHEABLE_FALLBACK
+                               - {'pcapkit.const.pcapng.filter_type.FilterType'}):
+            module, _, name = qualname.rpartition('.')
+            registry = getattr(importlib.import_module(module), name)
+            with self.subTest(enum=qualname):
+                with self.assertRaises(ValueError):
+                    registry.get(UNRESOLVABLE)
+                before = len(registry.__members__)
+                with self.assertRaises(ValueError) as caught:
+                    registry.get(UNRESOLVABLE, 0)
+                self.assertIn(str(UNRESOLVABLE), str(caught.exception))
+
+                resolved = registry.get(0)
+                self.assertEqual((resolved.name, int(resolved)), ('Unassigned', 0))
+                self.assertEqual(resolved, registry(0))
+                self.assertIsNot(resolved, registry(0))
+                self.assertEqual(len(registry.__members__), before)
 
     @unittest.skipUnless(importlib.util.find_spec('requests') is not None,
                          'pcapkit.vendor needs requests')

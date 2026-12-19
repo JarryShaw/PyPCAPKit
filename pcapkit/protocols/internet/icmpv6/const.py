@@ -8,19 +8,32 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.destination_unreachable_code import \
+    DestinationUnreachableCode as Enum_DestinationUnreachableCode
 from pcapkit.const.icmpv6.extended_echo_reply_code import \
     ExtendedEchoReplyCode as Enum_ExtendedEchoReplyCode
 from pcapkit.const.icmpv6.extended_echo_request_code import \
     ExtendedEchoRequestCode as Enum_ExtendedEchoRequestCode
 from pcapkit.const.icmpv6.fmipv6_message_type import FMIPv6MessageType as Enum_FMIPv6MessageType
+from pcapkit.const.icmpv6.home_agent_address_discovery_reply_code import \
+    HomeAgentAddressDiscoveryReplyCode as Enum_HomeAgentAddressDiscoveryReplyCode
+from pcapkit.const.icmpv6.home_agent_address_discovery_request_code import \
+    HomeAgentAddressDiscoveryRequestCode as Enum_HomeAgentAddressDiscoveryRequestCode
+from pcapkit.const.icmpv6.mobile_prefix_advertisement_code import \
+    MobilePrefixAdvertisementCode as Enum_MobilePrefixAdvertisementCode
+from pcapkit.const.icmpv6.mobile_prefix_solicitation_code import \
+    MobilePrefixSolicitationCode as Enum_MobilePrefixSolicitationCode
 from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.icmpv6.node_information_query_code import \
     NodeInformationQueryCode as Enum_NodeInformationQueryCode
 from pcapkit.const.icmpv6.node_information_response_code import \
     NodeInformationResponseCode as Enum_NodeInformationResponseCode
+from pcapkit.const.icmpv6.parameter_problem_code import \
+    ParameterProblemCode as Enum_ParameterProblemCode
 from pcapkit.const.icmpv6.qtype import Qtype as Enum_Qtype
 from pcapkit.const.icmpv6.router_renumbering_code import \
     RouterRenumberingCode as Enum_RouterRenumberingCode
+from pcapkit.const.icmpv6.time_exceeded_code import TimeExceededCode as Enum_TimeExceededCode
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 
 if TYPE_CHECKING:
@@ -37,9 +50,16 @@ __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENG
 #:
 #: .. versionadded:: 1.13.0
 CODE_REGISTRIES = {
+    Enum_Type.Destination_Unreachable: Enum_DestinationUnreachableCode,
+    Enum_Type.Time_Exceeded: Enum_TimeExceededCode,
+    Enum_Type.Parameter_Problem: Enum_ParameterProblemCode,
     Enum_Type.Router_Renumbering: Enum_RouterRenumberingCode,
     Enum_Type.ICMP_Node_Information_Query: Enum_NodeInformationQueryCode,
     Enum_Type.ICMP_Node_Information_Response: Enum_NodeInformationResponseCode,
+    Enum_Type.Home_Agent_Address_Discovery_Request_Message: Enum_HomeAgentAddressDiscoveryRequestCode,
+    Enum_Type.Home_Agent_Address_Discovery_Reply_Message: Enum_HomeAgentAddressDiscoveryReplyCode,
+    Enum_Type.Mobile_Prefix_Solicitation: Enum_MobilePrefixSolicitationCode,
+    Enum_Type.Mobile_Prefix_Advertisement: Enum_MobilePrefixAdvertisementCode,
     Enum_Type.Extended_Echo_Request: Enum_ExtendedEchoRequestCode,
     Enum_Type.Extended_Echo_Reply: Enum_ExtendedEchoReplyCode,
 }  # type: dict[int, type[EnumLookup]]

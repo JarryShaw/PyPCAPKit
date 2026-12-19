@@ -237,6 +237,8 @@ __all__ = [
     'ICMP_InterfaceRole', 'ICMP_InterfaceIdentificationSubtype', 'ICMP_ExtendedInformationSubtype',
     'ICMP_ReflectAllSubtype', 'ICMP_MobilitySubtype', 'ICMP_CARDOptionType', 'ICMP_CXTPMessageType',
     'ICMP_FMIPv4OptionType', 'ICMP_FMIPv4AddressCode',
+    'ICMP_RedirectCode', 'ICMP_AlternateHostAddressCode', 'ICMP_RouterAdvertisementCode',
+    'ICMP_PhoturisCode', 'ICMP_ExtendedEchoRequestCode', 'ICMP_ExtendedEchoReplyCode',
     # ICMPv6
     'ICMPv6_Type', 'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode',
     'ICMPv6_ParameterProblemCode', 'ICMPv6_FMIPv6MessageType', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',
@@ -245,6 +247,8 @@ __all__ = [
     'ICMPv6_RouterRenumberingCode', 'ICMPv6_NodeInformationQueryCode',
     'ICMPv6_NodeInformationResponseCode', 'ICMPv6_ExtendedEchoRequestCode',
     'ICMPv6_ExtendedEchoReplyCode',
+    'ICMPv6_HomeAgentAddressDiscoveryRequestCode', 'ICMPv6_HomeAgentAddressDiscoveryReplyCode',
+    'ICMPv6_MobilePrefixSolicitationCode', 'ICMPv6_MobilePrefixAdvertisementCode',
     # IEEE 802.11
     'IEEE802_11_Type', 'IEEE802_11_ManagementSubtype', 'IEEE802_11_ControlSubtype',
     'IEEE802_11_DataSubtype', 'IEEE802_11_ExtensionSubtype', 'IEEE802_11_ElementID',

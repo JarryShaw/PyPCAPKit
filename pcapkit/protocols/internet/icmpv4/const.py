@@ -5,9 +5,46 @@
 
 """
 
-from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from typing import TYPE_CHECKING
 
-__all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS']
+from pcapkit.const.icmp.alternate_host_address_code import \
+    AlternateHostAddressCode as Enum_AlternateHostAddressCode
+from pcapkit.const.icmp.destination_unreachable_code import \
+    DestinationUnreachableCode as Enum_DestinationUnreachableCode
+from pcapkit.const.icmp.extended_echo_reply_code import \
+    ExtendedEchoReplyCode as Enum_ExtendedEchoReplyCode
+from pcapkit.const.icmp.extended_echo_request_code import \
+    ExtendedEchoRequestCode as Enum_ExtendedEchoRequestCode
+from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmp.parameter_problem_code import \
+    ParameterProblemCode as Enum_ParameterProblemCode
+from pcapkit.const.icmp.photuris_code import PhoturisCode as Enum_PhoturisCode
+from pcapkit.const.icmp.redirect_code import RedirectCode as Enum_RedirectCode
+from pcapkit.const.icmp.router_advertisement_code import \
+    RouterAdvertisementCode as Enum_RouterAdvertisementCode
+from pcapkit.const.icmp.time_exceeded_code import TimeExceededCode as Enum_TimeExceededCode
+from pcapkit.const.icmp.type import Type as Enum_Type
+
+if TYPE_CHECKING:
+    from pcapkit.corekit.enum import EnumLookup
+
+__all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS', 'CODE_REGISTRIES']
+
+#: IANA's Code registry of each type, which its ``code`` is read and made as a
+#: member of.
+#:
+#: .. versionadded:: 1.13.0
+CODE_REGISTRIES = {
+    Enum_Type.Destination_Unreachable: Enum_DestinationUnreachableCode,
+    Enum_Type.Redirect: Enum_RedirectCode,
+    Enum_Type.Alternate_Host_Address: Enum_AlternateHostAddressCode,
+    Enum_Type.Router_Advertisement: Enum_RouterAdvertisementCode,
+    Enum_Type.Time_Exceeded: Enum_TimeExceededCode,
+    Enum_Type.Parameter_Problem: Enum_ParameterProblemCode,
+    Enum_Type.Photuris: Enum_PhoturisCode,
+    Enum_Type.Extended_Echo_Request: Enum_ExtendedEchoRequestCode,
+    Enum_Type.Extended_Echo_Reply: Enum_ExtendedEchoReplyCode,
+}  # type: dict[int, type[EnumLookup]]
 
 #: Reserved bits a sender zeroes, by the data model of the message or body
 #: holding them and its field, each field reserved whole, as

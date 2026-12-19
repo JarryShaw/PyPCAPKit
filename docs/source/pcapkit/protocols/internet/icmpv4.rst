@@ -521,6 +521,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_WHERE
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_READERS
    :no-value:
+.. autodata:: pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES
 
 .. rubric:: Footnotes
 

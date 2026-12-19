@@ -855,6 +855,10 @@ class InverseNeighborDiscovery(ICMPv6):
 class HomeAgentAddressDiscoveryRequest(ICMPv6):
     """Data model for a Home Agent Address Discovery Request (type 144, :rfc:`6275#section-6.5`).
 
+    .. seealso::
+
+       :class:`pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -876,6 +880,10 @@ class HomeAgentAddressDiscoveryRequest(ICMPv6):
 @info_final
 class HomeAgentAddressDiscoveryReply(ICMPv6):
     """Data model for a Home Agent Address Discovery Reply (type 145, :rfc:`6275#section-6.6`).
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode`
 
     .. versionadded:: 1.13.0
 
@@ -902,6 +910,10 @@ class HomeAgentAddressDiscoveryReply(ICMPv6):
 class MobilePrefixSolicitation(ICMPv6):
     """Data model for a Mobile Prefix Solicitation (type 146, :rfc:`6275#section-6.7`).
 
+    .. seealso::
+
+       :class:`pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -924,6 +936,10 @@ class MobilePrefixSolicitation(ICMPv6):
 @info_final
 class MobilePrefixAdvertisement(ICMPv6):
     """Data model for a Mobile Prefix Advertisement (type 147, :rfc:`6275#section-6.8`).
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode`
 
     .. versionadded:: 1.13.0
 

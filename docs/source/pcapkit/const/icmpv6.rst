@@ -40,6 +40,14 @@
      - ICMPv6 Extended Echo Request Codes [*]_
    * - :class:`ICMPv6_ExtendedEchoReplyCode <pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode>`
      - ICMPv6 Extended Echo Reply Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryRequestCode <pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode>`
+     - ICMPv6 Home Agent Address Discovery Request Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryReplyCode <pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode>`
+     - ICMPv6 Home Agent Address Discovery Reply Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixSolicitationCode <pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode>`
+     - ICMPv6 Mobile Prefix Solicitation Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixAdvertisementCode <pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode>`
+     - ICMPv6 Mobile Prefix Advertisement Codes [*]_
 
 .. versionadded:: 1.6.0
 
@@ -273,6 +281,62 @@ Generated from :class:`pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEc
    :undoc-members:
    :show-inheritance:
 
+ICMPv6 Home Agent Address Discovery Request Codes
+==================================================
+
+.. module:: pcapkit.const.icmpv6.home_agent_address_discovery_request_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Home Agent Address Discovery Reply Codes
+================================================
+
+.. module:: pcapkit.const.icmpv6.home_agent_address_discovery_reply_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Mobile Prefix Solicitation Codes
+========================================
+
+.. module:: pcapkit.const.icmpv6.mobile_prefix_solicitation_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Mobile Prefix Advertisement Codes
+=========================================
+
+.. module:: pcapkit.const.icmpv6.mobile_prefix_advertisement_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
@@ -292,3 +356,7 @@ Generated from :class:`pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEc
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-18
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-160
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-161
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-21
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-22
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-23
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-24
