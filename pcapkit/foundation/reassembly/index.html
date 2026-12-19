@@ -1108,27 +1108,6 @@ line up, as Scapy’s <code class="docutils literal notranslate"><span class="pr
 </div>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="pcapkit.foundation.reassembly.data.Completion.__bool__">
-<span class="sig-name descname"><span class="pre">__bool__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/pcapkit/foundation/reassembly/data.html#Completion.__bool__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.foundation.reassembly.data.Completion.__bool__" title="Link to this definition">¶</a></dt>
-<dd><p>Whether the datagram was reassembled in whole.</p>
-<p>Only <a class="reference internal" href="#pcapkit.foundation.reassembly.data.Completion.COMPLETE" title="pcapkit.foundation.reassembly.data.Completion.COMPLETE"><code class="xref py py-attr docutils literal notranslate"><span class="pre">COMPLETE</span></code></a> is truthy; every other member describes an
-incomplete datagram.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This override is what a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> base does <em>not</em> give – every
-non-empty string is otherwise truthy, which would make an incomplete
-datagram read as a complete one. <code class="docutils literal notranslate"><span class="pre">__str__</span></code> needs no such
-override: <a class="reference internal" href="../../utilities/index.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a>’s <code class="docutils literal notranslate"><span class="pre">StrEnum</span></code> already
-renders a member as its value.</p>
-</div>
-<dl class="field-list simple">
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
 </dd></dl>
 
 <dl class="py class">

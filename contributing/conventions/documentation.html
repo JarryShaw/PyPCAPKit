@@ -922,9 +922,22 @@ identifier bare. A graph whose labels are prose quotes all of them. A type hiera
 keeps the bare <code class="docutils literal notranslate"><span class="pre">A{{Meta}}</span></code>, <code class="docutils literal notranslate"><span class="pre">B(Base)</span></code>, <code class="docutils literal notranslate"><span class="pre">D([user</span> <span class="pre">customisation</span> <span class="pre">...])</span></code> and
 <code class="docutils literal notranslate"><span class="pre">subgraph</span> <span class="pre">name</span> <span class="pre">[Title]</span></code> forms, and quotes only where the text forces it and on
 <code class="docutils literal notranslate"><span class="pre">click</span></code> targets.</p></li>
-<li><p><strong>Write a</strong> <code class="docutils literal notranslate"><span class="pre">click</span></code> <strong>target relative to its page</strong> – <code class="docutils literal notranslate"><span class="pre">protocol.html#...</span></code>,
-<code class="docutils literal notranslate"><span class="pre">../../ext.html#...</span></code>. The site is served under <code class="docutils literal notranslate"><span class="pre">/PyPCAPKit/</span></code>, so a target
-starting with <code class="docutils literal notranslate"><span class="pre">/</span></code> resolves outside it and 404s.</p></li>
+<li><p><strong>A</strong> <code class="docutils literal notranslate"><span class="pre">click</span></code> <strong>is a link</strong>, <code class="docutils literal notranslate"><span class="pre">click</span> <span class="pre">&lt;node&gt;</span> <span class="pre">&quot;&lt;page&gt;.html#&lt;anchor&gt;&quot;</span></code>, its target
+relative to its page – <code class="docutils literal notranslate"><span class="pre">protocol.html#...</span></code>, <code class="docutils literal notranslate"><span class="pre">../../ext.html#...</span></code>. The site is
+served under <code class="docutils literal notranslate"><span class="pre">/PyPCAPKit/</span></code>, so a target starting with <code class="docutils literal notranslate"><span class="pre">/</span></code> resolves outside it and
+404s. A callback needs <code class="docutils literal notranslate"><span class="pre">securityLevel:</span> <span class="pre">'loose'</span></code>; <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code> keeps
+Mermaid’s default, <code class="docutils literal notranslate"><span class="pre">'strict'</span></code>, under which a link still renders. Sphinx never reads
+a target, so <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_mermaid_links_4013_unit.py</span></code> checks that
+each names, on the linked page, the <code class="docutils literal notranslate"><span class="pre">id</span></code> of a section title or a <code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">_label:</span></code>
+target, as docutils’ <code class="docutils literal notranslate"><span class="pre">make_id</span></code> derives it, or of an indexed <code class="docutils literal notranslate"><span class="pre">auto…</span></code> directive’s
+entry, a name taking the module a <code class="docutils literal notranslate"><span class="pre">module</span></code>, <code class="docutils literal notranslate"><span class="pre">currentmodule</span></code> or <code class="docutils literal notranslate"><span class="pre">automodule</span></code>
+directive above it names, or the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the class or exception directive it is
+nested in. So a click to a member needs that member’s own directive, and one only
+<code class="docutils literal notranslate"><span class="pre">:members:</span></code> writes fails, as does one to a directive whose <code class="docutils literal notranslate"><span class="pre">id</span></code> the test does not
+derive, such as one nested two classes deep. <a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;7a3ec3d's">JarryShaw/DictDumper<span>&#64;</span>7a3ec3d’s</a> check
+takes autodoc entries only. A link into the DictDumper build
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_dictdumper_inventory_unit.py</span></code> pins is left to that
+test (JarryShaw/DictDumper#319, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4013">#4013</a>).</p></li>
 <li><p><strong>Edge labels follow no rule.</strong> The exemplars quote some and leave others bare, such
 as <code class="docutils literal notranslate"><span class="pre">|workflow_run:</span> <span class="pre">completed|</span></code> and <code class="docutils literal notranslate"><span class="pre">|metaclass|</span></code>, which Mermaid accepts; match the
 graph being edited.</p></li>
@@ -1169,9 +1182,12 @@ bare <code class="docutils literal notranslate"><span class="pre">#NNN</span></c
 which of the two it names. A plain <code class="docutils literal notranslate"><span class="pre">#</span></code> comment, a workflow’s YAML comment,
 <code class="file docutils literal notranslate"><span class="pre">tests/</span></code> and any other unrendered file keep <code class="docutils literal notranslate"><span class="pre">#NNN</span></code>, which GitHub links. A
 link into another repository or to a Discussion keeps its URL, and <code class="docutils literal notranslate"><span class="pre">GH-NNN</span></code> is a
-deliberate issue form. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1103">#1103</a>.
+deliberate issue form. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1103">#1103</a>. A link to an issue or a pull request
+with a fragment, a further path or a suffix, such as a comment, a pull request’s
+files or its <code class="docutils literal notranslate"><span class="pre">.diff</span></code>, keeps its URL too, since no role can express it.
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_issue_pr_roles_1103_unit.py</span></code> fails on a bare number,
-a hand-written link or a role of the wrong kind in rendered text, and
+the URL of an issue or a pull request, in a link of any form or on its own, or a
+role of the wrong kind in rendered text, and
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_issue_refs_in_comments.py</span></code> on a role in a plain comment.
 Each number’s kind comes from
 <code class="file docutils literal notranslate"><span class="pre">tests/project/issue_pr_roles_fixtures/kinds.json</span></code>, which
