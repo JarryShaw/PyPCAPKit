@@ -16,6 +16,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import anomalous
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -389,6 +390,12 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         Returns:
             Revised schema.
 
+        Warns:
+            ProtocolWarning: If an address elides a prefix behind IPv4, which
+                has no IPv6 Destination Address for :rfc:`6554#section-3` to
+                take it from, unless :data:`~pcapkit.utilities.config.MIMIC` is
+                ``'wireshark'``, as :ref:`mimic-mode-ipv6-route` lists.
+
         """
         buffer = self.addresses
         if not isinstance(buffer, bytes):
@@ -422,6 +429,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         # the ``dst`` prefix, so a rebuild writes it back, and one cut off is not listed.
         addr = []  # type: list[IPv6Address | bytes]
         counter = 0
+        elided = False
         for index, width in enumerate(widths):
             buf = buffer[counter:counter + width]
             counter += width
@@ -437,12 +445,20 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
             elif cmpr == 0:
                 addr.append(cast('IPv6Address', ipaddress.ip_address(buf)))
             else:
+                elided = True
                 addr.append(buf)
         else:
             # NOTE: Octets a count RFC 6554 s4.2 does not divide leaves past ``Addresses[n]``
             # stay raw after it, so a rebuild writes them back (#3270).
             if counter < len(buffer):
                 addr.append(buffer[counter:])
+
+        # NOTE: RFC 6554 is silent on an IPv4 carrier, so its elided prefix is reported (#3234);
+        # Wireshark's dissect_routing6_rpl leaves the routing data undecoded, flagging none (#3967).
+        if elided and isinstance(dst_val, ipaddress.IPv4Address):
+            anomalous(f'IPv6-Route: [TypeNo {Enum_Routing.RPL_Source_Route_Header}] behind IPv4, with no IPv6 '
+                      'Destination Address for the prefix CmprI or CmprE elides',
+                      mimic='accept' if config.MIMIC == 'wireshark' else None)
 
         self.ip = addr
         return self

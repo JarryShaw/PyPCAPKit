@@ -358,7 +358,7 @@ class MPLOption(Option):
     .. versionchanged:: 1.13.0
 
        ``seed_id`` is :obj:`None` for that type with no IPv6 source address, as
-       behind IPv4, where it was the IPv4 one, as
+       behind IPv4, which is warned of, where it was the IPv4 one, as
        :ref:`mimic-mode-ipv6-option` lists (:issue:`3967`).
 
     """

@@ -84,14 +84,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        <pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_mpl>`
      - unset
      - ``seed_id`` is the IPv6 Source Address, the seed such an ``S`` names
-       (:rfc:`7731#section-6.1`), and :obj:`None`, without a warning, where no
-       IPv6 source reaches the option, as behind IPv4
+       (:rfc:`7731#section-6.1`), and :obj:`None` where no IPv6 source reaches
+       the option. Behind IPv4, which the RFC is silent on, the option is
+       warned of on a parse and a rebuild, which hand it its carrier's
+       address, as :ref:`rfc-conformance` has such a site report what it
+       observed
    * -
      - ``wireshark``
      - as unset, as ``dissect_opt_mpl`` reads no seed for it, over any carrier,
        and its ``ei_ipv6_opt_mpl_ipv6_src_seed_id``, a comment that the seed is
-       the IPv6 Source Address, is added for every such option and flags none.
-       Behind IPv6 :mod:`pcapkit` gives that address as ``seed_id``, as the
+       the IPv6 Source Address, is added for every such option and flags none,
+       so behind IPv4 none is warned of. Behind IPv6 :mod:`pcapkit` gives that
+       address as ``seed_id``, as the
        RFC makes it the seed (:file:`dissectors/packet-ipv6.c`, :issue:`1185`)
    * -
      - ``dpkt``

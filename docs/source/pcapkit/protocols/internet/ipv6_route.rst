@@ -519,15 +519,18 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - each address is the octets the header carries, an
        :class:`~ipaddress.IPv6Address` only where its ``CmprI`` or ``CmprE`` is
        ``0``, as the prefix it elides is the IPv6 Destination Address's
-       (:rfc:`6554#section-3`), and the next layer is read on, without a
-       warning
+       (:rfc:`6554#section-3`), and the next layer is read on. Behind IPv4,
+       which the RFC is silent on, an address eliding a prefix is warned of on
+       a parse and a rebuild, which hand the header its carrier's address, as
+       :ref:`rfc-conformance` has such a site report what it observed
    * -
      - ``wireshark``
      - as unset, though ``dissect_routing6_rpl`` reads nothing where the source
        or destination address is not IPv6, leaving the routing data to the data
        dissector: :mod:`pcapkit` reads ``CmprI``, ``CmprE``, ``Pad`` and the
        addresses, and checks the rules above, as they are the header's own
-       octets and need no IPv6 address (:file:`dissectors/packet-ipv6.c`)
+       octets and need no IPv6 address. It flags none, so behind IPv4 none is
+       warned of (:file:`dissectors/packet-ipv6.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no IPv6 extension header behind IPv4:
