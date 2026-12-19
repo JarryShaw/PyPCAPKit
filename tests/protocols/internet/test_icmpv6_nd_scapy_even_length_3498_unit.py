@@ -7,7 +7,8 @@ eight octets past its whole addresses. Scapy 2.8.0's ``IP6ListField.getfield``
 (``scapy/layers/inet6.py``) reads the whole addresses, and ``_ICMPv6NDGuessPayload`` reads the
 eight octets as the next option, whatever its Length. Under ``scapy``, in a frame holding the
 message whole, pcapkit reads them so too, the last running past the message read as cut there:
-they read silently, and the frame rebuilds byte-exactly, from its data and from :obj:`dict`, as
+they read silently, but for a Timestamp option's set Reserved, as unset since Scapy reads none
+of its fields (#3545), and the frame rebuilds byte-exactly, from its data and from :obj:`dict`, as
 does the message on its own from its data. Where pcapkit refuses one of those options ahead of
 the next such list, that list is read to its Length instead, as unset reads it but silently:
 
@@ -46,7 +47,7 @@ from tests.protocols.internet.test_icmpv6_nd_scapy_capture_cut_3450_unit import 
 from tests.protocols.internet.test_icmpv6_scapy_address_lists_3407_unit import SLLA
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterator, Optional
+    from typing import Any, Callable, Iterator, Optional, Sequence
 
 #: Test tier (#1958): one process variable's switch at two sites, and a sweep of every Type
 #: octet, interpreter-independent pure Python.
@@ -122,9 +123,9 @@ def halves() -> 'Iterator[tuple[bytes, int, int, bytes]]':
 class EvenLengthTestCase(CaptureCutTestCase):
     """Helpers: read a message held whole in a frame, and how unset reads it."""
 
-    def whole(self, raw: bytes) -> 'Any':
-        """``raw`` read behind IPv6 declaring it whole, reporting nothing, rebuilt byte-exactly."""
-        return self.cut(raw, len(raw))
+    def whole(self, raw: bytes, expected: 'Sequence[str]' = ()) -> 'Any':
+        """``raw`` read behind IPv6 declaring it whole, reporting ``expected``, rebuilt byte-exactly."""
+        return self.cut(raw, len(raw), expected)
 
     @staticmethod
     def unset(raw: bytes) -> 'Any':
@@ -167,16 +168,21 @@ class HalfAddressTests(EvenLengthTestCase):
     def test_every_type_of_half(self) -> None:
         """Each of :func:`halves` past an option of Length 4 in a Router Advertisement.
 
-        The message reads as ICMPv6, silently, and rebuilds byte-exactly. The list reads its
-        whole addresses, the eight octets past them read as an option of their Type, or, where
-        pcapkit refuses that, kept in the list read to its Length, as unset reads it.
+        The message reads as ICMPv6, silently but for a Timestamp option's set Reserved, and
+        rebuilds byte-exactly. The list reads its whole addresses, the eight octets past them
+        read as an option of their Type, or, where pcapkit refuses that, kept in the list read
+        to its Length, as unset reads it.
 
         """
+        # Scapy reads a Timestamp option as ICMPv6NDOptUnknown, none of its fields, so the
+        # half's Reserved warns as unset, where the option is read: at Length 1 or 2 (#3545).
+        reserved = [f'{each}: ICMPv6: [OptNo 13] invalid reserved: reserved bits 0x{"11" * 6}, not 0'
+                    for each in ('logged', 'warned')]
         for kind in LISTS:
             for half, code, units, tail in halves():
                 raw = message(RA, kind, 4, half, tail)
                 with self.subTest(kind=kind, code=code, units=units, tail=tail.hex()), mimic('scapy'):
-                    info = self.whole(raw)
+                    info = self.whole(raw, reserved if code == 13 and units in (1, 2) else ())
                     if keys(info)[1:2] == [code]:
                         self.assert_framed(info, raw, len(RA), kind, 4)
                     else:
@@ -431,8 +437,8 @@ class TheInstalledScapyTests(EvenLengthTestCase):
                     self.assertEqual(listed, [str(each) for each in first(info).addresses])
                     departure = self.departs(theirs, info, raw)
                     if departure == 'to its length':
-                        # Length 0, Prefix Information, Route Information, DNSSL and PREF64 options
-                        self.assertTrue(units == 0 or code in (3, 24, 31, 38), (code, units))
+                        # Length 0, Prefix Information, Timestamp, Route Information, DNSSL and PREF64 options
+                        self.assertTrue(units == 0 or code in (3, 13, 24, 31, 38), (code, units))
 
     def test_the_issue_frames(self) -> None:
         from scapy.layers.inet6 import ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown

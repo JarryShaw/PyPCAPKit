@@ -38,7 +38,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'NBMA_Shortcut_Limit_Option',
             'CGA_option',
             'RSA_Signature_option',
-            'Timestamp_option',
             'Trust_Anchor_option',
             'Certificate_option',
             'IP_Address_Prefix_Option',

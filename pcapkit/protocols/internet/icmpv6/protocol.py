@@ -147,6 +147,7 @@ from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_R
 from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
+from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
@@ -226,6 +227,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
+from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
@@ -422,6 +424,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Source and Target Address List
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list`
+       * - Timestamp
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_timestamp`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_timestamp`
        * - Nonce
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_nonce`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce`
@@ -488,6 +493,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
+
+       Decodes the Timestamp option of :rfc:`3971` (:issue:`3545`).
 
     """
 
@@ -561,6 +568,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.Home_Agent_Information_Option: 'home_agent_information',
             Enum_NDOption.Source_Address_List:           'address_list',
             Enum_NDOption.Target_Address_List:           'address_list',
+            Enum_NDOption.Timestamp_option:              'timestamp',
             Enum_NDOption.Nonce_option:                  'nonce',
             Enum_NDOption.Route_Information_Option:      'route_information',
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
@@ -3668,6 +3676,44 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
         )
 
+    def _read_opt_timestamp(self, schema: 'Schema_TimestampOption', *,
+                            options: 'NDOptions') -> 'Data_TimestampOption':  # pylint: disable=unused-argument
+        """Read ND Timestamp option.
+
+        Structure of Timestamp option [:rfc:`3971#section-5.3.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |          Reserved             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+                               |
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                          Timestamp                            +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_TimestampOption(
+            type=schema.type,
+            length=schema.length * 8,
+            reserved=schema.reserved,
+            seconds=schema.timestamp['seconds'],
+            fraction=schema.timestamp['fraction'],
+        )
+
     def _read_opt_nonce(self, schema: 'Schema_NonceOption', *,
                         options: 'NDOptions') -> 'Data_NonceOption':  # pylint: disable=unused-argument
         """Read ND Nonce option.
@@ -6179,6 +6225,46 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             length=self._make_nd_length(8 + 16 * len(address_list), type=type),
             reserved=self._make_octets(reserved, size=6, name='reserved'),
             addresses=address_list,
+        )
+
+    def _make_opt_timestamp(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                            option: 'Optional[Data_TimestampOption]' = None, /, *,
+                            reserved: 'bytes' = bytes(6),
+                            seconds: 'int' = 0,
+                            fraction: 'int' = 0,
+                            **kwargs: 'Any') -> 'Schema_TimestampOption':
+        """Make ND Timestamp option.
+
+        Args:
+            type: option type.
+            option: option data.
+            reserved: the six reserved octets.
+            seconds: seconds since midnight UTC on January 1, 1970.
+            fraction: fraction of a second, in units of 1/64K.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``reserved`` is not six octets, ``seconds`` does
+                not fit 48 bits, or ``fraction`` 16.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            reserved = option.reserved
+            seconds = option.seconds
+            fraction = option.fraction
+        return Schema_TimestampOption(
+            type=type,
+            length=2,
+            reserved=self._make_octets(reserved, size=6, name='reserved'),
+            timestamp={
+                'seconds': self._make_uint(seconds, bits=48, name='seconds'),
+                'fraction': self._make_uint(fraction, bits=16, name='fraction'),
+            },
         )
 
     def _make_opt_nonce(self, type: 'Enum_NDOption', option: 'Optional[Data_NonceOption]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument

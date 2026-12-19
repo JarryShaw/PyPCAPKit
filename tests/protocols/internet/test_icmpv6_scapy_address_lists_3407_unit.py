@@ -38,7 +38,7 @@ from tests.protocols.internet.test_icmpv6_mld_2812_unit import GROUP, SOURCE_1, 
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6 as mld_ipv6
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Optional, Sequence
 
 #: Test tier (#1958): one process variable's switch at two sites, interpreter-independent
 #: pure Python.
@@ -104,16 +104,18 @@ class ReadTestCase(unittest.TestCase):
         self.assertIsInstance(layer, ICMPv6)
         return layer, messages
 
-    def rebuilds(self, layer: 'Any', raw: bytes) -> None:
-        """``layer`` rebuilds as ``raw`` from its data and from :obj:`dict`, reporting nothing new."""
+    def rebuilds(self, layer: 'Any', raw: bytes, expected: 'Sequence[str]' = ()) -> None:
+        """``layer`` rebuilds as ``raw`` from its data and from :obj:`dict`, reporting ``expected``."""
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         for data in (layer.info, layer.info.to_dict()):
             with reported() as messages:
                 again = ICMPv6.from_data(data)
                 self.assertEqual(bytes(again).hex(), raw.hex())
-            self.assertEqual(messages, [])
-        self.assertEqual(ICMPv6.from_data(layer.info).info, layer.info)
+            self.assertEqual(messages, list(expected))
+        with reported() as messages:
+            again = ICMPv6.from_data(layer.info)
+        self.assertEqual((again.info, messages), (layer.info, list(expected)))
 
 
 class RDNSSTests(ReadTestCase):

@@ -51,8 +51,9 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
-    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'TimestampOption', 'NonceOption',
+    'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
+    'PREF64Option',
 
     'CompressedName', 'RawName',
 ]
@@ -1543,6 +1544,26 @@ class AddressListOption(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
+
+
+@info_final
+class TimestampOption(NDOption):
+    """Data model for a Timestamp option (:rfc:`3971#section-5.3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Seconds since midnight UTC on January 1, 1970, the Timestamp's high 48 bits.
+    seconds: 'int'
+    #: Fraction of a second, in units of 1/64K, its low 16 bits.
+    fraction: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', seconds: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     fraction: 'int') -> 'None': ...
 
 
 @info_final

@@ -158,6 +158,7 @@ its Code Suffix, see
    .. automethod:: _read_opt_advertisement_interval
    .. automethod:: _read_opt_home_agent_information
    .. automethod:: _read_opt_address_list
+   .. automethod:: _read_opt_timestamp
    .. automethod:: _read_opt_nonce
    .. automethod:: _read_opt_route_information
    .. automethod:: _read_opt_rdnss
@@ -206,6 +207,7 @@ its Code Suffix, see
    .. automethod:: _make_opt_advertisement_interval
    .. automethod:: _make_opt_home_agent_information
    .. automethod:: _make_opt_address_list
+   .. automethod:: _make_opt_timestamp
    .. automethod:: _make_opt_nonce
    .. automethod:: _make_opt_route_information
    .. automethod:: _make_opt_rdnss
@@ -1630,8 +1632,8 @@ Data there.
      - ``wireshark``
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
-       shows the Reserved of a type 146, 147, 149, 150 or 154 message set with
-       no expert info
+       shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
+       a Timestamp option, set with no expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1643,8 +1645,9 @@ Data there.
      - it is read and built silently, as Scapy 2.8.0 reads each such field
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
-       Update, Duplicate Address or Extended Echo message, which it reads none
-       of (:file:`scapy/layers/inet6.py`)
+       Update, Duplicate Address or Extended Echo message, or a Timestamp
+       option, which it reads none of, the last as ``ICMPv6NDOptUnknown``
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1838,6 +1841,10 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.TimestampOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NonceOption
    :members:
    :show-inheritance:
@@ -1910,6 +1917,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.RouteInformationFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SENDTimestamp
    :members:
    :show-inheritance:
 
@@ -2170,6 +2181,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.AddressListOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.TimestampOption
    :members:
    :show-inheritance:
 
