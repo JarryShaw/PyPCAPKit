@@ -79,7 +79,8 @@ KEPT_IF = "${{ !cancelled() && needs.conda-build.result == 'success' }}"
 #: Release has them: each runs once the step before it succeeded, and the summary on
 #: a KTLO leg.
 KEPT_STEP_IFS = [
-    ('Conda environment creation and activation', "${{ steps.download.outcome == 'success' }}"),
+    ("Pick the latest attempt's package", "${{ steps.download.outcome == 'success' }}"),
+    ('Conda environment creation and activation', "${{ steps.pick.outcome == 'success' }}"),
     ('Index the local channel', "${{ steps.miniconda.outcome == 'success' }}"),
     ('Install the conda package', "${{ steps.index.outcome == 'success' }}"),
     ('Test the conda package', "${{ steps.install.outcome == 'success' }}"),
