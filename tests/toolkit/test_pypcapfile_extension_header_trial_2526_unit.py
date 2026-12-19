@@ -6,9 +6,10 @@ inside IPv4 with
 :meth:`~pcapkit.protocols.protocol.ProtocolBase._parse_next_layer`, and answers
 :data:`None` when that raises, as :func:`~pcapkit.corekit.decorators.beholder`
 replaces such a layer. The #2308 rule applies: the trial's warnings describe a
-header nothing keeps, so they go with it. Outside ``beholder`` they are reported
-as the error leaves, so a HIP header cut to 8 octets warns ``packet length < 0``
-twice before the answer. A header the trial keeps warns from the caller's line.
+header nothing keeps, so they go with it. Outside ``beholder`` only a parser
+that opts out of the hold (#3945) reports them as the error leaves, so the tests
+opt HIP out, whose header cut to 8 octets warns ``packet length < 0``. A header
+the trial keeps warns from the caller's line.
 
 The answers are cached by octets, so each test clears the cache before it asks.
 :mod:`pcapkit` is imported inside each test.
@@ -17,9 +18,14 @@ The answers are cached by octets, so each test clears the cache before it asks.
 
 import inspect
 import unittest
+import unittest.mock
 import warnings
+from typing import TYPE_CHECKING
 
 from tests.utilities._harness import capture
+
+if TYPE_CHECKING:
+    from typing import Any
 
 #: Test tier (#1958): exercises the warning machinery, which free-threaded
 #: builds make context-aware.
@@ -57,20 +63,39 @@ class TestExtensionHeaderTrial(unittest.TestCase):
         self.assertFalse(beholding.get())
         return answer, caught
 
+    def _opted_out(self) -> 'Any':
+        """HIP opted out of the hold until the block ends, so its raising parse reports its warnings."""
+        from pcapkit.protocols.internet.hip.protocol import HIP as Protocol_HIP
+
+        return unittest.mock.patch.object(Protocol_HIP, '__hold_warnings__', False)
+
     def test_raising_trial_warns_nothing(self) -> None:
-        """The cut HIP header raises, answers ``None``, and reports nothing on either channel."""
+        """The cut HIP header, opted out, raises, answers ``None``, and reports nothing on either channel."""
         from pcapkit.utilities.logging import logger
 
-        with capture(logger) as recorder:
+        with self._opted_out(), capture(logger) as recorder:
             answer, caught = self._ask(HIP, HIP_CUT)
         self.assertIsNone(answer)
         self.assertEqual([str(item.message) for item in caught], [])
         self.assertEqual([record.getMessage() for record in recorder.records
                           if record.getMessage().startswith('packet length')], [])
 
+    def test_opted_out_header_warns_outside_the_trial(self) -> None:
+        """Control: opted out, the cut HIP header warns as its parse raises outside ``beholder``."""
+        from pcapkit.protocols.internet.hip.protocol import HIP as Protocol_HIP
+        from pcapkit.protocols.protocol import ProtocolBase
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with self._opted_out(), warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            with self.assertRaises(ProtocolError):
+                ProtocolBase._parse_next_layer(Protocol_HIP, HIP_CUT, len(HIP_CUT))  # pylint: disable=protected-access
+        self.assertIn('packet length < 0: -16', [str(item.message) for item in caught])
+
     def test_error_filter_answers_none(self) -> None:
-        """Control: under ``error``, the cut HIP header answers ``None`` and reports nothing."""
-        answer, caught = self._ask(HIP, HIP_CUT, 'error')
+        """Control: under ``error``, the cut HIP header, opted out, answers ``None`` and reports nothing."""
+        with self._opted_out():
+            answer, caught = self._ask(HIP, HIP_CUT, 'error')
         self.assertIsNone(answer)
         self.assertEqual(caught, [])
 
