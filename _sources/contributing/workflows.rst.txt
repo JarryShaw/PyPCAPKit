@@ -2641,10 +2641,13 @@ push, so workflow comments name the tiers rather than restate them. While the
 branch's pull request is open, it does not re-push tiers a commit on the branch
 already proposes, hand edits or merges of ``main`` on top or not, nor overwrite
 commits it did not make: when the branch holds some and proposes other tiers,
-``detect`` fails, so ``pr`` does not run. Once that pull request is
-merged or closed, the next run with something to propose recreates the branch
-from ``main``, a closed proposal's tiers included. It reports a pre-release
-instead of writing it. Nor does it retire a job (:issue:`1747`):
+``detect`` fails, so ``pr`` does not run. Where no pull request from the branch is
+open, as its last was merged or closed, ``pr`` restarts it from ``main``, a closed
+proposal's tiers included. Where moving the branch would change a workflow file
+``main`` changed since, which that token cannot push, ``pr`` deletes the branch and
+pushes it afresh, which closes its open pull request and opens a new one.
+Python Versions reports a pre-release instead of writing it.
+Nor does it retire a job (:issue:`1747`):
 when the tiers leave
 a matrix job with no leg, as 3.11 reaching end of life leaves
 ``pypcap-parity``, it writes them as computed, warns, and puts the job first in

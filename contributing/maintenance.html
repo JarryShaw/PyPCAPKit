@@ -1553,9 +1553,12 @@ call, through the REST API:
 <code class="docutils literal notranslate"><span class="pre">gh</span> <span class="pre">api</span> <span class="pre">-X</span> <span class="pre">DELETE</span> <span class="pre">repos/JarryShaw/PyPCAPKit/git/refs/heads/&lt;branch&gt;</span></code>. A
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">push</span> <span class="pre">--delete</span></code> naming more than five refs is refused: a repository rule
 caps a push at five branch or tag updates (<code class="docutils literal notranslate"><span class="pre">GH013</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sync/main</span></code> <strong>is never deleted while its pull request is open</strong>, which deleting
-it closes (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>). Its deletion on merge is harmless: Sync Develop’s
-<code class="docutils literal notranslate"><span class="pre">mirror()</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/sync_develop.py</span></code> re-creates it at the next conflict.</p></li>
+<li><p><strong>A branch an open pull request heads is never deleted</strong>, since deleting it closes
+that pull request: <code class="docutils literal notranslate"><span class="pre">sync/main</span></code> (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3075">#3075</a>), and <code class="docutils literal notranslate"><span class="pre">bot/issue-pr-kinds</span></code> or
+<code class="docutils literal notranslate"><span class="pre">bot/python-versions</span></code> once its workflow has opened a pull request from the branch
+of one closed unmerged (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>’s deletion on merge is
+harmless: Sync Develop’s <code class="docutils literal notranslate"><span class="pre">mirror()</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/sync_develop.py</span></code> re-creates it
+at the next conflict.</p></li>
 <li><p><strong>Kept</strong>:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">stable</span></code>, which Stable Branch owns and Read the Docs builds <code class="docutils literal notranslate"><span class="pre">stable</span></code> from

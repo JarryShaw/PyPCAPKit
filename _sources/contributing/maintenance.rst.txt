@@ -802,9 +802,12 @@ As ruled on :issue:`3693`:
    ``gh api -X DELETE repos/JarryShaw/PyPCAPKit/git/refs/heads/<branch>``. A
    ``git push --delete`` naming more than five refs is refused: a repository rule
    caps a push at five branch or tag updates (``GH013``).
-*  ``sync/main`` **is never deleted while its pull request is open**, which deleting
-   it closes (:pr:`3075`). Its deletion on merge is harmless: Sync Develop's
-   ``mirror()`` in :file:`util/sync_develop.py` re-creates it at the next conflict.
+*  **A branch an open pull request heads is never deleted**, since deleting it closes
+   that pull request: ``sync/main`` (:pr:`3075`), and ``bot/issue-pr-kinds`` or
+   ``bot/python-versions`` once its workflow has opened a pull request from the branch
+   of one closed unmerged (:doc:`workflows`). ``sync/main``'s deletion on merge is
+   harmless: Sync Develop's ``mirror()`` in :file:`util/sync_develop.py` re-creates it
+   at the next conflict.
 *  **Kept**:
 
    *  ``stable``, which Stable Branch owns and Read the Docs builds ``stable`` from

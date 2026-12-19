@@ -3345,10 +3345,13 @@ push, so workflow comments name the tiers rather than restate them. While the
 branch’s pull request is open, it does not re-push tiers a commit on the branch
 already proposes, hand edits or merges of <code class="docutils literal notranslate"><span class="pre">main</span></code> on top or not, nor overwrite
 commits it did not make: when the branch holds some and proposes other tiers,
-<code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. Once that pull request is
-merged or closed, the next run with something to propose recreates the branch
-from <code class="docutils literal notranslate"><span class="pre">main</span></code>, a closed proposal’s tiers included. It reports a pre-release
-instead of writing it. Nor does it retire a job (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1747">#1747</a>):
+<code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. Where no pull request from the branch is
+open, as its last was merged or closed, <code class="docutils literal notranslate"><span class="pre">pr</span></code> restarts it from <code class="docutils literal notranslate"><span class="pre">main</span></code>, a closed
+proposal’s tiers included. Where moving the branch would change a workflow file
+<code class="docutils literal notranslate"><span class="pre">main</span></code> changed since, which that token cannot push, <code class="docutils literal notranslate"><span class="pre">pr</span></code> deletes the branch and
+pushes it afresh, which closes its open pull request and opens a new one.
+Python Versions reports a pre-release instead of writing it.
+Nor does it retire a job (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1747">#1747</a>):
 when the tiers leave
 a matrix job with no leg, as 3.11 reaching end of life leaves
 <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>, it writes them as computed, warns, and puts the job first in
