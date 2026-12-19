@@ -723,7 +723,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
            Under ``'scapy'``, a Node Information Query or Reply short of its
            Flags is refused, and one its frame declares short of its Nonce's
-           end is read as cut there (:issue:`3753`).
+           end is read as cut there (:issue:`3753`). A Neighbor Discovery
+           message read as Scapy reads it hands its warnings on, so a rebuild
+           reports them once (:issue:`3956`).
 
         """
         data = self._data
@@ -754,17 +756,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).
         # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
         # ``return`` to the block's own handler (pypy/pypy#5815, #3979).
-        with hold_warnings(hand_on=True) as held:
-            try:
-                whole = length is None or len(data) >= length
-                if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
-                        or kind not in ND_MESSAGE_TYPES):
-                    parsed = super().unpack(length, **kwargs)
-                else:
-                    parsed = self._unpack_like_scapy(length, whole, **kwargs)
-            except Exception:
-                held.discard = True
-                raise
+        with hold_warnings(hand_on=True, discard_on_error=True):
+            whole = length is None or len(data) >= length
+            if (config.MIMIC != 'scapy' or whole and not frame_depth.get() and constructing.get() != 'data'
+                    or kind not in ND_MESSAGE_TYPES):
+                parsed = super().unpack(length, **kwargs)
+            else:
+                parsed = self._unpack_like_scapy(length, whole, **kwargs)
         return parsed
 
     def read(self, length: 'Optional[int]' = None, *,
@@ -7620,8 +7618,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """Parse an ND message as Scapy does, for :meth:`unpack`.
 
         A trial parse reads the options as Scapy does where the octets are whole. A trial
-        refused drops its warnings, and the message is parsed again from its first octet,
-        reading only the octets captured where they fall short of ``length``.
+        kept hands its warnings on, as :meth:`unpack` does, so a rebuild reports them once
+        (:issue:`2711`). A trial refused drops them, and the message is parsed again from its
+        first octet, reading only the octets captured where they fall short of ``length``.
 
         Args:
             length: Length of packet data.
@@ -7633,7 +7632,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         header = self.__header__
-        with hold_warnings() as trial:
+        with hold_warnings(hand_on=True) as trial:
             reader = scapy_nd_option_reader.set(
                 (lambda option: self._read_nd_options([option])) if whole else None)
             try:
