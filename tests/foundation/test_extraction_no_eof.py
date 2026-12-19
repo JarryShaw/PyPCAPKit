@@ -151,8 +151,10 @@ READY = 'NO-EOF-READY'
 #: How a child caps its address space. GraalPy's ``resource`` has no ``setrlimit``
 #: (#1963); a child there is held by the heap cap the leg gives every GraalPy
 #: process, in ``GRAAL_PYTHON_VM_ARGS``, which it inherits. Windows has no
-#: ``resource`` at all (#2102), so a child there is left uncapped too.
-CHILD_CAP = ('' if sys.implementation.name == 'graalpy' or os.name == 'nt'
+#: ``resource`` at all (#2102), so a child there is left uncapped too, as is one
+#: on macOS (#3995): its ``<sys/resource.h>`` defines ``RLIMIT_AS`` as
+#: ``RLIMIT_RSS``, the resident set rather than the address space capped here.
+CHILD_CAP = ('' if sys.implementation.name == 'graalpy' or os.name == 'nt' or sys.platform == 'darwin'
              else 'import resource\nresource.setrlimit(resource.RLIMIT_AS, ({cap}, {cap}))')
 
 #: Preamble for every child: cap the address space, put the tree under test first

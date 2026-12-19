@@ -21,7 +21,8 @@ execs, as :mod:`subprocess` does for a child, since an ignored signal stays
 ignored across ``exec``.
 
 :data:`LIMIT` is the one copy of the number; :file:`.github/workflows/experimental.yml`
-gives its ``experimental`` legs the same cap through ``prlimit --fsize``. Its
+gives its ``experimental`` legs the same cap through ``prlimit --fsize``, and its
+``macos`` leg through this script, as macOS has no ``prlimit`` (#3995). Its
 ``windows`` leg has none: :mod:`resource` is POSIX-only (#2060).
 
 """

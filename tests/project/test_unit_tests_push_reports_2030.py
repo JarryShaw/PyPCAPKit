@@ -97,7 +97,7 @@ SUMMARISED = (
     ('unit-tests.yml', 'coverage'), ('unit-tests.yml', 'integration'),
     ('unit-tests.yml', 'integration-ktlo'), ('unit-tests.yml', 'engine-tests'),
     ('unit-tests.yml', 'pypcap-parity'), ('unit-tests.yml', 'pypcap-parity-ktlo'),
-    ('experimental.yml', 'experimental'), ('experimental.yml', 'windows'),
+    ('experimental.yml', 'experimental'), ('experimental.yml', 'windows'), ('experimental.yml', 'macos'),
     ('python-compatibility.yml', 'compatibility'),
 )
 #: The steps that copy the summary through util/_actions.py's JOB_SUMMARY_COPY.
