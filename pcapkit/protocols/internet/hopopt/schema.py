@@ -3,6 +3,7 @@
 """header schema for hop-by-hop options"""
 
 import collections
+import ipaddress
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ipv6.option import Option as Enum_Option
@@ -597,7 +598,10 @@ class MPLOption(Option, code=Enum_Option.MPL_Option):
 
         """
         if self.flags['type'] == Enum_SeedID.IPV6_SOURCE_ADDRESS:
-            self.seed = packet.get('src', NO_VALUE)
+            # NOTE: S=0 makes the seed the IPv6 Source Address (RFC 7731 s6.1), so with none, as
+            # behind IPv4, there is no seed (#3967).
+            src = packet.get('src')
+            self.seed = src if isinstance(src, ipaddress.IPv6Address) else NO_VALUE
         return self
 
     if TYPE_CHECKING:
