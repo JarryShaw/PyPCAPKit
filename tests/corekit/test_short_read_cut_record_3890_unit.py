@@ -126,6 +126,25 @@ class CutRecordTests(unittest.TestCase):
                 self.assertIsInstance(record, Cut)
                 self.assertEqual((record, getattr(record, 'cause', None)), (('a', 0), 'capture'))
 
+    def test_any_other_mapping_holds_the_record_as_an_item(self) -> None:
+        """A read-only view and the fields a builder is handed are read by key, not through ``vars()``."""
+        import types
+
+        from pcapkit.corekit.schema.short_read import Cut, cut_at
+        from pcapkit.protocols.protocol import _FieldReader
+
+        fields = {'__short_read__': Cut('b', 0, 'declared')}
+        reader = _FieldReader(fields)
+        for holder in (types.MappingProxyType(fields), reader):
+            with self.subTest(holder=type(holder).__name__):
+                record = cut_at(holder)
+                self.assertEqual((record, getattr(record, 'cause', None)), (('b', 0), 'declared'))
+        # reading the record asks the builder's view for it, so its keyword check takes it
+        self.assertIn('__short_read__', reader.asked)
+        self.assertIsNone(cut_at(types.MappingProxyType({})))
+        with self.assertRaises(TypeError):
+            cut_at(object())  # type: ignore[arg-type]
+
     def test_the_info_holds_the_pair_and_a_rebuild_records_its_own_cause(self) -> None:
         """Dumpers write the info's type names, so it keeps the plain pair; a rebuild's parse gives the cause."""
         from pcapkit.protocols.transport.udp import UDP
