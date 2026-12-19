@@ -331,7 +331,7 @@ def fit(blocks: 'list[tuple[str, str]]', room: 'int', url: 'str') -> 'list[str]'
     order = sorted(range(len(blocks)), key=lambda index: len(texts[index]))
     for rank, index in enumerate(order):
         opening, closing = shells[index]
-        # Each block costs its shell and the blank line :func:`render` joins it by.
+        # Each block costs its shell and the blank line render() joins it by.
         share = left // (len(order) - rank) - len(opening) - len(closing) - len(JOIN)
         text = texts[index]
         if len(text) > share:

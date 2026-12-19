@@ -5,7 +5,7 @@ A test that writes without bound fills the runner's disk rather than failing:
 #1372's ``out.json`` grew to several gigabytes on every run. Each pytest and
 unittest step of :file:`.github/workflows/unit-tests.yml` therefore runs as::
 
-    python util/cap_file_size.py python -m pytest ...
+    python util/cap_file_size.py <command>
 
 which sets ``RLIMIT_FSIZE``, soft and hard, to :data:`LIMIT` and then replaces
 itself with the command, so the command's exit status and signals are the step's
