@@ -1927,7 +1927,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
     def _make_data_type_redirect(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                  message: 'Optional[Data_Redirect]' = None, /, *,
-                                 gateway: 'IPv4Address | str | bytes | int' = '0.0.0.0',
+                                 # NOTE: bandit's B104 takes any ``'0.0.0.0'`` for a bind to all interfaces;
+                                 # this one is the unspecified gateway a Redirect carries by default (#4005).
+                                 gateway: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec B104
                                  data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_Redirect':
         """Make ICMP Redirect message.
 
@@ -2199,8 +2201,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     def _make_data_type_address_mask(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                      message: 'Optional[Data_AddressMask]' = None, /, *,
                                      id: 'int' = 0, seq: 'int' = 0,  # pylint: disable=redefined-builtin
-                                     mask: 'IPv4Address | str | bytes | int' = '0.0.0.0', data: 'bytes' = b'',
-                                     **kwargs: 'Any') -> 'Schema_AddressMask':
+                                     # NOTE: bandit's B104 takes any ``'0.0.0.0'`` for a bind to all interfaces;
+                                     # this one is the all-zero mask an Address Mask carries by default (#4005).
+                                     mask: 'IPv4Address | str | bytes | int' = '0.0.0.0',  # nosec B104
+                                     data: 'bytes' = b'', **kwargs: 'Any') -> 'Schema_AddressMask':
         """Make ICMP Address Mask Request or Address Mask Reply message.
 
         Args:
