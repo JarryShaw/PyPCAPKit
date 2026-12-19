@@ -229,9 +229,30 @@ class TestDeclaredLengthPastMaxsize(unittest.TestCase):
                 self.assertEqual(self.extract(_NarrowBytesIO(octets)), [PACKET, PACKET])
 
     def test_extraction_keeps_a_pcapng_block_declaring_past_maxsize(self) -> None:
+        self.assert_pcapng_blocks_kept()
+
+    def test_a_pcapng_block_past_what_struct_sizes_is_kept(self) -> None:
+        """So it is where :func:`struct.calcsize` refuses a count past the limit, as GraalPy's does (#3955)."""
+        calcsize = struct.calcsize
+
+        def narrow_calcsize(fmt: 'str') -> 'int':
+            size = calcsize(fmt)
+            if size > NARROW_MAXSIZE:
+                raise struct.error('total struct size too long')
+            return size
+
+        with unittest.mock.patch('pcapkit.corekit.fields.field.struct.calcsize', narrow_calcsize):
+            self.assert_pcapng_blocks_kept()
+
+    def assert_pcapng_blocks_kept(self) -> None:
+        """Each PCAP-NG block declaring past the limit is kept as captured, as the block before it is."""
         cases = {
             'captured length': _epb(0xFFFF_FFFF),
             'block total length': _epb_total(0xFFFF_FFFC),
+            # NOTE: The data ends inside a comment, so the area declared past it is kept raw (#3955).
+            'block total length, cut in an option': _epb_total(0xFFFF_FFFC)[:-4] + struct.pack('<HH', 1, 8) + b'co',
+            # NOTE: Off 32 bits, the block is first read whole for its padding (#3266).
+            'unaligned block total length': _epb_total(0xFFFF_FFFF),
         }
         for name, block in cases.items():
             with self.subTest(length=name):

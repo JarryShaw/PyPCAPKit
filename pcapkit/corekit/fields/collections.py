@@ -1242,9 +1242,9 @@ class OptionField(ListField, Generic[_TS]):
             Whether the list's :attr:`~pcapkit.corekit.fields.field.FieldBase.on_cut`
             is ``'keep'``, its default, so that :meth:`unpack` keeps the option, as
             the short read :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
-            records (:issue:`2694`); ``'refuse'`` refuses it. A list that keeps such
-            an area as the octets captured instead may override this, as
-            :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField` does.
+            records (:issue:`2694`); ``'refuse'`` refuses it, as
+            :class:`~pcapkit.protocols.misc.pcapng.schema.OptionAreaField`'s does to
+            keep such an area as the octets captured.
 
         .. versionchanged:: 1.13.0
 

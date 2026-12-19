@@ -74,6 +74,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import packet_byteorder
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.corekit.version import VersionInfo
 from pcapkit.protocols.data import Packet as Data_Packet
@@ -6628,7 +6629,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if not rounded and (kind in self.SHORT_PACKET_TYPES and declared < BLOCK_MINIMUM[kind]
                             or declared < self.SHORT_HEADER_TYPES.get(kind, 0)):
             return None
-        octets = self._file.read(padded if rounded else declared)
+        # NOTE: Bounded at ``sys.maxsize``, past which the read raises OverflowError rather than
+        # coming back short, as a block the stream ends inside does (#1975).
+        octets = self._file.read(min(padded if rounded else declared, sys.maxsize))
         self._file.seek(start, io.SEEK_SET)
         if len(octets) < (padded if rounded else declared):
             return None
@@ -6696,7 +6699,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         .. versionadded:: 1.10.0
 
         """
-        if '__short_read__' in schema.__dict__:
+        if field_cut(schema):
             return
         resol = schema.resol
         if (resol.raw if isinstance(resol, DecodedString) else resol.encode('utf-8')).endswith(b'\x00'):

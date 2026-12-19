@@ -20,6 +20,7 @@ import collections
 import collections.abc
 import io
 import struct
+import sys
 from typing import TYPE_CHECKING, Any, cast
 
 from pcapkit.const.pcapng.block_type import BlockType as Enum_BlockType
@@ -44,6 +45,7 @@ from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import byteorder_callback, packet_byteorder
 from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
 from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
 from pcapkit.utilities.conformance import nonconforming
@@ -445,7 +447,9 @@ def declared_option(option: 'Schema') -> 'Optional[bytes]':
 
     """
     declared = declared_octets(option, option_length)
-    if declared is None and '__short_read__' not in option.__dict__ and value_length(option) != option['length']:
+    # NOTE: A cut option reaching the test has its octets declared, or is an end marker read
+    # past the data, whose value matches its Length 0, so no cut decides it (#3890).
+    if declared is None and value_length(option) != option['length']:
         return bytes(option)
     return declared
 
@@ -514,7 +518,9 @@ class OptionAreaField(OptionField):
     or :func:`bounded_option`. A block has no catch point above its fields, so
     raising would abort the whole extraction. This field instead returns the
     area as a single :obj:`bytes` item, which packs back verbatim, and reports
-    no padding after it (:issue:`1325`).
+    no padding after it (:issue:`1325`). Where the data ends inside one of its
+    options, it keeps the area the same way, rather than read the missing octets
+    as zeros, as its :attr:`~pcapkit.corekit.fields.field.FieldBase.on_cut` is ``'refuse'``.
 
     Each option or record ends where its Length says, its value padded to 32
     bits after the four octets of its type and Length (:issue:`3236`). One whose
@@ -534,6 +540,8 @@ class OptionAreaField(OptionField):
        whose Length disagrees with its fields on (:issue:`3258`).
 
     """
+
+    _on_cut: 'Literal["keep", "refuse"]' = 'refuse'
 
     def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> 'list[Any]':
         """Unpack field value from :obj:`bytes`.
@@ -563,9 +571,12 @@ class OptionAreaField(OptionField):
             if self._mismatched and constructing.get() == 'fields':
                 raise
             buffer.seek(start, io.SEEK_SET)
-            raw = buffer.read(max(self._length, 0))
-            warn(f'PCAP-NG: {error}; option area of {len(raw)} octet(s) kept as captured',
-                 ProtocolWarning, stacklevel=stacklevel())
+            # NOTE: Bounded at ``sys.maxsize``, as an area declared past the data may be (#1975, #3955).
+            raw = buffer.read(min(max(self._length, 0), sys.maxsize))
+            # NOTE: An area the capture ends inside is the block's cut, which its parse reports (#3955).
+            if not (self._capture_cut and _capture_ends(packet)):
+                warn(f'PCAP-NG: {error}; option area of {len(raw)} octet(s) kept as captured',
+                     ProtocolWarning, stacklevel=stacklevel())
             self._option_padding = 0
             return [raw]
 
@@ -609,8 +620,8 @@ class OptionAreaField(OptionField):
 
         """
         option = super()._read_by_length(file, option, schema, packet, offset, length, where)
-        record = option.__dict__
-        if '__short_read__' in record or '__remainder__' in record or '__fields_framed__' in record or file.short:
+        state = option.__dict__
+        if cut_at(option) is not None or '__remainder__' in state or '__fields_framed__' in state or file.short:
             return option
 
         # NOTE: The Length counts the value alone, so one padding out to a fixed value with no
@@ -624,20 +635,6 @@ class OptionAreaField(OptionField):
                           f'{where} declares {option["length"]} octet(s) of value, where its '
                           f'fields read {value}', mimic='accept' if mimic == 'fields' else mimic)
         return option
-
-    def _accepts_cut(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
-        """Whether an option the data ends inside, inside its area, may stand.
-
-        Args:
-            option: Option just unpacked, which read short.
-
-        Returns:
-            :data:`False`: a block keeps an area the data ends inside as the
-            octets captured, as it keeps one an option runs past
-            (:issue:`1325`), rather than read its missing octets as zeros.
-
-        """
-        return False
 
     def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
         """Whether an option whose Length disagrees with its fields is read on.
@@ -655,6 +652,22 @@ class OptionAreaField(OptionField):
         """
         self._mismatched = True
         return True
+
+
+def _capture_ends(packet: 'dict[str, Any]') -> 'bool':
+    """Whether a block is read to the end of the capture, as :func:`pcapng_block_selector` hands it.
+
+    Args:
+        packet: Packet data of the block, or of a field inside it.
+
+    Returns:
+        Whether the data the block is handed ends where the capture does, so
+        that a block running past it has no trailing Block Total Length to read
+        (:issue:`3955`).
+
+    """
+    enclosing = packet.get('__packet__')
+    return isinstance(enclosing, collections.abc.Mapping) and bool(enclosing.get('__data_end__'))
 
 
 def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':
@@ -701,6 +714,14 @@ def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[s
         reach a :mod:`struct` template as ``f'{-N}s'``. Measured on 200 Enhanced Packet
         Blocks declaring ``captured_len`` ``0xFFFFFF`` in 8,048 octets.
 
+    A block :func:`pcapng_block_selector` reads to the end of the capture is cut
+    where it runs past it, and holds no trailing Block Total Length, so its area
+    is not clamped: it reads to the end of the data, and the cut is recorded there.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves the area of a block the capture ends inside unclamped (:issue:`3955`).
+
     """
     floored = nonnegative(length)
 
@@ -714,7 +735,7 @@ def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[s
         # The trailing Block Total Length follows the option area in both packet
         # block types, so it is not the area's to read.
         available = remaining - 4
-        if available < 0 or nominal <= available:
+        if available < 0 or nominal <= available or _capture_ends(pkt):
             return nominal
 
         warn(f'PCAP-NG: block declares an option area of {nominal} octet(s) with '
@@ -923,7 +944,9 @@ def pcapng_block_selector(packet: 'dict[str, Any]') -> 'Field':
     """
     block_type = packet['type']  # type: Enum_BlockType
     schema = BlockType.registry[block_type]
-    return SchemaField(length=max(packet['__length__'], 0), schema=schema)
+    # NOTE: What is left of the stream ends where the capture does, so a block running past it is
+    # the capture's cut, its fields past the data unread rather than an overrun (#3955).
+    return SchemaField(length=max(packet['__length__'], 0), schema=schema, packet=carry_cut({}))
 
 
 def _cut_last_line(schema: 'Schema', index: 'int', lines: 'list[str]',
@@ -948,7 +971,7 @@ def _cut_last_line(schema: 'Schema', index: 'int', lines: 'list[str]',
     """
     if index != len(lines) - 1:
         return False
-    return '__short_read__' in schema.__dict__ or (packet is not None and _secrets_cut(packet))
+    return cut_at(schema) is not None or (packet is not None and _secrets_cut(packet))
 
 
 def _malformed_line_message(kind: 'str', labels: 'Callable[[str], Any]', line: 'str') -> 'str':
@@ -1196,7 +1219,8 @@ class BlockType(EnumSchema[Enum_BlockType]):
 
         This method compares the two block lengths and issues a
         :class:`~pcapkit.utilities.warnings.ProtocolWarning` if they are not
-        equal.
+        equal, unless the data ends inside the block, which then holds no
+        trailing length (:issue:`3955`).
 
         Args:
             packet: Unpacked data.
@@ -1205,7 +1229,8 @@ class BlockType(EnumSchema[Enum_BlockType]):
             Revised schema.
 
         """
-        if self.length != self.length2:
+        # NOTE: A block the data ends inside holds no trailing length to compare (#3955).
+        if self.length != self.length2 and cut_at(self) is None:
             block_type = packet.get('__packet__', {}).get('type', 'N/A')
             warn(f'PCAP-NG: [Block {block_type}] block length mismatch: {self.length} != {self.length2}',
                  ProtocolWarning, stacklevel=stacklevel())
