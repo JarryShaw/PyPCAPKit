@@ -1797,7 +1797,7 @@ one runs everything:</p>
 <td><p>✅ <a class="footnote-reference brackets" href="#project-docs-only" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
 <td><p>✅ the project pins, a half per cell</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>: <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code>, <code class="docutils literal notranslate"><span class="pre">macos</span></code></p></td>
 <td><p>❌ skipped</p></td>
 <td><p>❌ skipped</p></td>
 </tr>
@@ -2487,6 +2487,23 @@ Python Versions’ weekly job moves <code class="docutils literal notranslate"><
 every label a job installs it on, but counts no job with <code class="docutils literal notranslate"><span class="pre">continue-on-error:</span> <span class="pre">true</span></code>,
 so this leg never holds <code class="docutils literal notranslate"><span class="pre">latest</span></code> back for the blocking jobs.
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_windows_test_leg_2060.py</span></code> pins the job.</p>
+<p><strong>The macOS leg.</strong> <code class="file docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">macos</span></code> job runs the <code class="docutils literal notranslate"><span class="pre">ALL</span></code> tier
+on <code class="docutils literal notranslate"><span class="pre">macos-latest</span></code> under <code class="docutils literal notranslate"><span class="pre">latest</span></code>, as <code class="docutils literal notranslate"><span class="pre">Python</span> <span class="pre">&lt;latest&gt;</span> <span class="pre">on</span> <span class="pre">macOS</span> <span class="pre">(experimental)</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3995">#3995</a>), beside the Windows leg and set up as it is: the same <code class="docutils literal notranslate"><span class="pre">needs</span></code>,
+condition, caps, pinned actions and steps, less <code class="docutils literal notranslate"><span class="pre">Keep</span> <span class="pre">LF</span> <span class="pre">line</span> <span class="pre">endings</span></code>, since the
+macOS image checks text out with LF. <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> hands pytest the Windows
+leg’s flags and <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> argument file under <code class="file docutils literal notranslate"><span class="pre">util/cap_file_size.py</span></code>, as
+<code class="docutils literal notranslate"><span class="pre">test</span></code> runs it, since macOS has <code class="docutils literal notranslate"><span class="pre">RLIMIT_FSIZE</span></code>. Nothing else of the Linux
+containment runs: macOS has no cgroup scope, <code class="docutils literal notranslate"><span class="pre">prlimit</span></code> or <code class="docutils literal notranslate"><span class="pre">/proc</span></code>, and the leg
+runs no superseded watcher, as the Windows leg runs none. <code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code>
+runs on the image’s <code class="docutils literal notranslate"><span class="pre">/usr/bin/python3</span></code>, as <code class="docutils literal notranslate"><span class="pre">experimental</span></code>’s does. No extra the
+leg installs links <strong class="program">libpcap</strong>, so it installs none, Homebrew’s keg-only one
+included. A test whose mechanism macOS lacks skips there by <code class="docutils literal notranslate"><span class="pre">sys.platform</span></code>, as
+one Windows lacks skips by <code class="docutils literal notranslate"><span class="pre">os.name</span></code>: the <code class="docutils literal notranslate"><span class="pre">RLIMIT_AS</span></code> cap
+<code class="file docutils literal notranslate"><span class="pre">tests/protocols/misc/test_pcapng_unit.py</span></code> measures a parse under is one,
+since macOS’s <code class="docutils literal notranslate"><span class="pre">RLIMIT_AS</span></code> is its <code class="docutils literal notranslate"><span class="pre">RLIMIT_RSS</span></code>. Python Versions’ weekly job
+counts neither leg, as neither gates anything.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_macos_test_leg_3995.py</span></code> pins the job.</p>
 </section>
 <section id="test-tiers">
 <h2>Test Tiers<a class="headerlink" href="#test-tiers" title="Link to this heading">¶</a></h2>
@@ -2565,7 +2582,7 @@ text, the same on every interpreter, so a project pin runs them once per push
 <td><p>the project pins</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">latest</span></code>’s coverage leg and PyPy’s among them, <code class="docutils literal notranslate"><span class="pre">test-ktlo</span></code>,
-<code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code></p></td>
+<code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code>, <code class="docutils literal notranslate"><span class="pre">macos</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ALL</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">integration</span></code> on <code class="docutils literal notranslate"><span class="pre">latest</span></code></p></td>
@@ -2686,8 +2703,8 @@ inherits the cap. A write past it raises <code class="docutils literal notransla
 Python, since CPython ignores <code class="docutils literal notranslate"><span class="pre">SIGXFSZ</span></code>, so the test errors; any other program is
 killed by the signal, whose default action the script restores before it execs.
 <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code> legs get the same 2 GiB through
-<code class="docutils literal notranslate"><span class="pre">prlimit</span> <span class="pre">--fsize</span></code> (see above); its <code class="docutils literal notranslate"><span class="pre">windows</span></code> leg has no cap, as Windows has no
-<code class="docutils literal notranslate"><span class="pre">RLIMIT_FSIZE</span></code>.</p>
+<code class="docutils literal notranslate"><span class="pre">prlimit</span> <span class="pre">--fsize</span></code> (see above), and its <code class="docutils literal notranslate"><span class="pre">macos</span></code> leg through the script; its
+<code class="docutils literal notranslate"><span class="pre">windows</span></code> leg has no cap, as Windows has no <code class="docutils literal notranslate"><span class="pre">RLIMIT_FSIZE</span></code>.</p>
 <p><code class="file docutils literal notranslate"><span class="pre">tests/project/test_file_size_caps_1969.py</span></code> fails when a command in
 <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code> runs pytest, unittest or <code class="file docutils literal notranslate"><span class="pre">util/run_unittest_leg.py</span></code>
 without the script, and runs the script against a small limit.</p>
@@ -2717,8 +2734,8 @@ to a script. Each script’s docstring says what it does; each has tests under
 <code class="docutils literal notranslate"><span class="pre">compatibility</span></code>, <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and
 <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> (and so their KTLO twins), as
 <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">ktlo</span></code>;
-<code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code> and
-<code class="docutils literal notranslate"><span class="pre">windows</span></code>, as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">experimental</span></code>.</p></td>
+<code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code>,
+<code class="docutils literal notranslate"><span class="pre">windows</span></code> and <code class="docutils literal notranslate"><span class="pre">macos</span></code>, as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">experimental</span></code>.</p></td>
 <td><p>❌</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/classify_changes.py</span></code></p></td>
@@ -2747,7 +2764,7 @@ and <code class="docutils literal notranslate"><span class="pre">gate</span></co
 <tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/pip_install.py</span></code></p></td>
 <td><p>The install step of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code> and
 <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> (and so their KTLO twins), <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s
-<code class="docutils literal notranslate"><span class="pre">experimental</span></code> and <code class="docutils literal notranslate"><span class="pre">windows</span></code> and <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">experimental</span></code>, <code class="docutils literal notranslate"><span class="pre">windows</span></code> and <code class="docutils literal notranslate"><span class="pre">macos</span></code> and <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">compatibility</span></code>, at the
 job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>, and of <code class="docutils literal notranslate"><span class="pre">unittest-ordering</span></code>, <code class="docutils literal notranslate"><span class="pre">project-tests</span></code> and
 <code class="docutils literal notranslate"><span class="pre">gate</span></code>, at <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></td>
