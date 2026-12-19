@@ -56,6 +56,7 @@ class FakeRun:
     def __init__(self, reply: 'Callable[[tuple[str, ...]], subprocess.CompletedProcess[str]]') -> None:
         self.calls = []  # type: list[tuple[str, ...]]
         self.reply = reply
+        self.printed = ''
 
     def __call__(self, *argv: 'str', check: 'bool' = True) -> 'subprocess.CompletedProcess[str]':
         self.calls.append(argv)
@@ -203,9 +204,10 @@ class TestPublishing(unittest.TestCase):
             with mock.patch.object(issue_pr_kinds, 'run', fake), \
                     mock.patch.object(issue_pr_kinds, 'OUTPUT', pathlib.Path(tmp, 'out.json')), \
                     mock.patch.dict(os.environ, {'APP_SLUG': 'pcapkit-release', 'APP_BOT_ID': '7'}), \
-                    mock.patch('sys.stdout', new_callable=io.StringIO):
+                    mock.patch('sys.stdout', new_callable=io.StringIO) as out:
                 self.assertEqual(issue_pr_kinds.publish('o/r', source, 'https://run'), 0)
                 self.assertEqual(pathlib.Path(tmp, 'out.json').read_text('utf-8'), TEXT)
+            fake.printed = out.getvalue()
         return fake
 
     def test_nothing_staged_pushes_nothing(self) -> None:
@@ -247,6 +249,8 @@ class TestPublishing(unittest.TestCase):
         self.assertGreater(fake.calls.index(created[0]), fake.calls.index(pushes[-1]))
         self.assertEqual(created[0][created[0].index('--head') + 1], issue_pr_kinds.BRANCH)
         self.assertEqual(created[0][created[0].index('--base') + 1], 'main')
+        # The branch exists here with no pull request open, so the log promises none closing.
+        self.assertIn('its open pull request, if any, closes and a new one opens', fake.printed)
 
     def test_another_push_failure_raises(self) -> None:
         with self.assertRaises(RuntimeError):

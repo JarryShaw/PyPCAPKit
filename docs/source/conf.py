@@ -559,7 +559,7 @@ html_context = {
 # maintenance page rendered 300px wide, at under a quarter of their natural size.
 # ``startOnLoad`` repeats the plugin's default, which this setting replaces
 # wholesale. ``_static/mermaid.css`` centres a diagram narrower than the page, as
-# the full-width box did.
+# the plugin's full-width box does.
 mermaid_width = 'fit-content'
 mermaid_height = 'auto'
 # Pinned so that a plugin upgrade cannot move it (#2950). 12.4.1's defaults -- ELK
