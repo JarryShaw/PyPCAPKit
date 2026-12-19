@@ -1,0 +1,121 @@
+1.12.1 -- unreleased
+====================
+
+A bug-fix release: the registrars refuse a key their field cannot hold, and leave
+every registry as it was when a call raises; a header, body or list refused warns
+nothing before its refusal; a header the capture cuts inside its options or
+parameters reads short; a builder refuses a key or data model of another layout; a
+PPP option Length its specification does not allow is warned of; and a short IPv6
+option is framed as its Mimic Mode row says. The change to what TCP's ``make()``
+raises for options past 40 octets is a breaking change, marked
+**a breaking change to** and ending with how to migrate.
+
+* **Changed** -- **a breaking change to** what TCP's ``make()`` raises for options
+  that, padded, run past the 40 octets a Data Offset leaves them
+  (:rfc:`9293#section-3.1`): a :exc:`~pcapkit.utilities.exceptions.ProtocolError`
+  naming TCP and the padded length, where the Data Offset's bit field raised a
+  :exc:`~pcapkit.utilities.exceptions.FieldValueError` naming neither TCP nor its
+  options (:issue:`3801`, :pr:`3813`). To migrate, catch ``ProtocolError``, or
+  :exc:`ValueError`, which both are, where ``FieldValueError`` was caught.
+
+* **Changed** -- The ``docs`` extra requires ``Sphinx>=9.0`` on Python 3.11 or newer,
+  where it required ``Sphinx>=7.3`` on any Python (:issue:`3923`, :pr:`3925`).
+  Sphinx 9.0 is the first release to register the hyphenated version-directive
+  aliases, and none that does runs below Python 3.11, so there the extra sets no
+  Sphinx floor of its own.
+
+* **Fixed** -- A registrar keyed by a bare :class:`int` refuses one the field it is
+  read from cannot hold, before writing any registry, with a
+  :exc:`~pcapkit.utilities.exceptions.RegistryError` naming the registry and its
+  range, where it registered a key no frame can carry, as
+  ``register_udp(70000, Raw)`` did (:issue:`3777`, :pr:`3785`). TCP, UDP, DCCP,
+  SCTP, IPX, FRAD, Loopback and Netlink declare that width as ``__proto_bits__``.
+  :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`
+  refuses such a key for their registries too, and for Loopback, FRAD and Netlink
+  one equal to no :class:`int` in the field, such as ``'2'`` or ``2.5``,
+  registering any other as given.
+
+* **Fixed** --
+  :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code`,
+  :func:`~pcapkit.foundation.registry.protocols.misc.register_linktype` and
+  :func:`~pcapkit.foundation.registry.protocols.transport.register_apptype` put back
+  what they wrote when a later write raises, so a call failing at a destination with
+  no registry, or on a :exc:`~pcapkit.utilities.warnings.RegistryWarning` a filter
+  raises as an error, leaves every registry as it was, where those written before
+  the failure kept the protocol (:issue:`3816`, :pr:`3823`, :issue:`3826`,
+  :issue:`3854`, :pr:`3851`). The call raises what its first failing target raises,
+  as in 1.12.0.
+
+* **Fixed** -- A body or list running past its Length is refused with no
+  :exc:`~pcapkit.utilities.warnings.SchemaWarning` first, where reading past it
+  warned ``packet length < 0`` before the refusal: a standalone PPP BAP Response
+  short of its Response Code, which reads its Response Code only where its Length
+  holds it (:issue:`3783`, :pr:`3794`), a PPP option list or PPPoE tag list
+  (:issue:`3791`, :pr:`3796`), and a DTLS unified-header or ``tls12_cid`` record
+  parsed on its own, an HTTP/2 frame or an MH message (:issue:`3798`, :pr:`3819`).
+  Each refusal keeps its exception and message, so under a filter raising warnings
+  as errors the refusal is what is raised.
+
+* **Fixed** -- A header refused once its options or parameters are read raises its
+  :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, under a filter raising
+  warnings as errors too, where it reported their warnings first, and a header kept
+  reports them, or hands them to an enclosing
+  :class:`~pcapkit.utilities.warnings.hold_warnings` block that holds: HIP
+  (:issue:`3828`, :pr:`3837`), TCP and IPv4 (:issue:`3868`, :pr:`3900`), DCCP, SCTP,
+  ICMPv6 and MH (:issue:`3895`, :pr:`3906`), and HOPOPT and IPv6-Opts
+  (:issue:`3884`, :pr:`3940`). ``hold_warnings`` takes ``hand_on`` and
+  ``discard_on_error`` for it.
+
+* **Fixed** -- Parsed on its own, a TCP, IPv4 or DCCP header the capture cuts inside
+  its options, or a HIP header cut inside its parameters, reads short and rebuilds
+  the octets captured, where it was refused (:issue:`3830`, :issue:`3832`,
+  :pr:`3900`, :issue:`3799`, :pr:`3819`, :issue:`3827`, :pr:`3837`). A HIP
+  parameter is found at the offset the Lengths before it give, a Length past its
+  fields included, so a ``HIP_MAC`` after such a parameter verifies, where it
+  failed.
+
+* **Fixed** -- A HOPOPT or IPv6-Opts header the capture cuts inside an option reads
+  short, where it warned or was refused: one cut after an SMF_DPD option's type
+  octet, which warned ``packet length < 0`` (:issue:`3829`, :pr:`3831`); and an MPL
+  option cut after its type octet or its Opt Data Len, a Line Identification option
+  cut after its Opt Data Len, and an option cut after a Length its fields disagree
+  with, which reads as the whole option and warns of the Length once the octets
+  read size its fields, as
+  :class:`~pcapkit.corekit.fields.collections.OptionField`'s ``cut_by_length``
+  frames it (:issue:`3836`, :issue:`3856`, :issue:`3871`, :pr:`3882`). An MH Home
+  Agent Switch message cut before the addresses it counts reads short too
+  (:issue:`3833`, :pr:`3882`), and an IPv6 packet cut inside its Hop-by-Hop Options
+  header is not taken to lack a Jumbo Payload option, where it warned that it did,
+  except under ``PCAPKIT_MIMIC=wireshark``, as tshark 5.0.1 flags it
+  (:issue:`3870`, :pr:`3882`).
+
+* **Fixed** -- A PPPoE discovery packet the capture cuts is refused where a tag runs
+  past its Length, as one nothing cuts is, where the check was skipped and the
+  packet read with a warning (:issue:`3800`, :pr:`3819`).
+
+* **Fixed** -- ``make()``, ``from_fields`` and ``from_data`` refuse a key only another
+  layout of what they build has, or a data model of another layout, where they
+  built the item and dropped it (:issue:`3883`, :pr:`3897`). This holds for a DNS
+  OPT pseudo-record or resource record, an EAP Expanded Type or Expanded Nak, an
+  IPv4, HOPOPT or IPv6-Opts Quick-Start Request or Report, a HOPOPT or IPv6-Opts
+  SMF DPD option of either mode, a Radiotap field, and a PCAP-NG block. Each
+  layout's own keys and data models still build.
+
+* **Fixed** -- A PPP option at a Length its specification does not allow, such as an
+  ECP or CCP OUI option below 6 or a Deflate option other than 4, is warned of on a
+  parse and read on, its data kept as octets and rebuilt byte for byte, and refused
+  on a construction, where it was read and built silently (:issue:`3885`,
+  :pr:`3902`). A Configure-Reject, which echoes the options it rejects unmodified
+  (:rfc:`1661#section-5.4`), reads and builds one silently, and the Mimic Mode rows
+  follow Wireshark's ``dissect_ccp``, ``dissect_bacp`` and ``dissect_bap``.
+
+* **Fixed** -- A HOPOPT or IPv6-Opts option whose Opt Data Len is short of its
+  fields is framed as its Mimic Mode row says. Under ``PCAPKIT_MIMIC=wireshark``
+  the option after it is read where its fields end, as tshark 5.0.1's
+  ``dissect_opts`` goes on, where it was read at its Length, as a Wireshark
+  development commit reads it, and a Line Identification option of Opt Data Len 0
+  whose fields would run past the data is warned of rather than refused
+  (:issue:`3850`, :pr:`3903`). An MPL, SMF DPD or CALIPSO option so short warns
+  with ``PCAPKIT_MIMIC`` unset, reads silently under ``dpkt`` and ``scapy``, and is
+  framed by its fields under ``wireshark``, where under every value it refused the
+  whole header (:issue:`3911`, :pr:`3926`).

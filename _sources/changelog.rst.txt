@@ -36,6 +36,11 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
+* **1.12.1** (unreleased) -- A bug-fix release: registrars refusing a key their
+  field cannot hold and restoring what a raising call wrote, refused headers and
+  lists warning nothing first, headers cut inside their options read short, and
+  builders refusing another layout's keys. :doc:`Full changelog <changelog/1.12.1>`.
+
 * **1.12.0** (2026-12-16) -- Dissectors for EAPOL and EAP, L2TPv3, L2F, MQTT, NNTP,
   SNMP and RADIUS, the RFC-specified SCTP payload protocols and the 3GPP and O-RAN
   application protocols, 802.11 Management frame bodies and PPP's remaining control
@@ -243,6 +248,7 @@ carries only the version being released.
    :hidden:
    :maxdepth: 1
 
+   changelog/1.12.1
    changelog/1.12.0
    changelog/1.11.2
    changelog/1.11.1
