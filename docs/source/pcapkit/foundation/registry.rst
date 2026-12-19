@@ -154,6 +154,8 @@ Link Layer Registries
 
 .. autofunction:: pcapkit.foundation.registry.protocols.link.register_radiotap_field
 
+.. autofunction:: pcapkit.foundation.registry.protocols.link.register_snap_pid
+
 Internet Layer Registries
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 

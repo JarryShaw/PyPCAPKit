@@ -847,6 +847,13 @@ taking the name its class is registered by in the extractor, so one function rea
 every registered class. :file:`tests/foundation/registry/test_registry_wrapper_signatures_2838_unit.py`
 fails on a wrapper whose parameters are not its classmethod's.
 
+**A map keyed by a pair takes the key and the entry positionally and the pair's
+qualifier keyword-only**, as
+:meth:`MH.register_multicast <pcapkit.protocols.internet.mh.protocol.MH.register_multicast>`
+takes ``option`` beside the format octet and
+:meth:`SNAP.register_pid <pcapkit.protocols.link.snap.protocol.SNAP.register_pid>` takes
+``oui`` beside the PID, and their wrappers mirror them (:issue:`3986`).
+
 **The wrappers are split by layer**, one submodule of
 :mod:`pcapkit.foundation.registry.protocols` per subpackage of
 :mod:`pcapkit.protocols` -- :mod:`~pcapkit.foundation.registry.protocols.link`,

@@ -47,6 +47,7 @@ from pcapkit.protocols.link.ppp.protocol import PPP
 from pcapkit.protocols.link.ppp.schema import ControlPacket as Schema_PPP_ControlPacket
 from pcapkit.protocols.link.radiotap.protocol import Radiotap
 from pcapkit.protocols.link.radiotap.schema import RadiotapField as Schema_Radiotap_Field
+from pcapkit.protocols.link.snap.protocol import SNAP
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.logging import get_logger
 
@@ -80,7 +81,7 @@ __all__ = [
     'register_arphrd', 'register_eap_type', 'register_eapol', 'register_frad',
     'register_ieee802_11_management', 'register_ieee802_11_element', 'register_ieee802_11_extension',
     'register_lsap', 'register_mpls', 'register_netlink', 'register_ppp',
-    'register_ppp_control', 'register_radiotap', 'register_radiotap_field',
+    'register_ppp_control', 'register_radiotap', 'register_radiotap_field', 'register_snap_pid',
 ]
 
 #: logging.Logger: Module-level logger, a child of the package-wide
@@ -685,3 +686,41 @@ def register_radiotap_field(code: 'Radiotap_FieldType',
         if schema is not None:
             Schema_Radiotap_Field.register(code, schema)
     logger.debug('registered radiotap field parser: %s', code.name)
+
+
+# NOTE: pcapkit.protocols.link.snap.protocol.SNAP.__pid__
+def register_snap_pid(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
+                      oui: 'int') -> 'None':
+    r"""Register the protocol class a PID under a vendor OUI is parsed as.
+
+    The function will register the given protocol class to the
+    :data:`pcapkit.protocols.link.snap.protocol.SNAP.__pid__` registry. The PID
+    under OUI ``00-00-00`` is an EtherType, which :func:`register_ethertype`
+    registers.
+
+    Arguments:
+        code: PID, as ``oui`` assigns it
+        protocol: module descriptor or a
+            :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+        oui: OUI the PID is assigned under
+
+    Raises:
+        RegistryError: If ``code`` or ``oui`` is not an :class:`int` (a
+            :class:`bool` is not accepted, even though it is one) or is a member
+            of an enum, ``code`` is outside the 16-bit PID's ``0`` to ``65535``,
+            ``oui`` is outside the 24-bit OUI's ``1`` to ``16777215``, or
+            ``protocol`` is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
+            subclass.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, None, SNAP)
+    _check_code(oui, None, SNAP, name='oui')
+    if not 0 <= code <= 0xFFFF:
+        raise RegistryError(f'SNAP: code must be an int from 0 to 65535, not {code!r}')
+    if not 0 <= oui <= 0xFFFFFF:
+        raise RegistryError(f'SNAP: oui must be an int from 1 to 16777215, not {oui!r}')
+
+    SNAP.register_pid(code, protocol, oui=oui)
+    logger.debug('registered SNAP PID: %06X %04X', oui, code)

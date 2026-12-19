@@ -35,8 +35,9 @@ Where the PDU comes from, and where its information field goes:
            carrying an MSDU and LINKTYPE_ATM_RFC1483 carry LLC, whose control field
            format sends an I PDU or a UI PDU to LLC.__proto__ by DSAP, and an S, or a U
            other than UI, to Raw. DSAP 0xAA paired with SSAP 0xAA goes to SNAP, where
-           OUI 00-00-00 passes the PID as an EtherType to Link.__proto__, while any
-           other OUI, a paired DSAP with another SSAP and a DSAP with no entry are Raw.
+           OUI 00-00-00 passes the PID as an EtherType to Link.__proto__ and any
+           other OUI passes the OUI and the PID to SNAP.__pid__, while a paired DSAP
+           with another SSAP and a DSAP with no entry are Raw.
        }
 
        ETH["Ethernet, Length/Type up to 0x05DC"] --> LLC
@@ -49,7 +50,8 @@ Where the PDU comes from, and where its information field goes:
        DSAP -->|"paired, another SSAP"| RAW
        DSAP -->|"no entry"| RAW
        SNAP -->|"00-00-00: the PID as an EtherType"| LINK["Link.__proto__"]
-       SNAP -->|"any other"| RAW
+       SNAP -->|"any other: the OUI and the PID"| PID{"SNAP.__pid__"}
+       PID -->|"no entry"| RAW
 
 .. versionadded:: 1.9.0
 

@@ -272,6 +272,8 @@ NOT_A_COPY = {
     ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'info.header[4:6]'):
         "the fixed IPv6 header's Payload Length field, octets 4 to 6 (:rfc:`8200#section-3`), "
         'not the Next Header offset',
+    ('pcapkit/foundation/registry/protocols/link.py', '0 <= code <= 65535'):
+        'the 16-bit width of a SNAP PID, not an IP length',
     ('pcapkit/foundation/traceflow/tcp/traceflow.py', 'packet.header[13] & 0x10'):
         'the ACK bit of the TCP flags octet (:rfc:`9293#section-3.1`), not a pcap record header',
     ('pcapkit/protocols/application/dtls/const.py', '_CIPHERTEXT_MIN_LENGTH = 16'):
@@ -370,6 +372,8 @@ NOT_A_COPY = {
         "the PHY version at bit 12 of the U-SIG field's common word, not the TCP Data Offset octet",
     ('pcapkit/protocols/link/radiotap/schema.py', "{'ru_offset': (8, 6)}"):
         "the 6-bit RU allocation offset of the HE field's data2, not the IPv6 Next Header offset",
+    ('pcapkit/protocols/link/snap/protocol.py', 'oui >> 16'):
+        'a bit shift: the first octet of a 24-bit OUI, printed in hex',
     ('pcapkit/protocols/misc/pcap/frame/protocol.py', 'version == 6'):
         'the IP version number, not the decimal places of a resolution',
     ('pcapkit/protocols/misc/pcapng/const.py', "{'crc_error': (24, 1)}"):
