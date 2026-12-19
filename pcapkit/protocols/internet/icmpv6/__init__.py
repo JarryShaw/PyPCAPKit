@@ -120,6 +120,7 @@ from pcapkit.protocols.internet.icmpv6.data import ExperimentalMobility as Data_
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoReply as Data_ExtendedEchoReply
 from pcapkit.protocols.internet.icmpv6.data import ExtendedEchoRequest as Data_ExtendedEchoRequest
 from pcapkit.protocols.internet.icmpv6.data import FMIPv6 as Data_FMIPv6
+from pcapkit.protocols.internet.icmpv6.data import FMIPv6Message as Data_FMIPv6Message
 from pcapkit.protocols.internet.icmpv6.data import \
     HomeAgentAddressDiscoveryReply as Data_HomeAgentAddressDiscoveryReply
 from pcapkit.protocols.internet.icmpv6.data import \
