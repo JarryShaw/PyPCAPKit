@@ -6,8 +6,8 @@ type/length/value fields (Cisco, *LAN Products Frame Formats*, CDP Packet Format
 the Address count and the Capabilities take four octets each, as Scapy reads them.
 The checksum is the Internet checksum (RFC 1071); under ``wireshark``, an odd count
 of octets is padded as Cisco does, as tshark verifies it. A version other than 1
-warns on a parse and is refused on a construction, and tshark accepts it. Each
-packet rebuilds byte for byte.
+warns on a parse and is refused on a construction, and tshark accepts it, as DPKT
+and Scapy do but on PPP. Each packet rebuilds byte for byte.
 
 """
 
@@ -92,22 +92,28 @@ class TestCDP(unittest.TestCase):
         self.assertEqual(bytes(CDP.from_data(info)), frame(TLVS))
 
     def test_version_other_than_1(self) -> 'None':
-        """Version 2 warns on a parse and is refused on a construction, but under ``wireshark``."""
+        """Version 2 warns on a parse and is refused on a construction, unset; each engine takes it.
+
+        tshark reads any version, and so do DPKT's ``CDP`` and Scapy's ``CDPv2_HDR``, which
+        know no carrier and build any version: a packet read alone or built follows them.
+        One PPP carries, where neither reads CDP, is read as unset (#4026), as
+        ``test_snap_cdp_mimic_4026_unit`` pins.
+        """
         from pcapkit.protocols.application.cdp import CDP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for value in (None, 'dpkt', 'scapy'):
+        with mimic(None):
+            with collect_protocol_warnings() as caught:
+                CDP(frame(TLVS, version=2))
+            self.assertEqual(caught, ['CDP: version 2 is not 1'])
+            with self.assertRaisesRegex(ProtocolError, 'version 2 is not 1'):
+                CDP.from_fields(version=2)
+        for value in ('wireshark', 'dpkt', 'scapy'):
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as caught:
                     CDP(frame(TLVS, version=2))
-                self.assertEqual(caught, ['CDP: version 2 is not 1'])
-                with self.assertRaisesRegex(ProtocolError, 'version 2 is not 1'):
-                    CDP.from_fields(version=2)
-        with mimic('wireshark'):
-            with collect_protocol_warnings() as caught:
-                CDP(frame(TLVS, version=2))
-            self.assertEqual(caught, [])
-            self.assertEqual(CDP.from_fields(version=2).info.version, 2)
+                self.assertEqual(caught, [])
+                self.assertEqual(CDP.from_fields(version=2).info.version, 2)
 
     def test_checksum_is_rfc_1071(self) -> 'None':
         """The checksum built is RFC 1071's, which verifies, and a wrong one warns."""
