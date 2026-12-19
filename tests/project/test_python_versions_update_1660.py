@@ -1671,9 +1671,13 @@ class TestTheWorkflow(unittest.TestCase):
         command = audit['run'].split('2>&1')[0].split()
         self.assertEqual(command[:4], ['python', '-m', 'unittest', '-v'])
         self.assertEqual(tuple(command[4:]), module.AUDIT)
-        self.assertEqual(self.jobs['detect']['outputs'], {'changed': '${{ steps.update.outputs.changed }}',
-                                                           'publish': '${{ steps.update.outputs.publish }}',
-                                                           'status': '${{ steps.run-report.outputs.status }}'})
+        outputs = self.jobs['detect']['outputs']
+        # tests.project.test_report_attempt evaluates `report-attempt` (#3985).
+        self.assertEqual(set(outputs), {'changed', 'publish', 'status', 'report-attempt'})
+        self.assertEqual({key: value for key, value in outputs.items() if key != 'report-attempt'},
+                         {'changed': '${{ steps.update.outputs.changed }}',
+                          'publish': '${{ steps.update.outputs.publish }}',
+                          'status': '${{ steps.run-report.outputs.status }}'})
         upload = self.step('detect', 'Upload the proposal')
         self.assertEqual(upload['if'], "${{ steps.update.outputs.publish == 'true' }}")
         # The proposal's files/.github/python-versions.toml is a hidden path.

@@ -140,7 +140,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
         """Lint's report steps come last, skip a pull request, and never fail the job."""
         spec = load(LINT)
         lint = spec['jobs']['lint']
-        self.assertEqual(lint['outputs'], {'status': '${{ steps.run-report.outputs.status }}'})
+        # tests.project.test_report_attempt evaluates `report-attempt` (#3985).
+        self.assertEqual(set(lint['outputs']), {'status', 'report-attempt'})
+        self.assertEqual(lint['outputs']['status'], '${{ steps.run-report.outputs.status }}')
         steps = lint['steps']
         self.assertEqual([entry.get('name') for entry in steps][-2:], ['Write the run report', 'Upload the run report'])
         self.assertEqual(steps[-2]['id'], 'run-report')
@@ -155,7 +157,7 @@ class TestTheWorkflowsPost(unittest.TestCase):
                 self.assertIn('| tee -a "$RUNNER_TEMP/lint-summary.md" >> "$GITHUB_STEP_SUMMARY"', entry['run'])
         upload = steps[-1]
         self.assertTrue(pinned(upload['uses'], 'actions/upload-artifact'))
-        # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+        # #3970: named by attempt, and read by pattern; test_report_attempt.py runs the pick (#3985).
         self.assertEqual(upload['with']['name'], 'lint-report-${{ github.run_attempt }}')
         self.assertEqual(upload['with']['path'], '${{ runner.temp }}/lint-report.md')
         [download] = [entry for entry in spec['jobs']['discussion']['steps']

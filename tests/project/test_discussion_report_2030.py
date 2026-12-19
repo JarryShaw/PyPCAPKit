@@ -618,7 +618,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
 
     def test_vendor_update_hands_on_its_status(self) -> None:
         job = load('cron-vendor.yml')['jobs']['vendor-update']
-        self.assertEqual(job['outputs'], {'status': '${{ steps.run-report.outputs.status }}'})
+        # tests.project.test_report_attempt evaluates `report-attempt` (#3987).
+        self.assertEqual(set(job['outputs']), {'status', 'report-attempt'})
+        self.assertEqual(job['outputs']['status'], '${{ steps.run-report.outputs.status }}')
 
     def test_no_other_job_runs_the_script(self) -> None:
         for name, *_ in POSTERS:
