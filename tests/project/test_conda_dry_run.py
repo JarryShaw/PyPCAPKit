@@ -86,6 +86,9 @@ KEPT_STEP_IFS = [
     ('Test the conda package', "${{ steps.install.outcome == 'success' }}"),
     ('KTLO summary', '${{ !cancelled() && matrix.ktlo == true }}'),
 ]
+#: The ``if:`` of a sparse checkout's second attempt, which runs only when the
+#: first failed (#3977), and the step it is allowed on.
+RETRY_IF = ('Retry the checkout', "${{ steps.checkout.outcome == 'failure' }}")
 #: What an ``if:`` reads of the event that started the release.
 EVENT = re.compile(r'\bgithub\.(?:event|event_name|ref_name|actor_id)\b|\bvars\.')
 #: What a step that tags, pushes, uploads to an index or a release, posts, or reads
@@ -270,9 +273,11 @@ class TestTheJobsAreCreateReleases(unittest.TestCase):
                 tests = job_id.startswith('conda-test')
                 found = [(step.get('name') or step.get('uses'), step['if']) for step in jobs[job_id]['steps']
                          if 'if' in step]
+                retry = [RETRY_IF] if any(step.get('name') == RETRY_IF[0]
+                                          for step in jobs[job_id]['steps']) else []
                 with self.subTest(workflow=name, job=job_id):
                     self.assertEqual(jobs[job_id].get('if'), KEPT_IF if tests else None)
-                    self.assertEqual(found, KEPT_STEP_IFS if tests else [])
+                    self.assertEqual(found, [*retry, *(KEPT_STEP_IFS if tests else [])])
 
     def test_only_what_reads_the_release_is_left_out(self) -> 'None':
         """What :func:`shared` takes away: each need of a job no dry run has, each step and ``if:`` reading the release."""

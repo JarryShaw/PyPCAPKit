@@ -683,7 +683,7 @@ class TestWorkflow(unittest.TestCase):
 
     def test_the_token_is_the_job_s_own(self) -> None:
         """No secret, by name, by index or whole, in any key of a job or of the workflow."""
-        _, run = steps(WORKFLOW, JOB)
+        *_, run = steps(WORKFLOW, JOB)
         self.assertEqual(run['env']['GH_TOKEN'], '${{ github.token }}')
         self.assertEqual({job_id: job_reads(self.doc, job_id) for job_id in self.doc['jobs']}, {JOB: {'github.token'}})
 
@@ -693,7 +693,7 @@ class TestWorkflow(unittest.TestCase):
             with self.subTest(where=where, value=value):
                 spec = load(WORKFLOW)
                 target = spec['jobs'][JOB]
-                _, run = target['steps']
+                *_, run = target['steps']
                 run['env']['GH_TOKEN'] = 'token'
                 target = {'workflow': spec, 'job': target, 'step': run}[where]
                 target.setdefault('env', {})['LEAKED'] = value
