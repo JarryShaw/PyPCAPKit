@@ -43,6 +43,7 @@ from pcapkit.corekit.schema.declared_length import (check_declared, declared_oct
 from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, record_cut
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_route.data import CRH as Data_CRH
 from pcapkit.protocols.internet.ipv6_route.data import HMACTLV as Data_HMACTLV
@@ -645,8 +646,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: The header's own short read names one of its fields; the one a rebuild is handed may be
         # its routing data's, which names a field of the routing type (#3429).
-        record = schema.__dict__.get('__short_read__')
-        if record is not None and record[0] not in schema.__fields__:
+        record = cut_at(schema)
+        if record is not None and record.field not in schema.__fields__:
             record = None
 
         # NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its
@@ -654,7 +655,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         cut = config.MIMIC == 'scapy' and record is not None
         if self._tail > 8 and not cut:
             declared = schema.data.__dict__.get('__declared__')
-            if declared is None and constructing.get() is None and '__short_read__' in schema.data.__dict__:
+            if declared is None and constructing.get() is None and cut_at(schema.data) is not None:
                 declared = span
             keep_declared(ipv6_route, declared)
 
@@ -668,8 +669,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # addresses alone, a Source Route's last one, unless the header's own or kept octets mark it (#3429, #3439).
         cuts = isinstance(schema.data, Schema_Type2) or (
             isinstance(schema.data, Schema_SourceRoute) and not ipv6_route_scapy_tail(schema.length, schema.type))
-        nested = schema.data.__dict__.get('__short_read__') if cuts else None
+        nested = cut_at(schema.data) if cuts else None
         if nested is not None and record is None and ipv6_route.get('__declared__') is None:
+            # NOTE: Written as ``keep_short_read`` writes a header's own cut, the only one it reads (#3890).
             ipv6_route.__update__({'__short_read__': tuple(nested), '__short_width__': length})
 
         if extension:
@@ -755,7 +757,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # ending with the octets, as a parsed one does (#3270).
             try:
                 data_val = Schema_RoutingType.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
-                    data_raw, len(data_raw), {'__data_end__': True})  # type: Schema_RoutingType
+                    data_raw, len(data_raw), carry_cut({}))  # type: Schema_RoutingType
             except Exception as exc:
                 raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] routing data '
                                     f'{data_raw.hex()} does not parse as this type') from exc
@@ -763,7 +765,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # NOTE: The octets read() kept, which the routing type's fields would build more of (#3398).
             declared = cast('bytes', replay_declared(data))
             data_val = Schema_RoutingType.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
-                declared, len(declared), {'__data_end__': True})
+                declared, len(declared), carry_cut({}))
             data_val.__dict__['__declared__'] = declared
             length = self._make_hdr_ext_len(len(data_val.pack()))
             routed = data
@@ -1119,8 +1121,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         # ``header.length`` is Hdr Ext Len, in 8-octet units (RFC 8200 s4.4), not octets: each
         # 16-octet address costs 2, so an odd one leaves 8 octets past the addresses (#3380).
-        record = header.__dict__.get('__short_read__')
-        if header.length % 2 and (record is None or record[0] not in ('length', 'type')):
+        if header.length % 2 and not field_cut(header, 'type'):
             # NOTE: Wireshark's ``dissect_routing6_rt0`` flags it and reads on, so it is as unset (#3316);
             # a Routing Type the capture cut reads as 0, so the rule is not checked there.
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
@@ -1212,8 +1213,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                           mimic=self._mimic('refuse' if header.length < 2 else None))
         # NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it and reads on, so it is as unset (#3316);
         # one the capture cut reads as 0, and is not checked (#3308).
-        record = header.__dict__.get('__short_read__')
-        if header.seg_left != 1 and (record is None or record[0] != 'seg_left'):
+        if header.seg_left != 1 and not field_cut(header, 'seg_left'):
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, not 1',
                           mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
@@ -1313,8 +1313,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the
         # data, so neither rule on it is checked, and the cut is the short read's (#3363).
-        record = header.__dict__.get('__short_read__')
-        counted = record is None or (record[0] == 'data' and record[1] >= 2)
+        counted = not field_cut(header, 'data', 2)
 
         remainder = header.length * 8 - pad_len - (16 - cmpr_e)
         if counted and (remainder < 0 or remainder % (16 - cmpr_i) != 0):
@@ -1422,8 +1421,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         # NOTE: ``Last Entry`` is the data's first octet, so where the capture cut it the rules on it are not
         # checked, and the cut is the short read's.
-        record = header.__dict__.get('__short_read__')
-        if record is None or (record[0] == 'data' and record[1] >= 1):
+        if not field_cut(header, 'data', 1):
             # NOTE: A Segment List past Hdr Ext Len is structural (#3234) whatever Segments Left is;
             # RFC 8754 s4.3.1.1 refuses such a Last Entry only where Segments Left is not 0.
             if (schema.last_entry + 1) * 16 > header.length * 8:
@@ -1731,7 +1729,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if context is not None:
             # NOTE: Provisional, as the HMAC covers the IPv6 Source Address, which the IPv6 layer
             # verifies it over once parsed (#3748).
-            if '__short_read__' in schema.__dict__:
+            if field_cut(schema, 'hmac'):
                 status = SRHAuthStatus.TRUNCATED
             elif context.match(tlv.key_id) is None:
                 status = SRHAuthStatus.NO_KEY
@@ -1833,8 +1831,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: A parse reads the eight octets an odd Hdr Ext Len leaves, or fewer where the capture cut
         # them, as the header's own short read records; another length declares a Hdr Ext Len the octets
         # do not fill, or reads back as an address.
-        record = None if route is None else route.get('__short_read__')
-        if len(padding) not in (0, 8) and (record is None or record[0] not in Schema_IPv6_Route.__fields__):
+        record = None if route is None else cut_at(route)
+        if len(padding) not in (0, 8) and (record is None or record.field not in Schema_IPv6_Route.__fields__):
             raise ProtocolError(f'{self.alias}: invalid padding: must be empty or 8 octets, not {len(padding)}')
 
         schema = Schema_SourceRoute(
@@ -1846,7 +1844,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: Octets past the addresses are part of one more, which Hdr Ext Len cuts, so they are the
         # short read a parse of them records (#3439).
         if padding:
-            schema.__dict__['__short_read__'] = ('padding', len(padding))
+            record_cut(schema, 'padding', len(padding))
         return schema
 
     def _make_data_type_2(self, type: 'Enum_Routing', route: 'Optional[Data_Type2]' = None, /, *,
@@ -1911,7 +1909,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # cut back as one (#3270), as is one the octets Scapy 2.8.0 hands on cut (#3405).
         span = None if route is None else route.length - ipv6_route_scapy_tail(octets_to_ext_len(route.length), type)
         if span is not None and span < ipv6_route_header_length(2):
-            schema.__dict__['__short_read__'] = ('ip', max(span - 8, 0))
+            record_cut(schema, 'ip', max(span - 8, 0))
         return schema
 
     def _make_data_type_rpl(self, type: 'Enum_Routing', route: 'Optional[Data_RPL]' = None, /, *,
@@ -2040,8 +2038,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: Where Scapy 2.8.0 hands the last octets on, a parse the capture did not cut holds fewer Pad
         # octets, and the rebuild is cut back to those held (#3405); elsewhere they are zero-filled.
         if (route is not None and ipv6_route_scapy_tail(octets_to_ext_len(route.length), type)
-                and route.get('__short_read__') is None and len(padding) < pad):
-            schema.__dict__['__short_read__'] = ('padding', len(padding))
+                and cut_at(route) is None and len(padding) < pad):
+            record_cut(schema, 'padding', len(padding))
         return schema
 
     @keyword_aliases({'flags': {'oam': 'oam', 'unassigned': 'unassigned'}})
@@ -2366,7 +2364,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # NOTE: A capture-cut TLV reads its missing octets as zeros; it stands if its parser takes them
             # and its maker writes the captured ones back, as a HOPOPT option does (#2694).
             declared = declared_octets(tlv, srh_tlv_length)
-            if '__short_read__' in tlv.__dict__ and declared is None:
+            if cut_at(tlv) is not None and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(tlv, tlvs=tlvs)

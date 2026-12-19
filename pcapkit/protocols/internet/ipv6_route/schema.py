@@ -14,6 +14,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaFi
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous
@@ -216,8 +217,7 @@ def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     tail = ipv6_route_scapy_tail(length, type, held=None if left is None else 4 + left)
     # NOTE: The data ends with its span, so a Type 2 home address a Hdr Ext Len below 2 cuts is
     # the short read it records, with no overrun warned of (#3270).
-    return SchemaField(length=ipv6_route_data_length(length) - tail, schema=schema,
-                       packet={'__data_end__': True})
+    return SchemaField(length=ipv6_route_data_length(length) - tail, schema=schema, packet=carry_cut({}))
 
 
 @schema_final
