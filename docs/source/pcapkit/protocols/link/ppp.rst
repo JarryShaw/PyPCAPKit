@@ -132,7 +132,8 @@ other fragment is kept raw, as no fragment is reassembled.
    (:issue:`3966`), and a User-Specified Number or List of Numbers whose
    Address has no terminating zero within it is refused (:issue:`3972`). With
    no engine set, a User-Specified Number whose Callback Address [MS-CBCP] does
-   not allow is warned of, and refused on construction (:issue:`3972`).
+   not allow is warned of, and refused on construction (:issue:`3972`), an
+   Address not ASCII included (:issue:`3983`).
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPP
    :no-members:
@@ -476,18 +477,21 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        <pcapkit.protocols.link.ppp.protocol.PPP._check_callback_address>`
      - unset
      - warned of on a parse and a rebuild, and refused on a construction, as
-       [MS-CBCP] gives it one Address Type, of 0x01, then an Address whose
-       first zero is the option's last octet (sections 2.2.2 and 2.2.3), and an
-       empty Address in a Callback Request (section 2.2.4.1): an Address Type
-       other than 0x01, an Address with no terminating zero, octets after it,
-       and an Address not empty in a Callback Request. In a capture cut short,
-       it is unchecked, as the cut reads the octets it leaves out as zeros
+       [MS-CBCP] gives it one Address Type, of 0x01, then an ASCII Address
+       whose first zero is the option's last octet (sections 2.2.2 and 2.2.3),
+       and an empty Address in a Callback Request (section 2.2.4.1): an Address
+       Type other than 0x01, an Address with no terminating zero, octets after
+       it, an Address not ASCII (:issue:`3983`), and an Address not empty in a
+       Callback Request. In a capture cut short, it is unchecked, as the cut
+       reads the octets it leaves out as zeros
    * -
      - ``wireshark``
      - read and built silently, as ``dissect_cbcp_callback_opt_common`` reads
-       any Address Type, and each Address Type and Address after the first,
-       unflagged, whatever the Code, but an Address it reads past, which the
-       row above refuses (:file:`dissectors/packet-ppp.c`)
+       any Address Type, any Address as ``ENC_ASCII``, which shows an octet
+       above 0x7F as U+FFFD (:file:`charsets.c`), and each Address Type and
+       Address after the first, unflagged, whatever the Code, but an Address
+       it reads past, which the row above refuses
+       (:file:`dissectors/packet-ppp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``PPP`` dissects IPv4 and IPv6 alone

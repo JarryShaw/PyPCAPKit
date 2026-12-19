@@ -316,10 +316,11 @@ _MIMIC_CBCP_ADDRESS = {
 #: User-Specified Number whose Callback Address [MS-CBCP] does not allow, as
 #: :ref:`mimic-mode-ppp` has them (:issue:`3972`): an Address Type other than
 #: 0x01, an Address with no terminating zero or octets after it (sections 2.2.2
-#: and 2.2.3), or one not empty in a Callback Request (section 2.2.4.1).
-#: Wireshark's ``dissect_cbcp_callback_opt_common`` reads any Address Type and
-#: each further Address unflagged, whatever the Code, refusing only an Address
-#: it reads past, as :data:`_MIMIC_CBCP_ADDRESS` has it.
+#: and 2.2.3), one not ASCII (section 2.2.2, :issue:`3983`), or one not empty in
+#: a Callback Request (section 2.2.4.1). Wireshark's
+#: ``dissect_cbcp_callback_opt_common`` reads any Address Type, any Address as
+#: ``ENC_ASCII``, and each further Address unflagged, whatever the Code, refusing
+#: only an Address it reads past, as :data:`_MIMIC_CBCP_ADDRESS` has it.
 _MIMIC_CBCP_CALLBACK_ADDRESS = {
     (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': 'accept'},
 }  # type: dict[tuple[int, int], dict[str, Verdict]]
