@@ -22,20 +22,25 @@ Protocol (SNAP) [*]_ header, whose structure is described as below:
 .. [*] https://en.wikipedia.org/wiki/Subnetwork_Access_Protocol
 
 """
+import collections
 from typing import TYPE_CHECKING
 
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
+from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.snap.data import SNAP as Data_SNAP
 from pcapkit.protocols.link.snap.schema import SNAP as Schema_SNAP
+from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities.exceptions import RegistryError
+from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, DefaultDict, Optional, Type
 
     from typing_extensions import Literal
 
-    from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['SNAP']
@@ -52,11 +57,29 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     payload is dispatched through :attr:`Link.__proto__
     <pcapkit.protocols.link.link.Link.__proto__>` as Ethernet dispatches it.
     Under any other OUI the protocol identifier is that organization's, and
-    the payload is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+    the payload is dispatched through :attr:`__pid__` by the OUI and the PID,
+    or kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` where it holds
+    no entry for them.
 
     .. versionadded:: 1.9.0
 
+    .. versionchanged:: 1.13.0
+
+       A payload under a vendor OUI dispatches through :attr:`__pid__`.
+
     """
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: OUI and PID to the protocol class a payload under a vendor OUI is parsed
+    #: as, written by :meth:`register_pid`; a pair with no entry is
+    #: :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. OUI ``00-00-00`` keys
+    #: nothing here, its PID being an EtherType.
+    __pid__ = collections.defaultdict(
+        lambda: ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw'),
+    )  # type: DefaultDict[tuple[int, int], ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
     ##########################################################################
     # Properties.
@@ -146,6 +169,47 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         )
 
     @classmethod
+    def register_pid(cls, code: 'int', protocol: 'ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]', *,
+                     oui: 'int') -> 'None':
+        """Register the protocol class a PID under a vendor OUI is parsed as, see :attr:`__pid__`.
+
+        Arguments:
+            code: PID, as ``oui`` assigns it
+            protocol: module descriptor or a
+                :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass
+            oui: OUI the PID is assigned under
+
+        Raises:
+            pcapkit.utilities.exceptions.RegistryError: If ``oui`` is
+                ``00-00-00``, whose PID is an EtherType that
+                :func:`~pcapkit.foundation.registry.protocols.link.register_ethertype`
+                registers, or ``protocol`` is not a
+                :class:`~pcapkit.protocols.protocol.ProtocolBase` subclass.
+
+        Warns:
+            pcapkit.utilities.warnings.RegistryWarning: If a different entry is
+                already registered for ``oui`` and ``code``; it is overwritten.
+                Handing back the entry already stored, or one equal to it, is a
+                silent no-op.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if oui == 0:
+            raise RegistryError(f'{cls.__name__}: OUI 00-00-00 carries an EtherType, '
+                                f'registered with register_ethertype, not PID {code!r}')
+        klass = protocol.klass if isinstance(protocol, ModuleDescriptor) else protocol
+        if not (isinstance(klass, type) and issubclass(klass, ProtocolBase)):
+            raise RegistryError(f'{cls.__name__}: protocol must be a Protocol subclass, not {protocol!r}')
+        incumbent = cls.__pid__.get((oui, code))
+        if incumbent is protocol or incumbent == protocol:
+            return
+        if incumbent is not None:
+            warn(f'OUI {oui >> 16:02X}-{oui >> 8 & 0xFF:02X}-{oui & 0xFF:02X} PID {code:#06x} '
+                 f'already registered, overwriting {incumbent!r} with {protocol!r}', RegistryWarning)
+        cls.__pid__[(oui, code)] = protocol
+
+    @classmethod
     def index_member(cls) -> 'Enum_LSAP':
         """Registry member of the protocol.
 
@@ -184,3 +248,47 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
             'pid': data.pid,
             'payload': cls._make_payload(data),
         }
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer: the class :attr:`__pid__` registers for a
+            vendor OUI and its PID, and otherwise the class :attr:`Link.__proto__
+            <pcapkit.protocols.link.link.Link.__proto__>` registers for ``proto``,
+            as :meth:`LinuxSLL._import_next_layer
+            <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL._import_next_layer>`
+            falls back to it.
+
+        """
+        oui = int.from_bytes(self.__header__.oui, 'big')
+        key = (oui, self.__header__.pid)
+        if not oui or key not in self.__pid__:
+            return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
+
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import \
+                Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        else:
+            protocol = self._lookup_next_layer(self.__pid__, key)
+
+        return self._parse_next_layer(protocol, file_, length, alias=key[1], packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx)

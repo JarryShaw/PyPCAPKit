@@ -36,6 +36,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.frad.data import FRAD as Data_FRAD
 from pcapkit.protocols.link.frad.schema import FRAD as Schema_FRAD
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.snap.protocol import SNAP
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -64,9 +65,12 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     Ethernet/VLAN/LinuxSLL frame shares,
     :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>` --
     which is how an ARP frame (PID ``0x0806``) over Frame Relay is reached.
+    A SNAP header under another OUI is resolved through
+    :attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>`
+    where it holds the OUI and the PID, as a SNAP layer resolves it.
     Every other NLPID (Q.933 signalling, ISO CLNP/ES-IS/IS-IS, FRF.9/FRF.12
     compression and fragmentation, PPP-in-Frame-Relay, and a SNAP header
-    whose OUI names a bridged medium rather than an EtherType) is kept as
+    whose OUI and PID nothing registers) is kept as
     :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, exactly as every ``arphrd_type``
     this module's docstring lists already was before this class existed.
     A frame whose Q.922 address is not the 2-octet form is refused:
@@ -75,6 +79,11 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     that catches the error, such as
     :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` or a
     ``LINKTYPE_FRELAY`` capture.
+
+    .. versionchanged:: 1.13.0
+
+       A SNAP header under a vendor OUI dispatches through
+       :attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>`.
 
     """
 
@@ -196,12 +205,15 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         _snap_oui = None  # type: Optional[bytes]
         _snap_pid = None  # type: Optional[int]
         self._snap_ethertype = None  # type: Optional[int] # pylint: disable=attribute-defined-outside-init
+        self._snap_vendor = None  # type: Optional[tuple[int, int]] # pylint: disable=attribute-defined-outside-init
         if _nlpid == 0x80:
             _snap_oui = schema.oui
             _snap_pid = schema.pid
             _hdr_len += 5
             if _snap_oui == b'\x00\x00\x00' and isinstance(_snap_pid, int):
                 self._snap_ethertype = _snap_pid  # pylint: disable=attribute-defined-outside-init
+            else:
+                self._snap_vendor = (int.from_bytes(_snap_oui, 'big'), _snap_pid)  # pylint: disable=attribute-defined-outside-init
 
         frad = Data_FRAD(
             dlci=_dlci,
@@ -447,12 +459,15 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
             is dispatched through :attr:`Link.__proto__
             <pcapkit.protocols.link.link.Link.__proto__>` instead of
             :attr:`self.__proto__ <pcapkit.protocols.link.frad.protocol.FRAD.__proto__>`,
-            keyed by the PID as an EtherType -- see :meth:`read`, which
-            records it as ``self._snap_ethertype``.
+            keyed by the PID as an EtherType, and one under another OUI through
+            :attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>`
+            where it holds the OUI and the PID -- see :meth:`read`, which records
+            them as ``self._snap_ethertype`` and ``self._snap_vendor``.
 
         """
         ethertype = getattr(self, '_snap_ethertype', None)
-        if ethertype is None:
+        vendor = getattr(self, '_snap_vendor', None)
+        if ethertype is None and vendor not in SNAP.__pid__:
             return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
 
         file_ = self._get_payload()
@@ -467,8 +482,11 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        else:
+        elif ethertype is not None:
             protocol = self._lookup_next_layer(Link.__proto__, ethertype)
+        else:
+            protocol = self._lookup_next_layer(SNAP.__pid__, vendor)
+            ethertype = vendor[1]
 
         return self._parse_next_layer(protocol, file_, length, alias=ethertype, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,

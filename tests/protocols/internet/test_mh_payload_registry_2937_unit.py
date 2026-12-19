@@ -309,6 +309,21 @@ class MHPayloadRegistryTests(unittest.TestCase):
             self.assertEqual(MH.__multicast__, multicast)
             self.assertEqual(MH.__selector__, selector)
 
+    def test_a_bad_option_is_refused_by_its_own_name(self) -> None:
+        """Its message names ``option``, the qualifier of the pair-keyed map (#3986)."""
+        from pcapkit.const.mh.option import Option
+        from pcapkit.const.reg.transtype import TransType
+        from pcapkit.foundation.registry import register_mh_multicast
+        from pcapkit.protocols.misc.raw.protocol import Raw
+        from pcapkit.utilities.exceptions import RegistryError
+
+        for option, shown in ((57, '57'), (TransType.TCP, 'a member of TransType: ')):
+            with self.subTest(option=option):
+                with self.assertRaisesRegex(RegistryError, rf'^MH: option must be a member of Option, not {shown}'):
+                    register_mh_multicast(143, Raw, option=option)  # type: ignore[arg-type]
+        with self.assertRaisesRegex(RegistryError, r'^MH: code must be an int, not True$'):
+            register_mh_multicast(True, Raw, option=Option.Multicast_Acknowledgement_Option)
+
     def test_an_override_warns_and_the_shipped_entry_restores_it(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.traffic_selector import TrafficSelector

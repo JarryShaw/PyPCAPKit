@@ -23,14 +23,22 @@ LSAP, whose structure is:
 
 Under the OUI ``00-00-00`` the protocol identifier is an EtherType
 (:rfc:`9542#section-3`), and the payload is dispatched as Ethernet dispatches
-it; under any other it is kept as
-:class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
+it; under any other it is dispatched through
+:attr:`SNAP.__pid__ <pcapkit.protocols.link.snap.protocol.SNAP.__pid__>` by the OUI
+and the PID, which
+:func:`~pcapkit.foundation.registry.protocols.link.register_snap_pid` writes, and
+kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` where it holds no entry.
 
 .. versionadded:: 1.9.0
 
 .. autoclass:: pcapkit.protocols.link.snap.protocol.SNAP
    :no-members:
    :show-inheritance:
+
+   .. rubric:: Defaults
+
+   .. autoattribute:: __pid__
+      :no-value:
 
    .. rubric:: Properties
 
@@ -41,6 +49,7 @@ it; under any other it is kept as
 
    .. automethod:: read
    .. automethod:: make
+   .. automethod:: register_pid
    .. automethod:: index_member
 
    .. rubric:: Data Models
@@ -50,6 +59,7 @@ it; under any other it is kept as
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _import_next_layer
 
 Header Schemas
 --------------

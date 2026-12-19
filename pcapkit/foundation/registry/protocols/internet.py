@@ -905,7 +905,7 @@ def register_mh_multicast(code: 'int', protocol: 'ModuleDescriptor[ProtocolBase]
     .. versionadded:: 1.9.0
 
     """
-    _check_code(option, MH_Option, MH)
+    _check_code(option, MH_Option, MH, name='option')
     _check_code(code, None, MH)
 
     MH.register_multicast(code, protocol, option=option)

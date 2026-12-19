@@ -582,7 +582,7 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
 
 
 def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]', *,
-                number: 'bool' = False) -> 'None':
+                number: 'bool' = False, name: 'str' = 'code') -> 'None':
     """Reject a registration key that is not a member of the enum its
     destination registry is keyed by, or a bare :class:`int` its field cannot
     hold.
@@ -613,6 +613,8 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
         number: Whether a bare :class:`int` is a valid key too, as for the
             registrars keyed on a port number or a payload protocol identifier.
             Implied when ``kind`` is :data:`None`.
+        name: How the error message names the argument, such as ``'oui'`` for
+            the qualifier of a pair-keyed map.
 
     Raises:
         RegistryError: If ``code`` is not a member of ``kind`` and, with
@@ -639,9 +641,9 @@ def _check_code(code: 'Any', kind: 'Optional[type]', target: 'Type[ProtocolBase]
     else:
         expected = f'a member of {kind.__name__}'
     if member:
-        raise RegistryError(f'{target.__name__}: code must be {expected}, not a member of '
+        raise RegistryError(f'{target.__name__}: {name} must be {expected}, not a member of '
                             f'{type(code).__name__}: {code!r}')
-    raise RegistryError(f'{target.__name__}: code must be {expected}, not {code!r}')
+    raise RegistryError(f'{target.__name__}: {name} must be {expected}, not {code!r}')
 
 
 def _check_meth(meth: 'Any', target: 'Type[ProtocolBase]') -> 'None':
