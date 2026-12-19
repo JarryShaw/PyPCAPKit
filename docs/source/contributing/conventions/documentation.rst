@@ -178,9 +178,22 @@ its prose, so the listing excludes it:
    keeps the bare ``A{{Meta}}``, ``B(Base)``, ``D([user customisation ...])`` and
    ``subgraph name [Title]`` forms, and quotes only where the text forces it and on
    ``click`` targets.
-*  **Write a** ``click`` **target relative to its page** -- ``protocol.html#...``,
-   ``../../ext.html#...``. The site is served under ``/PyPCAPKit/``, so a target
-   starting with ``/`` resolves outside it and 404s.
+*  **A** ``click`` **is a link**, ``click <node> "<page>.html#<anchor>"``, its target
+   relative to its page -- ``protocol.html#...``, ``../../ext.html#...``. The site is
+   served under ``/PyPCAPKit/``, so a target starting with ``/`` resolves outside it and
+   404s. A callback needs ``securityLevel: 'loose'``; :file:`docs/source/conf.py` keeps
+   Mermaid's default, ``'strict'``, under which a link still renders. Sphinx never reads
+   a target, so :file:`tests/project/test_docs_mermaid_links_4013_unit.py` checks that
+   each names, on the linked page, the ``id`` of a section title or a ``.. _label:``
+   target, as docutils' ``make_id`` derives it, or of an indexed ``auto…`` directive's
+   entry, a name taking the module a ``module``, ``currentmodule`` or ``automodule``
+   directive above it names, or the ``id`` of the class or exception directive it is
+   nested in. So a click to a member needs that member's own directive, and one only
+   ``:members:`` writes fails, as does one to a directive whose ``id`` the test does not
+   derive, such as one nested two classes deep. JarryShaw/DictDumper@7a3ec3d's check
+   takes autodoc entries only. A link into the DictDumper build
+   :file:`tests/project/test_docs_dictdumper_inventory_unit.py` pins is left to that
+   test (JarryShaw/DictDumper#319, :issue:`4013`).
 *  **Edge labels follow no rule.** The exemplars quote some and leave others bare, such
    as ``|workflow_run: completed|`` and ``|metaclass|``, which Mermaid accepts; match the
    graph being edited.

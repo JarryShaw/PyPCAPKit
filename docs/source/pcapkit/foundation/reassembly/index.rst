@@ -164,8 +164,12 @@ What submits a buffer, and how its holes at that point pick the
        click PA "index.html#pcapkit.foundation.reassembly.data.Completion.PARTIAL"
 
 .. autoclass:: pcapkit.foundation.reassembly.data.Completion
-   :members:
    :show-inheritance:
+
+   .. autoattribute:: COMPLETE
+   .. autoattribute:: PARTIAL
+   .. autoattribute:: TIMEOUT
+   .. autoattribute:: OVERLAP
 
 .. autoclass:: pcapkit.foundation.reassembly.data.Deferred
    :members:
