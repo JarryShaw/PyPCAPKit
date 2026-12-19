@@ -782,6 +782,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            An out-of-range ``srcport`` or ``dstport`` raises
            :exc:`ValueError` rather than being accepted (:issue:`758`).
 
+        .. versionchanged:: 1.12.1
+
+           Options that, padded, run past the 40 octets a Data Offset leaves them
+           raise :exc:`~pcapkit.utilities.exceptions.ProtocolError`, where the Data
+           Offset's bit field raised
+           :exc:`~pcapkit.utilities.exceptions.FieldValueError` (:issue:`3801`).
+
         """
         # NOTE: Flags come first: ``_make_mptcp_join`` picks the MP_JOIN layout from
         # ``self._flags``, which a fresh instance lacks and a parsed one holds stale.

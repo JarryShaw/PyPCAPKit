@@ -966,7 +966,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed packet data.
 
-        .. versionchanged:: 1.12.1
+        .. versionadded:: 1.12.1
 
         """
         # NOTE: A refusal drops the warnings its chunks gave before it, which the parameter lists hand

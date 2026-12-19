@@ -518,7 +518,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Returns:
             Parsed packet data.
 
-        .. versionchanged:: 1.12.1
+        .. versionadded:: 1.12.1
 
         """
         # NOTE: A refusal drops the warnings its options gave before it, as a trial parse drops those

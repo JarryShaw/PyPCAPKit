@@ -1747,7 +1747,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Parsed packet data.
 
-        .. versionchanged:: 1.12.1
+        .. versionadded:: 1.12.1
 
         """
         # NOTE: A refusal drops the warnings its options gave before it, which the option list (#3791) and

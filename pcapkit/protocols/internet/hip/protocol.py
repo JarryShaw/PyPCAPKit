@@ -2478,6 +2478,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
+
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero gives an ``rhash_len`` of ``0``
+           (:issue:`3827`).
+
         """
         _numk = schema.index
         _time = schema.lifetime
@@ -2535,6 +2541,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         Returns:
             Parsed parameter data.
+
+        .. versionchanged:: 1.12.1
+
+           A Length the cut left as zero gives an ``rhash_len`` of ``0``
+           (:issue:`3827`).
+
         """
         _numk = schema.index
         # :rfc:`7401#section-5.2.5` names this octet ``Reserved``, "zero when sent,

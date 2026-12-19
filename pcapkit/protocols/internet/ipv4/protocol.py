@@ -569,9 +569,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # NOTE: A later fragment has no upper-layer header (:rfc:`791#section-3.2`), so its octets
         # stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.
         proto = None if ipv4.offset else ipv4.protocol
-        # NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the
-        # frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361), as an
-        # IP layer inside counts all the octets on the wire past this one's data, a cut too (#3541).
+        # NOTE: Behind a Total Length declaring none, the payload keeps the frame's lengths, a cut's only record
+        # (#2689, #3361), as an inner IP layer counts all the octets on the wire past this one's data as a cut (#3541).
         declared = not rest
         with carry_framing(framing, len(self), declared):
             if config.CHECKSUM_VERIFY:
@@ -675,6 +674,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, refuses a
            ``total_length`` longer than the header, ``payload`` and ``trailer``
            together (:issue:`3537`).
+
+        .. versionchanged:: 1.12.1
+
+           A Quick-Start option holding a field only the other layout has is
+           refused (:issue:`3883`).
 
         """
         tos_pre_val = self._make_index(tos_pre, Enum_ToSPrecedence, bits=3, name='precedence')
@@ -1034,7 +1038,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for an option is none its
-                builder declares (:issue:`3572`).
+                builder declares (:issue:`3572`), or one only the other layout
+                of a Quick-Start option has (:issue:`3883`).
 
         """
         total_length = 0

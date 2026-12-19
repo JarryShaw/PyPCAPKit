@@ -761,6 +761,11 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
                 mapping, holds a key that is no field of its data model
                 (:issue:`3600`).
 
+        .. versionchanged:: 1.12.1
+
+           A field given as a data model of another type is refused
+           (:issue:`3883`).
+
         """
         for number, word in enumerate(present[:-1]):
             if not word & _IT_PRESENT_EXTENDED:

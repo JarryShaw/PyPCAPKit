@@ -268,9 +268,8 @@ class hold_warnings:  # pylint: disable=invalid-name
 
     Note:
         Nothing here touches ``warnings.filters`` or a module's
-        ``__warningregistry__``; :class:`warnings.catch_warnings` would, which is
-        what made unrelated warnings re-fire up to v1.4.1 (see
-        :class:`BaseWarning`).
+        ``__warningregistry__``; :class:`warnings.catch_warnings` would, which
+        makes unrelated warnings re-fire (see :class:`BaseWarning`).
 
         A block left while one opened inside it is still open -- a generator
         suspended inside its own block -- stays in place for that one, which

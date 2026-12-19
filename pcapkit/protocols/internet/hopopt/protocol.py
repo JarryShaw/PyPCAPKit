@@ -437,6 +437,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
            Takes ``len``, the ``Hdr Ext Len`` of a header the capture cut short
            (:issue:`2694`).
 
+        .. versionchanged:: 1.12.1
+
+           A Quick-Start or SMF DPD option holding a field only the other layout
+           has is refused (:issue:`3883`).
+
         """
         next_value = self._make_index(next, Enum_TransType, bits=8, name='next header')
 
@@ -686,7 +691,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for an option is none its
-                builder declares (:issue:`3572`).
+                builder declares (:issue:`3572`), or one only the other layout
+                of a Quick-Start or SMF DPD option has (:issue:`3883`).
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
@@ -1344,9 +1350,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                                 f'unknown seed-id type: {seed_key!r}') from None
         clen = schema.len
 
-        # NOTE: A length or S field the data ends before is a zero the cut left, the short read's (#2727, #3836);
-        # a payload rebuilt from a cut data model reads the option made from it, as its parse read it (#3433).
-        # A length short of the fields is ``OptionField``'s to compare (#3911).
+        # NOTE: A length or S field the data ends before is the cut's zero, the short read's (#2727, #3836); a rebuild
+        # from a cut data model reads as the parse did (#3433), and ``OptionField`` compares a short length (#3911).
         record = schema.__dict__.get('__short_read__')
         if self.__short_read__ is not None or record is not None and record[0] in ('len', 'flags'):
             pass
