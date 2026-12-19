@@ -21,7 +21,7 @@ The labels whose builds count are read from the workflows, not written here: the
 label the Python matrix jobs default to (``matrix.os || 'ubuntu-latest'``), the
 labels of an ``os`` axis, which run the supported tier, and the ``runs-on`` of
 each job that installs ``latest``, but a non-blocking one (``continue-on-error:
-true``), such as experimental.yml's Windows leg (#2060), which nothing gating waits
+true``), such as experimental.yml's Windows and macOS legs (#2060, #3995), which nothing gating waits
 on, so it holds ``latest`` back nowhere. A ``-latest`` label counts as its image and
 every newer one in the table, since GitHub moves the label to the newest image.
 
@@ -614,7 +614,7 @@ def workflow_labels(workflows: 'dict[str, Any]') -> 'dict[str, list[str]]':
                     continue  # a pin the tier file exempts
                 if output == 'latest':
                     # #2060: a job whose failure fails no run holds `latest` back nowhere, since
-                    # nothing gating waits on it: experimental.yml's `windows`, and the watcher
+                    # nothing gating waits on it: experimental.yml's `windows` and `macos`, and the watcher
                     # experimental's legs set up beside their own version (#1938).
                     if job.get('continue-on-error') is True:
                         continue

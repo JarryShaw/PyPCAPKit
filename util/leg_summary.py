@@ -7,8 +7,8 @@ Each step that can fail on a KTLO or experimental leg carries an ``id`` and a
 ``KTLO summary`` steps of :file:`.github/workflows/unit-tests.yml`'s ``test``,
 ``integration`` and ``pypcap-parity`` jobs, :file:`.github/workflows/python-compatibility.yml`'s
 ``compatibility`` job and :file:`.github/workflows/create-release.yml`'s ``pypi`` job, and the
-``Experimental summary`` step of
-:file:`.github/workflows/experimental.yml`'s ``experimental`` job, each run::
+``Experimental summary`` steps of
+:file:`.github/workflows/experimental.yml`'s ``experimental`` and ``macos`` (#3995) jobs, each run::
 
     /usr/bin/python3 util/leg_summary.py ktlo          # or: experimental
 

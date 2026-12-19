@@ -193,7 +193,7 @@ class TestExperimental(unittest.TestCase):
     """experimental.yml's legs skip both light diffs."""
 
     def test_the_legs_skip_both_light_diffs(self) -> None:
-        for job_id in ('experimental', 'windows'):
+        for job_id in ('experimental', 'windows', 'macos'):
             for kind, outputs in CLASSES.items():
                 with self.subTest(job=job_id, diff=kind):
                     self.assertEqual(job_runs(EXPERIMENTAL, job_id, outputs), kind in ('code', 'unclassified'))
