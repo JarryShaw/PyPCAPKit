@@ -3201,6 +3201,41 @@ run a <code class="docutils literal notranslate"><span class="pre">workflow_run<
 read from the highest attempt up to that run’s, and CI Timing’s baseline from the
 highest of the run it reads. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_artifact_attempts.py</span></code> fails on
 an upload or a read that strays from it.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">discussion</span></code> jobs of Lint, Python Versions, Engine Benchmark, CI Timing, Conda
+Update and Vendor Update read their report from the attempt their producing job (<code class="docutils literal notranslate"><span class="pre">lint</span></code>,
+<code class="docutils literal notranslate"><span class="pre">detect</span></code>, <code class="docutils literal notranslate"><span class="pre">benchmark</span></code>, <code class="docutils literal notranslate"><span class="pre">report</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-update</span></code> or <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code>) exports as
+<code class="docutils literal notranslate"><span class="pre">report-attempt</span></code>, not from the highest: the output is empty unless that job’s upload
+step uploaded one, so a re-run that wrote no report posts none (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3985">#3985</a>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3987">#3987</a>). <code class="file docutils literal notranslate"><span class="pre">tests/project/test_report_attempt.py</span></code> runs each
+<code class="docutils literal notranslate"><span class="pre">Pick</span> <span class="pre">the</span> <span class="pre">latest</span> <span class="pre">attempt's</span> <span class="pre">report</span></code> step through the histories of re-runs.</p>
+</section>
+<section id="sparse-checkouts-3977">
+<span id="sparse-checkouts"></span><h2>Sparse Checkouts (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3977">#3977</a>)<a class="headerlink" href="#sparse-checkouts-3977" title="Link to this heading">¶</a></h2>
+<p>A sparse <code class="docutils literal notranslate"><span class="pre">actions/checkout</span></code> fetches with <code class="docutils literal notranslate"><span class="pre">--filter=blob:none</span></code>, so its sparse set’s
+blobs come from the promisor remote during <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">checkout</span></code>, which the action runs
+once: only its <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">fetch</span></code> is retried (<a class="reference external" href="https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-command-manager.ts">git-command-manager.ts</a>).
+A network stall there would fail the job, so every sparse checkout is a pair, by the
+owner’s ruling on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3977">#3977</a>:</p>
+<ul class="simple">
+<li><p><strong>The first attempt</strong> has the <code class="docutils literal notranslate"><span class="pre">id</span></code> <code class="docutils literal notranslate"><span class="pre">checkout</span></code>, <code class="docutils literal notranslate"><span class="pre">continue-on-error:</span> <span class="pre">true</span></code> and a
+<code class="docutils literal notranslate"><span class="pre">timeout-minutes</span></code> of its own, small enough that its job’s cap still holds the
+second attempt and the steps after it.</p></li>
+<li><p><strong>The second</strong>, <code class="docutils literal notranslate"><span class="pre">Retry</span> <span class="pre">the</span> <span class="pre">checkout</span></code>, has the <code class="docutils literal notranslate"><span class="pre">id</span></code> <code class="docutils literal notranslate"><span class="pre">checkout-retry</span></code> and the
+same <code class="docutils literal notranslate"><span class="pre">uses</span></code> and <code class="docutils literal notranslate"><span class="pre">with</span></code>, and runs only when the first attempt’s <code class="docutils literal notranslate"><span class="pre">outcome</span></code> is
+<code class="docutils literal notranslate"><span class="pre">failure</span></code>. It keeps whatever <code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code> the checkout carried before,
+such as a KTLO leg’s, and in a job behind <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">for</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">App's</span> <span class="pre">key</span></code> it
+waits on that step as the others do (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2648">#2648</a>).</p></li>
+</ul>
+<p>The second run of the action recovers from what the first left: its
+<code class="docutils literal notranslate"><span class="pre">prepareExistingDirectory</span></code> (<a class="reference external" href="https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-directory-helper.ts">git-directory-helper.ts</a>)
+resets the <code class="docutils literal notranslate"><span class="pre">.git</span></code> it finds, or, on the unborn <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> a failed checkout leaves,
+deletes it for <code class="docutils literal notranslate"><span class="pre">getSource</span></code> to initialise afresh. Each job keeps its sparse set, and a
+local composite action cannot hold the pair, as it needs the checkout first.
+<code class="file docutils literal notranslate"><span class="pre">util/leg_summary.py</span></code> leaves out a step whose <code class="docutils literal notranslate"><span class="pre">&lt;id&gt;-retry</span></code> ran, so a recovered
+checkout raises no <code class="docutils literal notranslate"><span class="pre">KTLO</span> <span class="pre">summary</span></code> warning.</p>
+<p><code class="file docutils literal notranslate"><span class="pre">tests/project/test_sparse_checkout_retry_3977.py</span></code> fails on a sparse checkout
+without the pair, and when twice the first attempt’s cap, with every other step’s
+cap, overruns its job’s.</p>
 </section>
 <section id="workflow-lint-1967">
 <h2>Workflow Lint (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1967">#1967</a>)<a class="headerlink" href="#workflow-lint-1967" title="Link to this heading">¶</a></h2>
@@ -3705,6 +3740,7 @@ which it injects only into the pages it serves, switches versions.</p>
 <li><a class="reference internal" href="#action-pins-1968">Action Pins (#1968)</a></li>
 <li><a class="reference internal" href="#workflow-hardening-3861">Workflow Hardening (#3861)</a></li>
 <li><a class="reference internal" href="#artifacts-by-attempt-3970">Artifacts by Attempt (#3970)</a></li>
+<li><a class="reference internal" href="#sparse-checkouts-3977">Sparse Checkouts (#3977)</a></li>
 <li><a class="reference internal" href="#workflow-lint-1967">Workflow Lint (#1967)</a></li>
 <li><a class="reference internal" href="#dependency-updates-1968">Dependency Updates (#1968)</a></li>
 <li><a class="reference internal" href="#python-versions">Python Versions</a></li>
