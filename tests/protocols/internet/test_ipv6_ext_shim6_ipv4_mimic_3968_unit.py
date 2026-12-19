@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Under ``PCAPKIT_MIMIC=wireshark``, a Shim6 header over IPv4 reads on, as tshark reads it.
 
-GitHub issue #3968. ``IPv6_Ext.__post_init__`` refuses a Shim6 header (RFC 5533) whose
+GitHub issue #3968. ``Shim6.__post_init__`` refuses a Shim6 header (RFC 5533) whose
 enclosing IP layer is not IPv6, so an IPv4 payload of protocol number 140 is kept
 ``Raw``. Unset, and under ``dpkt`` and ``scapy``, that refusal stays; under
 ``wireshark`` the header reads as over IPv6, and so does its next layer, as
@@ -33,7 +33,7 @@ UDP = bytes.fromhex('04d20009' + '00100000') + b'payload!'
 FRAME = bytes.fromhex('4500002c12340000408c7bdb' + 'c0000201' + 'c6336402') + SHIM6 + UDP
 
 #: What the refusal keeps as the error of the ``Raw`` payload.
-REFUSED = 'IPv6_Ext: invalid version: must be 6, not 4'
+REFUSED = 'Shim6: invalid version: must be 6, not 4'
 
 
 def parse(octets: bytes = FRAME):  # type: ignore[no-untyped-def]
@@ -46,11 +46,11 @@ def parse(octets: bytes = FRAME):  # type: ignore[no-untyped-def]
 def build():  # type: ignore[no-untyped-def]
     """The issue's frame, constructed from its fields."""
     from pcapkit.protocols.internet.ipv4.protocol import IPv4
-    from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+    from pcapkit.protocols.internet.shim6.protocol import Shim6
     from pcapkit.protocols.transport.udp.protocol import UDP as Proto_UDP
 
     udp = Proto_UDP.from_fields(srcport=1234, dstport=9, payload=b'payload!')
-    shim6 = IPv6_Ext.from_fields(next=17, len=0, data=SHIM6[2:], payload=udp)
+    shim6 = Shim6.from_fields(next=17, len=0, data=SHIM6[2:], payload=udp)
     return IPv4.from_fields(src='192.0.2.1', dst='198.51.100.2', ttl=64, id=0x1234,
                             protocol=140, payload=shim6)
 
@@ -59,16 +59,15 @@ class _Readings(unittest.TestCase):
     """What a frame reads as, read on or refused."""
 
     def assertReadOn(self, ipv4) -> None:  # type: ignore[no-untyped-def] # pylint: disable=invalid-name
-        """The Shim6 header and its UDP read as tshark 5.0.1 reads them."""
-        from pcapkit.const.ipv6.extension_header import ExtensionHeader
+        from pcapkit.const.reg.transtype import TransType as Enum_TransType
         from pcapkit.const.reg.transtype import TransType
-        from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
         from pcapkit.protocols.transport.udp.protocol import UDP as Proto_UDP
 
         shim6 = ipv4.payload
-        self.assertIs(type(shim6), IPv6_Ext)
-        self.assertEqual(str(ipv4.protochain), 'IPv4:IPv6-Ext:UDP:Raw')
-        self.assertIs(shim6.protocol, ExtensionHeader.Shim6)
+        self.assertIs(type(shim6), Shim6)
+        self.assertEqual(str(ipv4.protochain), 'IPv4:Shim6:UDP:Raw')
+        self.assertIs(shim6.index_member(), TransType.Shim6)
         self.assertIs(shim6.next, TransType.UDP)
         self.assertEqual((shim6.info.len, shim6.length, shim6.info.data), (0, 8, SHIM6[2:]))
         udp = shim6.payload
@@ -115,18 +114,18 @@ class ReadTests(_Readings):
             self.assertEqual(messages, [])
 
     def test_a_header_parsed_alone_with_version_4(self) -> None:
-        """The gate itself: the fallback parser reads under ``version=4`` only under ``wireshark``."""
-        from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+        """The gate itself: ``Shim6`` reads under ``version=4`` only under ``wireshark``."""
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
         from pcapkit.utilities.exceptions import ProtocolError
 
         octets = SHIM6 + UDP
         with mimic('wireshark'):
             # pylint: disable-next=protected-access
-            shim6 = IPv6_Ext._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)
-        self.assertEqual(str(shim6.protochain), 'IPv6-Ext:UDP:Raw')
+            shim6 = Shim6._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)
+        self.assertEqual(str(shim6.protochain), 'Shim6:UDP:Raw')
         for value in (None, 'dpkt', 'scapy'):
             with self.subTest(value=value), mimic(value), self.assertRaisesRegex(ProtocolError, f'^{REFUSED}$'):
-                IPv6_Ext._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)  # pylint: disable=protected-access
+                Shim6._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)  # pylint: disable=protected-access
 
 
 class BuildTests(_Readings):

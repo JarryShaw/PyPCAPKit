@@ -132,7 +132,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
        * - :attr:`~pcapkit.const.reg.transtype.TransType.HIP`
          - :class:`pcapkit.protocols.internet.hip.protocol.HIP`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.Shim6`
-         - :class:`pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`
+         - :class:`pcapkit.protocols.internet.shim6.protocol.Shim6`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.SCTP`
          - :class:`pcapkit.protocols.transport.sctp.protocol.SCTP`
        * - :attr:`~pcapkit.const.reg.transtype.TransType.OSPFIGP`
@@ -146,6 +146,13 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
        A layer parsed as an IPv6 extension header keeps only its own octets in
        ``data``, so that ``from_data(info).data`` rebuilds it exactly
        (:issue:`1446`).
+
+    .. versionchanged:: 1.13.0
+
+       :attr:`~pcapkit.const.reg.transtype.TransType.Shim6` binds
+       :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`, rather than the
+       generic :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`
+       (:issue:`3982`).
 
     """
 
@@ -198,6 +205,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             # MPLS in IPv4 and IPv6, unicast and multicast alike (RFC 4023 s3, RFC 5332 s7).
             Enum_TransType.MPLS_in_IP:      ModuleDescriptor('pcapkit.protocols.link.mpls.protocol',           'MPLS'),
             Enum_TransType.HIP:             ModuleDescriptor('pcapkit.protocols.internet.hip.protocol',        'HIP'),
+            Enum_TransType.Shim6:           ModuleDescriptor('pcapkit.protocols.internet.shim6.protocol',      'Shim6'),
         },
     )
 

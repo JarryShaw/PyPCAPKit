@@ -1226,6 +1226,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         'IPV6_ROUTE': ModuleDescriptor('pcapkit.protocols.internet.ipv6_route.protocol', 'IPv6_Route'),
         'IPX': ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX'),
         'MH': ModuleDescriptor('pcapkit.protocols.internet.mh.protocol', 'MH'),
+        'SHIM6': ModuleDescriptor('pcapkit.protocols.internet.shim6.protocol', 'Shim6'),
         # Transport Layer
         'DCCP': ModuleDescriptor('pcapkit.protocols.transport.dccp.protocol', 'DCCP'),
         'SCTP': ModuleDescriptor('pcapkit.protocols.transport.sctp.protocol', 'SCTP'),

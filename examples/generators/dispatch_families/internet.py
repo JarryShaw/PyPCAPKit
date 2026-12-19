@@ -143,13 +143,9 @@ def _payload(code: 'int') -> 'bytes':
     if code == TransType.OSPFIGP:
         from pcapkit.protocols.application.ospf.protocol import OSPF
         return bytes(OSPF.from_fields(version=2))
-    if code == TransType.Shim6:
-        # #904: no dedicated dissector exists for Shim6 -- IPv6_Ext
-        # parses only the two octets RFC 6564 §4 guarantees (next header,
-        # Hdr Ext Len), so this is hand-built rather than constructed
-        # through a class: next=TCP(6), Hdr Ext Len=0 -> an 8-octet header,
-        # six of them padding.
-        return bytes([int(TransType.TCP), 0]) + b'\x00' * 6 + _tcp(9999)
+    if code == TransType.Shim6:  # a payload extension header, then TCP
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
+        return bytes(Shim6.from_fields(next=6, p=True, context_tag=1, payload=_tcp(9999)))
     raise LookupError(f'internet: no payload builder for {code!r}')  # pragma: no cover
 
 
@@ -194,8 +190,5 @@ PINNED_TARGETS = {
     'internet/HIP': ('pcapkit.protocols.internet.hip.protocol', 'HIP'),
     'internet/SCTP': ('pcapkit.protocols.transport.sctp.protocol', 'SCTP'),
     'internet/OSPFIGP': ('pcapkit.protocols.application.ospf.protocol', 'OSPF'),
-    # #904: Shim6 (140) is registered directly at IPv6_Ext, which parses
-    # the RFC 6564 §4 generic layout, as Shim6 has no dedicated dissector.
-    # Without the entry the default factory would resolve it to Raw.
-    'internet/Shim6': ('pcapkit.protocols.internet.ipv6_ext.protocol', 'IPv6_Ext'),
+    'internet/Shim6': ('pcapkit.protocols.internet.shim6.protocol', 'Shim6'),
 }

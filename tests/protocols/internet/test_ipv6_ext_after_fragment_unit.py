@@ -5,7 +5,7 @@ GitHub issue #1539: guards against :class:`~pcapkit.protocols.internet.ipv6.prot
 ending its extension header walk at every Fragment header and handing what
 follows to the upper-layer dispatch. That dispatch neither passes
 ``extension=True`` nor ``version=6``, so Shim6 fails
-:class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`'s version gate and
+:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`'s version gate and
 becomes a plain :class:`~pcapkit.protocols.misc.raw.protocol.Raw` leaf, so the TCP
 behind it is never dissected, though it is without the Fragment header. A
 header whose dedicated parser raises, such as a zero-filled HIP header or a
@@ -33,7 +33,7 @@ ADDRS = (bytes.fromhex('20010db8000000000000000000000001')
 TCP = bytes.fromhex('9c40000900000001000000005000ffff0000000078')
 
 #: Extension headers by name: Next Header code, and the 8-octet header with
-#: TCP as its Next Header. :class:`IPv6_Ext` parses Shim6, and the dedicated
+#: TCP as its Next Header. :class:`Shim6` parses the first, and the dedicated
 #: parsers of the others raise.
 HEADERS = {
     'Shim6': (140, bytes.fromhex('0600000112345678')),
@@ -85,11 +85,11 @@ class TestIPv6ExtAfterFragment(unittest.TestCase):
 
     def test_issue_frames(self) -> None:
         direct = self._parse(ISSUE_DIRECT)
-        self.assertEqual(str(direct.protochain), 'IPv6:IPv6-Ext:TCP:Raw')
+        self.assertEqual(str(direct.protochain), 'IPv6:Shim6:TCP:Raw')
 
         fragmented = self._parse(ISSUE_FRAGMENTED)
         self.assertIn('TCP', fragmented)
-        self.assertEqual(str(fragmented.protochain), 'IPv6:IPv6-Frag:IPv6-Ext:TCP:Raw')
+        self.assertEqual(str(fragmented.protochain), 'IPv6:IPv6-Frag:Shim6:TCP:Raw')
         self.assert_rebuilds(fragmented)
 
     def test_direct_forms(self) -> None:

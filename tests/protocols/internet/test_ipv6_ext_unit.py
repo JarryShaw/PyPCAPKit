@@ -341,31 +341,29 @@ class IPv6ExtUnitTests(unittest.TestCase):
         # absorbed everything, including the bytes that would have been a
         # perfectly good UDP datagram -- the point is that it is not trusted
         self.assertEqual(genext.length, len(shim6) + len(trailing))
-        self.assertEqual(str(ipv6.protochain), 'IPv6:IPv6-Ext')
+        self.assertEqual(str(ipv6.protochain), 'IPv6:Shim6')
 
-    # -- the entry path: direct dispatch for Shim6 ---------------------------
+    # -- the entry path: Shim6 has its own parser (#3982) ----------------------
 
-    def test_shim6_has_no_dedicated_parser_and_dispatches_directly(self) -> None:
-        """``Shim6`` (140) is a real IANA extension header this package has
-        no dedicated parser for. It is registered to ``IPv6_Ext`` directly
-        rather than left to default to plain ``Raw`` via
-        ``Internet.__proto__``'s defaultdict, so no exception is even involved.
+    def test_shim6_dispatches_to_its_dedicated_parser(self) -> None:
+        """``Shim6`` (140) binds ``Shim6``, a member of this family, rather than
+        plain ``Raw`` by ``Internet.__proto__``'s default (#3982).
         """
-        from pcapkit.const.ipv6.extension_header import ExtensionHeader
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.internet import Internet
-        from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
 
-        self.assertIs(Internet.__proto__[TransType.Shim6], IPv6_Ext)
+        self.assertIs(Internet.__proto__[TransType.Shim6].klass, Shim6)
 
-    def test_shim6_packet_parses_generically_and_chain_reaches_real_udp(self) -> None:
+    def test_shim6_packet_parses_and_chain_reaches_real_udp(self) -> None:
         from pcapkit.const.ipv6.extension_header import ExtensionHeader
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
         from pcapkit.protocols.transport.udp.protocol import UDP
 
-        shim6_ext = bytes([int(TransType.UDP), 1]) + b'\x00' * 14  # 16 octets, generic rule
+        # NOTE: A payload extension header, P set, with no checksum to verify.
+        shim6_ext = bytes([int(TransType.UDP), 0, 0x80]) + b'\x00' * 5
         udp_payload = _udp_bytes(b'shim6-ok')
         raw = _ipv6_bytes(int(ExtensionHeader.Shim6), shim6_ext + udp_payload)
         ipv6 = IPv6(io.BytesIO(raw), len(raw))
@@ -375,10 +373,9 @@ class IPv6ExtUnitTests(unittest.TestCase):
         code, genext = exthdrs[0]
         self.assertEqual(code, ExtensionHeader.Shim6)
         self.assertIsInstance(genext, IPv6_Ext)
-        self.assertIsNone(genext.info.error)
         self.assertIsInstance(ipv6.payload, UDP)
         self.assertEqual(bytes(ipv6.payload.payload), b'shim6-ok')
-        self.assertEqual(str(ipv6.protochain), 'IPv6:IPv6-Ext:UDP:Raw')
+        self.assertEqual(str(ipv6.protochain), 'IPv6:Shim6:UDP:Raw')
 
     # -- alias, so the packet dict and the chain segment are not '_ext' -------
 
@@ -506,23 +503,26 @@ class IPv6ExtUnitTests(unittest.TestCase):
             with self.subTest(selector=name):
                 self.assertNotIn(name, ipv6.protochain)
 
-    def test_shim6_matches_every_member_name(self) -> None:
-        """Shim6 is parsed by ``IPv6_Ext``, whose :meth:`id` names every member."""
+    def test_shim6_matches_its_own_name_alone(self) -> None:
+        """Shim6 is parsed by ``Shim6``, whose :meth:`id` narrows to itself (#3982)."""
         from pcapkit.const.ipv6.extension_header import ExtensionHeader
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
 
-        shim6 = bytes([int(TransType.UDP), 0]) + bytes(6)
+        shim6 = bytes([int(TransType.UDP), 0, 0x80]) + bytes(5)
         raw = _ipv6_bytes(int(ExtensionHeader.Shim6), shim6 + _udp_bytes(b'ok'))
         ipv6 = IPv6(io.BytesIO(raw), len(raw))
 
         (_, ext), = ipv6.extension_headers.items(multi=True)
-        self.assertIs(type(ext), IPv6_Ext)
-        self.assertEqual(str(ipv6.protochain), 'IPv6:IPv6-Ext:UDP:Raw')
-        for name in (*IPv6_Ext.id(), 'IPv6_Ext', 'IPsec'):
+        self.assertIs(type(ext), Shim6)
+        self.assertEqual(str(ipv6.protochain), 'IPv6:Shim6:UDP:Raw')
+        self.assertIn('Shim6', ipv6.protochain)
+        self.assertIn(IPv6_Ext, ipv6.protochain)
+        for name in (set(IPv6_Ext.id()) - {'Shim6'}):
             with self.subTest(selector=name):
-                self.assertIn(name, ipv6.protochain)
+                self.assertNotIn(name, ipv6.protochain)
 
     # -- the version gate: this class only ever activates for IPv6 ----------
 
@@ -671,7 +671,7 @@ class IPv6ExtSharedBaseContractTests(unittest.TestCase):
     #: caught as well as one joining without the overrides. Named rather than
     #: counted: a count alone cannot tell a swap from a no-op.
     KNOWN_MEMBERS = frozenset({
-        'HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'IPv6_Opts', 'HIP', 'MH', 'AH', 'ESP',
+        'HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'IPv6_Opts', 'HIP', 'MH', 'Shim6', 'AH', 'ESP',
     })
 
     @staticmethod

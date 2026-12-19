@@ -229,7 +229,7 @@ class TestTrialParseWarnings(unittest.TestCase):
                 warnings.simplefilter('always')
                 line = inspect.currentframe().f_lineno + 1  # type: ignore[union-attr]
                 parsed = Ethernet(SHIM6_CUT, len(SHIM6_CUT))
-        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:IPv6-Ext')
+        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:Shim6')
         self.assertEqual(self._schema(caught), SHIM6_CUT_MESSAGES)
         self.assertEqual({(item.category, item.filename, item.lineno) for item in caught},
                          {(SchemaWarning, __file__, line)})

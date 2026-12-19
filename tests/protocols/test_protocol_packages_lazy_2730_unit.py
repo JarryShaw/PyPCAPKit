@@ -16,11 +16,9 @@ layout tests pin.
   helpers, and every protocol class pickles as itself.
 * :class:`ColdImportTests` runs in a fresh interpreter, since this one has long since
   imported everything. Each check fails on an eager tree at its first look at
-  :data:`sys.modules`, bar the Shim6 one, which guards a registration made as a
-  module is imported: :mod:`pcapkit.protocols.internet.ipv6_ext.protocol` writes
-  ``Internet.__proto__[TransType.Shim6]`` as it is imported, so that entry exists only
-  because ``import pcapkit`` imports that module, through HIP and MH, which
-  :mod:`pcapkit.foundation.registry.protocols.internet` imports.
+  :data:`sys.modules`, bar the Shim6 one, which guards that a bare ``import pcapkit``
+  dissects Shim6 through the lazy ``Internet.__proto__[TransType.Shim6]`` entry
+  (#3982).
 
 """
 
@@ -286,13 +284,13 @@ class ColdImportTests(unittest.TestCase):
         self.assertEqual(out['layer'], 'pcapkit.protocols.internet.igmpv2.protocol')
         self.assertEqual(out['registry'], [], 'dispatching a next layer wrote the name registry')
 
-    def test_a_registration_made_on_import_is_found_by_a_dissector(self) -> 'None':
-        """Shim6's entry exists after a bare ``import pcapkit``, so IPv6 parses it as ``IPv6_Ext``."""
+    def test_a_lazy_entry_is_found_by_a_dissector(self) -> 'None':
+        """Shim6's entry exists after a bare ``import pcapkit``, so IPv6 parses it as ``Shim6``."""
         out = run_child('''
             from pcapkit.const.reg.transtype import TransType
             from pcapkit.protocols.internet.internet import Internet
             entry = Internet.__proto__.get(TransType.Shim6)
-            entry = None if entry is None else f'{entry.__module__}.{entry.__qualname__}'
+            entry = None if entry is None else f'{entry.klass.__module__}.{entry.klass.__qualname__}'
             from pcapkit.protocols.internet.ipv6.protocol import IPv6
             udp = struct.pack('>HHHH', 12345, 53, 8 + 8, 0) + b'shim6-ok'
             body = bytes([int(TransType.UDP), 1]) + bytes(14) + udp
@@ -302,9 +300,9 @@ class ColdImportTests(unittest.TestCase):
             emit(entry=entry, chain=str(packet.protochain),
                  headers=[type(header).__name__ for _, header in packet.extension_headers.items(multi=True)])
         ''')
-        self.assertEqual(out['entry'], 'pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext')
-        self.assertEqual(out['headers'], ['IPv6_Ext'])
-        self.assertEqual(out['chain'], 'IPv6:IPv6-Ext:UDP:Raw')
+        self.assertEqual(out['entry'], 'pcapkit.protocols.internet.shim6.protocol.Shim6')
+        self.assertEqual(out['headers'], ['Shim6'])
+        self.assertEqual(out['chain'], 'IPv6:Shim6:UDP:Raw')
 
     def test_a_selector_reaches_a_class_not_yet_imported(self) -> 'None':
         """``'S_Tag' in`` a C-Tag frame expands through the registry, which imports S_Tag alone."""

@@ -35,9 +35,8 @@ whose reply is the closest thing to a step-by-step guide. Outstanding, by TCP/IP
 layer and alphabetically, each with its issue:
 
 * Link Layer: FDDI (:issue:`3005`), Geneve (:issue:`3113`), VXLAN (:issue:`3112`)
-* Internet Layer: Shim6 (:issue:`3014`), which
-  :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` frames without
-  decoding its message bodies
+* Internet Layer: Shim6's Keepalive, Probe and Error messages (:issue:`3014`), whose
+  bodies :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` keeps as octets
 * Transport Layer: QUIC (:issue:`3001`)
 * Application Layer: BFD (:issue:`3118`), BGP-1 to BGP-3 (:issue:`3749`), IKE
   (:issue:`3125`), Kerberos (:issue:`3122`), LACP (:issue:`3116`), LDAP

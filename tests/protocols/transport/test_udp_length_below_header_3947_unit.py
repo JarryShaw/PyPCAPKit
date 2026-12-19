@@ -237,16 +237,23 @@ class TestLengthBelowHeader(unittest.TestCase):
                     self.assertEqual([item for item in messages if 'UDP:' in item], warned(message(0)))
 
     def test_a_generic_extension_header_hands_on_the_packet_info(self) -> None:
-        from pcapkit.protocols.internet.esp.protocol import ESPContext, SecurityAssociation
-        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from unittest import mock
 
-        # IPv4 carries no generic header, which needs IPv6, so this one is ESP-NULL's plaintext: a Shim6
-        # payload header, then Destination Options whose MPL seed is the IPv6 source (RFC 7731 section 3).
-        plaintext = (bytes([60, 0, 0x80, 0, 0, 0, 0, 0]) + bytes([17, 0, 0x6D, 2, 0, 5, 1, 0])
+        from pcapkit.const.reg.transtype import TransType
+        from pcapkit.protocols.internet.esp.protocol import ESPContext, SecurityAssociation
+        from pcapkit.protocols.internet.internet import Internet
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+        from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+
+        # IPv4 carries no generic header, which needs IPv6, so this one is ESP-NULL's plaintext: an
+        # experimental header (253, RFC 3692), which only a direct registration gives the generic parser,
+        # then Destination Options whose MPL seed is the IPv6 source (RFC 7731 section 3).
+        plaintext = (bytes([60, 0, 0, 0, 0, 0, 0, 0]) + bytes([17, 0, 0x6D, 2, 0, 5, 1, 0])
                      + datagram(8 + len(DATA)))
-        esp = struct.pack('!II', 7, 3) + plaintext + bytes([1, 2, 2, 140])
+        esp = struct.pack('!II', 7, 3) + plaintext + bytes([1, 2, 2, 253])
         packet = struct.pack('!IHBB', 6 << 28, len(esp), 50, 64) + wire.IPV6_A + wire.IPV6_B + esp
-        layer = IPv6(io.BytesIO(packet), len(packet), context=ESPContext(SecurityAssociation(spi=7)))
+        with mock.patch.dict(Internet.__proto__, {TransType(253): IPv6_Ext}):
+            layer = IPv6(io.BytesIO(packet), len(packet), context=ESPContext(SecurityAssociation(spi=7)))
         options = layer.info.esp.ipv6_ext.ipv6_opts.options
         self.assertEqual([getattr(option, 'seed_id', None) for option in options.values()],
                          [ipaddress.ip_address(wire.IPV6_A), None])

@@ -39,7 +39,7 @@ def _ipv6(next_header: 'int') -> 'bytes':
             + bytes(15) + b'\x01' + bytes(15) + b'\x02' + b'\x00')
 
 
-#: The warnings of the kept, cut ``IPv6_Ext`` that a Shim6 :func:`_ipv6` frame ends in.
+#: The warnings of the kept, cut ``Shim6`` that a Shim6 :func:`_ipv6` frame ends in.
 IPV6_EXT_CUT = ['packet length < 0: -1',
                 'IPv6: extension header declares a length of 8 octet(s) with 1 octet(s) '
                 'left in the chain; stopping the walk instead of skipping past it']
@@ -93,7 +93,7 @@ class TestTrialParseRaises(unittest.TestCase):
     def test_kept_trial_still_warns(self) -> None:
         """A cut Shim6 header is held, kept, and reports its warnings as before."""
         parsed, messages = self._parse(_ipv6(140))
-        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:IPv6-Ext')  # type: ignore[attr-defined]
+        self.assertEqual(str(parsed.protochain), 'Ethernet:IPv6:Shim6')  # type: ignore[attr-defined]
         self.assertEqual(messages, IPV6_EXT_CUT)
 
     def test_raise_outside_beholder_reports_refusal_alone(self) -> None:

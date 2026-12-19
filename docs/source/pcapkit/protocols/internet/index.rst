@@ -19,6 +19,7 @@ Internet Layer
    hopopt
    ipv6_option
    mh
+   shim6
    ipsec
    ah
    esp
@@ -34,8 +35,8 @@ Internet Layer
 
 .. todo::
 
-   Implement Shim6, and split IPv6's Traffic Class into DSCP and ECN;
-   :doc:`/contributing/pep` gives each its issue.
+   Decode Shim6's Keepalive, Probe and Error messages, and split IPv6's Traffic
+   Class into DSCP and ECN; :doc:`/contributing/pep` gives each its issue.
 
 Protocol Registry
 -----------------

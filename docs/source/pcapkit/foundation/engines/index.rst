@@ -228,8 +228,8 @@ for each value, unset first:
        :ref:`IPv4 <mimic-mode-ipv4>`,
        :ref:`IPv6 <mimic-mode-ipv6>`,
        :ref:`IPv6 options (HOPOPT and IPv6-Opts) <mimic-mode-ipv6-option>`,
-       :ref:`IPv6-Ext (Shim6) <mimic-mode-ipv6-ext>`,
-       :ref:`IPv6-Route <mimic-mode-ipv6-route>`, :ref:`MH <mimic-mode-mh>`
+       :ref:`IPv6-Route <mimic-mode-ipv6-route>`, :ref:`MH <mimic-mode-mh>`,
+       :ref:`Shim6 <mimic-mode-shim6>`
    * - Transport
      - :ref:`DCCP <mimic-mode-dccp>`, :ref:`SCTP <mimic-mode-sctp>`,
        :ref:`TCP <mimic-mode-tcp>`, :ref:`UDP <mimic-mode-udp>`

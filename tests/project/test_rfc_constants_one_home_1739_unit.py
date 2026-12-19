@@ -826,6 +826,11 @@ UNRELATED = {
                                          'Mobility Header option fields and sizes'),
     'pcapkit/protocols/internet/mh/schema.py': ((6, 9, 12, 16, 20, 24, 32),
                                                 'Mobility Header option fields, sizes and bit-fields'),
+    'pcapkit/protocols/internet/shim6/const.py': ((6,), 'the I2bis message Type (RFC 5533 section 5.9)'),
+    'pcapkit/protocols/internet/shim6/protocol.py': ((6, 40),
+                                                    'Shim6 field offsets and sizes, the IP version a '
+                                                    'Shim6 header is read over, and the shift to the '
+                                                    'top 7 bits of a 47-bit context tag'),
     'pcapkit/protocols/link/arp/protocol.py': ((6, 9, 16, 28), 'address sizes, InARP operation codes, '
                                       'and the 28-octet IPv4 ARP length'),
     'pcapkit/protocols/link/eap/protocol.py': ((32,), 'the space opening the printable ASCII '
