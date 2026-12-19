@@ -100,7 +100,8 @@ code instead (see the bottom of the module), so dispatch reaches a working
 generic parser directly. The registration is global, shared by every
 :class:`~pcapkit.protocols.internet.internet.Internet` subclass, so
 :meth:`__post_init__` gates on ``version == 6`` to keep it from also activating
-for an IPv4 payload that carries protocol number 140; see its docstring.
+for an IPv4 payload that carries protocol number 140, except under
+:data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; see its docstring.
 
 A header with a dedicated class whose parser raises does not reach this class.
 :func:`~pcapkit.corekit.decorators.beholder` makes it plain
@@ -140,6 +141,7 @@ from pcapkit.protocols.internet.ipv6_ext.schema import IPv6_Ext as Schema_IPv6_E
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import SchemaWarning, warn
 
@@ -675,7 +677,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
 
         Raises:
             ProtocolError: If this is the *fallback* parser (see the class
-                docstring's "Base and Fallback Roles") and ``version`` is not ``6``.
+                docstring's "Base and Fallback Roles") and ``version`` is not ``6``,
+                unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
 
         See Also:
             For construction arguments, please refer to :meth:`make`.
@@ -708,8 +711,18 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             layer, which substitutes that same :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: the version-agnostic
             behaviour, with no IPv4-specific code.
 
+            With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` the gate
+            is lifted, since Wireshark reads a Shim6 header, and its next layer,
+            under either IP version (:ref:`mimic-mode-ipv6-ext`).
+
+        .. versionchanged:: 1.13.0
+
+           With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a Shim6
+           header over IPv4 is read, and its next layer after it, rather than
+           refused (:issue:`3968`).
+
         """
-        if self.__data__ is Data_IPv6_Ext and version != 6:
+        if self.__data__ is Data_IPv6_Ext and version != 6 and config.MIMIC != 'wireshark':
             raise ProtocolError(
                 f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}')
 
