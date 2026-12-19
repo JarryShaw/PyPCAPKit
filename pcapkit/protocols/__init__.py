@@ -67,7 +67,7 @@ __all__ = [
 
     # IPv6 Extension Header
     'HIP', 'HOPOPT', 'IPv6_Frag', 'IPv6_Ext', 'IPv6_Opts',
-    'IPv6_Route', 'MH',
+    'IPv6_Route', 'MH', 'Shim6',
 
     # Transport Layer
     'DCCP', 'TCP', 'UDP', 'SCTP', 'T2',

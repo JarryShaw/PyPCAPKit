@@ -62,8 +62,8 @@ This table classifies by *wire format* alone, over every code
 which match IANA's *IPv6 Extension Header Types* registry exactly
 (:issue:`925`).
 
-``Shim6`` conforms to the generic rule (:rfc:`5533`) but has no dedicated parser class; see
-"Entry Paths" below for how it reaches this class by direct dispatch.
+``Shim6`` conforms to the generic rule (:rfc:`5533`), and is read by its dedicated
+parser, :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` (:issue:`3982`).
 
 :rfc:`8200#section-4.5` sets Encapsulating Security Payload aside: ESP is not
 an extension header, and the RFC lists it among upper-layer headers.
@@ -88,19 +88,11 @@ carry a ``next`` at all?) rather than on a list of codes.
 Entry Paths
 -----------
 
-This class is reached by direct dispatch only.
-:class:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6` is a real
-IANA extension header (:rfc:`5533`) with no dedicated parser, so
-:meth:`Internet._lookup_next_layer <pcapkit.protocols.protocol.Protocol._lookup_next_layer>`
-would default it to plain :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, whose
-missing ``next`` field would end the walk in
-:meth:`IPv6._decode_next_layer <pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer>`
-there (:issue:`891`). This module registers this class for that
-code instead (see the bottom of the module), so dispatch reaches a working
-generic parser directly. The registration is global, shared by every
-:class:`~pcapkit.protocols.internet.internet.Internet` subclass, so
-:meth:`__post_init__` gates on ``version == 6`` to keep it from also activating
-for an IPv4 payload that carries protocol number 140, except under
+No code is registered to this class, so it is reached by a direct call alone;
+:attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6` binds
+:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` (:issue:`3982`). In the
+fallback role :meth:`__post_init__`
+still gates on ``version == 6``, except under
 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; see its docstring.
 
 A header with a dedicated class whose parser raises does not reach this class.
@@ -192,7 +184,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     One class plays both, as ruled on :issue:`917`:
 
     1. **The concrete fallback parser** for an :rfc:`6564`-conforming header
-       with no dedicated class, which is Shim6. :meth:`read`,
+       with no dedicated class, which no code is registered to. :meth:`read`,
        :meth:`make`, :attr:`name`, :attr:`alias` and the ``schema=``/``data=``
        class keywords implement it.
     2. **The base class** of the implemented extension headers
@@ -202,6 +194,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
        :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`,
        :class:`~pcapkit.protocols.internet.hip.protocol.HIP`,
        :class:`~pcapkit.protocols.internet.mh.protocol.MH`,
+       :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`,
        :class:`~pcapkit.protocols.internet.ah.protocol.AH` and
        :class:`~pcapkit.protocols.internet.esp.protocol.ESP`), which is what the
        ``_extf`` guards on :attr:`payload` and :attr:`protochain`, and each
@@ -325,12 +318,11 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         :attr:`Protocol.protocol <pcapkit.protocols.protocol.Protocol.protocol>`
         meaning ("name of next layer protocol"). As ruled on :issue:`891`, it
         is repointed at this
-        instance's *own* identity, i.e. which header's format it parsed, which
-        for this class is only :attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6`.
-        The identity is resolved per instance from the numeric code handed to
-        the constructor (``alias``), which
-        :meth:`pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer` already
-        holds before it dispatches. See :meth:`index_member` for why the
+        instance's *own* identity, i.e. which header's format it parsed. No code
+        is registered to this class (:issue:`3982`), so the identity is resolved
+        per instance from the numeric code a direct call hands the constructor
+        (``alias``), as :meth:`pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer`
+        hands it a dedicated class. See :meth:`index_member` for why the
         *class-level* identity cannot work the same way. It is deliberately
         *not* ``_extf``-guarded in this role: that same call passes
         ``extension=True`` for every extension header in a chain, so guarding
@@ -402,20 +394,25 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
     ##########################################################################
 
     @classmethod
-    def id(cls) -> 'tuple[Literal["HOPOPT"], Literal["IPv6_Route"], Literal["IPv6_Frag"], Literal["ESP"], Literal["AH"], Literal["IPv6_Opts"], Literal["MH"], Literal["HIP"]]':  # pylint: disable=line-too-long
+    def id(cls) -> 'tuple[Literal["HOPOPT"], Literal["IPv6_Route"], Literal["IPv6_Frag"], Literal["ESP"], Literal["AH"], Literal["IPv6_Opts"], Literal["MH"], Literal["HIP"], Literal["Shim6"]]':  # pylint: disable=line-too-long
         """Index ID of the protocol.
 
         Returns:
             Index ID of every direct concrete subclass, each of which narrows
-            its own :meth:`id` to itself. A Shim6 header, which this class
-            parses, therefore matches every one of these names.
+            its own :meth:`id` to itself. A header this class parses
+            generically therefore matches every one of these names.
 
         Note:
             ``== 'IPv6_Ext'`` is :data:`False`, as ``== 'IP'`` is on
             :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`; ``== IPv6_Ext`` is :data:`True`.
 
+        .. versionchanged:: 1.13.0
+
+           Names :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` too
+           (:issue:`3982`).
+
         """
-        return ('HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'ESP', 'AH', 'IPv6_Opts', 'MH', 'HIP')
+        return ('HOPOPT', 'IPv6_Route', 'IPv6_Frag', 'ESP', 'AH', 'IPv6_Opts', 'MH', 'HIP', 'Shim6')
 
     def read(self, length: 'Optional[int]' = None, *,  # pylint: disable=arguments-differ
              extension: 'bool' = False, **kwargs: 'Any') -> '_PT':
@@ -428,9 +425,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
                 this class's own:
 
                 * ``alias`` -- the numeric code of the extension header this
-                  instance parses, ``140`` for ``Shim6`` (the only code
-                  registered to this class), supplied by :meth:`IPv6._import_next_layer
-                  <pcapkit.protocols.internet.ipv6.protocol.IPv6._import_next_layer>`.
+                  instance parses, which a direct call supplies, as no code is
+                  registered to this class (:issue:`3982`).
                 * ``error`` -- a parsing error to record in the result, if
                   any, which the library does not pass.
 
@@ -590,9 +586,8 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
                 because :class:`~pcapkit.protocols.misc.raw.protocol.Raw` has no
                 identity to report at all, this class *does* have one --
                 see :attr:`protocol` -- but it is resolved per instance,
-                not per class: one :class:`IPv6_Ext` parses
-                :attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6`
-                (and any other RFC 6564-format code registered to it), while
+                not per class: one :class:`IPv6_Ext` parses whichever
+                RFC 6564-format code a direct call names, while
                 :meth:`index_member` is a ``@classmethod`` with nowhere to put
                 a value that differs per instance.
 
@@ -693,33 +688,28 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             would reject them (``ProtocolError: ESP: invalid version: must be
             6, not 4``).
 
-            The gate exists because this class is registered into
-            :attr:`Internet.__proto__
+            The gate holds a direct call to the rule
+            :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` keeps for
+            code 140 in :attr:`Internet.__proto__
             <pcapkit.protocols.internet.internet.Internet.__proto__>`, which
             *every* :class:`~pcapkit.protocols.internet.internet.Internet`
             subclass shares, :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`
-            included, so that
-            :attr:`~pcapkit.const.ipv6.extension_header.ExtensionHeader.Shim6`
-            resolves to a working parser instead of
-            :class:`~pcapkit.protocols.misc.raw.protocol.Raw`. Without it, an IPv4
-            packet whose protocol byte is 140 would reach this class and walk
-            an IPv6-style extension-header chain out of an IPv4 payload,
-            reading ``IPv4:IPv6-Ext:...`` instead of the ``IPv4:Shim6`` that a
-            plain, non-continuing :class:`~pcapkit.protocols.misc.raw.protocol.Raw` gives. Rejecting here sends
+            included (:issue:`3982`): an IPv6-style extension-header chain is
+            not walked out of an IPv4 payload. Rejecting here sends
             construction back through
             :func:`~pcapkit.corekit.decorators.beholder` at the *caller's*
             layer, which substitutes that same :class:`~pcapkit.protocols.misc.raw.protocol.Raw`: the version-agnostic
             behaviour, with no IPv4-specific code.
 
             With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` the gate
-            is lifted, since Wireshark reads a Shim6 header, and its next layer,
-            under either IP version (:ref:`mimic-mode-ipv6-ext`).
+            is lifted, so a direct call reads the header, and its next layer,
+            under either IP version.
 
         .. versionchanged:: 1.13.0
 
-           With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a Shim6
-           header over IPv4 is read, and its next layer after it, rather than
-           refused (:issue:`3968`).
+           With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, a
+           ``version`` other than ``6`` is read, and its next layer after it,
+           rather than refused (:issue:`3968`).
 
         """
         if self.__data__ is Data_IPv6_Ext and version != 6 and config.MIMIC != 'wireshark':
@@ -774,8 +764,3 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
             'payload': cls._make_payload(data),
             'alias': data.protocol,
         }
-
-
-# NOTE: Assigned directly rather than via ``code=``, whose registry import at class definition
-# closes an import cycle through the half-built ``pcapkit.protocols.internet``.
-Internet.__proto__[Enum_TransType.Shim6] = IPv6_Ext

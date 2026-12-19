@@ -13,8 +13,6 @@ it is reached rather than with this package, through
 :func:`~pcapkit.utilities.importlib.lazy_exports` (:issue:`2730`).
 
 """
-# TODO: Decode Shim6 message bodies.
-
 from typing import TYPE_CHECKING
 
 # Ethertype IEEE 802 Numbers
@@ -45,6 +43,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.ipv6_opts import IPv6_Opts
     from pcapkit.protocols.internet.ipv6_route import IPv6_Route
     from pcapkit.protocols.internet.mh import MH
+    from pcapkit.protocols.internet.shim6 import Shim6
 
     # Base Classes
     from pcapkit.protocols.internet.icmp import ICMP
@@ -58,7 +57,7 @@ __all__ = [
     'IGMP', 'IGMPv1', 'IGMPv2', 'IGMPv3',
     'IP', 'IPsec', 'IPv4', 'IPv6', 'IPX',
     'HIP', 'HOPOPT', 'IPv6_Frag', 'IPv6_Ext',
-    'IPv6_Opts', 'IPv6_Route', 'MH',                    # IPv6 Extension Header
+    'IPv6_Opts', 'IPv6_Route', 'MH', 'Shim6',           # IPv6 Extension Header
 ]
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -84,4 +83,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'IPv6_Opts': ('ipv6_opts', 'IPv6_Opts'),
     'IPv6_Route': ('ipv6_route', 'IPv6_Route'),
     'MH': ('mh', 'MH'),
+    'Shim6': ('shim6', 'Shim6'),
 })

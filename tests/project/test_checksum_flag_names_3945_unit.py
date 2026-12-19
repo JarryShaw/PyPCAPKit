@@ -45,6 +45,7 @@ NAMES = {
     'internet/ipv4': 'IPv4',
     'internet/ipv6_opts': 'IPv6-Opts',
     'internet/mh': 'MH',
+    'internet/shim6': 'Shim6',
     'link/gre': 'GRE',
     'link/l2f': 'L2F',
     'transport/dccp': 'DCCP',

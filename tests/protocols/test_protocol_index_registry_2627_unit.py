@@ -134,6 +134,7 @@ EXPECTED = {
     'pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route': (TRANSTYPE, 43),
     'pcapkit.protocols.internet.ipx.protocol.IPX': (TRANSTYPE, 111),
     'pcapkit.protocols.internet.mh.protocol.MH': (TRANSTYPE, 135),
+    'pcapkit.protocols.internet.shim6.protocol.Shim6': (TRANSTYPE, 140),
     'pcapkit.protocols.link.arp.protocol.ARP': (ETHERTYPE, 0x0806),
     'pcapkit.protocols.link.c_tag.protocol.C_Tag': (ETHERTYPE, 0x8100),
     'pcapkit.protocols.link.eapol.protocol.EAPOL': (ETHERTYPE, 0x888E),

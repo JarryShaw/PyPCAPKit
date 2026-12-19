@@ -29,7 +29,8 @@ The family:
        :class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`,
        :class:`~pcapkit.protocols.internet.ipv6_frag.protocol.IPv6_Frag`,
        :class:`~pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts`,
-       :class:`~pcapkit.protocols.internet.mh.protocol.MH`
+       :class:`~pcapkit.protocols.internet.mh.protocol.MH`,
+       :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`
      - :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`
      - extension-header only
    * - :class:`~pcapkit.protocols.internet.ah.protocol.AH`,
@@ -98,9 +99,9 @@ fields"* whose addresses are *"the addresses that appear in the Source and
 Destination Address fields in the IPv6 packet carrying the Mobility Header"* -- there
 is no IPv4 variant of that computation -- and the IPv4 equivalent function is not
 protocol 135 at all, since :rfc:`5944` carries Mobile IPv4 over UDP port 434.
-``Shim6`` (140) has the same shape and the same verdict; this package has no class of
-its own for it, as :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`
-itself reads it, so nothing implements the classification, but a future one inherits
+:class:`~pcapkit.protocols.internet.shim6.protocol.Shim6` (140) has the same verdict:
+:rfc:`5533` defines it for IPv6 alone, and its checksum covers the Shim6 header with
+*"no pseudo-header checksum part"* (:rfc:`5533#section-5.3`), so it inherits
 :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` alone.
 
 .. important::
@@ -109,7 +110,7 @@ itself reads it, so nothing implements the classification, but a future one inhe
    settles it: the alternative reading -- that a protocol in its own right qualifies
    whether or not it can appear under IPv4 -- was put to the owner explicitly in
    review of :issue:`917` and not
-   taken, so MH and ``Shim6`` stay extension-only. A header that is a protocol in its
+   taken, so MH and Shim6 are extension-only. A header that is a protocol in its
    own right but structurally cannot be an IPv4 payload names
    :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext` alone.
 

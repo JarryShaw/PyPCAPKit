@@ -149,7 +149,8 @@ Each layer's protocols subclass its base, directly or through a family:
        :class:`~pcapkit.protocols.internet.ipv6_route.protocol.IPv6_Route`,
        :class:`~pcapkit.protocols.internet.hopopt.protocol.HOPOPT`,
        :class:`~pcapkit.protocols.internet.mh.protocol.MH`,
-       :class:`~pcapkit.protocols.internet.hip.protocol.HIP`, and
+       :class:`~pcapkit.protocols.internet.hip.protocol.HIP`,
+       :class:`~pcapkit.protocols.internet.shim6.protocol.Shim6`, and
        :class:`~pcapkit.protocols.internet.ah.protocol.AH` and
        :class:`~pcapkit.protocols.internet.esp.protocol.ESP` of the IPsec family
    * - :doc:`Transport <transport/index>`

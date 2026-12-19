@@ -163,7 +163,7 @@ class TestTrialParseFullLength(unittest.TestCase):
             with hold_warnings() as outer:
                 outer.discard = True
                 parsed = ProtocolBase._parse_next_layer(IPv4, packet, len(packet))  # pylint: disable=protected-access
-        self.assertEqual(str(parsed.protochain), 'IPv4:IPv6:IPv6-Ext')
+        self.assertEqual(str(parsed.protochain), 'IPv4:IPv6:Shim6')
         self.assertEqual([str(item.message) for item in caught], SHIM6_CUT_MESSAGES + [OPTION_WARNING])
 
 

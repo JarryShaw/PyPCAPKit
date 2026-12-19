@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 __tier__ = 'ALL'
 
 #: IPv6 Next Header code of each member of the family, as IANA's IPv6 Extension
-#: Header Types registry assigns it; ``IPv6_Ext`` parses Shim6. IPv6 hands each
+#: Header Types registry assigns it; ``IPv6_Ext`` is given Shim6's. IPv6 hands each
 #: header its code as ``alias``, and the standalone parses here do the same.
 CODES = {
     'HOPOPT': 0,
@@ -42,6 +42,7 @@ CODES = {
     'IPv6_Opts': 60,
     'MH': 135,
     'HIP': 139,
+    'Shim6': 140,
     'IPv6_Ext': 140,
 }
 
@@ -107,6 +108,9 @@ class TestExtensionModeRebuild(unittest.TestCase):
 
         family = self._family()
         for name, code in sorted(CODES.items()):
+            # NOTE: No code reaches the fallback in a chain, as 140 binds Shim6 (#3982).
+            if name == 'IPv6_Ext':
+                continue
             with self.subTest(header=name):
                 klass = family[name]
                 header = self._header(klass)

@@ -485,9 +485,9 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 ###############################################################################
 
 #: bool: Whether parsing verifies the one's-complement checksums, of the IPv4
-#: header, TCP, UDP, DCCP, ICMP, ICMPv6, IGMP, GRE, OSPF, RSVP, MH, HIP and CDP,
-#: the CRC-16 of the CALIPSO option of HOPOPT and IPv6-Opts, and the FCS-16 of
-#: L2F, :envvar:`PCAPKIT_CHECKSUM_VERIFY`.
+#: header, TCP, UDP, DCCP, ICMP, ICMPv6, IGMP, GRE, OSPF, RSVP, MH, HIP, Shim6
+#: and CDP, the CRC-16 of the CALIPSO option of HOPOPT and IPv6-Opts, and the
+#: FCS-16 of L2F, :envvar:`PCAPKIT_CHECKSUM_VERIFY`.
 #:
 #: Off by default, since checksumming every packet costs time on a large
 #: capture (:issue:`2471`). When on, each records a
@@ -500,6 +500,10 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 #: .. versionchanged:: 1.11.0
 #:
 #:    The CALIPSO option's CRC-16 is verified too (:issue:`2970`).
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    Shim6's checksum is verified too (:issue:`3982`).
 CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 
 #: bool: Whether construction computes a checksum the caller leaves out, for
