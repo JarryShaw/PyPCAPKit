@@ -51,7 +51,7 @@ class IPBaseDispatchTests(OctetsCarryTheVersion, FromDataByVersion, unittest.Tes
     CUSTOM = (4, 'pcapkit.protocols.internet.ipv4.schema:IPv4', 'pcapkit.protocols.internet.ipv4.data:IPv4',
               {'ttl': 3})
     NO_MEMBER = {version: ipv4(UDP, 17, version) for version in (0, 5, 15)}
-    SHORT = (b'', 'no version in an empty packet')
+    SHORT = (b'', 'an empty packet names no member')
     CROSSED = {
         'IPv4 octets, version=6': (OCTETS['IPv4 UDP'][0], 6, r'^\[IPv6\] invalid version: 4$'),
         'IPv6 octets, version=4': (OCTETS['IPv6 UDP'][0], 4, r'^\[IPv4\] invalid version: 6$'),

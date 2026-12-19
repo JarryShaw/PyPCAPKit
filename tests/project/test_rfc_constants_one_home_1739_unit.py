@@ -336,7 +336,7 @@ NOT_A_COPY = {
     ('pcapkit/protocols/internet/igmpv3/protocol.py', 'len(record_list) <= num_group_records <= 65535'):
         "the 16-bit Number of Group Records field's maximum (:rfc:`3376#section-4.2.1`), not an "
         'IP total length',
-    ('pcapkit/protocols/internet/ip/protocol.py', 'version == 6'):
+    ('pcapkit/protocols/internet/ip/protocol.py', '__versions__ = ((4, _IPV4), (6, _IPV6))'):
         'the IP version number, not the Next Header offset',
     ('pcapkit/protocols/internet/ipv6/protocol.py', "schema.hextet['version'] != 6"):
         'the IP version number, not the Next Header offset',

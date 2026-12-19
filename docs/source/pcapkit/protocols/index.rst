@@ -9,6 +9,7 @@ Protocol Family
    :maxdepth: 1
 
    protocol
+   family
    link/index
    internet/index
    transport/index

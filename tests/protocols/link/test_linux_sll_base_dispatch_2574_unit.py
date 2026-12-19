@@ -50,7 +50,7 @@ class LinuxSLLBaseDispatchTests(OctetsCarryNoVersion, FromDataByModel, unittest.
     BAD_VERSIONS = (0, 3, True, '2', 1.0, 2.0)
     CUSTOM = (2, 'pcapkit.protocols.link.linux_sll2.schema:LinuxSLL2',
               'pcapkit.protocols.link.linux_sll2.data:LinuxSLL2', {'packet_type': 0})
-    NOT_A_DATA_MODEL = '^LinuxSLL: invalid data: must be a LinuxSLL1 or LinuxSLL2 data model$'
+    NOT_A_DATA_MODEL = '^LinuxSLL: invalid data: must be a data model of LinuxSLL1 or LinuxSLL2$'
 
     def cases_from_fields(self) -> 'dict[str, tuple[dict[str, object], int, object]]':
         return {

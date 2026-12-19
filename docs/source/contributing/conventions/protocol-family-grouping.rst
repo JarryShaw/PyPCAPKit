@@ -152,6 +152,15 @@ states in its ``version`` (a subclass of the other bases has none). The keyword 
 no hook: an IP layer hands its own version to the layer it carries through the private
 next-layer channel, so the check never meets it (:issue:`2840`).
 
+**A versioned family's base derives** :class:`~pcapkit.protocols.family.VersionedBase`
+**and declares its members, rather than writing the dispatch out** (:issue:`3945`).
+IP, L2TP, LinuxSLL and SNMP do: each lists its members in
+:attr:`~pcapkit.protocols.family.VersionedBase.__members__` and the ``version`` each
+takes in :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`, and reads the
+version in :meth:`~pcapkit.protocols.family.VersionedBase._version_of` where its octets
+carry one. The base keeps the rules above for them and words their refusals alike, as
+``IP: an empty packet names no member`` and ``SNMP: an empty packet names no member``.
+
 The member a call with octets or fields through a family's dispatching base gives, as
 a decision:
 

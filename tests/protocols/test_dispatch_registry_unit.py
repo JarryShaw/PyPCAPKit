@@ -323,15 +323,15 @@ class DispatchRegistryTests(unittest.TestCase):
         :class:`~pcapkit.protocols.link.linux_sll2.protocol.LinuxSLL2` both dispatch through,
         each reading the key from a header of its own, so one family probing it
         leaves the other member's dispatch unexercised. A base is versioned when it
-        defines ``_member_of_version``, and its members are its direct subclasses
-        under :mod:`pcapkit.protocols`, so that a subclass a test defines does not
-        count. A member is probed when a family's frame over the table parses
-        through it.
+        declares ``__members__`` (#3945) or defines ``_member_of_version``, and its
+        members are its direct subclasses under :mod:`pcapkit.protocols`, so that a
+        subclass a test defines does not count. A member is probed when a family's
+        frame over the table parses through it.
 
         """
         checked = []  # type: list[str]
         for path, owner in sorted(_proto_owners().items()):
-            if '_member_of_version' not in vars(owner):
+            if '__members__' not in vars(owner) and '_member_of_version' not in vars(owner):
                 continue
             checked.append(path)
             members = {klass for klass in owner.__subclasses__()

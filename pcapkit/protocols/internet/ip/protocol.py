@@ -26,15 +26,16 @@ protocol family [*]_, e.g.
 """
 from typing import TYPE_CHECKING, Generic, cast, overload
 
+from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.internet.internet import Internet
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.protocols.protocol import _PT, _ST
 
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
@@ -42,8 +43,13 @@ if TYPE_CHECKING:
 
 __all__ = ['IP']
 
+#: The members, resolved on first use rather than imported, as each imports
+#: this module (:issue:`2771`).
+_IPV4: 'ModuleDescriptor[IP]' = ModuleDescriptor('pcapkit.protocols.internet.ipv4.protocol', 'IPv4')
+_IPV6: 'ModuleDescriptor[IP]' = ModuleDescriptor('pcapkit.protocols.internet.ipv6.protocol', 'IPv6')
 
-class IP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+
+class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """Base class for the IP protocol family.
 
     - Internet Protocol version 4 (:class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4`) [:rfc:`791`]
@@ -65,6 +71,12 @@ class IP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-met
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
 
+    __members__ = (_IPV4, _IPV6)
+    __versions__ = ((4, _IPV4), (6, _IPV6))
+    #: The octet whose first four bits are the Version field.
+    __version_head__ = 1
+    __from_data__ = 'version'
+
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -78,29 +90,6 @@ class IP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-met
 
         """
         return ('IPv4', 'IPv6')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member the
-            ``version`` of ``data`` names, which both data models carry.
-
-        Raises:
-            ProtocolError: If that ``version`` is neither ``4`` nor ``6``, on this
-                class.
-
-        """
-        if cls is not IP:
-            return super().from_data(data, **kwargs)
-        member = cls._member_of_version(data.get('version'))
-        return cast('Self', member.from_data(data, **kwargs))
 
     ##########################################################################
     # Data models.
@@ -164,120 +153,24 @@ class IP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-met
             return
         file = cast('IO[bytes] | bytes', file)
         if version is not None:
-            type(self)._construction_member({'version': version})
+            type(self)._check_version(version)
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'IP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member the Version field in their first four bits names, and fields are
-        refused. That member's ``__init__`` then runs with the same arguments. A
-        subclass of this class is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names neither member; if,
-                without it, the octets are empty or their first four bits name
-                neither version; or if fields come without it.
-
-        """
-        if cls is not IP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(IP)
-        version = kwargs.get('version')
-        if version is None:
-            if isinstance(file, bytes):
-                head = file[:1]
-            else:
-                offset = file.tell()
-                head = file.read(1)
-                file.seek(offset)
-            if not head:
-                raise ProtocolError('IP: no version in an empty packet')
-            version = head[0] >> 4
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[IP]':
-        """The member a ``version`` of ``4`` or ``6`` names.
-
-        Args:
-            version: Version of IP.
-
-        Returns:
-            :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4` or
-            :class:`~pcapkit.protocols.internet.ipv6.protocol.IPv6`.
-
-        Raises:
-            ProtocolError: If ``version`` is neither, or is no :obj:`int`: a
-                :obj:`bool` or a :obj:`float` is refused even where it equals one.
-
-        """
-        from pcapkit.protocols.internet.ipv4.protocol import IPv4  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.protocols.internet.ipv6.protocol import IPv6  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if isinstance(version, int) and not isinstance(version, bool):
-            if version == 4:
-                return cast('Type[IP]', IPv4)
-            if version == 6:
-                return cast('Type[IP]', IPv6)
-        raise ProtocolError(f'IP: invalid version: {version!r}')
-
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member ``version`` names; on another, the class itself, of
-        which ``version`` must name the member it is or derives from. ``version`` is
-        taken out of ``fields``, as :meth:`make` does not read it.
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+        """The Version field, the first four bits of ``head``.
 
         Args:
-            fields: Construction keywords.
+            head: The packet's first octet.
+            context: The ``context`` of the parse, which IP does not read.
 
         Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                neither member; or if it is not the class's own version, which a
-                subclass outside the members does not have.
-
-        .. versionadded:: 1.8.0
+            The version, which :meth:`_member_of_version` then checks.
 
         """
-        version = fields.pop('version', None)
-        if cls is IP:
-            if version is None:
-                raise ProtocolError('IP: no version to build with; pass version=4 or version=6')
-            return cast('Type[Self]', cls._member_of_version(version))
-        if version is not None and not issubclass(cls, cls._member_of_version(version)):
-            from pcapkit.protocols.internet.ipv4.protocol import IPv4  # isort: skip # pylint: disable=import-outside-toplevel
-            from pcapkit.protocols.internet.ipv6.protocol import IPv6  # isort: skip # pylint: disable=import-outside-toplevel
-
-            if not issubclass(cls, (IPv4, IPv6)):
-                raise ProtocolError(f'{cls.__name__}: no version of its own to match '
-                                    f'version={version!r}')
-            raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
-        return cls
+        return head[0] >> 4
