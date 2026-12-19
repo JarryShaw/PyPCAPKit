@@ -155,11 +155,12 @@ class TestTheWorkflowsPost(unittest.TestCase):
                 self.assertIn('| tee -a "$RUNNER_TEMP/lint-summary.md" >> "$GITHUB_STEP_SUMMARY"', entry['run'])
         upload = steps[-1]
         self.assertTrue(pinned(upload['uses'], 'actions/upload-artifact'))
-        self.assertEqual(upload['with']['name'], 'lint-report')
+        # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+        self.assertEqual(upload['with']['name'], 'lint-report-${{ github.run_attempt }}')
         self.assertEqual(upload['with']['path'], '${{ runner.temp }}/lint-report.md')
         [download] = [entry for entry in spec['jobs']['discussion']['steps']
                       if pinned(entry.get('uses'), 'actions/download-artifact')]
-        self.assertEqual(download['with'], {'name': 'lint-report', 'path': 'report'})
+        self.assertEqual(download['with'], {'pattern': 'lint-report-*', 'path': 'report'})
         self.assertIs(download['continue-on-error'], True)
 
     def test_pages_reads_no_artifact_and_checks_out_the_script_and_its_helper(self) -> None:

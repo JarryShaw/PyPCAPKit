@@ -175,10 +175,11 @@ jobs:
         run: '"${pythonLocation}/bin/python" util/conda_vendor.py --smoke "$PCAPKIT_CONDA_PACKAGE"'
 
       # The file ``conda-test`` and ``conda-test-ktlo`` install.
+      # Named by attempt, as Create Release names it (#3970).
       - name: Upload the conda package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conda-package
+          name: conda-package-${{ github.run_attempt }}
           path: ${{ steps.conda_build.outputs.packages }}
           if-no-files-found: error
 
@@ -215,17 +216,43 @@ jobs:
           sparse-checkout: util
           persist-credentials: false
 
+      # As Create Release's step of the same name: every attempt's package the
+      # run holds (#3970).
       - name: Download the conda package
         id: download
         continue-on-error: ${{ matrix.ktlo == true }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: conda-package
-          path: ${{ runner.temp }}/conda-channel/noarch
+          pattern: conda-package-*
+          path: conda-download
+
+      # As Create Release's: the highest attempt's up to this run's.
+      - name: Pick the latest attempt's package
+        id: pick
+        if: ${{ steps.download.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: |
+          dir=conda-download
+          attempt=0
+          for part in conda-download/conda-package-*/; do
+            n=${part%/}
+            n=${n##*/conda-package-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          echo "Installing from $dir"
+          mkdir -p "$RUNNER_TEMP/conda-channel/noarch"
+          cp "$dir"/* "$RUNNER_TEMP/conda-channel/noarch/"
 
       - name: Conda environment creation and activation
         id: miniconda
-        if: ${{ steps.download.outcome == 'success' }}
+        if: ${{ steps.pick.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         with:

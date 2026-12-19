@@ -425,11 +425,12 @@ jobs:
             git diff --binary "$GITHUB_SHA"
           } > "$RUNNER_TEMP/conda-changes.patch"
 
+      # Named by attempt, as `conda-build` reads it (#3970).
       - name: Upload the changes for conda-build
         if: needs.mode.outputs.publishes != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conda-changes
+          name: conda-changes-${{ github.run_attempt }}
           path: ${{ runner.temp }}/conda-changes.patch
           retention-days: 1
 
@@ -486,12 +487,13 @@ jobs:
           } > "$RUNNER_TEMP/conda-report.md"
           cat "$RUNNER_TEMP/conda-report.md"
 
+      # Named by attempt, as `discussion` reads it (#3970).
       - name: Upload the run report
         if: ${{ !cancelled() }}
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conda-report
+          name: conda-report-${{ github.run_attempt }}
           path: ${{ runner.temp }}/conda-report.md
           retention-days: 14
 
@@ -669,13 +671,39 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Every attempt's changes the run holds (#3970).
       - name: Download conda-update's changes
         id: download-changes
         if: needs.mode.outputs.publishes != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: conda-changes
+          pattern: conda-changes-*
           path: ${{ runner.temp }}/conda-changes
+
+      # The highest attempt's up to this run's, where the next step reads it.
+      # download-artifact writes a lone match into `path` itself, and each of
+      # several into `path/<name>`.
+      - name: Pick the latest attempt's changes
+        id: pick-changes
+        if: needs.mode.outputs.publishes != 'true'
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/conda-changes"
+          attempt=0
+          for part in "$RUNNER_TEMP"/conda-changes/conda-changes-*/; do
+            n=${part%/}
+            n=${n##*/conda-changes-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          if [ "$dir" != "$RUNNER_TEMP/conda-changes" ]; then
+            cp "$dir/conda-changes.patch" "$RUNNER_TEMP/conda-changes/"
+          fi
 
       - name: Apply conda-update's changes
         id: apply-changes
@@ -782,10 +810,11 @@ jobs:
 
       # The file `conda-test` installs and `conda-dist` publishes, so both have
       # the one this job built.
+      # Named by attempt, as Create Release names it (#3970).
       - name: Upload the conda package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: conda-package
+          name: conda-package-${{ github.run_attempt }}
           path: ${{ steps.conda_build.outputs.packages }}
           if-no-files-found: error
 
@@ -828,17 +857,43 @@ jobs:
           sparse-checkout: util
           persist-credentials: false
 
+      # As Create Release's step of the same name: every attempt's package the
+      # run holds (#3970).
       - name: Download the conda package
         id: download
         continue-on-error: ${{ matrix.ktlo == true }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: conda-package
-          path: ${{ runner.temp }}/conda-channel/noarch
+          pattern: conda-package-*
+          path: conda-download
+
+      # As Create Release's: the highest attempt's up to this run's.
+      - name: Pick the latest attempt's package
+        id: pick
+        if: ${{ steps.download.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        run: |
+          dir=conda-download
+          attempt=0
+          for part in conda-download/conda-package-*/; do
+            n=${part%/}
+            n=${n##*/conda-package-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          echo "Installing from $dir"
+          mkdir -p "$RUNNER_TEMP/conda-channel/noarch"
+          cp "$dir"/* "$RUNNER_TEMP/conda-channel/noarch/"
 
       - name: Conda environment creation and activation
         id: miniconda
-        if: ${{ steps.download.outcome == 'success' }}
+        if: ${{ steps.pick.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0
         with:
@@ -952,16 +1007,40 @@ jobs:
           sparse-checkout: util
           persist-credentials: false
 
+      # Every attempt's package the run holds (#3970).
       - name: Download the conda package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: conda-package
+          pattern: conda-package-*
           path: ${{ runner.temp }}/conda-package
+
+      # As Create Release's `conda` picks it.
+      - name: Pick the latest attempt's package
+        id: package_dir
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/conda-package"
+          attempt=0
+          for part in "$RUNNER_TEMP"/conda-package/conda-package-*/; do
+            n=${part%/}
+            n=${n##*/conda-package-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          echo "Reading $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       - name: Find the conda package
         id: conda_package
         shell: bash
-        run: python3 util/release_conda.py downloaded "$RUNNER_TEMP/conda-package"
+        env:
+          PACKAGE_DIR: ${{ steps.package_dir.outputs.dir }}
+        run: python3 util/release_conda.py downloaded "$PACKAGE_DIR"
 
       - name: Upload conda packages to Anaconda
         if: ${{ needs.mode.outputs.publishes == 'true' }}
@@ -1063,14 +1142,38 @@ jobs:
         with:
           persist-credentials: false
 
-      # A run that never wrote a report uploaded none; the script then warns.
+      # Every attempt's report the run holds (#3970). A run that never wrote a
+      # report uploaded none; the script then warns.
       - name: Download the report
         if: needs.conda-update.result != 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: conda-report
+          pattern: conda-report-*
           path: report
+
+      # The highest attempt's up to this run's, where the next step reads it.
+      # download-artifact writes a lone match into `path` itself, and each of
+      # several into `path/<name>`.
+      - name: Pick the latest attempt's report
+        continue-on-error: true
+        run: |
+          dir=report
+          attempt=0
+          for part in report/conda-report-*/; do
+            n=${part%/}
+            n=${n##*/conda-report-}
+            case "$n" in
+              ''|*[!0-9]*) continue ;;
+            esac
+            if [ "$n" -le "$GITHUB_RUN_ATTEMPT" ] && [ "$n" -gt "$attempt" ]; then
+              attempt=$n
+              dir=${part%/}
+            fi
+          done
+          if [ "$dir" != report ]; then
+            cp "$dir/conda-report.md" report/
+          fi
 
       # As cron-vendor.yml's: a `workflow_run` posts as a push run, the
       # schedule, and a manual run with `publish`, every run. A failed tag or

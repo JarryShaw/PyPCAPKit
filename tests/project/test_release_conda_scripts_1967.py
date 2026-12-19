@@ -221,11 +221,12 @@ STEPS = {
         'python3 util/release_conda.py leg /tmp/anaconda_release.json',
     ('create-release.yml', 'conda-build', 'Build conda packages'): 'python ../../util/release_conda.py build',
     ('cron-conda.yml', 'conda-build', 'Build conda packages'): 'python ../../util/release_conda.py build',
-    # #3133: the publishers find the package conda-build built and conda-test installed.
+    # #3133: the publishers find the package conda-build built and conda-test installed,
+    # in the directory of its latest attempt (#3970).
     ('create-release.yml', 'conda', 'Find the conda package'):
-        'python3 util/release_conda.py downloaded "$RUNNER_TEMP/conda-package"',
+        'python3 util/release_conda.py downloaded "$PACKAGE_DIR"',
     ('cron-conda.yml', 'conda-dist', 'Find the conda package'):
-        'python3 util/release_conda.py downloaded "$RUNNER_TEMP/conda-package"',
+        'python3 util/release_conda.py downloaded "$PACKAGE_DIR"',
 }
 LEG_RUN = STEPS[('create-release.yml', 'conda', 'Check whether this leg is already on Anaconda')]
 BUILD_RUN = STEPS[('cron-conda.yml', 'conda-build', 'Build conda packages')]

@@ -11,8 +11,8 @@ script and on the runner's ``python3``::
 with ``GH_TOKEN`` and ``GITHUB_REPOSITORY``, and the triggering run's
 ``workflow_run`` fields, in the environment: ``WORKFLOW``, its workflow's name,
 which :data:`WORKFLOWS` must hold; ``SUITE``, its check suite's node id;
-``RUN_ID``, ``RUN_URL``, ``RUN_EVENT``, ``RUN_CONCLUSION``, ``HEAD_SHA`` and
-``HEAD_BRANCH``. It writes the Markdown report to ``FILE``, and the step outputs
+``RUN_ID``, ``RUN_ATTEMPT``, ``RUN_URL``, ``RUN_EVENT``, ``RUN_CONCLUSION``,
+``HEAD_SHA`` and ``HEAD_BRANCH``. It writes the Markdown report to ``FILE``, and the step outputs
 ``post``, ``title``, ``mode`` and ``status`` that ``Post the report to
 Discussions`` hands :file:`util/discussion_report.py`.
 
@@ -39,7 +39,9 @@ so where it did not fail it posts nothing (``post=false``).
 
 Each job's summary comes from the artifact ``job-summary-*`` the job uploads
 (:func:`download`), since the API serves none: ``job-summary.md``, the job's
-copy of its summary, and ``job-summary.name``, the job's name. Each is folded
+copy of its summary, and ``job-summary.name``, the job's name. A job names it by
+attempt, and of a job's several the highest up to ``RUN_ATTEMPT`` is read
+(:func:`latest`, #3970). Each is folded
 into a ``<details>`` block, and the blocks share what room a comment leaves
 (:func:`fit`), each trimmed to its share with a link to the run.
 
@@ -72,7 +74,7 @@ if TYPE_CHECKING:
     from typing import Any, Mapping, Optional, Pattern
 
 __all__ = ['Workflow', 'WORKFLOWS', 'CONCLUSIONS', 'LIMIT', 'TITLE', 'Assessment', 'code', 'ignored',
-           'nonblocking', 'assess', 'tested', 'thread', 'download', 'fit', 'render', 'main']
+           'nonblocking', 'assess', 'tested', 'thread', 'latest', 'download', 'fit', 'render', 'main']
 
 
 class Workflow(NamedTuple):
@@ -127,6 +129,8 @@ NONBLOCKING_JOB = re.compile(r'.*\((?:KTLO|experimental)\)$')
 NONBLOCKING_NOTE = re.compile(r'\((?:KTLO|experimental), non-blocking\)')
 #: An artifact's name, a commit and a run's page, as the report accepts them.
 ARTIFACT = 'job-summary-*'
+#: An artifact's name as a job's attempt uploads it: the job's, then the attempt (#3970).
+ATTEMPT = re.compile(r'(?P<job>job-summary-.+-[0-9]+)-(?P<attempt>[0-9]+)')
 SHA = re.compile(r'[0-9a-f]{40}')
 RUN_PAGE = re.compile(r'https://[\w.-]+/[\w.-]+/[\w.-]+/actions/runs/\d+')
 #: What ``gh run download`` says, failing, where it found nothing to download, as
@@ -235,10 +239,33 @@ def read_suite(suite: 'str') -> 'tuple[Optional[list[dict[str, Any]]], bool]':
         return None, False
 
 
-def download(repo: 'str', run_id: 'str', directory: 'pathlib.Path') -> 'tuple[list[tuple[str, str]], str]':
-    """Each ``(job, summary)`` the run ``run_id`` uploaded, and why none could be read, or ``''``."""
+def latest(folders: 'list[pathlib.Path]', attempt: 'Optional[int]') -> 'list[pathlib.Path]':
+    """``folders``, keeping of each job's attempts the highest up to ``attempt`` alone, or of all if ``None``.
+
+    A re-run's upload lands beside the earlier attempt's, and ``gh run download``
+    takes the first listed of a name, so each attempt's name is its own (#3970). A
+    folder whose name holds no attempt is kept.
+
+    """
+    best = {}  # type: dict[str, tuple[int, pathlib.Path]]
+    for folder in folders:
+        match = ATTEMPT.fullmatch(folder.name)
+        if match is None:
+            continue
+        number = int(match['attempt'])
+        if (attempt is None or number <= attempt) and number > best.get(match['job'], (0, folder))[0]:
+            best[match['job']] = (number, folder)
+    kept = {folder for _, folder in best.values()}
+    return [folder for folder in folders if folder in kept or ATTEMPT.fullmatch(folder.name) is None]
+
+
+def download(repo: 'str', run_id: 'str', directory: 'pathlib.Path',
+             attempt: 'Optional[str]' = None) -> 'tuple[list[tuple[str, str]], str]':
+    """Each ``(job, summary)`` of the run ``run_id`` up to ``attempt``, and why none could be read, or ``''``."""
     if not re.fullmatch(r'\d+', run_id):
         return [], f'the run id {run_id!r} is not a number'
+    if attempt and not re.fullmatch(r'\d+', attempt):
+        return [], f'the run attempt {attempt!r} is not a number'
     try:
         proc = subprocess.run(['gh', 'run', 'download', run_id, '--repo', repo, '--pattern', ARTIFACT,  # nosec
                                '--dir', str(directory)],
@@ -256,7 +283,7 @@ def download(repo: 'str', run_id: 'str', directory: 'pathlib.Path') -> 'tuple[li
     # gh puts each artifact a pattern matches in a folder of its name; a lone
     # one unpacked into the directory itself is read there too.
     folders = [directory] + sorted(path for path in directory.iterdir() if path.is_dir() and not path.is_symlink())
-    for folder in folders:
+    for folder in latest(folders, int(attempt) if attempt else None):
         page, name = folder / 'job-summary.md', folder / 'job-summary.name'
         if not page.is_file() or page.is_symlink():
             continue
@@ -386,7 +413,7 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
         base = env.get('RUNNER_TEMP') or None
         with tempfile.TemporaryDirectory(prefix='job-summaries-', dir=base) as directory:
             summaries, missing = download(env.get('GITHUB_REPOSITORY', ''), env.get('RUN_ID', ''),
-                                          pathlib.Path(directory))
+                                          pathlib.Path(directory), env.get('RUN_ATTEMPT'))
         if missing:
             _actions.annotate('warning', f'The job summaries could not be read: {missing}', title=TITLE)
         report = render(name, mode, conclusion, sha, url, found, nodes, more, summaries, missing)

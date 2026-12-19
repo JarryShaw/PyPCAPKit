@@ -582,8 +582,8 @@ thresholds are on :doc:`../workflows`.
 *  **The owner reads the Monday summary.** Warnings are annotations on it. A run fails,
    which is what sends the email, on a HARD threshold or when it could not read the API
    or crashed; its annotation says which.
-*  **A HARD failure gets an issue** labelled ``ci``, with the run's ``ci-timing-report``
-   artifact attached and the summary's slowest-module table pasted in. The cap
+*  **A HARD failure gets an issue** labelled ``ci``, with the run's
+   ``ci-timing-report-<attempt>`` artifact attached and the summary's slowest-module table pasted in. The cap
    thresholds are set to fire with about two weeks to spare.
 *  **Re-baseline after a shape change.** When a merged ``ci`` pull request changes a
    job's shape or selection -- a leg added, split or moved -- dispatch the workflow, so

@@ -649,7 +649,7 @@ directly on *every* job precisely so that it can run regardless of which of them
 skipped.
 
 ``conda-build`` builds the package once and hands it on as the
-``conda-package`` artifact (:issue:`3133`). ``conda-test`` installs that file
+``conda-package-<attempt>`` artifact (:issue:`3133`). ``conda-test`` installs that file
 from a local channel beside conda-forge, on linux-64, linux-aarch64, osx-64,
 osx-arm64 and win-64 under each supported CPython, and runs the recipe's test
 commands; ``conda`` uploads the same file once every leg has passed.

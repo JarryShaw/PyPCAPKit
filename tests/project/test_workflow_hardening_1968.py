@@ -283,8 +283,11 @@ class TestEveryWorkflowDeclaresPermissions(unittest.TestCase):
         self.assertIs(upload[0]['with']['include-hidden-files'], True)
         publish = workflow('deploy-pages.yml')['jobs']['publish-pages']['steps']
         download = next(entry for entry in publish if entry.get('name') == 'Download the built site')
-        self.assertIn(f"--name {upload[0]['with']['name']}", download['run'])
-        self.assertIn('--dir docs/build/html', download['run'])
+        # #3970: named by attempt, and read by pattern; test_artifact_attempts.py runs the pick.
+        name, attempt = upload[0]['with']['name'].rsplit('-', 1)
+        self.assertEqual(attempt, '${{ github.run_attempt }}')
+        self.assertIn(f"--pattern '{name}-*'", download['run'])
+        self.assertIn('mv "$found" docs/build/html', download['run'])
         deploy = next(entry for entry in publish if 'JamesIves' in str(entry.get('uses', '')))
         self.assertEqual(deploy['with']['folder'], 'docs/build/html')
 
