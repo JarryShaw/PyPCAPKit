@@ -34,7 +34,9 @@ The subpackages, functionally rather than by carrier:
        Internet Layer protocols :rfc:`1812#section-4.1` names, and with them IPX and
        the IPsec and IPv6 extension headers (:ref:`extension-header-subclassing`)
    * - :mod:`~pcapkit.protocols.transport`
-     - IANA transport protocols
+     - protocols whose designed function is end-to-end transport
+       (:rfc:`1122#section-1.1.3`): IANA's transport protocols, and with them NTCIP's
+       :class:`~pcapkit.protocols.transport.t2.protocol.T2`
    * - :mod:`~pcapkit.protocols.application`
      - protocols that are **users of the stack rather than part of its forwarding
        path**

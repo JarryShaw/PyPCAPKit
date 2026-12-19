@@ -91,7 +91,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e9" edge="1" parent="1" source="FWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TRANS" value="an IANA&lt;br&gt;transport&lt;br&gt;protocol">
+        <mxCell id="e9" edge="1" parent="1" source="FWD" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=7;strokeColor=#333333;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#333333;labelBackgroundColor=#E8E8E8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="TRANS" value="end-to-end&lt;br&gt;transport">
           <mxGeometry relative="1" x="0.630072" as="geometry">
             <Array as="points">
               <mxPoint x="400" y="759" />
