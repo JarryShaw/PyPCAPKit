@@ -28,6 +28,7 @@ TABLE = {
     'accepted': {'wireshark': 'accept'},
     'least': {'wireshark': (4, False)},
     'mixed': {'wireshark': (3, True, (2,), (5,))},
+    'held': {'wireshark': (4, False, None, (4,))},
 }
 #: The specification's rule at every site: a Length of 4.
 RULE = (4, True)
@@ -70,6 +71,10 @@ class LengthTests(unittest.TestCase):
             (Length((6, 8, 10)), {8: None, 7: 'not 6, 8 or 10'}),
             (Length((4, 6)), {6: None, 5: 'not 4 or 6'}),
             (Length((6,)), {6: None, 5: 'not 6'}),
+            # A refused Length the value holds is flagged (#3966).
+            (Length(4, False, (), (4,)), {3: 'below 4', 4: 'too short to read', 5: None}),
+            (Length(4, True, (2, 3), (4,)), {3: 'not 4', 4: 'too short to read', 5: 'not 4'}),
+            (Length((2, 3), True, (), (3, 5)), {3: 'too short to read', 5: 'not 2 or 3'}),
         )
         for rule, lengths in cases:
             for length, wants in lengths.items():
@@ -128,6 +133,14 @@ class CheckLengthTests(unittest.TestCase):
         message = 'Proto: [Opt 1] option length 5 is not 3'
         with mimic('wireshark'):
             self.assertEqual(outcomes(5, 'mixed'), (('raised', message), ('warned', message), ('raised', message)))
+
+    def test_a_refused_length_the_rule_holds_is_refused(self) -> None:
+        """#3966: refused where its check passes, as too short to read, the rest as the rule has them."""
+        message = 'Proto: [Opt 1] option length 4 is too short to read'
+        with mimic('wireshark'):
+            self.assertEqual(outcomes(4, 'held'), (('raised', message), ('warned', message), ('raised', message)))
+            self.assertEqual(outcomes(3, 'held'), (('warned', 'Proto: [Opt 1] option length 3 is below 4'),) * 3)
+            self.assertEqual(outcomes(5, 'held'), self.SILENT)
 
     def test_a_specification_that_refuses_nothing_builds_a_flag(self) -> None:
         """A Configure-Reject's echo: ``refused=False`` turns every flag into a warning."""

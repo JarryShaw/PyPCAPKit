@@ -56,10 +56,10 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.link.link import Link
-from pcapkit.protocols.link.ppp.const import (_MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
-                                              _SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
-                                              PPP_CBCP_CODES, PPP_CONFIGURE_CODES,
-                                              PPP_VSNCP_FIXED_LENGTH)
+from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_OPTION_LENGTH,
+                                              _OPTION_LENGTH, _SILENT_SHORT_LENGTH,
+                                              PPP_BAP_RESPONSES, PPP_CBCP_CODES,
+                                              PPP_CONFIGURE_CODES, PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import CBCPPacket as Data_CBCPPacket
@@ -78,7 +78,7 @@ from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQu
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -1678,12 +1678,17 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 Lengths run past ``size``, octets their packet does not hold.
                 On a construction, if an option's Length is one its
                 specification does not allow, but in a Configure-Reject and
-                as :ref:`mimic-mode-ppp` has it.
+                as :ref:`mimic-mode-ppp` has it. Under
+                ``PCAPKIT_MIMIC=wireshark``, on a parse and a construction, if
+                a CBCP User-Specified Number's or List of Numbers' Address has
+                no terminating zero within it.
 
         Warns:
             ProtocolWarning: On a parse and a rebuild, of an option Length its
                 specification does not allow, which reads on, but in a
-                Configure-Reject and as :ref:`mimic-mode-ppp` has it.
+                Configure-Reject and as :ref:`mimic-mode-ppp` has it; and on a
+                rebuild under ``PCAPKIT_MIMIC=wireshark``, of a CBCP Address
+                with no terminating zero.
 
         .. versionchanged:: 1.12.1
 
@@ -1701,7 +1706,12 @@ class PPP(Link[Data_PPP, Schema_PPP],
            a construction (:issue:`3904`), as are BAP's Link-Type and
            Phone-Delta below 4, NBFCP's Name-Projection other than 2 plus 17
            per NetBIOS name (:issue:`3929`), and a CBCP option Length [MS-CBCP]
-           does not allow, with no engine set (:issue:`3962`).
+           does not allow, with no engine set (:issue:`3962`). Under
+           ``PCAPKIT_MIMIC=wireshark``, CBCP's User-Specified Number,
+           Pre-Specified Number and List of Numbers at 4 are refused, and its
+           List of Numbers below 4 is built with a warning (:issue:`3966`), and
+           a User-Specified Number or List of Numbers whose Address has no
+           terminating zero within it is refused (:issue:`3972`).
 
         """
         if getattr(self.__header__, '__short_read__', None) is None:
@@ -1725,7 +1735,34 @@ class PPP(Link[Data_PPP, Schema_PPP],
             if item.length >= 2:
                 check_length(item.length, None if rejected else rules.get(item.type), _MIMIC_OPTION_LENGTH,
                              (protocol, item.type), name=f'{self.alias}: {item.type!r} option', refused=not rejected)
+            # NOTE: A Length of 4 or below is the Length check's to report, and a cut reads the octets it
+            # leaves out as zeros, so its Addresses are not those sent (#3972).
+            verdict = engine_verdict(_MIMIC_CBCP_ADDRESS, (protocol, item.type))
+            if verdict is not None and item.length > 4 and getattr(self.__header__, '__short_read__', None) is None \
+                    and self._cbcp_address_runs_past(item.data):
+                report(f'{self.alias}: {item.type!r} option Address has no terminating zero', verdict=verdict)
         return read
+
+    @staticmethod
+    def _cbcp_address_runs_past(data: 'bytes') -> 'bool':
+        """Whether a CBCP callback option's Addresses run past its data.
+
+        Args:
+            data: The option's data: a Callback Delay, then each Address Type and
+                its zero-terminated Address ([MS-CBCP] section 2.2.2), as
+                Wireshark reads them.
+
+        Returns:
+            Whether an Address has no terminating zero within ``data``.
+
+        """
+        offset = 1
+        while offset < len(data):
+            end = data.find(b'\x00', offset + 1)
+            if end < 0:
+                return True
+            offset = end + 1
+        return False
 
     def _make_options(self, options: 'Optional[Iterable[OptionArg]]',
                       namespace: 'Optional[OptionNamespace]') -> 'list[Schema_Option]':

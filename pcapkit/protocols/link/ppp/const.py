@@ -26,9 +26,8 @@ from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
 
 if TYPE_CHECKING:
-    from typing import Container, Optional
-
-    from typing_extensions import Literal
+    from pcapkit.corekit.schema.option_length import EngineRule
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH',
            'PPP_CBCP_CODES']
@@ -228,16 +227,19 @@ _OPTION_LENGTH = {
 #: The option Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names
 #: checks, by the control protocol whose options it reads and the option type,
 #: as :ref:`mimic-mode-ppp` has them (:issue:`3885`, :issue:`3874`): each
-#: ``(length, exact, allowed)``, the fields of a
-#: :class:`~pcapkit.corekit.schema.option_length.Length` -- the Length the engine
-#: checks the option against, exactly or as a minimum, and the flagged Lengths the
-#: option's specification gives, :data:`None` for every one -- or ``'accept'``
-#: where the engine checks none of a type the specification constrains.
+#: ``(length, exact, allowed)`` or ``(length, exact, allowed, refused)``, the
+#: fields of a :class:`~pcapkit.corekit.schema.option_length.Length` -- the Length
+#: the engine checks the option against, exactly or as a minimum, the flagged
+#: Lengths the option's specification gives, :data:`None` for every one, and
+#: those the engine's reading runs past -- or ``'accept'`` where the engine
+#: checks none of a type the specification constrains.
 #: Wireshark's ``dissect_osinlcp``, ``dissect_bcp_ncp``, ``dissect_pppmuxcp``,
 #: ``dissect_ccp``, ``dissect_cbcp``, ``dissect_bacp`` and ``dissect_bap`` check
 #: those the specifications give, but a Stac LZS option only below 5, as one of 6
 #: is Ascend's, CBCP's No Callback not at all, its User-Specified Number only
-#: below 4 and its Pre-Specified Number against 4 (:issue:`3962`), and some no
+#: below 4 and its Pre-Specified Number against 4 (:issue:`3962`), though
+#: ``dissect_cbcp`` reads a Callback Address past both at 4, and past a List of
+#: Numbers of 4, which are refused (:issue:`3966`), and some no
 #: specification constrains, as ``dissect_vsncp`` checks 3GPP2's VSNCP
 #: options whatever the OUI, typed by number here, which
 #: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
@@ -279,9 +281,12 @@ _MIMIC_OPTION_LENGTH = {
     (Enum_Protocol.Compression_Control_Protocol, Enum_CCPOption.V_44_LZJH_Compression_Protocol):
         {'wireshark': (4, False, None)},
     (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.No_Callback): {'wireshark': 'accept'},
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': (4, False, ())},
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.Pre_Specified_Number): {'wireshark': (4, True, (2, 3))},
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers): {'wireshark': (4, False, ())},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number):
+        {'wireshark': (4, False, (), (4,))},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.Pre_Specified_Number):
+        {'wireshark': (4, True, (2, 3), (4,))},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers):
+        {'wireshark': (4, False, None, (4,))},
     (Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol, Enum_BACPOption.Favored_Peer):
         {'wireshark': (6, True, ())},
     (Enum_Protocol.BAP, Enum_BAPOption.Link_Type): {'wireshark': (5, True, range(4, 0x100))},
@@ -293,4 +298,16 @@ _MIMIC_OPTION_LENGTH = {
     (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.Deprecated): {'scapy': 'accept'},
     (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.ECPOption_3DESE): {'scapy': 'accept'},
     (Enum_Protocol.Encryption_Control_Protocol, Enum_ECPOption.DESE_bis): {'scapy': 'accept'},
-}  # type: dict[tuple[int, int], dict[str, tuple[int | range, bool, Optional[Container[int]]] | Literal['accept']]]
+}  # type: dict[tuple[int, int], dict[str, EngineRule]]
+
+#: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does with a CBCP
+#: option of a Length above 4 an Address of which has no terminating zero within
+#: it, by the control protocol and the option type, as :ref:`mimic-mode-ppp` has
+#: them (:issue:`3972`): Wireshark's ``dissect_cbcp_callback_opt_common`` reads a
+#: User-Specified Number's and a List of Numbers' Callback Delay, then each
+#: Address Type and its Address with ``tvb_strsize``, which throws there. Any
+#: other site is as unset, its data kept as octets.
+_MIMIC_CBCP_ADDRESS = {
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': 'refuse'},
+    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers): {'wireshark': 'refuse'},
+}  # type: dict[tuple[int, int], dict[str, Verdict]]

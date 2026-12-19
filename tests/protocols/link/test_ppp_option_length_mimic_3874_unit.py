@@ -36,7 +36,7 @@ FLAGGED = (
     (0x8031, 10, 2, 'not 3', True), (0x8031, 10, 5, 'not 3', False),
     (0x8059, 1, 3, 'not 4', False),
     (0xC029, 2, 3, 'below 4', False), (0xC029, 3, 2, 'not 4', True), (0xC029, 3, 3, 'not 4', True),
-    (0xC029, 3, 5, 'not 4', False), (0xC029, 4, 3, 'below 4', False),
+    (0xC029, 3, 5, 'not 4', False), (0xC029, 4, 3, 'below 4', True),
     (0xC02D, 1, 2, 'not 5', False), (0xC02D, 1, 3, 'not 5', False), (0xC02D, 1, 4, 'not 5', True),
     (0xC02D, 1, 6, 'not 5', True), (0xC02D, 1, 20, 'not 5', True), (0xC02D, 2, 2, 'below 4', False),
     (0xC02D, 2, 3, 'below 4', False),

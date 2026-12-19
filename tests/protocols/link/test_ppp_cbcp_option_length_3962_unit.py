@@ -10,8 +10,10 @@ unchecked. With no engine set, a Length it refuses warns on a parse and a
 rebuild and is refused on a construction. Under ``wireshark`` each reads as
 #3874 pins it: ``dissect_cbcp`` checks No Callback not at all, User-Specified
 Number and List of Numbers only below 4, and Pre-Specified Number against 4,
-building with a warning the 2 and 3 the specification gives. DPKT and Scapy
-dissect no CBCP, so are as unset. Each octet string here is built by hand.
+building with a warning the 2 and 3 the specification gives, and a List of
+Numbers below 4, which it does not define (#3966); #3966 pins those refused at
+4. DPKT and Scapy dissect no CBCP, so are as unset. Each octet string here is
+built by hand.
 
 Each test imports :mod:`pcapkit` itself.
 
@@ -39,10 +41,11 @@ ALLOWED = (
 )
 #: Under ``wireshark``, each ``(option type, Length, what Wireshark wants)`` it
 #: flags and refuses on a construction, or ``built`` with a warning.
-FLAGGED = ((2, 2, 'below 4'), (2, 3, 'below 4'), (3, 5, 'not 4'), (3, 12, 'not 4'), (4, 3, 'below 4'))
-BUILT = ((3, 2, 'not 4'), (3, 3, 'not 4'))
-#: Under ``wireshark``, each ``(option type, Length)`` read and built silently.
-SILENT = ((1, 2), (1, 3), (1, 4), (1, 12), (2, 4), (2, 5), (3, 4), (4, 4))
+FLAGGED = ((2, 2, 'below 4'), (2, 3, 'below 4'), (3, 5, 'not 4'), (3, 12, 'not 4'))
+BUILT = ((3, 2, 'not 4'), (3, 3, 'not 4'), (4, 2, 'below 4'), (4, 3, 'below 4'))
+#: Under ``wireshark``, each ``(option type, Length)`` read and built silently: an odd
+#: Length past 4 zero-fills the octets after the Callback Delay with whole Addresses (#3972).
+SILENT = ((1, 2), (1, 3), (1, 4), (1, 12), (2, 5), (2, 13), (4, 5), (4, 13))
 
 
 def _packet(code: int, *options: 'tuple[int, int]') -> bytes:

@@ -52,7 +52,8 @@ class Length(NamedTuple):
     #: every one, where the specification constrains none.
     allowed: 'Optional[Container[int]]' = ()
     #: The Lengths an engine refuses rather than flags, where its reading runs
-    #: past the octets it has (:issue:`3296`).
+    #: past the octets it has (:issue:`3296`); flagged where :attr:`value` holds
+    #: them, as an engine's own check passes them (:issue:`3966`).
     refused: 'Container[int]' = ()
 
     def wants(self, length: 'int') -> 'Optional[str]':
@@ -64,16 +65,19 @@ class Length(NamedTuple):
         Returns:
             ``'not 6'``, ``'below 6'``, ``'not 2 plus a multiple of 17'``,
             ``'not 3 to 8'`` or ``'not 6, 8 or 10'``, as :attr:`value` gives;
-            :data:`None` where ``length`` meets the rule.
+            ``'too short to read'`` where :attr:`value` holds a Length of
+            :attr:`refused`; :data:`None` where ``length`` meets the rule.
 
         """
         value = self.value
         if isinstance(value, int):
-            if length == value or (not self.exact and length > value):
-                return None
+            met = length == value or (not self.exact and length > value)
+        else:
+            met = length in value
+        if met:
+            return 'too short to read' if length in self.refused else None
+        if isinstance(value, int):
             return f'{"not" if self.exact else "below"} {value}'
-        if length in value:
-            return None
         if isinstance(value, range):
             if value.step == 1:
                 return f'not {value.start} to {value.stop - 1}'
