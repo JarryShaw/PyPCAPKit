@@ -154,8 +154,7 @@ def mpl_opt_seed_id_len(pkt: 'dict[str, Any]') -> 'int':
 def smf_i_dpd_id_len(pkt: 'dict[str, Any]') -> 'int':
     """Return SMF I-DPD identifier length.
 
-    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_id_len`;
-    errors are reported as ``IPv6-Opts``.
+    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_id_len`.
 
     """
     return ipv6_option.smf_i_dpd_id_len(pkt, prefix='IPv6-Opts')
@@ -175,8 +174,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]') -> 'Field':
 def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`SMFIdentificationBasedDPDOption.tid` field.
 
-    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_tid_selector`;
-    errors are reported as ``IPv6-Opts``.
+    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_tid_selector`.
 
     """
     return ipv6_option.smf_i_dpd_tid_selector(pkt, prefix='IPv6-Opts')
@@ -197,8 +195,7 @@ def quick_start_data_selector(pkt: 'dict[str, Any]') -> 'Field':
 def calipso_pad_len(pkt: 'dict[str, Any]') -> 'int':
     """Return CALIPSO option padding length.
 
-    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`;
-    errors are reported as ``IPv6-Opts``.
+    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`.
 
     """
     return ipv6_option.calipso_pad_len(pkt, prefix='IPv6-Opts')

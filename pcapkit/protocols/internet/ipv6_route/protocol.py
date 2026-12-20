@@ -1828,9 +1828,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             ip = [] if ip is None else ip
         if not isinstance(padding, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: invalid padding: must be bytes, not {padding!r}')
-        # NOTE: A parse reads the eight octets an odd Hdr Ext Len leaves, or fewer where the capture cut
-        # them, as the header's own short read records; another length declares a Hdr Ext Len the octets
-        # do not fill, or reads back as an address.
+        # NOTE: A parse reads the eight octets an odd Hdr Ext Len leaves, fewer where the capture cut them, as the
+        # header's short read records; another length leaves the Hdr Ext Len unfilled, or reads back as an address.
         record = None if route is None else cut_at(route)
         if len(padding) not in (0, 8) and (record is None or record.field not in Schema_IPv6_Route.__fields__):
             raise ProtocolError(f'{self.alias}: invalid padding: must be empty or 8 octets, not {len(padding)}')

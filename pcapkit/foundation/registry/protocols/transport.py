@@ -155,6 +155,12 @@ def register_apptype(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Pro
        ``protocol`` replaces ``module`` and ``class_``, and the keyword-only
        ``transport`` replaces ``*transport``, with no shim (:issue:`2838`).
 
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the port's ``0`` to ``65535``
+       (:issue:`3777`), and leaves each registry, and the by-name registry, as
+       it found them when a call raises (:issue:`3854`).
+
     """
     # NOTE: checked before ``transport`` is resolved, so a bad ``code`` is reported first;
     # TCP's and UDP's registries are keyed alike, so TCP names the check.
@@ -236,6 +242,11 @@ def register_tcp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
             member of another enum, or is an :class:`int` outside the port's
             ``0`` to ``65535``.
+
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the port's ``0`` to ``65535``
+       (:issue:`3777`).
 
     """
     _check_code(code, Enum_AppType, TCP, number=True)
@@ -347,6 +358,11 @@ def register_udp(code: 'int | Enum_AppType', protocol: 'ModuleDescriptor[Protoco
             :class:`~pcapkit.const.reg.apptype.apptype.AppType` member, e.g. a
             member of another enum, or is an :class:`int` outside the port's
             ``0`` to ``65535``.
+
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the port's ``0`` to ``65535``
+       (:issue:`3777`).
 
     """
     _check_code(code, Enum_AppType, UDP, number=True)
@@ -460,6 +476,11 @@ def register_sctp(code: 'int | SCTP_PayloadProtocolIdentifier',
             member, e.g. a member of the
             :class:`~pcapkit.const.reg.apptype.sctp.SCTP` port enum, or is an
             :class:`int` outside the 32-bit PPID's ``0`` to ``4294967295``.
+
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the 32-bit PPID's ``0`` to ``4294967295``
+       (:issue:`3777`).
 
     """
     _check_code(code, Enum_PayloadProtocolIdentifier, SCTP, number=True)
@@ -617,6 +638,11 @@ def register_dccp(code: 'int | Enum_AppType',
             ``0`` to ``65535``.
 
     .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the port's ``0`` to ``65535``
+       (:issue:`3777`).
 
     """
     _check_code(code, Enum_AppType, DCCP, number=True)

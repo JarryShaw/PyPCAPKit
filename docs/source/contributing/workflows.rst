@@ -2016,9 +2016,9 @@ to a script. Each script's docstring says what it does; each has tests under
    * - :file:`util/leg_summary.py`
      - ``KTLO summary`` in ``unit-tests.yml``'s ``test``, ``integration`` and
        ``pypcap-parity`` (and so their KTLO twins), ``python-compatibility.yml``'s
-       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test`` and
-       ``cron-conda.yml``'s ``conda-test`` (and so their KTLO twins), as
-       ``leg_summary.py ktlo``;
+       ``compatibility``, ``create-release.yml``'s ``pypi`` and ``conda-test``, and
+       the ``conda-test`` of ``cron-conda.yml`` and ``conda-dry-run.yml`` (and so
+       their KTLO twins), as ``leg_summary.py ktlo``;
        ``Experimental summary`` in ``experimental.yml``'s ``experimental``,
        ``windows`` and ``macos``, as ``leg_summary.py experimental``.
      - ❌
@@ -2117,8 +2117,9 @@ to a script. Each script's docstring says what it does; each has tests under
      - ``Check whether this leg is already on Anaconda`` in ``create-release.yml``'s
        ``conda``, as ``release_conda.py leg``; ``Find the conda package`` in that
        job and in ``cron-conda.yml``'s ``conda-dist``, as ``release_conda.py
-       downloaded``; ``Build conda packages`` in both workflows' ``conda-build``,
-       as ``release_conda.py build`` (:issue:`1822`, :issue:`3133`).
+       downloaded``; ``Build conda packages`` in the ``conda-build`` of
+       ``create-release.yml``, ``cron-conda.yml`` and ``conda-dry-run.yml``, as
+       ``release_conda.py build`` (:issue:`1822`, :issue:`3133`, :issue:`3917`).
      - ❌
    * - :file:`util/release_reset_build.py`
      - ``Reset Build Number`` in ``create-release.yml``'s ``tag``, on the image's
@@ -2215,7 +2216,8 @@ script not listed here is CI-only.
        ``Check the release tag's dependencies`` as
        ``conda_vendor.py --same-dependencies`` (:issue:`2841`);
        ``Smoke-test the vendored packages``
-       in both workflows' ``conda-build``, as ``conda_vendor.py --smoke``.
+       in the ``conda-build`` of ``create-release.yml``, ``cron-conda.yml`` and
+       ``conda-dry-run.yml``, as ``conda_vendor.py --smoke``.
      - ``python util/conda_vendor.py --check``, which no workflow runs: whether
        :file:`conda/requirements.txt` is stale.
    * - :file:`util/ci_timing.py`
@@ -2236,6 +2238,16 @@ script not listed here is CI-only.
        :file:`tests/project/issue_pr_roles_fixtures/kinds.json`, the issue and pull
        request kinds :file:`tests/project/test_docs_issue_pr_roles_1103_unit.py`
        checks each role against.
+   * - :file:`util/member_sections.py`
+     - No workflow: :file:`tests/project/test_docs_member_sections_2907_unit.py`
+       fails on a page out of step (:issue:`2907`).
+     - ``python util/member_sections.py --write`` rewrites each class's member list
+       on the docs pages; ``--check`` prints what it would change.
+   * - :file:`util/shipped_names.py`
+     - No workflow: CI checks out no tags, so the fixture it writes is checked in
+       (:issue:`2534`).
+     - ``python3 util/shipped_names.py <tag>`` writes
+       :file:`tests/project/shipped_names_fixtures/<tag>.json`.
 
 .. _CI Reports:
 
@@ -2623,9 +2635,9 @@ provide it, the ``runner`` it needs. ``latest`` names the newest supported CPyth
 job on one interpreter runs. :file:`util/python_versions.py` reads the file with
 the runner's own ``python3`` -- its ``tomllib`` needs 3.11, and every image that
 runs it has 3.12 or newer -- and writes each matrix as JSON: a ``python-versions``
-job in ``unit-tests.yml`` and ``python-compatibility.yml``, ``version_check`` in
-``create-release.yml`` and ``conda-update`` in ``cron-conda.yml`` hand theirs on
-through ``fromJSON``, and each
+job in ``unit-tests.yml``, ``python-compatibility.yml`` and ``experimental.yml``,
+``version_check`` in ``create-release.yml`` and ``conda-dry-run.yml`` and
+``conda-update`` in ``cron-conda.yml`` hand theirs on through ``fromJSON``, and each
 single-interpreter job reads ``latest``.
 
 **A tier change is a one-line edit to that file, plus the matching edit to both

@@ -215,7 +215,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     length = test['len'] + 2
     if not cut:
         # NOTE: Its mode octet, and an I-DPD option's TaggerID, may run past a short Length, for ``OptionField``
-        # to compare (#3911); a ``test`` built without the TaggerID bits, as before, reads as a NULL one.
+        # to compare (#3911); a ``test`` built without the TaggerID bits reads as a NULL one.
         tid = test.get('tid_len', 0) + 1 if mode == Enum_SMFDPDMode.I_DPD and test.get('tid_type') else 0
         length = max(length, 3 + tid)
     return SchemaField(length=length, schema=schema, packet={'__data_end__': True} if cut else {})

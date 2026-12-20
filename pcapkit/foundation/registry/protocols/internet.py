@@ -197,6 +197,11 @@ def register_ipx(code: 'int | IPX_Packet', protocol: 'ModuleDescriptor[ProtocolB
 
     .. versionadded:: 1.6.0
 
+    .. versionchanged:: 1.12.1
+
+       Refuses an :class:`int` outside the 8-bit Packet Type's ``0`` to ``255``
+       (:issue:`3777`).
+
     """
     _check_code(code, IPX_Packet, IPX, number=True)
 

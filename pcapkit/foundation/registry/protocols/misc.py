@@ -97,6 +97,11 @@ def register_linktype(code: 'LinkType', protocol: 'ModuleDescriptor[ProtocolBase
             is not a :class:`~pcapkit.protocols.protocol.ProtocolBase`
             subclass.
 
+    .. versionchanged:: 1.12.1
+
+       Leaves both registries, and the by-name registry, as it found them when a
+       call raises (:issue:`3854`).
+
     """
     # NOTE: Frame's and PCAP-NG's registries are keyed alike, so one key check
     # serves both and Frame names it.

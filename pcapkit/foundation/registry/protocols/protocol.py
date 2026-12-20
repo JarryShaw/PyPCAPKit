@@ -550,6 +550,12 @@ def register_protocol_code(protocol: 'Type[ProtocolBase]', code: 'Any') -> 'None
             checked before any is registered, so a rejected ``code`` leaves
             every registry as it was (:issue:`2268`).
 
+    .. versionchanged:: 1.12.1
+
+       Puts back each entry it wrote when registering a target raises
+       (:issue:`3816`, :issue:`3826`), and refuses a bare :class:`int` outside
+       its owner's ``__proto_bits__`` (:issue:`3777`).
+
     """
     targets = list(_iter_code_targets(code))
     for destination, key in targets:
