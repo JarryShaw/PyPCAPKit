@@ -29,8 +29,7 @@ class RSVPCodesTests(_ledger.CodesLedger):
             'Integrity_Challenge', 'Integrity_Response', 'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
         ),
         'rsvp-object': (
-            'INTEGRITY', 'ERROR_SPEC', 'SCOPE', 'STYLE', 'FLOWSPEC',
-            'SENDER_TSPEC', 'ADSPEC', 'POLICY_DATA', 'RESV_CONFIRM', 'RSVP_LABEL', 'HOP_COUNT',
+            'INTEGRITY', 'FLOWSPEC', 'SENDER_TSPEC', 'ADSPEC', 'POLICY_DATA', 'RSVP_LABEL', 'HOP_COUNT',
             'STRICT_SOURCE_ROUTE', 'LABEL_REQUEST', 'EXPLICIT_ROUTE', 'ROUTE_RECORD', 'HELLO', 'MESSAGE_ID',
             'MESSAGE_ID_ACK', 'MESSAGE_ID_LIST', 'DIAGNOSTIC', 'ROUTE', 'DIAG_RESPONSE', 'DIAG_SELECT',
             'RECOVERY_LABEL', 'UPSTREAM_LABEL', 'LABEL_SET', 'PROTECTION', 'PRIMARY_PATH_ROUTE',

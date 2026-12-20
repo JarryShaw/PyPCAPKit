@@ -32,8 +32,12 @@ _CONTENTS = {
     1: {'address': '192.0.2.1', 'protocol': 17, 'police': True, 'port': 5004},
     3: {'address': '192.0.2.2', 'lih': 1},
     5: {'refresh_period': 30000},
+    6: {'address': '192.0.2.5', 'in_place': True, 'code': 1, 'value': 2},
+    7: {'addresses': ('192.0.2.6', '192.0.2.7')},
+    8: {'sharing': 1, 'selection': 2},
     10: {'address': '192.0.2.3', 'port': 4000},
     11: {'address': '192.0.2.4', 'port': 4000},
+    15: {'address': '192.0.2.8'},
 }  # type: dict[int, dict[str, Any]]
 
 

@@ -23,12 +23,16 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 
 # Data Models
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
+from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm
+from pcapkit.protocols.application.rsvp.data import Scope as Data_Scope
 from pcapkit.protocols.application.rsvp.data import Session as Data_Session
+from pcapkit.protocols.application.rsvp.data import Style as Data_Style
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 
 __all__ = ['RSVP']
