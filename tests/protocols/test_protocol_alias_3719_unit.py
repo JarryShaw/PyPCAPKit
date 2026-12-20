@@ -41,6 +41,7 @@ EXPECTED = {
     'pcapkit.protocols.application.dhcpv4.protocol.DHCPv4': 'DHCPv4',           # RFC 8415 sec. 4.2
     'pcapkit.protocols.application.snmpv1.protocol.SNMPv1': 'SNMPv1',           # RFC 3411 sec. 2.14
     'pcapkit.protocols.application.sslv3.protocol.SSLv3': 'SSLv3',              # RFC 7568
+    'pcapkit.protocols.application.bgpv1.protocol.BGPv1': 'BGP-1',              # the family's numbering
     'pcapkit.protocols.application.bgpv2.protocol.BGPv2': 'BGP-2',              # RFC 1267 app. 3
     'pcapkit.protocols.application.bgpv3.protocol.BGPv3': 'BGP-3',              # RFC 1267 app. 3
     # renamed

@@ -58,6 +58,7 @@ APPTYPES = (APP_TCP, APP_UDP, APP_SCTP)
 EXPECTED = {
     'pcapkit.protocols.application.asap.protocol.ASAP': (APP_SCTP, 3863),
     'pcapkit.protocols.application.bgp.protocol.BGP': (APP_TCP, 179),
+    'pcapkit.protocols.application.bgpv1.protocol.BGPv1': (APP_TCP, 179),
     'pcapkit.protocols.application.bgpv2.protocol.BGPv2': (APP_TCP, 179),
     'pcapkit.protocols.application.bgpv3.protocol.BGPv3': (APP_TCP, 179),
     'pcapkit.protocols.application.bgpv4.protocol.BGPv4': (APP_TCP, 179),
@@ -233,6 +234,7 @@ def _instances() -> 'dict[str, Any]':
     from pcapkit.const.http.frame import Frame
     from pcapkit.protocols.application.asap.protocol import ASAP
     from pcapkit.protocols.application.bgp.protocol import BGP
+    from pcapkit.protocols.application.bgpv1.protocol import BGPv1
     from pcapkit.protocols.application.bgpv2.protocol import BGPv2
     from pcapkit.protocols.application.bgpv3.protocol import BGPv3
     from pcapkit.protocols.application.bgpv4.protocol import BGPv4
@@ -301,6 +303,7 @@ def _instances() -> 'dict[str, Any]':
     return {
         'pcapkit.protocols.application.asap.protocol.ASAP': ASAP.from_fields(type=8),
         'pcapkit.protocols.application.bgp.protocol.BGP': BGP(BGPv4.from_fields().data),
+        'pcapkit.protocols.application.bgpv1.protocol.BGPv1': BGPv1.from_fields(),
         'pcapkit.protocols.application.bgpv2.protocol.BGPv2': BGPv2.from_fields(),
         'pcapkit.protocols.application.bgpv3.protocol.BGPv3': BGPv3.from_fields(),
         'pcapkit.protocols.application.bgpv4.protocol.BGPv4': BGPv4.from_fields(),

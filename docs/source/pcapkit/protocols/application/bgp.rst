@@ -9,7 +9,7 @@ BGP - Border Gateway Protocol
 the Border Gateway Protocol family [*]_, and
 :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`, the session state
 its members read messages under. The concrete versions live in modules of their
-own, each named as Appendix 3 of :rfc:`1267` names it:
+own, each named as Appendix 3 of :rfc:`1267` names it, and BGP-1 by its Version:
 
 .. list-table::
    :header-rows: 1
@@ -18,6 +18,10 @@ own, each named as Appendix 3 of :rfc:`1267` names it:
      - Class
      - Specification
      - TCP port
+   * - 1
+     - :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1`
+     - :rfc:`1105`
+     - 179
    * - 2
      - :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`
      - :rfc:`1163`
@@ -103,21 +107,33 @@ Version Dispatch
 Parsing octets through the base, or building it from fields, gives the member its
 ``version`` keyword names; without it, fields are refused, since no field picks a
 member (:issue:`2574`), and octets give the member
-:meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of` finds. A
-message carries its Version in an OPEN alone, at the octet each version keeps
-there so that speakers can negotiate one (:rfc:`1163#section-7`,
-:rfc:`1267#section-7`), so an OPEN gives the member of its Version, and another
-message the one the
+:meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of` finds, an empty
+packet being refused whatever the context names, as no message is empty
+(:issue:`3948`). A BGP-1
+message carries its Version in its header (:rfc:`1105#section-3.1`), so octets
+whose two-octet Marker is all ones, Length 8 to 1024, Version 1 and Type 1 to 5
+give :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1`, unless the
+:class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names a later
+version: its Marker need be all ones only in an OPEN or with no authentication
+(:rfc:`1163#section-4.1`, :rfc:`1267#section-4.1`), so may open so by chance,
+which the Length and the Type make rare. From BGP-2 on, a message
+carries its Version in an OPEN alone, at the octet each version keeps there so
+that speakers can negotiate one (:rfc:`1163#section-7`, :rfc:`1267#section-7`),
+so an OPEN gives the member of its Version, and another message the one the
 :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names, else
-:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`. Parsing a member,
-``version`` must be its own (:issue:`2840`), and each member refuses an OPEN of
-another Version.
+:class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`. Octets of no BGP-1
+header, a BGP-1 message of another Length or Type among them, are read as a later
+version's unless the context names version 1, by the member that refuses or warns
+of what breaks its header, and an OPEN of Version 1 is refused, as a BGP-1 OPEN
+carries no Version (:rfc:`1105#section-3.2`). Parsing a member, ``version`` must be its
+own (:issue:`2840`), and each member refuses an OPEN of another Version.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._member_of_version` maps
-``2``, ``3`` and ``4`` to BGPv2, BGPv3 and BGPv4, and refuses any other version.
+``1`` to ``4`` to BGPv1 to BGPv4, and refuses any other version.
 :meth:`~pcapkit.protocols.application.bgp.protocol.BGP.from_data` picks the member
 by the class of the data model it is handed, and refuses a :obj:`dict`, as no key of
-one names a version. TCP port 179 (:rfc:`1163#section-2`, :rfc:`1267#section-2`,
-:rfc:`4271#section-8.2.1`) binds the base, which makes the switch:
+one names a version. TCP port 179 (:rfc:`1105#section-1`, :rfc:`1163#section-2`,
+:rfc:`1267#section-2`, :rfc:`4271#section-8.2.1`) binds the base, which makes the
+switch:
 
 .. mermaid::
 
@@ -125,21 +141,29 @@ one names a version. TCP port 179 (:rfc:`1163#section-2`, :rfc:`1267#section-2`,
        accTitle: The BGP Member for Octets or Fields
        accDescr {
            Flowchart: BGP(...) on octets at TCP port 179, or on fields, gives the
-           member a version keyword of 2, 3 or 4 names. Without one, fields are
-           refused, as no version is given to build with, and octets of an OPEN
-           whose Version is read give the member of its Version; other octets give
-           the member a BGPContext's version names, else BGPv4.
+           member a version keyword of 1 to 4 names. Without one, fields are
+           refused, as no version is given to build with, and so are empty octets;
+           octets of a BGP-1 header,
+           a two-octet Marker of all ones, a Length of 8 to 1024, a Version of 1 and
+           a Type of 1 to 5, give BGPv1 unless a BGPContext names a later version;
+           octets of an OPEN whose Version is read give the member of its Version;
+           other octets give the member a BGPContext's version names, else BGPv4.
        }
 
        IN["BGP(...): octets at<br/>TCP port 179, or fields"] --> K{"a version<br/>keyword?"}
-       K -->|"yes: 2, 3 or 4"| M["its member"]
+       K -->|"yes: 1 to 4"| M["its member"]
        K -->|"no: fields"| NO["refused: no<br/>version to build with"]
-       K -->|"no: octets"| O{"an OPEN,<br/>its Version read?"}
+       K -->|"no: octets"| E{"empty?"}
+       E -->|yes| NE["refused: an empty<br/>packet names no member"]
+       E -->|no| H{"a BGP-1 header,<br/>Marker ff ff, Length 8 to 1024,<br/>Version 1, Type 1 to 5,<br/>and no BGPContext of 2 to 4?"}
+       H -->|yes| V1["BGPv1"]
+       H -->|no| O{"an OPEN,<br/>its Version read?"}
        O -->|yes| V["the member<br/>of its Version"]
        O -->|no| C{"a BGPContext<br/>naming a version?"}
        C -->|yes| CV["that member"]
        C -->|no| B4["BGPv4"]
 
+       click H "bgp.html#pcapkit.protocols.application.bgp.protocol.BGP._version_of"
        click O "bgp.html#pcapkit.protocols.application.bgp.protocol.BGP._version_of"
 
 .. _bgp-messages-in-one-segment:
@@ -236,9 +260,10 @@ Mimic Mode
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names, by the
 rules on :ref:`Engine Support <mimic-mode>`. Wireshark's dissector and Scapy
 2.8.0's read BGP at TCP port 179 by the layout of BGP-4 alone, whose header
-:rfc:`1163#section-4.1` and :rfc:`1267#section-4.1` lay out alike, and DPKT's at none:
-its ``TCP`` keeps its payload as octets, dispatching no port to its ``BGP``
-(:file:`dpkt/tcp.py`).
+:rfc:`1163#section-4.1` and :rfc:`1267#section-4.1` lay out alike and
+:rfc:`1105#section-3.1` otherwise, so that neither reads a BGP-1 message, and
+DPKT's at none: its ``TCP`` keeps its payload as octets, dispatching no port to
+its ``BGP`` (:file:`dpkt/tcp.py`).
 
 .. list-table::
    :header-rows: 1
@@ -248,6 +273,57 @@ its ``TCP`` keeps its payload as octets, dispatching no port to its ``BGP``
    * - Site
      - Value
      - Behaviour
+   * - BGP-1, the member of a message, :meth:`BGP._version_of
+       <pcapkit.protocols.application.bgp.protocol.BGP._version_of>`
+     - unset
+     - one whose two-octet Marker is all ones, Length 8 to 1024, Version 1 and
+       Type 1 to 5 is read by BGPv1 unless a BGPContext names a later version,
+       and other octets as a later version's unless one names version 1
+       (:rfc:`1105#section-3.1`, :rfc:`1163#section-4.1`)
+   * -
+     - ``wireshark``
+     - as unset: tshark 5.0.1 reads no BGP-1 message, as ``dissect_bgp`` scans
+       for a 16-octet Marker of all ones, which a BGP-1 header does not hold
+       (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads no BGP-1 message, as ``_bgp_dispatcher``
+       keeps octets of no 16-octet Marker of all ones as ``Raw``
+       (:file:`scapy/contrib/bgp.py`)
+   * - BGP-1, a message after another in its TCP segment,
+       :meth:`BGPv1._import_next_layer
+       <pcapkit.protocols.application.bgpv1.protocol.BGPv1._import_next_layer>`
+     - unset
+     - it is read as a further layer of the BGPv1 that read the one before
+       where the segment holds the whole of it, by its Length, and kept as raw
+       octets where the segment ends inside it (:rfc:`1105#section-3.1`)
+   * -
+     - ``wireshark``
+     - as unset, as tshark 5.0.1 reads no BGP-1 message
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0 reads no BGP-1 message
+   * - BGP-1, each rule its header and messages are refused or warned of by,
+       :meth:`BGPv1.read <pcapkit.protocols.application.bgpv1.protocol.BGPv1.read>`
+     - unset
+     - as the class docstring lists: refused where no layout is known past it,
+       and read on and warned of, and refused on construction, where it breaks
+       a format or value rule (:rfc:`1105#section-3`, :rfc:`1105#section-5`)
+   * -
+     - ``wireshark``
+     - as unset, as tshark 5.0.1 reads no BGP-1 message
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0 reads no BGP-1 message
    * - BGP-2 and BGP-3, the member of a message, :meth:`BGP.__new__
        <pcapkit.protocols.application.bgp.protocol.BGP.__new__>`
      - unset
@@ -553,6 +629,24 @@ Constants
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_MARKER
 
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_MAX_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_HEADER_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_MARKER
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_MAX_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_MINIMUM
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_DIRECTIONS
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_HOP_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_ROUTE_LENGTH
+
+.. autodata:: pcapkit.protocols.application.bgp.const.BGPV1_NOTIFICATION_DATA
+   :no-value:
 
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_FLAG_OPTIONAL
 

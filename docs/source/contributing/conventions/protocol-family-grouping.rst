@@ -180,7 +180,8 @@ a decision:
            carry where it does, as for HTTP, IGMP, IP, L2TP, MQTT, OSPF, RIP, SNMP and
            STP, and give the member a discriminator names where the format carries one
            instead: DHCP's option 53, NTP's Mode, and TALI's OPCODE and LENGTH. BGP
-           octets give the version an OPEN carries, else their BGPContext's, else 4. A
+           octets give the version a BGP-1 header carries unless their BGPContext
+           names a later one, else an OPEN's, else their BGPContext's, else 4. A
            version gives its member, or raises ProtocolError where it has none, as for
            L2TP's 4.
        }
@@ -196,7 +197,7 @@ a decision:
        OCT -->|"no: ICMP, LinuxSLL"| ERR
        OCT -->|"yes: HTTP, IGMP,<br/>IP, L2TP, MQTT,<br/>OSPF, RIP, SNMP, STP"| HAS
        OCT -->|"no, but a discriminator:<br/>DHCP's option 53,<br/>NTP's Mode, TALI's<br/>OPCODE and LENGTH"| MEM
-       OCT -->|"in an OPEN alone:<br/>BGP, else its<br/>BGPContext's, else 4"| HAS
+       OCT -->|"in a BGP-1 header unless<br/>a later BGPContext, or an OPEN:<br/>BGP, else its BGPContext's, else 4"| HAS
        HAS{"a member for<br/>that version?"}
        HAS -->|"no, e.g. L2TP's 4"| ERR
        HAS -->|yes| MEM["that member"]
@@ -239,10 +240,11 @@ And the member ``from_data`` gives through that base:
      - Octets without ``version``
      - ``from_data``
    * - :class:`~pcapkit.protocols.application.bgp.protocol.BGP`
-     - ``2``, ``3``, ``4``
-     - :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of`: an OPEN's
-       Version, else the
-       :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`'s, else 4
+     - ``1``, ``2``, ``3``, ``4``
+     - :meth:`~pcapkit.protocols.application.bgp.protocol.BGP._version_of`: a BGP-1
+       header's Version unless the
+       :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names a later
+       one, else an OPEN's, else the context's, else 4
      - the data model; a :obj:`dict` is refused
    * - :class:`~pcapkit.protocols.application.dhcp.protocol.DHCP`
      - none, below
@@ -344,14 +346,18 @@ the version the connection's CONNECT negotiated. The base keeps no state between
 packets, so a capture mixing connections is never read by another connection's
 version.
 
-**BGP octets carry their version in an OPEN alone** (:issue:`2981`), as MQTT octets
-do in a CONNECT, at the octet each version keeps there (:rfc:`1163#section-7`). So
-an OPEN gives the member of its Version, which refuses an OPEN of another, and any
-other message the member a
-:class:`~pcapkit.protocols.application.bgp.protocol.BGPContext`'s ``version`` names,
+**BGP octets carry their version in an OPEN alone from BGP-2 on** (:issue:`2981`),
+as MQTT octets do in a CONNECT, at the octet each version keeps there
+(:rfc:`1163#section-7`), and BGP-1's in each header (:rfc:`1105#section-3.1`). So a
+header of a two-octet Marker of all ones, a Length of 8 to 1024, a Version of 1 and a
+Type of 1 to 5 gives :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1`,
+unless a :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` names a later
+version, whose Marker need be all ones only in an OPEN or with no authentication
+(:rfc:`1163#section-4.1`); an OPEN gives the member of its Version, which refuses an
+OPEN of another; and any other message the member the context's ``version`` names,
 else :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4`, so that a BGP-4
-capture holding no OPEN is still read (:issue:`3749`). Its data models have no
-``version`` field, only an OPEN's ``message.version``, so
+capture holding no OPEN is still read (:issue:`3749`). Its data models from BGP-2
+on have no ``version`` field, only an OPEN's ``message.version``, so
 :meth:`BGP.from_data <pcapkit.protocols.application.bgp.protocol.BGP.from_data>` reads
 the data model's class, as HTTP's does.
 
@@ -551,7 +557,8 @@ parsing and for construction alike. Ruled in review of :pr:`3107` (:issue:`3105`
        ``('MQTTv5',)``;
        :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` ``('BGP-3',)`` and
        :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` ``('BGP-4',)`` --
-       :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` narrows to
+       :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1` and
+       :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2` narrow to
        ``('BGP',)``, as RIPv1 does;
        :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`
        ``('NTPControl',)`` --
@@ -639,8 +646,9 @@ no version.
 (:rfc:`8415#section-4.2`), ``SNMPv1`` (:rfc:`3411#section-2.14`), ``RIPv1``
 (:rfc:`1923`) and ``BGP-2`` (:rfc:`1267`, Appendix 3), though each
 ``id()`` below drops the version. STPv0 reads ``STP``, which no document names apart
-from the family, and NTPMessage ``NTP`` before a message names its version; their
-bases always build a member, so no layer reads a base's alias.
+from the family, BGPv1 ``BGP-1``, the family's name for the Version 1 its header
+carries, and NTPMessage ``NTP`` before a message names its version; their bases
+always build a member, so no layer reads a base's alias.
 
 **ICMPv4 is the case where the RFC's own name carries no version.** Ruled in review
 of :pr:`2446` (:issue:`2436`): ``ICMPv4`` keeps its versioned class and module name,
@@ -713,14 +721,16 @@ is the family's, so :meth:`HTTP.id() <pcapkit.protocols.application.http.protoco
 lists the members alone, ``('HTTP/1', 'HTTP/2')``, the shape of
 :meth:`IP.id() <pcapkit.protocols.internet.ip.protocol.IP.id>`.
 
-**BGP takes RIP's shape** (:issue:`3749`). :rfc:`1163` names its protocol plain
-``BGP``, so :meth:`BGPv2.id() <pcapkit.protocols.application.bgpv2.protocol.BGPv2.id>`
-is ``('BGP',)``, while BGP-3 and BGP-4 keep the names :rfc:`1267` and :rfc:`4271`
+**BGP takes RIP's shape** (:issue:`3749`). :rfc:`1105` and :rfc:`1163` name their
+protocol plain ``BGP``, so
+:meth:`BGPv1.id() <pcapkit.protocols.application.bgpv1.protocol.BGPv1.id>` and
+:meth:`BGPv2.id() <pcapkit.protocols.application.bgpv2.protocol.BGPv2.id>` are
+``('BGP',)``, while BGP-3 and BGP-4 keep the names :rfc:`1267` and :rfc:`4271`
 give them (:issue:`2981`), which their ``alias`` reads, and
 :meth:`BGP.id() <pcapkit.protocols.application.bgp.protocol.BGP.id>` is
-``('BGP', 'BGP-3', 'BGP-4')``. The members take the package names ``BGPv2``,
-``BGPv3`` and ``BGPv4``, after the Version their OPEN carries, since the family base
-holds ``BGP``.
+``('BGP', 'BGP-3', 'BGP-4')``. The members take the package names ``BGPv1``,
+``BGPv2``, ``BGPv3`` and ``BGPv4``, after the Version their header or OPEN carries,
+since the family base holds ``BGP``.
 
 .. _protocol-family-selectors:
 
