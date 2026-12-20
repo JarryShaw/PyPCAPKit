@@ -1,4 +1,4 @@
-## 1.12.1 -- unreleased
+## 1.12.1 -- 2026-12-20
 
 A bug-fix release: the registrars refuse a key their field cannot hold, and leave every registry as it was when a call raises; a header, body or list refused warns nothing before its refusal; a header the capture cuts inside its options or parameters reads short; a builder refuses a key or data model of another layout; a PPP option Length its specification does not allow is warned of; and a short IPv6 option is framed as its Mimic Mode row says. The change to what TCP's `make()` raises for options past 40 octets is a breaking change, marked **a breaking change to** and ending with how to migrate.
 
