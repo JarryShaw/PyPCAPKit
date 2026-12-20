@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     # per protocol
     from pcapkit.const.arp import *
     from pcapkit.const.bgp import *
+    from pcapkit.const.bgpv1 import *
     from pcapkit.const.bgpv2 import *
     from pcapkit.const.bgpv3 import *
     from pcapkit.const.cdp import *
@@ -104,6 +105,8 @@ __all__ = [
     'BGP_OpenMessageError', 'BGP_UpdateMessageError', 'BGP_FSMError', 'BGP_Cease',
     'BGP_RouteRefreshError', 'BGP_OptionalParameter', 'BGP_Capability', 'BGP_RouteRefreshSubtype',
     'BGP_AFI', 'BGP_SAFI', 'BGP_Origin', 'BGP_ASPathSegment',
+    # BGPv1
+    'BGPv1_MessageType', 'BGPv1_Opcode', 'BGPv1_UpdateError',
     # BGPv2
     'BGPv2_MessageType', 'BGPv2_PathAttribute', 'BGPv2_ErrorCode', 'BGPv2_OpenMessageError',
     'BGPv2_UpdateMessageError',
@@ -313,8 +316,8 @@ __all__ = [
 # NOTE: the subpackages whose ``__all__`` this package re-exports, which the
 # type checkers star-import above.
 __getattr__, __dir__ = lazy_exports(__name__, globals(), packages=(
-    'reg', 'pcapng', 'arp', 'bgp', 'bgpv2', 'bgpv3', 'cdp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap', 'eap', 'eapol',
-    'esp', 'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
+    'reg', 'pcapng', 'arp', 'bgp', 'bgpv1', 'bgpv2', 'bgpv3', 'cdp', 'dccp', 'dhcp', 'dhcpv6', 'dns', 'e1ap', 'e2ap',
+    'eap', 'eapol', 'esp', 'f1ap', 'forces', 'ftp', 'hip', 'hnbap', 'http', 'icmp', 'icmpv6', 'ieee802_11', 'igmp', 'imap',
     'ipv4', 'ipv6', 'ipx', 'l2f', 'l2tp', 'linux', 'llc', 'm2ap', 'm3ap', 'mh', 'mpls', 'mqtt',
     'nbap', 'ngap', 'nntp', 'ntp', 'ospf', 'ospfv1', 'pop3', 'ppp', 'pppoe', 'radiotap', 'radius', 'rip', 'rna',
     'rserpool', 'rsvp', 'rua', 's1ap', 'sabp', 'sctp', 'smtp', 'snmpv1', 'snmpv2', 'ssh', 'sslv2', 'stp', 'tcp',

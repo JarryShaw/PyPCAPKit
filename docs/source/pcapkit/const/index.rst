@@ -112,6 +112,7 @@ Application Layer
    :maxdepth: 2
 
    bgp
+   bgpv1
    bgpv2
    bgpv3
    cdp
