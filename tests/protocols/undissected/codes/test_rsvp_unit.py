@@ -25,12 +25,12 @@ class RSVPCodesTests(_ledger.CodesLedger):
 
     UNDISSECTED = {
         'rsvp-message': (
-            'DREQ', 'DREP', 'ResvTearConfirm', 'Bundle', 'ACK', 'Srefresh', 'Hello', 'Notify_Message',
+            'DREQ', 'DREP', 'ResvTearConfirm', 'Bundle', 'ACK', 'Srefresh', 'Notify_Message',
             'Integrity_Challenge', 'Integrity_Response', 'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
         ),
         'rsvp-object': (
-            'INTEGRITY', 'FLOWSPEC', 'SENDER_TSPEC', 'ADSPEC', 'POLICY_DATA', 'RSVP_LABEL', 'HOP_COUNT',
-            'STRICT_SOURCE_ROUTE', 'LABEL_REQUEST', 'EXPLICIT_ROUTE', 'ROUTE_RECORD', 'HELLO', 'MESSAGE_ID',
+            'INTEGRITY', 'FLOWSPEC', 'SENDER_TSPEC', 'ADSPEC', 'POLICY_DATA', 'HOP_COUNT',
+            'STRICT_SOURCE_ROUTE', 'EXPLICIT_ROUTE', 'ROUTE_RECORD', 'MESSAGE_ID',
             'MESSAGE_ID_ACK', 'MESSAGE_ID_LIST', 'DIAGNOSTIC', 'ROUTE', 'DIAG_RESPONSE', 'DIAG_SELECT',
             'RECOVERY_LABEL', 'UPSTREAM_LABEL', 'LABEL_SET', 'PROTECTION', 'PRIMARY_PATH_ROUTE',
             'DSBM_IP_ADDRESS', 'SBM_PRIORITY', 'DSBM_TIMER_INTERVALS', 'SBM_INFO', 'S2L_SUB_LSP', 'DETOUR',

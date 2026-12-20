@@ -424,13 +424,13 @@ class TestRSVP(unittest.TestCase):
             self.assertEqual(messages, [])
 
     def test_each_message_type_of_rfc_2205_reads_its_objects(self) -> None:
-        """RFC 2205 section 3.1: types 1 to 7 are of objects; any other body is kept as its octets."""
+        """RFC 2205 section 3.1 and RFC 3209 section 5.1: types 1 to 7 and 20 are of objects; any other is kept."""
         from pcapkit.const.rsvp.class_num import ClassNum
 
         for type_ in range(256):
             with self.subTest(type=type_), collect_protocol_warnings() as messages:
                 body = self._parse(rsvp(type_, TIME_VALUES)).info.body
-                if 1 <= type_ <= 7:
+                if 1 <= type_ <= 7 or type_ == 20:
                     self.assertEqual([item.class_num for item in body], [ClassNum.TIME_VALUES])
                 else:
                     self.assertEqual(body, TIME_VALUES)
@@ -664,35 +664,35 @@ class TestRSVP(unittest.TestCase):
         def constructor(type_, data):  # type: ignore[no-untyped-def]  # pylint: disable=unused-argument
             return b''.join(word.to_bytes(4, 'big') for word in data)
 
-        # A Hello (RFC 3209 section 5.1) read as 32-bit words by a pair of callables, once registered.
-        hello = MessageType.Hello
-        self.assertNotIn(hello, RSVP.__message__)
+        # A DREQ (RFC 2745) read as 32-bit words by a pair of callables, once registered.
+        dreq = MessageType.DREQ
+        self.assertNotIn(dreq, RSVP.__message__)
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('error', RegistryWarning)
-                register_rsvp_message(hello, (parser, constructor))
-                RSVP.register_message(hello, (parser, constructor))
-            packet = self._parse(rsvp(20, TIME_VALUES))
+                register_rsvp_message(dreq, (parser, constructor))
+                RSVP.register_message(dreq, (parser, constructor))
+            packet = self._parse(rsvp(8, TIME_VALUES))
             self.assertEqual(packet.info.body, (0x00080501, 30000))
-            self.assertEqual(RSVP.from_fields(type=hello, checksum=bytes(2), body=(0x00080501, 30000)).data,
-                             rsvp(20, TIME_VALUES))
+            self.assertEqual(RSVP.from_fields(type=dreq, checksum=bytes(2), body=(0x00080501, 30000)).data,
+                             rsvp(8, TIME_VALUES))
             self._assert_rebuilds(packet)
             with self.assertWarnsRegex(RegistryWarning, r'^RSVP message .+ already registered, overwriting$'):
-                RSVP.register_message(hello, 'unknown')
+                RSVP.register_message(dreq, 'unknown')
         finally:
-            RSVP.__message__.pop(hello, None)
-        self.assertEqual(self._parse(rsvp(20, TIME_VALUES)).info.body, TIME_VALUES)
+            RSVP.__message__.pop(dreq, None)
+        self.assertEqual(self._parse(rsvp(8, TIME_VALUES)).info.body, TIME_VALUES)
 
         with self.assertRaises(RegistryError):
             register_rsvp_message(ClassNum.SESSION, 'unknown')  # type: ignore[arg-type]
         with self.assertRaisesRegex(RegistryError, r'^method must be a valid RSVP message parser function$'):
-            register_rsvp_message(hello, 'bogus')
+            register_rsvp_message(dreq, 'bogus')
         try:
-            RSVP.__message__[hello] = 'bogus'
+            RSVP.__message__[dreq] = 'bogus'
             with self.assertRaisesRegex(ProtocolError, r"^RSVP: no message methods named 'bogus'$"):
-                RSVP.from_fields(type=hello)
+                RSVP.from_fields(type=dreq)
         finally:
-            RSVP.__message__.pop(hello, None)
+            RSVP.__message__.pop(dreq, None)
 
     def test_a_message_override_restores_the_shipped_entry(self) -> None:
         """A Path read by a pair of callables reads its objects again once the shipped entry is handed back."""
@@ -731,16 +731,16 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.utilities.exceptions import RegistryError
         from pcapkit.utilities.warnings import RegistryWarning
 
-        # A Hello (RFC 3209 section 5.1) read as objects, once registered.
-        hello = MessageType.Hello
+        # A DREQ (RFC 2745) read as objects, once registered.
+        dreq = MessageType.DREQ
         try:
-            RSVP.register_message(hello, 'objects')
-            packet = self._parse(rsvp(20, NULL))
+            RSVP.register_message(dreq, 'objects')
+            packet = self._parse(rsvp(8, NULL))
             self.assertEqual([(item.class_num, item.contents) for item in packet.info.body],
                              [(ClassNum.NULL, NULL[4:])])
             self._assert_rebuilds(packet)
         finally:
-            RSVP.__message__.pop(hello, None)
+            RSVP.__message__.pop(dreq, None)
 
         # A NULL object read by a pair of callables, once registered.
         style, parser, constructor = self._style_format()
@@ -1037,10 +1037,10 @@ class TestRSVP(unittest.TestCase):
                 {'class_num': 11, 'c_type': 2, 'contents': FilterSpec(address=address, reserved=1, port=80)},
             ]}, rsvp(2, obj(10, 3, address.packed + bytes((0, 0x12, 0x34, 0x56))),
                      obj(11, 2, address.packed + bytes((0, 1)) + struct.pack('!H', 80)))),
-            ({'type': 20, 'flags': 1, 'reserved': 255, 'body': TIME_VALUES}, rsvp(20, TIME_VALUES, flags=1,
+            ({'type': 8, 'flags': 1, 'reserved': 255, 'body': TIME_VALUES}, rsvp(8, TIME_VALUES, flags=1,
                                                                                  reserved=255)),
             ({'type': 5}, rsvp(5)),
-            ({'type': 20}, rsvp(20)),
+            ({'type': 8}, rsvp(8)),
         )
         for kwargs, octets in cases:
             with self.subTest(octets=octets.hex()), collect_protocol_warnings() as messages:
@@ -1066,7 +1066,7 @@ class TestRSVP(unittest.TestCase):
             ({'checksum': b'\x00'}, r'^RSVP: invalid checksum: must be 2 octets'),
             ({'total_length': 12}, r'^RSVP: length 12 is not the 8 octet\(s\) of the message$'),
             ({'total_length': 4, 'body': TIME_VALUES}, r'^RSVP: length 4 is not the 16 octet\(s\) of the message$'),
-            ({'type': 20, 'body': [{'class_num': 1}]}, r"^RSVP: \[Type 20\] invalid body: \[\{'class_num': 1\}\]$"),
+            ({'type': 8, 'body': [{'class_num': 1}]}, r"^RSVP: \[Type 8\] invalid body: \[\{'class_num': 1\}\]$"),
             ({'body': ['x']}, r"^RSVP: invalid object: 'x'$"),
             ({'body': [b'\x00']}, r"^RSVP: invalid object: b'\\x00'$"),
             ({'body': [{'contents': b''}]}, r"^RSVP: invalid object: \{'contents': b''\}$"),
