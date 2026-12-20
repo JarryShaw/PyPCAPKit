@@ -266,14 +266,15 @@ class TestResvObjects(unittest.TestCase):
         from pcapkit.const.rsvp.resv_confirm_c_type import ResvConfirmCType
         from pcapkit.const.rsvp.scope_c_type import ScopeCType
         from pcapkit.const.rsvp.style_c_type import StyleCType
-        from pcapkit.protocols.application.rsvp.data import ErrorSpec, ResvConfirm, Scope, Style
+        from pcapkit.protocols.application.rsvp.data import ErrorSpec, ResvConfirm, Scope, Style, SubCodeErrorSpec
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         address = ipaddress.ip_address
         flags = {'in_place': False, 'not_guilty': False, 'path_state_removed': False, 'reserved': 0}
         node = {'address': address(V4), 'code': 0, 'value': 0}
         cases = (
-            (ERROR_SPEC, ErrorSpecCType.IPv4, ErrorSpec(**{**node, **flags, 'in_place': True, 'code': 1, 'value': 2})),
+            (ERROR_SPEC, ErrorSpecCType.IPv4, SubCodeErrorSpec(**{**node, **flags, 'in_place': True, 'code': 1,
+                                                                  'ss': 0, 'u': False, 'r': False, 'value': 2})),
             (ERROR_SPEC6, ErrorSpecCType.IPv6, ErrorSpec(address=address(V6), in_place=False, not_guilty=True,
                                                          path_state_removed=False, reserved=0b11111, code=2,
                                                          value=0x8003)),
@@ -318,7 +319,7 @@ class TestResvObjects(unittest.TestCase):
     def test_each_message_reads_its_objects(self) -> None:
         """A Resv, a ResvErr and a ResvConf decode each of the four, and rebuild."""
         expected = (('Session', 'Hop', 'TimeValues', 'ResvConfirm', 'Scope', 'Style'),
-                    ('Session', 'Hop', 'ErrorSpec', 'Scope', 'Style'),
+                    ('Session', 'Hop', 'SubCodeErrorSpec', 'Scope', 'Style'),
                     ('Session', 'ErrorSpec', 'ResvConfirm', 'Style'))
         for message, kinds in zip(MESSAGES, expected):
             with self.subTest(message=message.hex()), collect_protocol_warnings() as messages:

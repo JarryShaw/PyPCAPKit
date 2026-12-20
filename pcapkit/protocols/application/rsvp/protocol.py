@@ -42,8 +42,8 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.rsvp.const import (RSVP_HEADER_LENGTH, RSVP_OBJECT_HEADER_LENGTH,
-                                                      RSVP_VERSION)
+from pcapkit.protocols.application.rsvp.const import (_SUB_CODED, RSVP_HEADER_LENGTH,
+                                                      RSVP_OBJECT_HEADER_LENGTH, RSVP_VERSION)
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
 from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
@@ -60,8 +60,10 @@ from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConf
 from pcapkit.protocols.application.rsvp.data import Scope as Data_Scope
 from pcapkit.protocols.application.rsvp.data import Session as Data_Session
 from pcapkit.protocols.application.rsvp.data import Style as Data_Style
+from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_SubCodeErrorSpec
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
+from pcapkit.protocols.protocol import _layout
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
@@ -116,8 +118,8 @@ _C_TYPES = {
 }  # type: dict[Enum_ClassNum, ModuleDescriptor[IntEnum]]
 
 #: The registry of Error Value sub-codes IANA keeps for an Error Code, resolved at the
-#: parse, as :data:`_C_TYPES` is. Error Codes 12, 31 and 36 are left out, as their
-#: registries list none.
+#: parse, as :data:`_C_TYPES` is: for code 31, IANAItuProbableCause (:rfc:`4783`).
+#: Error Codes 12 and 36 are left out, as their registries list none.
 _ERROR_VALUES = {
     Enum_ErrorCode.Admission_Control_Failure: ModuleDescriptor(
         'pcapkit.const.rsvp.admission_control_failure_sub_code', 'AdmissionControlFailureSubCode'),
@@ -132,6 +134,7 @@ _ERROR_VALUES = {
         'pcapkit.const.rsvp.diffserv_error_sub_code', 'DiffservErrorSubCode'),
     Enum_ErrorCode.Diff_Serv_aware_TE_Error: ModuleDescriptor(
         'pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code', 'DiffServAwareTEErrorSubCode'),
+    Enum_ErrorCode.Alarms: ModuleDescriptor('pcapkit.const.rsvp.alarms_sub_code', 'AlarmsSubCode'),
     Enum_ErrorCode.Call_Management: ModuleDescriptor(
         'pcapkit.const.rsvp.call_management_sub_code', 'CallManagementSubCode'),
     Enum_ErrorCode.User_Error_Spec: ModuleDescriptor(
@@ -185,6 +188,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       is never sent (:rfc:`2205#section-3.4`);
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
+    * an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is ``0b01``,
+      which has no meaning, or which sets the r bit, reserved, or for code 21
+      either bit after ss, both zero (:rfc:`2205#appendix-B`);
     * a SCOPE address lower than the one before it, as the addresses are in
       ascending numerical order (:rfc:`2205#appendix-A.6`);
     * a FILTER_SPEC or SENDER_TEMPLATE whose SrcAddress is zero
@@ -712,7 +718,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_TimeValues(refresh_period=int.from_bytes(data, 'big'))
 
     def _read_obj_error_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                             data: 'bytes') -> 'Data_ErrorSpec | bytes':
+                             data: 'bytes') -> 'Data_ErrorSpec | Data_SubCodeErrorSpec | bytes':
         """Read an ERROR_SPEC object of C-Type 1 or 2 (:rfc:`2205#appendix-A.5`).
 
         Args:
@@ -721,20 +727,38 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             data: Contents.
 
         Returns:
-            Parsed contents; ``data`` itself for another C-Type.
+            Parsed contents, those of Error Code 1, 12 or 21 with the ss, u and r
+            bits of the Error Value apart; ``data`` itself for another C-Type.
 
         Raises:
             ProtocolError: If ``data`` is not of its C-Type's size.
 
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for an Error Value of
+                Error Code 1, 12 or 21 whose ss is ``0b01``, or which sets the
+                r bit, or for code 21 the u bit.
+
         """
         if c_type not in (1, 2):
             return data
-        address, rest = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 4)
+        name = self._rsvp_name('Class-Num', class_num)
+        address, rest = self._read_rsvp_address(name, c_type, data, 4)
         code, value = Enum_ErrorCode.get(rest[1]), int.from_bytes(rest[2:], 'big')
         registry = _ERROR_VALUES.get(code)
-        return Data_ErrorSpec(address=address, in_place=bool(rest[0] & 0x01), not_guilty=bool(rest[0] & 0x02),
-                              path_state_removed=bool(rest[0] & 0x04), reserved=rest[0] >> 3, code=code,
-                              value=value if registry is None else registry.klass.get(value))
+        fields = {'address': address, 'in_place': bool(rest[0] & 0x01), 'not_guilty': bool(rest[0] & 0x02),
+                  'path_state_removed': bool(rest[0] & 0x04), 'reserved': rest[0] >> 3,
+                  'code': code}  # type: dict[str, Any]
+        if code not in _SUB_CODED:
+            return Data_ErrorSpec(**fields, value=value if registry is None else registry.klass.get(value))
+        ss, u, r, sub_code = value >> 14, bool(value & 0x2000), bool(value & 0x1000), value & 0xFFF
+        if ss == 0b01 or r or u and not _SUB_CODED[code]:
+            nonconforming(f'{self.alias}: {name} Error Value {value:#06x} of Error Code {int(code)} has an ss of '
+                          '0b01 or sets a bit that is zero', mimic=self._mimic())
+        # NOTE: The RFC lists the sub-codes of codes 1 and 12 where ssur is 0000, and of code 21 where ss is 00,
+        #       so no other value is looked up (#2874).
+        if registry is not None and not value >> (12 if _SUB_CODED[code] else 14):
+            return Data_SubCodeErrorSpec(**fields, ss=ss, u=u, r=r, value=registry.klass.get(sub_code))
+        return Data_SubCodeErrorSpec(**fields, ss=ss, u=u, r=r, value=sub_code)
 
     def _read_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'bytes') -> 'Data_Scope | bytes':
@@ -1069,8 +1093,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_pack(self._make_uint(data.get('refresh_period', 0), bits=32, name=f'{name} refresh_period'),
                                size=4)
 
+    @_layout(lambda data: Data_SubCodeErrorSpec if data.get('code', 0) in _SUB_CODED else Data_ErrorSpec)
     def _make_obj_error_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
-                             data: 'Data_ErrorSpec | Mapping[str, Any]') -> 'bytes':
+                             data: 'Data_ErrorSpec | Data_SubCodeErrorSpec | Mapping[str, Any]') -> 'bytes':
         """Make an ERROR_SPEC object of C-Type 1 or 2.
 
         Args:
@@ -1081,7 +1106,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                 an :class:`~pcapkit.const.rsvp.error_code.ErrorCode` member or
                 its :class:`int`, and ``value``, a member of the registry of
                 sub-codes IANA keeps for ``code`` or its :class:`int`, an
-                :class:`int` for a code it keeps none for.
+                :class:`int` for a code it keeps none for. For Error Code 1, 12
+                or 21, also ``ss``, ``u`` and ``r``, and ``value`` is the
+                sub-code of the low 12 bits, a member packing as its
+                :class:`int` even where those bits leave the registry out.
 
         Returns:
             Contents.
@@ -1100,9 +1128,17 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         code = self._make_index(data.get('code', Enum_ErrorCode.Confirmation), Enum_ErrorCode, bits=8,
                                 name=f'{name} code')
         registry = _ERROR_VALUES.get(code)
-        value = (self._make_uint(data.get('value', 0), bits=16, name=f'{name} value') if registry is None
-                 else self._make_index(data.get('value', 0), registry.klass, bits=16, name=f'{name} value'))
-        return address + bytes((flags, code)) + self._make_pack(value, size=2)
+        bits, high = 16, 0
+        if code in _SUB_CODED:
+            # NOTE: ss, u and r head the Error Value, the sub-code its low 12 bits (RFC 2205 appendix B); a member
+            #       packs as its int even where they leave its registry out, as the width alone decides refusals.
+            bits = 12
+            high = self._make_uint(data.get('ss', 0), bits=2, name=f'{name} ss') << 14 | \
+                self._make_uint(data.get('u', False), bits=1, name=f'{name} u') << 13 | \
+                self._make_uint(data.get('r', False), bits=1, name=f'{name} r') << 12
+        value = (self._make_uint(data.get('value', 0), bits=bits, name=f'{name} value') if registry is None
+                 else self._make_index(data.get('value', 0), registry.klass, bits=bits, name=f'{name} value'))
+        return address + bytes((flags, code)) + self._make_pack(high | value, size=2)
 
     def _make_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'Data_Scope | Mapping[str, Any]') -> 'bytes':

@@ -58,6 +58,8 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
      - RSVP Sub-Codes - 27 Diffserv Error [*]_
    * - :class:`RSVP_DiffServAwareTEErrorSubCode <pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode>`
      - RSVP Sub-Codes - 28 Diff-Serv-aware TE Error [*]_
+   * - :class:`RSVP_AlarmsSubCode <pcapkit.const.rsvp.alarms_sub_code.AlarmsSubCode>`
+     - RSVP Sub-Codes - 31 Alarms [*]_
    * - :class:`RSVP_CallManagementSubCode <pcapkit.const.rsvp.call_management_sub_code.CallManagementSubCode>`
      - RSVP Sub-Codes - 32 Call Management [*]_
    * - :class:`RSVP_UserErrorSpecSubCode <pcapkit.const.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode>`
@@ -101,6 +103,7 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-105
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-106
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-107
+.. [*] https://www.iana.org/assignments/ianaitualarmtc-mib/ianaitualarmtc-mib
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-109
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-110
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-111
@@ -121,6 +124,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.admission_control_failure_sub_code import \
         AdmissionControlFailureSubCode as RSVP_AdmissionControlFailureSubCode
     from pcapkit.const.rsvp.adspec_c_type import AdspecCType as RSVP_AdspecCType
+    from pcapkit.const.rsvp.alarms_sub_code import AlarmsSubCode as RSVP_AlarmsSubCode
     from pcapkit.const.rsvp.call_management_sub_code import \
         CallManagementSubCode as RSVP_CallManagementSubCode
     from pcapkit.const.rsvp.class_num import ClassNum as RSVP_ClassNum
@@ -173,10 +177,11 @@ __all__ = ['RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPH
            'RSVP_SenderTspecCType', 'RSVP_AdspecCType', 'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType',
            'RSVP_ErrorCode', 'RSVP_AdmissionControlFailureSubCode', 'RSVP_PolicyControlFailureSubCode',
            'RSVP_TrafficControlErrorSubCode', 'RSVP_RoutingProblemSubCode', 'RSVP_NotifyErrorSubCode',
-           'RSVP_DiffservErrorSubCode', 'RSVP_DiffServAwareTEErrorSubCode', 'RSVP_CallManagementSubCode',
-           'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode', 'RSVP_HandoverProcedureFailureSubCode',
-           'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
-           'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode', 'RSVP_FRRBypassAssignmentErrorSubCode']
+           'RSVP_DiffservErrorSubCode', 'RSVP_DiffServAwareTEErrorSubCode', 'RSVP_AlarmsSubCode',
+           'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
+           'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode',
+           'RSVP_LSPHierarchyIssueSubCode', 'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
+           'RSVP_FRRBypassAssignmentErrorSubCode']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSVP_MessageType': ('message_type', 'MessageType'),
@@ -203,6 +208,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSVP_NotifyErrorSubCode': ('notify_error_sub_code', 'NotifyErrorSubCode'),
     'RSVP_DiffservErrorSubCode': ('diffserv_error_sub_code', 'DiffservErrorSubCode'),
     'RSVP_DiffServAwareTEErrorSubCode': ('diff_serv_aware_te_error_sub_code', 'DiffServAwareTEErrorSubCode'),
+    'RSVP_AlarmsSubCode': ('alarms_sub_code', 'AlarmsSubCode'),
     'RSVP_CallManagementSubCode': ('call_management_sub_code', 'CallManagementSubCode'),
     'RSVP_UserErrorSpecSubCode': ('user_error_spec_sub_code', 'UserErrorSpecSubCode'),
     'RSVP_RerouteSubCode': ('reroute_sub_code', 'RerouteSubCode'),

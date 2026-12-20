@@ -54,6 +54,8 @@ RSVP Vendor Crawlers
      - RSVP Sub-Codes - 27 Diffserv Error [*]_
    * - :class:`RSVP_DiffServAwareTEErrorSubCode <pcapkit.vendor.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode>`
      - RSVP Sub-Codes - 28 Diff-Serv-aware TE Error [*]_
+   * - :class:`RSVP_AlarmsSubCode <pcapkit.vendor.rsvp.alarms_sub_code.AlarmsSubCode>`
+     - RSVP Sub-Codes - 31 Alarms [*]_
    * - :class:`RSVP_CallManagementSubCode <pcapkit.vendor.rsvp.call_management_sub_code.CallManagementSubCode>`
      - RSVP Sub-Codes - 32 Call Management [*]_
    * - :class:`RSVP_UserErrorSpecSubCode <pcapkit.vendor.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode>`
@@ -339,6 +341,17 @@ Generates :class:`pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code.DiffServA
    :members: FLAG, LINK
    :show-inheritance:
 
+RSVP Sub-Codes - 31 Alarms
+==========================
+
+.. module:: pcapkit.vendor.rsvp.alarms_sub_code
+
+Generates :class:`pcapkit.const.rsvp.alarms_sub_code.AlarmsSubCode`.
+
+.. autoclass:: pcapkit.vendor.rsvp.alarms_sub_code.AlarmsSubCode
+   :members: LINK, request, count, process
+   :show-inheritance:
+
 RSVP Sub-Codes - 32 Call Management
 ===================================
 
@@ -462,6 +475,7 @@ Generates :class:`pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code.FRRByp
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-105
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-106
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-107
+.. [*] https://www.iana.org/assignments/ianaitualarmtc-mib/ianaitualarmtc-mib
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-109
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-110
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-111

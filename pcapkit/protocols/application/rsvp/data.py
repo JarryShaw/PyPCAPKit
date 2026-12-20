@@ -27,9 +27,9 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'Scope', 'Style',
-           'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest', 'ATMLabelRequest',
-           'FrameRelayLabelRequest', 'Hello']
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'SubCodeErrorSpec',
+           'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest',
+           'ATMLabelRequest', 'FrameRelayLabelRequest', 'Hello']
 
 
 class ObjectContents(Data):
@@ -163,6 +163,42 @@ class ErrorSpec(ObjectContents):
         def __init__(self, address: 'Union[IPv4Address, IPv6Address]', in_place: 'bool', not_guilty: 'bool',  # pylint: disable=unused-argument,super-init-not-called
                      path_state_removed: 'bool', reserved: 'int', code: 'Enum_ErrorCode',  # pylint: disable=unused-argument
                      value: 'Union[IntEnum, int]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class SubCodeErrorSpec(ObjectContents):
+    """Data model for an IPv4 or IPv6 ERROR_SPEC object of Error Code 1, 12 or 21 (:rfc:`2205#appendix-B`)."""
+
+    #: Error Node Address.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: InPlace flag, the low bit of Flags.
+    in_place: 'bool'
+    #: NotGuilty flag, the next bit of Flags.
+    not_guilty: 'bool'
+    #: Path_State_Removed flag, the bit after NotGuilty (:rfc:`3473#section-4.4`).
+    path_state_removed: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: Error Code (:rfc:`2205#appendix-B`).
+    code: 'Enum_ErrorCode'
+    #: The ss bits, ``0b00`` for a globally-defined sub-code, ``0b10`` for an
+    #: organization-specific and ``0b11`` for a service-specific one.
+    ss: 'int'
+    #: The u bit, set where the message may update local state and is
+    #: forwarded; zero for Error Code 21.
+    u: 'bool'
+    #: The r bit, reserved and zero; zero for Error Code 21 too.
+    r: 'bool'
+    #: The sub-code of the low 12 bits, as the member of the registry of sub-codes
+    #: IANA keeps for :attr:`code`, ``Unassigned`` for a value it does not list,
+    #: where it keeps one and :attr:`ss`, :attr:`u` and :attr:`r` are all zero, or
+    #: :attr:`ss` alone for Error Code 21 (:rfc:`2205#appendix-B`); an :class:`int` otherwise.
+    value: 'Union[IntEnum, int]'
+
+    if TYPE_CHECKING:
+        def __init__(self, address: 'Union[IPv4Address, IPv6Address]', in_place: 'bool', not_guilty: 'bool',  # pylint: disable=unused-argument,super-init-not-called
+                     path_state_removed: 'bool', reserved: 'int', code: 'Enum_ErrorCode', ss: 'int',  # pylint: disable=unused-argument
+                     u: 'bool', r: 'bool', value: 'Union[IntEnum, int]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
 
 
 @info_final

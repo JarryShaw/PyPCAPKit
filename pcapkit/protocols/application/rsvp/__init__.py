@@ -38,6 +38,7 @@ from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConf
 from pcapkit.protocols.application.rsvp.data import Scope as Data_Scope
 from pcapkit.protocols.application.rsvp.data import Session as Data_Session
 from pcapkit.protocols.application.rsvp.data import Style as Data_Style
+from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_SubCodeErrorSpec
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 
 __all__ = ['RSVP']

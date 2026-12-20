@@ -356,7 +356,7 @@ __all__ = [
     'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType', 'RSVP_ErrorCode', 'RSVP_AdmissionControlFailureSubCode',
     'RSVP_PolicyControlFailureSubCode', 'RSVP_TrafficControlErrorSubCode', 'RSVP_RoutingProblemSubCode',
     'RSVP_NotifyErrorSubCode', 'RSVP_DiffservErrorSubCode', 'RSVP_DiffServAwareTEErrorSubCode',
-    'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
+    'RSVP_AlarmsSubCode', 'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
     'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
     'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode', 'RSVP_FRRBypassAssignmentErrorSubCode',
     # RUA

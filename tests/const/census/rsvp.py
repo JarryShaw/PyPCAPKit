@@ -5,6 +5,7 @@
 REGISTRIES = {
     'pcapkit.const.rsvp.admission_control_failure_sub_code:AdmissionControlFailureSubCode': 'int',
     'pcapkit.const.rsvp.adspec_c_type:AdspecCType': 'int',
+    'pcapkit.const.rsvp.alarms_sub_code:AlarmsSubCode': 'int',
     'pcapkit.const.rsvp.call_management_sub_code:CallManagementSubCode': 'int',
     'pcapkit.const.rsvp.class_num:ClassNum': 'int',
     'pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code:DiffServAwareTEErrorSubCode': 'int',
