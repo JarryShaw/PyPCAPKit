@@ -248,6 +248,8 @@ RESERVED_BITS = {
     'HomeAgentInformationOption': {'reserved': 0x7FFF},
     # RFC 3122 section 3.
     'AddressListOption': {'reserved': None},
+    # RFC 3971 section 5.3.1.
+    'TimestampOption': {'reserved': None},
     # RFC 4191 section 2.3.
     'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
     # RFC 5175 section 4, bits 8 to 53, ahead of the two for private experimentation.
@@ -296,7 +298,8 @@ SPARE_BITS = {
 #: each engine reads, silently, by its name: Wireshark all of them
 #: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
 #: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
-#: of (:file:`scapy/layers/inet6.py`).
+#: of and the Timestamp option, which it reads as ``ICMPv6NDOptUnknown``
+#: (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_READERS = {
@@ -306,6 +309,7 @@ RESERVED_READERS = {
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+        'TimestampOption',
     }),
 }
 

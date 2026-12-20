@@ -29,7 +29,7 @@ from tests.protocols.internet.test_icmpv6_scapy_report_sources_3414_unit import 
                                                                                  record, report)
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Optional, Sequence
 
 #: Test tier (#1958): one process variable's switch at three sites, interpreter-independent
 #: pure Python.
@@ -65,19 +65,21 @@ def held(octets: bytes, count: int) -> int:
 class CaptureCutTestCase(ReadTestCase):
     """Helpers: read a capture cut behind IPv6, and check its frame's rebuild."""
 
-    def cut(self, raw: bytes, declared: int) -> 'Any':
-        """``raw`` read behind IPv6 declaring ``declared`` octets, reporting nothing, rebuilt byte-exactly."""
+    def cut(self, raw: bytes, declared: int, expected: 'Sequence[str]' = ()) -> 'Any':
+        """``raw`` read behind IPv6 declaring ``declared`` octets, reporting ``expected``, rebuilt byte-exactly."""
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
         layer, messages = self.read(raw, framed=True, declared=declared)
-        self.assertEqual(messages, [])
-        self.rebuilds(layer, raw)
+        self.assertEqual(messages, list(expected))
+        self.rebuilds(layer, raw, expected)
         frame = mld_ipv6(raw, declared)
-        packet = IPv6(io.BytesIO(frame), len(frame))
+        with reported() as framed:
+            packet = IPv6(io.BytesIO(frame), len(frame))
+        self.assertEqual(framed, list(expected))
         with reported() as rebuilt:
             again = IPv6.from_data(packet.info)
             self.assertEqual(bytes(again).hex(), frame.hex())
-        self.assertEqual(rebuilt, [])
+        self.assertEqual(rebuilt, list(expected))
         self.assertEqual(again.info, packet.info)
         return layer.info
 

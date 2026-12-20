@@ -45,8 +45,9 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'NonceOption', 'RouteInformationOption',
-    'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'TimestampOption', 'NonceOption',
+    'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
+    'PREF64Option',
 ]
 
 if TYPE_CHECKING:
@@ -141,6 +142,18 @@ if TYPE_CHECKING:
         prf: int
         #: Reserved, the low-order 3 bits.
         reserved2: int
+
+    class SENDTimestamp(TypedDict):
+        """Timestamp option Timestamp (:rfc:`3971#section-5.3.1`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Seconds since midnight UTC on January 1, 1970.
+        seconds: int
+        #: Fraction of a second, in units of 1/64K.
+        fraction: int
 
     class PREF64Lifetime(TypedDict):
         """PREF64 option Scaled Lifetime and PLC (:rfc:`8781#section-4`).
@@ -1536,6 +1549,27 @@ class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
+
+
+@schema_final
+class TimestampOption(NDOption, code=Enum_NDOption.Timestamp_option):
+    """Header schema for Timestamp options (:rfc:`3971#section-5.3.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=6)
+    #: Timestamp, 48 bits of seconds then 16 of a fraction.
+    timestamp: 'SENDTimestamp' = BitField(length=8, namespace={
+        'seconds': (0, 48),
+        'fraction': (48, 16),
+    })
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     timestamp: 'SENDTimestamp') -> 'None': ...
 
 
 @schema_final
