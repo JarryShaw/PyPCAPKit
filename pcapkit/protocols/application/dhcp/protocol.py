@@ -92,10 +92,11 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text,
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import record_cut
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
-                                                      MINIMUMS, SIZES)
+from pcapkit.protocols.application.dhcp.const import (_MIMIC_SIZES, CHADDR_LENGTH, HEADER_LENGTH,
+                                                      MAGIC_COOKIE, MINIMUMS, SIZES)
 from pcapkit.protocols.application.dhcp.data import Address as Data_Address
 from pcapkit.protocols.application.dhcp.data import Addresses as Data_Addresses
 from pcapkit.protocols.application.dhcp.data import AddressMask as Data_AddressMask
@@ -138,7 +139,7 @@ from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import nonconforming, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -149,6 +150,8 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -540,8 +543,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is not four octets.
 
         """
-        if len(data) != 4:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (4, True))
         return Data_Address(address=ipaddress.IPv4Address(data))
 
     def _read_opt_time_offset(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
@@ -558,8 +560,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is not four octets.
 
         """
-        if len(data) != 4:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (4, True))
         return Data_Number(value=int.from_bytes(data, 'big', signed=True))
 
     def _read_opt_addresses(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Addresses':
@@ -576,8 +577,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty or not a multiple of four octets.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         return Data_Addresses(addresses=self._read_dhcp_addresses(code, data))
 
     def _read_opt_text(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
@@ -594,8 +594,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty or not ASCII.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         return Data_Text(text=self._read_dhcp_text(code, data))
 
     def _read_opt_uint16(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
@@ -701,8 +700,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 or a size is below 68.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         sizes = self._read_uints(data, size=2, what=f'[Option {code}] MTU sizes')
         if min(sizes) < 68:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid MTU size: {min(sizes)}')
@@ -777,8 +775,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is not one octet.
 
         """
-        if len(data) != 1:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, True))
         return Data_MessageType(type=Enum_MessageType.get(data[0]))
 
     def _read_opt_parameter_list(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ParameterList':
@@ -795,8 +792,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         return Data_ParameterList(codes=tuple(Enum_Option.get(value) for value in data))
 
     def _read_opt_client_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientIdentifier':
@@ -813,8 +809,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is shorter than two octets.
 
         """
-        if len(data) < 2:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (2, False))
         htype = Enum_Hardware.get(data[0])
         return Data_ClientIdentifier(type=htype, identifier=self._read_hardware_address(htype, data[1:]))
 
@@ -874,8 +869,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 domain name is malformed.
 
         """
-        if len(data) < 3:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (3, False))
         flags = data[0]
         encoded = bool(flags & 0x04)
         if encoded:
@@ -907,8 +901,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty, or a sub-option runs past it.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         suboptions = []  # type: list[Data_RelayAgentSubOption]
         pos = 0
         while pos < len(data):
@@ -931,8 +924,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty or not a multiple of two octets.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         return Data_ArchitectureTypes(types=self._read_uints(data, size=2,
                                                              what=f'[Option {code}] architecture types'))
 
@@ -950,8 +942,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is not three octets.
 
         """
-        if len(data) != 3:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (3, True))
         return Data_ClientNDI(type=data[0], major=data[1], minor=data[2])
 
     def _read_opt_machine_id(self, code: 'Enum_Option', data: 'bytes') -> 'Data_MachineIdentifier':
@@ -968,8 +959,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is not 17 octets.
 
         """
-        if len(data) != 17:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (17, True))
         return Data_MachineIdentifier(type=data[0], identifier=data[1:])
 
     def _read_opt_domain_search(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DomainSearch':
@@ -999,8 +989,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty or a name is malformed.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         names = []  # type: list[Data_DomainName]
         pos = 0
         while pos < len(data):
@@ -1027,8 +1016,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 sets a bit past its prefix.
 
         """
-        if len(data) < 5:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (5, False))
         routes = []  # type: list[Data_ClasslessRoute]
         pos = 0
         while pos < len(data):
@@ -2162,8 +2150,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 gives the option.
 
         """
-        if len(data) != size:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (size, True))
         value = int.from_bytes(data, 'big')
         if value < MINIMUMS.get(code, 0):
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid value: {value}')
@@ -2268,8 +2255,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             ProtocolError: If ``data`` is empty, or a vendor's data runs past it.
 
         """
-        if not data:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcp_length(code, data, (1, False))
         vendors = []  # type: list[tuple[int, bytes]]
         pos = 0
         while pos < len(data):
@@ -2471,15 +2457,39 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += self._make_vector(value, size=1)
         return bytes(out)
 
+    def _check_dhcp_length(self, code: 'Enum_Option', data: 'bytes', rule: 'Rule') -> 'None':
+        """Refuse an option's data of a Length its reader does not decode.
+
+        Args:
+            code: Option code.
+            data: Option data.
+            rule: The Lengths the reader decodes, the fields of a
+                :class:`~pcapkit.corekit.schema.option_length.Length`.
+
+        Raises:
+            ProtocolError: If ``data`` breaks ``rule``, under every engine, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`); :meth:`_read_dhcp_data`
+                keeps its octets, and :meth:`_check_dhcp_size` reports those of an
+                option of a fixed size.
+
+        """
+        check_length(len(data), rule, {}, code, name=f'{self.alias}: [Option {code}]', structural=True,
+                     message='{name} invalid length: {length}')
+
     def _check_dhcp_size(self, code: 'Enum_Option', data: 'bytes') -> 'None':
         """Check the length of an option of a fixed size, whose data is kept raw.
 
         :data:`~pcapkit.protocols.application.dhcp.const.SIZES` gives the size
-        its RFC sets. Under :data:`~pcapkit.utilities.config.MIMIC` ``'dpkt'``
-        and ``'scapy'``, another length is read and built silently, and under
+        its RFC sets, and
+        :func:`~pcapkit.corekit.schema.option_length.check_length` checks it.
+        Under :data:`~pcapkit.utilities.config.MIMIC` ``'dpkt'`` and
+        ``'scapy'``, another length is read and built silently, and under
         ``'wireshark'`` it is where Wireshark reads the option with no expert
-        info, the message refused where Wireshark reads past the option's data
-        (:meth:`_wireshark_size`).
+        info, the message refused where Wireshark reads past the option's data:
+        as ``_MIMIC_SIZES`` of :mod:`pcapkit.protocols.application.dhcp.const`
+        has them, or, for the two options no Length rule holds,
+        :meth:`_wireshark_size` (:issue:`3945`).
 
         Args:
             code: Option code.
@@ -2499,20 +2509,24 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         size = SIZES.get(code)
         if size is None or len(data) == size:
             return
-        mimic = None  # type: Optional[Literal['accept', 'refuse']]
-        if config.MIMIC in ('dpkt', 'scapy'):
-            mimic = 'accept'
-        elif config.MIMIC == 'wireshark':
-            mimic = self._wireshark_size(code, data)
-        nonconforming(f'{self.alias}: [Option {code}] invalid length: {len(data)}, not {size}', mimic=mimic)
+        name, message = f'{self.alias}: [Option {code}]', f'{{name}} invalid length: {{length}}, not {size}'
+        verdict = self._wireshark_size(code, data) if config.MIMIC == 'wireshark' else None
+        if verdict is None:
+            check_length(len(data), (size, True), _MIMIC_SIZES, code, name=name, message=message)
+        else:
+            report(message.format(name=name, length=len(data)), verdict=verdict)
 
     @staticmethod
-    def _wireshark_size(code: 'Enum_Option', data: 'bytes') -> 'Optional[Literal["accept", "refuse"]]':
-        """What Wireshark does with an option of a fixed size, its length another.
+    def _wireshark_size(code: 'Enum_Option', data: 'bytes') -> 'Optional[Verdict]':
+        """What Wireshark does with an option of a fixed size, its length another,
+        where no Length rule tells it.
 
-        Its ``dhcp_handle_basic_types`` flags a length other than its type's as
-        ``dhcp.bad_length``, but the handlers of the options tested here read
-        on, and throw where they read past the option's data.
+        Its handlers read a Client Network Interface Identifier by its type, so
+        more than the length decides, and a Subnet Selection by its
+        ``ipv4_list`` type, at any multiple of 4, which no bounded Length range
+        holds, as concatenated instances take any length
+        (:rfc:`3396#section-7`). Each throws where it reads past the option's
+        data.
 
         Args:
             code: Option code.
@@ -2521,17 +2535,12 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         Returns:
             ``'accept'`` where it reads the option without expert info;
             ``'refuse'`` where it reads past ``data``, and throws; :obj:`None`
-            where it flags the length.
+            where it flags the length, or for any other option, which
+            :func:`~pcapkit.corekit.schema.option_length.check_length` checks.
 
         """
-        if code == Enum_Option.Overload:
-            return 'accept' if data else None
-        if code == Enum_Option.DHCP_Msg_Type:
-            return 'accept' if data else 'refuse'
         if code == Enum_Option.Client_NDI:
             return 'refuse' if not data or (data[0] == 1 and len(data) < 3) else 'accept'
-        if code == Enum_Option.UUID_GUID:
-            return 'accept'
         if code == Enum_Option.Subnet_Selection_Option:
             return None if len(data) % 4 else 'accept'
         return None

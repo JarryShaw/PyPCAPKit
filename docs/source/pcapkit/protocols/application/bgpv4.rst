@@ -1081,13 +1081,10 @@ fields of each BGP-4 message, are the family's, on :ref:`its page <bgp-constants
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_OPTIONAL_NON_TRANSITIVE
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_ATTRIBUTE_FIXED
+.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_ATTRIBUTE_LENGTH
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_ATTRIBUTE_ITEM
-   :no-value:
-
-.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_CAPABILITY_FIXED
+.. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_CAPABILITY_LENGTH
    :no-value:
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_PREFIX_FAMILIES

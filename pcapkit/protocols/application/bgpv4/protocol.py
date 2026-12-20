@@ -88,13 +88,14 @@ from pcapkit.const.bgp.route_refresh_subtype import RouteRefreshSubtype as Enum_
 from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.application.bgp.const import (BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
                                                      BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
                                                      BGP_FLAG_UNUSED, BGP_HEADER_LENGTH, BGP_MARKER,
                                                      BGP_MAX_LENGTH, BGPV4_MINIMUM)
 from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
-from pcapkit.protocols.application.bgpv4.const import (BGP_ATTRIBUTE_FIXED, BGP_ATTRIBUTE_ITEM,
-                                                       BGP_CAPABILITY_FIXED, BGP_EXTENDED_LENGTH,
+from pcapkit.protocols.application.bgpv4.const import (BGP_ATTRIBUTE_LENGTH, BGP_CAPABILITY_LENGTH,
+                                                       BGP_EXTENDED_LENGTH,
                                                        BGP_OPTIONAL_NON_TRANSITIVE,
                                                        BGP_OPTIONAL_TRANSITIVE, BGP_PREFIX_FAMILIES,
                                                        BGP_PREFIX_SAFIS, BGP_SCAPY_ATTRIBUTE_FIXED,
@@ -152,6 +153,7 @@ if TYPE_CHECKING:
     from aenum import IntEnum
     from typing_extensions import Literal
 
+    from pcapkit.corekit.schema.option_length import Rule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -1415,7 +1417,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not of four octets.
 
         """
-        self._check_bgp_size(self._bgp_name('Capability', code), data, fixed=BGP_CAPABILITY_FIXED['multiprotocol'])
+        self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['multiprotocol'])
         return Data_MultiprotocolExtensions(
             afi=Enum_AFI.get(int.from_bytes(data[:2], 'big')),
             reserved=data[2],
@@ -1438,7 +1440,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not empty.
 
         """
-        self._check_bgp_size(self._bgp_name('Capability', code), data, fixed=BGP_CAPABILITY_FIXED['empty'])
+        self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['empty'])
         return data
 
     def _read_cap_graceful_restart(self, code: 'Enum_Capability', data: 'bytes') -> 'Data_GracefulRestart':
@@ -1456,9 +1458,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 or its address families are not of four octets each.
 
         """
-        if len(data) < 2 or (len(data) - 2) % 4:
-            raise ProtocolError(f'{self.alias}: {self._bgp_name("Capability", code)} invalid length: '
-                                f'{len(data)} octet(s)')
+        self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['graceful_restart'])
         return Data_GracefulRestart(
             restart_flags=data[0] >> 4,
             restart_time=int.from_bytes(data[:2], 'big') & 0x0FFF,
@@ -1483,7 +1483,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not of four octets.
 
         """
-        self._check_bgp_size(self._bgp_name('Capability', code), data, fixed=BGP_CAPABILITY_FIXED['four_octet_as'])
+        self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['four_octet_as'])
         return Data_FourOctetAS(
             asn=int.from_bytes(data, 'big'),
         )
@@ -1503,7 +1503,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 octets each.
 
         """
-        self._check_bgp_size(self._bgp_name('Capability', code), data, item=4)
+        self._check_bgp_size(self._bgp_name('Capability', code), data, BGP_CAPABILITY_LENGTH['add_path'])
         return Data_AddPath(
             families=tuple(Data_AddPathFamily(
                 afi=Enum_AFI.get(int.from_bytes(data[offset:offset + 2], 'big')),
@@ -1539,7 +1539,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not of one octet (:rfc:`7606#section-7.1`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, fixed=BGP_ATTRIBUTE_FIXED['origin'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['origin'])
         return Data_Origin(
             origin=Enum_Origin.get(data[0]),
         )
@@ -1614,7 +1614,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not of four octets (:rfc:`7606#section-7.3`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, fixed=BGP_ATTRIBUTE_FIXED['next_hop'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['next_hop'])
         return Data_Address(
             address=ipaddress.IPv4Address(data),
         )
@@ -1633,7 +1633,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not of four octets (:rfc:`7606#section-7`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, fixed=BGP_ATTRIBUTE_FIXED['integer'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['integer'])
         return Data_Integer(
             value=int.from_bytes(data, 'big'),
         )
@@ -1652,7 +1652,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             ProtocolError: If it is not empty (:rfc:`7606#section-7.6`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, fixed=BGP_ATTRIBUTE_FIXED['empty'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['empty'])
         return data
 
     def _read_attr_aggregator(self, code: 'Enum_PathAttribute', data: 'bytes') -> 'Data_Aggregator':
@@ -1682,11 +1682,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR by its own length, whatever
             # the ``bgp_asn_len`` preference or the AS_PATH.
             width = None if config.MIMIC == 'wireshark' else self._asn_length
-            if width is None and len(data) in (6, 8):
-                width = len(data) - 4
-        if width is None or len(data) != width + 4:
-            raise ProtocolError(f'{self.alias}: {self._bgp_name("Attribute", code)} invalid length: '
-                                f'{len(data)} octet(s)')
+        # NOTE: A width left unsettled is the one its Length gives, of a two- or four-octet AS number.
+        self._check_bgp_size(self._bgp_name('Attribute', code), data,
+                             ((6, 8), True) if width is None else (width + 4, True))
+        if width is None:
+            width = len(data) - 4
         return Data_Aggregator(
             asn=int.from_bytes(data[:width], 'big'),
             address=ipaddress.IPv4Address(data[width:]),
@@ -1708,7 +1708,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`7606#section-7.8`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, item=BGP_ATTRIBUTE_ITEM['communities'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['communities'])
         return Data_Communities(
             communities=tuple(int.from_bytes(data[offset:offset + 4], 'big') for offset in range(0, len(data), 4)),
         )
@@ -1728,7 +1728,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`7606#section-7.10`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, item=BGP_ATTRIBUTE_ITEM['cluster_list'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['cluster_list'])
         return Data_ClusterList(
             cluster_ids=tuple(int.from_bytes(data[offset:offset + 4], 'big') for offset in range(0, len(data), 4)),
         )
@@ -1752,8 +1752,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         name = self._bgp_name('Attribute', code)
-        if len(data) < 5:
-            raise ProtocolError(f'{self.alias}: {name} invalid length: {len(data)} octet(s)')
+        self._check_bgp_size(name, data, BGP_ATTRIBUTE_LENGTH['mp_reach_nlri'])
         afi, safi, size = Enum_AFI.get(int.from_bytes(data[:2], 'big')), Enum_SAFI.get(data[2]), data[3]
         if 5 + size > len(data):
             raise ProtocolError(f'{self.alias}: {name} next hop length {size} past the attribute')
@@ -1788,8 +1787,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         name = self._bgp_name('Attribute', code)
-        if len(data) < 3:
-            raise ProtocolError(f'{self.alias}: {name} invalid length: {len(data)} octet(s)')
+        self._check_bgp_size(name, data, BGP_ATTRIBUTE_LENGTH['mp_unreach_nlri'])
         afi, safi = Enum_AFI.get(int.from_bytes(data[:2], 'big')), Enum_SAFI.get(data[2])
         routes = data[3:]  # type: Any
         if int(afi) in BGP_PREFIX_FAMILIES and int(safi) in BGP_PREFIX_SAFIS:
@@ -1816,8 +1814,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`7606#section-7.14`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data,
-                             item=BGP_ATTRIBUTE_ITEM['extended_communities'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['extended_communities'])
         return Data_ExtendedCommunities(
             communities=tuple(data[offset:offset + 8] for offset in range(0, len(data), 8)),
         )
@@ -1837,7 +1834,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`8092#section-5`).
 
         """
-        self._check_bgp_size(self._bgp_name('Attribute', code), data, item=BGP_ATTRIBUTE_ITEM['large_communities'])
+        self._check_bgp_size(self._bgp_name('Attribute', code), data, BGP_ATTRIBUTE_LENGTH['large_communities'])
         return Data_LargeCommunities(
             communities=tuple(Data_LargeCommunity(
                 global_administrator=int.from_bytes(data[offset:offset + 4], 'big'),
@@ -3505,23 +3502,24 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 raise ProtocolError(f'{self.alias}: {name} invalid entry: {value!r}')
         return values
 
-    def _check_bgp_size(self, name: 'str', data: 'bytes', *, fixed: 'Optional[int]' = None,
-                        item: 'Optional[int]' = None) -> 'None':
+    def _check_bgp_size(self, name: 'str', data: 'bytes', rule: 'Rule') -> 'None':
         """Check a value's octets against those its format takes.
 
         Args:
             name: The capability or attribute, as messages name it.
             data: Value.
-            fixed: Octets of a value of a fixed length.
-            item: Octets of each item of a value that is a non-empty list of them.
+            rule: The Lengths its format takes, the fields of a
+                :class:`~pcapkit.corekit.schema.option_length.Length`.
 
         Raises:
-            ProtocolError: If ``data`` is not of ``fixed`` octets, or not a
-                non-zero multiple of ``item``.
+            ProtocolError: If ``data`` breaks ``rule``, under every engine, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`).
 
         """
-        if (fixed is not None and len(data) != fixed) or (item is not None and (not data or len(data) % item)):
-            raise ProtocolError(f'{self.alias}: {name} invalid length: {len(data)} octet(s)')
+        # NOTE: The caller keeps such a value as octets, and reports it as the engine mimicked reads it.
+        check_length(len(data), rule, {}, name, name=f'{self.alias}: {name}', structural=True,
+                     message='{name} invalid length: {length} octet(s)')
 
     def _make_bgp_octets(self, value: 'Any', name: 'str') -> 'bytes':
         """Make a field of undistinguished octets.

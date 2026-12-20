@@ -190,6 +190,7 @@ through this base give it.
    .. automethod:: _make_dhcp_vectors
    .. automethod:: _make_fqdn_name
    .. automethod:: _make_dhcp_vendors
+   .. automethod:: _check_dhcp_length
    .. automethod:: _check_dhcp_size
    .. automethod:: _wireshark_size
    .. automethod:: _check_dhcp_name
