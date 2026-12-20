@@ -63,8 +63,9 @@ class ICMPv4(Protocol):
 class Unknown(ICMPv4):
     """Data model for ICMP packet of unknown type.
 
-    ``code`` carries no :mod:`pcapkit.const` registry for a type this
-    package does not recognise, so it is read as a bare :obj:`int`.
+    ``code`` is read as a bare :obj:`int`, unless
+    :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES` names a
+    registry for the type, as for an Alternate Host Address message (type 6).
 
     """
 
@@ -163,6 +164,10 @@ class SourceQuench(ICMPv4):
 class Redirect(ICMPv4):
     """Data model for ICMP Redirect message (type 5).
 
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.redirect_code.RedirectCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -201,6 +206,10 @@ class RouterAddress(Data):
 @info_final
 class RouterAdvertisement(ICMPv4):
     """Data model for ICMP Router Advertisement message (type 9).
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.router_advertisement_code.RouterAdvertisementCode`
 
     .. versionadded:: 1.13.0
 
@@ -662,6 +671,10 @@ class SKIP(ICMPv4):
 class Photuris(ICMPv4):
     """Data model for ICMP Photuris message (type 40).
 
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.photuris_code.PhoturisCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -705,6 +718,10 @@ class ExperimentalMobility(ICMPv4):
 class ExtendedEchoRequest(ICMPv4):
     """Data model for ICMP Extended Echo Request message (type 42).
 
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.extended_echo_request_code.ExtendedEchoRequestCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -732,6 +749,10 @@ class ExtendedEchoRequest(ICMPv4):
 @info_final
 class ExtendedEchoReply(ICMPv4):
     """Data model for ICMP Extended Echo Reply message (type 43).
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.extended_echo_reply_code.ExtendedEchoReplyCode`
 
     .. versionadded:: 1.13.0
 

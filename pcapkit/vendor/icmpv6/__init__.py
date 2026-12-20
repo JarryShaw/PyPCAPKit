@@ -45,6 +45,14 @@ enumerations include:
      - ICMPv6 Extended Echo Request Codes [*]_
    * - :class:`ICMPv6_ExtendedEchoReplyCode <pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode>`
      - ICMPv6 Extended Echo Reply Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryRequestCode <pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode>`
+     - ICMPv6 Home Agent Address Discovery Request Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryReplyCode <pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode>`
+     - ICMPv6 Home Agent Address Discovery Reply Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixSolicitationCode <pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode>`
+     - ICMPv6 Mobile Prefix Solicitation Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixAdvertisementCode <pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode>`
+     - ICMPv6 Mobile Prefix Advertisement Codes [*]_
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-type-1
@@ -63,6 +71,10 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-18
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-160
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-161
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-21
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-22
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-23
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-24
 
 """
 
@@ -78,6 +90,14 @@ from pcapkit.vendor.icmpv6.extended_echo_reply_code import \
 from pcapkit.vendor.icmpv6.extended_echo_request_code import \
     ExtendedEchoRequestCode as ICMPv6_ExtendedEchoRequestCode
 from pcapkit.vendor.icmpv6.fmipv6_message_type import FMIPv6MessageType as ICMPv6_FMIPv6MessageType
+from pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code import \
+    HomeAgentAddressDiscoveryReplyCode as ICMPv6_HomeAgentAddressDiscoveryReplyCode
+from pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code import \
+    HomeAgentAddressDiscoveryRequestCode as ICMPv6_HomeAgentAddressDiscoveryRequestCode
+from pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code import \
+    MobilePrefixAdvertisementCode as ICMPv6_MobilePrefixAdvertisementCode
+from pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code import \
+    MobilePrefixSolicitationCode as ICMPv6_MobilePrefixSolicitationCode
 from pcapkit.vendor.icmpv6.nd_option import NDOption as ICMPv6_NDOption
 from pcapkit.vendor.icmpv6.node_information_query_code import \
     NodeInformationQueryCode as ICMPv6_NodeInformationQueryCode
@@ -100,4 +120,6 @@ __all__ = [
     'ICMPv6_DuplicateAddressRequestCodeSuffix', 'ICMPv6_DuplicateAddressConfirmationCodeSuffix', 'ICMPv6_PField',
     'ICMPv6_RouterRenumberingCode', 'ICMPv6_NodeInformationQueryCode', 'ICMPv6_NodeInformationResponseCode',
     'ICMPv6_ExtendedEchoRequestCode', 'ICMPv6_ExtendedEchoReplyCode',
+    'ICMPv6_HomeAgentAddressDiscoveryRequestCode', 'ICMPv6_HomeAgentAddressDiscoveryReplyCode',
+    'ICMPv6_MobilePrefixSolicitationCode', 'ICMPv6_MobilePrefixAdvertisementCode',
 ]

@@ -40,6 +40,14 @@
      - ICMPv6 Extended Echo Request Codes [*]_
    * - :class:`ICMPv6_ExtendedEchoReplyCode <pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode>`
      - ICMPv6 Extended Echo Reply Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryRequestCode <pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode>`
+     - ICMPv6 Home Agent Address Discovery Request Codes [*]_
+   * - :class:`ICMPv6_HomeAgentAddressDiscoveryReplyCode <pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode>`
+     - ICMPv6 Home Agent Address Discovery Reply Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixSolicitationCode <pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode>`
+     - ICMPv6 Mobile Prefix Solicitation Codes [*]_
+   * - :class:`ICMPv6_MobilePrefixAdvertisementCode <pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode>`
+     - ICMPv6 Mobile Prefix Advertisement Codes [*]_
 
 .. versionadded:: 1.6.0
 
@@ -256,6 +264,58 @@ Generates :class:`pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoRepl
    :members: FLAG
    :show-inheritance:
 
+ICMPv6 Home Agent Address Discovery Request Codes
+==================================================
+
+.. module:: pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode`.
+
+.. autoclass:: pcapkit.vendor.icmpv6.home_agent_address_discovery_request_code.HomeAgentAddressDiscoveryRequestCode
+   :members: FLAG
+   :show-inheritance:
+
+ICMPv6 Home Agent Address Discovery Reply Codes
+================================================
+
+.. module:: pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode`.
+
+.. autoclass:: pcapkit.vendor.icmpv6.home_agent_address_discovery_reply_code.HomeAgentAddressDiscoveryReplyCode
+   :members: FLAG
+   :show-inheritance:
+
+ICMPv6 Mobile Prefix Solicitation Codes
+========================================
+
+.. module:: pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode`.
+
+.. autoclass:: pcapkit.vendor.icmpv6.mobile_prefix_solicitation_code.MobilePrefixSolicitationCode
+   :members: FLAG
+   :show-inheritance:
+
+ICMPv6 Mobile Prefix Advertisement Codes
+=========================================
+
+.. module:: pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code
+
+.. versionadded:: 1.13.0
+
+Generates :class:`pcapkit.const.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode`.
+
+.. autoclass:: pcapkit.vendor.icmpv6.mobile_prefix_advertisement_code.MobilePrefixAdvertisementCode
+   :members: FLAG
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
@@ -275,3 +335,7 @@ Generates :class:`pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoRepl
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-18
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-160
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-161
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-21
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-22
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-23
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-24

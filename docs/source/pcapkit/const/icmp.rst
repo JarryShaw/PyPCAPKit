@@ -38,6 +38,18 @@
      - FMIPv4 Option Types [*]_
    * - :class:`ICMP_FMIPv4AddressCode <pcapkit.const.icmp.fmipv4_address_code.FMIPv4AddressCode>`
      - FMIPv4 New IPv4 Address Option Codes [*]_
+   * - :class:`ICMP_RedirectCode <pcapkit.const.icmp.redirect_code.RedirectCode>`
+     - ICMP Redirect Codes [*]_
+   * - :class:`ICMP_AlternateHostAddressCode <pcapkit.const.icmp.alternate_host_address_code.AlternateHostAddressCode>`
+     - ICMP Alternate Host Address Codes [*]_
+   * - :class:`ICMP_RouterAdvertisementCode <pcapkit.const.icmp.router_advertisement_code.RouterAdvertisementCode>`
+     - ICMP Router Advertisement Codes [*]_
+   * - :class:`ICMP_PhoturisCode <pcapkit.const.icmp.photuris_code.PhoturisCode>`
+     - ICMP Photuris Codes [*]_
+   * - :class:`ICMP_ExtendedEchoRequestCode <pcapkit.const.icmp.extended_echo_request_code.ExtendedEchoRequestCode>`
+     - ICMP Extended Echo Request Codes [*]_
+   * - :class:`ICMP_ExtendedEchoReplyCode <pcapkit.const.icmp.extended_echo_reply_code.ExtendedEchoReplyCode>`
+     - ICMP Extended Echo Reply Codes [*]_
 
 .. versionadded:: 1.6.0
 
@@ -257,6 +269,90 @@ Generated from :class:`pcapkit.vendor.icmp.fmipv4_address_code.FMIPv4AddressCode
    :undoc-members:
    :show-inheritance:
 
+ICMP Redirect Codes
+===================
+
+.. module:: pcapkit.const.icmp.redirect_code
+
+Generated from :class:`pcapkit.vendor.icmp.redirect_code.RedirectCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.redirect_code.RedirectCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMP Alternate Host Address Codes
+=================================
+
+.. module:: pcapkit.const.icmp.alternate_host_address_code
+
+Generated from :class:`pcapkit.vendor.icmp.alternate_host_address_code.AlternateHostAddressCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.alternate_host_address_code.AlternateHostAddressCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMP Router Advertisement Codes
+===============================
+
+.. module:: pcapkit.const.icmp.router_advertisement_code
+
+Generated from :class:`pcapkit.vendor.icmp.router_advertisement_code.RouterAdvertisementCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.router_advertisement_code.RouterAdvertisementCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMP Photuris Codes
+===================
+
+.. module:: pcapkit.const.icmp.photuris_code
+
+Generated from :class:`pcapkit.vendor.icmp.photuris_code.PhoturisCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.photuris_code.PhoturisCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMP Extended Echo Request Codes
+================================
+
+.. module:: pcapkit.const.icmp.extended_echo_request_code
+
+Generated from :class:`pcapkit.vendor.icmp.extended_echo_request_code.ExtendedEchoRequestCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.extended_echo_request_code.ExtendedEchoRequestCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMP Extended Echo Reply Codes
+==============================
+
+.. module:: pcapkit.const.icmp.extended_echo_reply_code
+
+Generated from :class:`pcapkit.vendor.icmp.extended_echo_reply_code.ExtendedEchoReplyCode`.
+
+.. versionadded:: 1.13.0
+
+.. autoclass:: pcapkit.const.icmp.extended_echo_reply_code.ExtendedEchoReplyCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
@@ -276,3 +372,9 @@ Generated from :class:`pcapkit.vendor.icmp.fmipv4_address_code.FMIPv4AddressCode
 .. [*] https://www.rfc-editor.org/rfc/rfc4067#section-2.5
 .. [*] https://www.iana.org/assignments/mobileip-numbers/mobileip-numbers.xhtml#mobileip-numbers-3
 .. [*] https://www.rfc-editor.org/rfc/rfc4988#section-6.2
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-5
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-6
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-9
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-40
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-42
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-43

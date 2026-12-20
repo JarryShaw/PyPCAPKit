@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The ICMPv6 Code crawlers of types 138 to 140, 160 and 161 render the committed modules (#3755).
+"""The ICMPv6 Code crawlers of types 138 to 140, 144 to 147, 160 and 161 render the committed modules (#3755).
 
 Each crawler is fed its registry as IANA serves it, split at its CRLF record
 separators as :meth:`Vendor.request <pcapkit.vendor.default.Vendor.request>` splits
@@ -63,7 +63,16 @@ REGISTRIES = {
         '4,Multiple Interfaces Satisfy Query,[RFC 8335]',
         '5-255,Unassigned,',
     ), {0: 'No_Error', 4: 'Multiple_Interfaces_Satisfy_Query', 5: 'Unassigned', 255: 'Unassigned'}),
+    # IANA lists each registry's code 0 without a name, and no Name column.
+    'home_agent_address_discovery_request_code': ('HomeAgentAddressDiscoveryRequestCode', ('Code', '0'), {0: 'Unassigned', 255: 'Unassigned'}),
+    'home_agent_address_discovery_reply_code': ('HomeAgentAddressDiscoveryReplyCode', ('Code', '0'), {0: 'Unassigned', 255: 'Unassigned'}),
+    'mobile_prefix_solicitation_code': ('MobilePrefixSolicitationCode', ('Code', '0'), {0: 'Unassigned', 255: 'Unassigned'}),
+    'mobile_prefix_advertisement_code': ('MobilePrefixAdvertisementCode', ('Code', '0'), {0: 'Unassigned', 255: 'Unassigned'}),
 }
+
+#: The crawlers of the registries IANA names no code of.
+NAMELESS = ('home_agent_address_discovery_request_code', 'home_agent_address_discovery_reply_code',
+            'mobile_prefix_solicitation_code', 'mobile_prefix_advertisement_code')
 
 
 @unittest.skipUnless(HAS_VENDOR_DEPS, f'vendor extra not installed ({", ".join(VENDOR_DEPS)})')
@@ -85,6 +94,17 @@ class ICMPv6CodeCrawlerTests(unittest.TestCase):
         with mock.patch.object(base.Type, 'process', autospec=True, return_value=([], [])) as process:
             module.RouterRenumberingCode.process(object.__new__(module.RouterRenumberingCode), rows)
         self.assertEqual(process.call_args.args[1], [f'{row},' for row in rows])
+
+    def test_a_nameless_row_is_dropped(self) -> None:
+        for name in NAMELESS:
+            module, = import_from_checkout(self, f'pcapkit.vendor.icmpv6.{name}')
+            vendor = object.__new__(getattr(module, REGISTRIES[name][0]))
+            for text, lines in (('Code\r\n0\r\n', ['Code']),
+                                ('Code,Name,Reference\r\n0,,\r\n4, ,\r\n1,Named,\r\n',
+                                 ['Code,Name,Reference', '1,Named,']),
+                                (None, [])):
+                with self.subTest(module=name, text=text):
+                    self.assertEqual(vendor.request(text), lines)
 
     def test_the_values_resolve(self) -> None:
         for name, (klass, _, members) in REGISTRIES.items():

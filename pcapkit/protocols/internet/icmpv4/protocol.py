@@ -45,7 +45,8 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_Mobilit
 from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvMessage
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv4.const import RESERVED_BITS, RESERVED_READERS, RESERVED_WHERE
+from pcapkit.protocols.internet.icmpv4.const import (CODE_REGISTRIES, RESERVED_BITS,
+                                                     RESERVED_READERS, RESERVED_WHERE)
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
 from pcapkit.protocols.internet.icmpv4.data import AddressMask as Data_AddressMask
 from pcapkit.protocols.internet.icmpv4.data import \
@@ -373,10 +374,17 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
            A nonzero unused or reserved field is warned of, and refused on a
            construction (:issue:`3886`).
 
+           ``code`` is read as a member of the type's Code registry, where
+           :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES`
+           names one (:issue:`3755`).
+
         """
         if length is None:
             length = len(self)
         schema = self.__header__
+        registry = CODE_REGISTRIES.get(schema.type)
+        if registry is not None:
+            schema.code = registry.get(schema.code)
         self._message_code = schema.code
 
         name = self._lookup_registry(self.__type__, schema.type)
@@ -426,7 +434,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         Args:
             type: ICMP type.
-            code: ICMP code; meaning is entirely ``type``-dependent.
+            code: ICMP code; meaning is entirely ``type``-dependent. A member
+                of the type's Code registry, where
+                :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES`
+                names one, or an :class:`int`.
             checksum: Checksum; if :data:`None`, computed over the message
                 (:rfc:`792`), as :meth:`_checksum_octets` gives it, when
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
@@ -456,9 +467,17 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
            A ``code`` that does not fit in one octet is refused (:issue:`3770`).
 
+           ``code`` resolves against the type's Code registry, where
+           :data:`~pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES`
+           names one (:issue:`3755`).
+
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
-        code_val = self._make_uint(code, bits=8, name='code')
+        registry = CODE_REGISTRIES.get(type_val)
+        if registry is None:
+            code_val = self._make_uint(code, bits=8, name='code')
+        else:
+            code_val = self._make_index(code, registry, bits=8, name='code')
 
         if isinstance(body, bytes):
             try:
