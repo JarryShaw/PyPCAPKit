@@ -250,6 +250,9 @@ Running the Tests
    module and runs under pytest in the ``integration`` job;
    :file:`tests/project/test_unittest_ordering_shards.py` fails on a subdirectory
    left out (:issue:`2115`).
+*  **The suite runs with** :envvar:`PCAPKIT_MIMIC` **unset**, since
+   :file:`tests/__init__.py` drops it; a test pins an engine with ``mimic()`` from
+   :file:`tests/_support.py`, or sets the variable for a child process (:issue:`4087`).
 
 Adding a Protocol, Option or Dumper
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
