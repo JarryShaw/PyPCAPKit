@@ -86,12 +86,25 @@ class Cut(tuple):
     and compares as that pair, so a protocol reading the pair keeps working
     until it moves onto :func:`cut_at`.
 
+    Its ``dropped``, set once :meth:`Schema.unpack
+    <pcapkit.protocols.schema.Schema.unpack>` is done, is the octets the fields
+    ran past a length ending with the data, which ``__length__`` drops so that
+    a field past the cut reads none, save in a layout a forward match at or past
+    the cut guessed; the measure of an option's fields reads them
+    (:issue:`4068`). Its ``guessed`` is whether a
+    :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` matched at or past
+    the cut guessed the layout after it, so that what is read inside that
+    layout, whose packet holds the record as ``__guess__``, counts no drop
+    either (:issue:`4068`).
+
     .. versionadded:: 1.13.0
 
     """
 
     if TYPE_CHECKING:
         cause: 'Literal["capture", "declared", "framing"]'
+        dropped: 'int'
+        guessed: 'bool'
 
     def __new__(cls, field: 'str', count: 'int',
                 cause: 'Literal["capture", "declared", "framing"]' = 'capture') -> 'Cut':
@@ -99,6 +112,8 @@ class Cut(tuple):
             raise ValueError(f'cut cause must be capture, declared or framing, not {cause!r}')
         self = super().__new__(cls, (field, count))
         self.cause = cause
+        self.dropped = 0
+        self.guessed = False
         return self
 
     def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared", "framing"]]':  # type: ignore[override]

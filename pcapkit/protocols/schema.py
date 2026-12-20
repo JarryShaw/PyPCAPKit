@@ -610,7 +610,14 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
               :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` the data
               ends inside first, which the record leaves out as it consumes
               nothing. A field callback can so tell a value the end of the data
-              left as zero from one read, and leave it to the short read.
+              left as zero from one read, and leave it to the short read. Past a
+              :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` matched at
+              or past the cut the layout is its guess, which the record keeps as
+              ``guessed``: the record's ``dropped`` counts none of the octets of
+              the fields there, nor does that of anything read inside them, a
+              schema or a list item, whose packet holds the record as
+              ``__guess__``; the packet of the schema reading them, and its
+              caller's, never keeps it (:issue:`4068`).
             * ``__data_end__`` -- that ``length`` ends where the data does, as
               :func:`~pcapkit.corekit.schema.short_read.carry_cut` marks it: a
               :class:`~pcapkit.corekit.fields.collections.ListField` of an item
@@ -619,7 +626,9 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
               its own (:issue:`2880`). It is the cause the record holds. Fields running past ``length`` are then
               the cut the short read records, and do not warn that
               ``__length__`` fell below zero (:issue:`2749`); past the cut it
-              reads as zero, so a field it sizes reads nothing (:issue:`2848`).
+              reads as zero, so a field it sizes reads nothing (:issue:`2848`),
+              the octets it drops kept as the record's ``dropped``
+              (:issue:`4068`).
             * ``__past_cut__`` -- for the fields past that cut, that nothing is
               left there: a length a :class:`~pcapkit.corekit.fields.field.Field`
               resolves below zero from the zeros the cut left reads none
@@ -667,7 +676,9 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         .. versionchanged:: 1.13.0
 
            Records each cut as a :class:`~pcapkit.corekit.schema.short_read.Cut`,
-           and refuses one inside a field whose ``on_cut`` is ``'refuse'``.
+           and refuses one inside a field whose ``on_cut`` is ``'refuse'``. The
+           octets ``__length__`` drops past the cut stay on the record
+           (:issue:`4068`).
 
         """
         # force cast arg type since decorator changed their signatures
@@ -688,13 +699,22 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
         # items the data ends inside, which the field a read crosses it in is told of (#2760).
         present = cast('int', packet.pop('__data_present__', -1))
         fill = data.tell() + present if present >= 0 else -1
+        # NOTE: Past a forward match at or past the cut the layout is its guess, which the record keeps and the
+        # packet of each field read there holds, so what is dropped inside it measures nothing (#4068).
+        guess = packet.get('__guess__')
+        guessed = isinstance(guess, Cut) and guess.guessed
 
         self = cls.__new__(cls)
+        dropped = 0
         for field in self.__fields__.values():
+            if guessed and isinstance(packet.get('__short_read__'), Cut):
+                packet['__short_read__'].guessed = True
             # NOTE: Past the cut nothing is left of a length ending with the data: a field sized by
             # what is left (#2848), or by the zeros the cut left (#2880), reads none, not below zero.
             if data_end and '__short_read__' in packet:
                 packet['__past_cut__'] = True
+                if not guessed:
+                    dropped -= min(cast('int', packet['__length__']), 0)
                 packet['__length__'] = max(cast('int', packet['__length__']), 0)
             field = field(packet)
 
@@ -754,6 +774,8 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 _note_cut(self, field, length, byte, packet, cause)
 
             context = packet.copy()
+            if guessed:
+                context.setdefault('__guess__', packet.get('__short_read__'))
             if 0 <= fill < data.tell():
                 context['__data_present__'] = max(fill - data.tell() + len(byte), 0)
             value = field.unpack(byte, context)
@@ -785,6 +807,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                 # data is zeros all the same, so the fields after it are told (#2727).
                 if len(byte) < length:
                     packet.setdefault('__short_read__', Cut(field.name, len(byte), cause))
+                guessed = guessed or '__short_read__' in packet
             elif isinstance(field, OptionField) and field.option_padding > 0:
                 # NOTE: The option list ended before its declared area: give back what was read
                 # of the rest, for the following fields to read and record a cut in (#2685).
@@ -807,6 +830,13 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
                      SchemaWarning, stacklevel=stacklevel())
 
         packet.pop('__past_cut__', None)
+        # NOTE: The octets dropped past the cut stay on the record, for the measure of the fields (#4068).
+        record = cut_at(self)
+        if dropped and record is not None:
+            record.dropped = dropped
+        for held in (record, packet.get('__short_read__')) if guessed else ():
+            if isinstance(held, Cut):
+                held.guessed = True
         self.__updated__ = False
         return self
 

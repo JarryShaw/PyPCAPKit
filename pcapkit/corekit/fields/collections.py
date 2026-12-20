@@ -757,6 +757,12 @@ class OptionField(ListField, Generic[_TS]):
 
            An option refused warns nothing before its refusal (:issue:`3791`).
 
+        .. versionchanged:: 1.13.0
+
+           Whether an option the data ends inside fits the area is told by the
+           measure of its fields that :class:`LengthMismatch` takes
+           (:issue:`4068`).
+
         """
         length = self._length
         if isinstance(buffer, bytes):
@@ -829,7 +835,7 @@ class OptionField(ListField, Generic[_TS]):
             # a kept one hands them on, for a trial parse to keep or drop (#3791).
             with hold_warnings(hand_on=True) as held:
                 held.discard = True
-                data = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
+                data = measured = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
                 if self._option_length is not None:
                     self._held = held
                     try:
@@ -838,9 +844,9 @@ class OptionField(ListField, Generic[_TS]):
                     finally:
                         self._held = None
 
-                # NOTE: An option the cut lands inside stands if its fields fit the area (``__length__`` >= 0)
-                # and it read octets there (#2694); one reaching past the area runs past both (#1325).
-                stands = (cut and packet['__length__'] >= 0 and file.tell() > offset
+                # NOTE: An option the cut lands inside stands if its fields, as its read measured them, fit the area
+                # (#4068) and it read octets there (#2694); one reaching past the area runs past both (#1325).
+                stands = (cut and self._fields_length(measured, packet, length) <= length and file.tell() > offset
                           and self._accepts_cut(data))
                 refused = tracker.short and consumed > 0 and not stands and not self._accepts_short_read(data)
                 held.discard = refused
@@ -934,6 +940,12 @@ class OptionField(ListField, Generic[_TS]):
            Reports an option framed by its fields where the engine flags it
            (:issue:`3850`).
 
+        .. versionchanged:: 1.13.0
+
+           Measures fields the data ends inside with the octets
+           :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>` drops
+           before a field after them (:issue:`4068`).
+
         """
         measure = cast('Callable[[_TS], int]', self._option_length)
         reads = _FieldReads(option)
@@ -958,9 +970,8 @@ class OptionField(ListField, Generic[_TS]):
         message = (f'Field {self.name} has an option whose Length disagrees with its fields: {where} declares '
                    f'{declared} octet(s), ' + (f'more than its fields take ({read})' if declared > read
                                                else 'fewer than its fields take'))
-        # NOTE: The fields' length is what ``Schema.unpack`` counted off ``length`` for them, read or not;
-        # past the area, they may read on into the data after it, as an engine reading the packet does.
-        fields = max(read, length - cast('int', packet.get('__length__', length))) if past else read
+        # NOTE: Past the area, the fields may read on into the data after it, as an engine reading the packet does.
+        fields = max(read, self._fields_length(option, packet, length)) if past else read
         mismatch = LengthMismatch(declared, fields, past and fields > read + self._data_after,
                                   self._length - length, length)
 
@@ -1055,7 +1066,7 @@ class OptionField(ListField, Generic[_TS]):
         .. versionadded:: 1.12.1
 
         """
-        zeros = length - cast('int', packet.get('__length__', length))
+        zeros = self._fields_length(option, packet, length)
         if zeros == declared or not self._capture_cut or not self._accepts_cut(option):
             return option
 
@@ -1096,6 +1107,27 @@ class OptionField(ListField, Generic[_TS]):
         if message is not None:
             nonconforming(message, mimic=mimic)
         return option
+
+    @staticmethod
+    def _fields_length(option: '_TS', packet: 'dict[str, Any]', length: 'int') -> 'int':
+        """Octets an option's fields take, read or not, as :class:`LengthMismatch` counts them.
+
+        Args:
+            option: Option just unpacked.
+            packet: Packet data its read left.
+            length: Octets of the area left where it begins.
+
+        Returns:
+            The octets :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
+            counted off ``length`` for its fields, and those it dropped past the
+            cut, as the :class:`~pcapkit.corekit.schema.short_read.Cut` it
+            records keeps them (:issue:`4068`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        record = cut_at(option)
+        return length - cast('int', packet.get('__length__', length)) + (0 if record is None else record.dropped)
 
     @staticmethod
     def _fields_sized(schema: 'Type[_TS]', packet: 'dict[str, Any]', zeros: 'int') -> 'Optional[int]':
