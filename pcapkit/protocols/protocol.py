@@ -2437,7 +2437,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             Inside a payload :meth:`_make_payload` rebuilds, the parse's
             warnings are dropped, since the enclosing layer parses the same
             octets again and reports them (:issue:`2711`). A parse that raises
-            reports its warnings, unless
+            reports them only if :attr:`__hold_warnings__` is false, unless
             :func:`~pcapkit.corekit.decorators.beholder` replaces the layer.
 
         """
@@ -2462,8 +2462,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 self._info = self.unpack(length, **kwargs)
                 return
 
-            # NOTE: The enclosing layer parses these octets again and reports what
-            # they carry; as in ``_parse_next_layer``, a raise keeps them (#2711).
+            # NOTE: The enclosing layer parses these octets again and reports what they carry; as in
+            # ``_parse_next_layer``, a raise keeps them only in a class that opts out of holding (#2711).
             with hold_warnings() as held:
                 try:
                     self._info = self.unpack(length, **kwargs)
@@ -4333,7 +4333,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
               :func:`~pcapkit.corekit.decorators.beholder`, which wraps
               :meth:`_import_next_layer`, replaces the layer, whose ``error``
               reports the failure (:issue:`2308`); otherwise reported as the
-              error leaves.
+              error leaves only if :attr:`__hold_warnings__` is false.
 
             Under ``beholder`` a layer is held however much was captured, since
             one that raises is replaced at any length (:issue:`2516`), so a kept
