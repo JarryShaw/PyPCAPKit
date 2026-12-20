@@ -319,7 +319,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     ##########################################################################
 
     @classmethod
-    def _peek(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]') -> 'bytes':
+    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
         """Read the octets :meth:`_version_of` reads, leaving ``file`` where it was.
 
         Args:

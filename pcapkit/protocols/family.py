@@ -155,7 +155,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
             raise ProtocolError(f'{cls.__name__}: no version field; pass '
                                 f'{cls._listing_versions()}, or parse with {cls._listing_members()}')
         else:
-            head = cls._peek(cast('IO[bytes] | bytes', file), length)
+            head = cls._peek(cast('IO[bytes]', file), length)
             if not head:
                 raise ProtocolError(f'{cls.__name__}: an empty packet names no member')
             if cls.__version_head__ is not None and len(head) < cls.__version_head__:
@@ -184,11 +184,12 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         return ' or '.join(f'version={version}' for version, _ in cls.__versions__)
 
     @classmethod
-    def _peek(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]') -> 'bytes':
+    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
         """Read the octets :attr:`__version_head__` names, leaving ``file`` where it was.
 
         Args:
-            file: Source packet stream.
+            file: Source packet stream, :obj:`bytes` arriving as one through
+                :func:`~pcapkit.protocols.protocol._read_ahead` (:issue:`4076`).
             length: Length of packet data, which bounds the octets read.
 
         Returns:
@@ -198,8 +199,6 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         size = cls.__version_head__
         if size is None or (length is not None and length < size):
             size = length
-        if isinstance(file, bytes):
-            return file[:size]
         offset = file.tell()
         head = file.read(-1 if size is None else size)
         file.seek(offset)

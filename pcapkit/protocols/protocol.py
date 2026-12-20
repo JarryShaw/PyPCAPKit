@@ -1020,6 +1020,9 @@ def _read_ahead(new: '_FT') -> '_FT':
     none: the member is picked from those octets as from a seekable stream holding
     them, and parses them through :attr:`ProtocolBase.__read_ahead__`, as if given as
     :obj:`bytes`, and the stream is left past them, refused or not (:issue:`4072`).
+    :obj:`bytes` are handed on as a seekable stream holding them, so ``length``
+    bounds the peek as it bounds a read of that stream (:issue:`4076`). Either
+    stream is handed on with ``length`` cut by :func:`_clamp_length`.
 
     Args:
         new: The base's ``__new__``.
@@ -1033,8 +1036,10 @@ def _read_ahead(new: '_FT') -> '_FT':
     @functools.wraps(new)
     def __new__(cls: 'Type[ProtocolBase]', file: 'Any' = NO_VALUE, length: 'Optional[int]' = None,
                 /, **kwargs: 'Any') -> 'Any':
+        if isinstance(file, bytes):
+            return new(cls, io.BytesIO(file), _clamp_length(file, length), **kwargs)
         # NOTE: A file-like without ``seekable()`` is peeked as before.
-        if isinstance(file, bytes) or not hasattr(file, 'seekable') or can_seek(file):
+        if not hasattr(file, 'seekable') or can_seek(file):
             return new(cls, file, length, **kwargs)
         chunks = []  # type: list[bytes]
         limit = None if length is None or length < 0 else length
@@ -1048,10 +1053,31 @@ def _read_ahead(new: '_FT') -> '_FT':
             chunks.append(chunk)
             size += len(chunk)
         octets = b''.join(chunks)
-        self = new(cls, io.BytesIO(octets), length, **kwargs)
+        self = new(cls, io.BytesIO(octets), _clamp_length(octets, length), **kwargs)
         self.__read_ahead__ = octets
         return self
     return cast('_FT', __new__)
+
+
+def _clamp_length(octets: 'bytes', length: 'Optional[int]') -> 'Optional[int]':
+    """Cut ``length`` to the octets ``octets`` hold, for a read of a stream holding them.
+
+    A read past :data:`sys.maxsize` overflows, where one past the octets reads them
+    all, so a ``length`` past them reads as their count; :data:`None`, negative values
+    and zero keep their meaning to :meth:`io.BytesIO.read` (:issue:`1975`,
+    :issue:`4076`).
+
+    Args:
+        octets: The octets the stream holds.
+        length: Length of packet data.
+
+    Returns:
+        ``length``, at most ``len(octets)``.
+
+    .. versionadded:: 1.13.0
+
+    """
+    return length if length is None or length < 0 else min(length, len(octets))
 
 
 def _fields_with_a_file(cls: 'type', fields: 'Mapping[str, Any]') -> 'TypeError':
@@ -2589,6 +2615,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             reports them only if :attr:`__hold_warnings__` is false, unless
             :func:`~pcapkit.corekit.decorators.beholder` replaces the layer.
 
+        .. versionchanged:: 1.13.0
+
+           :obj:`bytes` are parsed to ``length``, as a stream holding them is,
+           rather than whole (:issue:`4076`).
+
         """
         if file is None:
             _data = self.pack(**kwargs)
@@ -3330,14 +3361,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             length: Length of packet data.
 
         Returns:
-            ``file`` as given, if :obj:`bytes`; the octets a family base read of it
-            (:attr:`__read_ahead__`); else ``file.read(length)``.
+            The octets a family base read of ``file`` (:attr:`__read_ahead__`);
+            else ``file.read(length)``, :obj:`bytes` read as a stream holding them,
+            ``length`` cut by :func:`_clamp_length` (:issue:`4076`).
 
         .. versionadded:: 1.13.0
 
         """
         if isinstance(file, bytes):
-            return file
+            return io.BytesIO(file).read(_clamp_length(file, length))
         octets = self.__dict__.pop('__read_ahead__', None)  # type: Optional[bytes]
         return file.read(length) if octets is None else octets  # type: ignore[arg-type]
 
