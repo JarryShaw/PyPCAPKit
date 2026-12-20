@@ -911,7 +911,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         .. versionchanged:: 1.13.0
 
            A ``len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
+           (:issue:`4084`). A cut capture's options given without ``length``
+           count as the octets their makers write, so the rebuild gives the
+           capture's octets back rather than raising :exc:`AttributeError`
+           (:issue:`4078`).
 
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', None)
@@ -919,8 +922,17 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             # NOTE: An IHL the data ended before rebuilds as parsed (#2880).
             kind = Data_OptionType.from_dict({'change': False, 'class': Enum_OptionClass.get(0), 'number': 0})
             eool = Data_EOOLOption(code=cast('Enum_OptionNumber', Enum_OptionNumber.EOOL), length=1, type=kind)
+            # NOTE: An option without its length counts as the octets its maker writes (#4078).
+            proto = cls()
+
+            def width(code: 'Enum_OptionNumber', option: 'Data_Option') -> 'int':
+                name = proto._lookup_registry(proto.__option__, code)
+                meth = (cast('OptionConstructor', getattr(proto, f'_make_opt_{name}', proto._make_opt_unassigned))
+                        if isinstance(name, str) else name[1])
+                return len(meth(code, option).pack())
+
             options, padding = fill_short_options(data, options, data.hdr_len - IPV4_HEADER_LEN,
-                                                  (Enum_OptionNumber.EOOL, eool), padding)
+                                                  (Enum_OptionNumber.EOOL, eool), padding, width=width)
         # NOTE: ``make`` takes ``offset`` in 8-octet units but ``data.offset`` is in octets, so
         # scale it down for an exact round trip, as ``IPv6_Frag._make_data`` does.
         return {
@@ -1932,12 +1944,20 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes it from its address slots rather than
+           raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
             slots = list(option.route or ())  # type: list[IPv4Address | str | bytes | int]
             slots += getattr(option, 'remaining', ())
             pointer = option.pointer
-            length = option.length
+            # NOTE: A data model without its length takes its slots' (#4078).
+            length = getattr(option, 'length', None)
+            if length is None:
+                length = 3 + len(slots) * 4
         else:
             route = [] if route is None else route
             # NOTE: 63 slots fill the one-octet length: 3 + 4 * 63 = 255.
@@ -2143,6 +2163,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            from its fields keeps every slot; giving both ``counts`` and ``length``
            raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes it from its slots and its remainder
+           rather than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
             ts_list = []  # type: list[int]
@@ -2169,7 +2194,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
             ts_list += getattr(option, 'remaining', ())
             remainder = getattr(option, 'remainder', b'')  # type: bytes
-            length = option.length
+            # NOTE: A data model without its length takes its slots' and remainder's (#4078).
+            length = getattr(option, 'length', None)
+            if length is None:
+                length = 4 + len(ts_list) * 4 + len(remainder)
             pointer = option.pointer
             overflow = option.overflow
             flag = option.flag
@@ -2345,6 +2373,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            so a rebuild from its fields keeps it; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes its width from its authorities rather
+           than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         termination = ()  # type: tuple[bool, ...]
         if option is not None:
@@ -2382,8 +2415,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             int_len = 0
 
         # A parsed option keeps its own width, so that octets which carry no
-        # authority are not dropped on rebuild.
-        if option is not None:
+        # authority are not dropped on rebuild; one without its length takes its authorities' (#4078).
+        if option is not None and getattr(option, 'length', None) is not None:
             int_len = max(int_len, option.length - 3)
 
         if int_len:
@@ -2446,12 +2479,20 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes it from its address slots rather than
+           raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
             slots = list(option.route or ())  # type: list[IPv4Address | str | bytes | int]
             slots += getattr(option, 'remaining', ())
             pointer = option.pointer
-            length = option.length
+            # NOTE: A data model without its length takes its slots' (#4078).
+            length = getattr(option, 'length', None)
+            if length is None:
+                length = 3 + len(slots) * 4
         else:
             route = [] if route is None else route
             # NOTE: 63 slots fill the one-octet length: 3 + 4 * 63 = 255.
@@ -2490,12 +2531,19 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Raises:
             ProtocolError: If ``format`` does not fit in one octet.
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes it from its ``info`` rather than
+           raising :exc:`AttributeError` (:issue:`4078`).
+
         """
+        length = None  # type: Optional[int]
         if option is not None:
-            length = option.length
+            length = getattr(option, 'length', None)
             format = option.format
             info = option.info
-        else:
+        # NOTE: A data model without its length takes its information's (#4078).
+        if length is None:
             length = (3 + len(info)) if info is not None else 3
 
         return Schema_ESECOption(
@@ -2564,12 +2612,20 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes it from its address slots rather than
+           raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
             slots = list(option.route or ())  # type: list[IPv4Address | str | bytes | int]
             slots += getattr(option, 'remaining', ())
             pointer = option.pointer
-            length = option.length
+            # NOTE: A data model without its length takes its slots' (#4078).
+            length = getattr(option, 'length', None)
+            if length is None:
+                length = 3 + len(slots) * 4
         else:
             route = [] if route is None else route
             # NOTE: 63 slots fill the one-octet length: 3 + 4 * 63 = 255.

@@ -1012,13 +1012,29 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A cut capture's options given without ``length`` count as the
+           octets their makers write, so the rebuild gives the capture's
+           octets back rather than raising :exc:`AttributeError`
+           (:issue:`4078`).
+
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', b'')
         if data.get('__short_read__') is not None:
             # NOTE: A Data Offset the data ended before rebuilds as parsed (#2880).
             eool = Data_EndOfOptionList(kind=cast('Enum_Option', Enum_Option.End_of_Option_List), length=1)
+            # NOTE: An option without its length counts as the octets its maker writes (#4078).
+            proto = cls()
+
+            def width(code: 'Enum_Option', option: 'Data_Option') -> 'int':
+                name = proto._lookup_registry(proto.__option__, code)
+                meth = (cast('OptionConstructor', getattr(proto, f'_make_mode_{name}', proto._make_mode_donone))
+                        if isinstance(name, str) else name[1])
+                return len(meth(code, option).pack())
+
             options, padding = fill_short_options(data, options, data.hdr_len - TCP_MIN_HEADER_LEN,
-                                                  (Enum_Option.End_of_Option_List, eool), padding)
+                                                  (Enum_Option.End_of_Option_List, eool), padding, width=width)
         return {
             'srcport': data.srcport,
             'dstport': data.dstport,

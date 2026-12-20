@@ -7684,9 +7684,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of
            being made a ``PadN`` only for a ``length`` a ``PadN`` can have.
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` is sized from ``data``, as one made without
+           ``length`` is, rather than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
-            length = 1 if option.type == Enum_Option.Pad1 else option.length
+            length = 1 if option.type == Enum_Option.Pad1 else getattr(option, 'length', None)
             data = getattr(option, 'data', b'')
         if length is None:
             length = 1 if type == Enum_Option.Pad1 else len(data) + 2
