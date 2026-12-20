@@ -187,6 +187,10 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.rsvp.data.SubCodeErrorSpec
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.rsvp.data.Scope
    :members:
    :show-inheritance:
@@ -525,6 +529,52 @@ of such contents.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
        SESSION of C-Type 1 or 2 to no layer, keeping it as ``Raw``
+       (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, the Error Value of an ERROR_SPEC of Error Code 1, 12 or 21,
+       :meth:`RSVP._read_obj_error_spec
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_error_spec>`
+     - unset
+     - its ss, u and r bits are read apart, and its low 12 bits as the
+       sub-code, by the code's registry where ss, u and r are all zero, or ss
+       alone for code 21, and as an :class:`int` otherwise, as
+       :rfc:`2205#appendix-B` lays the value out as ``ssur cccc cccc cccc``,
+       or ``ss00 cccc cccc cccc`` for code 21, and lists its sub-codes only there
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_rsvp_error_value``, which for code 1
+       or 21 takes ss from the low octet's top two bits (``0xc0``) and looks
+       the rest up by all 16 bits, so that a valid organization- or
+       service-specific value shows as ``Unknown``: tshark 5.0.1 shows
+       ``0x8002`` under code 1 as ``Unknown (32770)``, and ``0x0080`` as an
+       organization-specific sub-code. :mod:`pcapkit` reads ss from the top
+       two bits, where the RFC lays it; Wireshark shows code 12's as a number
+       (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - as unset, as Scapy 2.8.0's ``RSVP_Object`` hands an ERROR_SPEC to
+       ``RSVP_Data``, which reads no field of it (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is
+       ``0b01``, or which sets the r bit, or for code 21 the u bit,
+       :meth:`RSVP._read_obj_error_spec
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_error_spec>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`2205#appendix-B` gives an ss of ``0b01`` no meaning and has the r
+       bit be zero, and for code 21 both bits after ss
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_error_value`` flags
+       none of them (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands an
+       ERROR_SPEC to ``RSVP_Data``, which reads no field of it
        (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, a SCOPE address lower than the one before it,
        :meth:`RSVP._read_obj_scope

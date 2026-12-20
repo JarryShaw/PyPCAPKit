@@ -11,8 +11,8 @@ Failure**, which is automatically generating
 IANA keeps the Error Value sub-codes of an Error Code as a registry of its own, titled
 with the code, which the docstring of each crawler built from one repeats. Those
 crawlers inherit this one, and with it the fallback resolving an Error Value its
-registry does not list as ``Unassigned``. The registries of Error Codes 12, 31 and 36
-list none, and have no crawler.
+registry does not list as ``Unassigned``. The registries of Error Codes 12 and 36 list
+none, and have no crawler.
 
 """
 

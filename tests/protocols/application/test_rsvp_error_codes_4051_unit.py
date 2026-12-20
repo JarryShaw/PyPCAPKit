@@ -69,10 +69,10 @@ class TestErrorSpecCodes(unittest.TestCase):
                 self.assertIs(contents.value, value)
 
     def test_a_code_of_no_registry_keeps_its_value_an_int(self) -> None:
-        """Codes IANA keeps no sub-codes for, and 12 and 31, whose registries list none."""
+        """Codes IANA keeps no sub-codes for, and 12, whose registry lists none (#4057 keys 31)."""
         from pcapkit.const.rsvp.error_code import ErrorCode
 
-        for code, value in ((0, 0), (13, 0x0601), (12, 3), (31, 0x0102)):
+        for code, value in ((0, 0), (13, 0x0601), (12, 3)):
             with self.subTest(code=code):
                 contents = self._contents(code, value)
                 self.assertIs(contents.code, ErrorCode(code))
