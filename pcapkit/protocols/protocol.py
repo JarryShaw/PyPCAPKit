@@ -3999,17 +3999,22 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            Refuses a field only another layout has, and a data model of
            another layout, taking ``typed`` (:issue:`3883`).
 
+        .. versionchanged:: 1.13.0
+
+           Refuses a data model of another type, as :meth:`_check_model` does
+           (:issue:`4046`).
+
         """
         if not keywords or getattr(func, '__forwards_keywords__', False) or not _ships_builder(self, func):
             return
+        # NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.
+        declared = _signature_keywords(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
         if isinstance(keywords, Info):
-            self._check_model(func, keywords, name=name, typed=typed, alias=alias)
+            self._check_model(func, keywords, name=name, typed=typed, alias=alias, declared=declared.union(extra))
             return
         known = _model_fields(func)
         if known is None:
             return
-        # NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.
-        declared = _signature_keywords(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
         self._check_keywords(keywords, declared.union(known).difference(_foreign_fields(func, keywords)).union(extra),
                              name=name, alias=alias)
         for key, fields in _alias_fields(func).items():
@@ -4065,6 +4070,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            Refuses a field only another layout has, and a data model of
            another layout, taking ``typed`` (:issue:`3883`).
 
+        .. versionchanged:: 1.13.0
+
+           Refuses a data model of another type, as :meth:`_check_model` does
+           (:issue:`4046`).
+
         """
         if not isinstance(fields, collections.abc.Mapping) or not _ships_builder(self, builder):
             yield fields
@@ -4085,14 +4095,23 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self._check_keywords(fields, reader.asked.union(known), name=name, alias=alias)
 
     def _check_model(self, builder: 'Callable[..., Any]', data: 'Info', /, *, name: 'str', typed: 'bool' = False,
-                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None) -> 'None':
-        """Refuse a data model of another layout than the one a builder writes.
+                     model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
+                     declared: 'Iterable[str]' = ()) -> 'None':
+        """Refuse a data model of another layout or type than the one a builder writes.
 
         A builder reads a data model of another layout wherever it holds the
         fields the builder reads, and drops the rest (:issue:`3883`). So one
         holding a field only another layout of a builder marked by
         :func:`_layout` has is refused, and, where the item's type picks the
-        builder, one that is none of the builder's own.
+        builder, one that is none of the builder's own. Elsewhere, a protocol's
+        data model that is none of the builder's own may hold only the fields of
+        those models (see :func:`_model_fields`), or of ``model`` where given,
+        the keywords in ``declared``, and its next layer's key, where those
+        fields are known. One holding any other field is of another type, as a
+        Quick-Start option's given for an SMF DPD option (:issue:`4046`), and is
+        refused, as the same fields given as a mapping are. A generic one, as an
+        :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`, names no type, so
+        it is not checked.
 
         Args:
             builder: Builder the data model is for.
@@ -4109,19 +4128,30 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             alias: prefix of the error message, for a caller whose
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
+            declared: Keywords the builder's signature names, and those its
+                caller reads itself, as :meth:`_check_builder` takes them.
 
         Raises:
-            ProtocolError: If ``data`` is of another layout.
+            ProtocolError: If ``data`` is of another layout or type.
 
         .. versionadded:: 1.12.1
 
+        .. versionchanged:: 1.13.0
+
+           Refuses a data model holding a field the builder takes under no
+           name, taking ``declared`` (:issue:`4046`).
+
         """
-        models = ()  # type: tuple[Type[Info], ...]
-        if typed:
-            models = (model,) if model is not None else _own_models(getattr(builder, '__func__', builder),
-                                                                    type(self))
+        models = (model,) if model is not None else _own_models(getattr(builder, '__func__', builder), type(self))
         foreign = _foreign_fields(builder, data) if model is None else frozenset()
-        other = models and not isinstance(data, models) and not any(issubclass(own, type(data)) for own in models)
+        own = isinstance(data, models) or any(issubclass(cls, type(data)) for cls in models)
+        if typed:
+            other = bool(models) and not own
+        else:
+            # NOTE: A parallel class, as a HOPOPT option's given IPv6-Opts, has the fields of one of them (#4046).
+            known = _model_fields(builder) if model is None else _fields_of(model)
+            other = (isinstance(data, Data) and not own and known is not None
+                     and not known.union(declared, (_next_layer_key(data),)).issuperset(data))
         if other or not foreign.isdisjoint(data):
             raise ProtocolError(f'{self.alias if alias is None else alias}: {name} invalid data model of another '
                                 f'layout: {type(data).__name__}')
