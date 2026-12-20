@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/contributing/workflows.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/contributing/workflows.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/contributing/workflows.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/contributing/workflows.html">v1.12.1</a></li>
     <li><a href="../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -638,7 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -2731,9 +2731,9 @@ to a script. Each script’s docstring says what it does; each has tests under
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/leg_summary.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">KTLO</span> <span class="pre">summary</span></code> in <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code> and
 <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> (and so their KTLO twins), <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s
-<code class="docutils literal notranslate"><span class="pre">compatibility</span></code>, <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and
-<code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> (and so their KTLO twins), as
-<code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">ktlo</span></code>;
+<code class="docutils literal notranslate"><span class="pre">compatibility</span></code>, <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-test</span></code>, and
+the <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> of <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code> (and so
+their KTLO twins), as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">ktlo</span></code>;
 <code class="docutils literal notranslate"><span class="pre">Experimental</span> <span class="pre">summary</span></code> in <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code>,
 <code class="docutils literal notranslate"><span class="pre">windows</span></code> and <code class="docutils literal notranslate"><span class="pre">macos</span></code>, as <code class="docutils literal notranslate"><span class="pre">leg_summary.py</span> <span class="pre">experimental</span></code>.</p></td>
 <td><p>❌</p></td>
@@ -2848,8 +2848,9 @@ after a checkout of <code class="file docutils literal notranslate"><span class=
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">whether</span> <span class="pre">this</span> <span class="pre">leg</span> <span class="pre">is</span> <span class="pre">already</span> <span class="pre">on</span> <span class="pre">Anaconda</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">conda</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">leg</span></code>; <code class="docutils literal notranslate"><span class="pre">Find</span> <span class="pre">the</span> <span class="pre">conda</span> <span class="pre">package</span></code> in that
 job and in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span>
-<span class="pre">downloaded</span></code>; <code class="docutils literal notranslate"><span class="pre">Build</span> <span class="pre">conda</span> <span class="pre">packages</span></code> in both workflows’ <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>,
-as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">build</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1822">#1822</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>).</p></td>
+<span class="pre">downloaded</span></code>; <code class="docutils literal notranslate"><span class="pre">Build</span> <span class="pre">conda</span> <span class="pre">packages</span></code> in the <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> of
+<code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code>, as
+<code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">build</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1822">#1822</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3917">#3917</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
@@ -2954,7 +2955,8 @@ directory a change touches, when it moves imports or module state (see
 <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">tag's</span> <span class="pre">dependencies</span></code> as
 <code class="docutils literal notranslate"><span class="pre">conda_vendor.py</span> <span class="pre">--same-dependencies</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2841">#2841</a>);
 <code class="docutils literal notranslate"><span class="pre">Smoke-test</span> <span class="pre">the</span> <span class="pre">vendored</span> <span class="pre">packages</span></code>
-in both workflows’ <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>, as <code class="docutils literal notranslate"><span class="pre">conda_vendor.py</span> <span class="pre">--smoke</span></code>.</p></td>
+in the <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> of <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> and
+<code class="docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code>, as <code class="docutils literal notranslate"><span class="pre">conda_vendor.py</span> <span class="pre">--smoke</span></code>.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/conda_vendor.py</span> <span class="pre">--check</span></code>, which no workflow runs: whether
 <code class="file docutils literal notranslate"><span class="pre">conda/requirements.txt</span></code> is stale.</p></td>
 </tr>
@@ -2978,6 +2980,18 @@ drifted.</p></td>
 <code class="file docutils literal notranslate"><span class="pre">tests/project/issue_pr_roles_fixtures/kinds.json</span></code>, the issue and pull
 request kinds <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_issue_pr_roles_1103_unit.py</span></code>
 checks each role against.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/member_sections.py</span></code></p></td>
+<td><p>No workflow: <code class="file docutils literal notranslate"><span class="pre">tests/project/test_docs_member_sections_2907_unit.py</span></code>
+fails on a page out of step (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2907">#2907</a>).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/member_sections.py</span> <span class="pre">--write</span></code> rewrites each class’s member list
+on the docs pages; <code class="docutils literal notranslate"><span class="pre">--check</span></code> prints what it would change.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/shipped_names.py</span></code></p></td>
+<td><p>No workflow: CI checks out no tags, so the fixture it writes is checked in
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2534">#2534</a>).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">python3</span> <span class="pre">util/shipped_names.py</span> <span class="pre">&lt;tag&gt;</span></code> writes
+<code class="file docutils literal notranslate"><span class="pre">tests/project/shipped_names_fixtures/&lt;tag&gt;.json</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -3328,9 +3342,9 @@ provide it, the <code class="docutils literal notranslate"><span class="pre">run
 job on one interpreter runs. <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code> reads the file with
 the runner’s own <code class="docutils literal notranslate"><span class="pre">python3</span></code> – its <code class="docutils literal notranslate"><span class="pre">tomllib</span></code> needs 3.11, and every image that
 runs it has 3.12 or newer – and writes each matrix as JSON: a <code class="docutils literal notranslate"><span class="pre">python-versions</span></code>
-job in <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">version_check</span></code> in
-<code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-update</span></code> in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> hand theirs on
-through <code class="docutils literal notranslate"><span class="pre">fromJSON</span></code>, and each
+job in <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>,
+<code class="docutils literal notranslate"><span class="pre">version_check</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code> and
+<code class="docutils literal notranslate"><span class="pre">conda-update</span></code> in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> hand theirs on through <code class="docutils literal notranslate"><span class="pre">fromJSON</span></code>, and each
 single-interpreter job reads <code class="docutils literal notranslate"><span class="pre">latest</span></code>.</p>
 <p><strong>A tier change is a one-line edit to that file, plus the matching edit to both
 rulesets’</strong> <code class="docutils literal notranslate"><span class="pre">Compat</span></code> <strong>contexts.</strong> The file’s <code class="docutils literal notranslate"><span class="pre">exemptions</span></code> list each pin kept
@@ -3781,7 +3795,7 @@ which it injects only into the pages it serves, switches versions.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

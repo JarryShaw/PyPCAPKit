@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/pcapkit/utilities/warnings.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/utilities/warnings.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/pcapkit/utilities/warnings.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/pcapkit/utilities/warnings.html">v1.12.1</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -638,7 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -882,9 +882,8 @@ have (<a class="extlink-issue reference external" href="https://github.com/Jarry
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Nothing here touches <code class="docutils literal notranslate"><span class="pre">warnings.filters</span></code> or a module’s
-<code class="docutils literal notranslate"><span class="pre">__warningregistry__</span></code>; <a class="reference external" href="https://docs.python.org/3/library/warnings.html#warnings.catch_warnings" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">warnings.catch_warnings</span></code></a> would, which is
-what made unrelated warnings re-fire up to v1.4.1 (see
-<a class="reference internal" href="#pcapkit.utilities.warnings.BaseWarning" title="pcapkit.utilities.warnings.BaseWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseWarning</span></code></a>).</p>
+<code class="docutils literal notranslate"><span class="pre">__warningregistry__</span></code>; <a class="reference external" href="https://docs.python.org/3/library/warnings.html#warnings.catch_warnings" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">warnings.catch_warnings</span></code></a> would, which
+makes unrelated warnings re-fire (see <a class="reference internal" href="#pcapkit.utilities.warnings.BaseWarning" title="pcapkit.utilities.warnings.BaseWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">BaseWarning</span></code></a>).</p>
 <p>A block left while one opened inside it is still open – a generator
 suspended inside its own block – stays in place for that one, which
 steps over it when it is left. While it is suspended, though, the
@@ -895,7 +894,7 @@ follows the thread, not the frame.</p>
 <p><span class="versionmodified changed">Changed in version 1.12.1: </span>A block hands what it keeps on with <code class="docutils literal notranslate"><span class="pre">hand_on</span></code>, as
 <a class="reference internal" href="../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> does for an option
 it keeps, whose warnings an enclosing trial parse keeps or drops with its
-layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>), and drops what it holds so far with <code class="xref py py-meth docutils literal notranslate"><span class="pre">clear()</span></code>
+layer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3791">#3791</a>), and drops what it holds so far with <a class="reference internal" href="#pcapkit.utilities.warnings.hold_warnings.clear" title="pcapkit.utilities.warnings.hold_warnings.clear"><code class="xref py py-meth docutils literal notranslate"><span class="pre">clear()</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>). With <code class="docutils literal notranslate"><span class="pre">discard_on_error</span></code>, an <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">Exception</span></code></a> leaving the
 block drops the warnings the block holds, as the <code class="docutils literal notranslate"><span class="pre">unpack</span></code> of HIP, TCP,
 IPv4, HOPOPT and IPv6-Opts does for a header it refuses (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3868">#3868</a>,
@@ -923,6 +922,18 @@ IPv4, HOPOPT and IPv6-Opts does for a header it refuses (<a class="extlink-issue
 <dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.discard_on_error">
 <span class="sig-name descname"><span class="pre">discard_on_error</span></span><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings.discard_on_error" title="Link to this definition">¶</a></dt>
 <dd><p>Whether an <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">Exception</span></code></a> leaving the block drops the held warnings.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pcapkit.utilities.warnings.hold_warnings.clear">
+<span class="sig-name descname"><span class="pre">clear</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/utilities/warnings.html#hold_warnings.clear"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.utilities.warnings.hold_warnings.clear" title="Link to this definition">¶</a></dt>
+<dd><p>Drop the warnings held so far, holding those reported after as before.</p>
+<p><a class="reference internal" href="../corekit/fields/collections.html#pcapkit.corekit.fields.collections.OptionField" title="pcapkit.corekit.fields.collections.OptionField"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptionField</span></code></a> drops so what an
+option’s read by its fields warned of past the area, once it reads the option
+again within its Length (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3871">#3871</a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.12.1.</span></p>
+</div>
 </dd></dl>
 
 </dd></dl>
@@ -1317,7 +1328,7 @@ its default, or that lifts a limit past its default: by the readers of
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

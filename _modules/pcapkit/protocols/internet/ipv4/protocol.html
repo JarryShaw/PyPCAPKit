@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/_modules/pcapkit/protocols/internet/ipv4/protocol.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv4/protocol.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/_modules/pcapkit/protocols/internet/ipv4/protocol.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/_modules/pcapkit/protocols/internet/ipv4/protocol.html">v1.12.1</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -631,7 +631,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -1321,9 +1321,8 @@
         <span class="c1"># NOTE: A later fragment has no upper-layer header (:rfc:`791#section-3.2`), so its octets</span>
         <span class="c1"># stay Raw and ``'UDP' in frame`` does not hold (#1553); reassembly takes them as captured.</span>
         <span class="n">proto</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">offset</span> <span class="k">else</span> <span class="n">ipv4</span><span class="o">.</span><span class="n">protocol</span>
-        <span class="c1"># NOTE: A Total Length the payload reads past, 0 or one under Scapy, declares none, so the</span>
-        <span class="c1"># frame's lengths are the only record of a cut and the payload keeps them (#2689, #3361), as an</span>
-        <span class="c1"># IP layer inside counts all the octets on the wire past this one's data, a cut too (#3541).</span>
+        <span class="c1"># NOTE: Behind a Total Length declaring none, the payload keeps the frame's lengths, a cut's only record</span>
+        <span class="c1"># (#2689, #3361), as an inner IP layer counts all the octets on the wire past this one's data as a cut (#3541).</span>
         <span class="n">declared</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">rest</span>
         <span class="k">with</span> <span class="n">carry_framing</span><span class="p">(</span><span class="n">framing</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">),</span> <span class="n">declared</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">config</span><span class="o">.</span><span class="n">CHECKSUM_VERIFY</span><span class="p">:</span>
@@ -1430,6 +1429,11 @@
 <span class="sd">           Under :envvar:`PCAPKIT_MIMIC` ``wireshark``, refuses a</span>
 <span class="sd">           ``total_length`` longer than the header, ``payload`` and ``trailer``</span>
 <span class="sd">           together (:issue:`3537`).</span>
+
+<span class="sd">        .. versionchanged:: 1.12.1</span>
+
+<span class="sd">           A Quick-Start option holding a field only the other layout has is</span>
+<span class="sd">           refused (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="n">tos_pre_val</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_index</span><span class="p">(</span><span class="n">tos_pre</span><span class="p">,</span> <span class="n">Enum_ToSPrecedence</span><span class="p">,</span> <span class="n">bits</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">'precedence'</span><span class="p">)</span>
@@ -1813,7 +1817,8 @@
 <span class="sd">                other fields than its own, through</span>
 <span class="sd">                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.</span>
 <span class="sd">            UnexpectedKeyword: If a keyword given for an option is none its</span>
-<span class="sd">                builder declares (:issue:`3572`).</span>
+<span class="sd">                builder declares (:issue:`3572`), or one only the other layout</span>
+<span class="sd">                of a Quick-Start option has (:issue:`3883`).</span>
 
 <span class="sd">        """</span>
         <span class="n">total_length</span> <span class="o">=</span> <span class="mi">0</span>
@@ -3664,7 +3669,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

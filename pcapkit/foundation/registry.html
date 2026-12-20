@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/pcapkit/foundation/registry.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/foundation/registry.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/pcapkit/foundation/registry.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/pcapkit/foundation/registry.html">v1.12.1</a></li>
     <li><a href="../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -638,7 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -1288,6 +1288,11 @@ propagates (<a class="extlink-issue reference external" href="https://github.com
     a rejected <code class="docutils literal notranslate"><span class="pre">code</span></code> leaves every registry as it was (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2268">#2268</a>).</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Puts back each entry it wrote when registering a target raises
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3816">#3816</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3826">#3826</a>), and refuses a bare <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside
+its owner’s <code class="docutils literal notranslate"><span class="pre">__proto_bits__</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <section id="module-pcapkit.foundation.registry.protocols.misc">
@@ -1333,6 +1338,10 @@ found them (<a class="extlink-issue reference external" href="https://github.com
     subclass.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Leaves both registries, and the by-name registry, as it found them when a
+call raises (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3854">#3854</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1440,6 +1449,10 @@ keeps a registry of its own.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 32-bit address family’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to
+<code class="docutils literal notranslate"><span class="pre">4294967295</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1540,6 +1553,10 @@ existing <code class="docutils literal notranslate"><span class="pre">_read_type
     outside the 8-bit NLPID’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">255</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 8-bit NLPID’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">255</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1691,6 +1708,10 @@ less the C/R bit, is <code class="docutils literal notranslate"><span class="pre
     outside the 16-bit <code class="docutils literal notranslate"><span class="pre">nlmsg_type</span></code>’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 16-bit <code class="docutils literal notranslate"><span class="pre">nlmsg_type</span></code>’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to
+<code class="docutils literal notranslate"><span class="pre">65535</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -1878,6 +1899,10 @@ keeps a registry of its own (<a class="extlink-issue reference external" href="h
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 8-bit Packet Type’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">255</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
 </div>
 </dd></dl>
 
@@ -2307,6 +2332,11 @@ protocol per argument, with no alias (<a class="extlink-issue reference external
 <p><span class="versionmodified changed">Changed in version 1.7.0: </span><code class="docutils literal notranslate"><span class="pre">protocol</span></code> replaces <code class="docutils literal notranslate"><span class="pre">module</span></code> and <code class="docutils literal notranslate"><span class="pre">class_</span></code>, and the keyword-only
 <code class="docutils literal notranslate"><span class="pre">transport</span></code> replaces <code class="docutils literal notranslate"><span class="pre">*transport</span></code>, with no shim (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2838">#2838</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the port’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>), and leaves each registry, and the by-name registry, as
+it found them when a call raises (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3854">#3854</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -2331,6 +2361,10 @@ protocol per argument, with no alias (<a class="extlink-issue reference external
     <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the port’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -2411,6 +2445,10 @@ It should be a subclass of <a class="reference internal" href="../protocols/tran
     <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the port’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -2446,6 +2484,10 @@ per association. See <span class="target" id="index-6"></span><a class="rfc refe
     <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 32-bit PPID’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">4294967295</span></code>.</p>
 </dd>
 </dl>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the 32-bit PPID’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">4294967295</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -2565,6 +2607,10 @@ It should be a subclass of <a class="reference internal" href="../protocols/tran
 </dl>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.6.0.</span></p>
+</div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>Refuses an <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></a> outside the port’s <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">65535</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3777">#3777</a>).</p>
 </div>
 </dd></dl>
 
@@ -3065,7 +3111,7 @@ It should be a subclass of <a class="reference internal" href="../protocols/misc
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

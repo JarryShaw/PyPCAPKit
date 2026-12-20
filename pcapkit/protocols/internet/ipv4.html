@@ -202,11 +202,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/pcapkit/protocols/internet/ipv4.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/pcapkit/protocols/internet/ipv4.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/pcapkit/protocols/internet/ipv4.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/pcapkit/protocols/internet/ipv4.html">v1.12.1</a></li>
     <li><a href="../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -638,7 +638,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -1244,6 +1244,10 @@ Authentication Header too (<a class="extlink-issue reference external" href="htt
 <code class="docutils literal notranslate"><span class="pre">total_length</span></code> longer than the header, <code class="docutils literal notranslate"><span class="pre">payload</span></code> and <code class="docutils literal notranslate"><span class="pre">trailer</span></code>
 together (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3537">#3537</a>).</p>
 </div>
+<div class="versionchanged">
+<p><span class="versionmodified changed">Changed in version 1.12.1: </span>A Quick-Start option holding a field only the other layout has is
+refused (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -1447,7 +1451,8 @@ octets for options.</p>
     other fields than its own, through
     <a class="reference internal" href="../../corekit/schema/declared_length.html#pcapkit.corekit.schema.declared_length.check_declared" title="pcapkit.corekit.schema.declared_length.check_declared"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_declared()</span></code></a>.</p></li>
 <li><p><a class="reference internal" href="../../utilities/exceptions.html#pcapkit.utilities.exceptions.UnexpectedKeyword" title="pcapkit.utilities.exceptions.UnexpectedKeyword"><strong>UnexpectedKeyword</strong></a> – If a keyword given for an option is none its
-    builder declares (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>).</p></li>
+    builder declares (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3572">#3572</a>), or one only the other layout
+    of a Quick-Start option has (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3883">#3883</a>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -4239,7 +4244,7 @@ Section 3.1).</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../../../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

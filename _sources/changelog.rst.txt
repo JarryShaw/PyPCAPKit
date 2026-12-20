@@ -36,7 +36,7 @@ All notable changes to PyPCAPKit are recorded here.
 Releases are listed newest first. :file:`CHANGELOG.md` at the repository root
 carries only the version being released.
 
-* **1.12.1** (unreleased) -- A bug-fix release: registrars refusing a key their
+* **1.12.1** (2026-12-20) -- A bug-fix release: registrars refusing a key their
   field cannot hold and restoring what a raising call wrote, refused headers and
   lists warning nothing first, headers cut inside their options read short, and
   builders refusing another layout's keys. :doc:`Full changelog <changelog/1.12.1>`.

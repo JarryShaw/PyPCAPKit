@@ -195,11 +195,11 @@
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
 </a><nav class="sidebar-versions" aria-label="Documentation versions">
-  <p>Version <strong>1.12.0 (stable)</strong></p>
+  <p>Version <strong>1.12.1 (stable)</strong></p>
   <ul>
     <li><a href="https://pypcapkit.jarryshaw.me/en/stable/_modules/pcapkit/protocols/internet/ipv6_opts/schema.html">stable</a></li>
     <li><a href="https://pypcapkit.jarryshaw.me/en/latest/_modules/pcapkit/protocols/internet/ipv6_opts/schema.html">latest (develop)</a></li>
-    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.0/_modules/pcapkit/protocols/internet/ipv6_opts/schema.html">v1.12.0</a></li>
+    <li><a href="https://pypcapkit.jarryshaw.me/en/v1.12.1/_modules/pcapkit/protocols/internet/ipv6_opts/schema.html">v1.12.1</a></li>
     <li><a href="../../../../../changelog.html">all releases</a></li>
   </ul>
   <p class="sidebar-versions-note">latest and each release are on Read the Docs</p>
@@ -631,7 +631,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../../../demo.html">How to …</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../../../glossary.html">Glossary</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../../../../changelog.html">Changelog</a><input aria-label="Toggle navigation of Changelog" class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" role="switch" type="checkbox"/><label for="toctree-checkbox-25"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.1.html">1.12.1 – unreleased</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.1.html">1.12.1 – 2026-12-20</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.12.0.html">1.12.0 – 2026-12-16</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.2.html">1.11.2 – 2026-12-15</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../changelog/1.11.1.html">1.11.1 – 2026-12-14</a></li>
@@ -928,8 +928,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">smf_i_dpd_id_len</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return SMF I-DPD identifier length.</span>
 
-<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_id_len`;</span>
-<span class="sd">    errors are reported as ``IPv6-Opts``.</span>
+<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_id_len`.</span>
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">ipv6_option</span><span class="o">.</span><span class="n">smf_i_dpd_id_len</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s1">'IPv6-Opts'</span><span class="p">)</span></div>
@@ -955,8 +954,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">smf_i_dpd_tid_selector</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'Field'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Selector function for :attr:`SMFIdentificationBasedDPDOption.tid` field.</span>
 
-<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_tid_selector`;</span>
-<span class="sd">    errors are reported as ``IPv6-Opts``.</span>
+<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.smf_i_dpd_tid_selector`.</span>
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">ipv6_option</span><span class="o">.</span><span class="n">smf_i_dpd_tid_selector</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s1">'IPv6-Opts'</span><span class="p">)</span></div>
@@ -983,8 +981,7 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">calipso_pad_len</span><span class="p">(</span><span class="n">pkt</span><span class="p">:</span> <span class="s1">'dict[str, Any]'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s1">'int'</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return CALIPSO option padding length.</span>
 
-<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`;</span>
-<span class="sd">    errors are reported as ``IPv6-Opts``.</span>
+<span class="sd">    See :func:`pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len`.</span>
 
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">ipv6_option</span><span class="o">.</span><span class="n">calipso_pad_len</span><span class="p">(</span><span class="n">pkt</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s1">'IPv6-Opts'</span><span class="p">)</span></div>
@@ -1622,7 +1619,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=4abb51a1"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e3fb25c7"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
