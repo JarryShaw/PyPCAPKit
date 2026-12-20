@@ -74,14 +74,15 @@ from pcapkit.protocols.application.mqtt.const import (MQTT_FLAGS_0010, MQTT_HEAD
                                                       MQTT_VARIABLE_INTEGER_MAX,
                                                       MQTT_VARIABLE_INTEGER_OCTETS, MQTT_WILDCARDS)
 from pcapkit.protocols.application.mqtt.schema import mqtt_packet_length, mqtt_variable_integer
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.sentinels import NoValueType
@@ -96,9 +97,8 @@ __all__ = ['MQTT', 'MQTTContext']
 _TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
 #: tuple[tuple[int, ModuleDescriptor[MQTT]], ...]: Each Protocol Level and the member
-#: that reads it, resolved in :meth:`MQTT._member_of_version` rather than imported, so
-#: its first import holds :data:`~pcapkit.utilities.importlib.import_lock`
-#: (:issue:`2771`).
+#: that reads it, resolved on first use rather than imported, so its first import
+#: holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     (4, ModuleDescriptor('pcapkit.protocols.application.mqttv311.protocol', 'MQTTv311')),
     (5, ModuleDescriptor('pcapkit.protocols.application.mqttv5.protocol', 'MQTTv5')),
@@ -155,7 +155,7 @@ class MQTTContext(ProtocolContext):
         return f'{type(self).__name__}({self.__version__})'
 
 
-class MQTT(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the MQTT family.
 
     - MQTT Version 3.1.1
@@ -187,6 +187,10 @@ class MQTT(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     #: ``version``, which names the member and which :meth:`make` does not take, as
     #: a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
+    __from_data__ = 'version'
 
     ##########################################################################
     # Properties.
@@ -224,29 +228,6 @@ class MQTT(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         return ('MQTTv311', 'MQTTv5')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member the
-            ``version`` of ``data`` names.
-
-        Raises:
-            ProtocolError: If, on this class, ``data`` carries no ``version`` or
-                one no member reads.
-
-        """
-        if cls is not MQTT:
-            return super().from_data(data, **kwargs)
-        member = cls._member_of_version(data.get('version'))
-        return cast('Self', member.from_data(data, **kwargs))
 
     @classmethod
     def index_member(cls) -> 'AppType_TCP':
@@ -324,83 +305,28 @@ class MQTT(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             return
         file = cast('IO[bytes] | bytes', file)
         if version is not None:
-            type(self)._construction_member({'version': version})
+            type(self)._check_version(version)
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'MQTT':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member :meth:`_version_of` finds, and fields are refused. That member's
-        ``__init__`` then runs with the same arguments. A subclass of this class is
-        created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names no member; if,
-                without it, the octets name none, or name no version and the
-                ``context`` holds no :class:`MQTTContext`; or if fields come
-                without it.
-
-        """
-        if cls is not MQTT:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(MQTT)
-        version = kwargs.get('version')
-        if version is None:
-            size = MQTT_HEAD_MAX if length is None else min(length, MQTT_HEAD_MAX)
-            if isinstance(file, bytes):
-                head = file[:size]
-            else:
-                offset = file.tell()
-                head = file.read(size)
-                file.seek(offset)
-            version = cls._version_of(head, kwargs.get('context'))
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[MQTT]':
-        """The member that reads a ``version`` of the Protocol Level.
+    @classmethod
+    def _peek(cls, file: 'IO[bytes] | bytes', length: 'Optional[int]') -> 'bytes':
+        """Read the octets :meth:`_version_of` reads, leaving ``file`` where it was.
 
         Args:
-            version: Protocol Level.
+            file: Source packet stream.
+            length: Length of packet data, which bounds the octets read.
 
         Returns:
-            :class:`~pcapkit.protocols.application.mqttv311.protocol.MQTTv311` for
-            ``4`` and :class:`~pcapkit.protocols.application.mqttv5.protocol.MQTTv5`
-            for ``5``.
-
-        Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` or a :obj:`float` is even where it equals one.
+            Up to :data:`~pcapkit.protocols.application.mqtt.const.MQTT_HEAD_MAX`
+            octets, enough for a CONNECT's Protocol Level.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'MQTT: invalid version: {version!r}')
+        return super()._peek(file, MQTT_HEAD_MAX if length is None else min(length, MQTT_HEAD_MAX))
 
     @classmethod
     def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
@@ -454,40 +380,6 @@ class MQTT(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             raise ProtocolError(f'MQTT: no version in a {type_.name} packet; give an MQTTContext '
                                 'rather than guess')
         return found.version
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member ``version`` names; on another, the class itself,
-        of which ``version`` must name the member it is or derives from.
-        ``version`` is taken out of ``fields``, as the member's :meth:`make` does
-        not read it: each member writes its own Protocol Level.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                no member; or if it is not the class's own version, which a
-                subclass outside the members does not have.
-
-        """
-        version = fields.pop('version', None)
-        klass = cls  # type: Type[MQTT]
-        if cls is MQTT:
-            if version is None:
-                raise ProtocolError('MQTT: no version to build with; pass version=4 or version=5')
-            klass = cls._member_of_version(version)
-        if version is not None and not issubclass(klass, cls._member_of_version(version)):
-            if not issubclass(klass, tuple(member.klass for _, member in _MEMBERS)):
-                raise ProtocolError(f'{klass.__name__}: no version of its own to match '
-                                    f'version={version!r}')
-            raise ProtocolError(f'{klass.__name__}: version={version!r} names another member')
-        return cast('Type[Self]', klass)
 
     def _read_fixed_header(self, data: 'bytes') -> 'tuple[Enum_PacketType, int, int, int]':
         """Read the fixed header of the Control Packet ``data`` holds.

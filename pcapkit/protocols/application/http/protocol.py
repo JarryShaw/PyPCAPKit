@@ -40,8 +40,9 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2_PREFACE,
                                                       _HTTP2_PREFACE_HEADER, _RE_METHOD, _RE_STATUS,
                                                       _RE_VERSION)
+from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -182,7 +183,7 @@ def test_start_line(data: 'bytes') -> 'bool':
     )
 
 
-class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
+class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     """This class implements all protocols in HTTP family.
 
     - Hypertext Transfer Protocol (HTTP/1.1) [:rfc:`7230`]
@@ -219,6 +220,9 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
     #: so the valid names depend on an argument. The versioned classes are
     #: checked when constructed directly.
     __keywords__ = None
+
+    __members__ = (_HTTPV1, _HTTPV2)
+    __versions__ = ((1, _HTTPV1), (2, _HTTPV2))
 
     #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does at a rule a
     #: member reads past, by rule and then by engine, for :meth:`_conform`:
@@ -380,7 +384,7 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
 
         # NOTE: With no file to build from, versioned ``make`` runs on a bare ``__new__``
         # instance, which is safe while neither version's ``make`` reads ``__init__`` state.
-        return protocol.__new__(protocol).make(**kwargs)  # type: ignore[return-value]
+        return protocol.__new__(protocol).make(**kwargs)
 
     def pack(self, **kwargs: 'Any') -> 'bytes':
         """Pack (construct) packet data.
@@ -397,38 +401,6 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
         if kwargs.get('preface', False):
             return _HTTP2_PREFACE + data
         return data
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is (:issue:`2524`).
-
-        Raises:
-            ProtocolError: If ``data`` is neither member's data model, on this
-                class. A :obj:`dict` is refused: it carries no version, and no
-                key picks a member (:issue:`2574`).
-
-        """
-        if cls is not HTTP:
-            return super().from_data(data, **kwargs)
-
-        HTTPv1 = _HTTPV1.klass  # pylint: disable=invalid-name
-        HTTPv2 = _HTTPV2.klass  # pylint: disable=invalid-name
-        Data_HTTPv1, Data_HTTPv2 = _DATA_HTTPV1.klass, _DATA_HTTPV2.klass  # pylint: disable=invalid-name
-
-        if isinstance(data, Data_HTTPv1):
-            return cast('Self', HTTPv1.from_data(data, **kwargs))
-        if isinstance(data, Data_HTTPv2):
-            return cast('Self', HTTPv2.from_data(data, **kwargs))
-        raise ProtocolError('HTTP: invalid data: must be an HTTPv1 or HTTPv2 data model')
 
     @classmethod
     def index_member(cls) -> 'AppType_TCP':
@@ -509,63 +481,9 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
             return
         file = cast('IO[bytes] | bytes', file)
         if version is not None:
-            type(self)._construction_member({'version': version})
+            type(self)._check_version(version)
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,  # type: ignore[misc]
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'HTTP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member :meth:`_dispatch_version` identifies, since HTTP octets carry their
-        own version (:issue:`2574`), and fields are refused. That member's
-        ``__init__`` then runs with the same arguments. A subclass of this class
-        is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names neither member; if,
-                without it, the octets are neither version's, an HTTP/2 connection
-                preface with no frame after it included; or, given fields, if
-                ``version`` is missing or ``preface`` is asked of HTTP/1.
-
-        """
-        if cls is not HTTP:
-            return super().__new__(cls, file, length, **kwargs)  # type: ignore[call-arg]
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(HTTP)
-        if kwargs.get('version') is not None:
-            member = cls._member_of_version(kwargs['version'])
-        else:
-            if isinstance(file, bytes):
-                data = file
-            else:
-                offset = file.tell()
-                data = file.read(length)  # type: ignore[arg-type]
-                file.seek(offset)
-            from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
-
-            data = data[:length]
-            member = cls._dispatch_version(data, len(data))
-            if member is Raw:
-                if data == _HTTP2_PREFACE:
-                    raise ProtocolError('HTTP/2: connection preface with no frame')
-                raise ProtocolError('HTTP: unknown version')
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
@@ -717,38 +635,13 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
 
         raise ProtocolError('HTTP: unknown version')
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[HTTP]':
-        """The member a ``version`` of ``1`` or ``2`` names.
-
-        Args:
-            version: Version of HTTP.
-
-        Returns:
-            :class:`~pcapkit.protocols.application.httpv1.protocol.HTTPv1` or
-            :class:`~pcapkit.protocols.application.httpv2.protocol.HTTPv2`.
-
-        Raises:
-            ProtocolError: If ``version`` is neither, or is no :obj:`int`: a
-                :obj:`bool` or a :obj:`float` is refused even where it equals one.
-
-        """
-        HTTPv1, HTTPv2 = _HTTPV1.klass, _HTTPV2.klass  # pylint: disable=invalid-name
-
-        if isinstance(version, int) and not isinstance(version, bool):
-            if version == 1:
-                return HTTPv1
-            if version == 2:
-                return HTTPv2
-        raise ProtocolError(f'HTTP: invalid version: {version!r}')
-
     @classmethod
     def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
         """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
 
-        On this class, the member ``version`` names; on another, the class itself, of
-        which ``version`` must name the member it is or derives from. ``version`` is
-        taken out of ``fields``, as the member's :meth:`make` does not read it.
+        As :meth:`VersionedBase._construction_member
+        <pcapkit.protocols.family.VersionedBase._construction_member>`; HTTP/1 is
+        also refused a ``preface``.
 
         Args:
             fields: Construction keywords.
@@ -757,31 +650,43 @@ class HTTP(Application[_PT, _ST], Generic[_PT, _ST]):
             The member, or the class itself.
 
         Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                neither member; if it is not the class's own version, which a
-                subclass outside the members does not have; or if ``preface`` is
-                asked of HTTP/1.
+            ProtocolError: As :meth:`VersionedBase._construction_member
+                <pcapkit.protocols.family.VersionedBase._construction_member>`
+                raises it, or if ``preface`` is asked of HTTP/1.
 
         .. versionadded:: 1.8.0
 
         """
-        version = fields.pop('version', None)
-        klass = cls  # type: Type[HTTP]
-        if cls is HTTP:
-            if version is None:
-                raise ProtocolError('HTTP: no version to build with; pass version=1 or version=2')
-            klass = cls._member_of_version(version)
-
-        HTTPv1, HTTPv2 = _HTTPV1.klass, _HTTPV2.klass  # pylint: disable=invalid-name
-        if version is not None and not issubclass(klass, cls._member_of_version(version)):
-            if not issubclass(klass, (HTTPv1, HTTPv2)):
-                raise ProtocolError(f'{klass.__name__}: no version of its own to match '
-                                    f'version={version!r}')
-            raise ProtocolError(f'{klass.__name__}: version={version!r} names another member')
+        klass = super()._construction_member(fields)
         # NOTE: ``pack`` writes the preface for any member, so HTTP/1 refuses it here.
-        if fields.get('preface') and issubclass(klass, HTTPv1):
+        if fields.get('preface') and issubclass(klass, _HTTPV1.klass):
             raise ProtocolError('HTTP/1: connection preface is HTTP/2 only')
-        return cast('Type[Self]', klass)
+        return klass
+
+    @classmethod
+    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[HTTP]':  # pylint: disable=unused-argument
+        """The member an HTTP message is, as :meth:`_dispatch_version` identifies it.
+
+        Args:
+            head: The octets of the message, within ``length``.
+            context: The ``context`` of the parse, which HTTP does not read.
+
+        Returns:
+            The member :meth:`_dispatch_version` picks.
+
+        Raises:
+            ProtocolError: If the octets are neither version's, an HTTP/2
+                connection preface with no frame after it included.
+
+        """
+        from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
+
+        member = cls._dispatch_version(head, len(head))
+        if member is Raw:
+            if head == _HTTP2_PREFACE:
+                raise ProtocolError('HTTP/2: connection preface with no frame')
+            raise ProtocolError('HTTP: unknown version')
+        return cast('Type[HTTP]', member)
 
     @classmethod
     def _dispatch_version(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase]':

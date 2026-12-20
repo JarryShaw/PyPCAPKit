@@ -93,7 +93,6 @@ from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import record_cut
-from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
                                                       MINIMUMS, SIZES)
@@ -136,7 +135,8 @@ from pcapkit.protocols.application.dhcp.data import VendorOption as Data_VendorO
 from pcapkit.protocols.application.dhcp.data import VendorOptions as Data_VendorOptions
 from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -144,13 +144,11 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import (IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type,
-                        Union)
+    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type, Union
 
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.sentinels import NoValueType
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -170,23 +168,16 @@ _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.appt
 #: tuple[ModuleDescriptor[DHCP], ...]: The BOOTP, DHCP and DHCPv6 members,
 #: resolved in :meth:`DHCP._classify`, which picks one of the first two, rather
 #: than imported, so that their first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`);
+#: :meth:`DHCP.from_data` tries their data models in this order.
 _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.bootp.protocol', 'BOOTP'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 )  # type: tuple[ModuleDescriptor[DHCP], ...]
 
-#: tuple[ModuleDescriptor[Any], ...]: The members' data models, by which
-#: :meth:`DHCP.from_data` picks the member, in the order of :data:`_MEMBERS`.
-_DATA = (
-    ModuleDescriptor('pcapkit.protocols.application.bootp.data', 'BOOTP'),
-    ModuleDescriptor('pcapkit.protocols.application.dhcpv4.data', 'DHCPv4'),
-    ModuleDescriptor('pcapkit.protocols.application.dhcpv6.data', 'DHCPv6'),
-)  # type: tuple[ModuleDescriptor[Any], ...]
 
-
-class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements the DHCP family.
 
     - Bootstrap Protocol
@@ -296,6 +287,8 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
     #: reads it.
     _length: 'int'
+
+    __members__ = _MEMBERS
 
     ##########################################################################
     # Defaults.
@@ -462,14 +455,10 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         if cls is not DHCP:
-            for member, model in zip(_MEMBERS, _DATA):
-                if isinstance(data, model.klass) and not issubclass(cls, member.klass):
+            for member in _MEMBERS:
+                if isinstance(data, member.klass.__data__) and not issubclass(cls, member.klass):
                     raise ProtocolError(f'{cls.__name__}: invalid data: a {member.name} data model')
-            return super().from_data(data, **kwargs)
-        for member, model in zip(_MEMBERS, _DATA):
-            if isinstance(data, model.klass):
-                return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('DHCP: invalid data: must be a BOOTP, DHCPv4 or DHCPv6 data model')
+        return super().from_data(data, **kwargs)
 
     @classmethod
     def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
@@ -516,45 +505,6 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the header and the magic cookie."""
         return HEADER_LENGTH + len(MAGIC_COOKIE)
-
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'DHCP':
-        """Create the member a parse of this class describes.
-
-        Octets give the member :meth:`_classify` picks, whose ``__init__`` then runs
-        with the same arguments; fields are refused, as no field names a member. A
-        subclass of this class is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: If fields are given, on this class.
-
-        """
-        if cls is not DHCP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)  # pragma: no cover
-        file = cast('Optional[IO[bytes] | bytes]', file)
-        if file is None:
-            raise _nothing_to_parse(DHCP)
-        if isinstance(file, bytes):
-            data = file[:length]
-        else:
-            offset = file.tell()
-            data = file.read(-1 if length is None else length)
-            file.seek(offset)
-        member = cls._classify(data)
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
@@ -1687,22 +1637,18 @@ class DHCP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         return self._make_dhcp_vendors(code, data.get('vendors', ()), options, Data_VendorOptions)
 
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The class :meth:`from_fields` and a call given no file construct.
+    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[DHCP]':  # pylint: disable=unused-argument
+        """The member a message is, as :meth:`_classify` picks it.
 
         Args:
-            fields: Construction keywords.
+            head: The octets of the message, within ``length``.
+            context: The ``context`` of the parse, which DHCP does not read.
 
         Returns:
-            The class itself, which must be a member.
-
-        Raises:
-            ProtocolError: On this class, since no field names the member.
+            The member :meth:`_classify` picks.
 
         """
-        if cls is DHCP:
-            raise ProtocolError('DHCP: no member to build with; build BOOTP, DHCPv4 or DHCPv6')
-        return cls
+        return cls._classify(head)
 
     @classmethod
     def _classify(cls, data: 'bytes') -> 'Type[DHCP]':

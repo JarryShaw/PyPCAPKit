@@ -49,7 +49,7 @@ class HTTPBaseVersionRuleTests(FromDataByModel, unittest.TestCase):
     CUSTOM = (1, 'pcapkit.protocols.application.httpv1.schema:HTTPv1',
               'pcapkit.protocols.application.httpv1.data:HTTPv1', {'method': 'GET', 'uri': '/'})
     ABSTRACT = False
-    NOT_A_DATA_MODEL = '^HTTP: invalid data: must be an HTTPv1 or HTTPv2 data model$'
+    NOT_A_DATA_MODEL = '^HTTP: invalid data: must be a data model of HTTPv1 or HTTPv2$'
 
     def fields(self, version: 'int') -> 'dict[str, object]':
         return fields(version)

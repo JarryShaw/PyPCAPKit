@@ -56,8 +56,8 @@ which tells whether a payload opens with an HTTP/1.* start line.
    .. automethod:: id
    .. automethod:: read
    .. automethod:: make
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -68,10 +68,11 @@ which tells whether a payload opens with an HTTP/1.* start line.
 
    .. automethod:: _make_data
    .. automethod:: _guess_version
-   .. automethod:: _member_of_version
    .. automethod:: _construction_member
+   .. automethod:: _member_of_octets
    .. automethod:: _dispatch_version
    .. automethod:: _conform
+   .. automethod:: _member_of_version
 
 .. autofunction:: pcapkit.protocols.application.http.protocol.test_start_line
 

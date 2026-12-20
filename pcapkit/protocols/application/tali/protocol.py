@@ -381,7 +381,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
         Raises:
             TypeError: If ``file`` is :obj:`None`, on this class.
             ProtocolError: If, on this class, a construction's ``opcode`` is not an
-                OPCODE :rfc:`3094` defines.
+                OPCODE :rfc:`3094` defines, or the octets are empty and no
+                :class:`TALIContext` names the member (:issue:`3948`).
 
         """
         if cls is not TALI:
@@ -400,6 +401,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
                 offset = file.tell()
                 head = file.read(TALI_HEADER_LENGTH)
                 file.seek(offset)
+            if not head and registry.match(TALIContext.protocol(), TALIContext) is None:
+                raise ProtocolError('TALI: an empty packet names no member')
             opcode, size = None, 0  # type: Optional[str], int
             if len(head) == TALI_HEADER_LENGTH:
                 opcode, size = head[4:8].decode('latin-1'), int.from_bytes(head[8:10], 'little')

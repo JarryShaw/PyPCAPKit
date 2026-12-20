@@ -154,11 +154,13 @@ next-layer channel, so the check never meets it (:issue:`2840`).
 
 **A versioned family's base derives** :class:`~pcapkit.protocols.family.VersionedBase`
 **and declares its members, rather than writing the dispatch out** (:issue:`3945`).
-IP, L2TP, LinuxSLL and SNMP do: each lists its members in
-:attr:`~pcapkit.protocols.family.VersionedBase.__members__` and the ``version`` each
-takes in :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`, and reads the
-version in :meth:`~pcapkit.protocols.family.VersionedBase._version_of` where its octets
-carry one. The base keeps the rules above for them and words their refusals alike, as
+DHCP, HTTP, IP, L2TP, LinuxSLL, MQTT, NTP and SNMP do: each lists its members in
+:attr:`~pcapkit.protocols.family.VersionedBase.__members__` and any ``version`` it
+takes in :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`. IP, L2TP, MQTT
+and SNMP override :meth:`~pcapkit.protocols.family.VersionedBase._version_of` to read
+the version, and DHCP, HTTP and NTP override
+:meth:`~pcapkit.protocols.family.VersionedBase._member_of_octets` to pick the member by
+other means. The base keeps the rules above for them and words their refusals alike, as
 ``IP: an empty packet names no member`` and ``SNMP: an empty packet names no member``.
 
 The member a call with octets or fields through a family's dispatching base gives, as
@@ -175,8 +177,8 @@ a decision:
            fields raise ProtocolError, but for TALI's fields of a defined OPCODE, whose
            OPCODE and LENGTH give the member. Octets raise ProtocolError where the
            format carries no version, as for ICMP and LinuxSLL, give the version they
-           carry where it does, as for HTTP, IGMP, IP, L2TP, MQTT, OSPF, SNMP and STP,
-           and give the member a discriminator names where the format carries one
+           carry where it does, as for HTTP, IGMP, IP, L2TP, MQTT, OSPF, RIP, SNMP and
+           STP, and give the member a discriminator names where the format carries one
            instead: DHCP's option 53, NTP's Mode, and TALI's OPCODE and LENGTH. BGP
            octets give the version an OPEN carries, else their BGPContext's, else 4. A
            version gives its member, or raises ProtocolError where it has none, as for
@@ -211,8 +213,8 @@ And the member ``from_data`` gives through that base:
            read the data's version, and TALI its TALIContext's version, which gives its
            member, or raises ProtocolError where it has none, as for L2TP's 4. TALI
            without a TALIContext gives the member the data's OPCODE and LENGTH name.
-           DHCP, HTTP, ICMP, LinuxSLL, NTP and STP give the member whose data model the
-           data is, and raise ProtocolError on other data, such as a dict.
+           BGP, DHCP, HTTP, ICMP, LinuxSLL, NTP, RIP and STP give the member whose data
+           model the data is, and raise ProtocolError on other data, such as a dict.
        }
 
        IN["from_data<br/>through a family's dispatching base"] --> SUB

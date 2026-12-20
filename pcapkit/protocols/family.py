@@ -214,8 +214,8 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
             context: The ``context`` of the parse.
 
         Returns:
-            The member :meth:`_version_of` reads from them; a family whose octets
-            carry no version but name their member otherwise overrides this.
+            The member :meth:`_version_of` reads from them; a family that picks its
+            member by other means overrides this.
 
         Raises:
             ProtocolError: If the octets name no member.
@@ -235,8 +235,8 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
             The version, which :meth:`_member_of_version` then checks.
 
         Raises:
-            ProtocolError: If the octets carry none; a family whose octets carry
-                one overrides this.
+            ProtocolError: Always; each family that reaches the default
+                :meth:`_member_of_octets` overrides this.
 
         """
         raise ProtocolError(f'{cls._family_base().__name__}: no version in the octets')
