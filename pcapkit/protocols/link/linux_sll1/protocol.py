@@ -242,12 +242,17 @@ class LinuxSLL1(LinuxSLL[Data_LinuxSLL1, Schema_LinuxSLL1],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``link_addr_length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'packet_type': data.packet_type,
             'arphrd_type': data.arphrd_type,
             'link_addr': data.link_addr,
-            'link_addr_length': data.link_addr_length,
+            'link_addr_length': data.get('link_addr_length'),
             'protocol_type': data.protocol_type,
             'payload': cls._make_payload(data),
         }

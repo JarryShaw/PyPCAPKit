@@ -335,11 +335,16 @@ class DHCPv4(DHCP[Data_DHCPv4, Schema_DHCP], schema=Schema_DHCP, data=Data_DHCPv
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           An ``hlen`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'op': data.op,
             'htype': data.htype,
-            'hlen': data.hlen,
+            'hlen': data.get('hlen'),
             'hops': data.hops,
             'xid': data.xid,
             'secs': data.secs,

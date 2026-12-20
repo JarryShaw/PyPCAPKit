@@ -115,6 +115,7 @@ from pcapkit.protocols.internet.icmpv4.schema import Traceroute as Schema_Tracer
 from pcapkit.protocols.internet.icmpv4.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv4.schema import WhereAreYou as Schema_WhereAreYou
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.protocols.protocol import _computes
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -1871,6 +1872,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data = message.data
         return Schema_Echo(id=id, seq=seq, data=data)
 
+    @_computes('datagram_length')
     def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                                 message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
                                                 unused: 'bytes' = b'\x00',
@@ -1916,10 +1918,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
            structure (:rfc:`4884#section-4.1`); ``unused`` is the first octet
            of the second word alone.
 
+           A ``datagram_length`` absent from ``message`` is computed, as for a
+           fresh message (:issue:`4084`).
+
         """
         if message is not None:
             unused = self._fill_short_read(message.unused, size=1, model=message, field='data')
-            datagram_length, next_hop_mtu = message.datagram_length, message.next_hop_mtu
+            datagram_length, next_hop_mtu = message.get('datagram_length'), message.next_hop_mtu
             unused_2 = message.unused_2 if message.unused_2 is None else self._fill_short_read(
                 message.unused_2, size=2, model=message, field='data', offset=2)
             data, extension = message.data, message.extension
@@ -2067,6 +2072,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_RouterSolicitation(reserved=self._make_octets(reserved, size=4, name='reserved octets'),
                                          data=data)
 
+    @_computes('datagram_length')
     def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                       message: 'Optional[Data_TimeExceeded]' = None, /, *,
                                       unused: 'bytes' = b'\x00', datagram_length: 'Optional[int]' = None,
@@ -2107,10 +2113,13 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
            (:rfc:`4884#section-4.2`); ``unused`` is the first octet of the
            second word alone.
 
+           A ``datagram_length`` absent from ``message`` is computed, as for a
+           fresh message (:issue:`4084`).
+
         """
         if message is not None:
             unused = self._fill_short_read(message.unused, size=1, model=message, field='data')
-            datagram_length = message.datagram_length
+            datagram_length = message.get('datagram_length')
             unused_2 = self._fill_short_read(message.unused_2, size=2, model=message, field='data', offset=2)
             data, extension = message.data, message.extension
         octets, words = self._make_original_datagram(data, extension, datagram_length, unit=4, message=type,
@@ -2118,6 +2127,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         return Schema_TimeExceeded(unused=self._make_octets(unused, size=1, name='unused octet'), length=words,
                                    unused_2=self._make_octets(unused_2, size=2, name='unused octets'), data=octets)
 
+    @_computes('datagram_length')
     def _make_data_type_parameter_problem(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                           message: 'Optional[Data_ParameterProblem]' = None, /, *,
                                           pointer: 'int' = 0, datagram_length: 'Optional[int]' = None,
@@ -2158,9 +2168,12 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
            (:rfc:`4884#section-4.3`); ``unused`` is the last two octets of the
            second word.
 
+           A ``datagram_length`` absent from ``message`` is computed, as for a
+           fresh message (:issue:`4084`).
+
         """
         if message is not None:
-            pointer, datagram_length = message.pointer, message.datagram_length
+            pointer, datagram_length = message.pointer, message.get('datagram_length')
             unused = self._fill_short_read(message.unused, size=2, model=message, field='data', offset=2)
             data, extension = message.data, message.extension
         octets, words = self._make_original_datagram(data, extension, datagram_length, unit=4, message=type,

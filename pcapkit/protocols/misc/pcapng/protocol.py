@@ -4047,6 +4047,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            timestamp to the unit; ``packet`` given with ``packet_data`` raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``captured_len`` or ``original_len`` absent from ``block`` is computed, as for
+           a fresh block (:issue:`4084`).
+
         """
         warn('PCAP-NG: Packet Block has been obsolete! Please use Enhanced Packet Block and/or '
              'Simple Packet Block instead.', DeprecatedFormatWarning, stacklevel=stacklevel())
@@ -4057,8 +4062,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             interface_id = block.interface_id
             drop_count = block.drop_count
             timestamp = block.timestamp_epoch
-            captured_len = block.captured_len
-            original_len = block.original_len
+            captured_len = block.get('captured_len')
+            original_len = block.get('original_len')
             packet_data = self._make_packet_data(block)
             options = self._block_area(block, 'options')
         drop_count = self._make_uint(drop_count, bits=16, name='[PB] drop_count', alias='PCAP-NG')
@@ -4123,16 +4128,22 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
            (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``captured_len`` or ``original_len`` absent from ``block`` is computed, as for
+           a fresh block (:issue:`4084`).
+
         """
+        captured_len = None  # type: Optional[int]
         if block is not None:
-            original_len = block.original_len
+            original_len = block.get('original_len')
             packet_data = self._make_packet_data(block)
             # NOTE: The data model's ``captured_len`` already bounds the data,
             # including a block that kept octets past the snaplen (#1384).
-            captured_len = block.captured_len
-        else:
-            if original_len is None:
-                original_len = len(packet_data)
+            captured_len = block.get('captured_len')
+        if original_len is None:
+            original_len = len(packet_data)
+        if captured_len is None:
             # NOTE: An SPB belongs to interface 0, its Packet Data ``min(original_len,
             # snaplen)`` octets long as the parser reads it, so a longer packet is cut.
             if self._ctx is None or not self._ctx.interfaces:
@@ -4275,14 +4286,19 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            timestamp to the unit; ``packet`` given with ``packet_data`` raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``captured_len`` or ``original_len`` absent from ``block`` is computed, as for
+           a fresh block (:issue:`4084`).
+
         """
         if block is not None and hasattr(block, 'block_raw'):
             return self._make_block_short(block)  # type: ignore[return-value]
         if block is not None:
             interface_id = block.interface_id
             timestamp = block.timestamp_epoch
-            captured_len = block.captured_len
-            original_len = block.original_len
+            captured_len = block.get('captured_len')
+            original_len = block.get('original_len')
             packet_data = self._make_packet_data(block)
             options = self._block_area(block, 'options')
 
@@ -4401,13 +4417,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            A ``length`` absent from ``block`` is computed, as for a fresh block
            (:issue:`4083`).
 
+           A ``secrets_length`` absent from ``block`` is computed, as for a fresh block
+           (:issue:`4084`).
+
         """
         declared = None  # type: Optional[int]
         length = None  # type: Optional[int]
         if block is not None:
             secrets_type_val = block.secrets_type
             secrets_data = block.secrets_data
-            declared = block.secrets_length
+            declared = block.get('secrets_length')
             # NOTE: A data model without ``length`` records no cut, and the block length is computed (#4083).
             length = block.get('length')
             options = self._block_area(block, 'options')
@@ -4450,7 +4469,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             # NOTE: Packed in the context of the block it was parsed from, so
             # that a key log the block cut is still read as cut (#1980).
             secrets_held = len(secrets_data_val.pack({'__packet__': {
-                'length': length, 'secrets_length': block.secrets_length,
+                'length': length, 'secrets_length': declared,
             }}))
         else:
             secrets_held = len(secrets_data_val)
@@ -7096,7 +7115,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         packet = block.get('packet')
         if isinstance(packet, bytes):
-            return packet[:block.captured_len]
+            return packet[:block.get('captured_len')]
         return cls._make_payload(block)
 
     def _make_timestamp(self, timestamp: 'Optional[float | Decimal | dt_type | int]' = None, *,

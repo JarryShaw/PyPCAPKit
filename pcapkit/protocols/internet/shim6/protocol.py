@@ -463,7 +463,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         """
         return {
             'next': data.declared_next,
-            'len': data.len,
+            'len': data.get('len'),
             'data': data.data,
             'payload': cls._make_payload(data),
         }

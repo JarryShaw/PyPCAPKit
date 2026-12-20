@@ -352,12 +352,17 @@ class ARP(Link[Data_ARP, Schema_ARP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           An ``hlen`` or ``plen`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'htype': data.htype,
             'ptype': data.ptype,
-            'hlen': data.hlen,
-            'plen': data.plen,
+            'hlen': data.get('hlen'),
+            'plen': data.get('plen'),
             'oper': data.oper,
             'sha': data.sha,
             'spa': data.spa,

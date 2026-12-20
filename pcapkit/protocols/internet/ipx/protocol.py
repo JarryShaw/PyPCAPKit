@@ -316,12 +316,17 @@ class IPX(Internet[Data_IPX, Schema_IPX],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'chksum': data.chksum,
             'count': data.count,
             'type': data.type,
-            'total_length': data.len,
+            'total_length': data.get('len'),
             'dst': cls._make_ipx_address(data.dst),
             'src': cls._make_ipx_address(data.src),
             'payload': cls._make_payload(data),
