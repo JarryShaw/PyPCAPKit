@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The ICMP Code crawlers of types 5, 6, 9, 40, 42 and 43 render the committed modules (#3755).
+"""The ICMP Code crawlers of types 0, 4 to 6, 8 to 10, 13 to 18, 40, 42 and 43 render the committed modules (#3755).
 
 Each crawler is fed its registry as IANA serves it, split at its CRLF record
 separators as :meth:`Vendor.request <pcapkit.vendor.default.Vendor.request>` splits
@@ -23,6 +23,10 @@ __tier__ = 'LATEST'
 #: :mod:`tests.vendor.test_ipx_packet_unit` checks them.
 VENDOR_DEPS = ('requests', 'bs4', 'html5lib')
 HAS_VENDOR_DEPS = all(importlib.util.find_spec(name) is not None for name in VENDOR_DEPS)
+
+#: The one row IANA serves in the Code registry of each of types 0, 4, 8, 10 and 13 to 18,
+#: crawled as served, so code 0 is the member its label names (ruling B on #3755).
+NO_CODE = (('Codes,Description,Reference', '0,No Code,'), {0: 'No_Code', 1: 'Unassigned', 255: 'Unassigned'})
 
 #: Module -> (class, the registry's CSV as IANA serves it, lines ended ``\r\n``, and
 #: value -> member name).
@@ -67,6 +71,16 @@ REGISTRIES = {
         '4,Multiple Interfaces Satisfy Query,[RFC 8335]',
         '5-255,Unassigned,',
     ), {0: 'No_Error', 4: 'Multiple_Interfaces_Satisfy_Query', 5: 'Unassigned', 255: 'Unassigned'}),
+    'echo_reply_code': ('EchoReplyCode', *NO_CODE),
+    'source_quench_code': ('SourceQuenchCode', *NO_CODE),
+    'echo_code': ('EchoCode', *NO_CODE),
+    'router_solicitation_code': ('RouterSolicitationCode', *NO_CODE),
+    'timestamp_code': ('TimestampCode', *NO_CODE),
+    'timestamp_reply_code': ('TimestampReplyCode', *NO_CODE),
+    'information_request_code': ('InformationRequestCode', *NO_CODE),
+    'information_reply_code': ('InformationReplyCode', *NO_CODE),
+    'address_mask_request_code': ('AddressMaskRequestCode', *NO_CODE),
+    'address_mask_reply_code': ('AddressMaskReplyCode', *NO_CODE),
 }
 
 
