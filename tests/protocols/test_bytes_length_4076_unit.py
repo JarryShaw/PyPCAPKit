@@ -10,6 +10,7 @@ IGMP and STP picked their member from fewer octets than a stream gave them.
 
 from __future__ import annotations
 
+import importlib
 import io
 import sys
 import unittest
@@ -48,6 +49,17 @@ MESSAGES = {
 
 #: A ``length`` that :meth:`io.BytesIO.read` refuses with :exc:`OverflowError` (#1975).
 PAST_MAXSIZE = sys.maxsize + 1
+
+
+def current(klass: 'type') -> 'type':
+    """``klass`` from the module :data:`sys.modules` holds, where IGMP and STP look up their members.
+
+    Under plain :mod:`unittest`, a module run earlier may purge and re-import :mod:`pcapkit`. A
+    base bound at load time then picks the new import's member, no subclass of it, and never
+    initialises it (#981).
+
+    """
+    return getattr(importlib.import_module(klass.__module__), klass.__qualname__)
 
 
 def outcome(call: 'Callable[[], Any]') -> 'tuple[Any, ...]':
@@ -91,6 +103,7 @@ class NegativeLengthPeekTests(unittest.TestCase):
     def test_member(self) -> None:
         """IGMP and STP pick from :obj:`bytes` the member they pick from a stream."""
         for name, (base, member, octets) in MESSAGES.items():
+            base, member = current(base), current(member)
             for length in (-1, -3):
                 with self.subTest(name, length=length):
                     self.assertIs(type(base.__new__(base, octets, length)), member)
@@ -106,13 +119,15 @@ class LengthPastMaxsizeTests(unittest.TestCase):
         """Raw keeps every octet, and IGMP and STP peek them all to pick their member."""
         self.assertEqual(outcome(lambda: Raw(PACKET, PAST_MAXSIZE))[:2], (Raw, PACKET))
         for name, (base, member, octets) in MESSAGES.items():
+            base, member = current(base), current(member)
             with self.subTest(name):
                 self.assertIs(type(base.__new__(base, octets, PAST_MAXSIZE)), member)
 
     def test_parses_as_their_count(self) -> None:
         """A parse given such a ``length`` is the one given ``len(octets)``."""
         # NOTE: Not IGMP, whose members classify a message by the length given.
-        cases = [(IPv4, PACKET), (Raw, PACKET)] + [(base, octets) for base, _, octets in MESSAGES.values() if base is STP]
+        cases = [(IPv4, PACKET), (Raw, PACKET)]
+        cases += [(current(base), octets) for base, _, octets in MESSAGES.values() if base is STP]
         for klass, octets in cases:
             with self.subTest(klass.__name__, size=len(octets)):
                 self.assertEqual(outcome(lambda: klass(octets, PAST_MAXSIZE)),  # pylint: disable=cell-var-from-loop
