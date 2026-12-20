@@ -64,3 +64,8 @@ I/O Objects
 
 .. autofunction:: pcapkit.corekit.io.advance
 .. autofunction:: pcapkit.corekit.io.can_seek
+
+Internal Definitions
+--------------------
+
+.. autofunction:: pcapkit.corekit.io._read_stream

@@ -51,7 +51,7 @@ from pcapkit.corekit.context import ContextRegistry
 from pcapkit.corekit.decorators import beholder, seekset
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField, SwitchField
 from pcapkit.corekit.infoclass import Info
-from pcapkit.corekit.io import can_seek
+from pcapkit.corekit.io import _read_stream, can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
@@ -1015,14 +1015,13 @@ def _read_ahead(new: '_FT') -> '_FT':
 
     A base peeks at a packet to pick its member, then seeks back. A stream that
     cannot really seek, as :func:`~pcapkit.corekit.io.can_seek` finds, is read
-    instead, to ``length`` octets, or to its end where ``length`` is :data:`None` or
-    negative, as :meth:`io.BufferedIOBase.read` reads, stopping where a read gives
-    none: the member is picked from those octets as from a seekable stream holding
-    them, and parses them through :attr:`ProtocolBase.__read_ahead__`, as if given as
-    :obj:`bytes`, and the stream is left past them, refused or not (:issue:`4072`).
-    :obj:`bytes` are handed on as a seekable stream holding them, so ``length``
-    bounds the peek as it bounds a read of that stream (:issue:`4076`). Either
-    stream is handed on with ``length`` cut by :func:`_clamp_length`.
+    instead, by :func:`~pcapkit.corekit.io._read_stream`: the member is picked from
+    those octets as from a seekable stream holding them, and parses them through
+    :attr:`ProtocolBase.__read_ahead__`, as if given as :obj:`bytes`, and the stream
+    is left past them, refused or not (:issue:`4072`). :obj:`bytes` are handed on as
+    a seekable stream holding them, so ``length`` bounds the peek as it bounds a read
+    of that stream (:issue:`4076`). Either stream is handed on with ``length`` cut by
+    :func:`_clamp_length`.
 
     Args:
         new: The base's ``__new__``.
@@ -1041,18 +1040,7 @@ def _read_ahead(new: '_FT') -> '_FT':
         # NOTE: A file-like without ``seekable()`` is peeked as before.
         if not hasattr(file, 'seekable') or can_seek(file):
             return new(cls, file, length, **kwargs)
-        chunks = []  # type: list[bytes]
-        limit = None if length is None or length < 0 else length
-        size = 0
-        while limit is None or size < limit:
-            # NOTE: A raw stream may read short, so read on to ``length``; a non-blocking one
-            # with nothing to read gives ``None``, which ends it.
-            chunk = file.read(-1 if limit is None else limit - size)
-            if not chunk:
-                break
-            chunks.append(chunk)
-            size += len(chunk)
-        octets = b''.join(chunks)
+        octets = _read_stream(file, length)
         self = new(cls, io.BytesIO(octets), _clamp_length(octets, length), **kwargs)
         self.__read_ahead__ = octets
         return self
@@ -2618,7 +2606,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         .. versionchanged:: 1.13.0
 
            :obj:`bytes` are parsed to ``length``, as a stream holding them is,
-           rather than whole (:issue:`4076`).
+           rather than whole (:issue:`4076`). A stream given a ``length`` past
+           its octets parses them, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
 
         """
         if file is None:
@@ -3362,7 +3352,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         Returns:
             The octets a family base read of ``file`` (:attr:`__read_ahead__`);
-            else ``file.read(length)``, :obj:`bytes` read as a stream holding them,
+            else ``file`` read by :func:`~pcapkit.corekit.io._read_stream`
+            (:issue:`4092`), :obj:`bytes` read as a stream holding them,
             ``length`` cut by :func:`_clamp_length` (:issue:`4076`).
 
         .. versionadded:: 1.13.0
@@ -3371,7 +3362,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         if isinstance(file, bytes):
             return io.BytesIO(file).read(_clamp_length(file, length))
         octets = self.__dict__.pop('__read_ahead__', None)  # type: Optional[bytes]
-        return file.read(length) if octets is None else octets  # type: ignore[arg-type]
+        return _read_stream(file, length) if octets is None else octets
 
     def _read_unpack(self, size: 'int' = 1, *, signed: 'bool' = False,
                      lilendian: 'bool' = False, quiet: 'bool' = False) -> 'int':

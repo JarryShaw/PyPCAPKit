@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Generic, NamedTuple, TypeVar, cast
 from pcapkit.corekit.fields.field import FieldBase, _give_back_fill, _zero_filled_items
 from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField, SchemaField
 from pcapkit.corekit.fields.numbers import NumberField
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.utilities import config
@@ -307,6 +308,12 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
            A schema item running past the octets of a list whose reader refuses
            it warns nothing before the refusal (:issue:`3791`).
 
+        .. versionchanged:: 1.13.0
+
+           A list, or an item in it, sized past what one read can take reads as
+           one sized past its octets does, rather than raising
+           :exc:`OverflowError` or :exc:`MemoryError` (:issue:`4092`).
+
         """
         length = self._length
         if isinstance(buffer, bytes):
@@ -315,7 +322,8 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
             file = buffer
 
         if self._item_type is None:
-            return file.read(length)
+            # NOTE: Read in steps, so a length past the octets gives them (#4092).
+            return _read_stream(file, length)
 
         # NOTE: ``SchemaField`` is imported at module level: a re-executed ``misc`` (as the #439 tests
         # force) would mint a second class this ``isinstance`` misses, mis-sizing items (#525).
@@ -422,7 +430,8 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
                 if length < 0:
                     raise FieldValueError(f'Field {self.name} has invalid length.')
 
-                buffer = file.read(field.length)
+                # NOTE: Read in steps, as the list's own read is, so the item refuses its octets (#4092).
+                buffer = _read_stream(file, field.length)
                 data = field.unpack(buffer, packet)
                 offset = file.tell()
 

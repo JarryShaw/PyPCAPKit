@@ -899,6 +899,47 @@ def advance(file: 'IO[bytes]', count: 'int', /) -> 'None':
         count -= step
 
 
+def _read_stream(file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+    """Read ``file`` to ``length`` octets, or to its end where ``length`` is :data:`None` or negative.
+
+    As :meth:`io.BufferedIOBase.read` reads, stopping where a read gives none. A read of a
+    file or a pipe allocates what it asks for up front, and any read past :data:`sys.maxsize`
+    overflows, so no read of a given ``length`` asks for more than
+    :data:`~pcapkit.utilities.config.READ_CHUNK` octets: a ``length`` past the octets reads
+    them (:issue:`4092`). A :data:`None` or negative ``length`` reads by ``read(-1)``, which
+    no chunk bounds, until a read gives none.
+
+    Where :data:`~pcapkit.utilities.config.READ_CHUNK` is ``-1``, a read asks for all of
+    ``length`` up to :data:`sys.maxsize`, so a large one fails as the stream's own read
+    does: :meth:`io.BufferedReader.read` of a file or a pipe raises :exc:`MemoryError` at
+    ``2 ** 40``, and :exc:`OverflowError` (``byte string is too large``) at
+    :data:`sys.maxsize`.
+
+    Args:
+        file: Source packet stream.
+        length: Length of packet data.
+
+    Returns:
+        The octets read.
+
+    .. versionadded:: 1.13.0
+
+    """
+    step = sys.maxsize if config.READ_CHUNK == -1 else min(config.READ_CHUNK, sys.maxsize)
+    limit = None if length is None or length < 0 else length
+    chunks = []  # type: list[bytes]
+    size = 0
+    while limit is None or size < limit:
+        # NOTE: A raw stream may read short, so read on to ``length``; a non-blocking one
+        # with nothing to read gives ``None``, which ends it.
+        chunk = file.read(-1 if limit is None else min(limit - size, step))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    return b''.join(chunks)
+
+
 class PeekableStream:
     """Give a seekable binary stream without ``peek`` one.
 

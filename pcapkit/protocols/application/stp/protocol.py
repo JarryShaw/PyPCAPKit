@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.stp.port_role import PortRole as Enum_PortRole
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.corekit.sentinels import NO_VALUE
@@ -314,6 +315,9 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
            :obj:`bytes` given a negative ``length`` pick it from all their octets,
            as a stream holding them does, rather than from all but the last
            ``-length`` (:issue:`4076`).
+           A stream given a ``length`` past what one read can take parses its
+           octets, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
 
         """
         if cls is not STP:
@@ -328,7 +332,7 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         version = kwargs.get('version')
         if version is None:
             offset = file.tell()
-            data = file.read(-1 if length is None else length)
+            data = _read_stream(file, length)
             file.seek(offset)
             version = cls._classify(data)
             if version < 0:
