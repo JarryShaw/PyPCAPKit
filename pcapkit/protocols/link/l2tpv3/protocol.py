@@ -701,6 +701,11 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'version': data.version,
@@ -709,7 +714,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             'flags': data.flags,
             'reserved_bits': data.reserved_bits or 0,
             # NOTE: As ``total_length``, since ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'ccid': data.ccid,
             'ns': data.ns,
             'nr': data.nr,

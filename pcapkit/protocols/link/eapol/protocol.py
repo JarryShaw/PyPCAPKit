@@ -292,12 +292,17 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'version': data.version,
             'type': data.type,
             # NOTE: As ``body_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'body_length': data.length,
+            'body_length': data.get('length'),
             'payload': cls._make_payload(data),
             'trailer': data.get('trailer', b''),
         }

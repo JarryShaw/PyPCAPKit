@@ -483,7 +483,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         return {
             'marker': data.marker,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'type': data.type,
             'message': data.message,
             'payload': cls._make_payload(data),

@@ -401,6 +401,11 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'type': data.flags.type,
@@ -409,7 +414,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
             'version': data.version,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would
             # never reach :meth:`make`, dropping the Length field and ``L`` flag (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             # NOTE: So a control message captured without ``L`` rebuilds as captured, not
             # gaining the Length field :meth:`make` gives by default.
             'length_flag': data.flags.len,

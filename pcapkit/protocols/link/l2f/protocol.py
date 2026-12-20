@@ -445,6 +445,11 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'version': data.version,
@@ -456,7 +461,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             'mid': data.mid,
             'clid': data.clid,
             # NOTE: As ``total_length``, since ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'offset': data.offset,
             'padding': data.padding,
             'key': data.key,

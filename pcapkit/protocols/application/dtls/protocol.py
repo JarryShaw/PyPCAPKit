@@ -889,6 +889,11 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             ``tls12_cid`` record by its content type, and a unified header by
             ``sequence_long``, its ``S`` bit, which no other record has.
 
+        .. versionchanged:: 1.13.0
+
+           A unified-header record without ``length`` takes the ``length_present``
+           default of :meth:`make` (:issue:`4083`).
+
         """
         if data.get('content_type') == Enum_ContentType.tls12_cid:
             data = cast('Data_DTLSCIDCiphertext', data)
@@ -903,16 +908,20 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
             }
         if 'sequence_long' in data:
             data = cast('Data_DTLSCiphertext', data)
-            return {
+            fields = {
                 'ciphertext': True,
                 'epoch': data.epoch,
                 'cid': data.cid,
                 'sequence_number': data.sequence_number,
                 'sequence_long': data.sequence_long,
-                'length_present': data.length is not None,
                 'content': data.content,
                 'payload': cls._make_payload(data),
-            }
+            }  # type: dict[str, Any]
+            # NOTE: ``length`` doubles as the ``L`` bit, ``None`` where the record has no Length
+            # field; absent, :meth:`make`'s default sets the bit (#4083).
+            if 'length' in data:
+                fields['length_present'] = data.length is not None
+            return fields
         data = cast('Data_DTLS', data)
         return {
             'content_type': data.content_type,
