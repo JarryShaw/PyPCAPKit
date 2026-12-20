@@ -2225,23 +2225,20 @@ class HTTPUnitTests(unittest.TestCase):
                     HTTPv2(io.BytesIO(short), len(short))
 
     def test_httpv2_unpack_rejects_an_implicit_short_buffer_but_not_an_empty_one(self) -> None:
-        """The ``length=None`` path: non-empty short is rejected, empty is not.
+        """The ``length=None`` path: non-empty short is rejected, and so is empty.
 
         ``unpack`` resolves ``length`` from ``len(self)`` only when the caller
         leaves it ``None`` -- exercised nowhere else in this module, since
         every other case above passes an explicit ``length``. A *non-empty*
         buffer under nine octets is malformed regardless of how ``length``
-        arrived, so it is still rejected here. A *genuinely empty* one is not:
-        that is :meth:`Schema.unpack`'s own "no more packets" signal
-        (:exc:`StreamEOFError`), and forwarding a resolved ``0`` in its place --
-        rather than the original ``None`` -- would misreport that signal as a
-        malformed packet instead of preserving it.
+        arrived, so it is still rejected here. A *genuinely empty* one is
+        refused by :meth:`Protocol.unpack` instead (#4065).
 
         """
         import io
 
         from pcapkit.protocols.application.httpv2.protocol import HTTPv2
-        from pcapkit.utilities.exceptions import ProtocolError, StreamEOFError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for size in range(1, 9):
             with self.subTest(size=size):
@@ -2249,7 +2246,7 @@ class HTTPUnitTests(unittest.TestCase):
                 with self.assertRaises(ProtocolError):
                     HTTPv2(io.BytesIO(short))  # no explicit length
 
-        with self.assertRaises(StreamEOFError):
+        with self.assertRaisesRegex(ProtocolError, r'^HTTPv2: no octets to parse$'):
             HTTPv2(io.BytesIO(b''))  # no explicit length, genuinely exhausted
 
     def test_httpv2_frame_constructors_cover_all_frame_types_and_branches(self) -> None:

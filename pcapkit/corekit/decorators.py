@@ -301,11 +301,8 @@ def prepare(func: 'Callable[Concatenate[Type[R_prepare], bytes | IO[bytes], Opti
                 data.seek(current)
 
         if length == 0 and not declared_length:
-            # Quiet: this is the frame reader's ordinary "no more packets"
-            # signal, caught as such by
-            # ``pcapkit.foundation.extraction.Extractor`` and friends -- cf.
-            # ``pcapkit.protocols.protocol.ProtocolBase._read_unpack``'s
-            # ``StructError(..., quiet=True, eof=True)`` for the same pattern.
+            # Quiet, as an exhausted stream rather than a fault. The capture readers check their
+            # floors, and ``Protocol.unpack`` its octets (#4065), before calling ``Schema.unpack``.
             raise StreamEOFError('prepare: end of stream', quiet=True)
 
         if packet is None:

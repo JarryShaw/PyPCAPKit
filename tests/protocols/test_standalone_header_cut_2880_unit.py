@@ -342,11 +342,11 @@ class StandaloneHeaderCutTests(unittest.TestCase):
 
     def test_a_header_given_no_octets_is_cut_at_its_first_field(self) -> None:
         # a length of zero given reaches the version checks with nothing read; with none
-        # given, an empty stream ends the parse as before
+        # given, an empty stream is refused (#4065)
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.protocols.link.pppoe.protocol import PPPoE
-        from pcapkit.utilities.exceptions import StreamEOFError
+        from pcapkit.utilities.exceptions import ProtocolError
 
         for klass, record in ((IPv4, ('vihl', 0)), (IPv6, ('hextet', 0)), (PPPoE, ('info', 0))):
             with self.subTest(protocol=klass.__name__):
@@ -354,7 +354,7 @@ class StandaloneHeaderCutTests(unittest.TestCase):
                 self.assertIsNone(refusal)
                 self.assertEqual(layer.info.get('__short_read__'), record)
                 self.assertEqual(type(layer).from_data(layer.info).data, b'')
-                with self.assertRaises(StreamEOFError):
+                with self.assertRaisesRegex(ProtocolError, rf'^{klass.__name__}: no octets to parse$'):
                     klass(b'')
 
     def test_a_complete_malformed_header_still_refuses(self) -> None:

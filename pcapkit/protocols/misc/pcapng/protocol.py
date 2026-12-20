@@ -6549,10 +6549,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         to stop with the frames read so far, so -- unlike a refusal inside
         :meth:`FieldBase.unpack <pcapkit.corekit.fields.field.FieldBase.unpack>`,
         which has no catch point above it and would abort the whole extraction --
-        this costs no frame that was actually in the file. It is the same signal
+        this costs no frame that was actually in the file. It is the error
         :func:`~pcapkit.corekit.decorators.prepare` raises for a *derived*
-        remainder of exactly zero; a remainder of one, two or three octets
-        passes that check and is caught here instead.
+        remainder of zero, raised here for any remainder under twelve, zero
+        included, since this check runs before :meth:`Schema.unpack
+        <pcapkit.protocols.schema.Schema.unpack>`.
 
         Note:
             This runs on both of :meth:`unpack`'s paths. On the parsing path the

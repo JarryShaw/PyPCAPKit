@@ -156,6 +156,12 @@ rather than a keyword is wrong:
      - :exc:`TypeError`, naming each
    * - no octets, as ``Proto(None)``
      - :exc:`TypeError`, naming ``from_fields``
+   * - a file holding no octets, as ``Proto(b'')``
+     - :exc:`~pcapkit.utilities.exceptions.ProtocolError`, naming the class or the
+       member a family base parses it as (:issue:`4065`); the capture readers
+       :class:`~pcapkit.protocols.misc.pcap.frame.protocol.Frame` and
+       :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` raise
+       :exc:`~pcapkit.utilities.exceptions.StreamEOFError`, which ends a capture
    * - a stop that is no field, or a ``length``, given no file
      - :exc:`TypeError`, naming each
    * - a ``file`` or ``length`` keyword no field takes
