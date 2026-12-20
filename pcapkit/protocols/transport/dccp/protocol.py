@@ -686,6 +686,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             for key, option in options.items(multi=True):
                 code = self._make_index(key, Enum_Option, bits=8, name='option type')
                 maker = self._option_maker(code)
+                self._check_builder(maker, option, name=f'[Opt {code}]', whole=True)
                 # NOTE: An option the data ended before the Length of is its type octet captured (#3832),
                 # which a construction reads again (#3519).
                 declared = check_declared(option, f'{self.alias}: [Opt {code}]', self._reread_option,

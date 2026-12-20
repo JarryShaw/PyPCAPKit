@@ -4711,6 +4711,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
+        self._check_builder(meth, chunk, name=f'[Chunk {code}]', positional=2, whole=True)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
     def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
@@ -4818,6 +4819,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Param {code}]', positional=2)
+        self._check_builder(meth, parameter, name=f'[Param {code}]', positional=2, whole=True)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
     def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
@@ -4925,6 +4927,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Cause {code}]', positional=2)
+        self._check_builder(meth, cause, name=f'[Cause {code}]', positional=2, whole=True)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
     def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long

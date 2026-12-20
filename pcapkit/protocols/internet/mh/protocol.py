@@ -1692,8 +1692,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, data, name=f'[Type {type_val}]', positional=0)
             if isinstance(data, dict):
-                self._check_builder(meth, data, name=f'[Type {type_val}]', positional=0)
                 data_val = meth(**data)
             else:
                 data_val = meth(data)
@@ -11881,6 +11881,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
             # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again (#3519).
             declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
@@ -11965,6 +11966,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type')
+            self._check_builder(self._make_fid_suboption, option, name=f'[FID SubOpt {code}]', positional=2, whole=True)
             declared = check_declared(
                 option, f'{self.alias}: [FID SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Flow_Identification_Mobility_Option, 'suboptions'),
@@ -12127,6 +12129,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type')
+            self._check_builder(self._make_ani_suboption, option, name=f'[ANI SubOpt {code}]', positional=2, whole=True)
             declared = check_declared(
                 option, f'{self.alias}: [ANI SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Access_Network_Identifier, 'suboptions'),
@@ -12297,6 +12300,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in attributes.items(multi=True):
             code = self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type')
+            self._check_builder(self._make_qos_attribute, option, name=f'[QoS Attr {code}]', positional=2, whole=True)
             declared = check_declared(
                 option, f'{self.alias}: [QoS Attr {code}]',
                 functools.partial(self._reread_item, Enum_Option.Quality_of_Service, 'attributes'),
@@ -12476,6 +12480,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8, name='sub-option type')
+            self._check_builder(self._make_lcmp_suboption, option, name=f'[LCMP SubOpt {code}]', positional=2,
+                                whole=True)
             declared = check_declared(
                 option, f'{self.alias}: [LCMP SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.LMA_Controlled_MAG_Parameters, 'suboptions'),
@@ -12635,6 +12641,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, extension, name=f'[CGA Ext {code}]', whole=True)
             declared = check_declared(extension, f'{self.alias}: [CGA Ext {code}]', self._reread_extension,
                                       lambda read, meth=meth, code=code: meth(code, read).pack())
             data = meth(code, extension) if declared is None else declared

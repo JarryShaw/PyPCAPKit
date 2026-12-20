@@ -11145,6 +11145,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     meth = cast('ExtensionConstructor', getattr(self, f'_make_ext_{name}', self._make_ext_unknown))
                 else:
                     meth = name[1]
+                self._check_builder(meth, data, name=f'[Extension {ext_type}]', positional=2, whole=True)
                 schema = meth(ext_type, data, msg_type=msg_type, **kwargs)
                 if not isinstance(schema, Schema):
                     raise ProtocolError(f'{self.alias}: [Extension {ext_type}] constructor must return a Schema, '

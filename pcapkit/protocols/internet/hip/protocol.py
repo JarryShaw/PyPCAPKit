@@ -2111,11 +2111,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                     else:
                         meth = name[1]
 
+                    self._check_builder(meth, args, name=f'[ParamNo {code}]', alias=f'HIPv{version}')
                     if isinstance(args, Data_Parameter):
                         data = self._make_hip_param_data(meth, code, args,
                                                          version=version)  # type: Schema_Parameter
                     else:
-                        self._check_builder(meth, args, name=f'[ParamNo {code}]', alias=f'HIPv{version}')
                         data = meth(code, version=version, **args)
                     data_packed = data.pack()
 
@@ -2135,6 +2135,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, param, name=f'[ParamNo {code}]', alias=f'HIPv{version}', whole=True)
             # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again, its verification outcomes aside (#3519).
             declared = check_declared(

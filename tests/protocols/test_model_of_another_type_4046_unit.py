@@ -13,10 +13,10 @@ where the same fields as a mapping raise
 
 Each kept case gives a data model the check takes, and expects what its fields as
 a mapping give, or the octets it was parsed from: the item's own model, a subclass
-of the model its reader names, a parallel class, a model whose fields are the
-builder's keywords, a generic :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`,
-a PCAP-NG block rebuilt into the model its own derives from, and any model where
-the builder's fields cannot be known.
+of the model its reader names, a parallel class, a generic
+:class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`, a PCAP-NG block rebuilt into
+the model its own derives from, and any model where the builder's fields cannot be
+known.
 
 This module is unit tier: it constructs its own octets and reads no capture.
 
@@ -72,13 +72,11 @@ CASES = (
     ('pcapng-record', 'nrb_record_ipv4', 'nrb_record_end'),
 )
 
-#: Kept as :data:`CASES` gives them: the item's own model; a ``DUID_LL``, which the
-#: reader names as the ``OptionData`` it derives from; and a Binding Refresh Advice
-#: option's ``interval``, a keyword of the MESG-ID option's builder alone.
+#: Kept as :data:`CASES` gives them: the item's own model, and a ``DUID_LL``, which
+#: the reader names as the ``OptionData`` it derives from.
 KEPT = (
     ('hopopt-option', 'Router_Alert', 'Router_Alert'),
     ('dhcpv6-option', 'OPTION_CLIENTID', 'OPTION_CLIENTID'),
-    ('mh-option', 'Binding_Refresh_Advice', 'MESG_ID_OPTION_TYPE'),
 )
 
 
@@ -190,16 +188,12 @@ class ModelOfAnotherTypeTests(unittest.TestCase):
             with self.subTest(family=label, given=given, built=built), \
                     time_limit(CASE_TIMEOUT), warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                family, source, target, octets, model = self._parsed(label, given, built)
+                family, _, target, octets, model = self._parsed(label, given, built)
 
                 mapping = _outcome(lambda: family.build(target.code, dict(model)))
                 with mock.patch.dict(family.build.__globals__, {'dict': _hand_on}):
                     modelled = _outcome(lambda: family.build(target.code, model))
-                if source is target:
-                    self.assertEqual((mapping, modelled), (('built', octets),) * 2)
-                else:
-                    # NOTE: A MESG-ID option is stamped with the time it is built at, so the outcomes alone compare.
-                    self.assertEqual((mapping[0], modelled[0]), ('built', 'built'))
+                self.assertEqual((mapping, modelled), (('built', octets),) * 2)
 
     def test_parallel_class(self) -> None:
         """A HOPOPT option's data model builds the IPv6-Opts option its fields give."""

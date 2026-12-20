@@ -561,8 +561,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, frame, name=f'[Type {type_val}]', positional=0)
             if isinstance(frame, dict):
-                self._check_builder(meth, frame, name=f'[Type {type_val}]', positional=0)
                 frame_val, frame_flags = meth(**frame)
             else:
                 frame_val, frame_flags = meth(frame)

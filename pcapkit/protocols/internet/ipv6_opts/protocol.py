@@ -751,6 +751,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
             # one whose length disagreed with its fields is the octets that length declared (#3258),
             # which a construction reads again (#3519)
             declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
@@ -2068,7 +2069,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
         )
 
     @_layout(lambda opt: Data_QuickStartReportOption if opt.get('func') == Enum_QSFunction.Report_of_Approved_Rate
-             else Data_QuickStartRequestOption)
+             else Data_QuickStartRequestOption, unpicked=(Data_UnassignedOption,))
     def _make_opt_qs(self, code: 'Enum_Option', opt: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,  # pylint: disable=line-too-long
                      func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
                      rate: 'int' = 0,

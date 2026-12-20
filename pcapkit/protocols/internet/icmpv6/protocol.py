@@ -971,8 +971,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
             if isinstance(body, dict):
-                self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)
@@ -7220,6 +7220,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options_list = []
         for key, option in options.items(multi=True):
             code = self._make_index(key, Enum_NDOption, bits=8, name='option type')
+            # NOTE: One the capture cut before its Length reads undecoded, whatever its type.
+            cut = isinstance(option, Data_UnknownOption) and not option.length
+            maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
+            self._check_builder(maker, option, name=f'[OptNo {code}]', whole=True)
 
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
@@ -7228,10 +7232,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if declared is not None:
                 options_list.append(declared)
                 continue
-
-            # NOTE: One the capture cut before its Length reads undecoded, whatever its type.
-            cut = isinstance(option, Data_UnknownOption) and not option.length
-            maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
             options_list.append(maker(code, option))
         return options_list
 
