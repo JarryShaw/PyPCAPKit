@@ -730,9 +730,9 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         lists for each engine: Wireshark flags octets a long one leaves, but
         reads an even Length's RDNSS (:issue:`3417`) or Source or Target
         Address List option (:issue:`3416`) on to the end of the address it
-        ends inside, refused past the message, and an RSA Signature option's
-        Reserved and Key Hash whatever its Length, refused where they run past
-        the message (:issue:`3545`); and Scapy frames an option its classes fix
+        ends inside, and an RSA Signature option's Reserved and Key Hash
+        whatever its Length (:issue:`3545`), each refused past the message;
+        and Scapy frames an option its classes fix
         the fields of by them (:issue:`3296`), a Source or Target Link-Layer
         Address option's among them, as :func:`link_layer_address_length` reads
         it (:issue:`3415`), whether or not they run past the message
@@ -742,21 +742,13 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
 
     .. versionadded:: 1.10.0
 
-    .. versionchanged:: 1.13.0
-
-       Under ``wireshark``, refuses an RSA Signature option whose Reserved and
-       Key Hash run past the message (:issue:`3545`).
-
     """
     listed = mismatch.declared > mismatch.fields and option.type in (
         Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
         Enum_NDOption.Target_Address_List,
     )
     if engine == 'wireshark':
-        # NOTE: dissect_icmpv6_nd_opt reads an RSA Signature's 20 octets, Type and Length included, whatever
-        # its Length; on its own, an empty Digital Signature leaves the measure short, so ``left`` decides (#3545).
-        signature = option.type == Enum_NDOption.RSA_Signature_option and mismatch.left < 20
-        if mismatch.past or signature:
+        if mismatch.past:
             return 'refuse'
         if listed:
             # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).

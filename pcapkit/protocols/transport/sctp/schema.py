@@ -613,7 +613,7 @@ class PaddedOptionField(OptionField):
         read = file.tell() - offset
         # NOTE: Fields read whole count off ``__length__`` no more than they read, so ``fields`` passes
         # ``read`` only where the data ends inside them, as in ``NestedOptionField._read_by_length`` (#3890).
-        fields = max(read, length - cast('int', packet.get('__length__', length)))
+        fields = max(read, self._fields_length(option, packet, length))
         mismatch = LengthMismatch(padded, fields, fields > read + self._data_after,
                                   self._length - length, length)
         mimic = self._mimic_length(option, mismatch)
@@ -841,7 +841,7 @@ class NestedOptionField(PaddedOptionField):
 
         # NOTE: The data holds the area, so it ends inside fields running past the Length, before the
         # padding ends; with the padding there, ``OptionField`` reads the item within its Length (#3350).
-        fields = max(read, length - cast('int', packet.get('__length__', length)))
+        fields = max(read, self._fields_length(option, packet, length))
         mismatch = LengthMismatch(padded, fields, fields > read + self._data_after, start, length)
         self._overrun = (self._disagrees(where, padded, fields), self._mimic_length(option, mismatch))
         return option
