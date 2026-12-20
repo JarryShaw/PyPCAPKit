@@ -166,6 +166,13 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
     #: The ``Raw`` a header-walk stopped on, returned unparsed as the upper layer.
     _walk_upper = None  # type: Optional[ProtocolBase]
 
+    #: Keys a parse adds beyond those of
+    #: :attr:`ProtocolBase.__parse_keys__ <pcapkit.protocols.protocol.ProtocolBase.__parse_keys__>`,
+    #: as the extension headers it holds by name (:issue:`4079`).
+    #:
+    #: .. versionadded:: 1.13.0
+    __parse_keys__ = ('hopopt', 'opts', 'route', 'frag', 'mh', 'hipv1', 'hipv2')
+
     ##########################################################################
     # Properties.
     ##########################################################################

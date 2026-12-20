@@ -7894,11 +7894,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A data model whose ``prefix_length`` is :obj:`None` takes the length of
+           its ``prefix``, as the keywords do (:issue:`4074`).
+
         """
         if option is not None:
             reserved = getattr(option, 'reserved', b'\x00')
             prefix_length = option.prefix_length
             prefix_addr = option.prefix
+            # NOTE: One short of its Prefix Length takes the prefix's, as the keywords do (#4074).
+            if prefix_length is None:
+                try:
+                    prefix_length = ipaddress.IPv6Interface(prefix_addr).network.prefixlen
+                except ValueError:
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid mobile network prefix: '
+                                        f'{prefix_addr!r}') from None
         else:
             try:
                 # NOTE: An interface keeps bits past its length, unlike a network, and takes an address,
@@ -11847,6 +11859,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         if isinstance(options, list):
             options_list = []  # type: list[Schema_Option | bytes]
@@ -11887,6 +11909,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+            option = self._fill_item(meth, option)
             # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again (#3519).
             declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
@@ -11954,6 +11977,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         if isinstance(suboptions, list):
             entries = []  # type: list[Schema_FlowIdentificationSuboption | bytes]
@@ -11972,6 +12005,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type')
             self._check_builder(self._make_fid_suboption, option, name=f'[FID SubOpt {code}]', positional=2, whole=True)
+            option = self._fill_item(self._make_fid_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [FID SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Flow_Identification_Mobility_Option, 'suboptions'),
@@ -12117,6 +12151,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         if isinstance(suboptions, list):
             entries = []  # type: list[Schema_ANISuboption | bytes]
@@ -12135,6 +12179,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type')
             self._check_builder(self._make_ani_suboption, option, name=f'[ANI SubOpt {code}]', positional=2, whole=True)
+            option = self._fill_item(self._make_ani_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [ANI SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Access_Network_Identifier, 'suboptions'),
@@ -12288,6 +12333,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If the fields of an attribute hold one
                 its builder never reads (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         if isinstance(attributes, list):
             entries = []  # type: list[Schema_QoSAttribute | bytes]
@@ -12306,6 +12361,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         for key, option in attributes.items(multi=True):
             code = self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type')
             self._check_builder(self._make_qos_attribute, option, name=f'[QoS Attr {code}]', positional=2, whole=True)
+            option = self._fill_item(self._make_qos_attribute, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [QoS Attr {code}]',
                 functools.partial(self._reread_item, Enum_Option.Quality_of_Service, 'attributes'),
@@ -12466,6 +12522,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         if isinstance(suboptions, list):
             entries = []  # type: list[Schema_LMAControlledMAGSuboption | bytes]
@@ -12487,6 +12553,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             code = self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8, name='sub-option type')
             self._check_builder(self._make_lcmp_suboption, option, name=f'[LCMP SubOpt {code}]', positional=2,
                                 whole=True)
+            option = self._fill_item(self._make_lcmp_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [LCMP SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.LMA_Controlled_MAG_Parameters, 'suboptions'),
@@ -12600,6 +12667,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             UnexpectedKeyword: If a keyword given for an extension is none its
                 builder declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         total_length = 0
         if isinstance(extensions, list):
@@ -12647,6 +12724,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 meth = name[1]
 
             self._check_builder(meth, extension, name=f'[CGA Ext {code}]', whole=True)
+            extension = self._fill_item(meth, extension)
             declared = check_declared(extension, f'{self.alias}: [CGA Ext {code}]', self._reread_extension,
                                       lambda read, meth=meth, code=code: meth(code, read).pack())
             data = meth(code, extension) if declared is None else declared

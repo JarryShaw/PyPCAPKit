@@ -428,6 +428,14 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         },
     )  # type: DefaultDict[AttributeCode, str | tuple[AttributeParser, AttributeConstructor]]
 
+    #: Keys a parse adds beyond those of
+    #: :attr:`ProtocolBase.__parse_keys__ <pcapkit.protocols.protocol.ProtocolBase.__parse_keys__>`,
+    #: as the ``eap`` its EAP-Message attributes parse to, which the attributes
+    #: rebuild (:issue:`4079`).
+    #:
+    #: .. versionadded:: 1.13.0
+    __parse_keys__ = ('eap',)
+
     ##########################################################################
     # Properties.
     ##########################################################################

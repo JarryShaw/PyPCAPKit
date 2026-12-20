@@ -673,6 +673,7 @@ class OptionTests(DHCPv6TestCase):
     def test_dhcpv4_message_refuses_a_dict_dhcpv4_cannot_build(self) -> None:
         # a dict DHCPv4 cannot build is the option's invalid message, chained from the
         # failure; a misspelt key keeps its own error
+        # since #4074 fills the fields a dict lacks, a partial or empty one meets DHCPv4's own refusal
         from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
         from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword
@@ -681,14 +682,22 @@ class OptionTests(DHCPv6TestCase):
             return DHCPv6.from_fields(msg_type=20, options=[{'code': 87, 'data': {'message': message}}])
 
         full = DHCPv4(DISCOVER, len(DISCOVER)).info.to_dict()
-        for label, message, cause in (('partial', {'op': 1, 'htype': 1}, AttributeError),
-                                      ('empty', {}, AttributeError),
-                                      ('op out of range', {**full, 'op': 300}, ProtocolError)):
+        untyped = 'DHCPv4: no DHCP Message Type option; build BOOTP for a message without one'
+        for label, message, cause, reason in (('partial', {'op': 1, 'htype': 1}, ProtocolError, untyped),
+                                              ('empty', {}, ProtocolError, untyped),
+                                              ('op out of range', {**full, 'op': 300}, ProtocolError, None)):
             pattern = rf'^DHCPv6: \[Option 87\] invalid message: {re.escape(repr(message))}$'
             with self.subTest(message=label):
                 with self.assertRaisesRegex(ProtocolError, pattern) as caught:
                     build(message)
                 self.assertIsInstance(caught.exception.__cause__, cause)
+                if reason is not None:
+                    self.assertEqual(str(caught.exception.__cause__), reason)
+        with self.subTest(message='partial with a Message Type'):
+            # the header, then Option 87 of 243 octets: BOOTP with op and htype set, the cookie, a DISCOVER's type
+            typed = {'op': 1, 'htype': 1, 'options': [{'code': 53, 'data': {'type': 1}}]}
+            self.assertEqual(build(typed).data, bytes.fromhex('14000000005700f301010000') + bytes(232)
+                             + bytes.fromhex('63825363350101'))
         misspelt = {**full, 'options': [{'code': 53, 'data': {'type': 1, 'tpe': 1}}]}
         with self.assertRaisesRegex(UnexpectedKeyword, r"^DHCPv4: \[Option 53\] unexpected keyword\(s\): 'tpe' "):
             build(misspelt)

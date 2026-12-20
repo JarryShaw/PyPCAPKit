@@ -1158,6 +1158,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             already ends with ``EOOL``, otherwise ``NOP`` options followed by an
             ``EOOL``.
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         total_length = 0
         options_list = []  # type: list[Schema_Option | bytes]
@@ -1205,6 +1215,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                     meth = name[1]
 
                 self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+                option = self._fill_item(meth, option)
                 # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
                 # which a construction reads again (#3519).
                 declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,

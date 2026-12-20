@@ -3612,6 +3612,23 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(len(option.parameters), 1)
         self.assertEqual(option.parameters[0].prefix, 0x20010db8)
 
+    def test_mnp_model_without_a_length_refuses_an_invalid_prefix(self) -> None:
+        """A Mobile Network Prefix model lacking its length takes its prefix's, so one no IPv6 prefix raises."""
+        from pcapkit.const.mh.option import Option
+        from pcapkit.protocols.internet.mh.protocol import MH
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        proto = object.__new__(MH)
+        code = Option.Mobile_Network_Prefix_Option
+        # NOTE: A parse holds the prefix as an address, whose length is all 128 bits.
+        made = proto._make_opt_mnp(code, SimpleNamespace(reserved=b'\x00', prefix_length=None,
+                                                         prefix=ip_address('2001:db8::1')))
+        self.assertEqual(made.pack()[2:4].hex(), '0080')
+        for prefix in ('192.0.2.0/24', '::/129'):
+            with self.subTest(prefix=prefix), \
+                    self.assertRaisesRegex(ProtocolError, rf"invalid mobile network prefix: '{prefix}'$"):
+                proto._make_opt_mnp(code, SimpleNamespace(reserved=b'\x00', prefix_length=None, prefix=prefix))
+
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class MHExtensionMembershipTests(unittest.TestCase):

@@ -2099,6 +2099,16 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             UnexpectedKeyword: If a keyword given for a parameter is none its
                 builder declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         total_length = 0
         if isinstance(parameters, list):
@@ -2156,6 +2166,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 meth = name[1]
 
             self._check_builder(meth, param, name=f'[ParamNo {code}]', alias=f'HIPv{version}', whole=True)
+            param = self._fill_item(meth, param)
             # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again, its verification outcomes aside (#3519).
             declared = check_declared(

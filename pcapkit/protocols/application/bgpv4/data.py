@@ -89,6 +89,10 @@ class Open(Message):
     parameters: 'tuple[OptionalParameter, ...]'
 
     if TYPE_CHECKING:
+        #: Octets past the Optional Parameters, which the builder writes back;
+        #: present only then (:issue:`4079`).
+        remainder: 'bytes'
+
         def __init__(self, version: 'int', my_as: 'int', hold_time: 'int', bgp_identifier: 'int',
                      parameters_length: 'int', extended_length: 'Optional[int]',
                      parameters: 'tuple[OptionalParameter, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
@@ -257,6 +261,12 @@ class Prefix(Data):
     prefix: 'Union[IPv4Network, IPv6Network]'
 
     if TYPE_CHECKING:
+        #: Path Identifier, which the builder writes back; present only then (:issue:`4079`).
+        path_id: 'int'
+        #: Trailing bits past :attr:`length`, which the builder writes back; present
+        #: only where not zero (:issue:`4079`).
+        trailing: 'int'
+
         def __init__(self, length: 'int', prefix: 'Union[IPv4Network, IPv6Network]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 

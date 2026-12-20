@@ -2558,6 +2558,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 meth = name[1]
 
             self._check_builder(meth, value, name=f'[TLVNo {code}]', whole=True)
+            value = self._fill_item(meth, value)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared, which a
             # construction reads again, its HMAC's verification outcome aside (#3519, #3748).
             declared = check_declared(value, f'{self.alias}: [TLVNo {code}]', self._reread_srh_tlv,

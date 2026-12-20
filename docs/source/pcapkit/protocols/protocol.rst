@@ -108,6 +108,7 @@ The built-in families, those bases included, derive from
       :no-value:
    .. autoattribute:: __hold_warnings__
       :no-value:
+   .. autoattribute:: __parse_keys__
 
    .. autoattribute:: __schema__
       :no-value:

@@ -962,6 +962,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         },
     )  # type: DefaultDict[Enum_SecretsType | int, str | tuple[SecretsParser, SecretsConstructor]]
 
+    #: Keys a parse adds beyond those of
+    #: :attr:`ProtocolBase.__parse_keys__ <pcapkit.protocols.protocol.ProtocolBase.__parse_keys__>`,
+    #: as the ``block_raw`` a block kept as captured holds, and the
+    #: ``options_raw`` or ``records_raw`` of a malformed area (:issue:`4079`).
+    #:
+    #: .. versionadded:: 1.13.0
+    __parse_keys__ = ('block_raw', 'options_raw', 'records_raw')
+
     ##########################################################################
     # Properties.
     ##########################################################################
@@ -1580,6 +1588,14 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
            A data model of another block type is refused (:issue:`3883`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a block's data model short of a field at the default of its builder's
+           keyword (:issue:`4074`).
+
+           Refuses a block's key that no field of its data models, nor a keyword, names
+           (:issue:`4079`).
+
         """
         type_val = self._make_index(type, Enum_BlockType, bits=32, name='block type', alias='PCAP-NG')
         self._type = type_val
@@ -1606,7 +1622,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             if isinstance(block, dict):
                 block_val = meth(**block)
             else:
-                block_val = meth(block)
+                block_val = meth(self._fill_item(meth, block, positional=0))
         elif isinstance(block, Schema):
             block_val = block
         else:
@@ -7409,6 +7425,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         # an option area kept as captured is written back verbatim
         if isinstance(options, bytes):
@@ -7489,6 +7515,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[Option {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
+            option = self._fill_item(meth, option)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
             declared = check_declared(
@@ -7536,6 +7563,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for a record is none its
                 builder declares (:issue:`3572`).
+
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
 
         """
         # a record area kept as captured is written back verbatim
@@ -7611,6 +7648,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             self._check_builder(meth, record, name=f'[Record {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
+            record = self._fill_item(meth, record)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
             declared = check_declared(

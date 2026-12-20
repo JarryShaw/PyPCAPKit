@@ -108,6 +108,7 @@ from pcapkit.protocols.application.httpv2.schema import SettingsFrame as Schema_
 from pcapkit.protocols.application.httpv2.schema import UnassignedFrame as Schema_UnassignedFrame
 from pcapkit.protocols.application.httpv2.schema import \
     WindowUpdateFrame as Schema_WindowUpdateFrame
+from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
@@ -285,6 +286,13 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             Enum_Frame.CONTINUATION: 'continuation',    # CONTINUATION
         },
     )  # type: DefaultDict[Enum_Frame | int, str | tuple[FrameParser, FrameConstructor]]
+
+    #: Keys a parse adds beyond those of
+    #: :attr:`ProtocolBase.__parse_keys__ <pcapkit.protocols.protocol.ProtocolBase.__parse_keys__>`,
+    #: as the ``preface`` a frame read after the connection preface holds (:issue:`4079`).
+    #:
+    #: .. versionadded:: 1.13.0
+    __parse_keys__ = ('preface',)
 
     #: What each engine does where a frame breaks a rule of :rfc:`9113` this class
     #: reads past, as :attr:`HTTP._mimic
@@ -538,6 +546,14 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
              than the payload a frame type of fixed or minimum size needs, so
              such a frame could not be built at all (:issue:`2274`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a frame's data model short of a field at the default of its builder's
+           keyword (:issue:`4074`).
+
+           Refuses a frame's key that no field of its data models, nor a keyword, names
+           (:issue:`4079`).
+
         """
         type_val = self._make_index(type, Enum_Frame, bits=8, name='type')
 
@@ -562,7 +578,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             if isinstance(frame, dict):
                 frame_val, frame_flags = meth(**frame)
             else:
-                frame_val, frame_flags = meth(frame)
+                frame_val, frame_flags = meth(self._fill_item(meth, frame, positional=0))
             flags = cast('Flags', int(flags) | int(frame_flags))
         elif isinstance(frame, Schema):
             frame_val = frame
@@ -1347,11 +1363,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             data=data,
         ), cast('Flags', 0)
 
+    @_computes('pad_len')
     @keyword_aliases({'flags': {'END_STREAM': 'end_stream', 'PADDED': 'padded'}})
     def _make_http_data(self, frame: 'Optional[Data_DataFrame]' = None, *,
                         end_stream: 'bool' = False,
                         padded: 'bool' = False,
-                        pad_len: 'int' = 0,
+                        pad_len: 'Optional[int]' = None,
                         data: 'bytes' = b'',
                         padding: 'bytes' = b'',
                         **kwargs: 'Any') -> 'tuple[Schema_DataFrame | bytes, Flags]':
@@ -1361,7 +1378,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             frame: Frame data model.
             end_stream: End of stream flag.
             padded: Padded flag, implied by a non-zero ``pad_len``.
-            pad_len: Padding length.
+            pad_len: Padding length, :obj:`None` (the default) for that of
+                ``padding``.
             data: Frame data.
             padding: Padding octets, truncated or zero-filled to ``pad_len``
                 octets.
@@ -1377,14 +1395,26 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
            (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           data model lacking one, takes the length of ``padding``, where it was
+           0 (:issue:`4074`).
+
         """
         if frame is not None:
-            end_stream = frame.flags.END_STREAM
-            padded = frame.flags.PADDED
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            end_stream = (frame.flags.get('END_STREAM', end_stream) if isinstance(frame.flags, Data_Flags)
+                          else frame.flags.END_STREAM)
+            padded = (frame.flags.get('PADDED', padded) if isinstance(frame.flags, Data_Flags)
+                      else frame.flags.PADDED)
 
-            pad_len = frame.pad_len
+            pad_len = getattr(frame, 'pad_len', None)
             data = frame.data
             padding = getattr(frame, 'padding', b'')
+        if pad_len is None:
+            pad_len = len(padding)
 
         flags = Schema_DataFrame.Flags(0)
         if end_stream:
@@ -1398,6 +1428,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             padding=padding,
         ), flags), flags
 
+    @_computes('pad_len')
     @keyword_aliases({'excl_dependency': 'excl_dep', 'stream_dependency': 'sid_dep',
                       'flags': {'END_STREAM': 'end_stream', 'END_HEADERS': 'end_headers',
                                 'PADDED': 'padded', 'PRIORITY': 'priority'}})
@@ -1406,7 +1437,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                            end_headers: 'bool' = False,
                            padded: 'bool' = False,
                            priority: 'Optional[bool]' = None,
-                           pad_len: 'int' = 0,
+                           pad_len: 'Optional[int]' = None,
                            excl_dep: 'bool' = False,
                            sid_dep: 'Optional[int]' = None,
                            weight: 'int' = 0,
@@ -1424,7 +1455,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
                 ``excl_dep``, ``sid_dep`` and ``weight``
                 (:rfc:`9113#section-6.2`). :data:`None`, the default, sets it
                 where ``sid_dep`` is given.
-            pad_len: Padding length.
+            pad_len: Padding length, :obj:`None` (the default) for that of
+                ``padding``.
             excl_dep: Exclusive dependency flag.
             sid_dep: Dependency stream identifier.
             weight: Priority weight value.
@@ -1451,14 +1483,26 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           data model lacking one, takes the length of ``padding``, where it was
+           0 (:issue:`4074`).
+
         """
         if frame is not None:
-            priority = frame.flags.PRIORITY
-            end_headers = frame.flags.END_HEADERS
-            end_stream = frame.flags.END_STREAM
-            padded = frame.flags.PADDED
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            priority = (frame.flags.get('PRIORITY', priority) if isinstance(frame.flags, Data_Flags)
+                        else frame.flags.PRIORITY)
+            end_headers = (frame.flags.get('END_HEADERS', end_headers) if isinstance(frame.flags, Data_Flags)
+                           else frame.flags.END_HEADERS)
+            end_stream = (frame.flags.get('END_STREAM', end_stream) if isinstance(frame.flags, Data_Flags)
+                          else frame.flags.END_STREAM)
+            padded = (frame.flags.get('PADDED', padded) if isinstance(frame.flags, Data_Flags)
+                      else frame.flags.PADDED)
 
-            pad_len = frame.pad_len
+            pad_len = getattr(frame, 'pad_len', None)
             excl_dep = frame.excl_dependency
             sid_dep = frame.stream_dependency
             weight = frame.weight
@@ -1467,6 +1511,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         else:
             priority = sid_dep is not None if priority is None else priority
             sid_dep = sid_dep or 0
+        if pad_len is None:
+            pad_len = len(padding)
 
         flags = Schema_HeadersFrame.Flags(0)
         if end_stream:
@@ -1616,9 +1662,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            ``flags``, as ``ack``; a flag given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`).
+
         """
         if frame is not None:
-            ack = frame.flags.ACK
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            ack = (frame.flags.get('ACK', ack) if isinstance(frame.flags, Data_Flags)
+                   else frame.flags.ACK)
             settings = frame.settings
 
         flags = Schema_SettingsFrame.Flags(0)
@@ -1675,11 +1728,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             settings=settings_val,
         ), flags
 
+    @_computes('pad_len')
     @keyword_aliases({'flags': {'END_HEADERS': 'end_headers', 'PADDED': 'padded'}})
     def _make_http_push_promise(self, frame: 'Optional[Data_PushPromiseFrame]' = None, *,
                                 end_headers: 'bool' = False,
                                 padded: 'bool' = False,
-                                pad_len: 'int' = 0,
+                                pad_len: 'Optional[int]' = None,
                                 promised_reserved: 'int' = 0,
                                 promised_sid: 'int' = 2,
                                 fragment: 'bytes' = b'',
@@ -1691,7 +1745,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             frame: Frame data model.
             end_headers: End of headers flag.
             padded: Padded flag, implied by a non-zero ``pad_len``.
-            pad_len: Padding length.
+            pad_len: Padding length, :obj:`None` (the default) for that of
+                ``padding``.
             promised_reserved: Reserved bit of the promised stream identifier.
             promised_sid: Promised stream identifier, a server's first stream
                 unless given (:rfc:`9113#section-5.1.1`).
@@ -1715,15 +1770,27 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            names raises :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
            (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`). A ``pad_len`` of :obj:`None`, as the default and a
+           data model lacking one, takes the length of ``padding``, where it was
+           0 (:issue:`4074`).
+
         """
         if frame is not None:
-            end_headers = frame.flags.END_HEADERS
-            padded = frame.flags.PADDED
-            pad_len = frame.pad_len
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            end_headers = (frame.flags.get('END_HEADERS', end_headers) if isinstance(frame.flags, Data_Flags)
+                           else frame.flags.END_HEADERS)
+            padded = (frame.flags.get('PADDED', padded) if isinstance(frame.flags, Data_Flags)
+                      else frame.flags.PADDED)
+            pad_len = getattr(frame, 'pad_len', None)
             promised_reserved = frame.promised_reserved
             promised_sid = frame.promised_sid
             fragment = frame.fragment
             padding = getattr(frame, 'padding', b'')
+        if pad_len is None:
+            pad_len = len(padding)
 
         flags = Schema_PushPromiseFrame.Flags(0)
         if end_headers:
@@ -1767,9 +1834,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            mapping as ``ack``; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`).
+
         """
         if frame is not None:
-            ack = frame.flags.ACK
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            ack = (frame.flags.get('ACK', ack) if isinstance(frame.flags, Data_Flags)
+                   else frame.flags.ACK)
             opaque_data = frame.data
         if len(opaque_data) != 8:
             raise ProtocolError(f'HTTP/2: [Type {Enum_Frame.PING}] opaque data must be 8 octets, '
@@ -1886,9 +1960,16 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
            ``flags``, as ``end_headers``; a flag given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3628`).
 
+        .. versionchanged:: 1.13.0
+
+           Takes a flag the frame's ``flags`` lacks at its keyword's default
+           (:issue:`4074`).
+
         """
         if frame is not None:
-            end_headers = frame.flags.END_HEADERS
+            # NOTE: A flag a data model's flags lacks takes its keyword's default (#4074); others read by attribute.
+            end_headers = (frame.flags.get('END_HEADERS', end_headers) if isinstance(frame.flags, Data_Flags)
+                           else frame.flags.END_HEADERS)
             fragment = frame.fragment
 
         flags = Schema_ContinuationFrame.Flags(0)
@@ -1940,7 +2021,9 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         length = getattr(frame, 'length', None)  # type: Optional[int]
         if length is None or not int(flags) & 0x08:  # PADDED
             return schema
-        missing = getattr(frame, 'pad_len', 0) - len(getattr(frame, 'padding', b''))
+        # NOTE: A Pad Length left out is the padding's, so no padding is missing (#4074).
+        pad_len = getattr(frame, 'pad_len', None)  # type: Optional[int]
+        missing = 0 if pad_len is None else pad_len - len(getattr(frame, 'padding', b''))
         if missing <= 0:
             return schema
         octets = schema.pack(_flag_bits(flags))

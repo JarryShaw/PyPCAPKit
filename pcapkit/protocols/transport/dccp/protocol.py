@@ -682,6 +682,16 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
            An option of a container is written as the ``__declared__`` octets
            its data holds, where it holds them (:issue:`3832`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         options_list = []  # type: list[Schema_Option | bytes]
         if isinstance(options, list):
@@ -701,6 +711,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 code = self._make_index(key, Enum_Option, bits=8, name='option type')
                 maker = self._option_maker(code)
                 self._check_builder(maker, option, name=f'[Opt {code}]', whole=True)
+                option = self._fill_item(maker, option)
                 # NOTE: An option the data ended before the Length of is its type octet captured (#3832),
                 # which a construction reads again (#3519).
                 declared = check_declared(option, f'{self.alias}: [Opt {code}]', self._reread_option,
@@ -1376,13 +1387,18 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 code that does not fit 2 bits, or a run length does not fit 6
                 bits.
 
+        .. versionchanged:: 1.13.0
+
+           Takes a run short of its Run Length as 0 (:issue:`4074`).
+
         """
         if opt is not None:
             vector = opt.vector
 
         octets = bytearray()
         for run in vector:
-            state, run_length = (run.state, run.run_length) if isinstance(run, Data_AckVectorRun) else run
+            # NOTE: A run short of its Run Length takes 0, as an item short of a field takes its default (#4074).
+            state, run_length = (run.state, run.get('run_length', 0)) if isinstance(run, Data_AckVectorRun) else run
             state = self._make_index(state, Enum_AckVectorState, bits=2, name=f'[Opt {code}] Ack Vector state')
             if not 0 <= run_length <= 0x3F:
                 raise ProtocolError(f'{self.alias}: [Opt {code}] invalid Ack Vector run '

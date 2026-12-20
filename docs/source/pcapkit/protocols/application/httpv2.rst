@@ -69,6 +69,7 @@ exceptions:
 
    .. autoattribute:: __frame__
       :no-value:
+   .. autoattribute:: __parse_keys__
    .. autoattribute:: _mimic
       :no-value:
 
