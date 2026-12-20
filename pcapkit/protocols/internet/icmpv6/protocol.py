@@ -69,6 +69,7 @@ from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_Add
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CertificateOption as Data_CertificateOption
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -157,6 +158,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.schema import CertificateOption as Schema_CertificateOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -275,6 +277,45 @@ __all__ = ['ICMPv6']
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
     ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
+
+
+def _der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
+    """Octets the BER encoding ``octets`` open with takes (ITU-T X.690 sections 8.1.3, 8.1.5 and 10.1).
+
+    Args:
+        octets: the encoding, then what follows it, two octets or more.
+
+    Returns:
+        Its identifier, length and contents octets, from one-octet tags, and
+        of an indefinite length its end-of-contents octets too; :data:`None`
+        where they run past ``octets``. Then ``'indefinite'``, or
+        ``'non-minimal'`` for a definite length of more octets than it takes,
+        where DER bars its own length, and :data:`None` otherwise.
+
+    """
+    first = octets[1]
+    count = first & 0x7F if first > 0x80 else 0
+    barred = ('indefinite' if first == 0x80 else 'non-minimal'
+              if count and len(octets) > 2 and (not octets[2] or count == 1 and octets[2] < 0x80) else None)
+    offset, depth = 0, 0
+    while True:
+        if depth and octets[offset:offset + 2] == b'\x00\x00':
+            offset, depth = offset + 2, depth - 1
+        elif offset + 2 > len(octets):
+            return None, barred
+        elif octets[offset + 1] == 0x80:
+            offset, depth = offset + 2, depth + 1
+            continue
+        else:
+            first = octets[offset + 1]
+            count = first & 0x7F if first > 0x80 else 0
+            if offset + 2 + count > len(octets):
+                return None, barred
+            offset += 2 + count + (int.from_bytes(octets[offset + 2:offset + 2 + count], 'big') if count else first)
+            if offset > len(octets):
+                return None, barred
+        if not depth:
+            return offset, barred
 
 
 class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
@@ -436,6 +477,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Nonce
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_nonce`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce`
+       * - Certificate
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_certificate`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_certificate`
        * - Route Information
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_route_information`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_route_information`
@@ -500,8 +544,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
 
-       Decodes the RSA Signature and Timestamp options of :rfc:`3971`, and
-       the Proxy Signature option of :rfc:`6496` (:issue:`3545`).
+       Decodes the RSA Signature, Timestamp and Certificate options of
+       :rfc:`3971`, and the Proxy Signature option of :rfc:`6496`
+       (:issue:`3545`).
 
     """
 
@@ -578,6 +623,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.RSA_Signature_option:          'signature',
             Enum_NDOption.Timestamp_option:              'timestamp',
             Enum_NDOption.Nonce_option:                  'nonce',
+            Enum_NDOption.Certificate_option:            'certificate',
             Enum_NDOption.Route_Information_Option:      'route_information',
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
             Enum_NDOption.RA_Flags_Extension_Option:     'ra_flags_extension',
@@ -3823,6 +3869,78 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             nonce=schema.nonce,
         )
 
+    def _read_opt_certificate(self, schema: 'Schema_CertificateOption', *,
+                              options: 'NDOptions') -> 'Data_CertificateOption':  # pylint: disable=unused-argument
+        """Read ND Certificate option.
+
+        Structure of Certificate option [:rfc:`3971#section-6.4.4`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |  Cert Type    |    Reserved   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Certificate ...
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                 ...       Padding                             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The Padding begins where the ASN.1 encoding of a Cert Type 1, X.509v3,
+        certificate ends, as the length it opens with gives it, or the
+        end-of-contents octets of an indefinite one; of another
+        Cert Type, the Certificate runs to the end of the option, as
+        ``dissect_icmpv6_nd_opt`` reads it (:file:`dissectors/packet-icmpv6.c`).
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One of Cert Type 1 whose encoding runs past the
+            option is kept whole as its Certificate, through
+            :func:`~pcapkit.utilities.conformance.nonconforming`, refused under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as tshark
+            5.0.1 ends such a message "Malformed Packet". One whose element is
+            no SEQUENCE, as an X.509v3 certificate is (:rfc:`5280#section-4.1`),
+            is read by its length through it too, as tshark reads it, flagging
+            a BER error. One of a length DER bars (ITU-T X.690 section 10.1),
+            indefinite or of more octets than it takes, is read so too, but
+            kept whole where indefinite; under ``'wireshark'`` it is read
+            silently, up to the end-of-contents of an indefinite one, as tshark
+            reads it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        certificate, padding = schema.certificate, b''
+        if schema.cert_type == 1:
+            size, barred = _der_size(certificate)
+            wireshark = config.MIMIC == 'wireshark'
+            # NOTE: A tag or length the capture cut off reads as zero, which warns of nothing (#2880).
+            record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+            held = len(certificate) if record is None else record[1] if record[0] == 'certificate' else 0
+            if size is None:
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: no DER encoding '
+                              f'fits its {len(certificate)} octet(s)', mimic='refuse' if wireshark else None)
+            elif certificate[0] != 0x30 and held > 0:
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: tag '
+                              f'0x{certificate[0]:02x}, not a SEQUENCE (0x30)')
+            elif barred is not None and held > (1 if barred == 'indefinite' else 2):
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: {barred} length, '
+                              'which DER bars', mimic='accept' if wireshark else None)
+            if size is not None and (wireshark or barred != 'indefinite'):
+                certificate, padding = certificate[:size], certificate[size:]
+        return Data_CertificateOption(
+            type=schema.type,
+            length=schema.length * 8,
+            cert_type=schema.cert_type,
+            reserved=schema.reserved,
+            certificate=certificate,
+            padding=padding,
+        )
+
     def _read_opt_route_information(self, schema: 'Schema_RouteInformationOption', *,
                                     options: 'NDOptions') -> 'Data_RouteInformationOption':  # pylint: disable=unused-argument
         """Read ND Route Information option.
@@ -6446,6 +6564,56 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             type=type,
             length=self._make_nd_length(2 + len(nonce), type=type),
             nonce=bytes(nonce),
+        )
+
+    def _make_opt_certificate(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                              option: 'Optional[Data_CertificateOption]' = None, /, *,
+                              cert_type: 'int' = 1,
+                              reserved: 'bytes' = bytes(1),
+                              certificate: 'bytes' = bytes.fromhex('3000'),
+                              padding: 'Optional[bytes]' = None,
+                              **kwargs: 'Any') -> 'Schema_CertificateOption':
+        """Make ND Certificate option.
+
+        Args:
+            type: option type.
+            option: option data.
+            cert_type: the Cert Type, 1 for an X.509v3 certificate.
+            reserved: the reserved octet.
+            certificate: the Certificate.
+            padding: the Padding; zeros up to the next 8-octet boundary if
+                :data:`None`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``cert_type`` does not fit one octet,
+                ``reserved`` is not one octet, ``certificate`` or ``padding``
+                is not :obj:`bytes`, or the option they make is no whole number
+                of 8-octet units up to 255.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            cert_type = option.cert_type
+            reserved = option.reserved
+            certificate = option.certificate
+            padding = option.padding
+        if not isinstance(certificate, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid certificate: {certificate!r}')
+        if padding is None:
+            padding = bytes(-(4 + len(certificate)) % 8)
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid padding: {padding!r}')
+        return Schema_CertificateOption(
+            type=type,
+            length=self._make_nd_length(4 + len(certificate) + len(padding), type=type),
+            cert_type=self._make_uint(cert_type, bits=8, name='cert_type'),
+            reserved=self._make_octets(reserved, size=1, name='reserved'),
+            certificate=bytes(certificate) + bytes(padding),
         )
 
     def _make_opt_route_information(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument

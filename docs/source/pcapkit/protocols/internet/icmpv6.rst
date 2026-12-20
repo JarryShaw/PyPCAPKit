@@ -161,6 +161,7 @@ its Code Suffix, see
    .. automethod:: _read_opt_signature
    .. automethod:: _read_opt_timestamp
    .. automethod:: _read_opt_nonce
+   .. automethod:: _read_opt_certificate
    .. automethod:: _read_opt_route_information
    .. automethod:: _read_opt_rdnss
    .. automethod:: _read_opt_ra_flags_extension
@@ -211,6 +212,7 @@ its Code Suffix, see
    .. automethod:: _make_opt_signature
    .. automethod:: _make_opt_timestamp
    .. automethod:: _make_opt_nonce
+   .. automethod:: _make_opt_certificate
    .. automethod:: _make_opt_route_information
    .. automethod:: _make_opt_rdnss
    .. automethod:: _make_opt_ra_flags_extension
@@ -371,6 +373,38 @@ Data there.
      - ``scapy``
      - it is read and built silently, as ``DomainNameListField.m2i`` and
        ``i2m`` check no length (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Certificate option's X.509v3 Certificate,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_certificate`
+     - unset
+     - one whose encoding runs past the option, or opens with an indefinite
+       length, which DER bars (:rfc:`5280#section-4.1`), is kept whole as the
+       Certificate, which the Padding begins after (:rfc:`3971#section-6.4.4`);
+       one whose element is no SEQUENCE, as an X.509v3 certificate is, or
+       whose definite length takes more octets than it needs, which DER bars
+       too (ITU-T X.690 section 10.1), is read by its length; each is warned
+       of on a parse and a rebuild and refused on a construction
+   * -
+     - ``wireshark``
+     - one running past the option is refused, as
+       ``dissect_x509af_Certificate`` reads the encoding past it, which tshark
+       5.0.1 ends "Malformed Packet" where the message ends first; where the
+       octets after the option end it, tshark reads on, flagging a BER error,
+       which :mod:`pcapkit`, reading an option to its Length, does not. One
+       of a length DER bars is read silently, an indefinite one up to its
+       end-of-contents, as tshark reads and splits it. One whose element is
+       no SEQUENCE is as unset, as tshark reads it by its length, flagging the
+       BER error "Sequence expected". A SEQUENCE that is no certificate is read
+       silently, as :mod:`pcapkit` reads no X.509 field, where tshark flags a
+       BER error (:file:`dissectors/packet-icmpv6.c`,
+       :file:`dissectors/packet-x509af.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Neighbor Discovery option's Length,
        :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
      - unset
@@ -1640,8 +1674,8 @@ Data there.
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
        shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
-       an RSA Signature, Timestamp or Proxy Signature option, set with no
-       expert info
+       an RSA Signature, Timestamp, Certificate or Proxy Signature option,
+       set with no expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1654,10 +1688,10 @@ Data there.
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
        Update, Duplicate Address or Extended Echo message, or an RSA
-       Signature, Timestamp or Proxy Signature option, which it reads none
-       of, the options as ``ICMPv6NDOptUnknown``, but for an RSA or Proxy
-       Signature one of Length 1 or 2, which :mod:`pcapkit` reads so too, as
-       the row for a Neighbor Discovery option's Length has it
+       Signature, Timestamp, Certificate or Proxy Signature option, which it
+       reads none of, the options as ``ICMPv6NDOptUnknown``, but for an RSA or
+       Proxy Signature one of Length 1 or 2, which :mod:`pcapkit` reads so
+       too, as the row for a Neighbor Discovery option's Length has it
        (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
@@ -1861,6 +1895,10 @@ Neighbor Discovery Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NonceOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.CertificateOption
    :members:
    :show-inheritance:
 
@@ -2208,6 +2246,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NonceOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CertificateOption
    :members:
    :show-inheritance:
 
