@@ -397,12 +397,17 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``len`` absent from ``data`` is left to :meth:`make`, which refuses it
+           (:issue:`4084`).
+
         """
         return {
             'src': data.src,
             'dst': data.dst,
             'protocol': data.protocol,
-            'upper_length': data.len,
+            'upper_length': data.get('len'),
             'zero': data.zero,
         }
 

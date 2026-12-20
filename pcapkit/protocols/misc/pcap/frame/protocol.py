@@ -601,12 +601,17 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
             them to :meth:`~pcapkit.protocols.protocol.Protocol.from_data` as
             ``num`` and ``header``.
 
+        .. versionchanged:: 1.13.0
+
+           An ``incl_len`` or ``orig_len`` absent from ``data`` is left for :meth:`make` to
+           compute (:issue:`4084`).
+
         """
         return {
             'ts_sec': data.frame_info.ts_sec,
             'ts_usec': data.frame_info.ts_usec,
-            'incl_len': data.frame_info.incl_len,
-            'orig_len': data.frame_info.orig_len,
+            'incl_len': data.frame_info.get('incl_len'),
+            'orig_len': data.frame_info.get('orig_len'),
             'packet': cls._make_payload(data),
         }
 

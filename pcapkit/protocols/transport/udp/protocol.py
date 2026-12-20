@@ -559,6 +559,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'srcport': data.srcport,
@@ -566,7 +571,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             'checksum': data.checksum,
             # NOTE: Passed through so a truncated capture rebuilds with the
             # length on the wire (#1155).
-            'total_length': data.len,
+            'total_length': data.get('len'),
             'payload': cls._make_payload(data),
             # NOTE: And the octets captured past the Length field (#1461).
             'trailer': data.get('trailer', b''),

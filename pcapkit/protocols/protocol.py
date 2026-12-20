@@ -434,6 +434,29 @@ def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]', *,
     return decorator
 
 
+def _computes(*fields: 'str') -> 'Callable[[_FT], _FT]':
+    """Mark a builder as computing fields of its data models where they are absent.
+
+    :meth:`ProtocolBase._check_model
+    <pcapkit.protocols.protocol.ProtocolBase._check_model>` then requires them
+    of no data model it is given (see :func:`_reads_as`), since a computed field
+    is not another layout, as an ICMP message's ``datagram_length``
+    (:issue:`4084`).
+
+    Args:
+        fields: Fields of the builder's data models that it computes where
+            they are absent.
+
+    Returns:
+        A decorator marking the builder.
+
+    """
+    def decorator(func: '_FT') -> '_FT':
+        func.__computed__ = frozenset(fields)  # type: ignore[attr-defined]
+        return func
+    return decorator
+
+
 def _ships_builder(protocol: 'ProtocolBase', func: 'Callable[..., Any]') -> 'bool':
     """Tell whether ``func`` is a builder pcapkit ships, resolved by name.
 
@@ -567,7 +590,7 @@ def _runtime_fields(model: 'Type[Info]') -> 'Mapping[str, Any]':
     return types.MappingProxyType(fields)
 
 
-def _reads_as(data: 'Info', model: 'Type[Info]') -> 'bool':
+def _reads_as(data: 'Info', model: 'Type[Info]', computed: 'frozenset[str]' = frozenset()) -> 'bool':
     """Tell whether a builder of a data model reads one of another class as its own.
 
     It does where the one given holds every field an instance of ``model``
@@ -581,11 +604,16 @@ def _reads_as(data: 'Info', model: 'Type[Info]') -> 'bool':
     need only hold the fields ``model`` adds to it. ``model`` may narrow the
     annotation of a field the base declares, as an HTTP/2 frame narrows
     ``flags``, and the protocol may compute such a field, as the frame's
-    Length, so the base's own fields are not checked.
+    Length, so the base's own fields are not checked. A computed field is not
+    another layout, so the same holds of a field the builder computes where it
+    is absent, as an ICMP message's ``datagram_length``: the one given may lack
+    it, and holding it, holds it as ``model`` annotates it (:issue:`4084`).
 
     Args:
         data: The data model given.
         model: One of the builder's own data models.
+        computed: Fields the builder computes where they are absent, as
+            :func:`_computes` marks them.
 
     Returns:
         Whether the builder reads ``data`` as a ``model``.
@@ -593,8 +621,9 @@ def _reads_as(data: 'Info', model: 'Type[Info]') -> 'bool':
     """
     hints = _runtime_fields(type(data))
     if issubclass(model, type(data)):
-        return all(name in data for name in _runtime_fields(model) if name not in hints)
-    return all(name in data and hints.get(name, hint) == hint for name, hint in _runtime_fields(model).items())
+        return all(name in data for name in _runtime_fields(model) if name not in hints and name not in computed)
+    return all(name in data and hints.get(name, hint) == hint for name, hint in _runtime_fields(model).items()
+               if name in data or name not in computed)
 
 
 def _model_fields(func: 'Callable[..., Any]') -> 'Optional[frozenset[str]]':
@@ -4268,10 +4297,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         field it reads or holding one of another type (:issue:`4056`). A family
         base they derive from, as :meth:`from_data` rebuilds a mapping into, is
         refused only when it lacks a field its model adds, as a bare IPv4
-        option does. It may hold keys its model does not declare, as an HTTP/2
-        frame's ``preface``, which the builder does not read. A generic one, as
-        an :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`, names no type,
-        so it is not checked.
+        option does, other than one the builder computes where it is absent, as
+        :func:`_computes` marks it. It may hold keys its model does not declare,
+        as an HTTP/2 frame's ``preface``, which the builder does not read. A
+        generic one, as an :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`,
+        names no type, so it is not checked.
 
         Args:
             builder: Builder the data model is for.
@@ -4307,7 +4337,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            name, taking ``declared`` (:issue:`4046`), or one the builder reads
            as none of its own models; of those, one another of them derives
            from, as a reader's family base, picks no type, taking ``whole``
-           (:issue:`4056`).
+           (:issue:`4056`). One lacking only a field the builder computes is
+           taken, as a computed field is not another layout (:issue:`4084`).
 
         """
         models = (model,) if model is not None else _own_models(getattr(builder, '__func__', builder), type(self))
@@ -4323,9 +4354,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             # NOTE: A parallel class, as a HOPOPT option's given IPv6-Opts, has the fields of one of them (#4046),
             # every one the builder may read, each of the type it reads (#4056); a family base need only hold them.
             known = _model_fields(builder) if model is None else _fields_of(model)
+            # NOTE: A field the builder computes where absent, as ICMP's ``datagram_length``, is no layout's (#4084).
+            computed = getattr(getattr(builder, '__func__', builder), '__computed__', frozenset())
             other = (isinstance(data, Data) and not isinstance(data, models) and known is not None
                      and ((not own and not known.union(declared, (_next_layer_key(data),)).issuperset(data))
-                          or (bool(models) and not any(_reads_as(data, cls) for cls in models))))
+                          or (bool(models) and not any(_reads_as(data, cls, computed) for cls in models))))
         if other or not foreign.isdisjoint(data):
             raise ProtocolError(f'{self.alias if alias is None else alias}: {name} invalid data model of another '
                                 f'layout: {type(data).__name__}')

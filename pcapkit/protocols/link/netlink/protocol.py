@@ -440,13 +440,18 @@ class Netlink(Link[Data_Netlink, Schema_Netlink],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           An ``nlmsg_len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'nlmsg_type': data.nlmsg_type,
             'nlmsg_flags': data.nlmsg_flags,
             'nlmsg_seq': data.nlmsg_seq,
             'nlmsg_pid': data.nlmsg_pid,
-            'nlmsg_len': data.nlmsg_len,
+            'nlmsg_len': data.get('nlmsg_len'),
             'byteorder': data.byteorder,
             'payload': cls._make_payload(data),
         }

@@ -908,6 +908,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', None)
         if cut_at(data) is not None:
@@ -939,7 +944,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             'options': options,
             # NOTE: Passed through rather than recomputed by ``make``, so a truncated capture
             # rebuilds with the length that was on the wire (#1155).
-            'total_length': data.len,
+            'total_length': data.get('len'),
             # NOTE: And the octets after End of Option List, which no option records. The header
             # length is not passed, so edited options recompute it.
             'padding': padding,

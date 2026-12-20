@@ -237,6 +237,7 @@ from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
                                                       duplicate_address_edar,
                                                       fmipv6_message_present, nd_option_octets)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -4205,6 +4206,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data = message.data
         return Schema_Unknown(data=data)
 
+    @_computes('datagram_length')
     def _make_data_type_destination_unreachable(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                                 message: 'Optional[Data_DestinationUnreachable]' = None, /, *,
                                                 datagram_length: 'Optional[int]' = None,
@@ -4244,9 +4246,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            (:rfc:`4884#section-4.4`); ``unused`` is the last three octets of
            the second word alone.
 
+           A ``datagram_length`` absent from ``message`` is computed, as for a
+           fresh message (:issue:`4084`).
+
         """
         if message is not None:
-            datagram_length = message.datagram_length
+            datagram_length = message.get('datagram_length')
             unused = self._fill_short_read(message.unused, size=3, model=message, field='data', offset=1)
             data, extension = message.data, message.extension
         octets, words = self._make_original_datagram(data, extension, datagram_length, unit=8, message=type,
@@ -4283,6 +4288,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data = message.data
         return Schema_PacketTooBig(mtu=mtu, data=data)
 
+    @_computes('datagram_length')
     def _make_data_type_time_exceeded(self, type: 'Enum_Type',  # pylint: disable=redefined-builtin,unused-argument
                                       message: 'Optional[Data_TimeExceeded]' = None, /, *,
                                       datagram_length: 'Optional[int]' = None, unused: 'bytes' = b'\x00\x00\x00',
@@ -4321,9 +4327,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            (:rfc:`4884#section-4.5`); ``unused`` is the last three octets of
            the second word alone.
 
+           A ``datagram_length`` absent from ``message`` is computed, as for a
+           fresh message (:issue:`4084`).
+
         """
         if message is not None:
-            datagram_length = message.datagram_length
+            datagram_length = message.get('datagram_length')
             unused = self._fill_short_read(message.unused, size=3, model=message, field='data', offset=1)
             data, extension = message.data, message.extension
         octets, words = self._make_original_datagram(data, extension, datagram_length, unit=8, message=type,
@@ -6901,10 +6910,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            with, and a construction refuses octets past them, where it wrote
            those the Aux Data Len counts (:issue:`3444`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``aux_data_len`` absent from ``record`` is computed, as for a fresh record
+           (:issue:`4084`).
+
         """
         if record is not None:
             record_type = record.record_type
-            aux_data_len = record.aux_data_len
+            aux_data_len = record.get('aux_data_len')
             num_sources = record.num_sources
             multicast_address = record.multicast_address
             sources = record.sources
@@ -7076,7 +7090,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         if operation is not None:
-            opcode, oplength, ordinal = operation.opcode, operation.oplength, operation.ordinal
+            opcode, oplength, ordinal = operation.opcode, operation.get('oplength'), operation.ordinal
             match_len, min_len, max_len = operation.match_len, operation.min_len, operation.max_len
             reserved, match_prefix = operation.reserved, operation.match_prefix
             use_prefixes, data = operation.use_prefixes, operation.data

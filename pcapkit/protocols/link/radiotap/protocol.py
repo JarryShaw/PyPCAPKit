@@ -694,13 +694,18 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           An ``it_len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'it_version': data.it_version,
             'it_pad': data.it_pad,
             'present': data.present,
             'fields': data.fields,
-            'it_len': data.it_len,
+            'it_len': data.get('it_len'),
             'payload': cls._make_payload(data),
         }
 

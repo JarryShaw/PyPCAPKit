@@ -4545,6 +4545,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 one octet, or ``random`` is negative or a :obj:`bool`.
                 Also if ``opaque`` is not two octets.
 
+        .. versionchanged:: 1.13.0
+
+           An ``rhash_len`` absent from ``param`` is computed, as for a fresh parameter
+           (:issue:`4084`).
+
         """
         if param is not None:
             index = param.index
@@ -4552,7 +4557,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             opaque = param.opaque
             random = param.random
             if rhash_len is None:
-                rhash_len = param.rhash_len
+                rhash_len = param.get('rhash_len')
 
         if lifetime_exponent is None:
             lifetime_exponent = self._make_puzzle_lifetime(code, version, lifetime)
@@ -4617,6 +4622,11 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 does not fit one octet, or ``random`` or ``solution`` is
                 negative or a :obj:`bool`. Also if ``opaque`` is not two octets.
 
+        .. versionchanged:: 1.13.0
+
+           An ``rhash_len`` absent from ``param`` is computed, as for a fresh parameter
+           (:issue:`4084`).
+
         """
         if param is not None:
             index = param.index
@@ -4631,7 +4641,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             if reserved is None:
                 reserved = param.reserved
             if rhash_len is None:
-                rhash_len = param.rhash_len
+                rhash_len = param.get('rhash_len')
         elif reserved is None:
             # :rfc:`7401#section-5.2.5`: "zero when sent".
             reserved = 0
@@ -4798,14 +4808,21 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            a rebuild from its fields keeps it; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``pub_len`` absent from ``param`` is computed, as for a fresh parameter
+           (:issue:`4084`).
+
         """
         if param is not None:
             group_id = param.group_id
-            pub_len = param.pub_len
+            pub_len = param.get('pub_len')
             pub_val = param.pub_val
         else:
             group_id = self._make_index(group, Enum_Group, bits=8, name='group ID',
                                         alias=f'HIPv{version}')
+            pub_len = None
+        if pub_len is None:
             pub_len = self._uint_size(pub_val)
 
         return Schema_DiffieHellmanParameter(
@@ -5111,20 +5128,27 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``hi_len`` or ``di_len`` absent from ``param`` is computed, as for a fresh
+           one (:issue:`4084`).
+
         """
         if param is not None:
             hi = param.hi
             di = param.di
-            hi_len = param.hi_len
-            di_len = param.di_len
+            hi_len = param.get('hi_len')
+            di_len = param.get('di_len')
             di_enum = param.di_type
             algorithm = param.algorithm  # type: int | Enum_HIAlgorithm
         else:
-            di_len = len(di)
+            di_len = None
             di_enum = self._make_index(di_type, Enum_DITypes, bits=4, name='DI-type',
                                        alias=f'HIPv{version}')
             algorithm = self._make_index(hi_algorithm, Enum_HIAlgorithm, bits=16, name='algorithm',
                                          alias=f'HIPv{version}')
+        if di_len is None:
+            di_len = len(di)
 
         if hi is None:
             hi_len = 2 + len(hi_pub_key)
@@ -5881,11 +5905,16 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            New ``id_len`` argument, so that an identifier with leading zero
            octets rebuilds at the width it was read with (:issue:`2271`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``id_len`` absent from ``param`` is computed, as for a fresh parameter
+           (:issue:`4084`).
+
         """
         if param is not None:
             id = param.id
             if id_len is None:
-                id_len = param.id_len
+                id_len = param.get('id_len')
 
         return Schema_TransactionIDParameter(
             type=code,
@@ -5921,11 +5950,16 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            New ``id_len`` argument, so that an identifier with leading zero
            octets rebuilds at the width it was read with (:issue:`2271`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``id_len`` absent from ``param`` is computed, as for a fresh parameter
+           (:issue:`4084`).
+
         """
         if param is not None:
             id = param.id
             if id_len is None:
-                id_len = param.id_len
+                id_len = param.get('id_len')
 
         return Schema_OverlayIDParameter(
             type=code,

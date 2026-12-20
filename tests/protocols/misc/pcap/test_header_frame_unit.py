@@ -147,6 +147,7 @@ class PCAPHeaderFrameUnitTests(unittest.TestCase):
 
     def test_frame_make_index_length_and_make_data(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
+        from pcapkit.corekit.infoclass import Info
         from pcapkit.corekit.module import ModuleDescriptor
         from pcapkit.protocols.misc.pcap.frame.protocol import Frame
         from pcapkit.protocols.misc.raw.protocol import Raw
@@ -163,7 +164,7 @@ class PCAPHeaderFrameUnitTests(unittest.TestCase):
         explicit_schema = frame.make(ts_sec=10, ts_usec=20, incl_len=2,
                                      orig_len=3, packet=b'abcd')
         data = DummyData(
-            frame_info=SimpleNamespace(ts_sec=1, ts_usec=250000, incl_len=4, orig_len=6),
+            frame_info=Info(ts_sec=1, ts_usec=250000, incl_len=4, orig_len=6),
             __next_type__=None,
         )
 

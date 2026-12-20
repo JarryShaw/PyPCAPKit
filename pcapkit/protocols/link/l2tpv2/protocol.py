@@ -406,6 +406,9 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
            A ``length`` absent from ``data`` is left for :meth:`make` to compute
            (:issue:`4083`).
 
+           A ``flags.len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         return {
             'type': data.flags.type,
@@ -417,7 +420,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
             'total_length': data.get('length'),
             # NOTE: So a control message captured without ``L`` rebuilds as captured, not
             # gaining the Length field :meth:`make` gives by default.
-            'length_flag': data.flags.len,
+            'length_flag': data.flags.get('len'),
             'tunnel_id': data.tunnelid,
             'session_id': data.sessionid,
             'ns': data.ns,

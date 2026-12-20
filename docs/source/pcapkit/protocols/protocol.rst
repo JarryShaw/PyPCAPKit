@@ -614,11 +614,17 @@ Internal Definitions
 
 .. autofunction:: pcapkit.protocols.protocol._layout
 
+.. autofunction:: pcapkit.protocols.protocol._computes
+
 .. autofunction:: pcapkit.protocols.protocol._ships_builder
 
 .. autofunction:: pcapkit.protocols.protocol._model_fields
 
+.. autofunction:: pcapkit.protocols.protocol._alias_fields
+
 .. autofunction:: pcapkit.protocols.protocol._fields_of
+
+.. autofunction:: pcapkit.protocols.protocol._reads_as
 
 .. autofunction:: pcapkit.protocols.protocol._typing_only_fields
 
