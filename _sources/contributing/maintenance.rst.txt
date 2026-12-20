@@ -516,8 +516,10 @@ The steps that the graphs compress:
 *  **A nit is fixed where it is found**, in the same round, rather than filed, since a
    fix now saves a round trip. The fix is delegated -- to the original worker while it
    holds the context, or to a fresh agent -- never made by the coordinator itself,
-   whose context is kept for coordinating. A nit that cannot be fixed there is filed
-   together with the other nits of its area, in one issue, never one issue each.
+   whose context is kept for coordinating, except for one in a pull request body or
+   commit message (`Actors and Roles`_, :issue:`3876`). A nit that cannot be fixed on
+   the spot is filed together with the other nits of its area, in one issue, never one
+   issue each.
 *  **Two or three queued issues of one lane may be paired in one pull request** --
    issues editing the same files, which would otherwise be serialised -- in one
    squashed commit whose subject ends ``(#A, #B)``. A pull request is capped at three
@@ -689,14 +691,17 @@ ruled on :issue:`3062`: they catch upstream drift, which both branches share, an
 
 **What may go straight to** ``main`` **or** ``develop`` (:issue:`3776`). A change that
 only touches docs -- pages, docstrings and comments wherever they live, under
-:file:`pcapkit/` and in a workflow under :file:`.github/` as anywhere else, conventions and
-process pages included -- or only tests, or only :file:`util/`, or any mix of the three,
-needs no issue and no pull request, unless
-it needs the owner's review, as a rule the owner has not ruled on does. It is pushed
-straight to the branch it targets: ``main`` for the released line, ``develop`` for the
-next minor. A pull request is for a change to code or behaviour under
-:file:`pcapkit/` or in a workflow under :file:`.github/`, and for any change to the
-changelog (:ref:`release-lines`). A fix for a red ``main`` goes
+:file:`pcapkit/`, in a workflow under :file:`.github/` and in a packaging or
+configuration file such as :file:`pyproject.toml` or the :file:`Makefile` as anywhere
+else, conventions and process pages included -- or only tests, or only :file:`util/`,
+or any mix of the three, needs no issue and no pull request, unless it needs the
+owner's review, as a rule the owner has not ruled on does. A change counts as comments
+alone where only comment lines change and the file parses the same, with a workflow's
+``run:`` script compared without its comment lines. It is pushed straight to the
+branch it targets: ``main`` for the released line, ``develop`` for the next minor. A
+pull request is for a change to code or behaviour under :file:`pcapkit/`, in a
+workflow under :file:`.github/` or in a packaging or configuration file, and for any
+change to the changelog (:ref:`release-lines`). A fix for a red ``main`` goes
 direct, whatever it touches, freeze or not. Every other direct push to ``main`` waits
 out the release freeze below, which does not hold for ``develop``. Every direct push, to
 either branch, first checks that no open pull request edits the same hunk.
