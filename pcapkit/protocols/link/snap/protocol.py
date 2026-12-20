@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.snap.const import _MIMIC_ETHERTYPE_OUIS
@@ -46,6 +47,12 @@ if TYPE_CHECKING:
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['SNAP']
+
+#: Resolves a PID that is an EtherType exactly as
+#: :class:`~pcapkit.protocols.link.ethernet.schema.Ethernet` resolves its
+#: ``type``, so one no member names, such as CDP's ``0x2000``, is read on
+#: (:issue:`4035`).
+_ETHERTYPE_FIELD = EnumField(length=2, namespace=Enum_EtherType)
 
 
 def _ethertype(oui: 'int') -> 'bool':
@@ -87,7 +94,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
        CDP packet under Cisco's OUI ``00-00-0C`` and PID ``0x2000`` is read as
        :class:`~pcapkit.protocols.application.cdp.protocol.CDP`. Under the
        ``wireshark`` mimic, a PID under Cisco's OUI ``00-00-F8`` is read as an
-       EtherType, as Wireshark reads it.
+       EtherType, as Wireshark reads it. A PID that is an EtherType no member
+       names is read on, where the header was refused, and under the DPKT
+       mimic ``0x2000`` is read as CDP, as DPKT reads it (:ref:`mimic-mode-cdp`).
 
     """
 
@@ -154,7 +163,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
         oui = int.from_bytes(schema.oui, 'big')
         ethertype = _ethertype(oui)
-        pid = Enum_EtherType.get(schema.pid) if ethertype else schema.pid
+        pid = _ETHERTYPE_FIELD.post_process(schema.pid, {}) if ethertype else schema.pid
         snap = Data_SNAP(
             oui=oui,
             pid=pid,
@@ -289,17 +298,16 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
         Returns:
             Instance of next layer: the class :attr:`__pid__` registers for a
-            vendor OUI and its PID, and otherwise the class :attr:`Link.__proto__
-            <pcapkit.protocols.link.link.Link.__proto__>` registers for ``proto``,
-            as :meth:`LinuxSLL._import_next_layer
-            <pcapkit.protocols.link.linux_sll.protocol.LinuxSLL._import_next_layer>`
-            falls back to it.
+            vendor OUI and its PID, and otherwise the one
+            :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
+            ``proto``, as Ethernet imports one.
 
         """
         oui = int.from_bytes(self.__header__.oui, 'big')
         key = (oui, self.__header__.pid)
         if _ethertype(oui) or key not in self.__pid__:
-            return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
+            return self._import_ethertype(proto, length, site='ethertype', packet=packet)
 
         file_ = self._get_payload()
         if length is None:

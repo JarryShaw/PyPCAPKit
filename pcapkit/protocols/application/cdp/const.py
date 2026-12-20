@@ -12,9 +12,9 @@ if TYPE_CHECKING:
 __all__ = []  # type: list[str]
 
 #: Each engine's verdict on a version other than ``1``, in a packet PPP carries
-#: (``'ppp'``), where neither DPKT nor Scapy reads CDP, or in any other, alone or
-#: under SNAP (``'other'``), as their CDP classes read and build it
-#: (:ref:`mimic-mode-cdp`).
+#: (``'ppp'``), where neither DPKT nor Scapy reads CDP, or in any other, alone,
+#: under SNAP or after an EtherType (``'other'``), as their CDP classes read and
+#: build it (:ref:`mimic-mode-cdp`).
 _MIMIC_VERSION = {
     'other': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
     'ppp': {'wireshark': 'accept'},

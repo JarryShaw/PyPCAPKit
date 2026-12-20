@@ -34,3 +34,8 @@ and :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`.
    .. rubric:: Data Models
 
    .. automethod:: __post_init__
+
+   .. rubric:: Utilities
+
+   .. automethod:: _import_llc
+   .. automethod:: _import_ethertype

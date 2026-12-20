@@ -213,8 +213,9 @@ Counting the names in each class's own namespace, whether new or overriding
 :class:`~pcapkit.protocols.protocol.ProtocolBase`'s, and including those
 :meth:`ProtocolBase.__init_subclass__ <pcapkit.protocols.protocol.ProtocolBase.__init_subclass__>`
 sets there, :class:`~pcapkit.protocols.link.link.Link` has ``__data__``, ``__layer__``,
-``__post_init__``, ``__proto__``, ``__proto_key__``, ``__schema__``, ``_read_protos``,
-``_shipped_proto``, ``from_data``, ``register`` and ``layer``, and
+``__post_init__``, ``__proto__``, ``__proto_key__``, ``__schema__``, ``_import_ethertype``,
+``_import_llc``, ``_read_protos``, ``_shipped_proto``, ``from_data``, ``register`` and
+``layer``, and
 :class:`~pcapkit.protocols.application.application.Application` has what they share
 (``__data__``, ``__layer__``, ``__post_init__``, ``__schema__``, ``from_data``, ``layer``)
 plus ``_decode_next_layer``, ``_import_next_layer`` and ``index_member``.
@@ -226,10 +227,13 @@ those also exists on :class:`~pcapkit.protocols.protocol.ProtocolBase`, so each 
 resolves on :class:`~pcapkit.protocols.application.ospf.protocol.OSPF`. The strict difference
 :class:`~pcapkit.protocols.link.link.Link` minus
 :class:`~pcapkit.protocols.application.application.Application` minus
-:class:`~pcapkit.protocols.protocol.ProtocolBase` is ``__proto_key__`` alone, which
-:class:`~pcapkit.protocols.link.link.Link` declares, as asked for on :pr:`2392` (no
-issue holds the ruling), and neither of the others does, so it does **not** resolve on
-:class:`~pcapkit.protocols.application.ospf.protocol.OSPF`. Nothing turns on that:
+:class:`~pcapkit.protocols.protocol.ProtocolBase` is ``__proto_key__``, ``_import_llc``
+and ``_import_ethertype``, which :class:`~pcapkit.protocols.link.link.Link` declares,
+``__proto_key__`` as asked for on :pr:`2392` (no issue holds the ruling), and neither of
+the others does, so none resolves on
+:class:`~pcapkit.protocols.application.ospf.protocol.OSPF`. The two helpers are called
+only by a link-layer class's own ``_import_next_layer``, never by OSPF's. Nothing turns
+on ``__proto_key__`` either:
 :func:`~pcapkit.foundation.registry.protocols.protocol.register_protocol_code` reads the pairing
 out of the registry owner's own namespace rather than off the class, and reads its
 absence as *declares no pairing*, not an error. What changes is the registry it

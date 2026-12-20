@@ -79,6 +79,7 @@ exempt (:issue:`2529`). This base is abstract and nothing dispatches to it, so i
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _import_next_layer
 
 Header Schemas
 --------------

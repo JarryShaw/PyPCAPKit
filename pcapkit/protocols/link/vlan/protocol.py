@@ -45,15 +45,18 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.vlan.priority_level import PriorityLevel as Enum_PriorityLevel
-from pcapkit.protocols.link.link import Link
+from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.protocols.link.link import _MIMIC_CDP, Link
 from pcapkit.protocols.link.vlan.data import TCI as Data_TCI
 from pcapkit.protocols.link.vlan.data import VLAN as Data_VLAN
 from pcapkit.protocols.link.vlan.schema import TCI as Schema_TCI
 from pcapkit.protocols.link.vlan.schema import VLAN as Schema_VLAN
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import Any, NoReturn, Optional
+    from typing import Any, NoReturn, Optional, Type
 
     from typing_extensions import Literal
 
@@ -104,6 +107,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        :meth:`make`; resolve a name with
        :meth:`~pcapkit.protocols.protocol.Protocol.resolve_index` first
        (:issue:`2594`).
+
+    .. versionchanged:: 1.13.0
+
+       Under the DPKT mimic, a ``type`` of ``0x2000`` is read as
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
+       it (:ref:`mimic-mode-cdp`).
 
     """
 
@@ -267,3 +276,48 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             'type': data.type,
             'payload': cls._make_payload(data),
         }
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index, the ``type`` field
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer, the one :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
+            ``proto``.
+
+        Note:
+            It imports as :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` does rather than
+            calling it, as a tag that took a frame more would take one more per
+            tag a parse nests (:issue:`3081`).
+
+        """
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import \
+                Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        elif proto in (engine_verdict(_MIMIC_CDP, 'ethertype') or ()):
+            protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
+        else:
+            protocol = self._lookup_next_layer(self.__proto__, proto)
+
+        return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx)

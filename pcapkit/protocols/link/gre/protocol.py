@@ -63,15 +63,18 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.protocols.link.gre.data import GRE as Data_GRE
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
-from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.link import _MIMIC_CDP, Link
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Optional, Type
 
     from typing_extensions import Literal
 
@@ -103,6 +106,13 @@ class GRE(Link[Data_GRE, Schema_GRE],
     (:issue:`2653`), and so does a header the data ends inside
     (:issue:`2689`). The header records such a cut, so the message rebuilt on
     its own reads as cut too (:issue:`2711`).
+
+    .. versionchanged:: 1.13.0
+
+       Under the DPKT and ``wireshark`` mimics, a Protocol Type of
+       ``0x2000`` is read as
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as each engine
+       reads it (:ref:`mimic-mode-cdp`).
 
     """
 
@@ -394,3 +404,48 @@ class GRE(Link[Data_GRE, Schema_GRE],
             'protocol_type': data.protocol_type,
             'payload': cls._make_payload(data),
         }
+
+    @beholder  # type: ignore[arg-type]
+    def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
+                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import next layer extractor.
+
+        Arguments:
+            proto: next layer protocol index, the Protocol Type field
+            length: valid (*non-padding*) length
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer, the one :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
+            ``proto`` at GRE's own site.
+
+        Note:
+            It imports as :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` does rather than
+            calling it, as a header that took a frame more would take one more per
+            header a parse nests (:issue:`3081`).
+
+        """
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import \
+                Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        elif proto in (engine_verdict(_MIMIC_CDP, 'gre') or ()):
+            protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
+        else:
+            protocol = self._lookup_next_layer(self.__proto__, proto)
+
+        return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx)
