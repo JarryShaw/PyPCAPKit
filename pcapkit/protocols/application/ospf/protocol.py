@@ -405,24 +405,26 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
            The Version octet is read within ``length``, so a ``length`` of zero
            refuses, rather than giving the member the octet past it names.
 
+           :obj:`bytes` given a negative ``length`` pick it from all their octets,
+           as a stream holding them does, rather than from all but the last
+           ``-length`` (:issue:`4076`).
+
         """
         if cls is not OSPF:
             return super().__new__(cls, file, length, **kwargs)
         if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
+        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
+        file = cast('Optional[IO[bytes]]', file)
         if file is None:
             raise _nothing_to_parse(OSPF)
         version = kwargs.get('version')
         if version is None:
             size = 1 if length is None else min(length, 1)
-            if isinstance(file, bytes):
-                head = file[:size]
-            else:
-                offset = file.tell()
-                head = file.read(size)
-                file.seek(offset)
+            offset = file.tell()
+            head = file.read(size)
+            file.seek(offset)
             if not head:
                 raise ProtocolError('OSPF: no version in a packet shorter than 1 octet')
             version = head[0]

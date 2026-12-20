@@ -225,7 +225,7 @@ path. Calling the class with a file parses, and with keywords alone constructs:
            an undeclared keyword, or warns for one _make_data gives. Both paths reach
            _initialise, for the stops and the context, then __post_init__, which to
            construct packs, make() giving the schema, kept as __header__, and its
-           octets, and to parse takes the octets given or file.read(length), giving
+           octets, and to parse takes file.read(length), of bytes as of a stream, giving
            _data and _file over it. unpack calls __schema__.unpack(_file, length,
            packet) where __header__ is unset, and otherwise keeps it, or replaces it by
            the parse of its octets where it holds raw items, then read() builds the data
@@ -247,7 +247,7 @@ path. Calling the class with a file parses, and with keywords alone constructs:
        START --> IN
        CHK --> IN["_initialise<br/>the stops and the context"]
        IN -->|construct| PACK["__post_init__: pack(...)<br/>make() gives the schema, kept as __header__,<br/>and its octets"]
-       IN -->|parse| OCT["__post_init__: the octets given,<br/>or file.read(length)"]
+       IN -->|parse| OCT["__post_init__: file.read(length),<br/>bytes read as a stream"]
        PACK --> DATA["_data, and _file over it"]
        OCT --> DATA
        DATA --> UNP{"unpack: __header__ set?"}
@@ -631,6 +631,8 @@ Internal Definitions
 .. autofunction:: pcapkit.protocols.protocol._nothing_to_parse
 
 .. autofunction:: pcapkit.protocols.protocol._read_ahead
+
+.. autofunction:: pcapkit.protocols.protocol._clamp_length
 
 Type Variables
 --------------

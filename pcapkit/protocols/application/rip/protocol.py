@@ -328,18 +328,16 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
+        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
+        file = cast('Optional[IO[bytes]]', file)
         if file is None:
             raise _nothing_to_parse(RIP)
         version = kwargs.get('version')
         if version is None:
             size = 2 if length is None else min(length, 2)
-            if isinstance(file, bytes):
-                head = file[:size]
-            else:
-                offset = file.tell()
-                head = file.read(size)
-                file.seek(offset)
+            offset = file.tell()
+            head = file.read(size)
+            file.seek(offset)
             if len(head) < 2:
                 raise ProtocolError('RIP: no version in a packet shorter than 2 octets')
             version = head[1]

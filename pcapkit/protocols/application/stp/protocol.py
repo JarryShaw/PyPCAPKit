@@ -311,6 +311,9 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
            A stream that cannot seek is read once to pick the member, which parses
            those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+           :obj:`bytes` given a negative ``length`` pick it from all their octets,
+           as a stream holding them does, rather than from all but the last
+           ``-length`` (:issue:`4076`).
 
         """
         if cls is not STP:
@@ -318,17 +321,15 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
+        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
+        file = cast('Optional[IO[bytes]]', file)
         if file is None:
             raise _nothing_to_parse(STP)
         version = kwargs.get('version')
         if version is None:
-            if isinstance(file, bytes):
-                data = file[:length]
-            else:
-                offset = file.tell()
-                data = file.read(-1 if length is None else length)
-                file.seek(offset)
+            offset = file.tell()
+            data = file.read(-1 if length is None else length)
+            file.seek(offset)
             version = cls._classify(data)
             if version < 0:
                 raise ProtocolError('STP: invalid format: no BPDU IEEE 802.1Q-2022 clause 14.4 validates')

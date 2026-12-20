@@ -165,7 +165,9 @@ other means. The base keeps the rules above for them and words their refusals al
 
 **A base that peeks at the octets to pick its member wraps its** ``__new__`` **in**
 :func:`~pcapkit.protocols.protocol._read_ahead`, which reads a stream that cannot seek
-once, as far as ``length``, for the member to parse those octets (:issue:`4072`).
+once, as far as ``length``, for the member to parse those octets (:issue:`4072`), and
+hands :obj:`bytes` on as a stream holding them, so the base peeks them as it would
+that stream, a negative ``length`` included (:issue:`4076`).
 
 The member a call with octets or fields through a family's dispatching base gives, as
 a decision:

@@ -403,8 +403,8 @@ class IPPseudoBoundaryTests(unittest.TestCase):
             IP_Pseudo(b'')
         with self.assertRaisesRegex(ProtocolError, 'invalid length 0; expected 12 or 40'):
             IP_Pseudo(io.BytesIO(b''))
-        with self.assertRaisesRegex(ProtocolError, 'length 12 disagrees with 40 octets'):
-            IP_Pseudo(bytes(40), 12)
+        # NOTE: Octets past ``length`` are left unread, from bytes as from a stream (#4076).
+        self.assertEqual(IP_Pseudo(bytes(40), 12).data, bytes(12))
         with self.assertRaisesRegex(ProtocolError, 'length 12 disagrees with 5 octets'):
             IP_Pseudo(io.BytesIO(bytes(5)), 12)
 

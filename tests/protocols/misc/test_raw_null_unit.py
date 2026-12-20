@@ -35,8 +35,9 @@ class RawNullUnitTests(unittest.TestCase):
         self.assertEqual(raw._data, b'raw-packet')
         self.assertEqual(raw._info.protocol.name, 'CUSTOM')
 
+        # NOTE: Read to ``length``, from bytes as from a stream (#4076).
         Raw.__post_init__(raw, file=b'file-data', length=4)
-        self.assertEqual(raw._data, b'file-data')
+        self.assertEqual(raw._data, b'file')
         self.assertIsNone(raw._info.protocol)
 
     def test_no_payload_properties_read_make_and_index_error(self) -> None:

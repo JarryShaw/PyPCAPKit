@@ -361,9 +361,14 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         See Also:
             For construction arguments, please refer to :meth:`make`.
 
+        .. versionchanged:: 1.13.0
+
+           :obj:`bytes` are read to ``length``, as a stream holding them is,
+           rather than refused for holding more (:issue:`4076`).
+
         """
         if file is not None:
-            file = file if isinstance(file, bytes) else file.read(length)  # type: ignore[arg-type]
+            file = self._read_file(file, length)
             if length is None:
                 length = len(file)
             if len(file) != length:

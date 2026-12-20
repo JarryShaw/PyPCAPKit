@@ -394,6 +394,10 @@ class TALI(Application[Data_TALI, Schema_TALI],
            as an empty packet, rather than as a short header of the member the
            header past it names.
 
+           :obj:`bytes` given a negative ``length`` pick it from all their octets,
+           as a stream holding them does, rather than from all but the last
+           ``-length`` (:issue:`4076`).
+
         """
         if cls is not TALI:
             return super().__new__(cls, file, length, **kwargs)
@@ -402,16 +406,14 @@ class TALI(Application[Data_TALI, Schema_TALI],
             member = cls._member_of(registry, *cls._message_of_fields(kwargs))
             self = member.__new__(member)
         else:
-            file = cast('Optional[IO[bytes] | bytes]', file)
+            # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
+            file = cast('Optional[IO[bytes]]', file)
             if file is None:
                 raise _nothing_to_parse(TALI)
             peek = TALI_HEADER_LENGTH if length is None else min(length, TALI_HEADER_LENGTH)
-            if isinstance(file, bytes):
-                head = file[:peek]
-            else:
-                offset = file.tell()
-                head = file.read(peek)
-                file.seek(offset)
+            offset = file.tell()
+            head = file.read(peek)
+            file.seek(offset)
             if not head and registry.match(TALIContext.protocol(), TALIContext) is None:
                 raise ProtocolError('TALI: an empty packet names no member')
             opcode, size = None, 0  # type: Optional[str], int

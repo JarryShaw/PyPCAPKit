@@ -366,6 +366,9 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
 
            A stream that cannot seek is read once to pick the member, which parses
            those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+           :obj:`bytes` given a negative ``length`` pick it from all their octets,
+           as a stream holding them does, rather than from all but the last
+           ``-length`` (:issue:`4076`).
 
         """
         if cls is not IGMP:
@@ -373,19 +376,17 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         if file is NO_VALUE:
             member = cls._construction_member(kwargs)
             return member.__new__(member)
-        file = cast('Optional[IO[bytes] | bytes]', file)
+        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
+        file = cast('Optional[IO[bytes]]', file)
         if file is None:
             raise _nothing_to_parse(IGMP)
         version = kwargs.get('version')
         if version is not None:
             member = cls._member_of_version(version)
         else:
-            if isinstance(file, bytes):
-                data = file[:length]
-            else:
-                offset = file.tell()
-                data = file.read(length)  # type: ignore[arg-type]
-                file.seek(offset)
+            offset = file.tell()
+            data = file.read(length)  # type: ignore[arg-type]
+            file.seek(offset)
             from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
 
             picked = cls._dispatch(data, len(data))

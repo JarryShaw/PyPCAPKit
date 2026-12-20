@@ -140,11 +140,16 @@ class Raw(ProtocolBase[Data_Raw, Schema_Raw],
         See Also:
             For construction arguments, please refer to :meth:`make`.
 
+        .. versionchanged:: 1.13.0
+
+           :obj:`bytes` are kept to ``length``, as a stream holding them is,
+           rather than whole (:issue:`4076`).
+
         """
         if file is None:
             _data = self.pack(**kwargs)
         else:
-            _data = file if isinstance(file, bytes) else file.read(length)  # type: ignore[arg-type]
+            _data = self._read_file(file, length)
 
         #: bytes: Raw packet data.
         self._data = _data
