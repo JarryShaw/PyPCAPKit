@@ -7,14 +7,24 @@
 
 from typing import TYPE_CHECKING
 
+from pcapkit.const.icmp.address_mask_reply_code import \
+    AddressMaskReplyCode as Enum_AddressMaskReplyCode
+from pcapkit.const.icmp.address_mask_request_code import \
+    AddressMaskRequestCode as Enum_AddressMaskRequestCode
 from pcapkit.const.icmp.alternate_host_address_code import \
     AlternateHostAddressCode as Enum_AlternateHostAddressCode
 from pcapkit.const.icmp.destination_unreachable_code import \
     DestinationUnreachableCode as Enum_DestinationUnreachableCode
+from pcapkit.const.icmp.echo_code import EchoCode as Enum_EchoCode
+from pcapkit.const.icmp.echo_reply_code import EchoReplyCode as Enum_EchoReplyCode
 from pcapkit.const.icmp.extended_echo_reply_code import \
     ExtendedEchoReplyCode as Enum_ExtendedEchoReplyCode
 from pcapkit.const.icmp.extended_echo_request_code import \
     ExtendedEchoRequestCode as Enum_ExtendedEchoRequestCode
+from pcapkit.const.icmp.information_reply_code import \
+    InformationReplyCode as Enum_InformationReplyCode
+from pcapkit.const.icmp.information_request_code import \
+    InformationRequestCode as Enum_InformationRequestCode
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmp.parameter_problem_code import \
     ParameterProblemCode as Enum_ParameterProblemCode
@@ -22,7 +32,12 @@ from pcapkit.const.icmp.photuris_code import PhoturisCode as Enum_PhoturisCode
 from pcapkit.const.icmp.redirect_code import RedirectCode as Enum_RedirectCode
 from pcapkit.const.icmp.router_advertisement_code import \
     RouterAdvertisementCode as Enum_RouterAdvertisementCode
+from pcapkit.const.icmp.router_solicitation_code import \
+    RouterSolicitationCode as Enum_RouterSolicitationCode
+from pcapkit.const.icmp.source_quench_code import SourceQuenchCode as Enum_SourceQuenchCode
 from pcapkit.const.icmp.time_exceeded_code import TimeExceededCode as Enum_TimeExceededCode
+from pcapkit.const.icmp.timestamp_code import TimestampCode as Enum_TimestampCode
+from pcapkit.const.icmp.timestamp_reply_code import TimestampReplyCode as Enum_TimestampReplyCode
 from pcapkit.const.icmp.type import Type as Enum_Type
 
 if TYPE_CHECKING:
@@ -35,12 +50,22 @@ __all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS', 'CODE_REGISTRI
 #:
 #: .. versionadded:: 1.13.0
 CODE_REGISTRIES = {
+    Enum_Type.Echo_Reply: Enum_EchoReplyCode,
     Enum_Type.Destination_Unreachable: Enum_DestinationUnreachableCode,
+    Enum_Type.Source_Quench: Enum_SourceQuenchCode,
     Enum_Type.Redirect: Enum_RedirectCode,
     Enum_Type.Alternate_Host_Address: Enum_AlternateHostAddressCode,
+    Enum_Type.Echo: Enum_EchoCode,
     Enum_Type.Router_Advertisement: Enum_RouterAdvertisementCode,
+    Enum_Type.Router_Solicitation: Enum_RouterSolicitationCode,
     Enum_Type.Time_Exceeded: Enum_TimeExceededCode,
     Enum_Type.Parameter_Problem: Enum_ParameterProblemCode,
+    Enum_Type.Timestamp: Enum_TimestampCode,
+    Enum_Type.Timestamp_Reply: Enum_TimestampReplyCode,
+    Enum_Type.Information_Request: Enum_InformationRequestCode,
+    Enum_Type.Information_Reply: Enum_InformationReplyCode,
+    Enum_Type.Address_Mask_Request: Enum_AddressMaskRequestCode,
+    Enum_Type.Address_Mask_Reply: Enum_AddressMaskReplyCode,
     Enum_Type.Photuris: Enum_PhoturisCode,
     Enum_Type.Extended_Echo_Request: Enum_ExtendedEchoRequestCode,
     Enum_Type.Extended_Echo_Reply: Enum_ExtendedEchoReplyCode,

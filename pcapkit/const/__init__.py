@@ -158,6 +158,9 @@ __all__ = [
     'ICMP_FMIPv4OptionType', 'ICMP_FMIPv4AddressCode',
     'ICMP_RedirectCode', 'ICMP_AlternateHostAddressCode', 'ICMP_RouterAdvertisementCode',
     'ICMP_PhoturisCode', 'ICMP_ExtendedEchoRequestCode', 'ICMP_ExtendedEchoReplyCode',
+    'ICMP_EchoReplyCode', 'ICMP_SourceQuenchCode', 'ICMP_EchoCode', 'ICMP_RouterSolicitationCode',
+    'ICMP_TimestampCode', 'ICMP_TimestampReplyCode', 'ICMP_InformationRequestCode',
+    'ICMP_InformationReplyCode', 'ICMP_AddressMaskRequestCode', 'ICMP_AddressMaskReplyCode',
     # ICMPv6
     'ICMPv6_Type', 'ICMPv6_DestinationUnreachableCode', 'ICMPv6_TimeExceededCode',
     'ICMPv6_ParameterProblemCode', 'ICMPv6_FMIPv6MessageType', 'ICMPv6_NDOption', 'ICMPv6_RouterPreference',

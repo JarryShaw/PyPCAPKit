@@ -55,6 +55,26 @@ enumerations include:
      - ICMP Extended Echo Request Codes [*]_
    * - :class:`ICMP_ExtendedEchoReplyCode <pcapkit.vendor.icmp.extended_echo_reply_code.ExtendedEchoReplyCode>`
      - ICMP Extended Echo Reply Codes [*]_
+   * - :class:`ICMP_EchoReplyCode <pcapkit.vendor.icmp.echo_reply_code.EchoReplyCode>`
+     - ICMP Echo Reply Codes [*]_
+   * - :class:`ICMP_SourceQuenchCode <pcapkit.vendor.icmp.source_quench_code.SourceQuenchCode>`
+     - ICMP Source Quench Codes [*]_
+   * - :class:`ICMP_EchoCode <pcapkit.vendor.icmp.echo_code.EchoCode>`
+     - ICMP Echo Codes [*]_
+   * - :class:`ICMP_RouterSolicitationCode <pcapkit.vendor.icmp.router_solicitation_code.RouterSolicitationCode>`
+     - ICMP Router Solicitation Codes [*]_
+   * - :class:`ICMP_TimestampCode <pcapkit.vendor.icmp.timestamp_code.TimestampCode>`
+     - ICMP Timestamp Codes [*]_
+   * - :class:`ICMP_TimestampReplyCode <pcapkit.vendor.icmp.timestamp_reply_code.TimestampReplyCode>`
+     - ICMP Timestamp Reply Codes [*]_
+   * - :class:`ICMP_InformationRequestCode <pcapkit.vendor.icmp.information_request_code.InformationRequestCode>`
+     - ICMP Information Request Codes [*]_
+   * - :class:`ICMP_InformationReplyCode <pcapkit.vendor.icmp.information_reply_code.InformationReplyCode>`
+     - ICMP Information Reply Codes [*]_
+   * - :class:`ICMP_AddressMaskRequestCode <pcapkit.vendor.icmp.address_mask_request_code.AddressMaskRequestCode>`
+     - ICMP Address Mask Request Codes [*]_
+   * - :class:`ICMP_AddressMaskReplyCode <pcapkit.vendor.icmp.address_mask_reply_code.AddressMaskReplyCode>`
+     - ICMP Address Mask Reply Codes [*]_
 
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-types
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes
@@ -79,15 +99,31 @@ enumerations include:
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-40
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-42
 .. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-43
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-0
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-4
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-8
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-10
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-13
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-14
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-15
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-16
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-17
+.. [*] https://www.iana.org/assignments/icmp-parameters/icmp-parameters.xhtml#icmp-parameters-codes-18
 
 """
 
+from pcapkit.vendor.icmp.address_mask_reply_code import \
+    AddressMaskReplyCode as ICMP_AddressMaskReplyCode
+from pcapkit.vendor.icmp.address_mask_request_code import \
+    AddressMaskRequestCode as ICMP_AddressMaskRequestCode
 from pcapkit.vendor.icmp.alternate_host_address_code import \
     AlternateHostAddressCode as ICMP_AlternateHostAddressCode
 from pcapkit.vendor.icmp.card_option_type import CARDOptionType as ICMP_CARDOptionType
 from pcapkit.vendor.icmp.cxtp_message_type import CXTPMessageType as ICMP_CXTPMessageType
 from pcapkit.vendor.icmp.destination_unreachable_code import \
     DestinationUnreachableCode as ICMP_DestinationUnreachableCode
+from pcapkit.vendor.icmp.echo_code import EchoCode as ICMP_EchoCode
+from pcapkit.vendor.icmp.echo_reply_code import EchoReplyCode as ICMP_EchoReplyCode
 from pcapkit.vendor.icmp.extended_echo_reply_code import \
     ExtendedEchoReplyCode as ICMP_ExtendedEchoReplyCode
 from pcapkit.vendor.icmp.extended_echo_request_code import \
@@ -97,6 +133,10 @@ from pcapkit.vendor.icmp.extended_information_subtype import \
 from pcapkit.vendor.icmp.extension_class import ExtensionClass as ICMP_ExtensionClass
 from pcapkit.vendor.icmp.fmipv4_address_code import FMIPv4AddressCode as ICMP_FMIPv4AddressCode
 from pcapkit.vendor.icmp.fmipv4_option_type import FMIPv4OptionType as ICMP_FMIPv4OptionType
+from pcapkit.vendor.icmp.information_reply_code import \
+    InformationReplyCode as ICMP_InformationReplyCode
+from pcapkit.vendor.icmp.information_request_code import \
+    InformationRequestCode as ICMP_InformationRequestCode
 from pcapkit.vendor.icmp.interface_identification_subtype import \
     InterfaceIdentificationSubtype as ICMP_InterfaceIdentificationSubtype
 from pcapkit.vendor.icmp.interface_information_subtype import \
@@ -112,7 +152,12 @@ from pcapkit.vendor.icmp.redirect_code import RedirectCode as ICMP_RedirectCode
 from pcapkit.vendor.icmp.reflect_all_subtype import ReflectAllSubtype as ICMP_ReflectAllSubtype
 from pcapkit.vendor.icmp.router_advertisement_code import \
     RouterAdvertisementCode as ICMP_RouterAdvertisementCode
+from pcapkit.vendor.icmp.router_solicitation_code import \
+    RouterSolicitationCode as ICMP_RouterSolicitationCode
+from pcapkit.vendor.icmp.source_quench_code import SourceQuenchCode as ICMP_SourceQuenchCode
 from pcapkit.vendor.icmp.time_exceeded_code import TimeExceededCode as ICMP_TimeExceededCode
+from pcapkit.vendor.icmp.timestamp_code import TimestampCode as ICMP_TimestampCode
+from pcapkit.vendor.icmp.timestamp_reply_code import TimestampReplyCode as ICMP_TimestampReplyCode
 from pcapkit.vendor.icmp.type import Type as ICMP_Type
 
 __all__ = [
@@ -125,4 +170,7 @@ __all__ = [
     'ICMP_FMIPv4AddressCode',
     'ICMP_RedirectCode', 'ICMP_AlternateHostAddressCode', 'ICMP_RouterAdvertisementCode', 'ICMP_PhoturisCode',
     'ICMP_ExtendedEchoRequestCode', 'ICMP_ExtendedEchoReplyCode',
+    'ICMP_EchoReplyCode', 'ICMP_SourceQuenchCode', 'ICMP_EchoCode', 'ICMP_RouterSolicitationCode',
+    'ICMP_TimestampCode', 'ICMP_TimestampReplyCode', 'ICMP_InformationRequestCode', 'ICMP_InformationReplyCode',
+    'ICMP_AddressMaskRequestCode', 'ICMP_AddressMaskReplyCode',
 ]

@@ -80,8 +80,10 @@ class Unknown(ICMPv4):
 class Echo(ICMPv4):
     """Data model for ICMP Echo Request/Reply message (types 8 and 0).
 
-    ``code`` is always ``0`` for both types (:rfc:`792`), so it is read as a
-    bare :obj:`int` rather than typed against a registry of one member.
+    .. seealso::
+
+       * :class:`pcapkit.const.icmp.echo_code.EchoCode`
+       * :class:`pcapkit.const.icmp.echo_reply_code.EchoReplyCode`
 
     """
 
@@ -144,6 +146,10 @@ class DestinationUnreachable(ICMPv4):
 @info_final
 class SourceQuench(ICMPv4):
     """Data model for ICMP Source Quench message (type 4), deprecated by :rfc:`6633`.
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.source_quench_code.SourceQuenchCode`
 
     .. versionadded:: 1.13.0
 
@@ -235,6 +241,10 @@ class RouterAdvertisement(ICMPv4):
 @info_final
 class RouterSolicitation(ICMPv4):
     """Data model for ICMP Router Solicitation message (type 10).
+
+    .. seealso::
+
+       :class:`pcapkit.const.icmp.router_solicitation_code.RouterSolicitationCode`
 
     .. versionadded:: 1.13.0
 
@@ -331,6 +341,11 @@ class ParameterProblem(ICMPv4):
 class Timestamp(ICMPv4):
     """Data model for ICMP Timestamp and Timestamp Reply messages (types 13 and 14).
 
+    .. seealso::
+
+       * :class:`pcapkit.const.icmp.timestamp_code.TimestampCode`
+       * :class:`pcapkit.const.icmp.timestamp_reply_code.TimestampReplyCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -359,6 +374,11 @@ class Information(ICMPv4):
     """Data model for ICMP Information Request and Information Reply messages (types 15 and 16),
     deprecated by :rfc:`6918`.
 
+    .. seealso::
+
+       * :class:`pcapkit.const.icmp.information_request_code.InformationRequestCode`
+       * :class:`pcapkit.const.icmp.information_reply_code.InformationReplyCode`
+
     .. versionadded:: 1.13.0
 
     """
@@ -379,6 +399,11 @@ class Information(ICMPv4):
 class AddressMask(ICMPv4):
     """Data model for ICMP Address Mask Request and Address Mask Reply messages (types 17 and 18),
     deprecated by :rfc:`6918`.
+
+    .. seealso::
+
+       * :class:`pcapkit.const.icmp.address_mask_request_code.AddressMaskRequestCode`
+       * :class:`pcapkit.const.icmp.address_mask_reply_code.AddressMaskReplyCode`
 
     .. versionadded:: 1.13.0
 
