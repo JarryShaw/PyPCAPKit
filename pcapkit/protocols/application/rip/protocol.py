@@ -68,7 +68,7 @@ from pcapkit.protocols.application.rip.data import UpdateRequest as Data_UpdateR
 from pcapkit.protocols.application.rip.schema import Trigger as Schema_Trigger
 from pcapkit.protocols.application.rip.schema import Update as Schema_Update
 from pcapkit.protocols.application.rip.schema import UpdateRequest as Schema_UpdateRequest
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -297,6 +297,7 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'RIP':
         """Create the member a parse or a construction of this class describes.
@@ -307,8 +308,8 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         this class is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -318,8 +319,8 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Raises:
             TypeError: If ``file`` is :obj:`None`, on this class.
             ProtocolError: On this class, if no member reads ``version``; if,
-                without it, the octets end before the Version octet; or if fields
-                come without it.
+                without it, the octets within ``length`` end before the Version
+                octet; or if fields come without it.
 
         """
         if cls is not RIP:
@@ -332,11 +333,12 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise _nothing_to_parse(RIP)
         version = kwargs.get('version')
         if version is None:
+            size = 2 if length is None else min(length, 2)
             if isinstance(file, bytes):
-                head = file[:2]
+                head = file[:size]
             else:
                 offset = file.tell()
-                head = file.read(2)
+                head = file.read(size)
                 file.seek(offset)
             if len(head) < 2:
                 raise ProtocolError('RIP: no version in a packet shorter than 2 octets')

@@ -146,6 +146,11 @@ class L2TP(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # pylin
        (:issue:`2976`). Version ``1``, and the nibbles ``1`` and ``9``, name
        :class:`~pcapkit.protocols.link.l2f.protocol.L2F` (:issue:`3011`).
 
+    .. versionchanged:: 1.13.0
+
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
 
     __members__ = tuple(member for _, member in _MEMBERS)

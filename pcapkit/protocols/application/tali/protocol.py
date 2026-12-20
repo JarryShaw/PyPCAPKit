@@ -28,7 +28,7 @@ from pcapkit.protocols.application.tali.const import (TALI_HEADER_LENGTH, TALI_O
                                                       TALI_SYNC, TALI_VERSIONS)
 from pcapkit.protocols.application.tali.data import TALI as Data_TALI
 from pcapkit.protocols.application.tali.schema import TALI as Schema_TALI
-from pcapkit.protocols.protocol import _nothing_to_parse
+from pcapkit.protocols.protocol import _nothing_to_parse, _read_ahead
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -359,6 +359,7 @@ class TALI(Application[Data_TALI, Schema_TALI],
     # Data models.
     ##########################################################################
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'TALI':
         """Create the member a parse or a construction of this class describes.
@@ -369,8 +370,8 @@ class TALI(Application[Data_TALI, Schema_TALI],
         this class is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -381,8 +382,17 @@ class TALI(Application[Data_TALI, Schema_TALI],
         Raises:
             TypeError: If ``file`` is :obj:`None`, on this class.
             ProtocolError: If, on this class, a construction's ``opcode`` is not an
-                OPCODE :rfc:`3094` defines, or the octets are empty and no
-                :class:`TALIContext` names the member (:issue:`3948`).
+                OPCODE :rfc:`3094` defines, or the octets within ``length`` are
+                empty and no :class:`TALIContext` names the member (:issue:`3948`).
+
+        .. versionchanged:: 1.13.0
+
+           A stream that cannot seek is read once to pick the member, which parses
+           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
+           The header is read within ``length``, so a ``length`` of zero refuses
+           as an empty packet, rather than as a short header of the member the
+           header past it names.
 
         """
         if cls is not TALI:
@@ -395,11 +405,12 @@ class TALI(Application[Data_TALI, Schema_TALI],
             file = cast('Optional[IO[bytes] | bytes]', file)
             if file is None:
                 raise _nothing_to_parse(TALI)
+            peek = TALI_HEADER_LENGTH if length is None else min(length, TALI_HEADER_LENGTH)
             if isinstance(file, bytes):
-                head = file[:TALI_HEADER_LENGTH]
+                head = file[:peek]
             else:
                 offset = file.tell()
-                head = file.read(TALI_HEADER_LENGTH)
+                head = file.read(peek)
                 file.seek(offset)
             if not head and registry.match(TALIContext.protocol(), TALIContext) is None:
                 raise ProtocolError('TALI: an empty packet names no member')

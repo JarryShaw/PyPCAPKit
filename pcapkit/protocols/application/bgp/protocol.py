@@ -83,7 +83,7 @@ from pcapkit.protocols.application.bgp.data import Notification as Data_Notifica
 from pcapkit.protocols.application.bgp.data import Origin as Data_Origin
 from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAttribute
 from pcapkit.protocols.application.bgp.data import Update as Data_Update
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -411,6 +411,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'BGP':
         """Create the member a parse or a construction of this class describes.

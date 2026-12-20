@@ -283,6 +283,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
        An option of a fixed size with another length is warned of, and refused
        on construction (:issue:`3946`).
 
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
     #: Octets of the message, as :meth:`read` measures them; :attr:`length`
     #: reads it.

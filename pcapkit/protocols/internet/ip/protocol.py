@@ -65,6 +65,11 @@ class IP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # pyl
     picks a member. :meth:`from_data` reads the ``version`` of its data. See
     :meth:`__new__`.
 
+    .. versionchanged:: 1.13.0
+
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
 
     #: ``version``, which names the member and which :meth:`make` does not

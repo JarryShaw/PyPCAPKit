@@ -51,6 +51,7 @@ from pcapkit.corekit.context import ContextRegistry
 from pcapkit.corekit.decorators import beholder, seekset
 from pcapkit.corekit.fields.misc import ConditionalField, SchemaField, SwitchField
 from pcapkit.corekit.infoclass import Info
+from pcapkit.corekit.io import can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
@@ -922,6 +923,50 @@ def _nothing_to_parse(cls: 'type') -> 'TypeError':
     return TypeError(f'{name}: nothing to parse; build one with {name}.from_fields()')
 
 
+def _read_ahead(new: '_FT') -> '_FT':
+    """Hand a family base's ``__new__`` a stream that cannot seek as the octets it holds.
+
+    A base peeks at a packet to pick its member, then seeks back. A stream that
+    cannot really seek, as :func:`~pcapkit.corekit.io.can_seek` finds, is read
+    instead, to ``length`` octets, or to its end where ``length`` is :data:`None` or
+    negative, as :meth:`io.BufferedIOBase.read` reads, stopping where a read gives
+    none: the member is picked from those octets as from a seekable stream holding
+    them, and parses them through :attr:`ProtocolBase.__read_ahead__`, as if given as
+    :obj:`bytes`, and the stream is left past them, refused or not (:issue:`4072`).
+
+    Args:
+        new: The base's ``__new__``.
+
+    Returns:
+        ``new``, so wrapped.
+
+    .. versionadded:: 1.13.0
+
+    """
+    @functools.wraps(new)
+    def __new__(cls: 'Type[ProtocolBase]', file: 'Any' = NO_VALUE, length: 'Optional[int]' = None,
+                /, **kwargs: 'Any') -> 'Any':
+        # NOTE: A file-like without ``seekable()`` is peeked as before.
+        if isinstance(file, bytes) or not hasattr(file, 'seekable') or can_seek(file):
+            return new(cls, file, length, **kwargs)
+        chunks = []  # type: list[bytes]
+        limit = None if length is None or length < 0 else length
+        size = 0
+        while limit is None or size < limit:
+            # NOTE: A raw stream may read short, so read on to ``length``; a non-blocking one
+            # with nothing to read gives ``None``, which ends it.
+            chunk = file.read(-1 if limit is None else limit - size)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        octets = b''.join(chunks)
+        self = new(cls, io.BytesIO(octets), length, **kwargs)
+        self.__read_ahead__ = octets
+        return self
+    return cast('_FT', __new__)
+
+
 def _fields_with_a_file(cls: 'type', fields: 'Mapping[str, Any]') -> 'TypeError':
     """The error a parse given keywords besides its own raises.
 
@@ -1393,6 +1438,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: into the keywords for :meth:`make` (:issue:`3081`). Set for that call
     #: alone, like :attr:`__next_layer__`; otherwise :data:`None`.
     __named_fields__: 'Optional[dict[str, Any]]' = None
+
+    #: The octets a family base read of a stream that cannot seek to pick this
+    #: member, which the parse takes in place of the stream (:issue:`4072`). Set
+    #: for that call alone, like :attr:`__next_layer__`; otherwise :data:`None`.
+    #:
+    #: .. versionadded:: 1.13.0
+    __read_ahead__: 'Optional[bytes]' = None
 
     #: Caller supplied parsing context; see :mod:`pcapkit.corekit.context`.
     #: :meth:`self.__init__ <Protocol.__init__>` sets a
@@ -2458,7 +2510,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             if self.__short_read__ is not None and not rebuilding.get():
                 self.__header__ = None  # type: ignore[assignment]
         else:
-            _data = file if isinstance(file, bytes) else file.read(length)  # type: ignore[arg-type]
+            _data = self._read_file(file, length)
 
         #: bytes: Raw packet data.
         self._data = _data
@@ -3182,6 +3234,25 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         """
         return self._file.read(*args, **kwargs)
+
+    def _read_file(self, file: 'IO[bytes] | bytes', length: 'Optional[int]') -> 'bytes':
+        """Read the packet a parse is given.
+
+        Args:
+            file: Source packet stream.
+            length: Length of packet data.
+
+        Returns:
+            ``file`` as given, if :obj:`bytes`; the octets a family base read of it
+            (:attr:`__read_ahead__`); else ``file.read(length)``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(file, bytes):
+            return file
+        octets = self.__dict__.pop('__read_ahead__', None)  # type: Optional[bytes]
+        return file.read(length) if octets is None else octets  # type: ignore[arg-type]
 
     def _read_unpack(self, size: 'int' = 1, *, signed: 'bool' = False,
                      lilendian: 'bool' = False, quiet: 'bool' = False) -> 'int':

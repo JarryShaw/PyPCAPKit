@@ -106,7 +106,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -370,6 +370,7 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'OSPF':
         """Create the member a parse or a construction of this class describes.
@@ -380,8 +381,8 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         class is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -391,9 +392,18 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         Raises:
             TypeError: If ``file`` is :obj:`None`, on this class.
             ProtocolError: On this class, if ``version`` is not a version of OSPF;
-                if, without it, the octets are empty; or if fields come without it.
+                if, without it, the octets within ``length`` are empty; or if fields
+                come without it.
 
         .. versionadded:: 1.8.1
+
+        .. versionchanged:: 1.13.0
+
+           A stream that cannot seek is read once to pick the member, which parses
+           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
+           The Version octet is read within ``length``, so a ``length`` of zero
+           refuses, rather than giving the member the octet past it names.
 
         """
         if cls is not OSPF:
@@ -406,11 +416,12 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             raise _nothing_to_parse(OSPF)
         version = kwargs.get('version')
         if version is None:
+            size = 1 if length is None else min(length, 1)
             if isinstance(file, bytes):
-                head = file[:1]
+                head = file[:size]
             else:
                 offset = file.tell()
-                head = file.read(1)
+                head = file.read(size)
                 file.seek(offset)
             if not head:
                 raise ProtocolError('OSPF: no version in a packet shorter than 1 octet')

@@ -63,7 +63,7 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.stp.data import BridgeID as Data_BridgeID
 from pcapkit.protocols.application.stp.data import Flags as Data_Flags
 from pcapkit.protocols.application.stp.data import PortID as Data_PortID
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -282,6 +282,7 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'STP':
         """Create the member a parse or a construction of this class describes.
@@ -292,8 +293,8 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -305,6 +306,11 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ProtocolError: On this class, if ``version`` names no member; if,
                 without it, the octets are a BPDU :ieee:`802.1Q-2022` clause 14.4
                 discards; or if fields come without it.
+
+        .. versionchanged:: 1.13.0
+
+           A stream that cannot seek is read once to pick the member, which parses
+           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
         """
         if cls is not STP:
