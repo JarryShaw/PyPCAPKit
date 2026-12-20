@@ -47,9 +47,10 @@ actions/runner-images' READMEs at 2c421200c.
     one as legs carrying ``ktlo: true``, for Create Release's jobs of the same
     names, the second of which nothing gating needs (#3691).
 ``conda-supported``, ``conda-ktlo``
-    The CPython versions each conda workflow's ``conda-test`` and
-    ``conda-test-ktlo`` install the noarch package on, a tier each, oldest
-    first, as one matrix axis (#3133); nothing gating needs the second (#3689, #3691).
+    The CPython versions the ``conda-test`` and ``conda-test-ktlo`` of
+    create-release.yml, cron-conda.yml and conda-dry-run.yml install the noarch
+    package on, a tier each, oldest first, as one matrix axis (#3133); nothing
+    gating needs the second (#3689, #3691).
 ``engine-supported``, ``engine-ktlo``
     What ``engine-tests`` installs on ``ubuntu-latest``, one version per line,
     as ``actions/setup-python`` reads a list.

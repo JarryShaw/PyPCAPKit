@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The conda jobs' steps, in both conda workflows (#888, #1822, #3133).
+"""The conda jobs' steps, in the workflows that build the conda package (#888, #1822, #3133).
 
 Both :file:`.github/workflows/create-release.yml` and
 :file:`.github/workflows/cron-conda.yml` build the one ``noarch: python``
 package in ``conda-build``, on ``ubuntu-latest``, and publish it from ``conda``
-and ``conda-dist`` respectively (#3133). They run it in the forms below, with
+and ``conda-dist`` respectively (#3133). The ``conda-build`` of
+:file:`.github/workflows/conda-dry-run.yml` builds it too and publishes
+nothing. The workflows run it in the forms below, with
 ``PCAPKIT_CONDA_OS``, the job's ``runs-on``, where it reads it:
 
 ``python3 util/release_conda.py leg /tmp/anaconda_release.json``
@@ -17,11 +19,12 @@ and ``conda-dist`` respectively (#3133). They run it in the forms below, with
     appends ``PCAPKIT_LEG_EXISTS``, ``true`` or ``false``, to ``$GITHUB_OUTPUT``,
     and a ``::notice`` where it is ``true``.
 ``python ../../util/release_conda.py build``
-    "Build conda packages", from :file:`conda/pypcapkit` under ``bash -el``, so on
-    conda's base ``python``. It runs ``conda build`` into a fresh ``compilation-``
-    directory, and appends ``out_dir``, ``host_package``, the first package built
-    in byte order, ``packages_csv`` and ``packages``, every package, a comma and a
-    line apart, to ``$GITHUB_OUTPUT``. A build that leaves no package, or one
+    "Build conda packages", in the ``conda-build`` of each workflow, from
+    :file:`conda/pypcapkit` under ``bash -el``, so on conda's base ``python``.
+    It runs ``conda build`` into a fresh ``compilation-`` directory, and
+    appends ``out_dir``, ``host_package``, the first package built in byte
+    order, ``packages_csv`` and ``packages``, every package, a comma and a line
+    apart, to ``$GITHUB_OUTPUT``. A build that leaves no package, or one
     whose platform is not the leg's (#1822), gets an ``::error`` and exits 1.
     The recipe's host Python is ``PCAPKIT_PYTHON_VERSION``, the setup-python
     that downloaded :file:`conda/wheels`.
@@ -32,9 +35,10 @@ and ``conda-dist`` respectively (#3133). They run it in the forms below, with
     under ``DIRECTORY`` a comma and a line apart, to ``$GITHUB_OUTPUT``; with no
     package it gets an ``::error`` and exits 1.
 
-:data:`PLATFORMS` maps the job's runner to the platform it publishes.
+:data:`PLATFORMS` maps the job's runner to the platform it builds, which the
+publishing jobs publish.
 
-Both workflows run this one copy of the build. It fails as a shell step under
+The workflows run this one copy of the build. It fails as a shell step under
 ``set -euo pipefail`` would: a failing command ends the script with its
 status, a missing one with 127, and a variable it reads that is unset with
 ``<name>: unbound variable`` and status 1. The build searches for packages
@@ -68,7 +72,7 @@ if TYPE_CHECKING:
 __all__ = ['PLATFORMS', 'BUILD', 'PATTERNS', 'leg_source', 'env', 'call', 'append', 'packages', 'leg', 'build',
            'downloaded', 'main']
 
-#: The conda platform each runner label builds and publishes: one ``noarch`` package (#3133).
+#: The conda platform each runner label builds, and the publishing jobs publish: one ``noarch`` package (#3133).
 PLATFORMS = {
     'ubuntu-latest': 'noarch',
 }
