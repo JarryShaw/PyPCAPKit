@@ -30,6 +30,16 @@
      - ICMPv6 Duplicate Address Confirmation Code Suffixes [*]_
    * - :class:`ICMPv6_PField <pcapkit.const.icmpv6.p_field.PField>`
      - ICMPv6 P-Field Values [*]_
+   * - :class:`ICMPv6_RouterRenumberingCode <pcapkit.const.icmpv6.router_renumbering_code.RouterRenumberingCode>`
+     - ICMPv6 Router Renumbering Codes [*]_
+   * - :class:`ICMPv6_NodeInformationQueryCode <pcapkit.const.icmpv6.node_information_query_code.NodeInformationQueryCode>`
+     - ICMPv6 Node Information Query Codes [*]_
+   * - :class:`ICMPv6_NodeInformationResponseCode <pcapkit.const.icmpv6.node_information_response_code.NodeInformationResponseCode>`
+     - ICMPv6 Node Information Response Codes [*]_
+   * - :class:`ICMPv6_ExtendedEchoRequestCode <pcapkit.const.icmpv6.extended_echo_request_code.ExtendedEchoRequestCode>`
+     - ICMPv6 Extended Echo Request Codes [*]_
+   * - :class:`ICMPv6_ExtendedEchoReplyCode <pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode>`
+     - ICMPv6 Extended Echo Reply Codes [*]_
 
 .. versionadded:: 1.6.0
 
@@ -193,6 +203,76 @@ Generated from :class:`pcapkit.vendor.icmpv6.p_field.PField`.
    :undoc-members:
    :show-inheritance:
 
+ICMPv6 Router Renumbering Codes
+================================
+
+.. module:: pcapkit.const.icmpv6.router_renumbering_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.router_renumbering_code.RouterRenumberingCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.router_renumbering_code.RouterRenumberingCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Node Information Query Codes
+====================================
+
+.. module:: pcapkit.const.icmpv6.node_information_query_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.node_information_query_code.NodeInformationQueryCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.node_information_query_code.NodeInformationQueryCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Node Information Response Codes
+=======================================
+
+.. module:: pcapkit.const.icmpv6.node_information_response_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.node_information_response_code.NodeInformationResponseCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.node_information_response_code.NodeInformationResponseCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Extended Echo Request Codes
+===================================
+
+.. module:: pcapkit.const.icmpv6.extended_echo_request_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.extended_echo_request_code.ExtendedEchoRequestCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.extended_echo_request_code.ExtendedEchoRequestCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+ICMPv6 Extended Echo Reply Codes
+=================================
+
+.. module:: pcapkit.const.icmpv6.extended_echo_reply_code
+
+.. versionadded:: 1.13.0
+
+Generated from :class:`pcapkit.vendor.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode`.
+
+.. autoclass:: pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-types
@@ -207,3 +287,8 @@ Generated from :class:`pcapkit.vendor.icmpv6.p_field.PField`.
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-157-code-suffix
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-158-code-suffix
 .. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#p-field-values
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-16
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-17
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-18
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-160
+.. [*] https://www.iana.org/assignments/icmpv6-parameters/icmpv6-parameters.xhtml#icmpv6-parameters-codes-type-161

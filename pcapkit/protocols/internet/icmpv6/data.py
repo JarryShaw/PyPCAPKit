@@ -641,8 +641,9 @@ class MatchReport(Data):
 class RouterRenumbering(ICMPv6):
     """Data model for ICMPv6 Router Renumbering message (type 138).
 
-    ``code`` is read as a bare :obj:`int`: 0 for a Command, 1 for a Result and
-    255 for a Sequence Number Reset (:rfc:`2894#section-3.1`).
+    ``code`` is a :class:`~pcapkit.const.icmpv6.router_renumbering_code.RouterRenumberingCode`
+    member: 0 for a Command, 1 for a Result and 255 for a Sequence Number Reset
+    (:rfc:`2894#section-3.1`).
 
     .. versionadded:: 1.13.0
 
@@ -736,8 +737,9 @@ class NodeAddress(Data):
 class NodeInformationQuery(ICMPv6):
     """Data model for an ICMPv6 Node Information Query (type 139, :rfc:`4620#section-4`).
 
-    ``code`` declares :attr:`subject`: an IPv6 address (0), a name or none
-    (1), or an IPv4 address (2).
+    ``code``, a :class:`~pcapkit.const.icmpv6.node_information_query_code.NodeInformationQueryCode`
+    member, declares :attr:`subject`: an IPv6 address (0), a name or none (1),
+    or an IPv4 address (2).
 
     .. versionadded:: 1.13.0
 
@@ -781,7 +783,9 @@ class NodeInformationResponse(ICMPv6):
     """Data model for an ICMPv6 Node Information Reply (type 140, :rfc:`4620#section-4`).
 
     The Qtype lays out the Data of a ``code`` 0 Reply, a successful one; that
-    of a refusal (1) or of an unknown Qtype (2) is empty.
+    of a refusal (1) or of an unknown Qtype (2) is empty. ``code`` is a
+    :class:`~pcapkit.const.icmpv6.node_information_response_code.NodeInformationResponseCode`
+    member.
 
     .. versionadded:: 1.13.0
 
@@ -1308,8 +1312,8 @@ class MPLControlMessage(ICMPv6):
 class ExtendedEchoRequest(ICMPv6):
     """Data model for ICMPv6 Extended Echo Request message (type 160).
 
-    ``code`` is always ``0`` (:rfc:`8335#section-2`), so it is read as a bare
-    :obj:`int` rather than typed against a registry of one member.
+    ``code`` is an :class:`~pcapkit.const.icmpv6.extended_echo_request_code.ExtendedEchoRequestCode`
+    member, always ``0`` (:rfc:`8335#section-2`).
 
     .. versionadded:: 1.13.0
 
@@ -1339,8 +1343,8 @@ class ExtendedEchoRequest(ICMPv6):
 class ExtendedEchoReply(ICMPv6):
     """Data model for ICMPv6 Extended Echo Reply message (type 161).
 
-    ``code`` is read as a bare :obj:`int`, its values those of IANA's Type 161
-    code registry (:rfc:`8335#section-3`).
+    ``code`` is an :class:`~pcapkit.const.icmpv6.extended_echo_reply_code.ExtendedEchoReplyCode`
+    member (:rfc:`8335#section-3`).
 
     .. versionadded:: 1.13.0
 

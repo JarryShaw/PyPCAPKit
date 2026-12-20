@@ -2232,6 +2232,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.SPARE_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_READERS
    :no-value:
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES
 
 .. rubric:: Footnotes
 
