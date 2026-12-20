@@ -1,4 +1,4 @@
-1.12.1 -- unreleased
+1.12.1 -- 2026-12-20
 ====================
 
 A bug-fix release: the registrars refuse a key their field cannot hold, and leave
