@@ -20,6 +20,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
@@ -189,8 +190,8 @@ def _field_octets(item: 'Schema') -> 'Optional[int]':
         (:func:`nested_length`, :issue:`3350`).
 
     """
-    record = item.__dict__.get('__short_read__')
-    if record is not None and record[0] != 'padding':
+    record = cut_at(item)
+    if record is not None and record.field != 'padding':
         return None
     octets = 0
     for name, buffer in item.__buffer__.items():
@@ -501,8 +502,8 @@ class PaddedOptionField(OptionField):
             item's ``padding``.
 
         """
-        record = option.__dict__.get('__short_read__')
-        return record is not None and record[0] == 'padding'
+        record = cut_at(option)
+        return record is not None and record.field == 'padding'
 
     def _read_by_length(self, file: 'Any', option: 'Schema', schema: 'Type[Schema]',
                         packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'Schema':
@@ -610,9 +611,10 @@ class PaddedOptionField(OptionField):
         declared = cast('int', option['length'])
         padded = declared + pad_length(declared, 4)
         read = file.tell() - offset
-        past = '__short_read__' in option.__dict__ or file.short
-        fields = max(read, length - cast('int', packet.get('__length__', length))) if past else read
-        mismatch = LengthMismatch(padded, fields, past and fields > read + self._data_after,
+        # NOTE: Fields read whole count off ``__length__`` no more than they read, so ``fields`` passes
+        # ``read`` only where the data ends inside them, as in ``NestedOptionField._read_by_length`` (#3890).
+        fields = max(read, length - cast('int', packet.get('__length__', length)))
+        mismatch = LengthMismatch(padded, fields, fields > read + self._data_after,
                                   self._length - length, length)
         mimic = self._mimic_length(option, mismatch)
         if mimic == 'fields':
@@ -828,12 +830,12 @@ class NestedOptionField(PaddedOptionField):
         .. versionadded:: 1.10.0
 
         """
-        record = option.__dict__.get('__short_read__')
+        record = cut_at(option)
         declared = cast('int', option['length'])
         padded = declared + pad_length(declared, 4)
         start = self._length - length
         read = file.tell() - offset
-        if record is None or record[0] == 'padding' or declared < 4 or start + declared > self._area \
+        if record is None or record.field == 'padding' or declared < 4 or start + declared > self._area \
                 or read >= padded:
             return super()._read_by_length(file, option, schema, packet, offset, length, where)
 
@@ -998,7 +1000,7 @@ def keep_raw(chunk: 'Schema', name: 'str') -> 'bytes':
     chunk.__dict__[name] = [octets[:area]]
     chunk.__dict__['padding'] = padding
     if len(padding) < padding_length(chunk.__dict__):
-        chunk.__dict__['__short_read__'] = ('padding', len(padding))
+        record_cut(chunk, 'padding', len(padding), replace=True)
     return octets[:area]
 
 
@@ -1501,9 +1503,10 @@ class Chunk(EnumSchema[Enum_Chunk]):
 
         A chunk :class:`ChunkListField` reads, which it marks as
         ``__whole_chunks__``, is given the rest of its run of whole chunks, which
-        ends where the data does, so it is read with ``__data_end__``: fields
-        running past it are the cut its short read records, not an overrun that
-        warns. So is a last chunk cut inside its padding (:issue:`3369`), and one
+        ends where the data does, so it is read as ending there, through
+        :func:`~pcapkit.corekit.schema.short_read.carry_cut`: fields running
+        past it are the cut its short read records, not an overrun that warns.
+        So is a last chunk cut inside its padding (:issue:`3369`), and one
         whose fields run past its Length, its padding present, which its Length
         then frames (:issue:`3384`).
 
@@ -1511,7 +1514,7 @@ class Chunk(EnumSchema[Enum_Chunk]):
 
         """
         if packet.get('__whole_chunks__'):
-            packet['__data_end__'] = True
+            carry_cut(packet)
 
     def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
         """Prepare ``packet`` data for packing process; see :func:`pre_pack_padding`."""
