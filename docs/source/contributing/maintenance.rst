@@ -513,6 +513,11 @@ The steps that the graphs compress:
    original worker, which still holds the context, and is filed as an issue of its
    own, linked to the pull request. A separate pull request is for a follow-up on one
    already merged, or a concern genuinely apart from it (:issue:`3491`).
+*  **A nit is fixed where it is found**, in the same round, rather than filed, since a
+   fix now saves a round trip. The fix is delegated -- to the original worker while it
+   holds the context, or to a fresh agent -- never made by the coordinator itself,
+   whose context is kept for coordinating. A nit that cannot be fixed there is filed
+   together with the other nits of its area, in one issue, never one issue each.
 *  **Two or three queued issues of one lane may be paired in one pull request** --
    issues editing the same files, which would otherwise be serialised -- in one
    squashed commit whose subject ends ``(#A, #B)``. A pull request is capped at three
@@ -683,9 +688,10 @@ ruled on :issue:`3062`: they catch upstream drift, which both branches share, an
 .. _maintenance-direct-changes:
 
 **What may go straight to** ``main`` **or** ``develop`` (:issue:`3776`). A change that
-only touches docs -- pages, docstrings and comments, under :file:`pcapkit/` as anywhere
-else, conventions and process pages included -- or only tests, or only
-:file:`util/`, or any mix of the three, needs no issue and no pull request, unless
+only touches docs -- pages, docstrings and comments wherever they live, under
+:file:`pcapkit/` and in a workflow under :file:`.github/` as anywhere else, conventions and
+process pages included -- or only tests, or only :file:`util/`, or any mix of the three,
+needs no issue and no pull request, unless
 it needs the owner's review, as a rule the owner has not ruled on does. It is pushed
 straight to the branch it targets: ``main`` for the released line, ``develop`` for the
 next minor. A pull request is for a change to code or behaviour under
