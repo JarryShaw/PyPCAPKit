@@ -2,8 +2,11 @@ name: Milestone
 
 # #2218: sets the release milestone on each issue and pull request as it opens,
 # reopens and closes, so every item records the release line it targets and
-# ships in without anyone setting it by hand; a manual run backfills the items
-# that have none. The rule is util/milestone.py's action_for and changes_for,
+# ships in without anyone setting it by hand. A manual run is a dry run,
+# reporting what a backfill would change, unless its `dry_run` input is
+# unticked. A backfill takes the items without a milestone above
+# util/milestone.py's backfill_bound, and none where no release precedes.
+# The rule is util/milestone.py's action_for and changes_for,
 # documented under "Milestone" in docs/source/contributing/workflows.rst; a
 # pull request into main other than develop's own or one from its
 # merge/develop-* copy (#3737), and the issues it closes, take the milestone of
@@ -61,8 +64,9 @@ jobs:
     name: Set the milestone
     runs-on: ubuntu-latest
     # One item is a few API calls. A backfill is one listing page per 100 items
-    # plus one update per item that changed, a second apart, and a rate-limited
-    # request may wait minutes before its retry.
+    # and a few reads per pull request among them, plus one update per item
+    # that changed, a second apart, and a rate-limited request may wait minutes
+    # before its retry.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -70,7 +74,8 @@ jobs:
       pull-requests: write
 
     steps:
-      # The default branch, or a dispatch's ref, and only the files the next step reads.
+      # The default branch, or a dispatch's ref, and only the files the
+      # `Set the milestone` step reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
