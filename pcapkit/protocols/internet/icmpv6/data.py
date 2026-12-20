@@ -51,7 +51,7 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'TimestampOption', 'NonceOption',
+    'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
     'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
     'PREF64Option',
 
@@ -1564,6 +1564,27 @@ class AddressListOption(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      addresses: 'tuple[IPv6Address, ...]') -> 'None': ...
+
+
+@info_final
+class SignatureOption(NDOption):
+    """Data model for an RSA Signature option (:rfc:`3971#section-5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Key Hash, the leftmost 128 bits of the SHA-1 hash of the signing public key.
+    key_hash: 'bytes'
+    #: Digital Signature, then Padding. The signing key's size, which the
+    #: option does not carry, tells them apart.
+    signature: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', key_hash: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     signature: 'bytes') -> 'None': ...
 
 
 @info_final

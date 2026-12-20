@@ -45,7 +45,7 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'TimestampOption', 'NonceOption',
+    'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
     'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
     'PREF64Option',
 ]
@@ -730,15 +730,22 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         lists for each engine: Wireshark flags octets a long one leaves, but
         reads an even Length's RDNSS (:issue:`3417`) or Source or Target
         Address List option (:issue:`3416`) on to the end of the address it
-        ends inside, refused past the message, and Scapy frames an option its
-        classes fix the fields of by them (:issue:`3296`), a Source or Target
-        Link-Layer Address option's among them, as
-        :func:`link_layer_address_length` reads it (:issue:`3415`), whether or
-        not they run past the message (:issue:`3517`), and an RDNSS option
-        (:issue:`3407`) or an Address List option (:issue:`3416`) of an even
-        Length by its whole addresses, where the area holds them.
+        ends inside, refused past the message, and an RSA Signature option's
+        Reserved and Key Hash whatever its Length, refused where they run past
+        the message (:issue:`3545`); and Scapy frames an option its classes fix
+        the fields of by them (:issue:`3296`), a Source or Target Link-Layer
+        Address option's among them, as :func:`link_layer_address_length` reads
+        it (:issue:`3415`), whether or not they run past the message
+        (:issue:`3517`), and an RDNSS option (:issue:`3407`) or an Address List
+        option (:issue:`3416`) of an even Length by its whole addresses, where
+        the area holds them.
 
     .. versionadded:: 1.10.0
+
+    .. versionchanged:: 1.13.0
+
+       Under ``wireshark``, refuses an RSA Signature option whose Reserved and
+       Key Hash run past the message (:issue:`3545`).
 
     """
     listed = mismatch.declared > mismatch.fields and option.type in (
@@ -746,7 +753,10 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         Enum_NDOption.Target_Address_List,
     )
     if engine == 'wireshark':
-        if mismatch.past:
+        # NOTE: dissect_icmpv6_nd_opt reads an RSA Signature's 20 octets, Type and Length included, whatever
+        # its Length; on its own, an empty Digital Signature leaves the measure short, so ``left`` decides (#3545).
+        signature = option.type == Enum_NDOption.RSA_Signature_option and mismatch.left < 20
+        if mismatch.past or signature:
             return 'refuse'
         if listed:
             # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
@@ -1549,6 +1559,26 @@ class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      addresses: 'list[IPv6Address | str | bytes | int]') -> 'None': ...
+
+
+@schema_final
+class SignatureOption(NDOption, code=Enum_NDOption.RSA_Signature_option):
+    """Header schema for RSA Signature options (:rfc:`3971#section-5.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=2)
+    #: Key Hash.
+    key_hash: 'bytes' = BytesField(length=16)
+    #: Digital Signature, then Padding.
+    signature: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 20))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     key_hash: 'bytes', signature: 'bytes') -> 'None': ...
 
 
 @schema_final
