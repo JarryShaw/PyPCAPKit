@@ -59,8 +59,8 @@ FIXED = {
     },
     'icmpv6-nd-option': {
         'Advertisement_Interval_Option', 'Home_Agent_Information_Option', 'MTU', 'PREF64_option',
-        'Prefix_Information', 'RSA_Signature_option', 'Recursive_DNS_Server_Option', 'Source_Address_List',
-        'Target_Address_List', 'Timestamp_option',
+        'Prefix_Information', 'Proxy_Signature', 'RSA_Signature_option', 'Recursive_DNS_Server_Option',
+        'Source_Address_List', 'Target_Address_List', 'Timestamp_option',
     },
     'sctp-chunk': {
         'Cookie_Acknowledgement', 'Forward_TSN', 'I_FORWARD_TSN', 'Initiation', 'Initiation_Acknowledgement',

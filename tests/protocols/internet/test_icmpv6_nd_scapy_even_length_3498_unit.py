@@ -7,11 +7,11 @@ eight octets past its whole addresses. Scapy 2.8.0's ``IP6ListField.getfield``
 (``scapy/layers/inet6.py``) reads the whole addresses, and ``_ICMPv6NDGuessPayload`` reads the
 eight octets as the next option, whatever its Length. Under ``scapy``, in a frame holding the
 message whole, pcapkit reads them so too, the last running past the message read as cut there:
-they read silently, but for a set Reserved in an RSA Signature or Timestamp option, as unset
-since Scapy reads none of their fields (#3545), and the frame rebuilds byte-exactly, from its
-data and from :obj:`dict`, as does the message on its own from its data. Where pcapkit refuses
-one of those options ahead of the next such list, that list is read to its Length instead, as
-unset reads it but silently:
+they read silently, but for a set Reserved in an RSA Signature, Timestamp or Proxy Signature
+option, as unset since Scapy reads none of their fields (#3545), and the frame rebuilds
+byte-exactly, from its data and from :obj:`dict`, as does the message on its own from its data.
+Where pcapkit refuses one of those options ahead of the next such list, that list is read to its
+Length instead, as unset reads it but silently:
 
 * an option of Length 0, which RFC 4861 section 4.6 has a node discard a message for;
 * an option cut short that does not rebuild as captured, as a PREF64 (RFC 8781 section 4) or
@@ -169,22 +169,22 @@ class HalfAddressTests(EvenLengthTestCase):
     def test_every_type_of_half(self) -> None:
         """Each of :func:`halves` past an option of Length 4 in a Router Advertisement.
 
-        The message reads as ICMPv6, silently but for a set Reserved in an RSA Signature or
-        Timestamp option, and rebuilds byte-exactly. The list reads its whole addresses, the
-        eight octets past them read as an option of their Type, or, where pcapkit refuses that,
-        kept in the list read to its Length, as unset reads it.
+        The message reads as ICMPv6, silently but for a set Reserved in an RSA Signature,
+        Timestamp or Proxy Signature option, and rebuilds byte-exactly. The list reads its
+        whole addresses, the eight octets past them read as an option of their Type, or, where
+        pcapkit refuses that, kept in the list read to its Length, as unset reads it.
 
         """
         # Scapy reads these options as ICMPv6NDOptUnknown, none of their fields, so the half's
-        # Reserved warns as unset where the option is read (#3545): a Timestamp at Length 1 or 2,
-        # an RSA Signature at Length 1 or 128, or 2 ahead of the MTU option.
+        # Reserved warns as unset where the option is read (#3545): a Timestamp at Length 1 or 2, an
+        # RSA or Proxy Signature at Length 128, one short of its fields read as unknown, as Scapy reads it.
         reserved = {code: [f'{each}: ICMPv6: [OptNo {code}] invalid reserved: reserved bits 0x{"11" * size}, not 0'
-                           for each in ('logged', 'warned')] for code, size in ((12, 2), (13, 6))}
+                           for each in ('logged', 'warned')] for code, size in ((12, 2), (13, 6), (32, 2))}
         for kind in LISTS:
             for half, code, units, tail in halves():
                 raw = message(RA, kind, 4, half, tail)
                 with self.subTest(kind=kind, code=code, units=units, tail=tail.hex()), mimic('scapy'):
-                    read = units in (1, 2) if code == 13 else units in (1, 128) or units == 2 and bool(tail)
+                    read = units in (1, 2) if code == 13 else units == 128
                     info = self.whole(raw, reserved[code] if code in reserved and read else ())
                     if keys(info)[1:2] == [code]:
                         self.assert_framed(info, raw, len(RA), kind, 4)
@@ -440,9 +440,8 @@ class TheInstalledScapyTests(EvenLengthTestCase):
                     self.assertEqual(listed, [str(each) for each in first(info).addresses])
                     departure = self.departs(theirs, info, raw)
                     if departure == 'to its length':
-                        # Length 0, Prefix Information, RSA Signature, Timestamp, Route Information, DNSSL
-                        # and PREF64 options
-                        self.assertTrue(units == 0 or code in (3, 12, 13, 24, 31, 38), (code, units))
+                        # Length 0, Prefix Information, Timestamp, Route Information, DNSSL and PREF64 options
+                        self.assertTrue(units == 0 or code in (3, 13, 24, 31, 38), (code, units))
 
     def test_the_issue_frames(self) -> None:
         from scapy.layers.inet6 import ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown

@@ -313,6 +313,7 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
         # Bit 55, the last of IANA's Private Experimentation bits [RFC 5175 section 5].
         Enum_NDOption.RA_Flags_Extension_Option: {'bits': bytes.fromhex('000000000001')},
         Enum_NDOption.DNS_Search_List_Option: {'lifetime': 3600, 'domain_names': ['example.com', 'example.net']},
+        Enum_NDOption.Proxy_Signature: {'key_hash': bytes(range(16, 32)), 'signature': bytes(range(1, 13))},
         Enum_NDOption.DHCP_Captive_Portal: {'uri': b'https://portal.example/api'},
         Enum_NDOption.PREF64_option: {'lifetime': 1800, 'prefix_length': 64, 'prefix': '2001:db8:64::'},
     }

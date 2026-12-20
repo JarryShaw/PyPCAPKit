@@ -248,7 +248,8 @@ class SignatureShortLengthTests(unittest.TestCase):
     def test_a_cut_inside_a_short_length_is_refused(self) -> None:
         """A cut inside one of Length 1 or 2 does not rebuild as captured, so it is refused, silently in a frame.
 
-        Its maker writes no Length below 3, as a PREF64 option's writes no Length but 2.
+        Its maker writes no Length below 3, as a PREF64 option's writes no Length but 2. Under ``scapy``
+        the option reads as unknown instead, as the next test has it (#3545).
 
         """
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -259,7 +260,7 @@ class SignatureShortLengthTests(unittest.TestCase):
         for cut in range(10, 24):
             part = whole[:cut]
             frame = ipv6(part, len(whole))
-            for value in (None, 'wireshark', 'dpkt', 'scapy'):
+            for value in (None, 'wireshark', 'dpkt'):
                 with self.subTest(cut=cut, mimic=value), mimic(value):
                     with collect_protocol_warnings() as messages:
                         layer = IPv6(io.BytesIO(frame), len(frame))
@@ -268,6 +269,48 @@ class SignatureShortLengthTests(unittest.TestCase):
                     with collect_protocol_warnings(), self.assertRaisesRegex(
                             ProtocolError, r'\[OptNo 12\] option cut short: .* no whole number of 8-octet units'):
                         parse(part)
+
+    def test_short_length_under_scapy_reads_as_unknown(self) -> None:
+        """Under ``scapy``, one of Length 1 or 2 is an unknown option, by its Length, silently (#3545).
+
+        Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown`` whatever its Length, so a set Reserved
+        decides nothing, and a cut inside it stands and rebuilds as captured; Length 3 still decodes.
+
+        """
+        from pcapkit.protocols.internet.icmpv6.data import MTUOption, SignatureOption, UnknownOption
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        def kinds(layer: 'Any') -> 'list[tuple[int, type]]':
+            return [(int(code), type(option)) for code, option in layer.info.options.items(multi=True)]
+
+        head = MESSAGE[:8]
+        short = bytes([12, 2, 0x0d, 0xb8]) + KEY_HASH[:12]
+        cases = {
+            'Length 2, then an MTU option': (head + short + MTU, [(12, UnknownOption), (5, MTUOption)]),
+            'Length 1, ending the message': (head + bytes([12, 1]) + short[2:8], [(12, UnknownOption)]),
+            'Length 3': (head + SHORTEST, [(12, SignatureOption)]),
+        }
+        for case, (raw, expected) in cases.items():
+            with self.subTest(case=case), mimic('scapy'):
+                with collect_protocol_warnings() as messages:
+                    layer = parse(raw)
+                    frame = IPv6(io.BytesIO(ipv6(raw, len(raw))), len(raw) + 40)
+                    rebuilt = type(layer).from_data(layer.info).data
+                self.assertEqual(messages, [])
+                self.assertEqual((kinds(layer), kinds(frame.payload)), (expected, expected))
+                self.assertEqual(rebuilt.hex(), raw.hex())
+        whole = head + short + MTU
+        # past its Length and ahead of the 16 octets it declares
+        for cut in range(10, 24):
+            part = whole[:cut]
+            frame = ipv6(part, len(whole))
+            with self.subTest(cut=cut), mimic('scapy'):
+                with collect_protocol_warnings() as messages:
+                    layer, alone = IPv6(io.BytesIO(frame), len(frame)), parse(part)
+                    rebuilt = IPv6.from_data(layer.info).data, type(alone).from_data(alone.info).data
+                self.assertEqual(messages, [])
+                self.assertEqual((kinds(layer.payload), kinds(alone)), ([(12, UnknownOption)],) * 2)
+                self.assertEqual((rebuilt[0].hex(), rebuilt[1].hex()), (frame.hex(), part.hex()))
 
 
 if __name__ == '__main__':

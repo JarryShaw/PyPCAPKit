@@ -419,7 +419,12 @@ Data there.
        beginning fewer than 24 octets before its end. So is an RA Flags
        Extension option (Type 26), which ``ICMPv6NDOptEFA`` reads as 8 octets
        whatever the Length, as :rfc:`5175#section-4` has a receiver check its
-       Length to skip the bits it does not recognise. An
+       Length to skip the bits it does not recognise. So is an RSA Signature
+       (Type 12) or Proxy Signature option (Type 32) of Length 1 or 2, short of
+       the 20 octets of its fields (:rfc:`3971#section-5.2`,
+       :rfc:`6496#section-5.1`), which :mod:`pcapkit` reads as one it does not
+       decode, as Scapy 2.8.0 reads both as ``ICMPv6NDOptUnknown`` whatever the
+       Length, so that it builds as captured (:issue:`3545`). An
        option of Length 0 past one read by its fields, which Scapy reads as
        ``ICMPv6NDOptUnknown``, :mod:`pcapkit` refuses, as
        :rfc:`4861#section-4.6` has a node discard such a message. In a frame
@@ -1635,7 +1640,8 @@ Data there.
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
        shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
-       an RSA Signature or Timestamp option, set with no expert info
+       an RSA Signature, Timestamp or Proxy Signature option, set with no
+       expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1648,8 +1654,11 @@ Data there.
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
        Update, Duplicate Address or Extended Echo message, or an RSA
-       Signature or Timestamp option, which it reads none of, the options as
-       ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`)
+       Signature, Timestamp or Proxy Signature option, which it reads none
+       of, the options as ``ICMPv6NDOptUnknown``, but for an RSA or Proxy
+       Signature one of Length 1 or 2, which :mod:`pcapkit` reads so too, as
+       the row for a Neighbor Discovery option's Length has it
+       (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------

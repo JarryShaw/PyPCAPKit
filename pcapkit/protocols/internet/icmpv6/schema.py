@@ -730,15 +730,18 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         lists for each engine: Wireshark flags octets a long one leaves, but
         reads an even Length's RDNSS (:issue:`3417`) or Source or Target
         Address List option (:issue:`3416`) on to the end of the address it
-        ends inside, and an RSA Signature option's Reserved and Key Hash
-        whatever its Length (:issue:`3545`), each refused past the message;
-        and Scapy frames an option its classes fix
+        ends inside, and an RSA Signature or Proxy Signature option's Reserved
+        and Key Hash whatever its Length (:issue:`3545`), each refused past
+        the message; and Scapy frames an option its classes fix
         the fields of by them (:issue:`3296`), a Source or Target Link-Layer
         Address option's among them, as :func:`link_layer_address_length` reads
         it (:issue:`3415`), whether or not they run past the message
         (:issue:`3517`), and an RDNSS option (:issue:`3407`) or an Address List
         option (:issue:`3416`) of an even Length by its whole addresses, where
-        the area holds them.
+        the area holds them, any other by its Length, silently. An RSA
+        Signature or Proxy Signature option of a Length short of its fields
+        reaches it as the :class:`UnknownOption` that
+        :meth:`NDOptionField._read_by_length` reads it as (:issue:`3545`).
 
     .. versionadded:: 1.10.0
 
@@ -1554,8 +1557,9 @@ class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_
 
 
 @schema_final
-class SignatureOption(NDOption, code=Enum_NDOption.RSA_Signature_option):
-    """Header schema for RSA Signature options (:rfc:`3971#section-5.2`).
+class SignatureOption(NDOption, code=[Enum_NDOption.RSA_Signature_option, Enum_NDOption.Proxy_Signature]):
+    """Header schema for RSA Signature (:rfc:`3971#section-5.2`) and Proxy
+    Signature (:rfc:`6496#section-5.1`) options.
 
     .. versionadded:: 1.13.0
 
@@ -1900,7 +1904,12 @@ class NDOptionField(OptionField[NDOption]):
 
         Returns:
             ``option``, as :class:`OptionField
-            <pcapkit.corekit.fields.collections.OptionField>` reads it. While
+            <pcapkit.corekit.fields.collections.OptionField>` reads it. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, an RSA
+            Signature or Proxy Signature option of a Length short of the 20
+            octets of its fields is read again from ``offset`` as an
+            :class:`UnknownOption`, by that Length, silently, as Scapy 2.8.0
+            reads both as ``ICMPv6NDOptUnknown`` (:issue:`3545`). While
             :data:`~pcapkit.utilities.contextvars.scapy_nd_option_reader` holds a
             reader, an RDNSS or Address List option of an even Length is read by
             its whole addresses, as Scapy 2.8.0 reads it, the options past it
@@ -1924,6 +1933,14 @@ class NDOptionField(OptionField[NDOption]):
         .. versionadded:: 1.10.0
 
         """
+        if (config.MIMIC == 'scapy' and 0 < option.length < 3
+                and option.type in (Enum_NDOption.RSA_Signature_option, Enum_NDOption.Proxy_Signature)):
+            # NOTE: Scapy 2.8.0 reads neither as anything but unknown, so one short of its fields reads by its Length,
+            # as an option its classes do not name does, and builds as captured (#3545).
+            file.seek(offset)
+            file.short = False
+            schema = UnknownOption
+            option = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,assignment]
         reader, refusals = scapy_nd_option_reader.get(), _scapy_refusals.get()
         if reader is None or refusals is None:
             # NOTE: Read again to its Length, a list the capture cuts reads as it does where that Length fits
