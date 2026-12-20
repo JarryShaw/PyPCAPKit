@@ -26,13 +26,12 @@ layer it is parsed from is a fragment, see :func:`verify_message`.
 
 """
 import contextlib
-import contextvars
 import enum
 import struct
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.enum import EnumLookup
-from pcapkit.utilities.contextvars import frame_length, rebuilding
+from pcapkit.utilities.contextvars import frame_length, in_fragment, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, warn
 
@@ -44,12 +43,6 @@ __all__ = [
     'internet_checksum', 'compute_checksum', 'partial_checksum', 'verify_checksum',
     'verify_message', 'fragment_payload',
 ]
-
-#: contextvars.ContextVar[bool]: Whether the layer being parsed is the payload
-#: of an IP fragment, as :func:`fragment_payload` sets it and
-#: :func:`verify_message` reads it. Only this module uses it, so it stays here
-#: (:issue:`2616`).
-_in_fragment = contextvars.ContextVar('pcapkit.corekit.checksum.internet._in_fragment', default=False)
 
 
 class ChecksumStatus(EnumLookup, enum.IntEnum):
@@ -225,7 +218,7 @@ def verify_message(alias: 'str', data: 'bytes', field: 'bytes', *,
         ChecksumWarning: As :func:`verify_checksum` does.
 
     """
-    if _in_fragment.get():
+    if in_fragment.get():
         return ChecksumStatus.NO_PSEUDO_HEADER
     lengths = frame_length.get()
     if lengths is not None:
@@ -240,15 +233,16 @@ def fragment_payload(fragment: 'bool') -> 'Iterator[None]':
     A checksum over the message alone, as ICMP's (:rfc:`792`), covers all
     of the datagram's data, which a fragment carries part of, so
     :func:`verify_message` records :attr:`~ChecksumStatus.NO_PSEUDO_HEADER` for
-    the upper layer of one rather than verifying it (:issue:`2470`). The
-    nearest enclosing IP layer decides.
+    the upper layer of one rather than verifying it (:issue:`2470`), as
+    :func:`~pcapkit.corekit.checksum.crc.verify_sctp` does for SCTP's CRC32c
+    (:issue:`3949`). The nearest enclosing IP layer decides.
 
     Args:
         fragment: Whether the IP layer is a fragment; an atomic one is not.
 
     """
-    token = _in_fragment.set(fragment)
+    token = in_fragment.set(fragment)
     try:
         yield
     finally:
-        _in_fragment.reset(token)
+        in_fragment.reset(token)

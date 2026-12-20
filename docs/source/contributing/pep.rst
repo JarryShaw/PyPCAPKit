@@ -1501,8 +1501,8 @@ These protocols parse a checksum or CRC field —
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
 :class:`~pcapkit.protocols.transport.tcp.protocol.TCP` and
 :class:`~pcapkit.protocols.transport.udp.protocol.UDP` — and SCTP checks whether
-the value is *right*, through
-:attr:`SCTP.checksum_valid <pcapkit.protocols.transport.sctp.protocol.SCTP.checksum_valid>`.
+the value is *right*, recording ``checksum_status`` through
+:func:`~pcapkit.corekit.checksum.crc.verify_sctp` (:issue:`3949`).
 IPv4, OSPF, TCP, UDP and DCCP check it too, as do ICMP, ICMPv6, IGMP, GRE, MH and
 HIP, as the one's-complement half below describes, and HOPOPT and IPv6-Opts check
 the CALIPSO option's CRC-16 (:rfc:`5570#section-5.1.7`) through

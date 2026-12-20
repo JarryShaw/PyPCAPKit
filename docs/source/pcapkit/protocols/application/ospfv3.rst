@@ -38,6 +38,11 @@ OSPFv2's AuType and Authentication:
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: length
@@ -55,6 +60,61 @@ OSPFv2's AuType and Authentication:
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _verify_pseudo_checksum
+
+.. _mimic-mode-ospfv3:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - OSPFv3, the checksum,
+       :meth:`OSPFv3._verify_pseudo_checksum
+       <pcapkit.protocols.application.ospfv3.protocol.OSPFv3._verify_pseudo_checksum>`
+       and :meth:`OSPFv3.make <pcapkit.protocols.application.ospfv3.protocol.OSPFv3.make>`
+     - unset
+     - verified, and computed where it is not given, over the packet to its
+       Packet Length behind the IPv6 pseudo-header carrying that length
+       (:rfc:`5340#appendix-A.3.1`); one given, zeros too, is built as given.
+       Under IPv4, over which the RFC defines none, it is
+       :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+       and computed none
+   * -
+     - ``wireshark``
+     - as unset, as ``dissect_ospf`` verifies it, but for three departures
+       (:file:`dissectors/packet-ospf.c`). It verifies no zero checksum, which
+       :mod:`pcapkit` does not follow, as a one's-complement sum gives zero as
+       a correct checksum and :rfc:`5340` gives zero no other meaning. It covers
+       the octets past the Packet Length too, which :mod:`pcapkit` does not
+       follow, as the RFC covers what that length counts, and
+       ``dissect_ospf`` marks its own coverage ``XXX``. Under IPv4 it puts the
+       IPv4 addresses in an IPv6-style pseudo-header, which :mod:`pcapkit` does
+       not follow, as the RFC defines the checksum over IPv6 alone
+   * -
+     - ``dpkt``
+     - as unset, since DPKT verifies no OSPFv3 checksum: ``IP6`` hands next
+       header 89 to its OSPFv2 ``OSPF`` class, whose ``__bytes__`` computes one
+       given as zeros again, over the packet without the pseudo-header, which
+       :mod:`pcapkit` does not follow, so that a rebuild gives the parsed
+       octets back (:file:`dpkt/ospf.py`, :file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no OSPFv3 checksum: ``OSPFv3_Hdr.post_build``
+       computes it only where the field is left out, as ``in6_chksum`` does,
+       and builds one given, zeros too, as given. It covers the octets past the
+       Packet Length too, with their count in the pseudo-header, which
+       :mod:`pcapkit` does not follow, as :rfc:`5340#appendix-A.3.1` puts the
+       Packet Length there (:file:`scapy/contrib/ospf.py`)
 
 Header Schemas
 --------------

@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address
 
     from pcapkit.const.ospf.packet import Packet
+    from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = ['OSPFv3']
 
@@ -43,6 +44,10 @@ class OSPFv3(Protocol):
         #: Octets captured past the Packet Length, present only when there are
         #: any.
         trailer: 'bytes'
+        #: Outcome of verifying :attr:`chksum`, present only when an IP layer
+        #: carries the packet and :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`
+        #: is on.
+        checksum_status: 'ChecksumStatus'
 
         def __init__(self, version: 'int', type: 'Packet', len: 'int', router_id: 'IPv4Address',
                      area_id: 'IPv4Address', chksum: 'bytes', instance_id: 'int', reserved: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin

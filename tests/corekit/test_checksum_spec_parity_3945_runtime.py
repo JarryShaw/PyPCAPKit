@@ -30,14 +30,11 @@ ICMP    ``ICMPv4.read``, ``make``                  the fragment and the frame's 
 OSPF    ``OSPF._verify_checksum``, ``OSPFv2.make`` octets excised, and where exempt a status
                                                    of its own and no computation
 CALIPSO ``HOPOPT``'s CALIPSO option                a structure inside the layer, a CRC-16
-SCTP    ``SCTP.checksum_valid``, ``make``          a CRC32c written little-endian
 ======= ========================================== =============================================
 
 Each site is wrapped, so the declaration is read where the hand-written code ran,
-handed what it was handed. SCTP records no status and computes its checksum under
-neither flag, which :issue:`3949` changes, so its status is checked against
-``checksum_valid`` and its field under ``CHECKSUM_COMPUTE`` alone. No sample
-capture carries OSPF, so its packets are the Hello packets scapy builds.
+handed what it was handed. No sample capture carries OSPF, so its packets are the
+Hello packets scapy builds.
 
 Fixture tier, hence ``*_runtime.py``: it reads generated captures and skips, rather
 than fails, where they have not been made.
@@ -71,7 +68,6 @@ from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 from pcapkit.protocols.internet.ipv4.protocol import IPv4
 from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import pseudo_header
 from pcapkit.protocols.transport.dccp.protocol import DCCP
-from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.udp.protocol import UDP
 from pcapkit.utilities import config
@@ -137,16 +133,6 @@ def ospf_make(layer: Any, octets: bytes, schema: Any, context: Context) -> Optio
     return Cover(octets[:16] + octets[24:max(schema.length, 24)])
 
 
-def crc32c_verify(alias: str, data: bytes, field: bytes) -> ChecksumStatus:
-    expected = SCTP.calculate_checksum(data)
-    if field == expected:
-        return ChecksumStatus.VALID
-    if not rebuilding.get():
-        warn(f'{alias}: checksum {field.hex()} is wrong; {expected.hex()} expected', ChecksumWarning,
-                      stacklevel=stacklevel())
-    return ChecksumStatus.INVALID
-
-
 SPECS = {
     'UDP': Checksum('checksum', pseudo=True, absent=True, offload=(Offload.PARTIAL,), make=udp_make),
     'DCCP': Checksum('checksum', pseudo=True, read=dccp_read, make=dccp_make),
@@ -157,9 +143,6 @@ SPECS = {
     'OSPF': Checksum('checksum', read=ospf_read, make=ospf_make),
     'CALIPSO': Checksum('checksum', Algorithm(verify=lambda alias, data, field: verify_calipso(alias, data),
                                               compute=calipso_checksum)),
-    # NOTE: Over the header schema, as checksum_valid reads it.
-    'SCTP': Checksum('chksum', Algorithm(verify=crc32c_verify, compute=SCTP.calculate_checksum),
-                     read=lambda layer, octets, schema, context: Cover(bytes(schema))),
 }
 
 #: The captures each shape is checked over, and its checksum's offset and size.
@@ -171,7 +154,6 @@ CAPTURES = {
     'ICMP': (('little_endian.pcap', 'big_endian.pcap', 'big_endian_nanosecond.pcap'), 2, 2),
     'OSPF': ((), 12, 2),
     'CALIPSO': (('options-ipv6.pcap',), 8, 2),
-    'SCTP': (('sctp.pcap', 'options-transport.pcap'), 8, 4),
 }
 
 #: OSPFv2 Hello packets as scapy builds them, with null, simple and cryptographic authentication.
@@ -267,11 +249,6 @@ def wrapped(run: Run) -> Iterator[None]:
     def recorded(self: Any, args: tuple, result: Any) -> Any:
         return result.get('checksum_status')
 
-    def valid(self: Any, args: tuple, result: Any) -> Any:
-        if not config.CHECKSUM_VERIFY:
-            return None
-        return ChecksumStatus.VALID if self.checksum_valid else ChecksumStatus.INVALID
-
     def read_length(self: Any, args: tuple, kwargs: dict) -> Context:
         length = kwargs.get('length', args[0] if args else None)
         return Context(length=len(self) if length is None else length)
@@ -294,7 +271,6 @@ def wrapped(run: Run) -> Iterator[None]:
                   lambda self, args, result: args[0].get('checksum_status')),
         verifying(run, 'CALIPSO', HOPOPT, '_read_opt_calipso', None, recorded,
                   octets=lambda self, args, result: bytes(args[0]), schema=lambda self, args, result: args[0]),
-        verifying(run, 'SCTP', SCTP, 'read', None, valid),
         making(run, 'UDP', UDP, 'make'),
         making(run, 'DCCP', DCCP, 'make'),
         making(run, 'TCP', TCP, 'make'),
@@ -302,7 +278,6 @@ def wrapped(run: Run) -> Iterator[None]:
         making(run, 'ICMP', ICMPv4, 'make'),
         making(run, 'OSPF', OSPFv2, 'make'),
         making(run, 'CALIPSO', HOPOPT, '_make_opt_calipso'),
-        making(run, 'SCTP', SCTP, 'make', 'chksum'),
     )
     with contextlib.ExitStack() as stack:
         for site in sites:
@@ -340,8 +315,6 @@ def variants(shape: str, layer: Any, context: Context, data: bytes, octets: byte
         warnings.simplefilter('ignore')
         if shape == 'CALIPSO':
             fields.append(calipso_checksum(octets))
-        elif shape == 'SCTP':
-            fields.append(SCTP.calculate_checksum(octets))
         else:
             extra = {'pseudo': context.pseudo} if SPECS[shape].pseudo else {}
             fields.append(layer.from_data(layer.info, checksum=None, **extra).data[offset:offset + size])
@@ -417,13 +390,6 @@ class ParityTests(unittest.TestCase):
             with self.subTest(verify=verify, compute=compute):
                 self.assertTrue(pairs, f'no {shape} checksum was read or made')
                 for base, declared in pairs:
-                    if shape == 'SCTP' and isinstance(base[0], bytes) and not compute:
-                        # NOTE: SCTP computes its checksum under either flag, until #3949.
-                        continue
-                    if shape == 'SCTP' and not isinstance(base[0], bytes):
-                        self.assertEqual(declared[0], base[0])
-                        self.assertEqual(bool(declared[1]), declared[0] is ChecksumStatus.INVALID)
-                        continue
                     self.assertEqual(declared, base)
                 statuses.update(base[0] for base, _ in pairs if isinstance(base[0], ChecksumStatus))
         # NOTE: The copies corrupted are what make a checksum wrong; the declaration must see one.
@@ -449,9 +415,6 @@ class ParityTests(unittest.TestCase):
 
     def test_calipso(self) -> None:
         self.check('CALIPSO')
-
-    def test_sctp(self) -> None:
-        self.check('SCTP')
 
 
 if __name__ == '__main__':

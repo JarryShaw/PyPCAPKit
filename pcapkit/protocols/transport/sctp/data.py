@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from pcapkit.const.sctp.chunk import Chunk as ChunkType
     from pcapkit.const.sctp.parameter import Parameter as ParameterType
     from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
+    from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
 
@@ -803,5 +804,8 @@ class SCTP(Protocol):
         #: Octets captured after the last whole chunk, present only when there
         #: are any.
         trailer: 'bytes'
+        #: Outcome of verifying :attr:`chksum`, present only when
+        #: :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` is on.
+        checksum_status: 'ChecksumStatus'
 
         def __init__(self, srcport: 'AppType', dstport: 'AppType', vtag: 'int', chksum: 'bytes', chunks: 'OrderedMultiDict[ChunkType, Chunk]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin

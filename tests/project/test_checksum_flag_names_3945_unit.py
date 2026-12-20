@@ -34,6 +34,7 @@ NAMES = {
     'application/ospf': 'OSPF',
     'application/ospfv1': 'OSPF',
     'application/ospfv2': 'OSPF',
+    'application/ospfv3': 'OSPF',
     'application/rsvp': 'RSVP',
     'internet/hip': 'HIP',
     'internet/hopopt': 'HOPOPT',
@@ -49,6 +50,7 @@ NAMES = {
     'link/gre': 'GRE',
     'link/l2f': 'L2F',
     'transport/dccp': 'DCCP',
+    'transport/sctp': 'SCTP',
     'transport/tcp': 'TCP',
     'transport/udp': 'UDP',
 }

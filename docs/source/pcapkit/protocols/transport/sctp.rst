@@ -10,6 +10,14 @@ SCTP - Stream Control Transmission Protocol
    module, and :mod:`pcapkit.protocols.transport.sctp` exports the protocol class alone
    (:issue:`2534`).
 
+.. versionremoved:: 1.13.0
+
+   ``SCTP.checksum_valid``, ``SCTP.validate_checksum``, ``SCTP.calculate_checksum``
+   and ``SCTP.crc32c``, ``pcapkit.protocols.transport.sctp.protocol.CRC32C_TABLE``
+   and ``pcapkit.protocols.transport.sctp.const``, with no alias: a parse records
+   ``checksum_status`` under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`,
+   and :mod:`pcapkit.corekit.checksum.crc` computes the CRC32c (:issue:`3949`).
+
 :mod:`pcapkit.protocols.transport.sctp.protocol` contains
 :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP`,
 which implements the extractor for Stream Control
@@ -30,6 +38,9 @@ Octets      Bits        Name                    Description
    :show-inheritance:
 
    .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
 
    .. autoattribute:: __proto__
       :no-value:
@@ -55,7 +66,6 @@ Octets      Bits        Name                    Description
    .. autoproperty:: src
    .. autoproperty:: dst
    .. autoproperty:: ppid
-   .. autoproperty:: checksum_valid
 
    .. rubric:: Methods
 
@@ -66,9 +76,6 @@ Octets      Bits        Name                    Description
    .. automethod:: register_chunk
    .. automethod:: register_parameter
    .. automethod:: register_cause
-   .. automethod:: crc32c
-   .. automethod:: calculate_checksum
-   .. automethod:: validate_checksum
    .. automethod:: index_member
    .. automethod:: unpack
 
@@ -192,6 +199,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - SCTP, the checksum, :meth:`SCTP.read
+       <pcapkit.protocols.transport.sctp.protocol.SCTP.read>` and
+       :meth:`SCTP.make <pcapkit.protocols.transport.sctp.protocol.SCTP.make>`
+     - unset
+     - verified, and computed where it is not given, as the CRC32c of
+       :rfc:`9260#section-6.8` over the whole packet; one given, zeros too, is
+       built as given, as a rebuild gives the parsed one
+   * -
+     - ``wireshark``
+     - as unset, since Wireshark verifies no SCTP checksum by default:
+       ``dissect_sctp_packet`` verifies one only under its ``checksum``
+       preference, ``None`` by default, and then as :rfc:`9260` has it
+       (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT verifies no SCTP checksum: ``SCTP.unpack`` keeps
+       the field as read, but ``SCTP.__bytes__`` computes one given as zeros
+       again, which :mod:`pcapkit` does not follow, so that a rebuild gives the
+       parsed octets back (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no SCTP checksum: ``SCTP.post_build``
+       computes it, as :rfc:`9260` has it, only where the field is left out,
+       and builds one given, zeros too, as given (:file:`scapy/layers/sctp.py`)
    * - SCTP, a chunk's Length,
        :func:`~pcapkit.protocols.transport.sctp.schema.chunk_length_mimic`
      - unset
@@ -832,16 +863,6 @@ Data Models
 .. autoclass:: pcapkit.protocols.transport.sctp.data.ProtocolViolationCause
    :members:
    :show-inheritance:
-
-Constants
----------
-
-.. module:: pcapkit.protocols.transport.sctp.const
-
-.. versionadded:: 1.7.0
-
-.. autodata:: pcapkit.protocols.transport.sctp.const.CRC32C_TABLE
-   :no-value:
 
 .. rubric:: Footnotes
 

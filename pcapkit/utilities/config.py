@@ -486,8 +486,8 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 
 #: bool: Whether parsing verifies the one's-complement checksums, of the IPv4
 #: header, TCP, UDP, DCCP, ICMP, ICMPv6, IGMP, GRE, OSPF, RSVP, MH, HIP, Shim6
-#: and CDP, the CRC-16 of the CALIPSO option of HOPOPT and IPv6-Opts, and the
-#: FCS-16 of L2F, :envvar:`PCAPKIT_CHECKSUM_VERIFY`.
+#: and CDP, the CRC-16 of the CALIPSO option of HOPOPT and IPv6-Opts, the
+#: FCS-16 of L2F, and the CRC32c of SCTP, :envvar:`PCAPKIT_CHECKSUM_VERIFY`.
 #:
 #: Off by default, since checksumming every packet costs time on a large
 #: capture (:issue:`2471`). When on, each records a
@@ -503,7 +503,8 @@ ZERO_PAD_BUDGET_RATIO = read_limit('ZERO_PAD_BUDGET_RATIO', 0x10, risk=(
 #:
 #: .. versionchanged:: 1.13.0
 #:
-#:    Shim6's checksum is verified too (:issue:`3982`).
+#:    Shim6's checksum is verified too (:issue:`3982`), and SCTP's and OSPFv3's
+#:    (:issue:`3949`, :issue:`3950`).
 CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 
 #: bool: Whether construction computes a checksum the caller leaves out, for
@@ -514,6 +515,11 @@ CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 #: is written as given either way. Off, a checksum left out is zero.
 #:
 #: .. versionadded:: 1.6.0
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    SCTP computes its checksum only when it is on, where it computed one
+#:    either way, and OSPFv3 computes its own (:issue:`3949`, :issue:`3950`).
 CHECKSUM_COMPUTE = read_flag('CHECKSUM_COMPUTE', True)
 
 ###############################################################################

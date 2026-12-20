@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.cdp.tlv_type import TLVType as Enum_TLVType
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
+from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Cover, compute_declared,
                                            verify_declared)
 from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut, record_frame_cut
@@ -72,6 +73,29 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
     return Cover(octets[:-1] + (bytes((0xFF, last - 1)) if last >= high else bytes((0x00, last))))
 
 
+def _read_cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets the checksum of a packet being parsed covers.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
+        where the header records a cut, as :meth:`CDP.read` records one through
+        :func:`~pcapkit.corekit.schema.short_read.record_frame_cut` and a rebuild
+        of it replays, as :class:`~pcapkit.protocols.link.gre.protocol.GRE` and
+        :class:`~pcapkit.protocols.internet.igmp.protocol.IGMP` read theirs
+        (:issue:`4100`); otherwise what :func:`_cover` gives.
+
+    """
+    if field_cut(schema):
+        return ChecksumStatus.TRUNCATED
+    return _cover(layer, octets, schema, context)
+
+
 class CDP(Application[Data_CDP, Schema_CDP],
           schema=Schema_CDP, data=Data_CDP):
     """This class implements the Cisco Discovery Protocol.
@@ -83,7 +107,8 @@ class CDP(Application[Data_CDP, Schema_CDP],
     packet, its checksum is reported
     :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED` rather
     than wrong, as :func:`~pcapkit.corekit.checksum.internet.verify_message`
-    covers the octets cut off. A version other than
+    covers the octets cut off, and a rebuild of it reads the same, from the cut
+    its header records. A version other than
     ``1`` is warned of and refused on construction, and accepted under the
     ``wireshark`` mimic, and under the DPKT and Scapy mimics but on PPP, where
     neither engine reads CDP. CDP is read under PPP protocol ``0x0207``, and under
@@ -100,8 +125,8 @@ class CDP(Application[Data_CDP, Schema_CDP],
     ##########################################################################
 
     #: Checksum the packet declares, verified and computed as :rfc:`1071` has it,
-    #: and reported truncated where the capture cut the packet.
-    __checksum__ = Checksum(field='checksum', algorithm=MESSAGE, read=_cover, make=_cover)
+    #: and reported truncated where the capture cut the packet, rebuilt or not.
+    __checksum__ = Checksum(field='checksum', algorithm=MESSAGE, read=_read_cover, make=_cover)
 
     #: Whether :meth:`read` found the packet carried by PPP, where neither DPKT
     #: nor Scapy reads CDP; a construction knows no carrier, as neither engine's

@@ -37,10 +37,10 @@ def _chunk(code: int, flags: int, value: bytes) -> bytes:
 
 def _packet(*chunks: bytes) -> bytes:
     """An SCTP packet from port 5000 to 5001 carrying ``chunks``, with its CRC32c."""
-    from pcapkit.protocols.transport.sctp.protocol import SCTP
+    from pcapkit.corekit.checksum.crc import sctp_checksum
 
     raw = struct.pack('!HHI', 5000, 5001, 0x11223344) + bytes(4) + b''.join(chunks)
-    return raw[:8] + SCTP.calculate_checksum(raw) + raw[12:]
+    return raw[:8] + sctp_checksum(raw) + raw[12:]
 
 
 #: INIT fixed part (RFC 9260, section 3.3.2): initiate tag, a_rwnd, outbound and
@@ -164,8 +164,10 @@ class SCTPCutTests(unittest.TestCase):
         raw = wire.ipv4(whole, proto=132)[:20 + 12 + init + 10]
         sctp = IPv4(raw, len(raw)).payload
 
-        self.assertNotIn('__short_read__', sctp.info)
+        # the trailer holding the cut chunk records the cut, short of the Total Length (#3949)
+        self.assertEqual(sctp.info['__short_read__'], ('trailer', 10))
         self.assertEqual(sctp.info.trailer, whole[12 + init:12 + init + 10])
+        self.assert_rebuilds(sctp, whole[:12 + init + 10])
         self.assertEqual(list(sctp.info.chunks), [Chunk.Initiation])
         chunk = sctp.info.chunks[Chunk.Initiation]
         # RFC 9260, section 3.3.2: the INIT Length counts every parameter, and the
@@ -223,6 +225,7 @@ class SCTPCutTests(unittest.TestCase):
                     self.assertEqual(schema.pack(), whole)
 
     def test_whole_packets_are_the_control(self) -> None:
+        from pcapkit.corekit.checksum.crc import sctp_checksum
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
@@ -232,7 +235,7 @@ class SCTPCutTests(unittest.TestCase):
                 with self.subTest(case=name, via=via):
                     self.assertNotIn('__short_read__', sctp.info)
                     self.assertNotIn('trailer', sctp.info)
-                    self.assertTrue(sctp.checksum_valid)
+                    self.assertEqual(sctp_checksum(whole), sctp.info.chksum)
                     self.assertEqual([int(code) for code in sctp.info.chunks], types)
                     self.assert_rebuilds(sctp, whole)
 

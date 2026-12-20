@@ -244,7 +244,7 @@ for each value, unset first:
        :ref:`HTTP/1 <mimic-mode-httpv1>`, :ref:`HTTP/2 <mimic-mode-httpv2>`,
        :ref:`IMAP <mimic-mode-imap>`, :ref:`MQTT 3.1.1 <mimic-mode-mqttv311>`,
        :ref:`MQTT 5.0 <mimic-mode-mqttv5>`, :ref:`NNTP <mimic-mode-nntp>`, :ref:`NTP <mimic-mode-ntp>`,
-       :ref:`POP3 <mimic-mode-pop3>`, :ref:`RADIUS <mimic-mode-radius>`,
+       :ref:`OSPFv3 <mimic-mode-ospfv3>`, :ref:`POP3 <mimic-mode-pop3>`, :ref:`RADIUS <mimic-mode-radius>`,
        :ref:`RIP <mimic-mode-rip>`, :ref:`RIPng <mimic-mode-ripng>`,
        :ref:`RIPv1 <mimic-mode-ripv1>`, :ref:`RIPv2 <mimic-mode-ripv2>`,
        :ref:`RSerPool <mimic-mode-rserpool>`, :ref:`RSVP <mimic-mode-rsvp>`,
