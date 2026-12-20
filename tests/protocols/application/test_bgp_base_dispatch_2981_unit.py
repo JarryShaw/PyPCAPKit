@@ -41,6 +41,10 @@ def open_(version: 'int' = 4) -> 'bytes':
 
 #: A BGP-2 OPEN from AS 65001, of no Authentication Code (RFC 1163, section 4.2).
 OPEN_2 = msg(1, struct.pack('!BHHB', 2, 65001, 180, 0))
+#: A BGP-2 or BGP-3 UPDATE of ORIGIN, an AS_PATH of AS 65001 and NEXT_HOP, and the
+#: network 192.0.2.0 (RFC 1163 and RFC 1267, section 4.3).
+UPDATE_2 = msg(2, struct.pack('!H', 16) + bytes.fromhex('40010100' '400202fde9' '4003040a000001')
+               + bytes((192, 0, 2, 0)))
 
 
 def segment(payload: 'bytes', srcport: 'int', dstport: 'int') -> 'bytes':
@@ -71,7 +75,9 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
                4: 'pcapkit.protocols.application.bgpv4.protocol:BGPv4'}
     OCTETS = {
         'BGP-2 OPEN': (OPEN_2, 2),
+        'BGP-2 UPDATE': (UPDATE_2, 2),
         'BGP-3 OPEN': (open_(3), 3),
+        'BGP-3 UPDATE': (UPDATE_2, 3),
         'KEEPALIVE': (KEEPALIVE, 4),
         'OPEN': (open_(), 4),
         'UPDATE': (UPDATE, 4),
@@ -84,6 +90,8 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
     NOT_A_DATA_MODEL = '^BGP: invalid data: must be a BGPv2, BGPv3 or BGPv4 data model$'
 
     def cases_from_fields(self) -> 'dict[str, tuple[dict[str, object], int, object]]':
+        update_2 = {'path_attributes': [{'type': 1, 'value': {'origin': 0}}, {'type': 2, 'value': {'asns': [65001]}},
+                                        {'type': 3, 'value': {'address': '10.0.0.1'}}], 'networks': ['192.0.2.0']}
         return {
             'defaults': ({}, 4, KEEPALIVE),
             'BGP-2 defaults': ({}, 2, KEEPALIVE),
@@ -96,6 +104,8 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
                                     {'type': 2, 'value': {'segments': [{'asns': [65001]}]}},
                                     {'type': 3, 'value': {'address': '10.0.0.1'}}],
                 'nlri': [{'prefix': '192.0.2.0/24'}]}}, 4, UPDATE),
+            'BGP-2 UPDATE': ({'type': 2, 'message': update_2}, 2, UPDATE_2),
+            'BGP-3 UPDATE': ({'type': 2, 'message': update_2}, 3, UPDATE_2),
             'NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 4, NOTIFICATION),
             'BGP-2 NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 2, NOTIFICATION),
             'BGP-3 NOTIFICATION': ({'type': 3, 'message': {'code': 4}}, 3, NOTIFICATION),

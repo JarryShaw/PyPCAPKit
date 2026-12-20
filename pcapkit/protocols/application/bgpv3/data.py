@@ -32,9 +32,9 @@ class BGPv3(Protocol):
     length: 'int'
     #: Type.
     type: 'Enum_MessageType'
-    #: The message past its header, an OPEN or a NOTIFICATION by its fields and any
-    #: other Type as raw octets; none for a KEEPALIVE, whose message is the header
-    #: alone.
+    #: The message past its header, decoded by :attr:`type`; raw octets for a
+    #: KEEPALIVE, whose message is the header alone, and for a type with no
+    #: format.
     message: 'Union[Message, bytes]'
 
     if TYPE_CHECKING:

@@ -88,13 +88,13 @@ from pcapkit.const.bgp.route_refresh_subtype import RouteRefreshSubtype as Enum_
 from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.protocols.application.bgp.const import BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH
+from pcapkit.protocols.application.bgp.const import (BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
+                                                     BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
+                                                     BGP_FLAG_UNUSED, BGP_HEADER_LENGTH, BGP_MARKER,
+                                                     BGP_MAX_LENGTH, BGPV4_MINIMUM)
 from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
 from pcapkit.protocols.application.bgpv4.const import (BGP_ATTRIBUTE_FIXED, BGP_ATTRIBUTE_ITEM,
                                                        BGP_CAPABILITY_FIXED, BGP_EXTENDED_LENGTH,
-                                                       BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
-                                                       BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
-                                                       BGP_FLAG_UNUSED, BGP_MINIMUM,
                                                        BGP_OPTIONAL_NON_TRANSITIVE,
                                                        BGP_OPTIONAL_TRANSITIVE, BGP_PREFIX_FAMILIES,
                                                        BGP_PREFIX_SAFIS, BGP_SCAPY_ATTRIBUTE_FIXED,
@@ -827,7 +827,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         # NOTE: A cut message's octets are kept as read, zeros past the cut, as a cut HTTP/2 DATA
         # frame's are (#3842).
-        cut = self._check_bgp_header(schema, length, BGP_MINIMUM)
+        cut = self._check_bgp_header(schema, length, BGPV4_MINIMUM)
         octets = schema.message if cut is None else schema.message[:cut]
         type_ = schema.type
 
@@ -999,24 +999,28 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     def _mimic_bgp_message(self, type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
         """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.
 
+        :meth:`BGP._mimic_classful_message
+        <pcapkit.protocols.application.bgp.protocol.BGP._mimic_classful_message>`
+        asks it of a Type BGP-2 and BGP-3 do not assign, Type 5 included.
+
         Args:
             type_: Type.
             length: Length.
             data: The octets past the header.
 
         Returns:
-            What ``dissect_bgp_pdu`` does with the two it reads: for Type 6, a
+            What ``dissect_bgp_pdu`` does with the three it reads: for Type 6, a
             dynamic capability message, :obj:`None` where ``bgp_length_is_valid``
             flags a Length over 4096, and else as :meth:`_mimic_bgp_items` works
-            out its capabilities; for Type 128, Cisco's ROUTE-REFRESH, ``'refuse'``
-            short of its AFI, subtype and SAFI, which throws, and else as
-            :func:`_wireshark_orfs` works out the octets past them; ``'accept'``
-            for another Type.
+            out its capabilities; for Type 5 and Type 128, a ROUTE-REFRESH and
+            Cisco's, ``'refuse'`` short of its AFI, subtype and SAFI, which
+            throws, and else as :func:`_wireshark_orfs` works out the octets past
+            them; ``'accept'`` for another Type.
 
         """
         if type_ == 6:
             return None if length > BGP_MAX_LENGTH else self._mimic_bgp_items(data, 3)
-        if type_ == 128:
+        if type_ in (5, 128):
             return 'refuse' if len(data) < 4 else _wireshark_orfs(data[4:])
         return 'accept'
 
@@ -3550,3 +3554,26 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         return f'[{kind} {int(code)}]'
+
+    def _scapy_bgp_message(self, type_: 'int', data: 'bytes') -> 'Verdict':
+        """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign.
+
+        :meth:`BGP._mimic_classful_message
+        <pcapkit.protocols.application.bgp.protocol.BGP._mimic_classful_message>`
+        asks it, as it asks :meth:`_mimic_bgp_message` what Wireshark does.
+
+        Args:
+            type_: Type.
+            data: The octets past the header.
+
+        Returns:
+            For Type 5, which ``BGPRouteRefresh`` reads, ``'refuse'`` for one to
+            three octets, short of its AFI, subtype and SAFI, and else as
+            :func:`_scapy_orfs` works out the octets past them; ``'accept'`` for
+            another Type, which ``BGPHeader.guess_payload_class`` binds no class
+            to (:file:`scapy/contrib/bgp.py`).
+
+        """
+        if type_ != 5:
+            return 'accept'
+        return 'refuse' if 0 < len(data) < 4 else _scapy_orfs(data[4:])

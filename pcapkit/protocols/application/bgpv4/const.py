@@ -11,9 +11,7 @@ if TYPE_CHECKING:
     from typing import Optional
 
 __all__ = [
-    'BGP_VERSION', 'BGP_MINIMUM',
-    'BGP_EXTENDED_LENGTH', 'BGP_FLAG_OPTIONAL', 'BGP_FLAG_TRANSITIVE', 'BGP_FLAG_PARTIAL',
-    'BGP_FLAG_EXTENDED_LENGTH', 'BGP_FLAG_UNUSED', 'BGP_WELL_KNOWN', 'BGP_OPTIONAL_TRANSITIVE',
+    'BGP_VERSION', 'BGP_EXTENDED_LENGTH', 'BGP_WELL_KNOWN', 'BGP_OPTIONAL_TRANSITIVE',
     'BGP_OPTIONAL_NON_TRANSITIVE', 'BGP_ATTRIBUTE_FIXED', 'BGP_ATTRIBUTE_ITEM', 'BGP_CAPABILITY_FIXED',
     'BGP_PREFIX_FAMILIES', 'BGP_PREFIX_SAFIS', 'BGP_WIRESHARK_ATTRIBUTE_FIXED',
     'BGP_WIRESHARK_ATTRIBUTE_ITEM', 'BGP_WIRESHARK_CAPABILITY_FIXED', 'BGP_WIRESHARK_ERROR_CODES',
@@ -23,23 +21,8 @@ __all__ = [
 
 #: Version of BGP an OPEN carries (:rfc:`4271#section-4.2`).
 BGP_VERSION = 4
-#: Octets of each message type's fixed fields past the header (:rfc:`4271#section-4.2`,
-#: :rfc:`4271#section-4.3`, :rfc:`4271#section-4.5`, :rfc:`4271#section-4.4`,
-#: :rfc:`2918#section-3`).
-BGP_MINIMUM = {1: 10, 2: 4, 3: 2, 4: 0, 5: 4}  # type: dict[int, int]
 #: Non-Ext OP Type of an OPEN in the extended Optional Parameters format (:rfc:`9072#section-2`).
 BGP_EXTENDED_LENGTH = 255
-
-#: Optional bit of the Attribute Flags (:rfc:`4271#section-4.3`).
-BGP_FLAG_OPTIONAL = 0x80
-#: Transitive bit of the Attribute Flags.
-BGP_FLAG_TRANSITIVE = 0x40
-#: Partial bit of the Attribute Flags.
-BGP_FLAG_PARTIAL = 0x20
-#: Extended Length bit of the Attribute Flags.
-BGP_FLAG_EXTENDED_LENGTH = 0x10
-#: The unused lower-order four bits of the Attribute Flags.
-BGP_FLAG_UNUSED = 0x0F
 
 #: Well-known attributes, neither optional nor partial (:rfc:`4271#section-5`).
 BGP_WELL_KNOWN = frozenset({1, 2, 3, 5, 6})

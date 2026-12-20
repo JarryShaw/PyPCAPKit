@@ -40,29 +40,45 @@ message the one the
 .. versionadded:: 1.13.0
 
 """
-from collections.abc import Mapping
+import ipaddress
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.bgp.message_header_error import MessageHeaderError as Enum_MessageHeaderError
+from pcapkit.const.bgp.origin import Origin as Enum_Origin
 from pcapkit.const.bgpv2.error_code import ErrorCode as Enum_ErrorCode
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
+from pcapkit.const.bgpv2.path_attribute import PathAttribute as Enum_PathAttribute
 from pcapkit.const.bgpv2.update_message_error import UpdateMessageError as Enum_UpdateMessageError
 from pcapkit.corekit.context import ContextRegistry, ProtocolContext
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.bgp.const import (BGP_CLASSES, BGP_CLASSFUL_RESERVED,
-                                                     BGP_HEADER_LENGTH, BGP_MARKER, BGP_MAX_LENGTH)
+from pcapkit.protocols.application.bgp.const import (BGP_CLASSES, BGP_CLASSFUL_FIXED,
+                                                     BGP_CLASSFUL_MANDATORY, BGP_CLASSFUL_RESERVED,
+                                                     BGP_CLASSFUL_UPDATE_MINIMUM,
+                                                     BGP_CLASSFUL_WELL_KNOWN,
+                                                     BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
+                                                     BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
+                                                     BGP_FLAG_UNUSED, BGP_HEADER_LENGTH, BGP_MARKER,
+                                                     BGP_MAX_LENGTH, BGPV4_MINIMUM)
+from pcapkit.protocols.application.bgp.data import Address as Data_Address
+from pcapkit.protocols.application.bgp.data import ASPath as Data_ASPath
+from pcapkit.protocols.application.bgp.data import AttributeValue as Data_AttributeValue
+from pcapkit.protocols.application.bgp.data import Integer as Data_Integer
 from pcapkit.protocols.application.bgp.data import Notification as Data_Notification
+from pcapkit.protocols.application.bgp.data import Origin as Data_Origin
+from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAttribute
+from pcapkit.protocols.application.bgp.data import Update as Data_Update
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    import ipaddress
-    from typing import IO, Any, Callable, Iterable, Optional, Type
+    from typing import IO, Any, Callable, Optional, Type, Union
 
     from aenum import IntEnum
     from typing_extensions import Literal, Self
@@ -706,10 +722,10 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         Warns:
             ProtocolWarning: On a parse or a rebuild, for the Marker of an OPEN not
                 all ones (:rfc:`1163#section-4.1`, :rfc:`1267#section-4.1`), a Type
-                other than 1 to 4, a Length over 4096, and that of a KEEPALIVE other
-                than 19 (:rfc:`1163#section-6.1`, :rfc:`1267#section-6.1`), whether
-                the capture cut the message or not; under :envvar:`PCAPKIT_MIMIC`,
-                as :ref:`mimic-mode-bgp` has it.
+                other than 1 to 4, a Length over 4096, that of a KEEPALIVE other than
+                19, and that of an UPDATE below 37 (:rfc:`1163#section-6.1`,
+                :rfc:`1267#section-6.1`), whether the capture cut the message or not;
+                under :envvar:`PCAPKIT_MIMIC`, as :ref:`mimic-mode-bgp` has it.
 
         """
         cut = self._check_bgp_header(schema, length, minimum)
@@ -723,18 +739,59 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             elif mimic is not None:
                 anomalous(f'{self.alias}: invalid marker: {schema.marker.hex()}', mimic=mimic)
         if type_.name == 'Unassigned':
-            nonconforming(f'{self.alias}: invalid message type: {int(type_)}', mimic=self._mimic(wireshark='accept'))
-        if schema.length > BGP_MAX_LENGTH or (type_ == Enum_MessageType.KEEPALIVE
-                                              and schema.length != BGP_HEADER_LENGTH):
+            # NOTE: Wireshark reads Types 5, 6 and 128, and Scapy Type 5, as BGP-4 lays them out.
+            nonconforming(f'{self.alias}: invalid message type: {int(type_)}',
+                          mimic=self._mimic_classful_message(int(type_), schema.length,
+                                                             schema.message if cut is None else schema.message[:cut]))
+        if (schema.length > BGP_MAX_LENGTH
+                or (type_ == Enum_MessageType.KEEPALIVE and schema.length != BGP_HEADER_LENGTH)
+                or (type_ == Enum_MessageType.UPDATE and schema.length < BGP_CLASSFUL_UPDATE_MINIMUM)):
             # NOTE: Wireshark flags the Length of a KEEPALIVE, an OPEN and a Type 6 message alone.
             flagged = type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
             nonconforming(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}',
                           mimic=self._mimic(wireshark=None if flagged else 'accept'))
         self._check_bgp_version(type_, schema.message if cut is None else schema.message[:cut], version)
+        if (cut is None and schema.marker == BGP_MARKER and int(type_) in minimum
+                and len(schema.message) < BGPV4_MINIMUM[int(type_)]):
+            # NOTE: Wireshark and Scapy read a message of each of those Types by BGP-4's layout, and
+            # throw past its end, as on a BGP-2 OPEN below 29 octets and an UPDATE below 23. A cut
+            # message is kept as read (#3842), and Wireshark reads none after a Marker not all ones.
+            mimic = self._mimic(wireshark='refuse', scapy='refuse')
+            if mimic is not None:
+                anomalous(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}', mimic=mimic)
         return cut
 
+    def _mimic_classful_message(self, type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
+        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message of a Type BGP-2
+        and BGP-3 do not assign, which it reads as BGP-4's (:issue:`3296`).
+
+        Args:
+            type_: Type.
+            length: Length.
+            data: The octets past the header the capture holds.
+
+        Returns:
+            As BGP-4 works it out: under ``'wireshark'``, as
+            :meth:`BGPv4._mimic_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._mimic_bgp_message>`
+            does; under ``'scapy'``, as
+            :meth:`BGPv4._scapy_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._scapy_bgp_message>`
+            does; :obj:`None` under ``'dpkt'`` and unset.
+
+        """
+        # NOTE: Imported here, as the member imports this module.
+        from pcapkit.protocols.application.bgpv4.protocol import \
+            BGPv4  # pylint: disable=import-outside-toplevel
+
+        if config.MIMIC not in ('wireshark', 'scapy'):
+            return None
+        # NOTE: Uninitialised, as BGP.__new__ returns a member, since neither verdict reads its state.
+        reader = cast(BGPv4, BGPv4.__new__(BGPv4))
+        if config.MIMIC == 'wireshark':
+            return reader._mimic_bgp_message(type_, length, data)  # pylint: disable=protected-access
+        return reader._scapy_bgp_message(type_, data)  # pylint: disable=protected-access
+
     def _read_classful_message(self, type_: 'Enum_MessageType', data: 'bytes',
-                               errors: 'Type[IntEnum]') -> 'Data_Notification | bytes':
+                               errors: 'Type[IntEnum]') -> 'Data_Update | Data_Notification | bytes':
         """Read a BGP-2 or BGP-3 message other than an OPEN by its Type.
 
         Args:
@@ -743,9 +800,11 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             errors: The member's OPEN Message Error subcodes.
 
         Returns:
-            Parsed NOTIFICATION; the raw octets of another Type.
+            Parsed UPDATE or NOTIFICATION; the raw octets of another Type.
 
         """
+        if type_ == Enum_MessageType.UPDATE:
+            return self._read_classful_update(data)
         if type_ == Enum_MessageType.NOTIFICATION:
             return self._read_classful_notification(data, errors)
         return data
@@ -756,9 +815,8 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Args:
             type_: Type.
-            message: Raw octets, or the data model of an OPEN or a NOTIFICATION
-                or a mapping of its fields, of which another Type has none;
-                :obj:`None` for its default.
+            message: Raw octets, or the message's data model or a mapping of its
+                fields; :obj:`None` for its default.
             opener: The member's builder of an OPEN.
 
         Returns:
@@ -779,6 +837,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: {name} invalid message: {message!r}')
         builder = {
             Enum_MessageType.OPEN: opener,
+            Enum_MessageType.UPDATE: self._make_classful_update,
             Enum_MessageType.NOTIFICATION: self._make_classful_notification,
         }.get(type_, self._make_classful_empty)  # type: Callable[[Any], bytes]
         with self._read_fields(message, builder, name=name) as fields:
@@ -825,6 +884,375 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         elif data:
             nonconforming(f'{self.alias}: [Type 1] {len(data)} octet(s) of Authentication Data, with no '
                           'Authentication Code')
+
+    def _read_classful_update(self, data: 'bytes') -> 'Data_Update':
+        """Read a BGP-2 or BGP-3 UPDATE message (:rfc:`1163#section-4.3`).
+
+        Args:
+            data: The octets past the header.
+
+        Returns:
+            Parsed message.
+
+        Raises:
+            ProtocolError: If its path attributes, or one of them, run past what
+                holds them.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, as the members list.
+
+        """
+        total = self._read_uint(data, size=2, what='[Type 2] Total Path Attributes Length')
+        attributes = self._read_classful_attributes(self._read_octets(data, 2, size=total,
+                                                                      what='[Type 2] path attributes'))
+
+        rest = data[2 + total:]
+        if len(rest) % 4:
+            # NOTE: The Length leaves no whole number of networks (RFC 1163, section 6.3).
+            nonconforming(f'{self.alias}: [Type 2] {len(rest)} octet(s) of networks, not four each')
+            return Data_Update(total_path_attribute_length=total, path_attributes=attributes, networks=rest)
+        networks = tuple(ipaddress.IPv4Address(rest[offset:offset + 4]) for offset in range(0, len(rest), 4))
+        for network in networks:
+            self._check_classful_address(network, '[Type 2] network', network=True)
+        return Data_Update(total_path_attribute_length=total, path_attributes=attributes, networks=networks)
+
+    def _make_classful_update(self, data: 'Data_Update | Mapping[str, Any]') -> 'bytes':
+        """Make a BGP-2 or BGP-3 UPDATE message.
+
+        Args:
+            data: Message fields, i.e. ``path_attributes``, ``networks``, as IPv4
+                addresses or raw octets, and optionally
+                ``total_path_attribute_length``.
+
+        Returns:
+            The octets past the header.
+
+        Raises:
+            ProtocolError: If a field does not fit, or
+                ``total_path_attribute_length`` is not the length of the path
+                attributes.
+            UnexpectedKeyword: If an attribute, or the fields of its value, hold
+                a key its builder never reads (:issue:`3572`).
+
+        """
+        attributes = self._make_classful_attributes(data.get('path_attributes', ()))
+        total = self._make_uint(len(attributes), bits=16, name='[Type 2] total path attribute length')
+        if data.get('total_path_attribute_length', total) != total:
+            raise ProtocolError(f'{self.alias}: [Type 2] total path attribute length '
+                                f'{data["total_path_attribute_length"]!r} is not the {total} octet(s) of the '
+                                'path attributes')
+        networks = data.get('networks', ())
+        if not isinstance(networks, (bytes, bytearray)):
+            networks = b''.join(parse_ip_address(network, f'{self.alias}: [Type 2] network', version=4).packed
+                                for network in self._classful_items(networks, '[Type 2] networks'))
+        return total.to_bytes(2, 'big') + attributes + bytes(networks)
+
+    def _read_classful_attributes(self, data: 'bytes') -> 'tuple[Data_PathAttribute, ...]':
+        """Read the path attributes of a BGP-2 or BGP-3 UPDATE message.
+
+        A value of a code no RFC defines, or of a length its Type Code does not
+        take, is kept as raw octets.
+
+        Args:
+            data: Their octets.
+
+        Returns:
+            Parsed attributes.
+
+        Raises:
+            ProtocolError: If an attribute runs past ``data``.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, as
+                :meth:`_check_classful_flags` and :meth:`_check_classful_attributes`
+                warn, and for a value of a length its Type Code does not take.
+
+        """
+        entries = []  # type: list[tuple[int, Enum_PathAttribute, bytes]]
+        offset = 0
+        while offset < len(data):
+            flags = data[offset]
+            code = Enum_PathAttribute.get(self._read_uint(data, offset + 1, size=1,
+                                                          what=f'[Type 2] attribute at octet {offset}'))
+            head = 4 if flags & BGP_FLAG_EXTENDED_LENGTH else 3
+            size = self._read_uint(data, offset + 2, size=head - 2, what=f'[Attribute {int(code)}] Attribute Length')
+            entries.append((flags, code, self._read_octets(data, offset + head, size=size,
+                                                           what=f'[Attribute {int(code)}] value')))
+            offset += head + size
+
+        readers = {
+            Enum_PathAttribute.ORIGIN: self._read_classful_origin,
+            Enum_PathAttribute.AS_PATH: self._read_classful_as_path,
+            Enum_PathAttribute.NEXT_HOP: self._read_classful_next_hop,
+            Enum_PathAttribute.INTER_AS_METRIC: self._read_classful_metric,
+        }  # type: dict[int, Callable[[str, bytes], Data_AttributeValue]]
+        attributes = []  # type: list[Data_PathAttribute]
+        for flags, code, octets in entries:
+            name = f'[Attribute {int(code)}]'
+            self._check_classful_flags(name, code, flags, len(octets))
+            fixed = BGP_CLASSFUL_FIXED.get(int(code))
+            fits = not len(octets) % 2 if fixed is None else len(octets) == fixed
+            if not fits and code.name != 'Unassigned':
+                nonconforming(f'{self.alias}: {name} invalid length: {len(octets)}')
+            reader = readers.get(code) if fits else None
+            value = octets if reader is None else reader(name, octets)  # type: Union[Data_AttributeValue, bytes]
+            attributes.append(Data_PathAttribute(
+                optional=bool(flags & BGP_FLAG_OPTIONAL),
+                transitive=bool(flags & BGP_FLAG_TRANSITIVE),
+                partial=bool(flags & BGP_FLAG_PARTIAL),
+                extended_length=bool(flags & BGP_FLAG_EXTENDED_LENGTH),
+                unused=flags & BGP_FLAG_UNUSED,
+                type=code,
+                length=len(octets),
+                value=value,
+            ))
+        self._check_classful_attributes(attributes)
+        return tuple(attributes)
+
+    def _make_classful_attributes(self, attributes: 'Iterable[Data_PathAttribute | Mapping[str, Any]]') -> 'bytes':
+        """Make the path attributes of a BGP-2 or BGP-3 UPDATE message.
+
+        Args:
+            attributes: Each attribute's ``type``, ``value`` and optionally
+                ``length``, ``optional``, ``transitive``, ``partial``,
+                ``extended_length`` and ``unused``, as
+                :class:`~pcapkit.protocols.application.bgp.data.PathAttribute`
+                holds them. The flags default to the category of the Type Code
+                (:rfc:`1163#section-5`), and to an optional transitive attribute
+                for another; Extended Length to a value over 255 octets.
+
+        Returns:
+            Their octets.
+
+        Raises:
+            ProtocolError: If an attribute is malformed, its value does not fit
+                its Attribute Length, or its ``length`` is not its own.
+            UnexpectedKeyword: If an attribute, or the fields of its value, hold
+                a key its builder never reads (:issue:`3572`).
+
+        """
+        out = bytearray()
+        for attribute in self._classful_items(attributes, '[Type 2] path attributes', entries=True):
+            if 'type' not in attribute:
+                raise ProtocolError(f'{self.alias}: [Type 2] invalid path attribute: {attribute!r}')
+            code = self._make_index(attribute['type'], Enum_PathAttribute, bits=8, name='[Type 2] attribute type')
+            name = f'[Attribute {int(code)}]'
+            with self._read_fields(attribute, self._make_classful_attributes, name=name) as fields:
+                value, length = fields.get('value', b''), fields.get('length')
+                given = [fields.get(key) for key in ('optional', 'transitive', 'partial', 'extended_length')]
+                unused = self._make_uint(fields.get('unused', 0), bits=4, name=f'{name} unused flags')
+
+            builder = {
+                Enum_PathAttribute.ORIGIN: self._make_classful_origin,
+                Enum_PathAttribute.AS_PATH: self._make_classful_as_path,
+                Enum_PathAttribute.NEXT_HOP: self._make_classful_next_hop,
+                Enum_PathAttribute.INTER_AS_METRIC: self._make_classful_metric,
+            }.get(code)  # type: Optional[Callable[[Any], bytes]]
+            if isinstance(value, (bytes, bytearray)):
+                body = bytes(value)
+            elif builder is None or not isinstance(value, Mapping):
+                raise ProtocolError(f'{self.alias}: {name} invalid value: {value!r}')
+            else:
+                with self._read_fields(value, builder, name=name) as items:
+                    body = builder(items)
+
+            defaults = (int(code) not in BGP_CLASSFUL_WELL_KNOWN, code != Enum_PathAttribute.INTER_AS_METRIC, False,
+                        len(body) > 0xFF)
+            optional, transitive, partial, extended = (
+                default if flag is None else bool(self._make_uint(flag, bits=1, name=f'{name} {key} flag'))
+                for flag, default, key in zip(given, defaults, ('optional', 'transitive', 'partial', 'extended'))
+            )
+            octets = 2 if extended else 1
+            size = self._make_uint(len(body), bits=octets * 8, name=f'{name} length')
+            if length is not None and length != size:
+                raise ProtocolError(f'{self.alias}: {name} invalid length: {length}, where the value is {size} '
+                                    'octets')
+            flags = ((BGP_FLAG_OPTIONAL if optional else 0) | (BGP_FLAG_TRANSITIVE if transitive else 0)
+                     | (BGP_FLAG_PARTIAL if partial else 0) | (BGP_FLAG_EXTENDED_LENGTH if extended else 0) | unused)
+            out += bytes((flags, int(code))) + size.to_bytes(octets, 'big') + body
+        return bytes(out)
+
+    def _check_classful_flags(self, name: 'str', code: 'Enum_PathAttribute', flags: 'int', size: 'int') -> 'None':
+        """Check the Attribute Flags of a BGP-2 or BGP-3 path attribute (:rfc:`1163#section-4.3`).
+
+        Args:
+            name: The attribute, as messages name it.
+            code: Attribute Type Code.
+            flags: Attribute Flags.
+            size: Octets of its value.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for an unrecognized
+                attribute marked well-known (:rfc:`1163#section-6.3`), an
+                Optional, Transitive or Partial bit conflicting with the Type
+                Code, an unused bit set, and the Extended Length bit set for a
+                value of up to 255 octets.
+
+        """
+        category = flags & (BGP_FLAG_OPTIONAL | BGP_FLAG_TRANSITIVE | BGP_FLAG_PARTIAL)
+        if code.name == 'Unassigned' and not flags & BGP_FLAG_OPTIONAL:
+            nonconforming(f'{self.alias}: {name} unrecognized well-known attribute')
+        elif (category == BGP_FLAG_OPTIONAL | BGP_FLAG_PARTIAL if code.name == 'Unassigned'
+              else category != (BGP_FLAG_TRANSITIVE if int(code) in BGP_CLASSFUL_WELL_KNOWN else BGP_FLAG_OPTIONAL)):
+            nonconforming(f'{self.alias}: {name} invalid flags: {flags:#04x}')
+        if flags & BGP_FLAG_UNUSED:
+            nonconforming(f'{self.alias}: {name} unused flags set: {flags & BGP_FLAG_UNUSED:#x}')
+        if flags & BGP_FLAG_EXTENDED_LENGTH and size <= 0xFF:
+            nonconforming(f'{self.alias}: {name} Extended Length for {size} octet(s)')
+
+    def _read_classful_origin(self, name: 'str', data: 'bytes') -> 'Data_Origin':
+        """Read an ORIGIN attribute.
+
+        Args:
+            name: The attribute, as messages name it.
+            data: Its value, of one octet.
+
+        Returns:
+            Parsed value.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for one other than 0 to 2
+                (:rfc:`1163#section-6.3`).
+
+        """
+        origin = Enum_Origin.get(data[0])
+        if origin.name == 'Unassigned':
+            nonconforming(f'{self.alias}: {name} invalid ORIGIN: {data[0]}')
+        return Data_Origin(origin=origin)
+
+    def _make_classful_origin(self, data: 'Data_Origin | Mapping[str, Any]') -> 'bytes':
+        """Make an ORIGIN attribute.
+
+        Args:
+            data: Value fields, i.e. ``origin``.
+
+        Returns:
+            Value.
+
+        Raises:
+            ProtocolError: If ``origin`` is a name, or does not fit.
+
+        """
+        return bytes((int(self._make_index(data.get('origin', Enum_Origin.IGP), Enum_Origin, bits=8,
+                                           name='[Attribute 1] origin')),))
+
+    def _read_classful_as_path(self, name: 'str', data: 'bytes') -> 'Data_ASPath':
+        """Read an AS_PATH attribute, its 2-octet AS numbers (:rfc:`1163#section-5`).
+
+        Args:
+            name: The attribute, as messages name it.
+            data: Its value.
+
+        Returns:
+            Parsed value.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for an AS appearing twice,
+                an AS routing loop (:rfc:`1163#section-6.3`).
+
+        """
+        asns = tuple(int.from_bytes(data[offset:offset + 2], 'big') for offset in range(0, len(data), 2))
+        if len(set(asns)) < len(asns):
+            nonconforming(f'{self.alias}: {name} AS routing loop: {asns}')
+        return Data_ASPath(asns=asns)
+
+    def _make_classful_as_path(self, data: 'Data_ASPath | Mapping[str, Any]') -> 'bytes':
+        """Make an AS_PATH attribute.
+
+        Args:
+            data: Value fields, i.e. ``asns``.
+
+        Returns:
+            Value.
+
+        Raises:
+            ProtocolError: If an AS number does not fit.
+
+        """
+        return b''.join(self._make_uint(asn, bits=16, name='[Attribute 2] AS number').to_bytes(2, 'big')
+                        for asn in self._classful_items(data.get('asns', ()), '[Attribute 2] AS numbers'))
+
+    def _read_classful_next_hop(self, name: 'str', data: 'bytes') -> 'Data_Address':
+        """Read a NEXT_HOP attribute.
+
+        Args:
+            name: The attribute, as messages name it.
+            data: Its value, of four octets.
+
+        Returns:
+            Parsed value.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, as
+                :meth:`_check_classful_address` warns of a host address
+                (:rfc:`1163#section-6.3`).
+
+        """
+        address = ipaddress.IPv4Address(data)
+        self._check_classful_address(address, f'{name} NEXT_HOP', network=False)
+        return Data_Address(address=address)
+
+    def _make_classful_next_hop(self, data: 'Data_Address | Mapping[str, Any]') -> 'bytes':
+        """Make a NEXT_HOP attribute.
+
+        Args:
+            data: Value fields, i.e. ``address``.
+
+        Returns:
+            Value.
+
+        Raises:
+            FieldValueError: If ``address`` is no IPv4 address.
+
+        """
+        return parse_ip_address(data.get('address', 0), f'{self.alias}: [Attribute 3] address', version=4).packed
+
+    def _read_classful_metric(self, name: 'str', data: 'bytes') -> 'Data_Integer':  # pylint: disable=unused-argument
+        """Read an INTER-AS METRIC attribute.
+
+        Args:
+            name: The attribute, as messages name it.
+            data: Its value, of two octets.
+
+        Returns:
+            Parsed value.
+
+        """
+        return Data_Integer(value=int.from_bytes(data, 'big'))
+
+    def _make_classful_metric(self, data: 'Data_Integer | Mapping[str, Any]') -> 'bytes':
+        """Make an INTER-AS METRIC attribute.
+
+        Args:
+            data: Value fields, i.e. ``value``.
+
+        Returns:
+            Value.
+
+        Raises:
+            ProtocolError: If ``value`` does not fit.
+
+        """
+        return self._make_uint(data.get('value', 0), bits=16, name='[Attribute 5] value').to_bytes(2, 'big')
+
+    def _check_classful_attributes(self, attributes: 'list[Data_PathAttribute]') -> 'None':
+        """Check the path attributes of a BGP-2 or BGP-3 UPDATE message as a whole.
+
+        Args:
+            attributes: Parsed attributes.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for an attribute appearing
+                twice, and for a mandatory one missing (:rfc:`1163#section-5`,
+                :rfc:`1163#section-6.3`).
+
+        """
+        codes = [int(attribute.type) for attribute in attributes]
+        for code in sorted({code for code in codes if codes.count(code) > 1}):
+            nonconforming(f'{self.alias}: [Type 2] attribute {code} more than once')
+        for code in BGP_CLASSFUL_MANDATORY:
+            if code not in codes:
+                nonconforming(f'{self.alias}: [Type 2] missing well-known attribute {code}')
 
     def _read_classful_notification(self, data: 'bytes', errors: 'Type[IntEnum]') -> 'Data_Notification':
         """Read a BGP-2 or BGP-3 NOTIFICATION message (:rfc:`1163#section-4.5`).
@@ -880,16 +1308,21 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         subcode = self._make_uint(data.get('subcode', 0), bits=8, name='[Type 3] error subcode')
         return bytes((int(code), subcode)) + self._make_classful_octets(data.get('data', b''), '[Type 3] data')
 
-    def _check_classful_address(self, address: 'ipaddress.IPv4Address', name: 'str') -> 'None':
-        """Check a host address by the class of the address.
+    def _check_classful_address(self, address: 'ipaddress.IPv4Address', name: 'str', *, network: 'bool',
+                                mimic: 'Verdict' = None) -> 'None':
+        """Check a network number or a host address by the class of the address.
 
-        It is of class A, B or C (:rfc:`791#section-3.2`), of a network number
-        neither 0 nor 127 (:rfc:`1122#section-3.2.1.3`), and of a host number
-        neither zero nor all ones, as no mask is given.
+        Either is of class A, B or C (:rfc:`791#section-3.2`), and of a network
+        number neither 0 nor 127 (:rfc:`1122#section-3.2.1.3`); a network
+        number's host number is zero, and a host address's neither zero nor all
+        ones, as no mask is given.
 
         Args:
             address: The address.
             name: The field, as messages name it.
+            network: Whether it is a network number rather than a host address.
+            mimic: What the engine mimicked does with one that is not, as
+                :meth:`_mimic` gives it; :obj:`None` as unset.
 
         Raises:
             ProtocolError: On a construction, for one that is not; under
@@ -904,11 +1337,11 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         for mask, value, bits in BGP_CLASSES:
             if first & mask == value:
                 host, ones = int(address) & 0xFFFFFFFF >> bits, 0xFFFFFFFF >> bits
-                if first not in BGP_CLASSFUL_RESERVED and 0 < host < ones:
+                if first not in BGP_CLASSFUL_RESERVED and (not host if network else 0 < host < ones):
                     return
                 break
-        # NOTE: Wireshark and Scapy read a BGP-3 Identifier where BGP-4 lays its own out, and check none.
-        nonconforming(f'{self.alias}: {name} is no host address: {address}', mimic=self._mimic(wireshark='accept'))
+        nonconforming(f'{self.alias}: {name} is no {"network number" if network else "host address"}: {address}',
+                      mimic=mimic)
 
     def _make_classful_octets(self, value: 'Any', name: 'str') -> 'bytes':
         """Make a BGP-2 or BGP-3 field of undistinguished octets.
@@ -927,3 +1360,25 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if not isinstance(value, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: {name} invalid: {value!r}')
         return bytes(value)
+
+    def _classful_items(self, items: 'Any', name: 'str', *, entries: 'bool' = False) -> 'tuple[Any, ...]':
+        """Check the items of a BGP-2 or BGP-3 field that holds several.
+
+        Args:
+            items: The items given.
+            name: The field, as messages name it.
+            entries: Whether each item is a mapping of fields.
+
+        Returns:
+            The items.
+
+        Raises:
+            ProtocolError: If ``items`` is no sequence of them.
+
+        """
+        if isinstance(items, (str, bytes, bytearray, Mapping)) or not isinstance(items, Iterable):
+            raise ProtocolError(f'{self.alias}: {name} invalid: {items!r}')
+        values = tuple(items)
+        if entries and not all(isinstance(value, Mapping) for value in values):
+            raise ProtocolError(f'{self.alias}: {name} invalid entry: {values!r}')
+        return values
