@@ -115,9 +115,10 @@ MOVED_HELPERS = (
 FAMILIES = {
     # NBAP and F1AP extend the PDU of AP, whose criticality and conversion they share (#3012).
     'pcapkit.protocols.application.ap.protocol': ('application.f1ap', 'application.nbap'),
-    # BGP-2, BGP-3 and BGP-4 read the header and Attribute Flags constants of BGP (#3749), and
-    # BGP-4 its session context (#2981).
-    'pcapkit.protocols.application.bgp.const': ('application.bgpv2', 'application.bgpv3', 'application.bgpv4'),
+    # BGP-1 reads its header constants, BGP-2, BGP-3 and BGP-4 the header and Attribute Flags
+    # constants of BGP (#3749), and BGP-4 its session context (#2981).
+    'pcapkit.protocols.application.bgp.const': ('application.bgpv1', 'application.bgpv2', 'application.bgpv3',
+                                                'application.bgpv4'),
     'pcapkit.protocols.application.bgp.protocol': ('application.bgpv4',),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
@@ -508,13 +509,14 @@ class TestRule(unittest.TestCase):
 
     def test_every_family_exempts_a_read(self) -> 'None':
         # NOTE: also keeps the checks above from passing on a sweep that finds no
-        # reference beyond a protocol at all.
+        # reference beyond a protocol at all, or on an entry naming a member that reads none.
         found = {**reads(self.trees, constants(self.trees)), **reads(self.trees, helpers(self.trees))}
         for home, members in FAMILIES.items():
-            with self.subTest(home=home):
-                self.assertTrue(any(protocol_key(reader) in members
-                                    for (module, _), readers in found.items() if module == home
-                                    for reader in readers))
+            readers = {protocol_key(reader) for (module, _), names in found.items() if module == home
+                       for reader in names}
+            for member in members:
+                with self.subTest(home=home, member=member):
+                    self.assertIn(member, readers)
 
     def test_every_kept_helper_is_read_beyond_its_protocol(self) -> 'None':
         # NOTE: an entry nothing outside its protocol reads any more exempts nothing.

@@ -863,11 +863,11 @@ class ClassfulDispatchTests(ClassfulTestCase):
             with self.subTest(open_version=version), self.assertRaises(ProtocolError) as caught:
                 BGP(open2(version=version))
             self.assertEqual(str(caught.exception), f'BGP: invalid version: {version}')
-        for version in (1, 5, True, '2', 2.0):
+        for version in (0, 5, True, '2', 2.0):
             with self.subTest(context_version=version), self.assertRaises(ProtocolError) as caught:
                 BGPContext(version=version)  # type: ignore[arg-type]
             self.assertEqual(str(caught.exception), f'BGP: invalid version: {version!r}')
-        self.assertEqual((BGPContext(version=2).version, BGPContext(version=3).version), (2, 3))
+        self.assertEqual([BGPContext(version=version).version for version in (1, 2, 3)], [1, 2, 3])
 
 
 class ClassfulChainTests(ClassfulTestCase):

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """constants for BGP protocol family
 
-The header and Attribute Flags every member shares, the fixed fields of each
-member's messages, the format constants of BGP-2 (:rfc:`1163`) and BGP-3
+The header and Attribute Flags every member from BGP-2 on shares, BGP-1's own
+header (:rfc:`1105`), the fixed fields of each member's messages, the format
+constants of BGP-2 (:rfc:`1163`) and BGP-3
 (:rfc:`1267`), which lay their messages out alike, and the classes of address
 by which both check a NEXT_HOP and a Network (:rfc:`1163#section-6.3`), and
 BGP-3 a BGP Identifier (:rfc:`1267#section-6.2`).
@@ -13,6 +14,8 @@ BGP-3 a BGP Identifier (:rfc:`1267#section-6.2`).
 
 __all__ = [
     'BGP_HEADER_LENGTH', 'BGP_MARKER', 'BGP_MAX_LENGTH',
+    'BGPV1_HEADER_LENGTH', 'BGPV1_MARKER', 'BGPV1_MAX_LENGTH', 'BGPV1_MINIMUM', 'BGPV1_DIRECTIONS',
+    'BGPV1_HOP_LENGTH', 'BGPV1_ROUTE_LENGTH', 'BGPV1_NOTIFICATION_DATA',
     'BGP_FLAG_OPTIONAL', 'BGP_FLAG_TRANSITIVE', 'BGP_FLAG_PARTIAL', 'BGP_FLAG_EXTENDED_LENGTH', 'BGP_FLAG_UNUSED',
     'BGPV2_MINIMUM', 'BGPV3_MINIMUM', 'BGPV4_MINIMUM', 'BGP_CLASSFUL_UPDATE_MINIMUM',
     'BGP_CLASSFUL_WELL_KNOWN', 'BGP_CLASSFUL_MANDATORY', 'BGP_CLASSFUL_FIXED',
@@ -28,6 +31,30 @@ BGP_MARKER = b'\xff' * 16
 #: is 65535 once the BGP Extended Message capability is in effect (:rfc:`1163#section-4.1`,
 #: :rfc:`4271#section-4.1`, :rfc:`8654#section-4`).
 BGP_MAX_LENGTH = 4096
+
+#: Octets of the BGP-1 message header, the Marker, Length, Version, Type and Hold Time
+#: (:rfc:`1105#section-3.1`).
+BGPV1_HEADER_LENGTH = 8
+#: The BGP-1 Marker, 16 bits of all ones (:rfc:`1105#section-3.1`).
+BGPV1_MARKER = b'\xff' * 2
+#: Maximum Length of a BGP-1 message (:rfc:`1105#section-3`).
+BGPV1_MAX_LENGTH = 1024
+#: Octets of the fixed fields past the header of each BGP-1 message type that has them,
+#: an OPEN's up to its Authentication Data, an UPDATE's Gateway, AS count and Net Count,
+#: and a NOTIFICATION's Opcode (:rfc:`1105#section-3.2`, :rfc:`1105#section-3.4`,
+#: :rfc:`1105#section-3.5`).
+BGPV1_MINIMUM = {1: 4, 2: 7, 3: 2}  # type: dict[int, int]
+#: The Directions of a BGP-1 AS path, UP, DOWN, H_LINK, EGP_LINK and INCOMPLETE, the
+#: last two only at its end (:rfc:`1105#section-3.4`, :rfc:`1105#section-5`).
+BGPV1_DIRECTIONS = (1, 2, 3, 4, 5)
+#: Octets of each Direction and its AS Number in the AS path of a BGP-1 UPDATE
+#: (:rfc:`1105#section-3.4`).
+BGPV1_HOP_LENGTH = 3
+#: Octets of each Network and its Metric in a BGP-1 UPDATE (:rfc:`1105#section-3.4`).
+BGPV1_ROUTE_LENGTH = 6
+#: Octets of the Data of each BGP-1 NOTIFICATION Opcode but an update error's
+#: (:rfc:`1105#section-3.5`).
+BGPV1_NOTIFICATION_DATA = {1: 1, 2: 0, 3: 0, 5: 0, 6: 2, 7: 1, 8: 1, 9: 0, 10: 0}  # type: dict[int, int]
 
 #: Optional bit of the Attribute Flags (:rfc:`1163#section-4.3`, :rfc:`4271#section-4.3`).
 BGP_FLAG_OPTIONAL = 0x80
