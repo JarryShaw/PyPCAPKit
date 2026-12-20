@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.transtype import TransType as Enum_TransType
     from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
+    from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
@@ -150,13 +151,15 @@ class ErrorSpec(ObjectContents):
     #: The other bits of Flags.
     reserved: 'int'
     #: Error Code (:rfc:`2205#appendix-B`).
-    code: 'int'
-    #: Error Value, its meaning by :attr:`code`.
-    value: 'int'
+    code: 'Enum_ErrorCode'
+    #: Error Value, the member of the registry of sub-codes IANA keeps for
+    #: :attr:`code` where it keeps one, ``Unassigned`` for a value it does not list.
+    value: 'Union[IntEnum, int]'
 
     if TYPE_CHECKING:
         def __init__(self, address: 'Union[IPv4Address, IPv6Address]', in_place: 'bool', not_guilty: 'bool',  # pylint: disable=unused-argument,super-init-not-called
-                     path_state_removed: 'bool', reserved: 'int', code: 'int', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+                     path_state_removed: 'bool', reserved: 'int', code: 'Enum_ErrorCode',  # pylint: disable=unused-argument
+                     value: 'Union[IntEnum, int]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
 
 
 @info_final

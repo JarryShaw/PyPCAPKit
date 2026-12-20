@@ -217,6 +217,7 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.rip.command', 'Command'),
     ('pcapkit.const.rip.ripng_command', 'RIPngCommand'),
     ('pcapkit.const.rsvp.class_num', 'ClassNum'),
+    ('pcapkit.const.rsvp.error_code', 'ErrorCode'),
     ('pcapkit.const.rsvp.message_type', 'MessageType'),
     ('pcapkit.const.sctp.cause_code', 'CauseCode'),
     ('pcapkit.const.sctp.chunk', 'Chunk'),

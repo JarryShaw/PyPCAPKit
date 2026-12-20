@@ -38,6 +38,40 @@ RSVP Constant Enumerations
      - RSVP Class Types or C-Types - 14 POLICY_DATA [*]_
    * - :class:`RSVP_ResvConfirmCType <pcapkit.const.rsvp.resv_confirm_c_type.ResvConfirmCType>`
      - RSVP Class Types or C-Types - 15 RESV_CONFIRM [*]_
+   * - :class:`RSVP_ErrorCode <pcapkit.const.rsvp.error_code.ErrorCode>`
+     - RSVP Error Codes and Globally-Defined Error Value Sub-Codes [*]_
+   * - :class:`RSVP_AdmissionControlFailureSubCode <pcapkit.const.rsvp.admission_control_failure_sub_code.AdmissionControlFailureSubCode>`
+     - RSVP Sub-Codes - 1 Admission Control Failure [*]_
+   * - :class:`RSVP_PolicyControlFailureSubCode <pcapkit.const.rsvp.policy_control_failure_sub_code.PolicyControlFailureSubCode>`
+     - RSVP Sub-Codes - 2 Policy Control Failure [*]_
+   * - :class:`RSVP_TrafficControlErrorSubCode <pcapkit.const.rsvp.traffic_control_error_sub_code.TrafficControlErrorSubCode>`
+     - RSVP Sub-Codes - 21 Traffic Control Error [*]_
+   * - :class:`RSVP_RoutingProblemSubCode <pcapkit.const.rsvp.routing_problem_sub_code.RoutingProblemSubCode>`
+     - RSVP Sub-Codes - 24 Routing Problem [*]_
+   * - :class:`RSVP_NotifyErrorSubCode <pcapkit.const.rsvp.notify_error_sub_code.NotifyErrorSubCode>`
+     - RSVP Sub-Codes - 25 Notify Error [*]_
+   * - :class:`RSVP_DiffservErrorSubCode <pcapkit.const.rsvp.diffserv_error_sub_code.DiffservErrorSubCode>`
+     - RSVP Sub-Codes - 27 Diffserv Error [*]_
+   * - :class:`RSVP_DiffServAwareTEErrorSubCode <pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode>`
+     - RSVP Sub-Codes - 28 Diff-Serv-aware TE Error [*]_
+   * - :class:`RSVP_CallManagementSubCode <pcapkit.const.rsvp.call_management_sub_code.CallManagementSubCode>`
+     - RSVP Sub-Codes - 32 Call Management [*]_
+   * - :class:`RSVP_UserErrorSpecSubCode <pcapkit.const.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode>`
+     - RSVP Sub-Codes - 33 User Error Spec [*]_
+   * - :class:`RSVP_RerouteSubCode <pcapkit.const.rsvp.reroute_sub_code.RerouteSubCode>`
+     - RSVP Sub-Codes - 34 Reroute [*]_
+   * - :class:`RSVP_HandoverProcedureFailureSubCode <pcapkit.const.rsvp.handover_procedure_failure_sub_code.HandoverProcedureFailureSubCode>`
+     - RSVP Sub-Codes - 35 Handover Procedure Failure [*]_
+   * - :class:`RSVP_RSVPOverMPLSProblemSubCode <pcapkit.const.rsvp.rsvp_over_mpls_problem_sub_code.RSVPOverMPLSProblemSubCode>`
+     - RSVP Sub-Codes - 37 RSVP over MPLS Problem [*]_
+   * - :class:`RSVP_LSPHierarchyIssueSubCode <pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code.LSPHierarchyIssueSubCode>`
+     - RSVP Sub-Codes - 38 LSP Hierarchy Issue [*]_
+   * - :class:`RSVP_VCATCallManagementSubCode <pcapkit.const.rsvp.vcat_call_management_sub_code.VCATCallManagementSubCode>`
+     - RSVP Sub-Codes - 39 VCAT Call Management [*]_
+   * - :class:`RSVP_OAMProblemSubCode <pcapkit.const.rsvp.oam_problem_sub_code.OAMProblemSubCode>`
+     - RSVP Sub-Codes - 40 OAM Problem [*]_
+   * - :class:`RSVP_FRRBypassAssignmentErrorSubCode <pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode>`
+     - RSVP Sub-Codes - 44 FRR Bypass Assignment Error [*]_
 
 .. versionadded:: 1.13.0
 
@@ -233,6 +267,210 @@ Generated from :class:`pcapkit.vendor.rsvp.resv_confirm_c_type.ResvConfirmCType`
    :undoc-members:
    :show-inheritance:
 
+RSVP Error Codes and Globally-Defined Error Value Sub-Codes
+===========================================================
+
+.. module:: pcapkit.const.rsvp.error_code
+
+Generated from :class:`pcapkit.vendor.rsvp.error_code.ErrorCode`.
+
+.. autoclass:: pcapkit.const.rsvp.error_code.ErrorCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 1 Admission Control Failure
+============================================
+
+.. module:: pcapkit.const.rsvp.admission_control_failure_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.admission_control_failure_sub_code.AdmissionControlFailureSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.admission_control_failure_sub_code.AdmissionControlFailureSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 2 Policy Control Failure
+=========================================
+
+.. module:: pcapkit.const.rsvp.policy_control_failure_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.policy_control_failure_sub_code.PolicyControlFailureSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.policy_control_failure_sub_code.PolicyControlFailureSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 21 Traffic Control Error
+=========================================
+
+.. module:: pcapkit.const.rsvp.traffic_control_error_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.traffic_control_error_sub_code.TrafficControlErrorSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.traffic_control_error_sub_code.TrafficControlErrorSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 24 Routing Problem
+===================================
+
+.. module:: pcapkit.const.rsvp.routing_problem_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.routing_problem_sub_code.RoutingProblemSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.routing_problem_sub_code.RoutingProblemSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 25 Notify Error
+================================
+
+.. module:: pcapkit.const.rsvp.notify_error_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.notify_error_sub_code.NotifyErrorSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.notify_error_sub_code.NotifyErrorSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 27 Diffserv Error
+==================================
+
+.. module:: pcapkit.const.rsvp.diffserv_error_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.diffserv_error_sub_code.DiffservErrorSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.diffserv_error_sub_code.DiffservErrorSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 28 Diff-Serv-aware TE Error
+============================================
+
+.. module:: pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code.DiffServAwareTEErrorSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 32 Call Management
+===================================
+
+.. module:: pcapkit.const.rsvp.call_management_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.call_management_sub_code.CallManagementSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.call_management_sub_code.CallManagementSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 33 User Error Spec
+===================================
+
+.. module:: pcapkit.const.rsvp.user_error_spec_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.user_error_spec_sub_code.UserErrorSpecSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 34 Reroute
+===========================
+
+.. module:: pcapkit.const.rsvp.reroute_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.reroute_sub_code.RerouteSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.reroute_sub_code.RerouteSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 35 Handover Procedure Failure
+==============================================
+
+.. module:: pcapkit.const.rsvp.handover_procedure_failure_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.handover_procedure_failure_sub_code.HandoverProcedureFailureSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.handover_procedure_failure_sub_code.HandoverProcedureFailureSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 37 RSVP over MPLS Problem
+==========================================
+
+.. module:: pcapkit.const.rsvp.rsvp_over_mpls_problem_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.rsvp_over_mpls_problem_sub_code.RSVPOverMPLSProblemSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.rsvp_over_mpls_problem_sub_code.RSVPOverMPLSProblemSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 38 LSP Hierarchy Issue
+=======================================
+
+.. module:: pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.lsp_hierarchy_issue_sub_code.LSPHierarchyIssueSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code.LSPHierarchyIssueSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 39 VCAT Call Management
+========================================
+
+.. module:: pcapkit.const.rsvp.vcat_call_management_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.vcat_call_management_sub_code.VCATCallManagementSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.vcat_call_management_sub_code.VCATCallManagementSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 40 OAM Problem
+===============================
+
+.. module:: pcapkit.const.rsvp.oam_problem_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.oam_problem_sub_code.OAMProblemSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.oam_problem_sub_code.OAMProblemSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Sub-Codes - 44 FRR Bypass Assignment Error
+===============================================
+
+.. module:: pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code
+
+Generated from :class:`pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode`.
+
+.. autoclass:: pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-6
@@ -249,3 +487,20 @@ Generated from :class:`pcapkit.vendor.rsvp.resv_confirm_c_type.ResvConfirmCType`
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-17
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-18
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-19
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-99
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-100
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-101
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-103
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-104
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-105
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-106
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-107
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-109
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-110
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-111
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-112
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-114
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-115
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#errorsubcode39
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-40
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
