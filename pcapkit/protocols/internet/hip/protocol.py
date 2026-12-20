@@ -1954,17 +1954,37 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
            Fills out the parameters of a short read (:issue:`3827`).
 
+        .. versionchanged:: 1.13.0
+
+           A cut capture's parameters given without ``length`` count as the
+           octets their makers write, so the rebuild gives the capture's
+           octets back rather than raising :exc:`AttributeError`
+           (:issue:`4078`).
+
         """
         # ``read`` sets ``parameters`` only when the packet carries some.
         parameters = getattr(data, 'parameters', None)
         if parameters is not None and cut_at(data) is not None:
             # NOTE: Each parameter rebuilds at its Length, or as the octets it keeps, those captured for the one
             # the data ends inside (#3827); the filler lies past the cut, as ``fill_short_options`` fills (#2880).
+            # NOTE: One without its length counts as the octets its maker writes (#4078). Not ``fill_short_options``:
+            # it fills with one-octet options, and no HIP parameter is one octet.
+            proto = cls()
+
+            def width(code: 'Enum_Parameter', param: 'Data_Parameter') -> 'int':
+                name = proto._lookup_registry(proto.__parameter__, code)
+                meth = name[1] if not isinstance(name, str) else cast(
+                    'ParameterConstructor', getattr(proto, f'_make_param_{name}', proto._make_param_unassigned))
+                return len(proto._make_hip_param_data(meth, code, param, version=data.version).pack())
+
             items = list(parameters.items(multi=True))
             fill = data.length - 40
-            for _, param in items:
+            for code, param in items:
                 declared = replay_declared(param)
-                fill -= param.length if declared is None else len(declared)
+                if declared is not None:
+                    fill -= len(declared)
+                else:
+                    fill -= width(code, param) if getattr(param, 'length', None) is None else param.length
             filler = Data_UnassignedParameter(type=Enum_Parameter(0), critical=False, length=fill, contents=b'')
             parameters = OrderedMultiDict([*items, (filler.type, keep_declared(filler, bytes(fill)))])
         return {

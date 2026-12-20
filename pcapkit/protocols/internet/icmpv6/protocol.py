@@ -5972,9 +5972,17 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` is made from its ``data``, or, holding
+           none, as the capture cut it before its Length, rather than raising
+           :exc:`AttributeError` (:issue:`4078`).
+
         """
         if option is not None:
-            if not option.length:
+            # NOTE: Only an option the capture cut before its Length reads 0 and, as a whole one is 8 octets or more,
+            # holds no data; one without its length is made from its data, or as cut there where it holds none (#4078).
+            if not getattr(option, 'length', len(option.data)):
                 return Schema_UnknownOption(type=type, length=0, data=b'')
             data = option.data
         if not isinstance(data, (bytes, bytearray)):
@@ -6011,7 +6019,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 option it makes is no whole number of 8-octet units up to 255;
                 or, under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``,
                 if ``link_layer_address`` is not six octets, which Scapy would
-                zero-pad or cut to six.
+                zero-pad or cut to six, or if ``option``, rebuilt from a cut
+                capture, has no ``length``.
 
         .. versionchanged:: 1.10.0
 
@@ -6023,6 +6032,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           Under ``'scapy'``, an ``option`` without ``length`` is eight octets,
+           as a fresh one is, rather than raising :exc:`AttributeError`, and
+           one rebuilt from a cut capture is refused, as its six-octet address
+           cannot give the Length the capture held (:issue:`4078`).
+
         """
         if option is not None:
             link_layer_address = option.link_layer_address
@@ -6030,11 +6046,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid link_layer_address: {link_layer_address!r}')
         octets = 2 + len(link_layer_address)
         if config.MIMIC == 'scapy':
-            # NOTE: Scapy 2.8.0's ``len`` is a field of its own; a cut option's rebuild keeps the Length read (#3415).
+            # NOTE: Scapy 2.8.0's ``len`` is a field of its own; a cut option's rebuild keeps the Length read (#3415),
+            # and one without it is eight octets, as a fresh one is, or refused from a cut capture (#4078).
             if len(link_layer_address) != 6:
                 raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid link_layer_address: '
                                     f'{len(link_layer_address)} octet(s), where Scapy reads six')
-            octets = 8 if option is None else option.length
+            if option is not None and self.__short_read__ is not None and getattr(option, 'length', None) is None:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] Link-layer Address option needs its length, as '
+                                    'Scapy reads six octets of address whatever the Length a cut capture held')
+            octets = getattr(option, 'length', 8)
         return Schema_LinkLayerAddressOption(
             type=type,
             length=self._make_nd_length(octets, type=type),
@@ -6458,16 +6478,24 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If a field does not fit its width, ``prf`` is a name,
                 ``length`` is not 8, 16 or 24, or ``prefix`` has bits set past
-                the octets ``length`` carries.
+                the octets ``length`` carries; or if ``option``, rebuilt from a
+                cut capture without ``length``, fits more than one.
 
         .. versionchanged:: 1.10.1
 
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``option`` without ``length`` takes the shortest ``prefix_length``
+           allows rather than raising :exc:`AttributeError`, or, rebuilt from a
+           cut capture, the one its ``prefix_length`` and ``prefix`` fit, and is
+           refused where they fit more (:issue:`4078`).
+
         """
         if option is not None:
-            length = option.length
+            length = getattr(option, 'length', None)
             prefix_length = option.prefix_length
             reserved1 = option.reserved1
             prf = option.prf
@@ -6475,11 +6503,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             lifetime = option.lifetime
             prefix = option.prefix
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix_length')
+        octets = parse_ip_address(prefix, f'{self.alias}: [OptNo {type}] prefix', 6).packed
+        if length is None and option is not None and self.__short_read__ is not None:
+            # NOTE: A cut capture's Length is the one its fields fit (RFC 4191 Section 2.3); where they fit more,
+            # only the octets held gave it (#4078).
+            fits = [size for size in (8, 16, 24) if (size == 24 or prefix_length <= 64)
+                    and (size > 8 or not prefix_length) and not any(octets[size - 8:])]
+            if len(fits) > 1:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] Route Information option needs its length, as '
+                                    f'its prefix_length {prefix_length} and prefix fit {len(fits)} Lengths')
+            length = fits[0]
         if length is None:
             length = 8 if not prefix_length else 16 if prefix_length <= 64 else 24
         if isinstance(length, bool) or length not in (8, 16, 24):
             raise ProtocolError(f'{self.alias}: invalid Route Information option length: {length!r}')
-        octets = parse_ip_address(prefix, f'{self.alias}: [OptNo {type}] prefix', 6).packed
         if any(octets[length - 8:]):
             raise ProtocolError(f'{self.alias}: invalid prefix: {prefix!r} does not fit '
                                 f'{length - 8} octets')
@@ -7312,6 +7349,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Parsed data of an undecoded option without ``length`` is made by
+           :meth:`_make_opt_none` from its ``data``, whatever its type, rather
+           than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if options is None:
             return []
@@ -7332,8 +7375,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options_list = []
         for key, option in options.items(multi=True):
             code = self._make_index(key, Enum_NDOption, bits=8, name='option type')
-            # NOTE: One the capture cut before its Length reads undecoded, whatever its type.
-            cut = isinstance(option, Data_UnknownOption) and not option.length
+            # NOTE: Only an option the capture cut before its Length reads 0, and undecoded, whatever its type; one
+            # without its length holds none of its type's fields, so it is made from its data too (#4078).
+            cut = isinstance(option, Data_UnknownOption) and not getattr(option, 'length', 0)
             maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
             self._check_builder(maker, option, name=f'[OptNo {code}]', whole=True)
 

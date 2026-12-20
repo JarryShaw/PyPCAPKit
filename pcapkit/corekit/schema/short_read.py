@@ -512,7 +512,8 @@ def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = Tr
 
 
 def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[Any, Any]',
-                       padding: 'Optional[bytes]' = None) -> 'tuple[Any, Optional[bytes]]':
+                       padding: 'Optional[bytes]' = None, *,
+                       width: 'Optional[Callable[[Any, Any], int]]' = None) -> 'tuple[Any, Optional[bytes]]':
     """Fill out an options area a short read ended inside, so a rebuild writes its length.
 
     Args:
@@ -523,6 +524,8 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
         zero: The code and data model of the one-octet option a zero octet reads as.
         padding: Octets it records after an End of Option List, or :data:`None` where
             the protocol records none.
+        width: The octets the protocol's maker writes for an option, given its code
+            and data, or :data:`None` where the protocol gives none.
 
     Returns:
         ``options`` and ``padding`` to ``size`` octets where ``data`` records a short
@@ -530,7 +533,7 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
         with zero octets, after ``padding`` where the options end with ``zero``, else
         as that many ``zero`` options. An option counts as the octets its
         ``__declared__`` holds, which ``make`` writes in its place, or else as its
-        ``length``.
+        ``length``, or as ``width`` gives for one without.
 
     A header length the data ends before is read as parsed on its own
     (:func:`cut_on_its_own`), but ``make`` writes the length of the options it is
@@ -545,19 +548,27 @@ def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[An
 
        An option counts as the octets its ``__declared__`` holds (:issue:`3830`).
 
+    .. versionchanged:: 1.13.0
+
+       An option without ``length`` counts as the octets ``width`` gives (:issue:`4078`).
+
     """
     if options is None or cut_at(data) is None:
         return options, padding
 
-    def octets(option: 'Any') -> 'int':
+    def octets(code: 'Any', option: 'Any') -> 'int':
         declared = replay_declared(option)
-        return cast('int', option.length) if declared is None else len(declared)
+        if declared is not None:
+            return len(declared)
+        if width is not None and getattr(option, 'length', None) is None:
+            return width(code, option)
+        return cast('int', option.length)
 
     items = list(options.items(multi=True))
-    fill = size - sum(octets(option) for _, option in items) - len(padding or b'')
+    fill = size - sum(octets(code, option) for code, option in items) - len(padding or b'')
     if fill < 0:
         while fill < 0 and items and items[-1][0] == zero[0]:
-            fill += octets(items.pop()[1])
+            fill += octets(*items.pop())
         options = OrderedMultiDict(items)
     if fill <= 0:
         return options, padding

@@ -1613,10 +1613,15 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            :exc:`~pcapkit.utilities.exceptions.ProtocolError`; a ``Pad1`` warns of
            being made a ``PadN`` only for a ``length`` a ``PadN`` can have.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is sized from ``pad``, as one made without
+           ``length`` is, rather than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if opt is not None:
             code = opt.type
-            length = 1 if opt.type == Enum_Option.Pad1 else opt.length
+            length = 1 if opt.type == Enum_Option.Pad1 else getattr(opt, 'length', None)
             pad = getattr(opt, 'pad', b'')
         if length is None:
             length = 1 if code == Enum_Option.Pad1 else len(pad) + 2
@@ -2202,6 +2207,11 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            before the ``S`` field of reads, the octets past the seed ID as
            padding (:issue:`3836`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` takes the length its seed-id type gives rather
+           than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if opt is not None:
             seed_type = opt.seed_type
@@ -2247,7 +2257,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
 
         # NOTE: A cut before the S field leaves the length parsed past the seed-id type's, which a parse
         # checks the option by and a rebuild of the cut writes, the padding taking the rest (#3836).
-        if (opt is not None and opt.length - 2 > clen
+        if (opt is not None and getattr(opt, 'length', 0) - 2 > clen
                 and (constructing.get() is None or self.__short_read__ is not None)):
             clen = opt.length - 2
 
@@ -2282,15 +2292,22 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             ProtocolError: If ``nonce`` is negative, or needs more octets than
                 ``Opt Data Len`` can count.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is sized from its nonce, as one made from
+           ``nonce`` is, rather than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
-        # NOTE: A parsed nonce keeps the width it had on the wire, leading zero
-        # octets and a zero-octet nonce included.
-        if opt is not None:
+        # NOTE: A parsed nonce keeps the width it had on the wire, leading zero octets and a
+        # zero-octet nonce included; one without its length is sized as a fresh one (#4078).
+        if opt is not None and getattr(opt, 'length', None) is not None:
             return Schema_ILNPOption(
                 type=code,
                 len=opt.length - 2,
                 nonce=opt.nonce,
             )
+        if opt is not None:
+            nonce = opt.nonce
 
         # NOTE: At least one octet, as RFC 6744 gives the option a Nonce Value
         # field that a nonce of 0 still fills.

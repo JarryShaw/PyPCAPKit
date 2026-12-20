@@ -888,11 +888,17 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``data`` without ``length`` leaves the Payload Length to
+           :meth:`make`, which computes it, rather than raising
+           :exc:`AttributeError` (:issue:`4078`).
+
         """
-        # NOTE: A Payload Length the cut left as zero is the short read's, not one read (#2880),
-        # so ``make`` computes one, and the cut back drops it with the octets past the capture.
+        # NOTE: A Payload Length the cut left as zero is the short read's, not one read (#2880), so ``make``
+        # computes one, as without ``length`` (#4078), and the cut back drops it with the octets past the capture.
         record = cut_at(data)
-        cut = record is not None and record.field in ('next', 'len')
+        computed = record is not None and record.field in ('next', 'len') or getattr(data, 'length', None) is None
         return {
             'next': data.next,
             'reserved': data.reserved,
@@ -902,7 +908,7 @@ class AH(IPsec[Data_AH, Schema_AH], IPv6_Ext[Data_AH, Schema_AH],
             'payload': cls._make_payload(data),
             # NOTE: Written as captured, so that a header not aligned for the IP version
             # carrying it is not padded on a rebuild (#2886).
-            'payload_length': None if cut else data.length // 4 - 2,
+            'payload_length': None if computed else data.length // 4 - 2,
         }
 
     def _record_status(self, ah: 'Data_AH', status: 'AHStatus', error: 'Optional[str]', *,

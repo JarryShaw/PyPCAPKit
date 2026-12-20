@@ -72,6 +72,7 @@ from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length
                                                           ipv6_route_header_length,
                                                           ipv6_route_scapy_tail, srh_tlv_length)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
+from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -120,6 +121,43 @@ def _common_prefix(octets: 'list[bytes]') -> 'bytes':
         if head != tail:
             return first[:index]
     return first
+
+
+def _rpl_last(route: 'Data_RPL', pad: 'int', padding: 'bytes') -> 'Optional[int]':
+    """The item of ``route``, held without ``length``, that is ``Addresses[n]``.
+
+    Args:
+        route: The parsed RPL Source Route data.
+        pad: Its ``Pad``.
+        padding: The ``Pad`` octets it holds.
+
+    Returns:
+        The index of the item; ``-1`` where no decoded one is; :data:`None`
+        where the octets it holds place ``Addresses[n]`` in no one way.
+
+    """
+    ilen, elen = 16 - route.cmpr_i, 16 - route.cmpr_e
+    decoded = [index for index, addr in enumerate(route.ip) if not isinstance(addr, bytes)]
+    if not decoded or ilen == elen:
+        return decoded[-1] if decoded else -1
+
+    last = decoded[-1]
+    rest = sum(len(addr) if isinstance(addr, bytes) else ilen for addr in route.ip) - ilen
+    after = route.ip[last + 1] if last + 1 < len(route.ip) else None
+    record = cut_at(route)
+
+    fits = []  # type: list[int]
+    for index, width in ((last, elen), (-1, ilen)):
+        if record is not None:
+            fit = 4 + rest + width + len(padding) == record.count
+        else:
+            # NOTE: Held whole, its Pad octets too, which Scapy hands on past an odd length (#3405), ``Addresses[n]``
+            # is the last address decoded or, with ``CmprI`` 0 and no ``dst``, the raw item after it.
+            fit = len(padding) == pad and (8 + rest + width + pad) % 8 == 0 and (index == last or (
+                route.cmpr_i == 0 and isinstance(after, bytes) and len(after) == elen))
+        if fit:
+            fits.append(index)
+    return fits[0] if len(fits) == 1 else None
 
 
 ##############################################################################
@@ -721,7 +759,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 computed from ``data``, does not fit in one octet; or, on a
                 construction, if the ``__declared__`` routing data of ``data``
                 reads, in the header they make, as other fields than its own,
-                through :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+                through :func:`~pcapkit.corekit.schema.declared_length.check_declared`;
+                or if, under :data:`~pcapkit.utilities.config.MIMIC` set to
+                ``'scapy'``, ``data`` is a data model without ``length`` and the
+                ``Hdr Ext Len`` computed for it without ``hdr_ext_len`` is one
+                Scapy reads short of the octets it holds.
             UnexpectedKeyword: If ``data`` is a :obj:`dict` holding a key
                 the builder of its routing type declares none of, the keys a
                 parsed header's ``to_dict()`` holds aside (:issue:`3572`).
@@ -730,6 +772,12 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
            Takes ``hdr_ext_len`` ahead of ``payload`` (:issue:`1457`), which
            shifts a positional ``payload``.
+
+        .. versionchanged:: 1.13.0
+
+           Under ``'scapy'``, a data model without ``hdr_ext_len`` whose
+           computed ``Hdr Ext Len`` is odd is refused, as Scapy hands the
+           octets past it to the next layer (:issue:`4078`).
 
         """
         next_val = self._make_index(next, Enum_TransType, bits=8, name='next header')
@@ -787,6 +835,16 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             data_val = data
         else:
             raise ProtocolError(f'{self.alias}: invalid routing data type: {data.__class__}')
+
+        # NOTE: Under Scapy an odd ``Hdr Ext Len`` hands on what its octets hold past whole addresses (#3405), so a
+        # rebuild without its length that computes one cannot give back those it holds there (#4078).
+        if (hdr_ext_len is None and isinstance(data, Data_IPv6_Route) and getattr(data, 'length', None) is None
+                and ipv6_route_scapy_tail(length, type_val)):
+            total = ipv6_route_header_length(length)
+            held = min(getattr(data, '__short_width__', None) or total, total)
+            if held > 8 and (held - 8) % 16:
+                raise ProtocolError(f'{self.alias}: [TypeNo {type_val}] routing header needs its length, as the '
+                                    f'odd Hdr Ext Len {length} it computes hands octets to the next layer under Scapy')
 
         # NOTE: An explicit ``hdr_ext_len`` is written as given, so a ``from_data`` rebuild of a
         # cut header keeps the declared length, not the recorded one (#1457), as IPv6 does.
@@ -952,15 +1010,20 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``data`` without ``length`` leaves ``Hdr Ext Len`` to :meth:`make`, which
+           computes it, rather than raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         return {
             'next': data.next,
             'type': data.type,
             'seg_left': data.seg_left,
             'data': data,
-            # NOTE: The parsed header length, passed through as ``Hdr Ext Len`` rather than
-            # recomputed, so a truncated capture rebuilds with the length on the wire (#1457).
-            'hdr_ext_len': octets_to_ext_len(data.length),
+            # NOTE: The parsed header length, passed through as ``Hdr Ext Len`` rather than recomputed, so a cut
+            # capture rebuilds with the length on the wire (#1457); without one, ``make`` computes it (#4078).
+            'hdr_ext_len': None if getattr(data, 'length', None) is None else octets_to_ext_len(data.length),
             'payload': cls._make_payload(data),
         }
 
@@ -1889,6 +1952,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``route`` without ``length`` rebuilds its home address whole rather than
+           raising :exc:`AttributeError` (:issue:`4078`).
+
         """
         if route is not None:
             ip = cast('IPv6Address | str | bytes | int', route.ip)
@@ -1906,7 +1974,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: A home address a Hdr Ext Len below 2 cut was read as a short read, so the rebuild is
         # cut back as one (#3270), as is one the octets Scapy 2.8.0 hands on cut (#3405).
-        span = None if route is None else route.length - ipv6_route_scapy_tail(octets_to_ext_len(route.length), type)
+        span = (None if route is None or getattr(route, 'length', None) is None
+                else route.length - ipv6_route_scapy_tail(octets_to_ext_len(route.length), type))
         if span is not None and span < ipv6_route_header_length(2):
             record_cut(schema, 'ip', max(span - 8, 0))
         return schema
@@ -1937,8 +2006,11 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         Raises:
             FieldValueError: If an entry of ``ip`` is a :obj:`bool` (see
                 :func:`~pcapkit.corekit.schema.ipaddress.parse_ip_address`).
-            ProtocolError: If ``ip`` is empty, or ``reserved`` does not fit in
-                its twenty bits.
+            ProtocolError: If ``ip`` is empty, ``reserved`` does not fit in its
+                twenty bits, or ``route`` has no ``length`` and the octets it
+                holds do not place ``Addresses[n]``, or, under ``'scapy'``,
+                the ``Pad`` octets it holds are fewer than ``Pad`` where
+                nothing cut them.
 
         .. versionchanged:: 1.10.0
 
@@ -1950,6 +2022,14 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``route`` without ``length`` places ``Addresses[n]`` by the octets
+           it holds rather than raising :exc:`AttributeError`, and is refused
+           where, under ``'scapy'``, it holds fewer ``Pad`` octets than
+           ``Pad`` and no cut, as those Scapy handed on would be written as
+           zeros (:issue:`4078`).
+
         """
         if route is not None:
             cmpr_i = route.cmpr_i
@@ -1958,10 +2038,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             reserved = route.reserved
             padding = getattr(route, 'padding', b'')
 
-            # NOTE: Recompressed, ``Addresses[n]`` by ``CmprE`` and the rest by ``CmprI``; ``n`` is from
-            # ``Hdr Ext Len``, as a cut capture holds fewer, and a cut-short or leftover item stays raw.
-            area = route.length - 8 - pad
-            last = max(area - (16 - cmpr_e), 0) // (16 - cmpr_i)
+            # NOTE: ``Addresses[n]`` takes ``CmprE`` and the rest ``CmprI``, with ``n`` from ``Hdr Ext Len``, as a cut
+            # holds fewer, else from the octets held (#4078); a cut-short or leftover item stays raw.
+            last = (_rpl_last(route, pad, padding) if getattr(route, 'length', None) is None
+                    else max(route.length - 8 - pad - (16 - cmpr_e), 0) // (16 - cmpr_i))
+            if last is None:
+                raise ProtocolError(f'{self.alias}: [TypeNo {type}] RPL source route needs its length, as the '
+                                    'octets it holds do not place Addresses[n]')
             ip_val = [
                 addr if isinstance(addr, bytes) else addr.packed[cmpr_e if index == last else cmpr_i:]
                 for index, addr in enumerate(route.ip)
@@ -2036,11 +2119,19 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: Where Scapy 2.8.0 hands the last octets on, a parse the capture did not cut holds fewer Pad
         # octets, and the rebuild is cut back to those held (#3405); elsewhere they are zero-filled.
-        if (route is not None and ipv6_route_scapy_tail(octets_to_ext_len(route.length), type)
+        if (route is not None and getattr(route, 'length', None) is not None
+                and ipv6_route_scapy_tail(octets_to_ext_len(route.length), type)
                 and cut_at(route) is None and len(padding) < pad):
             record_cut(schema, 'padding', len(padding))
+        # NOTE: Without its length, the Pad octets Scapy handed on, which no cut cuts back, would be written as
+        # zeros the capture never held (#4078).
+        elif (route is not None and getattr(route, 'length', None) is None and config.MIMIC == 'scapy'
+                and self.__short_read__ is None and cut_at(route) is None and len(padding) < pad):
+            raise ProtocolError(f'{self.alias}: [TypeNo {type}] RPL source route needs its length, as it holds '
+                                f'{len(padding)} of its {pad} Pad octets and Scapy handed the rest on')
         return schema
 
+    @_computes('last_entry')
     @keyword_aliases({'flags': {'oam': 'oam', 'unassigned': 'unassigned'}})
     def _make_data_type_srh(self, type: 'Enum_Routing', route: 'Optional[Data_SRH]' = None, /, *,
                             dst: 'Optional[IPv6Address]' = None,
@@ -2087,7 +2178,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         """
         if route is not None:
-            last_entry = route.last_entry
+            last_entry = getattr(route, 'last_entry', None)
             oam = route.flags.oam
             unassigned = route.flags.unassigned
             tag = route.tag
@@ -2101,8 +2192,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                                     'one segment')
             descr = f'{self.alias}: invalid Segment Routing Header segment'
             segments_val = [cast('IPv6Address', parse_ip_address(addr, descr, version=6)) for addr in segments]
-            if last_entry is None:
-                last_entry = len(segments_val) - 1
+        if last_entry is None:
+            last_entry = len(segments_val) - 1
 
         last_entry = self._make_uint(last_entry, bits=8, name='Last Entry')
         if route is None and last_entry != len(segments_val) - 1:
@@ -2232,7 +2323,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """
         if tlv is not None:
             code = tlv.type
-            length = tlv.length
+            length = getattr(tlv, 'length', None)
             padding = tlv.padding
         if not isinstance(padding, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: [TLVNo {code}] invalid padding: must be bytes, not {padding!r}')

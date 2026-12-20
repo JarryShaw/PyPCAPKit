@@ -563,6 +563,13 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A cut capture's options given without ``length`` count as the
+           octets their makers write, so the rebuild gives the capture's
+           octets back rather than raising :exc:`AttributeError`
+           (:issue:`4078`).
+
         """
         options, type_, x = data.get('options'), data.type, data.x
         if cut_at(data) is not None:
@@ -572,7 +579,14 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             if DCCP_MIN_HEADER_LEN <= data.hdr_len < fixed:
                 type_, x, fixed = cast('Enum_PacketType', Enum_PacketType.DCCP_Data), False, DCCP_MIN_HEADER_LEN
             padding = Data_Padding(type=cast('Enum_Option', Enum_Option.Padding), length=1)
-            options, _ = fill_short_options(data, options, data.hdr_len - fixed, (Enum_Option.Padding, padding))
+            # NOTE: An option without its length counts as the octets its maker writes (#4078).
+            proto = cls()
+
+            def width(code: 'Enum_Option', option: 'Data_Option') -> 'int':
+                return len(proto._option_maker(code)(code, option).pack())
+
+            options, _ = fill_short_options(data, options, data.hdr_len - fixed, (Enum_Option.Padding, padding),
+                                            width=width)
         return {
             'srcport': data.srcport,
             'dstport': data.dstport,
