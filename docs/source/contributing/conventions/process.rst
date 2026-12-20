@@ -429,10 +429,13 @@ A minor release's merge into ``main``, from a copy of ``develop``, carries the n
 line's work, so the rule leaves it out. Work closed without shipping -- an unmerged
 pull request, an issue closed as not planned -- takes no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,
-and settles it as the item closes, and a manual run backfills the items without one
-(:doc:`../workflows`). A milestone already set by hand to another release is kept,
-except on a pull request into ``main`` and the issues it closes. **Every other item's
-milestone follows the release, not** ``__version__``:
+and settles it as the item closes (:doc:`../workflows`). A manual run is a dry run,
+reporting what a backfill would change, unless its ``dry_run`` input is unticked. A
+backfill takes the items without a milestone above the bound ``backfill_bound`` draws
+at the previous release, and none where no release precedes; a pull request into
+``main`` among them brings the issues it closes. A milestone already set by hand to
+another release is kept, except on a pull request into ``main`` and the issues it
+closes. **Every other item's milestone follows the release, not** ``__version__``:
 once a line's milestone closes, the version still names the line's last release, so
 the closed milestone gives way to the lowest open one above it. The owner ruled that on
 :issue:`2548` over bumping ``__version__`` to a development release after each tag,
