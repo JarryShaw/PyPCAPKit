@@ -1304,7 +1304,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data, whose length is kept
+            opt: option data, whose length is kept if it has one
             count: count of consecutive non-data packets, written in as few
                 octets as hold it
             **kwargs: arbitrary keyword arguments
@@ -1322,11 +1322,17 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
             and a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is given the length a fresh option
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if opt is not None:
-            count, length = opt.count, opt.length
+            count, length = opt.count, opt.get('length')
         else:
-            count = self._make_uint(count, bits=48, name=f'[Opt {code}] NDP count')
+            count, length = self._make_uint(count, bits=48, name=f'[Opt {code}] NDP count'), None
+        if length is None:
             length = self._uint_size(count, minimum=1) + 2
 
         return Schema_NDPCount(
@@ -1427,7 +1433,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data, whose length is kept
+            opt: option data, whose length is kept if it has one
             timestamp: timestamp, in units of 10 microseconds
             **kwargs: arbitrary keyword arguments
 
@@ -1443,11 +1449,18 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
             and a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is given the length a fresh option
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if opt is not None:
-            timestamp, length = opt.timestamp, opt.length
+            timestamp, length = opt.timestamp, opt.get('length')
         else:
-            timestamp, length = self._make_uint(timestamp, bits=32, name=f'[Opt {code}] timestamp'), 6
+            timestamp, length = self._make_uint(timestamp, bits=32, name=f'[Opt {code}] timestamp'), None
+        if length is None:
+            length = 6
 
         return Schema_Timestamp(
             type=code,
@@ -1463,7 +1476,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data, whose length is kept
+            opt: option data, whose length is kept if it has one
             timestamp: timestamp echoed
             elapsed: elapsed time, in hundredths of milliseconds, in two
                 octets if it fits and four otherwise; none if :data:`None`
@@ -1483,16 +1496,20 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
             and a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is given the length a fresh option
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if opt is not None:
-            timestamp, elapsed, length = opt.timestamp, opt.elapsed, opt.length
+            timestamp, elapsed, length = opt.timestamp, opt.elapsed, opt.get('length')
         else:
-            timestamp = self._make_uint(timestamp, bits=32, name=f'[Opt {code}] timestamp')
-            if elapsed is None:
-                length = 6
-            else:
+            timestamp, length = self._make_uint(timestamp, bits=32, name=f'[Opt {code}] timestamp'), None
+            if elapsed is not None:
                 elapsed = self._make_uint(elapsed, bits=32, name=f'[Opt {code}] elapsed')
-                length = 8 if elapsed <= 0xFFFF else 10
+        if length is None:
+            length = 6 if elapsed is None else 8 if elapsed <= 0xFFFF else 10
 
         return Schema_TimestampEcho(
             type=code,
@@ -1508,7 +1525,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         Args:
             code: option type
-            opt: option data, whose length is kept
+            opt: option data, whose length is kept if it has one
             elapsed: elapsed time, in hundredths of milliseconds, in two
                 octets if it fits and four otherwise
             **kwargs: arbitrary keyword arguments
@@ -1525,11 +1542,17 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             :meth:`~pcapkit.protocols.protocol.Protocol.from_fields` refuses it
             and a rebuild of a parse that read one round-trips.
 
+        .. versionchanged:: 1.13.0
+
+           An ``opt`` without ``length`` is given the length a fresh option
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if opt is not None:
-            elapsed, length = opt.elapsed, opt.length
+            elapsed, length = opt.elapsed, opt.get('length')
         else:
-            elapsed = self._make_uint(elapsed, bits=32, name=f'[Opt {code}] elapsed')
+            elapsed, length = self._make_uint(elapsed, bits=32, name=f'[Opt {code}] elapsed'), None
+        if length is None:
             length = 4 if elapsed <= 0xFFFF else 6
 
         return Schema_ElapsedTime(
