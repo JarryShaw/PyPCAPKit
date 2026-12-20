@@ -3,7 +3,8 @@
 
 Each :class:`ObjectContents` subclass is the contents of the objects of a
 class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
-its fields named as the RFC names them.
+and each :class:`Subobject` subclass a subobject of an EXPLICIT_ROUTE or
+RECORD_ROUTE, their fields named as the RFC names them.
 
 .. versionadded:: 1.13.0
 
@@ -27,13 +28,20 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'SubCodeErrorSpec',
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'SubCodeErrorSpec',
            'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest',
-           'ATMLabelRequest', 'FrameRelayLabelRequest', 'Hello']
+           'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject', 'IPPrefixSubobject',
+           'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello', 'SessionAttribute',
+           'RASessionAttribute']
 
 
 class ObjectContents(Data):
     """Data model for the decoded contents of an object."""
+
+
+class Subobject(Data):
+    """Data model for a subobject of an EXPLICIT_ROUTE or RECORD_ROUTE object (:rfc:`3209#section-4.3.3`,
+    :rfc:`3209#section-4.4.1`)."""
 
 
 @info_final
@@ -349,6 +357,139 @@ class FrameRelayLabelRequest(ObjectContents):
 
 
 @info_final
+class Route(ObjectContents):
+    """Data model for an EXPLICIT_ROUTE or RECORD_ROUTE object of C-Type 1 (:rfc:`3209#section-4.3`,
+    :rfc:`3209#section-4.4`)."""
+
+    #: Subobjects, in the order of the object.
+    subobjects: 'tuple[Subobject, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, subobjects: 'tuple[Subobject, ...]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class ExplicitSubobject(Subobject):
+    """Data model for an EXPLICIT_ROUTE subobject kept as octets (:rfc:`3209#section-4.3.3`)."""
+
+    #: L bit, set for a loose hop.
+    loose: 'bool'
+    #: Type, of 7 bits.
+    type: 'int'
+    #: Length, the L bit, Type and Length included.
+    length: 'int'
+    #: Contents, past the Length.
+    contents: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, loose: 'bool', type: 'int', length: 'int', contents: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@info_final
+class IPPrefixSubobject(Subobject):
+    """Data model for an IPv4 or IPv6 prefix subobject of an EXPLICIT_ROUTE (:rfc:`3209#section-4.3.3.2`,
+    :rfc:`3209#section-4.3.3.3`)."""
+
+    #: L bit, set for a loose hop.
+    loose: 'bool'
+    #: Type, ``1`` for IPv4 and ``2`` for IPv6.
+    type: 'int'
+    #: Length, ``8`` for IPv4 and ``20`` for IPv6.
+    length: 'int'
+    #: Address, its bits past the prefix ignored on receipt.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: Prefix Length, in bits.
+    prefix_length: 'int'
+    #: Padding, ignored on receipt.
+    reserved: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, loose: 'bool', type: 'int', length: 'int', address: 'Union[IPv4Address, IPv6Address]',  # pylint: disable=unused-argument,super-init-not-called,redefined-builtin
+                     prefix_length: 'int', reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class ASSubobject(Subobject):
+    """Data model for an Autonomous System number subobject of an EXPLICIT_ROUTE (:rfc:`3209#section-4.3.3.4`)."""
+
+    #: L bit, set for a loose hop.
+    loose: 'bool'
+    #: Type, ``32``.
+    type: 'int'
+    #: Length, ``4``.
+    length: 'int'
+    #: AS number, of 2 octets.
+    as_number: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, loose: 'bool', type: 'int', length: 'int', as_number: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@info_final
+class RecordSubobject(Subobject):
+    """Data model for a RECORD_ROUTE subobject kept as octets (:rfc:`3209#section-4.4.1`)."""
+
+    #: Type.
+    type: 'int'
+    #: Length, the Type and Length included.
+    length: 'int'
+    #: Contents, past the Length.
+    contents: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', contents: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,redefined-builtin
+
+
+@info_final
+class IPAddressSubobject(Subobject):
+    """Data model for an IPv4 or IPv6 address subobject of a RECORD_ROUTE (:rfc:`3209#section-4.4.1.1`,
+    :rfc:`3209#section-4.4.1.2`)."""
+
+    #: Type, ``1`` for IPv4 and ``2`` for IPv6.
+    type: 'int'
+    #: Length, ``8`` for IPv4 and ``20`` for IPv6.
+    length: 'int'
+    #: Address.
+    address: 'Union[IPv4Address, IPv6Address]'
+    #: Prefix Length, ``32`` for IPv4 and ``128`` for IPv6.
+    prefix_length: 'int'
+    #: Local protection available flag, ``0x01`` of Flags.
+    local_protection_available: 'bool'
+    #: Local protection in use flag, ``0x02`` of Flags.
+    local_protection_in_use: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', address: 'Union[IPv4Address, IPv6Address]',  # pylint: disable=unused-argument,super-init-not-called,redefined-builtin
+                     prefix_length: 'int', local_protection_available: 'bool', local_protection_in_use: 'bool',  # pylint: disable=unused-argument
+                     reserved: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class LabelSubobject(Subobject):
+    """Data model for a Label subobject of a RECORD_ROUTE (:rfc:`3209#section-4.4.1.3`)."""
+
+    #: Type, ``3``.
+    type: 'int'
+    #: Length, the Type and Length included.
+    length: 'int'
+    #: Global label flag, ``0x01`` of Flags.
+    global_label: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: C-Type of the RSVP_LABEL object the label is copied from.
+    c_type: 'int'
+    #: Contents of that object, decoded as an RSVP_LABEL's of the same C-Type
+    #: are, or as raw octets.
+    contents: 'Union[Label, bytes]'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', global_label: 'bool', reserved: 'int', c_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,redefined-builtin
+                     contents: 'Union[Label, bytes]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
 class Hello(ObjectContents):
     """Data model for a HELLO REQUEST or ACK object (:rfc:`3209#section-5.2`)."""
 
@@ -359,3 +500,65 @@ class Hello(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, src_instance: 'int', dst_instance: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class SessionAttribute(ObjectContents):
+    """Data model for a SESSION_ATTRIBUTE object without resource affinities, of C-Type 7
+    (:rfc:`3209#section-4.7.1`)."""
+
+    #: Setup Priority, ``0`` the highest of ``0`` to ``7``.
+    setup_priority: 'int'
+    #: Holding Priority, ``0`` the highest of ``0`` to ``7``.
+    holding_priority: 'int'
+    #: Local protection desired flag, ``0x01`` of Flags.
+    local_protection: 'bool'
+    #: Label recording desired flag, ``0x02`` of Flags.
+    label_recording: 'bool'
+    #: SE Style desired flag, ``0x04`` of Flags.
+    se_style: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: Session Name, the Name Length octets ahead of its padding.
+    name: 'bytes'
+    #: The octets after the Session Name, its NULL padding (:rfc:`3209#section-4.7.1`).
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, setup_priority: 'int', holding_priority: 'int', local_protection: 'bool',  # pylint: disable=unused-argument,super-init-not-called
+                     label_recording: 'bool', se_style: 'bool', reserved: 'int', name: 'bytes',  # pylint: disable=unused-argument
+                     padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class RASessionAttribute(ObjectContents):
+    """Data model for a SESSION_ATTRIBUTE object with resource affinities, of C-Type 1
+    (:rfc:`3209#section-4.7.2`)."""
+
+    #: Exclude-any, the attribute filters any of which renders a link unacceptable.
+    exclude_any: 'int'
+    #: Include-any, the attribute filters any of which renders a link acceptable.
+    include_any: 'int'
+    #: Include-all, the attribute filters all of which a link must have.
+    include_all: 'int'
+    #: Setup Priority, ``0`` the highest of ``0`` to ``7``.
+    setup_priority: 'int'
+    #: Holding Priority, ``0`` the highest of ``0`` to ``7``.
+    holding_priority: 'int'
+    #: Local protection desired flag, ``0x01`` of Flags.
+    local_protection: 'bool'
+    #: Label recording desired flag, ``0x02`` of Flags.
+    label_recording: 'bool'
+    #: SE Style desired flag, ``0x04`` of Flags.
+    se_style: 'bool'
+    #: The other bits of Flags.
+    reserved: 'int'
+    #: Session Name, the Name Length octets ahead of its padding.
+    name: 'bytes'
+    #: The octets after the Session Name, its NULL padding (:rfc:`3209#section-4.7.1`).
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, exclude_any: 'int', include_any: 'int', include_all: 'int', setup_priority: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     holding_priority: 'int', local_protection: 'bool', label_recording: 'bool', se_style: 'bool',  # pylint: disable=unused-argument
+                     reserved: 'int', name: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements

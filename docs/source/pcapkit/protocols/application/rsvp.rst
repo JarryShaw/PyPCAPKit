@@ -48,10 +48,11 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
            ResvConf and Hello read each object to the RSVP Length, as a Length, a
            Class-Num, a C-Type and the contents, which are decoded where __object__ has
            the Class-Num and its C-Type a format, as SESSION, RSVP_HOP, ERROR_SPEC,
-           SCOPE, RESV_CONFIRM and HELLO of C-Type 1 or 2, TIME_VALUES, STYLE and
-           RSVP_LABEL of C-Type 1, FILTER_SPEC, SENDER_TEMPLATE and LABEL_REQUEST of
-           C-Type 1, 2 or 3, or another format registered with register_object, and
-           kept as octets otherwise.
+           SCOPE, RESV_CONFIRM and HELLO of C-Type 1 or 2, TIME_VALUES, STYLE,
+           RSVP_LABEL, EXPLICIT_ROUTE and RECORD_ROUTE of C-Type 1, SESSION_ATTRIBUTE of
+           C-Type 1 or 7, FILTER_SPEC, SENDER_TEMPLATE and LABEL_REQUEST of C-Type 1, 2
+           or 3, or another format registered with register_object, and kept as octets
+           otherwise.
        }
 
        T{"__message__ has<br/>the Message Type?"}
@@ -60,7 +61,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
        T -->|"yes: Path, Resv, PathErr,<br/>ResvErr, PathTear, ResvTear,<br/>ResvConf and Hello"| O
        O["each object to the RSVP Length:<br/>a Length, a Class-Num,<br/>a C-Type and the contents"] --> C
        C{"__object__ has the Class-Num,<br/>and its C-Type a format?"}
-       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, TIME_VALUES,<br/>STYLE and RSVP_LABEL<br/>of C-Type 1, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
+       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, TIME_VALUES,<br/>STYLE, RSVP_LABEL,<br/>EXPLICIT_ROUTE and<br/>RECORD_ROUTE of C-Type 1,<br/>SESSION_ATTRIBUTE<br/>of C-Type 1 or 7, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
        C -->|"yes: another format registered<br/>with register_object"| D
        C -->|no| K["the contents kept as octets"]
 
@@ -114,7 +115,9 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _read_obj_resv_confirm
    .. automethod:: _read_obj_label
    .. automethod:: _read_obj_label_request
+   .. automethod:: _read_obj_route
    .. automethod:: _read_obj_hello
+   .. automethod:: _read_obj_session_attribute
    .. automethod:: _make_msg_unknown
    .. automethod:: _make_msg_objects
    .. automethod:: _make_obj_unknown
@@ -128,11 +131,15 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _make_obj_resv_confirm
    .. automethod:: _make_obj_label
    .. automethod:: _make_obj_label_request
+   .. automethod:: _make_obj_route
    .. automethod:: _make_obj_hello
+   .. automethod:: _make_obj_session_attribute
    .. automethod:: _mimic
    .. automethod:: _mimic_rsvp_contents
    .. automethod:: _read_rsvp_object
    .. automethod:: _make_rsvp_object
+   .. automethod:: _read_rsvp_subobject
+   .. automethod:: _make_rsvp_subobject
    .. automethod:: _read_rsvp_c_type
    .. automethod:: _rsvp_fits
    .. automethod:: _read_rsvp_address
@@ -168,6 +175,10 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.rsvp.data.ObjectContents
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.Subobject
    :members:
    :show-inheritance:
 
@@ -227,7 +238,43 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.rsvp.data.Route
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.ExplicitSubobject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.IPPrefixSubobject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.ASSubobject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.RecordSubobject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.IPAddressSubobject
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.LabelSubobject
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.application.rsvp.data.Hello
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.SessionAttribute
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.RASessionAttribute
    :members:
    :show-inheritance:
 
@@ -239,6 +286,7 @@ Constants
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_VERSION
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_HEADER_LENGTH
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_OBJECT_HEADER_LENGTH
+.. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_MAX_PRIORITY
 
 .. _mimic-mode-rsvp:
 
@@ -286,6 +334,10 @@ reads such contents silently, as unset does, short or not: the mimic covers
 the sites where an engine departs from an RFC :mod:`pcapkit` honours
 (:issue:`3214`), and :mod:`pcapkit` honours neither layout, reading no field
 of such contents.
+
+Scapy 2.8.0's ``RSVP_Object.guess_payload_class`` returns no class for a SESSION
+of C-Type 1, so Scapy reads every object after one as ``Raw``; the Scapy cells
+were measured with each row's object after an RSVP_HOP.
 
 .. list-table::
    :header-rows: 1
@@ -462,7 +514,11 @@ of such contents.
      - unset
      - they are kept as raw octets and warned of, and refused on construction
        (:rfc:`2205#appendix-A`), as is a SCOPE of no address, which is never
-       sent (:rfc:`2205#section-3.4`)
+       sent (:rfc:`2205#section-3.4`), an EXPLICIT_ROUTE or RECORD_ROUTE of no
+       subobject, which is an error (:rfc:`3209#section-4.3.4.1`,
+       :rfc:`3209#section-4.4.1`), or of a subobject past it or of a Length
+       below 2, which leaves the next none to start at, and a
+       SESSION_ATTRIBUTE its Name Length runs past
    * -
      - ``wireshark``
      - they are kept as raw octets silently, departing from
@@ -482,7 +538,20 @@ of such contents.
        to the Length. An ERROR_SPEC of no contents and a SCOPE of no address
        are kept so silently whatever the capture holds, as
        ``dissect_rsvp_error`` and ``dissect_rsvp_scope`` read no field of
-       them (:file:`dissectors/packet-rsvp.c`)
+       them. ``dissect_rsvp_session_attribute`` is followed so for the fields
+       ahead of the Session Name and for the name, which it reads by the Name
+       Length out of the octets after a short object, a NUL ahead of another
+       octet of it flagged and kept as unset keeps it.
+       ``dissect_rsvp_ro_subobjects`` is followed so for a route: it reads no
+       subobject of an empty one, and reads each subobject's fields at its
+       Type's offsets, those of Types 1 to 4, 32, 64 and 65, and the third
+       octet of the others, stepping by its Length while inside the
+       contents; a Length below 1, which it flags with
+       ``ei_rsvp_invalid_length``, is kept as unset keeps it. Its SRLG and
+       private-use subobjects, which RFC 3209 gives no format and
+       :mod:`pcapkit` keeps as raw octets, so their reads past the third octet
+       are not modelled, are taken as the others
+       (:file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no RSVP
@@ -493,8 +562,11 @@ of such contents.
        fields whatever the Length, for the reason Wireshark's are departed
        from, and as Scapy's
        ``RSVP_Data`` keeps an ERROR_SPEC's, a SCOPE's, a STYLE's, a
-       FILTER_SPEC's, a SENDER_TEMPLATE's, a RESV_CONFIRM's, an RSVP_LABEL's
-       or a HELLO's by the Length (:file:`scapy/contrib/rsvp.py`)
+       FILTER_SPEC's, a SENDER_TEMPLATE's, a RESV_CONFIRM's, an RSVP_LABEL's,
+       an EXPLICIT_ROUTE's, a RECORD_ROUTE's or a HELLO's by the Length; a
+       SESSION_ATTRIBUTE's ``RSVP_SessionAttrb`` reads as 3 octets, a 2-octet
+       ``Name_length`` and a name of that length, whatever the C-Type, for the
+       same reason (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, contents a format registered with :meth:`RSVP.register_object
        <pcapkit.protocols.application.rsvp.protocol.RSVP.register_object>`
        refuses, :meth:`RSVP._read_rsvp_object
@@ -634,6 +706,31 @@ of such contents.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_LabelReq``
        reads no label range (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an EXPLICIT_ROUTE or RECORD_ROUTE subobject whose Length is below
+       4, not a multiple of 4, or not its Type's,
+       :meth:`RSVP._read_rsvp_subobject
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_rsvp_subobject>`
+     - unset
+     - it is kept as raw octets and warned of, and refused on construction, as
+       :rfc:`3209#section-4.3.3` and :rfc:`3209#section-4.4.1` have each Length
+       be a multiple of 4 and at least 4, and give each Type its Length
+   * -
+     - ``wireshark``
+     - it is kept as raw octets silently where Wireshark reads the route
+       silently, as ``dissect_rsvp_ro_subobjects`` flags only a Length below
+       1, reading a Type's fields at their offsets whatever the Length, out of
+       the octets after a short subobject; it is refused where those run past
+       the message, at which Wireshark throws, and kept as unset keeps it
+       where they run past the capture or the route holds a Length below 1,
+       as the size row says (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is kept as raw octets silently, as Scapy 2.8.0's ``RSVP_Object``
+       hands an EXPLICIT_ROUTE or RECORD_ROUTE to ``RSVP_Data``, which reads no
+       field of it (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, a HELLO whose Src_Instance is zero, :meth:`RSVP._read_obj_hello
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_hello>`
      - unset
@@ -651,5 +748,59 @@ of such contents.
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
        HELLO to ``RSVP_Data``, which reads no field of it
        (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, a SESSION_ATTRIBUTE Setup or Holding Priority past 7,
+       :meth:`RSVP._read_obj_session_attribute
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_session_attribute>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`3209#section-4.7.1` gives each the range of 0 to 7
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_session_attribute``
+       checks neither (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_SessionAttrb``
+       checks neither (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, a SESSION_ATTRIBUTE Session Name padded with octets other than
+       NULL, :meth:`RSVP._read_obj_session_attribute
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_session_attribute>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`3209#section-4.7.1` has the Session Name null padded
+       (:issue:`3945`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_session_attribute``
+       reads no padding (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_SessionAttrb``
+       reads no padding (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, a SESSION_ATTRIBUTE Session Name holding a NUL ahead of another
+       octet, :meth:`RSVP._read_obj_session_attribute
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_session_attribute>`
+     - unset
+     - it is read and built silently, as :rfc:`3209#section-4.7.1` gives the
+       name's octets no rule
+   * -
+     - ``wireshark``
+     - it is read on and warned of on a parse, a rebuild and a construction,
+       and built, as ``dissect_rsvp_session_attribute`` reads the name as a
+       string, which Wireshark flags with ``Trailing stray characters``
+       (:issue:`3316`, :file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_SessionAttrb``
+       reads the name as octets (:file:`scapy/contrib/rsvp.py`)
 
 .. [*] https://en.wikipedia.org/wiki/Resource_Reservation_Protocol
