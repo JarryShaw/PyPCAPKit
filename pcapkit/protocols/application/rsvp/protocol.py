@@ -33,6 +33,7 @@ import ipaddress
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
@@ -44,10 +45,16 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (RSVP_HEADER_LENGTH, RSVP_OBJECT_HEADER_LENGTH,
                                                       RSVP_VERSION)
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
+from pcapkit.protocols.application.rsvp.data import \
+    FrameRelayLabelRequest as Data_FrameRelayLabelRequest
+from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import Label as Data_Label
+from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRequest
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm
 from pcapkit.protocols.application.rsvp.data import Scope as Data_Scope
@@ -165,9 +172,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     The contents of each object are decoded by the format :attr:`self.__object__
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__object__>` registers for
     its Class-Num and the C-Type its class gives a format
-    (:rfc:`2205#appendix-A`), and kept as raw octets otherwise. The checksum
-    covers the message, and all zeros means none was sent
-    (:rfc:`2205#section-3.1.1`).
+    (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
+    and kept as raw octets otherwise. The checksum covers the message, and all
+    zeros means none was sent (:rfc:`2205#section-3.1.1`).
 
     A message breaking one of these format and value rules warns on a parse
     and is refused on a construction, as :ref:`rfc-conformance` has it:
@@ -182,6 +189,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       ascending numerical order (:rfc:`2205#appendix-A.6`);
     * a FILTER_SPEC or SENDER_TEMPLATE whose SrcAddress is zero
       (:rfc:`2205#appendix-A.9`);
+    * a LABEL_REQUEST of a Frame Relay label range whose DLI is neither 0 nor
+      2, or is 0 under a DLCI setting a bit past the 10 it gives
+      (:rfc:`3209#section-4.2.3`);
+    * a HELLO whose Src_Instance is zero (:rfc:`3209#section-5.2`);
     * contents a format registered with :meth:`register_object` refuses,
       which are kept as raw octets.
 
@@ -212,6 +223,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_MessageType.PathTear: 'objects',   # [RFC 2205]
             Enum_MessageType.ResvTear: 'objects',   # [RFC 2205]
             Enum_MessageType.ResvConf: 'objects',   # [RFC 2205]
+            Enum_MessageType.Hello: 'objects',      # [RFC 3209]
         },
     )  # type: DefaultDict[Enum_MessageType | int, str | tuple[MessageParser, MessageConstructor]]
 
@@ -233,6 +245,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.FILTER_SPEC: 'filter_spec',       # [RFC 2205]
             Enum_ClassNum.SENDER_TEMPLATE: 'filter_spec',   # [RFC 2205]
             Enum_ClassNum.RESV_CONFIRM: 'resv_confirm',     # [RFC 2205]
+            Enum_ClassNum.RSVP_LABEL: 'label',              # [RFC 3209]
+            Enum_ClassNum.LABEL_REQUEST: 'label_request',   # [RFC 3209]
+            Enum_ClassNum.HELLO: 'hello',                   # [RFC 3209]
         },
     )  # type: DefaultDict[Enum_ClassNum | int, str | tuple[ObjectParser, ObjectConstructor]]
 
@@ -833,6 +848,105 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         address, _ = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 0)
         return Data_ResvConfirm(address=address)
 
+    def _read_obj_label(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'bytes') -> 'Data_Label | bytes':
+        """Read an RSVP_LABEL object of C-Type 1 (:rfc:`3209#section-4.1`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is not of 4 octets.
+
+        """
+        if c_type != 1:
+            return data
+        if len(data) != 4:
+            raise ProtocolError(f'{self.alias}: {self._rsvp_name("Class-Num", class_num)} invalid length: '
+                                f'{RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        return Data_Label(label=int.from_bytes(data, 'big'))
+
+    def _read_obj_label_request(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', data: 'bytes'
+                                ) -> 'Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | bytes':
+        """Read a LABEL_REQUEST object of C-Type 1, 2 or 3 (:rfc:`3209#section-4.2`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is not of its C-Type's size.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Frame Relay label
+                range whose DLI is neither 0 nor 2, and for each DLCI setting a
+                bit past the 10 a DLI of 0 gives.
+
+        """
+        if c_type not in (1, 2, 3):
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) != (4 if c_type == 1 else 12):
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        # NOTE: Each Reserved field "MUST be ignored on receipt" (RFC 3209 s4.2), so it is kept as read.
+        reserved, l3pid = int.from_bytes(data[:2], 'big'), Enum_EtherType.get(int.from_bytes(data[2:4], 'big'))
+        if c_type == 1:
+            return Data_LabelRequest(reserved=reserved, l3pid=l3pid)
+        if c_type == 2:
+            low, high = int.from_bytes(data[4:6], 'big'), int.from_bytes(data[8:10], 'big')
+            return Data_ATMLabelRequest(reserved=reserved, l3pid=l3pid, merge=bool(low >> 15),
+                                        min_reserved=low >> 12 & 0b111, min_vpi=low & 0xFFF,
+                                        min_vci=int.from_bytes(data[6:8], 'big'), max_reserved=high >> 12,
+                                        max_vpi=high & 0xFFF, max_vci=int.from_bytes(data[10:], 'big'))
+        low, high = int.from_bytes(data[4:8], 'big'), int.from_bytes(data[8:], 'big')
+        dli = low >> 23 & 0b11
+        if dli not in (0, 2):
+            nonconforming(f'{self.alias}: {name} invalid DLI: {dli}', mimic=self._mimic())
+        for bound, dlci in (('Minimum', low & 0x7FFFFF), ('Maximum', high & 0x7FFFFF)):
+            if not dli and dlci >> 10:
+                nonconforming(f'{self.alias}: {name} {bound} DLCI {dlci} past the 10 bits of DLI 0',
+                              mimic=self._mimic())
+        return Data_FrameRelayLabelRequest(reserved=reserved, l3pid=l3pid, min_reserved=low >> 25, dli=dli,
+                                           min_dlci=low & 0x7FFFFF, max_reserved=high >> 23, max_dlci=high & 0x7FFFFF)
+
+    def _read_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'bytes') -> 'Data_Hello | bytes':
+        """Read a HELLO REQUEST or ACK object, of C-Type 1 or 2 (:rfc:`3209#section-5.2`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is not of 8 octets.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a zero Src_Instance.
+
+        """
+        if c_type not in (1, 2):
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) != 8:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        instance = int.from_bytes(data[:4], 'big')
+        if not instance:
+            nonconforming(f'{self.alias}: {name} zero Src_Instance', mimic=self._mimic())
+        return Data_Hello(src_instance=instance, dst_instance=int.from_bytes(data[4:], 'big'))
+
     def _make_msg_unknown(self, type_: 'Enum_MessageType', data: 'Any') -> 'bytes':
         """Make a body with no format registered.
 
@@ -1099,6 +1213,110 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         """
         return self._make_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data.get('address', 0))
 
+    def _make_obj_label(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'Data_Label | Mapping[str, Any]') -> 'bytes':
+        """Make an RSVP_LABEL object of C-Type 1.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``label``.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 1, or ``label`` does not fit.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1,))
+        return self._make_pack(self._make_uint(data.get('label', 0), bits=32, name=f'{name} label'), size=4)
+
+    def _make_obj_label_request(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                                data: 'Data_LabelRequest | Data_ATMLabelRequest | Data_FrameRelayLabelRequest | '
+                                      'Mapping[str, Any]') -> 'bytes':
+        """Make a LABEL_REQUEST object of C-Type 1, 2 or 3.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``reserved`` and ``l3pid`` (IPv4 when
+                not given), then for C-Type 2 ``merge``, ``min_reserved``,
+                ``min_vpi``, ``min_vci``, ``max_reserved``, ``max_vpi`` and
+                ``max_vci``, or for C-Type 3 ``min_reserved``, ``dli`` (``2``
+                when not given), ``min_dlci``, ``max_reserved`` and
+                ``max_dlci``.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is none of them, ``data`` is a data
+                model of another C-Type's layout, or a field does not fit.
+            UnexpectedKeyword: If ``data`` holds a key besides its C-Type's
+                fields (:issue:`3572`).
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1, 2, 3))
+        layout = int(c_type)
+        # NOTE: A field of another layout would be dropped from the octets, so that they read back
+        # otherwise (#3572), and a model of it holds one.
+        if isinstance(data, Info):
+            if not isinstance(data, (Data_LabelRequest, Data_ATMLabelRequest, Data_FrameRelayLabelRequest)[layout - 1]):
+                raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {layout}: '
+                                    f'{type(data).__name__}')
+        else:
+            self._check_keywords(data, ('reserved', 'l3pid') + (
+                (), ('merge', 'min_reserved', 'min_vpi', 'min_vci', 'max_reserved', 'max_vpi', 'max_vci'),
+                ('min_reserved', 'dli', 'min_dlci', 'max_reserved', 'max_dlci'),
+            )[layout - 1], name=name)
+        octets = self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'),
+                                 size=2) + \
+            self._make_pack(self._make_index(data.get('l3pid', Enum_EtherType.Internet_Protocol_version_4),
+                                             Enum_EtherType, bits=16, name=f'{name} l3pid'), size=2)
+        if layout == 1:
+            return octets
+        if layout == 2:
+            low = self._make_uint(data.get('merge', False), bits=1, name=f'{name} merge') << 15 | \
+                self._make_uint(data.get('min_reserved', 0), bits=3, name=f'{name} min_reserved') << 12 | \
+                self._make_uint(data.get('min_vpi', 0), bits=12, name=f'{name} min_vpi')
+            high = self._make_uint(data.get('max_reserved', 0), bits=4, name=f'{name} max_reserved') << 12 | \
+                self._make_uint(data.get('max_vpi', 0), bits=12, name=f'{name} max_vpi')
+            return octets + self._make_pack(low, size=2) + \
+                self._make_pack(self._make_uint(data.get('min_vci', 0), bits=16, name=f'{name} min_vci'), size=2) + \
+                self._make_pack(high, size=2) + \
+                self._make_pack(self._make_uint(data.get('max_vci', 0), bits=16, name=f'{name} max_vci'), size=2)
+        low = self._make_uint(data.get('min_reserved', 0), bits=7, name=f'{name} min_reserved') << 25 | \
+            self._make_uint(data.get('dli', 2), bits=2, name=f'{name} dli') << 23 | \
+            self._make_uint(data.get('min_dlci', 0), bits=23, name=f'{name} min_dlci')
+        high = self._make_uint(data.get('max_reserved', 0), bits=9, name=f'{name} max_reserved') << 23 | \
+            self._make_uint(data.get('max_dlci', 0), bits=23, name=f'{name} max_dlci')
+        return octets + self._make_pack(low, size=4) + self._make_pack(high, size=4)
+
+    def _make_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'Data_Hello | Mapping[str, Any]') -> 'bytes':
+        """Make a HELLO REQUEST or ACK object, of C-Type 1 or 2.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``src_instance`` and ``dst_instance``.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is neither, or a field does not fit.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1, 2))
+        return self._make_pack(self._make_uint(data.get('src_instance', 0), bits=32, name=f'{name} src_instance'),
+                               size=4) + \
+            self._make_pack(self._make_uint(data.get('dst_instance', 0), bits=32, name=f'{name} dst_instance'), size=4)
+
     @staticmethod
     def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]' = 'accept'
                ) -> 'Optional[Literal["accept", "refuse"]]':
@@ -1138,11 +1356,14 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         Returns:
             ``dissect_rsvp_session``, ``dissect_rsvp_hop``,
             ``dissect_rsvp_error``, ``dissect_rsvp_scope``,
-            ``dissect_rsvp_template_filter`` and ``dissect_rsvp_confirm`` read
-            the fields of a SESSION, an RSVP_HOP, an ERROR_SPEC, a SCOPE, a
-            FILTER_SPEC, a SENDER_TEMPLATE or a RESV_CONFIRM of C-Type 1 or 2,
-            and ``dissect_rsvp_time_values`` and ``dissect_rsvp_style`` those
-            of a TIME_VALUES or a STYLE of C-Type 1, at their offsets whatever
+            ``dissect_rsvp_template_filter``, ``dissect_rsvp_confirm`` and
+            ``dissect_rsvp_hello`` read the fields of a SESSION, an RSVP_HOP,
+            an ERROR_SPEC, a SCOPE, a FILTER_SPEC, a SENDER_TEMPLATE, a
+            RESV_CONFIRM or a HELLO of C-Type 1 or 2,
+            ``dissect_rsvp_label_request`` those of a LABEL_REQUEST of C-Type
+            1, 2 or 3, and ``dissect_rsvp_time_values``, ``dissect_rsvp_style``
+            and ``dissect_rsvp_label`` those of a TIME_VALUES, a STYLE or an
+            RSVP_LABEL of C-Type 1, at their offsets whatever
             the Length, those of a short object out of the octets after it, and
             throw at the first the capture does not hold: ``'refuse'`` where it
             runs past the octets on the wire too (:issue:`3296`), and
@@ -1177,6 +1398,14 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [address + 4] if c_type == 1 else [address, address + 4] if c_type == 2 else [size]
         elif class_num == Enum_ClassNum.RESV_CONFIRM and c_type in (1, 2):
             ends = [address]
+        elif class_num == Enum_ClassNum.RSVP_LABEL and c_type == 1:
+            ends = [4]
+        elif class_num == Enum_ClassNum.LABEL_REQUEST and c_type in (1, 2, 3):
+            # NOTE: ``dissect_rsvp_label_request`` reads the L3PID first, then an ATM range's M bit
+            # ahead of the 2 octets holding it, and a Frame Relay range's DLI ahead of its DLCIs.
+            ends = [4] if c_type == 1 else [4, 5, 6, 8, 10, 12] if c_type == 2 else [4, 6, 8, 12]
+        elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
+            ends = [4, 8]
         else:
             return 'accept'
         end = next((end for end in ends if end > size + captured), None)
@@ -1312,9 +1541,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             :meth:`_read_obj_filter_spec` for C-Type 1, 2 or 3; of the address
             alone, which :meth:`_read_obj_resv_confirm` reads for C-Type 1 or 2;
             of one address or more, which :meth:`_read_obj_scope` reads for
-            C-Type 1 or 2; and of the 4 octets :meth:`_read_obj_time_values`
-            and :meth:`_read_obj_style` read for C-Type 1. :data:`True` for
-            another format or C-Type, whose size no header gives.
+            C-Type 1 or 2; of the 4 octets :meth:`_read_obj_time_values`,
+            :meth:`_read_obj_style` and :meth:`_read_obj_label` read for
+            C-Type 1; of the 4, or with a label range 12, octets
+            :meth:`_read_obj_label_request` reads for C-Type 1, or 2 or 3; and
+            of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2.
+            :data:`True` for another format or C-Type, whose size no header
+            gives.
 
         """
         entry = self._lookup_registry(self.__object__, class_num)  # type: Any
@@ -1326,8 +1559,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size > 0 and not size % address
         if entry == 'resv_confirm' and c_type in (1, 2):
             return size == address
-        if entry in ('time_values', 'style') and c_type == 1:
+        if entry in ('time_values', 'style', 'label') and c_type == 1:
             return size == 4
+        if entry == 'label_request' and c_type in (1, 2, 3):
+            return size == (4 if c_type == 1 else 12)
+        if entry == 'hello' and c_type in (1, 2):
+            return size == 8
         return True
 
     def _read_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', data: 'bytes',

@@ -38,6 +38,9 @@ _CONTENTS = {
     10: {'address': '192.0.2.3', 'port': 4000},
     11: {'address': '192.0.2.4', 'port': 4000},
     15: {'address': '192.0.2.8'},
+    16: {'label': 16},
+    19: {'l3pid': 0x0800},
+    22: {'src_instance': 1, 'dst_instance': 0},
 }  # type: dict[int, dict[str, Any]]
 
 

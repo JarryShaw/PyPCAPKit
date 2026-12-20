@@ -23,10 +23,15 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 
 # Data Models
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
+from pcapkit.protocols.application.rsvp.data import FrameRelayLabelRequest as Data_FrameRelayLabelRequest
+from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import Label as Data_Label
+from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRequest
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
 from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm

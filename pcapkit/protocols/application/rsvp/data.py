@@ -2,7 +2,8 @@
 """data models for RSVP protocol
 
 Each :class:`ObjectContents` subclass is the contents of the objects of a
-class (:rfc:`2205#appendix-A`), its fields named as the RFC names them.
+class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
+its fields named as the RFC names them.
 
 .. versionadded:: 1.13.0
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
     from aenum import IntEnum
 
+    from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
     from pcapkit.const.reg.transtype import TransType as Enum_TransType
     from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
     from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
@@ -26,7 +28,8 @@ if TYPE_CHECKING:
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = ['RSVP', 'Object', 'ObjectContents', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'Scope', 'Style',
-           'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm']
+           'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest', 'ATMLabelRequest',
+           'FrameRelayLabelRequest', 'Hello']
 
 
 class ObjectContents(Data):
@@ -229,3 +232,94 @@ class ResvConfirm(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, address: 'Union[IPv4Address, IPv6Address]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Label(ObjectContents):
+    """Data model for an RSVP_LABEL object (:rfc:`3209#section-4.1`)."""
+
+    #: The label, an MPLS or Frame Relay label right aligned, or an ATM label's
+    #: VPI in the high 16 bits and its VCI in the low 16.
+    label: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, label: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class LabelRequest(ObjectContents):
+    """Data model for a LABEL_REQUEST object without label range (:rfc:`3209#section-4.2.1`)."""
+
+    #: Reserved, ignored on receipt.
+    reserved: 'int'
+    #: L3PID, the EtherType of the layer 3 protocol the path carries.
+    l3pid: 'Enum_EtherType'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', l3pid: 'Enum_EtherType') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class ATMLabelRequest(ObjectContents):
+    """Data model for a LABEL_REQUEST object with ATM label range (:rfc:`3209#section-4.2.2`)."""
+
+    #: Reserved, ignored on receipt.
+    reserved: 'int'
+    #: L3PID, the EtherType of the layer 3 protocol the path carries.
+    l3pid: 'Enum_EtherType'
+    #: M bit, set where the node can merge in the data plane.
+    merge: 'bool'
+    #: The 3 reserved bits after the M bit.
+    min_reserved: 'int'
+    #: Minimum VPI, of 12 bits.
+    min_vpi: 'int'
+    #: Minimum VCI.
+    min_vci: 'int'
+    #: The 4 reserved bits ahead of Maximum VPI.
+    max_reserved: 'int'
+    #: Maximum VPI, of 12 bits.
+    max_vpi: 'int'
+    #: Maximum VCI.
+    max_vci: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', l3pid: 'Enum_EtherType', merge: 'bool', min_reserved: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     min_vpi: 'int', min_vci: 'int', max_reserved: 'int', max_vpi: 'int',
+                     max_vci: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class FrameRelayLabelRequest(ObjectContents):
+    """Data model for a LABEL_REQUEST object with Frame Relay label range (:rfc:`3209#section-4.2.3`)."""
+
+    #: Reserved, ignored on receipt.
+    reserved: 'int'
+    #: L3PID, the EtherType of the layer 3 protocol the path carries.
+    l3pid: 'Enum_EtherType'
+    #: The 7 reserved bits ahead of DLI.
+    min_reserved: 'int'
+    #: DLCI Length Indicator, ``0`` for 10-bit and ``2`` for 23-bit DLCIs.
+    dli: 'int'
+    #: Minimum DLCI, of 23 bits.
+    min_dlci: 'int'
+    #: The 9 reserved bits ahead of Maximum DLCI.
+    max_reserved: 'int'
+    #: Maximum DLCI, of 23 bits.
+    max_dlci: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', l3pid: 'Enum_EtherType', min_reserved: 'int', dli: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     min_dlci: 'int', max_reserved: 'int', max_dlci: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class Hello(ObjectContents):
+    """Data model for a HELLO REQUEST or ACK object (:rfc:`3209#section-5.2`)."""
+
+    #: Src_Instance, the sender's instance, never zero.
+    src_instance: 'int'
+    #: Dst_Instance, the Src_Instance last received from the neighbor, or zero.
+    dst_instance: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, src_instance: 'int', dst_instance: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
