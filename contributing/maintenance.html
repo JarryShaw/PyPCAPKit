@@ -1447,10 +1447,11 @@ either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> runs first,
 not only the docs tests, with the docs build where Sphinx renders the change, and
-<code class="docutils literal notranslate"><span class="pre">actionlint</span></code>, as Lint runs it, where it touches a workflow: no push runs Lint, so a
-finding there would turn the next pull request’s <code class="docutils literal notranslate"><span class="pre">Lint</span></code> red. Lint lints nothing under
-<code class="file docutils literal notranslate"><span class="pre">util/</span></code>, so before the push a script there is checked by <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> alone.
-For a direct change that adds a test, the fail-without-fix proof, or the named mutation
+<code class="docutils literal notranslate"><span class="pre">actionlint</span></code>, as Lint runs it, where it touches a workflow, since a comment in a
+<code class="docutils literal notranslate"><span class="pre">run:</span></code> script can hold a shellcheck directive: no push runs Lint, so a finding there
+would turn the next pull request’s <code class="docutils literal notranslate"><span class="pre">Lint</span></code> red. Lint lints nothing under <code class="file docutils literal notranslate"><span class="pre">util/</span></code>,
+so before the push a script there is checked by <code class="docutils literal notranslate"><span class="pre">tests/project/</span></code> alone. For a direct
+change that adds a test, the fail-without-fix proof, or the named mutation
 (<a class="reference internal" href="conventions/test-coverage.html#test-coverage"><span class="std std-ref">Testing a Change</span></a>), goes in its worker’s report, since no pull request carries it.</p>
 <p><strong>The release freeze.</strong> The push that moves <code class="docutils literal notranslate"><span class="pre">__version__</span></code> follows the release’s docs
 sweep (<a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). Once it lands, nothing else does until Create Release’s

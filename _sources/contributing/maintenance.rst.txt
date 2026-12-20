@@ -708,10 +708,11 @@ either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
 squashed tree checked against the verified tree. All of ``tests/project/`` runs first,
 not only the docs tests, with the docs build where Sphinx renders the change, and
-``actionlint``, as Lint runs it, where it touches a workflow: no push runs Lint, so a
-finding there would turn the next pull request's ``Lint`` red. Lint lints nothing under
-:file:`util/`, so before the push a script there is checked by ``tests/project/`` alone.
-For a direct change that adds a test, the fail-without-fix proof, or the named mutation
+``actionlint``, as Lint runs it, where it touches a workflow, since a comment in a
+``run:`` script can hold a shellcheck directive: no push runs Lint, so a finding there
+would turn the next pull request's ``Lint`` red. Lint lints nothing under :file:`util/`,
+so before the push a script there is checked by ``tests/project/`` alone. For a direct
+change that adds a test, the fail-without-fix proof, or the named mutation
 (:ref:`test-coverage`), goes in its worker's report, since no pull request carries it.
 
 **The release freeze.** The push that moves ``__version__`` follows the release's docs
