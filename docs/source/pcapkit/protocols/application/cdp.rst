@@ -87,13 +87,34 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.application.cdp.const
+
+.. versionadded:: 1.13.0
+
 .. _mimic-mode-cdp:
 
 Mimic Mode
 ----------
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
-by the rules on :ref:`Engine Support <mimic-mode>`.
+by the rules on :ref:`Engine Support <mimic-mode>`. Wireshark's dissector reads
+CDP under PPP and SNAP (``proto_reg_handoff_cdp``,
+:file:`dissectors/packet-cdp.c`); DPKT's and Scapy 2.8.0's under SNAP alone, as
+neither binds PPP's ``0x0207`` (:file:`dpkt/ppp.py`,
+:file:`scapy/layers/ppp.py`): DPKT's ``LLC`` reads the PID as an EtherType,
+``ETH_TYPE_CDP`` being ``0x2000`` (:file:`dpkt/llc.py`,
+:file:`dpkt/ethernet.py`), and Scapy binds ``CDPv2_HDR`` to it under OUI
+``00-00-0C`` (:file:`scapy/contrib/cdp.py`). So under the DPKT and Scapy
+mimics, a packet PPP carries is read as unset, and any other, under SNAP or
+alone, as the engine's CDP class reads it. A packet knows its carrier by the
+code it was dispatched on, a :class:`~pcapkit.const.ppp.protocol.Protocol`
+member from :class:`~pcapkit.protocols.link.ppp.protocol.PPP` and a PID from
+:class:`~pcapkit.protocols.link.snap.protocol.SNAP`. A construction knows no
+carrier, as neither engine's CDP class does, so it is built as the engine builds
+one, whatever will carry it, and read back on PPP as unset.
 
 .. list-table::
    :header-rows: 1
@@ -114,29 +135,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        flags none (:file:`dissectors/packet-cdp.c`)
    * -
      - ``dpkt``
-     - as unset, since DPKT's ``PPP`` binds nothing at ``0x0207``
-       (:file:`dpkt/ppp.py`)
+     - read and built silently, as DPKT's ``CDP`` reads and builds any version
+       (:file:`dpkt/cdp.py`); on PPP as unset, where DPKT reads no CDP
    * -
      - ``scapy``
-     - as unset, since Scapy 2.8.0 binds ``CDPv2_HDR`` under SNAP alone
-       (:file:`scapy/contrib/cdp.py`)
-   * - CDP, the checksum of an odd count of octets, :meth:`CDP.read
-       <pcapkit.protocols.application.cdp.protocol.CDP.read>`
+     - read and built silently, as ``CDPv2_HDR`` reads and builds any version
+       (:file:`scapy/contrib/cdp.py`); on PPP as unset, where Scapy reads no CDP
+   * - CDP, the checksum, :meth:`CDP.read
+       <pcapkit.protocols.application.cdp.protocol.CDP.read>` and
+       :meth:`CDP.make <pcapkit.protocols.application.cdp.protocol.CDP.make>`
      - unset
-     - verified and computed as :rfc:`1071` has it, the last octet padded with
-       a zero
+     - verified, and computed where it is not given, as :rfc:`1071` has it, an
+       odd count's last octet padded with a zero; one given, zeros too, is built
+       as given, as a rebuild gives the parsed one
    * -
      - ``wireshark``
-     - verified and computed as Cisco pads the last octet, as ``dissect_cdp``
-       verifies it (:file:`dissectors/packet-cdp.c`)
+     - as unset, but an odd count's last octet padded as Cisco pads it, as
+       ``dissect_cdp`` verifies it (:file:`dissectors/packet-cdp.c`)
    * -
      - ``dpkt``
-     - as unset, since DPKT's ``PPP`` binds nothing at ``0x0207``
-       (:file:`dpkt/ppp.py`)
+     - as unset, as DPKT's ``CDP`` computes it with ``in_cksum``, which pads an
+       odd count's last octet with a zero, and verifies none
+       (:file:`dpkt/cdp.py`, :file:`dpkt/dpkt.py`), but it computes one given as
+       zeros again, which :mod:`pcapkit` does not follow, so that a rebuild gives
+       the parsed octets back
    * -
      - ``scapy``
-     - as unset, since Scapy 2.8.0 binds ``CDPv2_HDR`` under SNAP alone
-       (:file:`scapy/contrib/cdp.py`)
+     - verified and computed as ``CDPv2_HDR`` computes it, which verifies none:
+       ``_CDPChecksum._check_len`` pads an odd count's last octet as
+       ``wireshark`` does but for ``0x80``, which it pads as a lower one, and one
+       given, zeros too, is built as given (:file:`scapy/contrib/cdp.py`); on PPP
+       as unset, where Scapy reads no CDP, so a packet PPP carried, rebuilt alone
+       by ``CDP.from_data``, knows no carrier, and its checksum status may differ
+       from the parse's
 
 .. rubric:: Footnotes
 

@@ -30,9 +30,11 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.snap.const import _MIMIC_ETHERTYPE_OUIS
 from pcapkit.protocols.link.snap.data import SNAP as Data_SNAP
 from pcapkit.protocols.link.snap.schema import SNAP as Schema_SNAP
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -46,6 +48,21 @@ if TYPE_CHECKING:
 __all__ = ['SNAP']
 
 
+def _ethertype(oui: 'int') -> 'bool':
+    """Tell whether the PID under an OUI is an EtherType.
+
+    Args:
+        oui: Organizationally Unique Identifier.
+
+    Returns:
+        Whether ``oui`` is ``00-00-00`` (:rfc:`9542#section-3`), or one under
+        which the engine mimicked reads the PID as an EtherType, by
+        ``_MIMIC_ETHERTYPE_OUIS``.
+
+    """
+    return not oui or oui in (engine_verdict(_MIMIC_ETHERTYPE_OUIS, 'pid') or ())
+
+
 class SNAP(Link[Data_SNAP, Schema_SNAP],
            schema=Schema_SNAP, data=Data_SNAP):
     """This class implements IEEE 802 Subnetwork Access Protocol.
@@ -55,7 +72,8 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
     :attr:`~pcapkit.const.llc.lsap.LSAP.SNAP`. Under the OUI ``00-00-00`` the
     protocol identifier is an EtherType (:rfc:`9542#section-3`), and the
     payload is dispatched through :attr:`Link.__proto__
-    <pcapkit.protocols.link.link.Link.__proto__>` as Ethernet dispatches it.
+    <pcapkit.protocols.link.link.Link.__proto__>` as Ethernet dispatches it, as
+    under Cisco's ``00-00-F8`` with the ``wireshark`` mimic (:ref:`mimic-mode-snap`).
     Under any other OUI the protocol identifier is that organization's, and
     the payload is dispatched through :attr:`__pid__` by the OUI and the PID,
     or kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw` where it holds
@@ -67,7 +85,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
 
        A payload under a vendor OUI dispatches through :attr:`__pid__`, and a
        CDP packet under Cisco's OUI ``00-00-0C`` and PID ``0x2000`` is read as
-       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`.
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`. Under the
+       ``wireshark`` mimic, a PID under Cisco's OUI ``00-00-F8`` is read as an
+       EtherType, as Wireshark reads it.
 
     """
 
@@ -133,12 +153,13 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         schema = self.__header__
 
         oui = int.from_bytes(schema.oui, 'big')
-        pid = schema.pid if oui else Enum_EtherType.get(schema.pid)
+        ethertype = _ethertype(oui)
+        pid = Enum_EtherType.get(schema.pid) if ethertype else schema.pid
         snap = Data_SNAP(
             oui=oui,
             pid=pid,
         )
-        return self._decode_next_layer(snap, -1 if oui else pid, length - self.length)
+        return self._decode_next_layer(snap, pid if ethertype else -1, length - self.length)
 
     def make(self, *,
              oui: 'int' = 0x000000,
@@ -277,7 +298,7 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         """
         oui = int.from_bytes(self.__header__.oui, 'big')
         key = (oui, self.__header__.pid)
-        if not oui or key not in self.__pid__:
+        if _ethertype(oui) or key not in self.__pid__:
             return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
 
         file_ = self._get_payload()

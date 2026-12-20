@@ -30,13 +30,13 @@ from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Cover, compute_dec
                                            verify_declared)
 from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut, record_frame_cut
 from pcapkit.protocols.application.application import Application
+from pcapkit.protocols.application.cdp.const import _MIMIC_PADDING, _MIMIC_VERSION
 from pcapkit.protocols.application.cdp.data import CDP as Data_CDP
 from pcapkit.protocols.application.cdp.data import TLV as Data_TLV
 from pcapkit.protocols.application.cdp.data import Address as Data_Address
 from pcapkit.protocols.application.cdp.data import Prefix as Data_Prefix
 from pcapkit.protocols.application.cdp.schema import CDP as Schema_CDP
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -60,14 +60,16 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
 
     Returns:
         The octets of the layer, an odd count of which :rfc:`1071` pads with a
-        zero; under ``wireshark`` mimic, with the last octet padded as Cisco does
-        (:ref:`mimic-mode-cdp`).
+        zero; under the ``wireshark`` and ``scapy`` mimics, with the last octet
+        padded as the engine pads it, by ``_MIMIC_PADDING`` (:ref:`mimic-mode-cdp`).
 
     """
-    if config.MIMIC == 'wireshark' and len(octets) % 2:
-        last = octets[-1]
-        return Cover(octets[:-1] + (bytes((0xFF, last - 1)) if last & 0x80 else bytes((0x00, last))))
-    return Cover(octets)
+    carrier = 'ppp' if layer._ppp else 'other'  # pylint: disable=protected-access
+    high = engine_verdict(_MIMIC_PADDING, carrier) if len(octets) % 2 else None
+    if high is None:
+        return Cover(octets)
+    last = octets[-1]
+    return Cover(octets[:-1] + (bytes((0xFF, last - 1)) if last >= high else bytes((0x00, last))))
 
 
 class CDP(Application[Data_CDP, Schema_CDP],
@@ -76,14 +78,15 @@ class CDP(Application[Data_CDP, Schema_CDP],
 
     A CDP packet is its version, time-to-live and checksum, then a run of
     type/length/value fields. The checksum is the Internet checksum of the
-    packet (:rfc:`1071`); Cisco pads an odd count of octets otherwise, which the
-    ``wireshark`` mimic follows (:ref:`mimic-mode-cdp`). Where the capture cut the
+    packet (:rfc:`1071`); the ``wireshark`` and ``scapy`` mimics pad an odd
+    count of octets as those engines do (:ref:`mimic-mode-cdp`). Where the capture cut the
     packet, its checksum is reported
     :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED` rather
     than wrong, as :func:`~pcapkit.corekit.checksum.internet.verify_message`
     covers the octets cut off. A version other than
     ``1`` is warned of and refused on construction, and accepted under the
-    ``wireshark`` mimic. CDP is read under PPP protocol ``0x0207``, and under
+    ``wireshark`` mimic, and under the DPKT and Scapy mimics but on PPP, where
+    neither engine reads CDP. CDP is read under PPP protocol ``0x0207``, and under
     SNAP as PID ``0x2000`` of Cisco's OUI ``00-00-0C``.
 
     .. versionadded:: 1.13.0
@@ -97,6 +100,11 @@ class CDP(Application[Data_CDP, Schema_CDP],
     #: Checksum the packet declares, verified and computed as :rfc:`1071` has it,
     #: and reported truncated where the capture cut the packet.
     __checksum__ = Checksum(field='checksum', algorithm=MESSAGE, read=_cover, make=_cover)
+
+    #: Whether :meth:`read` found the packet carried by PPP, where neither DPKT
+    #: nor Scapy reads CDP; a construction knows no carrier, as neither engine's
+    #: CDP class does (:ref:`mimic-mode-cdp`).
+    _ppp = False
 
     ##########################################################################
     # Properties.
@@ -140,8 +148,9 @@ class CDP(Application[Data_CDP, Schema_CDP],
             Parsed packet data.
 
         Raises:
-            ProtocolError: On a construction, if the version is not ``1``, or a
-                type/length/value field is malformed.
+            ProtocolError: On a construction, if the version is not ``1`` and
+                the engine mimicked builds none such, or a type/length/value
+                field is malformed.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, as :exc:`ProtocolError` is
@@ -151,10 +160,12 @@ class CDP(Application[Data_CDP, Schema_CDP],
         if length is None:
             length = len(self)
         schema = self.__header__
+        # NOTE: The code a layer was dispatched on is its ``alias``: PPP's a protocol member, SNAP's a PID.
+        self._ppp = isinstance(kwargs.get('alias'), Enum_Protocol)
 
         if schema.version != 1 and not cut_on_its_own(schema, 'version'):
-            nonconforming(f'{self.alias}: version {schema.version} is not 1',
-                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+            report(f'{self.alias}: version {schema.version} is not 1',
+                   verdict=engine_verdict(_MIMIC_VERSION, 'ppp' if self._ppp else 'other'))
 
         record_frame_cut(schema)
         tlvs, trailer = self._read_tlvs(schema)
@@ -180,8 +191,10 @@ class CDP(Application[Data_CDP, Schema_CDP],
         Args:
             version: Version.
             ttl: Time-to-Live, in seconds.
-            checksum: Checksum, two octets; computed as :rfc:`1071` has it where
-                omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``.
+            checksum: Checksum, two octets, kept as given, zeros too; computed
+                where omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``, as :rfc:`1071`
+                has it or the engine mimicked pads it, whatever will carry the
+                packet (:ref:`mimic-mode-cdp`).
             tlvs: Type/length/value fields, each a :class:`Data_TLV` or a pair
                 of its type and value: the octets of a value, the
                 Capabilities bits, or the Address or IP Prefix entries.
