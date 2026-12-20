@@ -51,11 +51,11 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
-    'CertificateOption', 'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption',
-    'CaptivePortalOption', 'PREF64Option',
+    'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
+    'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
 
-    'CompressedName', 'RawName',
+    'CGAExtension', 'CGAParameters', 'CompressedName', 'RawName',
 ]
 
 
@@ -1567,6 +1567,73 @@ class AddressListOption(NDOption):
 
 
 @info_final
+class CGAExtension(Data):
+    """Data model for an Extension Field of CGA Parameters (:rfc:`4581#section-3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Extension Type.
+    type: 'int'
+    #: Extension Data Length.
+    length: 'int'
+    #: Extension Data.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class CGAParameters(Data):
+    """Data model for the CGA Parameters of a CGA option (:rfc:`3972#section-4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Modifier.
+    modifier: 'bytes'
+    #: Subnet Prefix.
+    subnet_prefix: 'bytes'
+    #: Collision Count, 0, 1 or 2.
+    collision_count: 'int'
+    #: Public Key, a DER encoded SubjectPublicKeyInfo.
+    public_key: 'bytes'
+    #: Extension Fields.
+    extensions: 'tuple[CGAExtension, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, modifier: 'bytes', subnet_prefix: 'bytes', collision_count: 'int', public_key: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+                     extensions: 'tuple[CGAExtension, ...]') -> 'None': ...
+
+
+@info_final
+class CGAOption(NDOption):
+    """Data model for a CGA option (:rfc:`3971#section-5.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Pad Length, as captured.
+    pad_length: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: CGA Parameters, or the octets up to the Padding as captured where they
+    #: hold no whole fields, or to the end of the option where the Pad Length
+    #: runs past it.
+    parameters: 'CGAParameters | bytes'
+    #: Padding, the last Pad Length octets of the option.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', pad_length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     parameters: 'CGAParameters | bytes', padding: 'bytes') -> 'None': ...
+
+
+@info_final
 class SignatureOption(NDOption):
     """Data model for an RSA Signature (:rfc:`3971#section-5.2`) or Proxy
     Signature (:rfc:`6496#section-5.1`) option.
@@ -1621,6 +1688,29 @@ class NonceOption(NDOption):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', nonce: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+
+
+@info_final
+class TrustAnchorOption(NDOption):
+    """Data model for a Trust Anchor option (:rfc:`3971#section-6.4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Name Type, 1 for a DER encoded X.501 Name and 2 for an FQDN.
+    name_type: 'int'
+    #: Pad Length, as captured.
+    pad_length: 'int'
+    #: Name, up to the Padding, or to the end of the option where the Pad
+    #: Length runs past it.
+    name: 'bytes'
+    #: Padding, the last Pad Length octets of the option.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', name_type: 'int', pad_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     name: 'bytes', padding: 'bytes') -> 'None': ...
 
 
 @info_final

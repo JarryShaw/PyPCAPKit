@@ -43,7 +43,7 @@ __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENG
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
            'FMIPV6_OPTIONS_OFFSET', 'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET',
            'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS',
-           'CODE_REGISTRIES']
+           'TRUST_ANCHOR_SKI_HASHES', 'TRUST_ANCHOR_EXPERIMENTAL', 'CODE_REGISTRIES']
 
 #: IANA's Code registry of each type, which its ``code`` is read and made as a
 #: member of.
@@ -268,9 +268,11 @@ RESERVED_BITS = {
     'HomeAgentInformationOption': {'reserved': 0x7FFF},
     # RFC 3122 section 3.
     'AddressListOption': {'reserved': None},
-    # RFC 3971 sections 5.2, 5.3.1 and 6.4.4, and RFC 6496 section 5.1.
+    # RFC 3971 sections 5.1, 5.2, 5.3.1, 6.4.3 and 6.4.4, and RFC 6496 section 5.1.
+    'CGAOption': {'reserved': None, 'padding': None},
     'SignatureOption': {'reserved': None},
     'TimestampOption': {'reserved': None},
+    'TrustAnchorOption': {'padding': None},
     'CertificateOption': {'reserved': None},
     # RFC 4191 section 2.3.
     'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
@@ -301,6 +303,17 @@ RESERVED_WHERE = {
     },
 }
 
+#: Hash whose digest a Trust Anchor option's Name holds as a Subject Key
+#: Identifier, by Name Type (:rfc:`6495`), as :func:`hashlib.new` names it.
+#:
+#: .. versionadded:: 1.13.0
+TRUST_ANCHOR_SKI_HASHES = {3: 'sha1', 4: 'sha224', 5: 'sha256', 6: 'sha384', 7: 'sha512'}
+
+#: Name Types of a Trust Anchor option reserved for experimental use (:rfc:`6495`).
+#:
+#: .. versionadded:: 1.13.0
+TRUST_ANCHOR_EXPERIMENTAL = frozenset({253, 254})
+
 #: Reserved or unassigned bits no RFC has a sender zero, by data model and
 #: field as in :data:`RESERVED_BITS`: the Reserved of an RDNSS or DNSSL option
 #: (:rfc:`8106#section-5`), and of an MLDv2 message's Flags those the IANA
@@ -320,8 +333,8 @@ SPARE_BITS = {
 #: each engine reads, silently, by its name: Wireshark all of them
 #: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
 #: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
-#: of and the RSA Signature, Timestamp, Certificate and Proxy Signature
-#: options, which it reads as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
+#: of and the CGA, RSA Signature, Timestamp, Trust Anchor, Certificate and
+#: Proxy Signature options, which it reads as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_READERS = {
@@ -331,7 +344,7 @@ RESERVED_READERS = {
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
-        'SignatureOption', 'TimestampOption', 'CertificateOption',
+        'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
     }),
 }
 

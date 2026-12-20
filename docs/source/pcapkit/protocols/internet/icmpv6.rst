@@ -158,9 +158,11 @@ its Code Suffix, see
    .. automethod:: _read_opt_advertisement_interval
    .. automethod:: _read_opt_home_agent_information
    .. automethod:: _read_opt_address_list
+   .. automethod:: _read_opt_cga
    .. automethod:: _read_opt_signature
    .. automethod:: _read_opt_timestamp
    .. automethod:: _read_opt_nonce
+   .. automethod:: _read_opt_trust_anchor
    .. automethod:: _read_opt_certificate
    .. automethod:: _read_opt_route_information
    .. automethod:: _read_opt_rdnss
@@ -209,9 +211,11 @@ its Code Suffix, see
    .. automethod:: _make_opt_advertisement_interval
    .. automethod:: _make_opt_home_agent_information
    .. automethod:: _make_opt_address_list
+   .. automethod:: _make_opt_cga
    .. automethod:: _make_opt_signature
    .. automethod:: _make_opt_timestamp
    .. automethod:: _make_opt_nonce
+   .. automethod:: _make_opt_trust_anchor
    .. automethod:: _make_opt_certificate
    .. automethod:: _make_opt_route_information
    .. automethod:: _make_opt_rdnss
@@ -373,6 +377,71 @@ Data there.
      - ``scapy``
      - it is read and built silently, as ``DomainNameListField.m2i`` and
        ``i2m`` check no length (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a CGA option's Pad Length and CGA Parameters,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_cga`
+     - unset
+     - a Pad Length running past the option (:rfc:`3971#section-5.1`), and
+       CGA Parameters that do not hold a Modifier, Subnet Prefix, Collision
+       Count, DER encoded Public Key and whole Extension Fields up to the
+       Padding (:rfc:`4581#section-3`), keep the octets as captured, and a
+       Collision Count other than 0, 1 or 2, or a Public Key that is not one
+       DER SEQUENCE, is read so (:rfc:`3972#section-4`); each is warned of on
+       a parse and a rebuild and refused on a construction
+   * -
+     - ``wireshark``
+     - that Pad Length, and fixed fields or a Public Key running past the
+       option, are refused, as ``dissect_icmpv6_nd_opt`` reads them past it,
+       which tshark 5.0.1 ends "Malformed Packet"; a Collision Count other
+       than 0, 1 or 2, and a Public Key's BER length DER bars, are read
+       silently, as tshark reads them. A Public Key that is no SEQUENCE is as
+       unset, as tshark flags a BER error and reads on; so are fixed fields or
+       a Public Key running past the CGA Parameters but not the option, and an
+       Extension Field running past them, as tshark reads on into the Padding
+       and the octets after the option, silently or ending the message
+       "Malformed Packet" by what those octets hold, which the option's reader
+       does not see (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Trust Anchor option's Pad Length and Name,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_trust_anchor`
+     - unset
+     - a Pad Length running past the option keeps the octets after it whole
+       as the Name, and a Name not of its Name Type, of Name Type 1 not one
+       DER encoded SEQUENCE, as an X.501 Name is
+       (:rfc:`5280#section-4.1.2.4`), of Name Type 2 not one domain name of
+       at most 255 octets (:rfc:`1035#section-3.1`), or of an SKI's Name Type
+       not its hash's octets (:rfc:`6495`), and a Name Type reserved or
+       unassigned, are read as captured (:rfc:`3971#section-6.4.3`); each is
+       warned of on a parse and a rebuild and refused on a construction
+   * -
+     - ``wireshark``
+     - that Pad Length, and a DER encoding running past the option, are
+       refused, as ``dissect_icmpv6_nd_opt`` and ``dissect_x509if_Name`` read
+       past it, which tshark 5.0.1 ends "Malformed Packet"; a Name Type 2
+       Name holding a nonzero octet past its first zero is as unset where it
+       is not one such domain name, and is otherwise warned of on a parse, a
+       rebuild and a construction and built (:issue:`3354`), as tshark reads
+       the Name as an ASCII string, each octet over 0x7F as the 3 octets of
+       U+FFFD, and flags a nonzero octet past its first zero, up to the
+       Name's length, "Trailing stray characters"; any other such Name, and a
+       reserved or unassigned Name Type, are read silently, as tshark reads
+       them with no expert info, an FQDN as a string and an SKI not at all
+       (:file:`dissectors/packet-icmpv6.c`, :file:`proto.c`,
+       :file:`dissectors/packet-x509if.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Certificate option's X.509v3 Certificate,
        :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_certificate`
      - unset
@@ -1674,8 +1743,9 @@ Data there.
      - it is read and built silently, as ``dissect_icmpv6`` reads each such
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
        shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
-       an RSA Signature, Timestamp, Certificate or Proxy Signature option,
-       set with no expert info
+       a CGA, RSA Signature, Timestamp, Certificate or Proxy Signature
+       option, and the Padding of a CGA or Trust Anchor option, set with no
+       expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1687,12 +1757,12 @@ Data there.
      - it is read and built silently, as Scapy 2.8.0 reads each such field
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
-       Update, Duplicate Address or Extended Echo message, or an RSA
-       Signature, Timestamp, Certificate or Proxy Signature option, which it
-       reads none of, the options as ``ICMPv6NDOptUnknown``, but for an RSA or
-       Proxy Signature one of Length 1 or 2, which :mod:`pcapkit` reads so
-       too, as the row for a Neighbor Discovery option's Length has it
-       (:file:`scapy/layers/inet6.py`)
+       Update, Duplicate Address or Extended Echo message, or a CGA, RSA
+       Signature, Timestamp, Trust Anchor, Certificate or Proxy Signature
+       option, which it reads none of, the options as ``ICMPv6NDOptUnknown``,
+       but for an RSA or Proxy Signature one of Length 1 or 2, which
+       :mod:`pcapkit` reads so too, as the row for a Neighbor Discovery
+       option's Length has it (:file:`scapy/layers/inet6.py`)
 
 Header Schemas
 --------------
@@ -1886,6 +1956,10 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.CGAOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SignatureOption
    :members:
    :show-inheritance:
@@ -1895,6 +1969,10 @@ Neighbor Discovery Schemas
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NonceOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.TrustAnchorOption
    :members:
    :show-inheritance:
 
@@ -2237,6 +2315,18 @@ Neighbor Discovery Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CGAOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CGAParameters
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CGAExtension
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.SignatureOption
    :members:
    :show-inheritance:
@@ -2246,6 +2336,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.NonceOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.TrustAnchorOption
    :members:
    :show-inheritance:
 
@@ -2308,6 +2402,8 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.SPARE_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_READERS
    :no-value:
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_EXPERIMENTAL
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES
 
 .. rubric:: Footnotes

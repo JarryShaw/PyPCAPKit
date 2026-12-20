@@ -45,9 +45,9 @@ __all__ = [
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
-    'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
-    'CertificateOption', 'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption',
-    'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
+    'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
+    'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
 ]
 
 if TYPE_CHECKING:
@@ -1557,6 +1557,26 @@ class AddressListOption(NDOption, code=[Enum_NDOption.Source_Address_List, Enum_
 
 
 @schema_final
+class CGAOption(NDOption, code=Enum_NDOption.CGA_option):
+    """Header schema for CGA options (:rfc:`3971#section-5.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Pad Length.
+    pad_length: 'int' = UInt8Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=1)
+    #: CGA Parameters, then Padding.
+    parameters: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', pad_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: 'bytes', parameters: 'bytes') -> 'None': ...
+
+
+@schema_final
 class SignatureOption(NDOption, code=[Enum_NDOption.RSA_Signature_option, Enum_NDOption.Proxy_Signature]):
     """Header schema for RSA Signature (:rfc:`3971#section-5.2`) and Proxy
     Signature (:rfc:`6496#section-5.1`) options.
@@ -1611,6 +1631,26 @@ class NonceOption(NDOption, code=Enum_NDOption.Nonce_option):
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', nonce: 'bytes') -> 'None': ...
+
+
+@schema_final
+class TrustAnchorOption(NDOption, code=Enum_NDOption.Trust_Anchor_option):
+    """Header schema for Trust Anchor options (:rfc:`3971#section-6.4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Name Type.
+    name_type: 'int' = UInt8Field()
+    #: Pad Length.
+    pad_length: 'int' = UInt8Field()
+    #: Name, then Padding.
+    name: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', name_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     pad_length: 'int', name: 'bytes') -> 'None': ...
 
 
 @schema_final

@@ -11,6 +11,10 @@
   :mod:`pcapkit.protocols.misc.pcapng.schema`, and ``PACKET_FLAGS`` in
   :mod:`pcapkit.protocols.misc.pcapng.const` (#2896) -- listed beside the length
   callbacks, the option fields and the ``autodata`` constants respectively.
+* ``TRUST_ANCHOR_SKI_HASHES`` and ``TRUST_ANCHOR_EXPERIMENTAL`` in
+  :mod:`pcapkit.protocols.internet.icmpv6.const` (#3545) -- listed after
+  ``RESERVED_READERS``, which keeps its ``:no-value:``, each with the
+  ``versionadded`` its siblings carry.
 
 Each entry is checked as declared on its page and as naming a real object, the
 textual precondition a plain (non-nitpicky) build would not notice losing.
@@ -32,6 +36,9 @@ SCHEMA = 'pcapkit.protocols.misc.pcapng.schema'
 
 #: The pcapng const module, whose constants ``pcapng.rst`` documents.
 CONST = 'pcapkit.protocols.misc.pcapng.const'
+
+#: The ICMPv6 const module, whose constants ``icmpv6.rst`` documents.
+ICMPV6_CONST = 'pcapkit.protocols.internet.icmpv6.const'
 
 
 def _block(text: 'str', directive: 'str') -> 'str':
@@ -119,6 +126,33 @@ class PCAPNGSchemaHelperTests(unittest.TestCase):
         for name, (module_name, _) in self.ENTRIES.items():
             with self.subTest(name=name):
                 self.assertTrue(hasattr(importlib.import_module(module_name), name))
+
+
+class ICMPv6TrustAnchorConstantTests(unittest.TestCase):
+    """``TRUST_ANCHOR_SKI_HASHES`` and ``TRUST_ANCHOR_EXPERIMENTAL`` have entries on ``icmpv6.rst``."""
+
+    text = (API / 'internet' / 'icmpv6.rst').read_text(encoding='utf-8')
+
+    #: The constants, in the order the module defines them.
+    NAMES = ('TRUST_ANCHOR_SKI_HASHES', 'TRUST_ANCHOR_EXPERIMENTAL')
+
+    def test_each_entry_is_declared(self) -> 'None':
+        """Listed once, between ``RESERVED_READERS`` with its option and ``CODE_REGISTRIES``, with none of its own."""
+        entries = ''.join(f'.. autodata:: {ICMPV6_CONST}.{name}\n' for name in (*self.NAMES, 'CODE_REGISTRIES'))
+        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_READERS\n   :no-value:\n'
+                                         + entries), 1)
+
+    def test_reserved_readers_keeps_its_option(self) -> 'None':
+        """``RESERVED_READERS`` keeps ``:no-value:`` directly under it, so its table is not rendered."""
+        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_READERS\n   :no-value:\n'), 1)
+
+    def test_each_names_its_version(self) -> 'None':
+        """Each doc comment ends in the ``versionadded`` its siblings carry."""
+        source = (ROOT / 'pcapkit' / 'protocols' / 'internet' / 'icmpv6' / 'const.py').read_text(encoding='utf-8')
+        for name in self.NAMES:
+            with self.subTest(name=name):
+                self.assertIn(f'#:\n#: .. versionadded:: 1.13.0\n{name} = ', source)
+                self.assertTrue(hasattr(importlib.import_module(ICMPV6_CONST), name))
 
 
 if __name__ == '__main__':

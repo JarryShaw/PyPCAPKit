@@ -28,9 +28,9 @@ if TYPE_CHECKING:
 #: sweep of every declared length, interpreter-independent pure Python.
 __tier__ = 'LATEST'
 
-#: Undecoded: a Trust Anchor option naming ``ab`` and a Certificate option (RFC 3971 sections
-#: 6.4.3 and 6.4.4).
-TA = bytes.fromhex('0f01' '0202') + b'ab' + bytes(2)
+#: A Trust Anchor option naming ``ab.`` and a Certificate option (RFC 3971 sections 6.4.3 and
+#: 6.4.4).
+TA = bytes.fromhex('0f01' '0200') + b'\x02ab\x00'
 CERT = bytes.fromhex('1001' '0100' '30020500')
 
 #: Type -> the message, its checksum ``abcd``; the data model it reads into, and its fields.
@@ -47,7 +47,7 @@ FIELDS = {
     149: {'id': 0x1234, 'all_components': 1, 'options': [CERT]},
 }
 
-#: Type -> the Types of the options it reads, none of them decoded.
+#: Type -> the Types of the options it reads.
 OPTIONS = {148: [15], 149: [16]}
 
 #: Type -> the octets ahead of its options, the ICMPv6 header's included (RFC 3971 sections

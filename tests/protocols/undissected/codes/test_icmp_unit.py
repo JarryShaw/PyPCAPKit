@@ -36,8 +36,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
         ),
         'icmpv6-nd-option': (
             'NBMA_Shortcut_Limit_Option',
-            'CGA_option',
-            'Trust_Anchor_option',
             'IP_Address_Prefix_Option',
             'New_Router_Prefix_Information_Option',
             'Link_layer_Address_Option',
