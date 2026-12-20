@@ -93,9 +93,9 @@ KEPT_STEP_IFS = [
 RETRY_IF = ('Retry the checkout', "${{ steps.checkout.outcome == 'failure' }}")
 #: What an ``if:`` reads of the event that started the release.
 EVENT = re.compile(r'\bgithub\.(?:event|event_name|ref_name|actor_id)\b|\bvars\.')
-#: What a step that tags, pushes, uploads to an index or a release, posts, or reads
-#: a secret or the job's token uses or runs, a secret or the token read by name, by
-#: index or whole, as :data:`tests._workflows.READ` finds it.
+#: What a step that tags, pushes, uploads to an index or a release, posts, or refers
+#: to a secret or the job's token (by name, by index or whole) uses or runs, a
+#: reference as :data:`tests._workflows.READ` finds it.
 #: ``actions/upload-artifact`` is not one: its artifact stays in the run.
 #: ``mukunku/tag-exists-action`` reads the token by default.
 PUBLISHING = re.compile(r'softprops/action-gh-release@|pypa/gh-action-pypi-publish@|anaconda/actions/upload-package@|'
@@ -380,6 +380,20 @@ class TestItPublishesNothing(unittest.TestCase):
                 target[key] = value
                 self.assertEqual(exposed(spec), flagged)
                 self.assertEqual(_workflows.job_reads(spec, 'conda-build'), {'github'} if flagged else set())
+
+    def test_github_in_a_string_or_in_another_name_is_no_read(self) -> 'None':
+        """Negative controls for :data:`tests._workflows.READ` (#4049): ``github`` in a string, as another context's
+        key, or within a longer name refers to no context."""
+        step = 'Build conda packages'
+        for value in ("${{ github.event_name == 'github' }}", '${{ steps.github.outputs.x }}',
+                      '${{ inputs.my-github }}', '${{ github-x }}'):
+            with self.subTest(value=value):
+                spec = _workflows.load(NAME)
+                job = spec['jobs']['conda-build']
+                target = next(found for found in job['steps'] if found.get('name') == step)
+                target.setdefault('env', {})['NOT_A_READ'] = value
+                self.assertEqual(exposed(spec), [])
+                self.assertEqual(_workflows.job_reads(spec, 'conda-build'), set())
 
     def test_its_one_upload_is_the_artifact_conda_test_installs(self) -> 'None':
         spec = _workflows.load(NAME)
