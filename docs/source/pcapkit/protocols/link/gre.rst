@@ -80,6 +80,7 @@ layer.
    .. rubric:: Utilities
 
    .. automethod:: _make_data
+   .. automethod:: _import_next_layer
 
 Header Schemas
 --------------

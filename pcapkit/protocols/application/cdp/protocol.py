@@ -87,7 +87,9 @@ class CDP(Application[Data_CDP, Schema_CDP],
     ``1`` is warned of and refused on construction, and accepted under the
     ``wireshark`` mimic, and under the DPKT and Scapy mimics but on PPP, where
     neither engine reads CDP. CDP is read under PPP protocol ``0x0207``, and under
-    SNAP as PID ``0x2000`` of Cisco's OUI ``00-00-0C``.
+    SNAP as PID ``0x2000`` of Cisco's OUI ``00-00-0C``; as EtherType ``0x2000``
+    under the DPKT mimic, and in GRE's Protocol Type under the ``wireshark``
+    mimic too.
 
     .. versionadded:: 1.13.0
 
@@ -160,7 +162,8 @@ class CDP(Application[Data_CDP, Schema_CDP],
         if length is None:
             length = len(self)
         schema = self.__header__
-        # NOTE: The code a layer was dispatched on is its ``alias``: PPP's a protocol member, SNAP's a PID.
+        # NOTE: The code a layer was dispatched on is its ``alias``: PPP's a protocol member,
+        # SNAP's a PID, and an EtherType site's the EtherType (#4035).
         self._ppp = isinstance(kwargs.get('alias'), Enum_Protocol)
 
         if schema.version != 1 and not cut_on_its_own(schema, 'version'):

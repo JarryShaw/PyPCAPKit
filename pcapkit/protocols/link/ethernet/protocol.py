@@ -62,6 +62,12 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     (:ieee:`802.3-2022` §3.2.6). A value between the two is neither, and its payload is
     kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
+    .. versionchanged:: 1.13.0
+
+       Under the DPKT mimic, a type of ``0x2000`` is read as
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
+       it (:ref:`mimic-mode-cdp`).
+
     .. versionchanged:: 1.9.0
 
        A Length/Type field up to ``0x05DC`` is a length, and the payload it
@@ -282,11 +288,11 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
 
         Returns:
             Instance of next layer: :class:`~pcapkit.protocols.link.llc.protocol.LLC`
-            where ``proto`` is a length, and otherwise the class
-            :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`
-            registers for it.
+            where ``proto`` is a length, and otherwise the one
+            :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` imports for it.
 
         """
         if proto <= LENGTH_MAX:
             return self._import_llc(proto, length, packet=packet)
-        return super()._import_next_layer(proto, length, packet=packet)  # type: ignore[misc,call-arg]
+        return self._import_ethertype(proto, length, site='ethertype', packet=packet)

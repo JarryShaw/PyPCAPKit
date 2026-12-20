@@ -150,6 +150,13 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
     :meth:`from_data` gives the member whose data model it is handed, and
     refuses a :obj:`dict`. See :meth:`__new__`.
 
+    .. versionchanged:: 1.13.0
+
+       Under the DPKT mimic, a ``protocol_type`` of ``0x2000`` read as an
+       EtherType is read as
+       :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
+       it (:ref:`mimic-mode-cdp`).
+
     """
 
     ##########################################################################
@@ -333,15 +340,17 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         Returns:
             Instance of next layer: the class :attr:`self.__proto__
             <LinuxSLL.__proto__>` registers for ``arphrd_type`` when it has a key
-            for it, and otherwise the class :attr:`Link.__proto__
-            <pcapkit.protocols.link.link.Link.__proto__>` registers for ``proto``
-            as an EtherType. Where parsing stops at this layer, either path
+            for it, and otherwise the one :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
+            ``proto`` as an EtherType. Where parsing stops at this layer, either path
             keeps the payload :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, and a
             :class:`~pcapkit.protocols.misc.raw.protocol.Raw` records ``proto`` either way.
 
         Note:
             :attr:`self.__proto__ <LinuxSLL.__proto__>` holds the
-            ``arphrd_type`` keys, so the EtherType path names
+            ``arphrd_type`` keys, so the EtherType path is
+            :meth:`Link._import_ethertype
+            <pcapkit.protocols.link.link.Link._import_ethertype>`, which names
             :attr:`Link.__proto__ <pcapkit.protocols.link.link.Link.__proto__>`
             itself rather than reaching it through ``super()``, as
             :meth:`FRAD._import_next_layer
@@ -365,7 +374,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         elif arphrd_type in self.__proto__:
             protocol = self._lookup_next_layer(self.__proto__, arphrd_type)
         else:
-            protocol = self._lookup_next_layer(Link.__proto__, proto)
+            return self._import_ethertype(proto, length, site='ethertype', packet=packet)
 
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,

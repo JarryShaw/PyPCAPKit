@@ -32,6 +32,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -42,6 +43,18 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
 
 __all__ = ['Link']
+
+#: The EtherTypes each engine reads as
+#: :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, which no EtherType
+#: registry holds, at each site that imports an EtherType's payload: DPKT's at
+#: each (``'ethertype'``, ``'gre'``), as its ``Ethernet._typesw`` maps
+#: ``ETH_TYPE_CDP`` (:file:`dpkt/ethernet.py`), and Wireshark's at GRE's
+#: Protocol Type alone (``'gre'``), as ``proto_reg_handoff_cdp`` binds
+#: ``gre.proto`` (:file:`dissectors/packet-cdp.c`) (:issue:`4035`).
+_MIMIC_CDP = {
+    'ethertype': {'dpkt': frozenset({0x2000})},
+    'gre': {'wireshark': frozenset({0x2000}), 'dpkt': frozenset({0x2000})},
+}  # type: dict[str, dict[str, frozenset[int]]]
 
 
 class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -289,6 +302,55 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
         else:
             protocol = ModuleDescriptor('pcapkit.protocols.link.llc.protocol', 'LLC').klass
+
+        return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
+                                      layer=self._exlayer, protocol=self._exproto,
+                                      context=self._exctx)
+
+    def _import_ethertype(self, proto: 'Any', length: 'Optional[int]' = None, *, site: 'str',
+                          packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+        """Import the next layer an EtherType names.
+
+        The class :attr:`Link.__proto__` registers for ``proto``, but
+        :class:`~pcapkit.protocols.application.cdp.protocol.CDP` for one the
+        engine mimicked reads as CDP at ``site``, by ``_MIMIC_CDP``. It names
+        :attr:`Link.__proto__` itself, so a class keeping a registry of its own,
+        as :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` does,
+        reads an EtherType through it too. The ``_import_next_layer`` of
+        Ethernet, SNAP and LinuxSLL calls this under
+        :func:`~pcapkit.corekit.decorators.beholder`, as Ethernet's calls
+        :meth:`_import_llc`; VLAN's and GRE's import as it does, so that a layer
+        a parse nests costs it no frame more (:issue:`3081`).
+
+        Arguments:
+            proto: the EtherType
+            length: valid (*non-padding*) length
+            site: where ``proto`` was read: ``'gre'`` for GRE's Protocol Type,
+                ``'ethertype'`` for any other field
+            packet: packet info (passed from :meth:`self.unpack
+                <pcapkit.protocols.protocol.Protocol.unpack>`)
+
+        Returns:
+            Instance of next layer.
+
+        """
+        if TYPE_CHECKING:
+            protocol: 'Type[ProtocolBase]'
+
+        file_ = self._get_payload()
+        if length is None:
+            length = len(file_)
+
+        empty = self._empty_next_layer(file_, length)
+        if empty is not None:
+            protocol = empty
+        elif self._sigterm:
+            from pcapkit.protocols.misc.raw.protocol import \
+                Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        elif proto in (engine_verdict(_MIMIC_CDP, site) or ()):
+            protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
+        else:
+            protocol = self._lookup_next_layer(Link.__proto__, proto)
 
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,

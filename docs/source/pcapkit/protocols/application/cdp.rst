@@ -101,18 +101,20 @@ Mimic Mode
 
 Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
 by the rules on :ref:`Engine Support <mimic-mode>`. Wireshark's dissector reads
-CDP under PPP and SNAP (``proto_reg_handoff_cdp``,
-:file:`dissectors/packet-cdp.c`); DPKT's and Scapy 2.8.0's under SNAP alone, as
+CDP under PPP, SNAP and GRE (``proto_reg_handoff_cdp``,
+:file:`dissectors/packet-cdp.c`); DPKT's and Scapy 2.8.0's not under PPP, as
 neither binds PPP's ``0x0207`` (:file:`dpkt/ppp.py`,
-:file:`scapy/layers/ppp.py`): DPKT's ``LLC`` reads the PID as an EtherType,
-``ETH_TYPE_CDP`` being ``0x2000`` (:file:`dpkt/llc.py`,
-:file:`dpkt/ethernet.py`), and Scapy binds ``CDPv2_HDR`` to it under OUI
-``00-00-0C`` (:file:`scapy/contrib/cdp.py`). So under the DPKT and Scapy
-mimics, a packet PPP carries is read as unset, and any other, under SNAP or
+:file:`scapy/layers/ppp.py`): DPKT's reads EtherType ``0x2000``, its
+``ETH_TYPE_CDP``, wherever it reads an EtherType, the PID of its ``LLC`` among
+them (:file:`dpkt/ethernet.py`, :file:`dpkt/llc.py`, :file:`dpkt/gre.py`,
+:file:`dpkt/sll.py`, :file:`dpkt/sll2.py`), and
+Scapy binds ``CDPv2_HDR`` under SNAP's OUI ``00-00-0C`` alone
+(:file:`scapy/contrib/cdp.py`). So under the DPKT and Scapy mimics, a packet PPP
+carries is read as unset, and any other, under SNAP, after an EtherType or
 alone, as the engine's CDP class reads it. A packet knows its carrier by the
 code it was dispatched on, a :class:`~pcapkit.const.ppp.protocol.Protocol`
-member from :class:`~pcapkit.protocols.link.ppp.protocol.PPP` and a PID from
-:class:`~pcapkit.protocols.link.snap.protocol.SNAP`. A construction knows no
+member from :class:`~pcapkit.protocols.link.ppp.protocol.PPP`, and a PID or an
+EtherType from any other. A construction knows no
 carrier, as neither engine's CDP class does, so it is built as the engine builds
 one, whatever will carry it, and read back on PPP as unset.
 
@@ -124,6 +126,34 @@ one, whatever will carry it, and read back on PPP as unset.
    * - Site
      - Value
      - Behaviour
+   * - EtherType ``0x2000``, in Ethernet's and VLAN's ``type``, a PID SNAP
+       reads as an EtherType, GRE's Protocol Type, and a ``protocol_type``
+       :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` reads as an
+       EtherType, each read as :meth:`Link._import_ethertype
+       <pcapkit.protocols.link.link.Link._import_ethertype>` reads it
+     - unset
+     - kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, as no
+       EtherType registry holds ``0x2000``
+   * -
+     - ``wireshark``
+     - read as CDP in GRE's Protocol Type, as ``proto_reg_handoff_cdp`` binds
+       ``gre.proto``, which ``dissect_gre`` reads it through, but no
+       ``ethertype``, the table tshark 5.0.1 reads SLL's and SLL2's
+       ``protocol_type`` through (:file:`dissectors/packet-cdp.c`,
+       :file:`dissectors/packet-gre.c`); in any other as unset
+   * -
+     - ``dpkt``
+     - read as CDP in each, as ``Ethernet._typesw`` maps ``ETH_TYPE_CDP``, and
+       Ethernet, its 802.1Q tags, ``LLC``, ``GRE``, ``SLL`` and ``SLL2`` read
+       through it (:file:`dpkt/ethernet.py`, :file:`dpkt/llc.py`,
+       :file:`dpkt/gre.py`, :file:`dpkt/sll.py`, :file:`dpkt/sll2.py`); a PID
+       under an OUI SNAP does not read as an EtherType as unset, as
+       :ref:`mimic-mode-snap` gives the reason
+   * -
+     - ``scapy``
+     - as unset, as Scapy binds ``CDPv2_HDR`` to no EtherType, under
+       ``CookedLinux`` and ``CookedLinuxV2`` as anywhere
+       (:file:`scapy/contrib/cdp.py`)
    * - CDP, a version other than ``1``, :meth:`CDP.read
        <pcapkit.protocols.application.cdp.protocol.CDP.read>`
      - unset
