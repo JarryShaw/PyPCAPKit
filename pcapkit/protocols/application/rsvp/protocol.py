@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
+from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
 from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
 from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
@@ -106,6 +107,41 @@ _C_TYPES = {
     Enum_ClassNum.POLICY_DATA: ModuleDescriptor('pcapkit.const.rsvp.policy_data_c_type', 'PolicyDataCType'),
     Enum_ClassNum.RESV_CONFIRM: ModuleDescriptor('pcapkit.const.rsvp.resv_confirm_c_type', 'ResvConfirmCType'),
 }  # type: dict[Enum_ClassNum, ModuleDescriptor[IntEnum]]
+
+#: The registry of Error Value sub-codes IANA keeps for an Error Code, resolved at the
+#: parse, as :data:`_C_TYPES` is. Error Codes 12, 31 and 36 are left out, as their
+#: registries list none.
+_ERROR_VALUES = {
+    Enum_ErrorCode.Admission_Control_Failure: ModuleDescriptor(
+        'pcapkit.const.rsvp.admission_control_failure_sub_code', 'AdmissionControlFailureSubCode'),
+    Enum_ErrorCode.Policy_Control_Failure: ModuleDescriptor(
+        'pcapkit.const.rsvp.policy_control_failure_sub_code', 'PolicyControlFailureSubCode'),
+    Enum_ErrorCode.Traffic_Control_Error: ModuleDescriptor(
+        'pcapkit.const.rsvp.traffic_control_error_sub_code', 'TrafficControlErrorSubCode'),
+    Enum_ErrorCode.Routing_Problem: ModuleDescriptor(
+        'pcapkit.const.rsvp.routing_problem_sub_code', 'RoutingProblemSubCode'),
+    Enum_ErrorCode.Notify_Error: ModuleDescriptor('pcapkit.const.rsvp.notify_error_sub_code', 'NotifyErrorSubCode'),
+    Enum_ErrorCode.Diffserv_Error: ModuleDescriptor(
+        'pcapkit.const.rsvp.diffserv_error_sub_code', 'DiffservErrorSubCode'),
+    Enum_ErrorCode.Diff_Serv_aware_TE_Error: ModuleDescriptor(
+        'pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code', 'DiffServAwareTEErrorSubCode'),
+    Enum_ErrorCode.Call_Management: ModuleDescriptor(
+        'pcapkit.const.rsvp.call_management_sub_code', 'CallManagementSubCode'),
+    Enum_ErrorCode.User_Error_Spec: ModuleDescriptor(
+        'pcapkit.const.rsvp.user_error_spec_sub_code', 'UserErrorSpecSubCode'),
+    Enum_ErrorCode.Reroute: ModuleDescriptor('pcapkit.const.rsvp.reroute_sub_code', 'RerouteSubCode'),
+    Enum_ErrorCode.Handover_Procedure_Failure: ModuleDescriptor(
+        'pcapkit.const.rsvp.handover_procedure_failure_sub_code', 'HandoverProcedureFailureSubCode'),
+    Enum_ErrorCode.RSVP_over_MPLS_Problem: ModuleDescriptor(
+        'pcapkit.const.rsvp.rsvp_over_mpls_problem_sub_code', 'RSVPOverMPLSProblemSubCode'),
+    Enum_ErrorCode.LSP_Hierarchy_Issue: ModuleDescriptor(
+        'pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code', 'LSPHierarchyIssueSubCode'),
+    Enum_ErrorCode.VCAT_Call_Management: ModuleDescriptor(
+        'pcapkit.const.rsvp.vcat_call_management_sub_code', 'VCATCallManagementSubCode'),
+    Enum_ErrorCode.OAM_Problem: ModuleDescriptor('pcapkit.const.rsvp.oam_problem_sub_code', 'OAMProblemSubCode'),
+    Enum_ErrorCode.FRR_Bypass_Assignment_Error: ModuleDescriptor(
+        'pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code', 'FRRBypassAssignmentErrorSubCode'),
+}  # type: dict[Enum_ErrorCode, ModuleDescriptor[IntEnum]]
 
 
 class RSVP(Application[Data_RSVP, Schema_RSVP],
@@ -679,9 +715,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if c_type not in (1, 2):
             return data
         address, rest = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 4)
+        code, value = Enum_ErrorCode.get(rest[1]), int.from_bytes(rest[2:], 'big')
+        registry = _ERROR_VALUES.get(code)
         return Data_ErrorSpec(address=address, in_place=bool(rest[0] & 0x01), not_guilty=bool(rest[0] & 0x02),
-                              path_state_removed=bool(rest[0] & 0x04), reserved=rest[0] >> 3, code=rest[1],
-                              value=int.from_bytes(rest[2:], 'big'))
+                              path_state_removed=bool(rest[0] & 0x04), reserved=rest[0] >> 3, code=code,
+                              value=value if registry is None else registry.klass.get(value))
 
     def _read_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'bytes') -> 'Data_Scope | bytes':
@@ -925,8 +963,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             class_num: Class-Num.
             c_type: C-Type.
             data: Contents fields, i.e. ``address``, ``in_place``,
-                ``not_guilty``, ``path_state_removed``, ``reserved``, ``code``
-                and ``value``.
+                ``not_guilty``, ``path_state_removed``, ``reserved``, ``code``,
+                an :class:`~pcapkit.const.rsvp.error_code.ErrorCode` member or
+                its :class:`int`, and ``value``, a member of the registry of
+                sub-codes IANA keeps for ``code`` or its :class:`int`, an
+                :class:`int` for a code it keeps none for.
 
         Returns:
             Contents.
@@ -941,10 +982,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_uint(data.get('not_guilty', False), bits=1, name=f'{name} not_guilty') << 1 | \
             self._make_uint(data.get('path_state_removed', False), bits=1, name=f'{name} path_state_removed') << 2 | \
             self._make_uint(data.get('reserved', 0), bits=5, name=f'{name} reserved') << 3
-        return self._make_rsvp_address(name, c_type, data.get('address', 0)) + bytes((
-            flags,
-            self._make_uint(data.get('code', 0), bits=8, name=f'{name} code'),
-        )) + self._make_pack(self._make_uint(data.get('value', 0), bits=16, name=f'{name} value'), size=2)
+        address = self._make_rsvp_address(name, c_type, data.get('address', 0))
+        code = self._make_index(data.get('code', Enum_ErrorCode.Confirmation), Enum_ErrorCode, bits=8,
+                                name=f'{name} code')
+        registry = _ERROR_VALUES.get(code)
+        value = (self._make_uint(data.get('value', 0), bits=16, name=f'{name} value') if registry is None
+                 else self._make_index(data.get('value', 0), registry.klass, bits=16, name=f'{name} value'))
+        return address + bytes((flags, code)) + self._make_pack(value, size=2)
 
     def _make_obj_scope(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'Data_Scope | Mapping[str, Any]') -> 'bytes':

@@ -259,7 +259,12 @@ __all__ = [
     'RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPHopCType', 'RSVP_IntegrityCType',
     'RSVP_TimeValuesCType', 'RSVP_ErrorSpecCType', 'RSVP_ScopeCType', 'RSVP_StyleCType', 'RSVP_FlowspecCType',
     'RSVP_FilterSpecCType', 'RSVP_SenderTemplateCType', 'RSVP_SenderTspecCType', 'RSVP_AdspecCType',
-    'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType',
+    'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType', 'RSVP_ErrorCode', 'RSVP_AdmissionControlFailureSubCode',
+    'RSVP_PolicyControlFailureSubCode', 'RSVP_TrafficControlErrorSubCode', 'RSVP_RoutingProblemSubCode',
+    'RSVP_NotifyErrorSubCode', 'RSVP_DiffservErrorSubCode', 'RSVP_DiffServAwareTEErrorSubCode',
+    'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
+    'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
+    'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode', 'RSVP_FRRBypassAssignmentErrorSubCode',
     # RUA
     'RUA_ProcedureCode', 'RUA_ProtocolIE',
     # S1AP
