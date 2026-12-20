@@ -368,15 +368,8 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             ``length`` is resolved against :func:`len` only for *this*
             method's own check, and the *original* argument -- ``None``
             included -- is what is forwarded to :meth:`Protocol.unpack
-            <pcapkit.protocols.protocol.Protocol.unpack>`. Collapsing
-            ``None`` to a concrete ``0`` would change what
-            :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`'s own
-            ``prepare`` decorator does with an
-            exhausted stream: it raises
-            :exc:`~pcapkit.utilities.exceptions.StreamEOFError` (an
-            :exc:`EOFError`, the documented "no more packets" signal) only when
-            the *caller* left ``length`` unspecified, and a resolved ``0``
-            would report an exhausted stream as a malformed packet. A
+            <pcapkit.protocols.protocol.Protocol.unpack>`, which refuses an
+            exhausted stream given no ``length`` itself (:issue:`4065`). A
             *non-zero* short buffer is malformed either way, so it is rejected
             here whether or not ``length`` was given.
 
@@ -388,6 +381,12 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             (:issue:`2524`); the preface counts towards :attr:`length`. A
             preface with no frame after it is refused, since the data model
             holds one frame per packet and has no form for a frameless segment.
+
+        .. versionchanged:: 1.13.0
+
+           An exhausted stream given no ``length`` raises
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather than
+           :exc:`~pcapkit.utilities.exceptions.StreamEOFError` (:issue:`4065`).
 
         """
         preface_len = len(_HTTP2_PREFACE)
@@ -401,9 +400,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             length = remaining
 
         if length is None:
-            # ``0 <``: an exhausted stream is left for ``Protocol.unpack``'s
-            # ``prepare`` decorator to raise ``StreamEOFError``, as documented
-            # above; only a non-empty short stream is malformed.
+            # ``0 <``: ``Protocol.unpack`` refuses an exhausted stream itself (#4065).
             if 0 < len(self) < 9:
                 raise ProtocolError(f'HTTP/2: invalid format, packet ({len(self)} octet(s)) '
                                     f'shorter than the 9-octet frame header')

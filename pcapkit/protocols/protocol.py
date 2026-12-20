@@ -1715,7 +1715,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             ProtocolError: If the made header holds raw items and its packed
                 octets do not parse, either as a schema or by :meth:`read`.
                 The message carries the original error's, which is also
-                chained as ``__cause__``.
+                chained as ``__cause__``. Also if a parse given no ``length``
+                has no octets to read.
 
         .. versionchanged:: 1.6.0
 
@@ -1734,6 +1735,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            Holds the parse's warnings until it is kept, unless the class sets
            :attr:`__hold_warnings__` to :data:`False` (:issue:`3945`).
 
+           A parse given no octets and no ``length`` raises
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather than
+           :exc:`~pcapkit.utilities.exceptions.StreamEOFError` (:issue:`4065`).
+
         """
         # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
         # ``return`` to the block's own handler (pypy/pypy#5815, #3979).
@@ -1743,6 +1748,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             # with the data; inside a frame the frame's lengths say where it ends (#2880).
             if cast('Optional[_ST]', self.__header__) is None and not frame_depth.get():
                 carry_cut(packet)
+            if cast('Optional[_ST]', self.__header__) is None and length is None and not self._data:
+                # NOTE: ``prepare`` reads no octets as the end of a stream, which the capture readers
+                # signal from their own unpack; a layer given none is refused (#4065).
+                raise ProtocolError(f'{type(self).__name__}: no octets to parse')
             if cast('Optional[_ST]', self.__header__) is not None and self._make_raw and _holds_raw(self.__header__):
                 # NOTE: A schema may accept octets :meth:`read` rejects, e.g. an option
                 # overrunning the option area, so the read is covered too (#1394).

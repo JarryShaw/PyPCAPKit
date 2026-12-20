@@ -4052,8 +4052,9 @@ class PCAPNGTruncatedFileTests(unittest.TestCase):
         than clamped, because at the end of the file no block is being read: the
         clamp-and-warn of #676 keeps a truncated *block* parsing, where inventing
         a whole block out of zero padding would only fabricate a frame. It is the
-        same signal ``prepare`` raises for a remainder of exactly zero, extended
-        to one, two and three octets.
+        error ``prepare`` raises for a remainder of zero, raised by the block floor
+        for any remainder under twelve, zero included, since the floor is checked
+        before ``Schema.unpack``.
 
         """
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG

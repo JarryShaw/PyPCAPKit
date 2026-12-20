@@ -777,6 +777,11 @@ class StreamEOFError(BaseError, EOFError):
     :class:`~pcapkit.protocols.misc.pcapng.protocol.PCAPNG` raise it too, quietly, when
     fewer octets are left than a record header or a block needs.
 
+    .. versionchanged:: 1.13.0
+
+       No longer raised for a protocol other than those two given no octets
+       (:issue:`4065`).
+
     Note:
         :func:`~pcapkit.corekit.decorators.prepare` always raises this with
         ``quiet=True``: reaching end of stream is the frame reader's ordinary
