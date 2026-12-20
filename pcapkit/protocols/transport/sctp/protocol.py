@@ -3142,6 +3142,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             The chunk flags are reserved by :rfc:`9260#section-3.3.2`, so they
             default to zero; a parsed chunk's flags are kept as received.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags = chunk.flags
@@ -3159,7 +3164,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             parameters_value = []
         length = self._make_nested_length(20, parameters_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_INITChunk(
             type=code,
@@ -3204,6 +3209,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ProtocolError: If ``flags`` is **NOT** exactly one byte, or a field
                 does not fit its width.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags = chunk.flags
@@ -3221,7 +3231,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             parameters_value = []
         length = self._make_nested_length(20, parameters_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_INITACKChunk(
             type=code,
@@ -3324,6 +3334,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``flags`` is **NOT** exactly one byte.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags = chunk.flags
@@ -3336,7 +3351,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             parameters_value = []
         length = self._make_nested_length(4, parameters_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_HeartbeatChunk(
             type=code,
@@ -3365,6 +3380,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``flags`` is **NOT** exactly one byte.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags = chunk.flags
@@ -3377,7 +3397,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             parameters_value = []
         length = self._make_nested_length(4, parameters_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_HeartbeatACKChunk(
             type=code,
@@ -3428,6 +3448,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            (:issue:`3609`). ``reserved``, which names no field of the chunk, is
            refused as any other unknown keyword of a chunk is.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags_reserved = chunk.flags.reserved
@@ -3439,7 +3464,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             error_value = []
         length = self._make_nested_length(4, error_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_AbortChunk(
             type=code,
@@ -3534,6 +3559,11 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If ``flags`` is **NOT** exactly one byte.
 
+        .. versionchanged:: 1.13.0
+
+           A ``chunk`` without ``length`` is given the length a fresh chunk
+           gets, rather than raising :exc:`AttributeError` (:issue:`4082`).
+
         """
         if chunk is not None:
             flags = chunk.flags
@@ -3546,7 +3576,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         else:
             error_value = []
         length = self._make_nested_length(4, error_value,
-                                          None if chunk is None else chunk.length)
+                                          None if chunk is None else chunk.get('length'))
 
         return Schema_ErrorChunk(
             type=code,
