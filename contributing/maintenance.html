@@ -1261,6 +1261,11 @@ scratch tree and run the affected tests before calling it ready.</p></li>
 original worker, which still holds the context, and is filed as an issue of its
 own, linked to the pull request. A separate pull request is for a follow-up on one
 already merged, or a concern genuinely apart from it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
+<li><p><strong>A nit is fixed where it is found</strong>, in the same round, rather than filed, since a
+fix now saves a round trip. The fix is delegated – to the original worker while it
+holds the context, or to a fresh agent – never made by the coordinator itself,
+whose context is kept for coordinating. A nit that cannot be fixed there is filed
+together with the other nits of its area, in one issue, never one issue each.</p></li>
 <li><p><strong>Two or three queued issues of one lane may be paired in one pull request</strong> –
 issues editing the same files, which would otherwise be serialised – in one
 squashed commit whose subject ends <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code>. A pull request is capped at three
@@ -1422,9 +1427,10 @@ can lose its runner is contained – capped, bounded, timed out – rather than 
 ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3062">#3062</a>: they catch upstream drift, which both branches share, and
 <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own push and pull-request CI covers its changes.</p>
 <p id="maintenance-direct-changes"><strong>What may go straight to</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>or</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3776">#3776</a>). A change that
-only touches docs – pages, docstrings and comments, under <code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> as anywhere
-else, conventions and process pages included – or only tests, or only
-<code class="file docutils literal notranslate"><span class="pre">util/</span></code>, or any mix of the three, needs no issue and no pull request, unless
+only touches docs – pages, docstrings and comments wherever they live, under
+<code class="file docutils literal notranslate"><span class="pre">pcapkit/</span></code> and in a workflow under <code class="file docutils literal notranslate"><span class="pre">.github/</span></code> as anywhere else, conventions and
+process pages included – or only tests, or only <code class="file docutils literal notranslate"><span class="pre">util/</span></code>, or any mix of the three,
+needs no issue and no pull request, unless
 it needs the owner’s review, as a rule the owner has not ruled on does. It is pushed
 straight to the branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the
 next minor. A pull request is for a change to code or behaviour under

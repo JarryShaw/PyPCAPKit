@@ -1362,7 +1362,9 @@ checkout. Its checkout is of <code class="docutils literal notranslate"><span cl
 persisted credentials, and holds <code class="file docutils literal notranslate"><span class="pre">pcapkit/__init__.py</span></code>, <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code>
 and <code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code> alone; the version is read from the first as text, so
 no code from <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> is imported. It takes only the item number from the
-payload. <code class="docutils literal notranslate"><span class="pre">tests/project/test_milestone_2218.py</span></code> asserts this over the file.</p>
+payload. <code class="docutils literal notranslate"><span class="pre">tests/project/test_milestone_2218.py</span></code> asserts this over the file. Dispatched
+by hand, it only reports what it would change unless its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is unticked
+(see the backfill paragraph under “Milestone” below).</p>
 </section>
 <section id="milestone-2218">
 <h2>Milestone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2218">#2218</a>)<a class="headerlink" href="#milestone-2218" title="Link to this heading">¶</a></h2>

@@ -615,7 +615,9 @@ checkout. Its checkout is of ``github.sha`` without
 persisted credentials, and holds :file:`pcapkit/__init__.py`, :file:`util/milestone.py`
 and :file:`util/_actions.py` alone; the version is read from the first as text, so
 no code from :mod:`pcapkit` is imported. It takes only the item number from the
-payload. ``tests/project/test_milestone_2218.py`` asserts this over the file.
+payload. ``tests/project/test_milestone_2218.py`` asserts this over the file. Dispatched
+by hand, it only reports what it would change unless its ``dry_run`` input is unticked
+(see the backfill paragraph under "Milestone" below).
 
 Milestone (:issue:`2218`)
 -------------------------------------------------------------------------------
