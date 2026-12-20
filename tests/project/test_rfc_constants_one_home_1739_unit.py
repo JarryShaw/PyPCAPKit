@@ -790,12 +790,14 @@ UNRELATED = {
                                                  "ahead of a Neighbor Discovery message's options "
                                                  '(RFC 4861 sections 4.1 to 4.5), and an MLDv1 '
                                                  "message's length (RFC 2710 section 3)"),
-    'pcapkit/protocols/internet/icmpv6/protocol.py': ((6, 12, 16, 24, 32), 'the IP version, an IPv6 address '
-                                                    'of 16 octets, the 12 a PREF64 option carries, the '
-                                                    'Route Information option sizes, and the 24-octet '
-                                                    'Match-Prefix Part and Match Report and 32-octet '
-                                                    'Use-Prefix Part of a Router Renumbering message '
-                                                    '(RFC 2894 sections 3.2 and 3.3)'),
+    'pcapkit/protocols/internet/icmpv6/protocol.py': ((6, 12, 16, 20, 24, 32), 'the IP version, an IPv6 '
+                                                    'address of 16 octets, the 12 a PREF64 option '
+                                                    'carries, the Route Information option sizes, the '
+                                                    '20 octets ahead of the Digital Signature of an RSA '
+                                                    'Signature option (RFC 3971 section 5.2), and the '
+                                                    '24-octet Match-Prefix Part and Match Report and '
+                                                    '32-octet Use-Prefix Part of a Router Renumbering '
+                                                    'message (RFC 2894 sections 3.2 and 3.3)'),
     'pcapkit/protocols/internet/icmpv6/schema.py': ((6, 12, 16, 20), 'an IPv6 address is 16 octets, '
                                                   'the fixed part of an MLDv2 multicast address '
                                                   'record 20 (RFC 9777 section 5.2), ND option field '

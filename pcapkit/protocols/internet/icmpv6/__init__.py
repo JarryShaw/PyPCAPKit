@@ -94,6 +94,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     RouterAdvertisement as Schema_RouterAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import SignatureOption as Schema_SignatureOption
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
@@ -181,6 +182,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_RouterAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
+from pcapkit.protocols.internet.icmpv6.data import SignatureOption as Data_SignatureOption
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
