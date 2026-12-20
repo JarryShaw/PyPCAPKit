@@ -1568,7 +1568,8 @@ class AddressListOption(NDOption):
 
 @info_final
 class SignatureOption(NDOption):
-    """Data model for an RSA Signature option (:rfc:`3971#section-5.2`).
+    """Data model for an RSA Signature (:rfc:`3971#section-5.2`) or Proxy
+    Signature (:rfc:`6496#section-5.1`) option.
 
     .. versionadded:: 1.13.0
 

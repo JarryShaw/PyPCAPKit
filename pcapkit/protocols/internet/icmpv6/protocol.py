@@ -427,7 +427,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Source and Target Address List
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list`
-       * - RSA Signature
+       * - RSA Signature and Proxy Signature
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_signature`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_signature`
        * - Timestamp
@@ -500,8 +500,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
 
-       Decodes the RSA Signature and Timestamp options of :rfc:`3971`
-       (:issue:`3545`).
+       Decodes the RSA Signature and Timestamp options of :rfc:`3971`, and
+       the Proxy Signature option of :rfc:`6496` (:issue:`3545`).
 
     """
 
@@ -582,6 +582,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
             Enum_NDOption.RA_Flags_Extension_Option:     'ra_flags_extension',
             Enum_NDOption.DNS_Search_List_Option:        'dnssl',
+            Enum_NDOption.Proxy_Signature:               'signature',
             Enum_NDOption.DHCP_Captive_Portal:           'captive_portal',
             Enum_NDOption.PREF64_option:                 'pref64',
         },
@@ -3704,9 +3705,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     def _read_opt_signature(self, schema: 'Schema_SignatureOption', *,
                             options: 'NDOptions') -> 'Data_SignatureOption':  # pylint: disable=unused-argument
-        """Read ND RSA Signature option.
+        """Read ND RSA Signature or Proxy Signature option.
 
-        Structure of RSA Signature option [:rfc:`3971#section-5.2`]:
+        Structure of RSA Signature option [:rfc:`3971#section-5.2`], which a
+        Proxy Signature option shares [:rfc:`6496#section-5.1`]:
 
         .. code-block:: text
 
@@ -6337,7 +6339,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                             key_hash: 'bytes' = bytes(16),
                             signature: 'bytes' = bytes(4),
                             **kwargs: 'Any') -> 'Schema_SignatureOption':
-        """Make ND RSA Signature option.
+        """Make ND RSA Signature or Proxy Signature option.
 
         Args:
             type: option type.
@@ -7260,8 +7262,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 
         Each option is read by the method :attr:`__option__` names for its
-        type, :meth:`_read_opt_none` where it names none, or where the capture
-        cut the option before its Length. A payload rebuilt from its data
+        type, :meth:`_read_opt_none` where it names none, where the capture
+        cut the option before its Length, or where the option list read it as
+        unknown, as under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+        an RSA Signature or Proxy Signature option short of its fields
+        (:issue:`3545`). A payload rebuilt from its data
         holds a cut option as :meth:`_make_opt_none` wrote it back, with a
         Length of zero and no record of the cut, and reads it the same way
         (:issue:`3496`). An option the end of the message cuts past the whole
@@ -7295,6 +7300,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         for schema in options_schema:
             code = schema.type
             name = self._lookup_registry(self.__option__, code)
+            # NOTE: An option the list read as unknown, as ``scapy`` does an RSA or Proxy Signature one short of its
+            # fields (#3545), reads undecoded.
+            if isinstance(name, str) and isinstance(schema, Schema_UnknownOption):
+                name = 'none'
             if isinstance(name, str):
                 meth = cast('OptionParser', getattr(self, f'_read_opt_{name}', self._read_opt_none))
                 maker = cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_none))
@@ -7335,7 +7344,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :class:`~pcapkit.const.icmpv6.nd_option.NDOption` member or an
                 :obj:`int`. Parsed data of an option the capture cut before
                 its Length is written by :meth:`_make_opt_none`, whatever its
-                type.
+                type, and so, under :data:`~pcapkit.utilities.config.MIMIC`
+                ``'scapy'``, is that of an RSA Signature or Proxy Signature
+                option short of its fields, read as unknown (:issue:`3545`).
 
         Returns:
             Option schema list.
@@ -7378,6 +7389,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # NOTE: Only an option the capture cut before its Length reads 0, and undecoded, whatever its type; one
             # without its length holds none of its type's fields, so it is made from its data too (#4078).
             cut = isinstance(option, Data_UnknownOption) and not getattr(option, 'length', 0)
+            # NOTE: Under ``scapy``, so is an RSA or Proxy Signature one short of its fields, read as unknown (#3545).
+            cut = cut or (isinstance(option, Data_UnknownOption) and config.MIMIC == 'scapy' and option.length < 20
+                          and code in (Enum_NDOption.RSA_Signature_option, Enum_NDOption.Proxy_Signature))
             maker = cast('OptionConstructor', self._make_opt_none) if cut else self._nd_option_maker(code)
             self._check_builder(maker, option, name=f'[OptNo {code}]', whole=True)
 
