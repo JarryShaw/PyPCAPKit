@@ -129,6 +129,7 @@ The built-in families, those bases included, derive from
    .. automethod:: _start_parse
    .. automethod:: _parse
 
+   .. automethod:: _read_file
    .. automethod:: _read_unpack
    .. automethod:: _read_octets
    .. automethod:: _read_uint
@@ -179,6 +180,7 @@ The built-in families, those bases included, derive from
    .. autoattribute:: __short_read__
    .. autoattribute:: __next_layer__
    .. autoattribute:: __named_fields__
+   .. autoattribute:: __read_ahead__
    .. autoattribute:: _past_layer_limit
    .. autoattribute:: __data__
 
@@ -621,6 +623,8 @@ Internal Definitions
 .. autofunction:: pcapkit.protocols.protocol._typing_only_fields
 
 .. autofunction:: pcapkit.protocols.protocol._nothing_to_parse
+
+.. autofunction:: pcapkit.protocols.protocol._read_ahead
 
 Type Variables
 --------------

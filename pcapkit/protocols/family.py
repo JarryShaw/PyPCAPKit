@@ -16,7 +16,7 @@ class, rather than writing the dispatch out (:issue:`3945`).
 from typing import TYPE_CHECKING, Generic, cast
 
 from pcapkit.corekit.sentinels import NO_VALUE
-from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase, _nothing_to_parse, _read_ahead
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -115,6 +115,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
     # Data models.
     ##########################################################################
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'Self':
         """Create the member a parse or a construction of the family base describes.
@@ -125,8 +126,8 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         arguments. A class beneath the family base is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data, which bounds the octets read.
             **kwargs: Arbitrary keyword arguments.
 

@@ -199,6 +199,11 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     member whose data model it is handed, and refuses a :obj:`dict`. See
     :meth:`__new__`.
 
+    .. versionchanged:: 1.13.0
+
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
 
     if TYPE_CHECKING:

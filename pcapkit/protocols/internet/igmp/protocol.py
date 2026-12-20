@@ -37,7 +37,7 @@ from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
 from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
 from pcapkit.protocols.internet.internet import Internet
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse
+from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -337,6 +337,7 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
 
+    @_read_ahead
     def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
                 length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'IGMP':
         """Create the version class a parse or a construction of this class describes.
@@ -347,8 +348,8 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         is created as itself.
 
         Args:
-            file: Source packet stream, read here without being consumed;
-                omitted to construct.
+            file: Source packet stream, read here without being consumed where
+                it can seek, else read once (:issue:`4072`); omitted to construct.
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
 
@@ -360,6 +361,11 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
             ProtocolError: On this class, if ``version`` names no version class;
                 if, without it, the octets are no version's message; or if fields
                 come without it.
+
+        .. versionchanged:: 1.13.0
+
+           A stream that cannot seek is read once to pick the member, which parses
+           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
 
         """
         if cls is not IGMP:

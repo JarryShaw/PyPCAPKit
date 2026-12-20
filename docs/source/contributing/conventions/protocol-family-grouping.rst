@@ -163,6 +163,10 @@ the version, and DHCP, HTTP and NTP override
 other means. The base keeps the rules above for them and words their refusals alike, as
 ``IP: an empty packet names no member`` and ``SNMP: an empty packet names no member``.
 
+**A base that peeks at the octets to pick its member wraps its** ``__new__`` **in**
+:func:`~pcapkit.protocols.protocol._read_ahead`, which reads a stream that cannot seek
+once, as far as ``length``, for the member to parse those octets (:issue:`4072`).
+
 The member a call with octets or fields through a family's dispatching base gives, as
 a decision:
 

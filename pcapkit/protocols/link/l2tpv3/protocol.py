@@ -678,7 +678,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             layout = (len(kwargs.get('cookie') or b''), int(kwargs.get('sublayer') is not None))
         else:
             udp = kwargs.pop('udp', None)
-            data = file if isinstance(file, bytes) else file.read(length)
+            data = self._read_file(file, length)
             if udp is None:
                 udp = kwargs.get('version') not in (4, 6)
             layout = self._session_layout(data if length is None else data[:length], bool(udp))

@@ -255,6 +255,11 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         rather than relaying packets, so it is an application protocol, as
         :rfc:`1157#section-4` calls it.
 
+    .. versionchanged:: 1.13.0
+
+       A stream that cannot seek is read once to pick the member, which parses
+       those octets, rather than raising :exc:`OSError` (:issue:`4072`).
+
     """
 
     __members__ = tuple(member for _, member in _MEMBERS)
