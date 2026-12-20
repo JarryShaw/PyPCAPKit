@@ -686,12 +686,17 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             Key-value pairs for protocol construction; ``eap`` is left out, as
             the attributes carry it.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'code': data.code,
             'identifier': data.identifier,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'authenticator': data.authenticator,
             'attributes': data.attributes,
             'remainder': data.get('remainder', b''),

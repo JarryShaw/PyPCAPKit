@@ -4396,12 +4396,20 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 key the builder of ``secrets_type`` declares none of
                 (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``block`` is computed, as for a fresh block
+           (:issue:`4083`).
+
         """
         declared = None  # type: Optional[int]
+        length = None  # type: Optional[int]
         if block is not None:
             secrets_type_val = block.secrets_type
             secrets_data = block.secrets_data
             declared = block.secrets_length
+            # NOTE: A data model without ``length`` records no cut, and the block length is computed (#4083).
+            length = block.get('length')
             options = self._block_area(block, 'options')
         else:
             secrets_type_val = self._make_index(secrets_type, Enum_SecretsType, bits=32,
@@ -4442,7 +4450,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             # NOTE: Packed in the context of the block it was parsed from, so
             # that a key log the block cut is still read as cut (#1980).
             secrets_held = len(secrets_data_val.pack({'__packet__': {
-                'length': block.length, 'secrets_length': block.secrets_length,
+                'length': length, 'secrets_length': block.secrets_length,
             }}))
         else:
             secrets_held = len(secrets_data_val)
@@ -4451,8 +4459,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         # declared Secrets Length so the block rebuilds as captured; others follow the secrets (#1980).
         from pcapkit.protocols.misc.pcapng.schema import secrets_area
 
-        if block is not None and declared is not None and declared > secrets_area({
-            'length': block.length, 'secrets_length': declared,
+        if declared is not None and length is not None and declared > secrets_area({
+            'length': length, 'secrets_length': declared,
         }):
             secrets_length = declared
         else:

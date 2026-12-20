@@ -535,7 +535,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             'ttl': data.ttl,
             'reserved': data.reserved,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'body': data.body,
             'payload': cls._make_payload(data),
         }

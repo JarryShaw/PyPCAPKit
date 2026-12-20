@@ -294,12 +294,17 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'code': data.code,
             'session_id': data.session_id,
             # NOTE: As ``payload_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'payload_length': data.length,
+            'payload_length': data.get('length'),
             'tags': data.tags,
             'payload': cls._make_payload(data),
             'trailer': data.get('trailer', b''),

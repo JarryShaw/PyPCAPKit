@@ -387,12 +387,17 @@ class EAP(Link[Data_EAP, Schema_EAP],
         Returns:
             Key-value pairs for protocol construction.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         return {
             'code': data.code,
             'identifier': data.identifier,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.length,
+            'total_length': data.get('length'),
             'type': data.type,
             'data': data.data,
             'trailer': data.get('trailer', b''),
