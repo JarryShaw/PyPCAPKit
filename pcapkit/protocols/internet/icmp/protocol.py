@@ -3296,9 +3296,9 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             meth = cast('ObjectConstructor', getattr(self, f'_make_obj_{name}', self._make_obj_none))
         else:
             meth = name[1]
+        self._check_builder(meth, item if fields is None else fields, name=f'[ClassNum {code}]')
         if fields is None:
             return meth(code, cast('Data_ExtensionObject', item))
-        self._check_builder(meth, fields, name=f'[ClassNum {code}]')
         return meth(code, **fields)
 
     def _read_sub_objects(self, schema: 'Schema_InterfaceInformationObject | Schema_NodeIdentificationObject',
@@ -3632,6 +3632,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         else:
             meth = name[1]
         if isinstance(body, Data_MobilityMessage):
+            self._check_builder(meth, body, name=f'[TypeNo {message}] [Subtype {code}]')
             octets = meth(code, body)
         elif isinstance(body, collections.abc.Mapping):
             fields = dict(body)

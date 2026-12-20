@@ -774,10 +774,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # ``dst=True`` would become ``::1``.
             dst_val = cast('IPv6Address', parse_ip_address(
                 dst, f'{self.alias}: invalid destination address', version=6)) if dst is not None else None
+            # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys beside the
+            # routing data, and its payload's, which the check takes as it takes any next layer (#3600).
+            self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys)
             if isinstance(data, dict):
-                # NOTE: A parsed header's ``to_dict()`` given as ``data`` holds the header's keys beside the
-                # routing data, and its payload's, which the check takes as it takes any next layer (#3600).
-                self._check_builder(meth, data, name=f'[TypeNo {type_val}]', extra=header_keys)
                 data_val = meth(type_val, dst=dst_val, **data)
             else:
                 data_val = meth(type_val, data, dst=dst_val)
@@ -2466,6 +2466,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, value, name=f'[TLVNo {code}]', whole=True)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared, which a
             # construction reads again, its HMAC's verification outcome aside (#3519, #3748).
             declared = check_declared(value, f'{self.alias}: [TLVNo {code}]', self._reread_srh_tlv,

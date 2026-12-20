@@ -496,8 +496,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
             if isinstance(body, dict):
-                self._check_builder(meth, body, name=f'[TypeNo {type_val}]')
                 data_val = meth(type_val, **body)
             else:
                 data_val = meth(type_val, body)

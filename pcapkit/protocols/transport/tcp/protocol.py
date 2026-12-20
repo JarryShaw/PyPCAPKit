@@ -1188,6 +1188,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 else:
                     meth = name[1]
 
+                self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
                 # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
                 # which a construction reads again (#3519).
                 declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,

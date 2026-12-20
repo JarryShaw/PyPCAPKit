@@ -1102,6 +1102,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 else:
                     meth = name[1]
 
+                self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
                 # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
                 # which a construction reads again (#3519).
                 declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
@@ -2006,7 +2007,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         )
 
     @_layout(lambda option: Data_QuickStartReportOption
-             if option.get('func') == Enum_QSFunction.Report_of_Approved_Rate else Data_QuickStartRequestOption)
+             if option.get('func') == Enum_QSFunction.Report_of_Approved_Rate else Data_QuickStartRequestOption,
+             unpicked=(Data_UnassignedOption,))
     def _make_opt_qs(self, kind: 'Enum_OptionNumber', option: 'Optional[Data_QuickStartRequestOption | Data_QuickStartReportOption | Data_UnassignedOption]' = None, *,
                      func: 'Enum_QSFunction | int' = Enum_QSFunction.Quick_Start_Request,
                      rate: 'int' = 0,

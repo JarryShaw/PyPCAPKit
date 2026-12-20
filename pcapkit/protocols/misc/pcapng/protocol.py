@@ -7461,6 +7461,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, option, name=f'[Option {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
             declared = check_declared(
@@ -7582,6 +7583,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             else:
                 meth = name[1]
 
+            self._check_builder(meth, record, name=f'[Record {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
             declared = check_declared(

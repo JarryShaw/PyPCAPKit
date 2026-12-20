@@ -497,16 +497,22 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(dict(reader), {'spam': 1, 'ham': 2})
         self.assertEqual(reader.asked, {'spam', 'ham'})
 
-    def test_a_data_model_or_octets_pass_through_unchecked(self) -> 'None':
+    def test_octets_pass_through_and_a_plain_info_is_checked(self) -> 'None':
         from pcapkit.corekit.infoclass import Info
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.protocols.protocol import _FieldReader
+        from pcapkit.utilities.exceptions import UnexpectedKeyword
 
         proto = object.__new__(IPv4)
+        with proto._read_fields(b'\x00', proto._make_opt_eool, name='[Option 1]') as given:
+            self.assertIs(given, b'\x00')
+        # NOTE: A plain Info names no type, so it is read and checked as a mapping is (#4056).
         model = Info(spam=1)
-        for fields in (model, b'\x00'):
-            with proto._read_fields(fields, proto._make_opt_eool, name='[Option 1]') as given:
-                self.assertIs(given, fields)
-        proto._check_builder(proto._make_opt_eool, model, name='[Option 1]')
+        with self.assertRaisesRegex(UnexpectedKeyword, "'spam'"):
+            with proto._read_fields(model, proto._make_opt_eool, name='[Option 1]') as given:
+                self.assertIsInstance(given, _FieldReader)
+        with self.assertRaisesRegex(UnexpectedKeyword, "'spam'"):
+            proto._check_builder(proto._make_opt_eool, model, name='[Option 1]')
 
     def test_a_builder_pcapkit_does_not_ship_is_left_unchecked(self) -> 'None':
         import types

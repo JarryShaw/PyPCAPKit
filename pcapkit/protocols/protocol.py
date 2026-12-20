@@ -404,7 +404,8 @@ def _forwards_keywords(func: '_FT') -> '_FT':
     return func
 
 
-def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]') -> 'Callable[[_FT], _FT]':
+def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]', *,
+            unpicked: 'tuple[Type[Info], ...]' = ()) -> 'Callable[[_FT], _FT]':
     """Mark a builder as writing one of several layouts, picked by a field of the item.
 
     Of the data models the builder rebuilds from (see :func:`_model_fields`),
@@ -418,6 +419,9 @@ def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]') -> 'Callable[[_
     Args:
         select: Picks the data model of the layout from the item's fields, as
             the builder is given them, or a data model of the item.
+        unpicked: Data models of the builder's own that ``select`` picks no
+            layout for, as a Quick-Start option read as unassigned, which the
+            builder, handed one whole, rebuilds as it is (:issue:`4056`).
 
     Returns:
         A decorator marking the builder.
@@ -425,6 +429,7 @@ def _layout(select: 'Callable[[Mapping[str, Any]], Type[Info]]') -> 'Callable[[_
     """
     def decorator(func: '_FT') -> '_FT':
         func.__layout__ = select  # type: ignore[attr-defined]
+        func.__unpicked__ = unpicked  # type: ignore[attr-defined]
         return func
     return decorator
 
@@ -537,6 +542,59 @@ def _fields_of(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
         fields.update(name for name in (*get_annotations(base), *typing_only.get(base.__qualname__, ()))
                       if not (name.startswith('__') and name.endswith('__')))
     return frozenset(fields)
+
+
+@functools.lru_cache(maxsize=None)
+def _runtime_fields(model: 'Type[Info]') -> 'Mapping[str, Any]':
+    """Name the fields every instance of a data model holds, with their annotations.
+
+    Args:
+        model: The data model.
+
+    Returns:
+        By name, as the class of its method resolution order below
+        :class:`~pcapkit.corekit.infoclass.Info` nearest it annotates it, each
+        field one of them annotates at run time, which its ``__init__`` takes,
+        but a dunder name; not a field annotated only for the type checkers (see
+        :func:`_typing_only_fields`), which its octets may lack (:issue:`4056`).
+
+    """
+    fields = {}  # type: dict[str, Any]
+    for base in model.__mro__[:model.__mro__.index(Info)]:
+        for name, hint in get_annotations(base).items():
+            if not (name.startswith('__') and name.endswith('__')):
+                fields.setdefault(name, hint)
+    return types.MappingProxyType(fields)
+
+
+def _reads_as(data: 'Info', model: 'Type[Info]') -> 'bool':
+    """Tell whether a builder of a data model reads one of another class as its own.
+
+    It does where the one given holds every field an instance of ``model``
+    holds, each annotated by its class at run time, if at all, as ``model``
+    annotates it, as a HOPOPT option's given IPv6-Opts. One annotating a field
+    of the same name as another type, as a HIP ``FROM`` parameter's
+    ``address``, a single address where a ``VIA_RVS`` parameter's is a tuple of
+    them, is of another type the builder cannot read (:issue:`4056`). A
+    family base ``model`` derives from, as :meth:`Protocol.from_data
+    <pcapkit.protocols.protocol.Protocol.from_data>` rebuilds a mapping into,
+    need only hold the fields ``model`` adds to it. ``model`` may narrow the
+    annotation of a field the base declares, as an HTTP/2 frame narrows
+    ``flags``, and the protocol may compute such a field, as the frame's
+    Length, so the base's own fields are not checked.
+
+    Args:
+        data: The data model given.
+        model: One of the builder's own data models.
+
+    Returns:
+        Whether the builder reads ``data`` as a ``model``.
+
+    """
+    hints = _runtime_fields(type(data))
+    if issubclass(model, type(data)):
+        return all(name in data for name in _runtime_fields(model) if name not in hints)
+    return all(name in data and hints.get(name, hint) == hint for name, hint in _runtime_fields(model).items())
 
 
 def _model_fields(func: 'Callable[..., Any]') -> 'Optional[frozenset[str]]':
@@ -4029,7 +4087,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     def _check_builder(self, func: 'Callable[..., Any]', keywords: 'Mapping[str, Any]', /, *, name: 'str',
                        positional: 'int' = 1, extra: 'Iterable[str]' = (),
-                       alias: 'Optional[str]' = None, typed: 'bool' = False) -> 'None':
+                       alias: 'Optional[str]' = None, typed: 'bool' = False, whole: 'bool' = False) -> 'None':
         """Refuse a keyword that the signature of a builder does not name.
 
         A builder takes ``**kwargs`` and reads nothing out of it, so a keyword
@@ -4049,9 +4107,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         Only a builder pcapkit ships is checked (see :func:`_ships_builder`),
         and neither one marked by :func:`_forwards_keywords`, which hands them
-        on, nor one whose data model's fields cannot be known. A data model
-        given as the keywords, as a rebuild of parsed data gives, is checked by
-        :meth:`_check_model` instead.
+        on, nor one whose data model's fields cannot be known. A protocol's data
+        model given as the keywords, as a rebuild of parsed data gives, is
+        checked by :meth:`_check_model` instead, even for a builder that hands
+        keywords on; a generic one, as a plain
+        :class:`~pcapkit.corekit.infoclass.Info`, names no type, so it is
+        checked as a mapping is (:issue:`4056`).
 
         Args:
             func: Builder the keywords are for.
@@ -4064,6 +4125,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 :attr:`alias` raises before ``read()`` sets it; :attr:`alias`
                 by default
             typed: As for :meth:`_check_model`.
+            whole: As for :meth:`_check_model`; anything but a mapping so
+                handed is not checked.
 
         Raises:
             UnexpectedKeyword: If one of ``keywords`` is neither a keyword
@@ -4083,15 +4146,22 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         .. versionchanged:: 1.13.0
 
            Refuses a data model of another type, as :meth:`_check_model` does
-           (:issue:`4046`).
+           (:issue:`4046`), and checks a generic one as a mapping, and a data
+           model given a builder handing its keywords on, taking ``whole``
+           (:issue:`4056`).
 
         """
-        if not keywords or getattr(func, '__forwards_keywords__', False) or not _ships_builder(self, func):
+        # NOTE: A data model of no fields, as a TLS extension's ``Empty``, is a type all the same; an item handed
+        # whole may be any object holding the builder's fields, as an IPv4 option's namespace (#1318).
+        if ((not keywords and not isinstance(keywords, Data)) or not _ships_builder(self, func)
+                or (whole and not isinstance(keywords, collections.abc.Mapping))
+                or (getattr(func, '__forwards_keywords__', False) and not isinstance(keywords, Data))):
             return
         # NOTE: A shipped builder is a bound method, so its function's signature leads with ``self``.
         declared = _signature_keywords(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
-        if isinstance(keywords, Info):
-            self._check_model(func, keywords, name=name, typed=typed, alias=alias, declared=declared.union(extra))
+        if isinstance(keywords, Data):
+            self._check_model(func, keywords, name=name, typed=typed, alias=alias, declared=declared.union(extra),
+                              whole=whole)
             return
         known = _model_fields(func)
         if known is None:
@@ -4118,8 +4188,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         as a DHCP Relay Agent Information sub-option, is checked so against the
         fields of its own data model, given as ``model`` (:issue:`3600`).
 
-        A data model, as a rebuild of parsed data gives, is handed on as
-        :meth:`_check_model` checks it; anything but a mapping, and the fields
+        A protocol's data model, as a rebuild of parsed data gives, is handed
+        on as :meth:`_check_model` checks it, while a generic one, as a plain
+        :class:`~pcapkit.corekit.infoclass.Info`, names no type, so it is read
+        as a mapping is (:issue:`4056`); anything but a mapping, and the fields
         of a builder pcapkit does not ship (see :func:`_ships_builder`), as
         they are. The fields of one whose data model's fields cannot be known
         are not checked.
@@ -4154,13 +4226,14 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         .. versionchanged:: 1.13.0
 
            Refuses a data model of another type, as :meth:`_check_model` does
-           (:issue:`4046`).
+           (:issue:`4046`), and checks a generic one as a mapping
+           (:issue:`4056`).
 
         """
         if not isinstance(fields, collections.abc.Mapping) or not _ships_builder(self, builder):
             yield fields
             return
-        if isinstance(fields, Info):
+        if isinstance(fields, Data):
             self._check_model(builder, fields, name=name, typed=typed, model=model, alias=alias)
             yield fields
             return
@@ -4177,7 +4250,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
     def _check_model(self, builder: 'Callable[..., Any]', data: 'Info', /, *, name: 'str', typed: 'bool' = False,
                      model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
-                     declared: 'Iterable[str]' = ()) -> 'None':
+                     declared: 'Iterable[str]' = (), whole: 'bool' = False) -> 'None':
         """Refuse a data model of another layout or type than the one a builder writes.
 
         A builder reads a data model of another layout wherever it holds the
@@ -4190,9 +4263,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         the keywords in ``declared``, and its next layer's key, where those
         fields are known. One holding any other field is of another type, as a
         Quick-Start option's given for an SMF DPD option (:issue:`4046`), and is
-        refused, as the same fields given as a mapping are. A generic one, as an
-        :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`, names no type, so
-        it is not checked.
+        refused, as the same fields given as a mapping are; so is one the
+        builder reads as none of those models (see :func:`_reads_as`), missing a
+        field it reads or holding one of another type (:issue:`4056`). A family
+        base they derive from, as :meth:`from_data` rebuilds a mapping into, is
+        refused only when it lacks a field its model adds, as a bare IPv4
+        option does. It may hold keys its model does not declare, as an HTTP/2
+        frame's ``preface``, which the builder does not read. A generic one, as
+        an :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`, names no type,
+        so it is not checked.
 
         Args:
             builder: Builder the data model is for.
@@ -4211,6 +4290,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 by default
             declared: Keywords the builder's signature names, and those its
                 caller reads itself, as :meth:`_check_builder` takes them.
+            whole: Whether the builder is handed ``data`` itself, as a parsed
+                collection's item, rather than its fields as keywords; one of
+                its own models no layout is picked for (see :func:`_layout`)
+                is then not checked against the layout its fields pick, as
+                the builder rebuilds it as it is.
 
         Raises:
             ProtocolError: If ``data`` is of another layout or type.
@@ -4220,19 +4304,28 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         .. versionchanged:: 1.13.0
 
            Refuses a data model holding a field the builder takes under no
-           name, taking ``declared`` (:issue:`4046`).
+           name, taking ``declared`` (:issue:`4046`), or one the builder reads
+           as none of its own models; of those, one another of them derives
+           from, as a reader's family base, picks no type, taking ``whole``
+           (:issue:`4056`).
 
         """
         models = (model,) if model is not None else _own_models(getattr(builder, '__func__', builder), type(self))
-        foreign = _foreign_fields(builder, data) if model is None else frozenset()
+        # NOTE: A reader returning its family's base, as ICMP's Experimental Mobility readers do, names no type (#4056).
+        models = tuple(cls for cls in models if not any(sub is not cls and issubclass(sub, cls) for sub in models))
         own = isinstance(data, models) or any(issubclass(cls, type(data)) for cls in models)
+        # NOTE: A Quick-Start option read as unassigned is the QS builder's own, though its fields pick a Request.
+        unpicked = whole and isinstance(data, getattr(getattr(builder, '__func__', builder), '__unpicked__', ()))
+        foreign = _foreign_fields(builder, data) if model is None and not unpicked else frozenset()
         if typed:
             other = bool(models) and not own
         else:
-            # NOTE: A parallel class, as a HOPOPT option's given IPv6-Opts, has the fields of one of them (#4046).
+            # NOTE: A parallel class, as a HOPOPT option's given IPv6-Opts, has the fields of one of them (#4046),
+            # every one the builder may read, each of the type it reads (#4056); a family base need only hold them.
             known = _model_fields(builder) if model is None else _fields_of(model)
-            other = (isinstance(data, Data) and not own and known is not None
-                     and not known.union(declared, (_next_layer_key(data),)).issuperset(data))
+            other = (isinstance(data, Data) and not isinstance(data, models) and known is not None
+                     and ((not own and not known.union(declared, (_next_layer_key(data),)).issuperset(data))
+                          or (bool(models) and not any(_reads_as(data, cls) for cls in models))))
         if other or not foreign.isdisjoint(data):
             raise ProtocolError(f'{self.alias if alias is None else alias}: {name} invalid data model of another '
                                 f'layout: {type(data).__name__}')
