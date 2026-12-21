@@ -51,6 +51,7 @@ attribute's octets as ``remainder``, so the packet rebuilds as captured.
 
    .. autoattribute:: __attribute__
       :no-value:
+   .. autoattribute:: __parse_keys__
 
    .. rubric:: Properties
 

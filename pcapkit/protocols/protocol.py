@@ -874,6 +874,84 @@ def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound
                      if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY))
 
 
+@functools.lru_cache(maxsize=None)
+def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 'bool') -> 'Mapping[str, Any]':
+    """Give the default of each keyword a builder's signature takes, once for each builder.
+
+    Args:
+        function: Function of the builder.
+        positional: As for :func:`_signature_keywords`.
+        bound: As for :func:`_signature_keywords`.
+
+    Returns:
+        By name, the default of each keyword :func:`_signature_keywords` names
+        that has one.
+
+    """
+    try:
+        parameters = list(inspect.signature(function).parameters.values())
+    except (TypeError, ValueError):  # pragma: no cover
+        return types.MappingProxyType({})
+    if bound and parameters and parameters[0].kind in (inspect.Parameter.POSITIONAL_ONLY,
+                                                       inspect.Parameter.POSITIONAL_OR_KEYWORD):
+        parameters = parameters[1:]
+    return types.MappingProxyType({
+        param.name: param.default for param in parameters[positional:]
+        if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY)
+        and param.default is not inspect.Parameter.empty
+    })
+
+
+def _unread_keys(data: 'Info', fields: 'Iterable[str]', protocol: 'type') -> 'list[str]':
+    """Name the keys of a data model that neither ``fields`` nor a parse names.
+
+    Args:
+        data: The data model.
+        fields: The keys its builder reads.
+        protocol: Protocol class building it, whose
+            :attr:`~ProtocolBase.__parse_keys__` and those of the classes it
+            derives from name the keys its parse adds.
+
+    Returns:
+        Each key of ``data`` but those in ``fields``, a dunder name, its next
+        layer's key and the parse's keys, sorted (:issue:`4079`).
+
+    """
+    added = (key for cls in protocol.__mro__ for key in vars(cls).get('__parse_keys__', ()))
+    taken = frozenset(fields).union(added, (_next_layer_key(data),))
+    # NOTE: A layer's key holds its fields even where the dispatch keys naming it are gone (#2003).
+    return sorted((key for key in data
+                   if key not in taken and not (key.startswith('__') and key.endswith('__'))
+                   and not (isinstance(key, str) and key.upper() in ProtocolBase.__registry__
+                            and isinstance(data.get(key), collections.abc.Mapping))), key=str)
+
+
+def _family_fields(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
+    """Name the fields of a data model and of each class deriving from it, as a family base's members.
+
+    Args:
+        model: The data model.
+
+    Returns:
+        The union of their :func:`_fields_of`; :data:`None` if one of them
+        cannot be known, or ``model`` is :class:`~pcapkit.protocols.data.Data`
+        itself, which names no protocol.
+
+    """
+    if model is Data or not issubclass(model, Data):
+        return None
+    fields = set()  # type: set[str]
+    pending = [model]
+    while pending:
+        cls = pending.pop()
+        known = _fields_of(cls)
+        if known is None:
+            return None
+        fields.update(known)
+        pending.extend(cls.__subclasses__())
+    return frozenset(fields)
+
+
 def _next_layer_key(keywords: 'Mapping[str, Any]') -> 'Optional[str]':
     """Name the key a parsed protocol's ``to_dict()`` holds its next layer under.
 
@@ -1186,7 +1264,10 @@ def _sibling_model(cls: 'Type[ProtocolBase]', role: 'str') -> 'Any':
 
     Returns:
         The class named after ``cls`` in the ``role`` module of the package whose
-        ``protocol`` module defines ``cls``, if there is one; otherwise
+        ``protocol`` module defines ``cls``, if there is one; otherwise the one
+        the class ``cls`` derives from has, as a subclass of
+        :class:`~pcapkit.protocols.transport.tcp.protocol.TCP` declaring none
+        keeps TCP's (:issue:`4079`), else
         :class:`~pcapkit.protocols.misc.raw.schema.Raw` or
         :class:`~pcapkit.protocols.misc.raw.data.Raw`.
 
@@ -1203,6 +1284,9 @@ def _sibling_model(cls: 'Type[ProtocolBase]', role: 'str') -> 'Any':
             found = getattr(module, cls.__name__, None)
             if isinstance(found, type):
                 return found
+    inherited = getattr(cls, f'__{role}__', None)
+    if isinstance(inherited, type):
+        return inherited
     # NOTE: imported here rather than at the top: Raw's package is under
     # pcapkit.protocols.misc, whose modules import this one (#2534).
     if role == 'schema':
@@ -1537,6 +1621,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #:
     #: .. versionadded:: 1.13.0
     __hold_warnings__: 'bool' = True
+
+    #: Keys a parse adds to the data model that the model does not declare,
+    #: which :meth:`from_data` and a builder given a data model take though
+    #: no builder reads them (:issue:`4079`); a class adds its own, and those
+    #: of the classes it derives from are taken too. Every layer's ``packet``
+    #: is one.
+    #:
+    #: .. versionadded:: 1.13.0
+    __parse_keys__: 'tuple[str, ...]' = ('packet',)
 
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
@@ -2440,7 +2533,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         Raises:
             UnexpectedKeyword: If any of ``kwargs`` matches no parameter of the
-                protocol, as for :meth:`from_fields`.
+                protocol, as for :meth:`from_fields`, or ``data`` holds a key
+                that no field of its data model or its members, nor a keyword,
+                names, but those a parse adds (:issue:`4079`).
 
         Warns:
             UnknownFieldWarning: If a keyword :meth:`_make_data` returns matches
@@ -2452,9 +2547,29 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            ``__context__``, and the stops ``_layer`` and ``_protocol`` are
            refused (:issue:`2840`).
 
+        .. versionchanged:: 1.13.0
+
+           A field ``data`` lacks takes the default of :meth:`make`'s keyword of its
+           name (:issue:`4074`).
+
+           Refuses a key of ``data`` that no field of its data model or its members, nor
+           a keyword, names, with :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
+           (:issue:`4079`).
+
         """
         if not isinstance(data, Data):
             data = cast('_PT', cls.__data__.from_dict(data))
+        # NOTE: A key no field of its model or its members, nor a keyword, names is never read (#4079).
+        fields = _family_fields(type(data))
+        unread = [] if fields is None else _unread_keys(data, fields.union(_declared_keywords(cls) or ()), cls)
+        if unread:
+            raise UnexpectedKeyword(f'{cls.__name__}: unexpected key(s) of data: '
+                                    f'{_list_unexpected(unread, sorted(fields))}')
+        # NOTE: A field ``data`` lacks takes the default of ``make``'s keyword of its name, as an item does (#4074).
+        missing = {key: value for key, value in _keyword_defaults(cls.make, 0, True).items()
+                   if key in _runtime_fields(type(data)) and key not in data}
+        if missing:
+            data = cast('_PT', type(data).from_dict({**missing, **data}))
 
         # NOTE: The caller's own keywords are checked strictly, as for ``from_fields``;
         # the rest came from ``_make_data``, so they warn, not raise.
@@ -2684,7 +2799,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             ``protocol`` module defining it, as
             :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` finds
             :class:`~pcapkit.protocols.link.l2tp.schema.L2TP`
-            (:issue:`2534`), else
+            (:issue:`2534`), else the one of the class it derives from
+            (:issue:`4079`), else
             :class:`~pcapkit.protocols.misc.raw.schema.Raw` or
             :class:`~pcapkit.protocols.misc.raw.data.Raw`.
 
@@ -2727,6 +2843,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         See Also:
             :func:`pcapkit.foundation.registry.protocols.protocol.register_protocol_code`
             implements the resolution described above.
+
+        .. versionchanged:: 1.13.0
+
+           A subclass given no ``schema`` or ``data``, and with no class of its
+           name beside it, keeps the one of the class it derives from, where it
+           took :class:`~pcapkit.protocols.misc.raw.data.Raw`'s and so could not
+           parse its base's octets (:issue:`4079`).
 
         """
         if args or kwargs:
@@ -4234,6 +4357,49 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             if isinstance(value, collections.abc.Mapping) and not isinstance(value, Info):
                 self._check_keywords(value, fields, name=f'{name} [{key}]', alias=alias)
 
+    def _fill_item(self, func: 'Callable[..., Any]', item: 'Any', /, *, positional: 'int' = 1) -> 'Any':
+        """Hand a builder an item it reads by attribute, as the list form hands the same fields.
+
+        A builder handed an item whole, as a parsed container's, reads its
+        fields by attribute, so a mapping, or a data model short of a field,
+        would escape :exc:`AttributeError`, where the same fields given as
+        keywords build, a missing one at its keyword's default (:issue:`4074`).
+        So a mapping is handed as a generic
+        :class:`~pcapkit.corekit.infoclass.Info`, and a field of the builder's
+        data models (see :func:`_model_fields`) that the item lacks takes the
+        default of the keyword of its name, but one only another layout has.
+        Call it after :meth:`_check_builder`, which refuses an unknown field.
+
+        Args:
+            func: Builder the item is for.
+            item: The item.
+            positional: As for :meth:`_check_builder`.
+
+        Returns:
+            ``item``, or a copy of it holding those defaults, of its own class
+            if a data model; ``item`` itself where it is no mapping, or
+            ``func`` no builder pcapkit ships (see :func:`_ships_builder`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not isinstance(item, collections.abc.Mapping) or not _ships_builder(self, func):
+            return item
+        known = _model_fields(func)
+        own = _own_models(getattr(func, '__func__', func), type(self))
+        # NOTE: One of the builder's own models, as a ServerHello key_share's, takes its own fields alone, and none
+        # takes a field annotated for the type checkers only, which its octets may lack (#4056).
+        held = frozenset().union(*(_runtime_fields(cls) for cls in ((type(item),) if isinstance(item, own) else own)))
+        missing = {}  # type: dict[str, Any]
+        if known is not None:
+            defaults = _keyword_defaults(getattr(func, '__func__', func), positional, hasattr(func, '__func__'))
+            foreign = _foreign_fields(func, item)
+            missing = {key: value for key, value in defaults.items()
+                       if key in known and key in held and key not in item and key not in foreign}
+        if isinstance(item, Info):
+            return type(item).from_dict({**missing, **item}) if missing else item
+        return Info.from_dict({**missing, **item})
+
     @contextlib.contextmanager
     def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
                      model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,
@@ -4360,6 +4526,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
 
         Raises:
             ProtocolError: If ``data`` is of another layout or type.
+            UnexpectedKeyword: If ``data`` holds a key that no field of its
+                models or its own class, nor ``declared``, names, but those a
+                parse adds (:issue:`4079`).
 
         .. versionadded:: 1.12.1
 
@@ -4394,6 +4563,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         if other or not foreign.isdisjoint(data):
             raise ProtocolError(f'{self.alias if alias is None else alias}: {name} invalid data model of another '
                                 f'layout: {type(data).__name__}')
+        # NOTE: A key no field of its models, nor of its own class, nor a keyword names is never read, refused as in
+        # a mapping (#4079); its own class's are those of a builder handing them on, as MPTCP's subtypes.
+        fields = _model_fields(builder) if model is None else _fields_of(model)
+        if fields is not None and isinstance(data, Data):
+            fields = fields.union(_fields_of(type(data)) or ())
+            unread = _unread_keys(data, fields.union(declared), type(self))
+            if unread:
+                raise UnexpectedKeyword(f'{self.alias if alias is None else alias}: {name} unexpected keyword(s): '
+                                        f'{_list_unexpected(unread, sorted(fields.union(declared)))}')
 
     @staticmethod
     def _lookup_next_layer(registry: 'DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]',

@@ -4732,6 +4732,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             UnexpectedKeyword: If a keyword is none the ``_make_chunk_*``
                 method for ``code`` declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         name = self._lookup_registry(self.__chunk__, code)
         if isinstance(name, str):
@@ -4742,6 +4752,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
         self._check_builder(meth, chunk, name=f'[Chunk {code}]', positional=2, whole=True)
+        chunk = self._fill_item(meth, chunk, positional=2)
         return _restore_padding(chunk, meth(code, chunk, **kwargs))
 
     def _read_sctp_parameters(self, schemas: 'list[Schema_Parameter]') -> 'Parameters':
@@ -4840,6 +4851,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             UnexpectedKeyword: If a keyword is none the ``_make_param_*``
                 method for ``code`` declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         name = self._lookup_registry(self.__parameter__, code)
         if isinstance(name, str):
@@ -4850,6 +4871,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Param {code}]', positional=2)
         self._check_builder(meth, parameter, name=f'[Param {code}]', positional=2, whole=True)
+        parameter = self._fill_item(meth, parameter, positional=2)
         return _restore_padding(parameter, meth(code, parameter, **kwargs))
 
     def _read_sctp_causes(self, schemas: 'list[Schema_ErrorCause]') -> 'Causes':
@@ -4948,6 +4970,16 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             UnexpectedKeyword: If a keyword is none the ``_make_cause_*``
                 method for ``code`` declares (:issue:`3572`).
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         name = self._lookup_registry(self.__cause__, code)
         if isinstance(name, str):
@@ -4958,6 +4990,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             meth = name[1]
         self._check_builder(meth, kwargs, name=f'[Cause {code}]', positional=2)
         self._check_builder(meth, cause, name=f'[Cause {code}]', positional=2, whole=True)
+        cause = self._fill_item(meth, cause, positional=2)
         return _restore_padding(cause, meth(code, cause, **kwargs))
 
     def _make_nested_length(self, base: 'int', items: 'Sequence[Schema_Parameter | Schema_ErrorCause | bytes]',  # pylint: disable=line-too-long

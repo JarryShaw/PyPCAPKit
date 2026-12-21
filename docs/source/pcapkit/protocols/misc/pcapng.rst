@@ -95,6 +95,8 @@ any but 0. The draft defines no other minor version, so its section reads as ver
    .. autoattribute:: __secrets__
       :no-value:
 
+   .. autoattribute:: __parse_keys__
+
    .. rubric:: Properties
 
    .. autoproperty:: name

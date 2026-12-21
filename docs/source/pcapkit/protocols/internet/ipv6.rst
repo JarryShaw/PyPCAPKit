@@ -40,6 +40,8 @@ Octets      Bits        Name                    Description
    :no-members:
    :show-inheritance:
 
+   .. autoattribute:: __parse_keys__
+
    .. rubric:: Properties
 
    .. autoproperty:: name

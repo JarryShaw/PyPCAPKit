@@ -683,6 +683,16 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             including when it holds no real options at all, in which case it is
             6 octets of pure padding rather than empty.
 
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
         """
         total_length = 0
         if isinstance(options, list):
@@ -752,6 +762,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+            option = self._fill_item(meth, option)
             # one whose length disagreed with its fields is the octets that length declared (#3258),
             # which a construction reads again (#3519)
             declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,

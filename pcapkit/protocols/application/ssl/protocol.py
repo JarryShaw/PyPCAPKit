@@ -11126,6 +11126,21 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 field cannot carry; or if a constructor returns anything but a
                 :class:`~pcapkit.protocols.schema.Schema`, as one written for
                 1.6.x returns :obj:`bytes`.
+            UnexpectedKeyword: If a keyword of a ``(type, kwargs)`` pair is none
+                its constructor declares (:issue:`4073`).
+
+        .. versionchanged:: 1.13.0
+
+           Builds a parsed collection's item given as a mapping, as a plain
+           :class:`~pcapkit.corekit.infoclass.Info` or as a data model short of a field
+           as the same fields given as a pair, a missing one at its keyword's default
+           (:issue:`4074`).
+
+           Refuses a data model item's key that no field of its data models, nor a
+           keyword, names, as its mapping does (:issue:`4079`).
+
+           Refuses a keyword of a ``(type, kwargs)`` pair that its constructor never
+           reads, as every builder picking its item by code does (:issue:`4073`).
 
         """
         out = bytearray()
@@ -11145,7 +11160,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     meth = cast('ExtensionConstructor', getattr(self, f'_make_ext_{name}', self._make_ext_unknown))
                 else:
                     meth = name[1]
+                self._check_builder(meth, kwargs, name=f'[Extension {ext_type}]', positional=2)
                 self._check_builder(meth, data, name=f'[Extension {ext_type}]', positional=2, whole=True)
+                data = self._fill_item(meth, data, positional=2)
                 schema = meth(ext_type, data, msg_type=msg_type, **kwargs)
                 if not isinstance(schema, Schema):
                     raise ProtocolError(f'{self.alias}: [Extension {ext_type}] constructor must return a Schema, '
