@@ -272,6 +272,9 @@ class HIPSixIDLimitTests(unittest.TestCase):
 #: and four octets of data (RFC 7401 s5.2.18).
 ENCRYPTED = param(641, bytes(4) + bytes(range(20)))
 
+#: What an ENCRYPTED under a HIP_CIPHER of more than one Cipher ID warns of (#4143).
+SEVERAL = 'HIP: [ParamNo 641] HIP_CIPHER parameter lists more than one Cipher ID'
+
 
 def cipher(*values: int) -> bytes:
     """A HIP_CIPHER parameter of the Cipher IDs ``values`` (RFC 7401 s5.2.8)."""
@@ -279,7 +282,7 @@ def cipher(*values: int) -> bytes:
 
 
 class HIPEncryptedFirstSixTests(unittest.TestCase):
-    """An ENCRYPTED takes its cipher from the first six Cipher IDs of a HIP_CIPHER."""
+    """Every ENCRYPTED takes the first Cipher ID of a HIP_CIPHER, the packet's one suite (#4143)."""
 
     def _encrypted(self, data: bytes) -> 'tuple[list[Any], list[str]]':
         """Parse and rebuild ``data``, returning its ENCRYPTED parameters and what the parse warned of."""
@@ -296,21 +299,21 @@ class HIPEncryptedFirstSixTests(unittest.TestCase):
         for value in (*UNSET, 'wireshark'):
             with self.subTest(mimic=value), mimic(value):
                 encrypted, parsed = self._encrypted(data)
-                self.assertEqual([int(item.cipher) for item in encrypted], [1] * 6 + [0xfffe])
+                self.assertEqual([int(item.cipher) for item in encrypted], [1] * 7)
                 self.assertEqual({item.iv for item in encrypted}, {None})
                 self.assertEqual([item.data for item in encrypted], [bytes(range(20))] * 7)
-                self.assertIn('HIP: [ParamNo 641] too many ENCRYPTED parameters', parsed)
+                self.assertEqual([item for item in parsed if '[ParamNo 641]' in item], [SEVERAL] * 7)
 
-    def test_the_next_hip_cipher_follows_the_sixth(self) -> None:
-        # the seventh ENCRYPTED takes the second HIP_CIPHER's AES-128-CBC, not the first's AES-256-CBC
+    def test_the_next_hip_cipher_leaves_the_suite(self) -> None:
+        # the seventh ENCRYPTED takes the first NULL-ENCRYPT, not the second HIP_CIPHER's AES-128-CBC
         data = hip(cipher(1, 1, 1, 1, 1, 1, 4) + cipher(2) + ENCRYPTED * 7)
         for value in (*UNSET, 'wireshark'):
             with self.subTest(mimic=value), mimic(value):
                 encrypted, parsed = self._encrypted(data)
-                self.assertEqual([int(item.cipher) for item in encrypted], [1] * 6 + [2])
-                self.assertEqual(encrypted[-1].iv, bytes(range(16)))
-                self.assertEqual(encrypted[-1].data, bytes(range(16, 20)))
-                self.assertNotIn('HIP: [ParamNo 641] too many ENCRYPTED parameters', parsed)
+                self.assertEqual([int(item.cipher) for item in encrypted], [1] * 7)
+                self.assertEqual({item.iv for item in encrypted}, {None})
+                self.assertEqual([item.data for item in encrypted], [bytes(range(20))] * 7)
+                self.assertEqual([item for item in parsed if '[ParamNo 641]' in item], [SEVERAL] * 7)
 
 
 if __name__ == '__main__':

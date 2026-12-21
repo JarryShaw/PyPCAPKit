@@ -191,23 +191,22 @@ class TestHIPEncryptedCipherOnParse(unittest.TestCase):
                 self.assertEqual(encrypted.data, b'abcd')
                 self.assertEqual(HIP.from_data(parsed.info).data, data)
 
-    def test_each_encrypted_takes_the_next_cipher(self) -> None:
+    def test_each_encrypted_takes_the_first_cipher(self) -> None:
         from pcapkit.const.hip.cipher import Cipher
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip.protocol import HIP
 
-        ciphers = [Cipher.AES_256_CBC, Cipher.NULL_ENCRYPT, Cipher.AES_128_CBC]
-        ivs = [bytes(16), None, bytes(range(16))]
+        # #4143: the first cipher ID is the packet's one suite, whatever HIP_CIPHER follows.
+        ivs = [bytes(16), bytes(range(16)), bytes(range(16, 32))]
         data = HIP.from_fields(next=59, parameters=[
-            (Parameter.HIP_CIPHER, {'ciphers': ciphers[:1]}),
-            (Parameter.HIP_CIPHER, {'ciphers': ciphers[1:]}),
-            *[(Parameter.ENCRYPTED, {'cipher': cipher, 'iv': iv, 'data': b'abcd'})
-              for cipher, iv in zip(ciphers, ivs)],
+            (Parameter.HIP_CIPHER, {'ciphers': [Cipher.AES_256_CBC]}),
+            (Parameter.HIP_CIPHER, {'ciphers': [Cipher.NULL_ENCRYPT, Cipher.AES_128_CBC]}),
+            *[(Parameter.ENCRYPTED, {'cipher': Cipher.AES_256_CBC, 'iv': iv, 'data': b'abcd'}) for iv in ivs],
         ]).data
         parsed, caught = self._parse(data)
         self.assertEqual(caught, [])
         encrypted = parsed.info.parameters.getlist(Parameter.ENCRYPTED)
-        self.assertEqual([param.cipher for param in encrypted], ciphers)
+        self.assertEqual([param.cipher for param in encrypted], [Cipher.AES_256_CBC] * 3)
         self.assertEqual([param.iv for param in encrypted], ivs)
         self.assertEqual(HIP.from_data(parsed.info).data, data)
 
@@ -226,12 +225,13 @@ class TestHIPEncryptedCipherOnParse(unittest.TestCase):
             (Parameter.ENCRYPTED, {'cipher': Cipher.NULL_ENCRYPT, 'data': b'abcd'}),
             (Parameter.ENCRYPTED, {'cipher': Cipher.NULL_ENCRYPT, 'data': b'efgh'}),
         ]).data
-        for data, message in ((lone, 'missing HIP_CIPHER parameter'),
-                              (extra, 'too many ENCRYPTED parameters')):
-            with self.subTest(message=message):
+        # #4143: a second ENCRYPTED takes the first cipher ID quietly.
+        for data, messages in ((lone, ['missing HIP_CIPHER parameter']), (extra, [])):
+            with self.subTest(messages=messages):
                 parsed, caught = self._parse(data)
-                self.assertEqual(len(caught), 1)
-                self.assertIn(message, caught[0])
+                self.assertEqual(len(caught), len(messages))
+                for message, text in zip(messages, caught):
+                    self.assertIn(message, text)
                 # #4141: the rebuild warns as its parse does.
                 with warnings.catch_warnings(record=True) as rebuilt:
                     warnings.simplefilter('always')
