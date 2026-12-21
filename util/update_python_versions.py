@@ -597,10 +597,12 @@ def workflow_labels(workflows: 'dict[str, Any]') -> 'dict[str, list[str]]':
         label its ``matrix.os || '...'`` falls back to, but a job with
         ``continue-on-error: true``, which fails no run (#2060).
 
-    A job whose ``os`` axis is read from the workflow's inputs counts in none of
-    them: it runs where its dispatcher chooses, as :file:`benchmark.yml`'s
-    ``benchmark`` does, and gates nothing (#2125). So a job that gates a run must not
-    take its runner from an input: it would be left out of the tiers' labels.
+    A job whose ``os`` axis names the workflow's inputs, beside literal labels or
+    not, counts in none of them: it runs where its dispatcher chooses, as
+    :file:`benchmark.yml`'s ``benchmark`` does, and gates nothing (#2125). So a job that
+    gates a run must not take its runner from an input: it would be left out of the
+    tiers' labels. Any other expression in an axis ``${{ matrix.os }}`` reads is
+    refused, as it names no label (#4130).
 
     """
     default, axis, latest = set(), set(), set()  # type: set[str], set[str], set[str]
@@ -638,6 +640,9 @@ def workflow_labels(workflows: 'dict[str, Any]') -> 'dict[str, list[str]]':
                     labels = ((job.get('strategy') or {}).get('matrix') or {}).get('os')
                     if not isinstance(labels, list):
                         raise ValueError(f'{name} {job_id} runs on matrix.os, which is not a literal list')
+                    for label in map(str, labels):
+                        if '${{' in label:
+                            raise ValueError(f'{name} {job_id} runs on {label!r} in matrix.os, which this cannot read')
                     axis.update(map(str, labels))
                 elif '${{' not in runs_on:
                     default.add(runs_on)

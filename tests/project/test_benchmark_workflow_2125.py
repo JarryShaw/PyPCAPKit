@@ -334,6 +334,25 @@ class TestTheTiersIgnoreTheRunner(unittest.TestCase):
         workflows[WORKFLOW]['jobs']['benchmark']['strategy']['matrix']['os'] = [DEFAULT_RUNNER]
         self.assertIn(DEFAULT_RUNNER, self.module.workflow_labels(workflows)['default'])
 
+    def axis(self, *labels: 'str') -> 'dict[str, Any]':
+        """The real workflows, the benchmark running on ``${{ matrix.os }}`` over ``labels``."""
+        workflows = self.workflows()
+        benchmark = workflows[WORKFLOW]['jobs']['benchmark']
+        benchmark['runs-on'], benchmark['strategy']['matrix']['os'] = '${{ matrix.os }}', list(labels)
+        return workflows
+
+    def test_a_literal_label_beside_an_input_adds_none(self) -> None:
+        without = self.workflows()
+        del without[WORKFLOW]
+        self.assertEqual(self.module.workflow_labels(self.axis(DEFAULT_RUNNER, '${{ inputs.runner }}')),
+                         self.module.workflow_labels(without))
+
+    def test_another_expression_in_the_axis_is_refused(self) -> None:
+        """#4130: only an input is skipped; any other expression names no label."""
+        with self.assertRaisesRegex(ValueError, re.escape(
+                "benchmark.yml benchmark runs on '${{ vars.runner }}' in matrix.os, which this cannot read")):
+            self.module.workflow_labels(self.axis(DEFAULT_RUNNER, '${{ vars.runner }}'))
+
 
 @unittest.skipIf(not BASH, 'needs bash on PATH')
 class _Scratch(unittest.TestCase):
