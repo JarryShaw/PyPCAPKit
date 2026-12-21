@@ -58,6 +58,8 @@ _CONTENTS = {
                        {'service': 2, 'parameters': tuple({'number': number, 'value': 0}
                                                           for number in (133, 134, 135, 136))},
                        {'service': 5})},
+    14: {'options': ({'class_num': 3, 'contents': {'address': '192.0.2.11', 'lih': 2}},),
+         'elements': ({'p_type': 1, 'information': bytes(8)}, {'p_type': 2, 'information': b'user'})},
     15: {'address': '192.0.2.8'},
     16: {'label': 16},
     19: {'l3pid': 0x0800},

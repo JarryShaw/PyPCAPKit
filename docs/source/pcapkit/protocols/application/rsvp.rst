@@ -49,9 +49,9 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
            to the RSVP Length, as a Length, a Class-Num, a C-Type and the contents,
            which are decoded where __object__ has the Class-Num and its C-Type a format,
            as SESSION, RSVP_HOP, ERROR_SPEC, SCOPE, RESV_CONFIRM and HELLO of C-Type 1
-           or 2, INTEGRITY, TIME_VALUES, STYLE, RSVP_LABEL, EXPLICIT_ROUTE, RECORD_ROUTE
-           and CHALLENGE of C-Type 1, FLOWSPEC, SENDER_TSPEC and ADSPEC of C-Type 2,
-           SESSION_ATTRIBUTE of C-Type 1 or 7, FILTER_SPEC, SENDER_TEMPLATE and
+           or 2, INTEGRITY, TIME_VALUES, STYLE, RSVP_LABEL, EXPLICIT_ROUTE, RECORD_ROUTE,
+           CHALLENGE and POLICY_DATA of C-Type 1, FLOWSPEC, SENDER_TSPEC and ADSPEC of
+           C-Type 2, SESSION_ATTRIBUTE of C-Type 1 or 7, FILTER_SPEC, SENDER_TEMPLATE and
            LABEL_REQUEST of C-Type 1, 2 or 3, or another format registered with
            register_object, and kept as octets otherwise.
        }
@@ -62,7 +62,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
        T -->|"yes: Path, Resv, PathErr,<br/>ResvErr, PathTear, ResvTear,<br/>ResvConf, Hello,<br/>Integrity Challenge and<br/>Integrity Response"| O
        O["each object to the RSVP Length:<br/>a Length, a Class-Num,<br/>a C-Type and the contents"] --> C
        C{"__object__ has the Class-Num,<br/>and its C-Type a format?"}
-       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, INTEGRITY,<br/>TIME_VALUES, STYLE, RSVP_LABEL,<br/>EXPLICIT_ROUTE, RECORD_ROUTE<br/>and CHALLENGE of C-Type 1,<br/>FLOWSPEC, SENDER_TSPEC<br/>and ADSPEC of C-Type 2, SESSION_ATTRIBUTE<br/>of C-Type 1 or 7, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
+       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, INTEGRITY,<br/>TIME_VALUES, STYLE, RSVP_LABEL,<br/>EXPLICIT_ROUTE, RECORD_ROUTE,<br/>CHALLENGE and POLICY_DATA<br/>of C-Type 1,<br/>FLOWSPEC, SENDER_TSPEC<br/>and ADSPEC of C-Type 2, SESSION_ATTRIBUTE<br/>of C-Type 1 or 7, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
        C -->|"yes: another format registered<br/>with register_object"| D
        C -->|no| K["the contents kept as octets"]
 
@@ -115,6 +115,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _read_obj_style
    .. automethod:: _read_obj_intserv
    .. automethod:: _read_obj_filter_spec
+   .. automethod:: _read_obj_policy_data
    .. automethod:: _read_obj_resv_confirm
    .. automethod:: _read_obj_label
    .. automethod:: _read_obj_label_request
@@ -134,6 +135,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _make_obj_style
    .. automethod:: _make_obj_intserv
    .. automethod:: _make_obj_filter_spec
+   .. automethod:: _make_obj_policy_data
    .. automethod:: _make_obj_resv_confirm
    .. automethod:: _make_obj_label
    .. automethod:: _make_obj_label_request
@@ -150,7 +152,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _read_intserv_parameter
    .. automethod:: _make_intserv_fragment
    .. automethod:: _make_intserv_parameter
-   .. automethod:: _make_intserv_items
+   .. automethod:: _make_rsvp_items
    .. automethod:: _make_intserv_length
    .. automethod:: _intserv_formatted
    .. automethod:: _read_intserv_float
@@ -239,6 +241,14 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.application.rsvp.data.FlowLabelFilterSpec
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.PolicyData
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.PolicyElement
    :members:
    :show-inheritance:
 
@@ -368,7 +378,8 @@ throws at the first the capture does not hold, which tshark 5.0.1 calls
 are a FILTER_SPEC or SENDER_TEMPLATE of C-Type 3, which
 ``dissect_rsvp_template_filter`` reads as data, to the Length, so that it
 throws only at a capture cut inside it, on the wire, as does a CHALLENGE, which
-``dissect_rsvp_unknown`` reads so, as Wireshark has no CHALLENGE format; an
+``dissect_rsvp_unknown`` reads so, as Wireshark has no CHALLENGE format, and a
+POLICY_DATA, whose contents ``dissect_rsvp_policy`` reads so; an
 INTEGRITY's Keyed Message Digest, which ``dissect_rsvp_integrity`` reads by the
 Length less 20, so that a Length below 19 throws as past the octets on the
 wire, and one of 19 reads to the end of those captured; an ERROR_SPEC of no
@@ -552,9 +563,9 @@ were measured with each row's object after an RSVP_HOP.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` checks
        no ``Length`` (:file:`scapy/contrib/rsvp.py`)
-   * - RSVP, an RSVP_HOP, INTEGRITY, TIME_VALUES, LABEL_REQUEST or CHALLENGE
-       of a C-Type other than 1, or a SENDER_TSPEC or ADSPEC of one other than
-       2, :meth:`RSVP._read_obj_hop
+   * - RSVP, an RSVP_HOP, INTEGRITY, TIME_VALUES, LABEL_REQUEST, CHALLENGE or
+       POLICY_DATA of a C-Type other than 1, or a SENDER_TSPEC or ADSPEC of one
+       other than 2, :meth:`RSVP._read_obj_hop
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_hop>`,
        :meth:`RSVP._read_obj_integrity
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_integrity>`,
@@ -563,7 +574,9 @@ were measured with each row's object after an RSVP_HOP.
        :meth:`RSVP._read_obj_label_request
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_label_request>`,
        :meth:`RSVP._read_obj_challenge
-       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_challenge>`
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_challenge>`,
+       :meth:`RSVP._read_obj_policy_data
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_policy_data>`
        and :meth:`RSVP._read_obj_intserv
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_intserv>`
      - unset
@@ -573,9 +586,9 @@ were measured with each row's object after an RSVP_HOP.
        2 or 3 with an ATM or Frame Relay label range
        (:rfc:`3209#section-4.2.2`, :rfc:`3209#section-4.2.3`), and one of
        another C-Type, such as an RSVP_HOP of C-Type 3 or 4 or a LABEL_REQUEST
-       of C-Type 4 or 5, or a TIME_VALUES, an INTEGRITY or a CHALLENGE, as raw
-       octets, as :rfc:`2205#appendix-A`, :rfc:`3209#section-4.2` and
-       :rfc:`2747` give their contents
+       of C-Type 4 or 5, or a TIME_VALUES, an INTEGRITY, a CHALLENGE or a
+       POLICY_DATA, as raw octets, as :rfc:`2205#appendix-A`,
+       :rfc:`3209#section-4.2`, :rfc:`2747` and :rfc:`2750` give their contents
        no format, and a SENDER_TSPEC or ADSPEC of a C-Type other than 2 as raw
        octets, as :rfc:`2210#section-3.1` and :rfc:`2210#section-3.3` give
        C-Type 2 alone the Integrated Services format
@@ -587,7 +600,8 @@ were measured with each row's object after an RSVP_HOP.
        RSVP_HOP of C-Type 3 or 4, or a LABEL_REQUEST of C-Type 4 or 5, by a
        layout :mod:`pcapkit` keeps as octets, as the paragraphs above have
        it, and one of another C-Type, or a TIME_VALUES, as data, as
-       ``dissect_rsvp_unknown`` reads a CHALLENGE of any C-Type; an ADSPEC or
+       ``dissect_rsvp_unknown`` reads a CHALLENGE and ``dissect_rsvp_policy`` a
+       POLICY_DATA of any C-Type; an ADSPEC or
        INTEGRITY of another C-Type is kept as raw octets too, departing from
        ``dissect_rsvp_adspec`` and ``dissect_rsvp_integrity``, which read one
        of any C-Type by C-Type 2's or C-Type 1's layout, as no RFC gives
@@ -611,8 +625,8 @@ were measured with each row's object after an RSVP_HOP.
        or a SENDER_TSPEC's data, an IPv6 RSVP_HOP's
        last 12, an IF_ID RSVP_HOP's TLVs and a label range among them: an
        object's C-Type names its format within its class, and its Length
-       ends it (:rfc:`2205#section-3.1.2`). An INTEGRITY or a CHALLENGE it
-       hands to ``RSVP_Data``, which reads no field of it
+       ends it (:rfc:`2205#section-3.1.2`). An INTEGRITY, a CHALLENGE or a
+       POLICY_DATA it hands to ``RSVP_Data``, which reads no field of it
        (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, contents not of the size their C-Type gives,
        :meth:`RSVP._read_rsvp_object
@@ -627,9 +641,13 @@ were measured with each row's object after an RSVP_HOP.
        SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC,
        SENDER_TSPEC or ADSPEC of C-Type 2 below its message header, whose
        overall length is not that of its contents, or with a fragment or parameter
-       past the one holding it (:rfc:`2210`, appendix 1), and an INTEGRITY
+       past the one holding it (:rfc:`2210`, appendix 1), an INTEGRITY
        below the 16 octets ahead of its Keyed Message Digest
-       (:rfc:`2747#section-2.1`)
+       (:rfc:`2747#section-2.1`), and a POLICY_DATA below the 4 octets ahead
+       of its Option List, whose Data Offset is below 8 or past the object,
+       or with an option below its header or past the Data Offset, or a
+       policy element below 4 octets or past the object
+       (:rfc:`2750#section-3.1`, :rfc:`2750#section-3.3`)
    * -
      - ``wireshark``
      - they are kept as raw octets silently, departing from
@@ -649,8 +667,10 @@ were measured with each row's object after an RSVP_HOP.
        it ends on them, as a capture cut stays a short read (:issue:`2880`),
        as is a FILTER_SPEC or SENDER_TEMPLATE of C-Type 3 that a cut ends
        inside, whose contents ``dissect_rsvp_template_filter`` reads as data,
-       to the Length, and a CHALLENGE, which ``dissect_rsvp_unknown`` reads
-       so. ``dissect_rsvp_integrity`` is followed so for an INTEGRITY, and
+       to the Length, a CHALLENGE, which ``dissect_rsvp_unknown`` reads so,
+       and a POLICY_DATA, which ``dissect_rsvp_policy`` reads so, as tshark
+       5.0.1 reads each of those above silently.
+       ``dissect_rsvp_integrity`` is followed so for an INTEGRITY, and
        its Keyed Message Digest, which it reads by the Length less 20: one
        whose Length is below 19 is refused where the capture holds the fields
        ahead of the digest, as tshark 5.0.1 reads one of 16 or 4 as malformed
@@ -695,8 +715,8 @@ were measured with each row's object after an RSVP_HOP.
        ``RSVP_Data`` keeps an ERROR_SPEC's, a SCOPE's, a STYLE's, a
        FILTER_SPEC's, a SENDER_TEMPLATE's, a RESV_CONFIRM's, an RSVP_LABEL's,
        an EXPLICIT_ROUTE's, a RECORD_ROUTE's, a HELLO's, a FLOWSPEC's, an
-       ADSPEC's, an INTEGRITY's or a CHALLENGE's by the Length; a
-       SENDER_TSPEC's ``RSVP_SenderTSPEC`` reads an Integrated Services message
+       ADSPEC's, an INTEGRITY's, a CHALLENGE's or a POLICY_DATA's by the Length;
+       a SENDER_TSPEC's ``RSVP_SenderTSPEC`` reads an Integrated Services message
        and service header as 8 octets, and the rest to the Length as data, and
        a SESSION_ATTRIBUTE's ``RSVP_SessionAttrb`` reads as 3 octets, a 2-octet
        ``Name_length`` and a name of that length, whatever the C-Type, for the
@@ -857,6 +877,67 @@ were measured with each row's object after an RSVP_HOP.
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
        FILTER_SPEC or SENDER_TEMPLATE to ``RSVP_Data``, which reads no field
        of it (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, a POLICY_DATA whose Reserved field is not zero, or with an option
+       other than a FILTER_SPEC, a SCOPE, an RSVP_HOP, an INTEGRITY or a
+       TIME_VALUES, :meth:`RSVP._read_obj_policy_data
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_policy_data>`
+     - unset
+     - it is read on and warned of, once for each, and refused on
+       construction, as :rfc:`2750#section-3.1` has the Reserved field be 0,
+       and :rfc:`2750#section-3.2` describes the set of options that may
+       appear in a POLICY_DATA; a POLICY_DATA option's contents are kept as
+       raw octets, as they would hold options in turn
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_policy`` reads the
+       contents as data, flagging none (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
+       POLICY_DATA to ``RSVP_Data``, which reads no field of it
+       (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, a POLICY_DATA whose options hold both a FILTER_SPEC and a SCOPE,
+       :meth:`RSVP._read_obj_policy_data
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_policy_data>`
+     - unset
+     - it is read on and warned of, once, and refused on construction, as
+       :rfc:`2750#section-3.2` has the two be mutually exclusive, not to be
+       mixed
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_policy`` reads the
+       contents as data, flagging none (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` hands a
+       POLICY_DATA to ``RSVP_Data``, which reads no field of it
+       (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an option of a POLICY_DATA, :meth:`RSVP._read_obj_policy_data
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_policy_data>`
+     - unset
+     - it is read as any object is, the rows above applying to it, as
+       :rfc:`2750#section-3.2` has every option be an RSVP object
+   * -
+     - ``wireshark``
+     - it is read as any object is under ``wireshark``, the rows above
+       applying to it, departing from ``dissect_rsvp_policy``, which reads
+       the Option List as data, as :rfc:`2750#section-3.2` has every option be
+       an RSVP object, and :mod:`pcapkit` reads it as one; one those rows
+       refuse leaves the POLICY_DATA's contents as raw octets, silently
+       (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Data`` reads no
+       field of a POLICY_DATA (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, a LABEL_REQUEST of a Frame Relay label range whose DLI is
        neither 0 nor 2, or is 0 under a DLCI setting a bit past the 10 it
        gives, :meth:`RSVP._read_obj_label_request
