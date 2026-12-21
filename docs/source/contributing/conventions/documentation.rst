@@ -430,6 +430,10 @@ is public, in place of a ``versionadded`` of its own (JarryShaw/DictDumper@71134
 **for its release**, a changelog *Fixed* entry as much as a *Changed* one, so the
 release that brought a regression and the one that fixed it get one each: the owner's
 ruling on JarryShaw/DictDumper#377, ported on :issue:`3892`.
+A change to which exception a call raises, where both releases refuse the call, gives
+the object a ``versionchanged`` and the release's changelog a clause, breaking or not
+(:ref:`process`): the owner's ruling on JarryShaw/DictDumper#533, ported on
+:issue:`4159`.
 
 **A directive names a release**: a changelog page's, a post-release its *Also released*
 paragraph dates, the release ``__version__`` leads up to or the patch, minor or major
