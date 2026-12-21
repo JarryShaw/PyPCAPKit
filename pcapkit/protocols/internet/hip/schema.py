@@ -36,7 +36,6 @@ from pcapkit.protocols.internet.hip.const import ID_LIST_LIMIT, LOCATOR_SET_LEN
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
-from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 __all__ = [
     'HIP',
@@ -1178,7 +1177,16 @@ class EncryptedParameter(Parameter, code=Enum_Parameter.ENCRYPTED):
             first six of each, in order, under ``__hip_ciphers__`` (see
             :meth:`HIPCipherParameter.post_process`): the first ``ENCRYPTED``
             parameter takes the first cipher ID, the next one the next, as
-            ``__hip_encrypted__`` counts them (:issue:`2708`).
+            ``__hip_encrypted__`` counts them (:issue:`2708`). One with no
+            cipher ID left takes a placeholder, which :meth:`HIP._read_param_encrypted
+            <pcapkit.protocols.internet.hip.protocol.HIP._read_param_encrypted>`
+            reports.
+
+        .. versionchanged:: 1.13.0
+
+           Reports nothing, where it warned of a missing ``HIP_CIPHER``
+           parameter and of too many ``ENCRYPTED`` parameters, which a rebuild
+           never reported: the reader reports them (:issue:`4141`).
 
         """
         index = packet.get('__hip_encrypted__', 0)
@@ -1190,12 +1198,8 @@ class EncryptedParameter(Parameter, code=Enum_Parameter.ENCRYPTED):
 
         cipher_ids = packet.get('__hip_ciphers__', ())  # type: tuple[Enum_Cipher, ...]
         if not cipher_ids:
-            warn(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] '
-                 'missing HIP_CIPHER parameter', ProtocolWarning)
             cipher_id = Enum_Cipher(0xffff)
         elif index >= len(cipher_ids):
-            warn(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] '
-                 'too many ENCRYPTED parameters', ProtocolWarning)
             cipher_id = Enum_Cipher(0xfffe)
         else:
             cipher_id = cipher_ids[index]

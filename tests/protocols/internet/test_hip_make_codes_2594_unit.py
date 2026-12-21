@@ -218,7 +218,10 @@ class HIPMakeCodeTests(MakeCodeChecks, unittest.TestCase):
             args = dict(extra)
             if value is not None:
                 args[argument] = [value] if listed else value
-            return HIP.from_fields(version=version, parameters=[(Parameter[code], args)],
+            # NOTE: The HIP_CIPHER an ENCRYPTED parameter takes its cipher from keeps the packet
+            # conformant (#4142); the cipher ID checked is the ENCRYPTED maker's own.
+            before = [(Parameter.HIP_CIPHER, {'ciphers': [1]})] if code == 'ENCRYPTED' else []
+            return HIP.from_fields(version=version, parameters=[*before, (Parameter[code], args)],
                                    extension=True).data
 
         return version, build

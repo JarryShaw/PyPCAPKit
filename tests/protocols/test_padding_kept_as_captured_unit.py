@@ -58,11 +58,12 @@ FRAMES = {
 }
 
 #: HIP parameters whose reserved octets are ``ff`` (the sites listed on
-#: #1223), and one whose trailing padding is not zero.
+#: #1223), and one whose trailing padding is not zero. ``ENCRYPTED`` follows
+#: the ``HIP_CIPHER`` it takes its cipher from, NULL-ENCRYPT (#4142).
 HIP_PARAMS = {
     'R1_COUNTER': '0081000cffffffff00000000aabbccdd',
     'NAT_TRAVERSAL_MODE': '02600002ffff0000',
-    'ENCRYPTED': '02810004ffffffff',
+    'ENCRYPTED': '0243000200010000' '02810004ffffffff',
     'NOTIFICATION': '03400004ffff4000',
     'REG_FROM': '03b60014000011ff' + '00' * 16,
     'ESP_TRANSFORM': '0fff0002ffff0000',

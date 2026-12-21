@@ -603,11 +603,13 @@ class HIPUnitTests(unittest.TestCase):
         encrypted_schema = hip_schema.EncryptedParameter(type=Parameter.ENCRYPTED, len=8,
                                                          iv=b'iv', data=b'data')
         encrypted_schema.cipher = Cipher.NULL_ENCRYPT
-        self.assertEqual(proto._read_param_encrypted(
-            encrypted_schema,
-            version=2,
-            options=options,
-        ).data, b'data')
+        # #4141: with no HIP_CIPHER among ``options``, the reader reports it.
+        with self.assertWarnsRegex(Warning, r'^HIP: \[ParamNo 641\] missing HIP_CIPHER parameter$'):
+            self.assertEqual(proto._read_param_encrypted(
+                encrypted_schema,
+                version=2,
+                options=options,
+            ).data, b'data')
 
         for algorithm, identity in [
             (HIAlgorithm.ECDSA, hip_schema.ECDSACurveHostIdentity(
@@ -2354,6 +2356,8 @@ class HIPUnitTests(unittest.TestCase):
             self.assertEqual(copy.counter, 0xaabbccdd)
 
     def test_hip_schema_selectors_and_encrypted_parameter_branches(self) -> None:
+        import warnings
+
         from pcapkit.const.hip.cipher import Cipher
         from pcapkit.const.hip.hi_algorithm import HIAlgorithm
         from pcapkit.const.hip.parameter import Parameter
@@ -2401,35 +2405,32 @@ class HIPUnitTests(unittest.TestCase):
         with self.assertRaisesRegex(ProtocolError, 'invalid parameter length'):
             hip_schema.transport_format_list_len({'len': -1})
 
-        missing_packet: dict[str, object] = {}
-        with mock.patch('pcapkit.protocols.internet.hip.schema.warn') as warn:
+        # #4141: the schema takes a placeholder cipher quietly, which the reader
+        # reports, as a rebuild need not unpack the schema at all.
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            missing_packet: dict[str, object] = {}
             hip_schema.EncryptedParameter.pre_unpack(missing_packet)
-        self.assertEqual(missing_packet['__cipher__'], Cipher.get(0xffff))
-        warn.assert_called_once()
+            self.assertEqual(missing_packet['__cipher__'], Cipher.get(0xffff))
 
-        # #2708: the cipher comes from the ``HIP_CIPHER`` parameters unpacked
-        # before it into the same context, as the parameters of one area are.
-        no_cipher_packet: dict[str, object] = {}
-        hip_schema.HIPCipherParameter.unpack(b'\x02\x43\x00\x00' + bytes(4), packet=no_cipher_packet)
-        with mock.patch('pcapkit.protocols.internet.hip.schema.warn') as warn:
+            # #2708: the cipher comes from the ``HIP_CIPHER`` parameters unpacked
+            # before it into the same context, as the parameters of one area are.
+            no_cipher_packet: dict[str, object] = {}
+            hip_schema.HIPCipherParameter.unpack(b'\x02\x43\x00\x00' + bytes(4), packet=no_cipher_packet)
             hip_schema.EncryptedParameter.pre_unpack(no_cipher_packet)
-        self.assertEqual(no_cipher_packet['__cipher__'], Cipher.get(0xffff))
-        warn.assert_called_once()
+            self.assertEqual(no_cipher_packet['__cipher__'], Cipher.get(0xffff))
 
-        cipher_packet: dict[str, object] = {}
-        hip_schema.HIPCipherParameter.unpack(b'\x02\x43\x00\x04\x00\x02\x00\x01', packet=cipher_packet)
-        with mock.patch('pcapkit.protocols.internet.hip.schema.warn') as warn:
+            cipher_packet: dict[str, object] = {}
+            hip_schema.HIPCipherParameter.unpack(b'\x02\x43\x00\x04\x00\x02\x00\x01', packet=cipher_packet)
             hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-        self.assertIs(cipher_packet['__cipher__'], Cipher.AES_128_CBC)
-        warn.assert_not_called()
+            self.assertIs(cipher_packet['__cipher__'], Cipher.AES_128_CBC)
 
-        hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-        self.assertIs(cipher_packet['__cipher__'], Cipher.NULL_ENCRYPT)
-
-        with mock.patch('pcapkit.protocols.internet.hip.schema.warn') as warn:
             hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-        self.assertEqual(cipher_packet['__cipher__'], Cipher.get(0xfffe))
-        warn.assert_called_once()
+            self.assertIs(cipher_packet['__cipher__'], Cipher.NULL_ENCRYPT)
+
+            hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
+            self.assertEqual(cipher_packet['__cipher__'], Cipher.get(0xfffe))
+        self.assertEqual([str(item.message) for item in caught], [])
 
         encrypted = hip_schema.EncryptedParameter(
             type=Parameter.ENCRYPTED,
