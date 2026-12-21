@@ -64,6 +64,7 @@ from pcapkit.corekit.context import ContextRegistry, ProtocolContext
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.bgp.const import (BGP_CLASSES, BGP_CLASSFUL_FIXED,
@@ -554,8 +555,8 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 fields of its Type, whether the capture cut the message or not.
 
         """
-        cut = schema.__dict__.get('__short_read__')
-        if (cut is not None and cut[0] != 'message') or length < header:
+        cut = cut_at(schema)
+        if (cut is not None and cut.field != 'message') or length < header:
             raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
         if schema.length < header:
             raise ProtocolError(f'{self.alias}: invalid length: {schema.length}')
@@ -563,7 +564,7 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
         if len(schema.message) < minimum.get(int(schema.type), 0):
             raise ProtocolError(f'{self.alias}: [Type {int(schema.type)}] invalid length: {schema.length}')
-        return None if cut is None else cut[1]
+        return None if cut is None else cut.count
 
     def _check_bgp_version(self, type_: 'int', octets: 'bytes', version: 'int') -> 'None':
         """Refuse an OPEN of a version other than the member's own.

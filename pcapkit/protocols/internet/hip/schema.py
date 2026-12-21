@@ -647,7 +647,8 @@ def locator_set_padding_len(pkt: 'dict[str, Any]') -> 'int':
        A ``Length`` the data ends before gives zero (:issue:`3827`).
 
     """
-    return parameter_padding_len({'len': pkt[LOCATOR_SET_LEN], '__short_read__': cut_at(pkt)})
+    length = pkt[LOCATOR_SET_LEN]
+    return 0 if _param_len_cut(pkt) else parameter_padding_len({'len': length})
 
 
 def locator_set_extent(pkt: 'dict[str, Any]') -> 'int':

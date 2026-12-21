@@ -34,7 +34,8 @@ from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_Mobility
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import carry_cut, cut_on_its_own, hoist_short_read
+from pcapkit.corekit.schema.short_read import (carry_cut, cut_at, cut_on_its_own, field_cut,
+                                               hoist_short_read)
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
@@ -1007,7 +1008,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if meth != self._read_cxtp_none:  # pylint: disable=comparison-with-callable
             schema = Schema_CXTPMessage.registry[code].unpack(  # pylint: disable=unsubscriptable-object
                 octets, size, carry_cut({}))
-            if '__short_read__' in schema.__dict__:
+            if cut_at(schema) is not None:
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CXTP message length '
                                     f'{size}, short of the fields of its type {code}')
             model = meth(schema, message=message)
@@ -2833,16 +2834,14 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if name is not None:
             # NOTE: A field the body's record ends the data in or before holds a zero the cut left, behind IP as on its
             # own, as a cut is a short read (#2880).
-            record = schema.__dict__.get('__short_read__')
-            names = list(schema.__fields__)
-            return record is not None and names.index(record[0]) <= names.index(name)
+            return field_cut(schema, name)
         # NOTE: The header records a cut its body reads as whole within the octets captured, as past a HAAD Reply's
         # whole addresses (#3888).
         # NOTE: The header ``from_data`` makes from a cut data model holds zeros past the octets captured and records
         # the cut on itself alone, so its body reads as cut, as the parse it rebuilds read it (#2880, #3880).
         lengths = frame_length.get()
-        return ('__short_read__' in schema.__dict__ or '__short_read__' in self.__header__.__dict__
-                or self.__short_read__ is not None or (lengths is not None and lengths[1] > lengths[0]))
+        return (cut_at(schema) is not None or cut_at(self.__header__) is not None
+                or cut_at(self) is not None or (lengths is not None and lengths[1] > lengths[0]))
 
     def _read_original_datagram(self, data: 'bytes', *, words: 'int', unit: 'int', message: 'int',
                                 cut: 'bool') -> 'tuple[bytes, Optional[Data_Extension]]':
@@ -2945,7 +2944,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if words is None:
             return data, 0
         words = self._make_uint(words, bits=8, name='length attribute')
-        record = model.get('__short_read__') if callable(getattr(model, 'get', None)) else None
+        record = cut_at(model) if isinstance(model, collections.abc.Mapping) else None
         if extension is not None and not words:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: 0 words before an '
                                 'extension, which a zero says there is none of')
@@ -3230,7 +3229,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         if meth != self._read_obj_none:  # pylint: disable=comparison-with-callable
             schema = Schema_ExtensionObject.registry[code].unpack(  # pylint: disable=unsubscriptable-object
                 octets, len(octets), carry_cut({}))
-            if '__short_read__' in schema.__dict__:
+            if cut_at(schema) is not None:
                 # NOTE: Wireshark reads the pieces of an MPLS Label Stack or Interface Information Object
                 # that fit, unflagged (epan/dissectors/packet-icmp.c).
                 nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
@@ -3709,7 +3708,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if meth != self._read_card_none:  # pylint: disable=comparison-with-callable
                 schema = Schema_CARDOption.registry[code].unpack(  # pylint: disable=unsubscriptable-object
                     octets, size, carry_cut({}))
-                if '__short_read__' not in schema.__dict__:
+                if cut_at(schema) is None:
                     model = meth(schema, message=message)
                 else:
                     # NOTE: As an option whose Length ends inside its fields is warned of and read on (#3236);
@@ -4050,7 +4049,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             if meth != self._read_fmipv4_none:  # pylint: disable=comparison-with-callable
                 schema = Schema_FMIPv4Option.registry[code].unpack(  # pylint: disable=unsubscriptable-object
                     octets, size, carry_cut({}))
-                short = '__short_read__' in schema.__dict__
+                short = cut_at(schema) is not None
                 if not short and len(schema) == size:
                     model = meth(schema, message=message)
                 else:

@@ -36,7 +36,7 @@ from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
-from pcapkit.corekit.schema.short_read import hoist_short_read
+from pcapkit.corekit.schema.short_read import cut_at, hoist_short_read
 from pcapkit.protocols.internet.icmp.const import (FMIPV4_CODES, FMIPV4_REQUIRED_OPTIONS,
                                                    FMIPV4_RESERVED_BITS)
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
@@ -409,7 +409,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 ChecksumStatus, verify_message)
             # NOTE: A message whose header records a cut leaves part of what the
             # checksum covers uncaptured, as for GRE and IGMP (#2711).
-            if '__short_read__' in schema.__dict__:
+            if cut_at(schema) is not None:
                 status = ChecksumStatus.TRUNCATED
             else:
                 status = verify_message(self.alias, self._checksum_octets(self._data), schema.checksum,

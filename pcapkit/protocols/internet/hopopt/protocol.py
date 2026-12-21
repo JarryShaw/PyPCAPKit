@@ -39,6 +39,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.hopopt.data import HOPOPT as Data_HOPOPT
 from pcapkit.protocols.internet.hopopt.data import CALIPSOOption as Data_CALIPSOOption
@@ -579,7 +580,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             'next': data.next,
             'options': data.options,
             'payload': cls._make_payload(data),
-            'len': octets_to_ext_len(data.length) if data.get('__short_read__') is not None else None,
+            'len': octets_to_ext_len(data.length) if cut_at(data) is not None else None,
         }
 
     def _read_hopopt_options(self, length: 'int') -> 'Option':
@@ -632,7 +633,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             # NOTE: A capture-cut option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back (#2694), or is refused (#1325).
             declared = declared_octets(schema, option_length)
-            if '__short_read__' in schema.__dict__ and declared is None:
+            if cut_at(schema) is not None and declared is None:
                 try:
                     with CaughtByCaller(BaseError):
                         data = meth(schema, options=options)
@@ -650,7 +651,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             counter += len(schema) if declared is None else len(declared)
 
         # check threshold, which a header the capture cut short falls short of (#2694)
-        if counter != length and '__short_read__' not in self.__header__.__dict__:
+        if counter != length and cut_at(self.__header__) is None:
             raise ProtocolError('HOPOPT: invalid format')
         return options
 
@@ -1345,8 +1346,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
 
         # NOTE: A length or S field the data ends before is the cut's zero, the short read's (#2727, #3836); a rebuild
         # from a cut data model reads as the parse did (#3433), and ``OptionField`` compares a short length (#3911).
-        record = schema.__dict__.get('__short_read__')
-        if self.__short_read__ is not None or record is not None and record[0] in ('len', 'flags'):
+        if cut_at(self) is not None or field_cut(schema, 'flags'):
             pass
         elif kind == kind.IPV6_SOURCE_ADDRESS:
             if clen > 2:
@@ -2276,7 +2276,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         # NOTE: A cut before the S field leaves the length parsed past the seed-id type's, which a parse
         # checks the option by and a rebuild of the cut writes, the padding taking the rest (#3836).
         if (opt is not None and getattr(opt, 'length', 0) - 2 > clen
-                and (constructing.get() is None or self.__short_read__ is not None)):
+                and (constructing.get() is None or cut_at(self) is not None)):
             clen = opt.length - 2
 
         return Schema_MPLOption(

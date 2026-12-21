@@ -2126,7 +2126,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: Without its length, the Pad octets Scapy handed on, which no cut cuts back, would be written as
         # zeros the capture never held (#4078).
         elif (route is not None and getattr(route, 'length', None) is None and config.MIMIC == 'scapy'
-                and self.__short_read__ is None and cut_at(route) is None and len(padding) < pad):
+                and cut_at(self) is None and cut_at(route) is None and len(padding) < pad):
             raise ProtocolError(f'{self.alias}: [TypeNo {type}] RPL source route needs its length, as it holds '
                                 f'{len(padding)} of its {pad} Pad octets and Scapy handed the rest on')
         return schema

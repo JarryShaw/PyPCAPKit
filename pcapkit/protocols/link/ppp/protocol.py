@@ -55,6 +55,7 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.option_length import check_length
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_CBCP_CALLBACK_ADDRESS,
                                               _MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
@@ -464,7 +465,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         control_packet = None
         if packet is not None:
             if (type(packet).__fixed__ is None and packet.length < 4
-                    and getattr(schema, '__short_read__', None) is None):
+                    and cut_at(schema) is None):
                 silent = schema.protocol in _SILENT_SHORT_LENGTH.get(config.MIMIC or '', frozenset())
                 nonconforming(f'{self.alias}: invalid control packet length: {packet.length}',
                               mimic='accept' if silent else None)
@@ -1060,7 +1061,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 cut short.
 
         """
-        if packet.length < PPP_VSNCP_FIXED_LENGTH and getattr(self.__header__, '__short_read__', None) is None:
+        if packet.length < PPP_VSNCP_FIXED_LENGTH and cut_at(self.__header__) is None:
             raise ProtocolError(f'{self.alias}: VSNCP packet of {packet.length} octet(s) has no OUI')
         size = max(packet.length - PPP_VSNCP_FIXED_LENGTH, 0)
         return Data_VSNCPPacket(
@@ -1155,7 +1156,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             ProtocolWarning: Likewise, on a parse or a rebuild.
 
         """
-        short = getattr(self.__header__, '__short_read__', None) is not None
+        short = cut_at(self.__header__) is not None
         # NOTE: A receiver drops any other Code ([MS-CBCP] sections 3.1.5.1 and 3.2.5.1).
         if packet.code not in PPP_CBCP_CODES and not short:
             nonconforming(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
@@ -1208,7 +1209,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
                 a capture cut short.
 
         """
-        if getattr(self.__header__, '__short_read__', None) is None:
+        if cut_at(self.__header__) is None:
             if packet.type not in list(Enum_BAPType):
                 raise ProtocolError(f'{self.alias}: unknown BAP datagram type: {packet.type!r}')
             if packet.type in PPP_BAP_RESPONSES and packet.length < 5:
@@ -1462,7 +1463,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         """
         oui = packet.get('oui', 0)
-        if oui is not None or self.__short_read__ is None:
+        if oui is not None or cut_at(self) is None:
             oui = self._make_pack(self._make_uint(oui, bits=24, name='OUI'), size=3)
         made = self._make_lcp_format(packet, None, extra=PPP_VSNCP_FIXED_LENGTH - 4)
         return Schema_VSNCPPacket(code=made.code, identifier=made.identifier, length=made.length,
@@ -1734,7 +1735,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
            terminating zero within it is refused (:issue:`3972`).
 
         """
-        if getattr(self.__header__, '__short_read__', None) is None:
+        if cut_at(self.__header__) is None:
             for option in options:
                 if option.length < 2:
                     raise ProtocolError(f'{self.alias}: invalid option length: {option.length}')
@@ -1758,7 +1759,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             # NOTE: A Length of 4 or below is the Length check's to report, and a cut reads the octets it
             # leaves out as zeros, so its Addresses are not those sent (#3972).
             verdict = engine_verdict(_MIMIC_CBCP_ADDRESS, (protocol, item.type))
-            if verdict is not None and item.length > 4 and getattr(self.__header__, '__short_read__', None) is None \
+            if verdict is not None and item.length > 4 and cut_at(self.__header__) is None \
                     and self._cbcp_address_runs_past(item.data):
                 report(f'{self.alias}: {item.type!r} option Address has no terminating zero', verdict=verdict)
         return read
@@ -1869,7 +1870,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             length = self._make_uint(2 + len(data) if length is None else length, bits=8, name='option length')
             # NOTE: Another length would read back with the data cut or run into the next option;
             # a rebuild of a cut packet carries the one its zero-filled last option read.
-            if length != 2 + len(data) and self.__short_read__ is None:
+            if length != 2 + len(data) and cut_at(self) is None:
                 raise ProtocolError(f'{self.alias}: option length {length} is not the {2 + len(data)} '
                                     'octet(s) of its fields')
             made.append(Schema_Option(type=code, length=length, data=bytes(data)))
@@ -1895,7 +1896,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
 
         """
         length = self._make_uint(4 + size if length is None else length, bits=16, name='control packet length')
-        if max(length, 4) != 4 + size and self.__short_read__ is None:
+        if max(length, 4) != 4 + size and cut_at(self) is None:
             raise ProtocolError(f'{self.alias}: control packet length {length} is not the {4 + size} '
                                 'octet(s) of its fields')
         return length
