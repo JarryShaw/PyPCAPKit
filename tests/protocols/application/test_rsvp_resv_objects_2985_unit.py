@@ -412,9 +412,10 @@ class TestResvObjects(unittest.TestCase):
 
         # pylint: disable=protected-access
         layer = self._parse(rsvp(2, *AHEAD))
-        # NOTE: The subobject Lengths and the Name Length size a route and a SESSION_ATTRIBUTE, so zeros
-        # probe neither; test_rsvp_route_objects_2985_unit.py pins those.
-        classes = [code for code in sorted(RSVP.__object__) if RSVP.__object__[code] not in ('route', 'session_attribute')]
+        # NOTE: Their own lengths size a route, a SESSION_ATTRIBUTE and Integrated Services contents, so zeros probe
+        # none; test_rsvp_route_objects_2985_unit.py and test_rsvp_intserv_objects_2985_unit.py pin those.
+        classes = [code for code in sorted(RSVP.__object__)
+                   if RSVP.__object__[code] not in ('route', 'session_attribute', 'intserv')]
         for class_num, c_type, size in itertools.product(classes, range(1, 5), range(41)):
             parser, _ = layer._lookup_rsvp('object', class_num)
             try:

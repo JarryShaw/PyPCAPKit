@@ -106,8 +106,9 @@ HOP = obj(3, 1, bytes((192, 0, 2, 1)) + struct.pack('!I', 7))
 TIME_VALUES = obj(5, 1, struct.pack('!I', 30000))
 #: An IPv4 SENDER_TEMPLATE of 192.0.2.1 port 4000 (RFC 2205 appendix A.10).
 SENDER_TEMPLATE = obj(11, 1, bytes((192, 0, 2, 1)) + bytes(2) + struct.pack('!H', 4000))
-#: An Int-serv SENDER_TSPEC (RFC 2210), kept as octets.
-SENDER_TSPEC = obj(12, 2, bytes(8))
+#: An Int-serv SENDER_TSPEC of a Token Bucket TSpec, the layout of RFC 2210 section 3.1.
+SENDER_TSPEC = obj(12, 2, bytes.fromhex('00000007' '01000006' '7f000005')
+                   + struct.pack('!fffII', 1000.0, 2000.0, float('inf'), 64, 1500))
 #: A Path message (RFC 2205 section 3.1.3).
 PATH = rsvp(1, SESSION, HOP, TIME_VALUES, SENDER_TEMPLATE, SENDER_TSPEC, ttl=63)
 #: A NULL object (RFC 2205 section 3.1.2), which no format reads, laid out as a STYLE of the FF style
@@ -125,7 +126,7 @@ RULES = (
      'refuse', 'refuse', 'refuse'),
     ('object past the RSVP Length', rsvp(1, obj(5, 1, bytes(4), length=12)), 'invalid object length at octet 8',
      'refuse', 'refuse', 'refuse'),
-    ('object Length 10', rsvp(1, obj(12, 2, bytes(6))), '[Class-Num 12] invalid length: 10, not a multiple of 4',
+    ('object Length 10', rsvp(1, obj(14, 1, bytes(6))), '[Class-Num 14] invalid length: 10, not a multiple of 4',
      'warn', 'accept', 'accept'),
     ('SESSION of 4 octets', rsvp(1, obj(1, 1, bytes((198, 51, 100, 1)))), '[Class-Num 1] invalid length: 8',
      'warn', 'refuse', 'accept'),
@@ -361,13 +362,16 @@ class TestRSVP(unittest.TestCase):
     def test_a_path_message_reads_each_object(self) -> None:
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.const.rsvp.intserv_parameter import IntServParameter
+        from pcapkit.const.rsvp.intserv_service import IntServService
         from pcapkit.const.rsvp.message_type import MessageType
         from pcapkit.const.rsvp.rsvp_hop_c_type import RSVPHopCType
         from pcapkit.const.rsvp.sender_template_c_type import SenderTemplateCType
         from pcapkit.const.rsvp.sender_tspec_c_type import SenderTspecCType
         from pcapkit.const.rsvp.session_c_type import SessionCType
         from pcapkit.const.rsvp.time_values_c_type import TimeValuesCType
-        from pcapkit.protocols.application.rsvp.data import FilterSpec, Hop, Session, TimeValues
+        from pcapkit.protocols.application.rsvp.data import (FilterSpec, Hop, IntServ, IntServFragment, Session,
+                                                             TimeValues, TokenBucketTSpec)
 
         with collect_protocol_warnings() as messages:
             packet = self._parse(PATH)
@@ -381,13 +385,18 @@ class TestRSVP(unittest.TestCase):
             (12, ClassNum.SESSION, SessionCType.IPv4), (12, ClassNum.RSVP_HOP, RSVPHopCType.IPv4),
             (8, ClassNum.TIME_VALUES, TimeValuesCType.Type_1_Time_Value),
             (12, ClassNum.SENDER_TEMPLATE, SenderTemplateCType.IPv4),
-            (12, ClassNum.SENDER_TSPEC, SenderTspecCType.Int_serv),
+            (36, ClassNum.SENDER_TSPEC, SenderTspecCType.Int_serv),
         ])
+        tspec = TokenBucketTSpec(number=IntServParameter.TOKEN_BUCKET_TSPEC, invalid=False, flags=0, length=5,
+                                 rate=1000.0, bucket_size=2000.0, peak_rate=float('inf'), min_policed_unit=64,
+                                 max_packet_size=1500)
         self.assertEqual([item.contents for item in info.body], [
             Session(address=ipaddress.ip_address('198.51.100.1'), protocol=TransType.UDP, police=True, reserved=0,
                     port=5004),
             Hop(address=ipaddress.ip_address('192.0.2.1'), lih=7), TimeValues(refresh_period=30000),
-            FilterSpec(address=ipaddress.ip_address('192.0.2.1'), reserved=0, port=4000), bytes(8),
+            FilterSpec(address=ipaddress.ip_address('192.0.2.1'), reserved=0, port=4000),
+            IntServ(version=0, reserved=0, length=7, fragments=(IntServFragment(
+                service=IntServService.Generic, break_bit=False, reserved=0, length=6, parameters=(tspec,)),)),
         ])
         self.assertEqual(type(packet.payload).__name__, 'NoPayload')
         self._assert_rebuilds(packet)
@@ -931,9 +940,9 @@ class TestRSVP(unittest.TestCase):
                 packet = self._parse(message[:9])
                 self.assertEqual(packet.info.body, (message[8:9],))
                 self._assert_rebuilds(packet)
-        warning = 'RSVP: [Class-Num 12] invalid length: 10, not a multiple of 4'
+        warning = 'RSVP: [Class-Num 14] invalid length: 10, not a multiple of 4'
         with collect_protocol_warnings() as parsed:
-            packet = self._parse(rsvp(1, obj(12, 2, bytes(6)))[:14])
+            packet = self._parse(rsvp(1, obj(14, 1, bytes(6)))[:14])
         with collect_protocol_warnings() as rebuilt:
             self._assert_rebuilds(packet)
         self.assertEqual((parsed, rebuilt), ([warning], [warning, warning]))
@@ -1043,7 +1052,7 @@ class TestRSVP(unittest.TestCase):
                  'contents': {'address': ipaddress.ip_address('192.0.2.1'), 'lih': 7}},
                 {'class_num': 5, 'contents': TimeValues(refresh_period=30000)},
                 {'class_num': 11, 'contents': SENDER_TEMPLATE[4:]},
-                {'class_num': 12, 'c_type': 2, 'contents': bytes(8), 'length': 12},
+                {'class_num': 12, 'c_type': 2, 'contents': SENDER_TSPEC[4:], 'length': len(SENDER_TSPEC)},
             ]}, PATH),
             ({'type': 2, 'body': [
                 {'class_num': 1, 'c_type': 2, 'contents': {'address': address, 'protocol': 6, 'reserved': 1,
@@ -1056,7 +1065,7 @@ class TestRSVP(unittest.TestCase):
                 {'class_num': 3, 'c_type': RSVPHopCType.IPv4, 'contents': HOP[4:]},
                 {'class_num': 5, 'contents': TIME_VALUES[4:]},
                 {'class_num': 11, 'contents': SENDER_TEMPLATE[4:]},
-                {'class_num': 12, 'c_type': 2, 'contents': bytes(8), 'length': 12},
+                {'class_num': 12, 'c_type': 2, 'contents': SENDER_TSPEC[4:], 'length': len(SENDER_TSPEC)},
             ]}, PATH),
             ({'type': 2, 'body': [
                 {'class_num': 10, 'c_type': 3, 'contents': {'address': address, 'flow_label': 0x123456}},
@@ -1103,8 +1112,8 @@ class TestRSVP(unittest.TestCase):
             ({'body': [{'class_num': 1, 'contents': 'x'}]}, r"^RSVP: \[Class-Num 1\] invalid contents: 'x'$"),
             ({'body': [{'class_num': 1, 'contents': b'', 'length': 8}]},
              r'^RSVP: \[Class-Num 1\] invalid length: 8, where the object is 4 octets$'),
-            ({'body': [{'class_num': 12, 'c_type': 2, 'contents': {'x': 1}}]},
-             r"^RSVP: \[Class-Num 12\] has no format for contents \{'x': 1\}$"),
+            ({'body': [{'class_num': 14, 'contents': {'x': 1}}]},
+             r"^RSVP: \[Class-Num 14\] has no format for contents \{'x': 1\}$"),
             ({'body': [{'class_num': 1, 'c_type': 3, 'contents': session}]},
              r'^RSVP: \[Class-Num 1\] no format for C-Type 3$'),
             ({'body': [{'class_num': 3, 'c_type': 5, 'contents': {}}]},

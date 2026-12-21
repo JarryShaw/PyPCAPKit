@@ -30,8 +30,12 @@ from pcapkit.protocols.application.rsvp.data import ExplicitSubobject as Data_Ex
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import FrameRelayLabelRequest as Data_FrameRelayLabelRequest
+from pcapkit.protocols.application.rsvp.data import GuaranteedRSpec as Data_GuaranteedRSpec
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import IntServ as Data_IntServ
+from pcapkit.protocols.application.rsvp.data import IntServFragment as Data_IntServFragment
+from pcapkit.protocols.application.rsvp.data import IntServParameter as Data_IntServParameter
 from pcapkit.protocols.application.rsvp.data import IPAddressSubobject as Data_IPAddressSubobject
 from pcapkit.protocols.application.rsvp.data import IPPrefixSubobject as Data_IPPrefixSubobject
 from pcapkit.protocols.application.rsvp.data import Label as Data_Label
@@ -40,6 +44,7 @@ from pcapkit.protocols.application.rsvp.data import LabelSubobject as Data_Label
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
 from pcapkit.protocols.application.rsvp.data import RASessionAttribute as Data_RASessionAttribute
+from pcapkit.protocols.application.rsvp.data import RawParameter as Data_RawParameter
 from pcapkit.protocols.application.rsvp.data import RecordSubobject as Data_RecordSubobject
 from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm
 from pcapkit.protocols.application.rsvp.data import Route as Data_Route
@@ -50,5 +55,6 @@ from pcapkit.protocols.application.rsvp.data import Style as Data_Style
 from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_SubCodeErrorSpec
 from pcapkit.protocols.application.rsvp.data import Subobject as Data_Subobject
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
+from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_TokenBucketTSpec
 
 __all__ = ['RSVP']
