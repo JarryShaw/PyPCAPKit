@@ -29,7 +29,7 @@ class RSVPCodesTests(_ledger.CodesLedger):
             'Integrity_Challenge', 'Integrity_Response', 'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
         ),
         'rsvp-object': (
-            'INTEGRITY', 'ADSPEC', 'POLICY_DATA', 'HOP_COUNT',
+            'INTEGRITY', 'POLICY_DATA', 'HOP_COUNT',
             'STRICT_SOURCE_ROUTE', 'MESSAGE_ID',
             'MESSAGE_ID_ACK', 'MESSAGE_ID_LIST', 'DIAGNOSTIC', 'ROUTE', 'DIAG_RESPONSE', 'DIAG_SELECT',
             'RECOVERY_LABEL', 'UPSTREAM_LABEL', 'LABEL_SET', 'PROTECTION', 'PRIMARY_PATH_ROUTE',

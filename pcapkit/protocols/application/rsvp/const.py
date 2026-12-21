@@ -5,7 +5,9 @@
 
 """
 
+from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
+from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntServParameter
 
 __all__ = ['RSVP_VERSION', 'RSVP_HEADER_LENGTH', 'RSVP_OBJECT_HEADER_LENGTH', 'RSVP_MAX_PRIORITY',
            'RSVP_INTSERV_VERSION']
@@ -51,22 +53,37 @@ _SUB_CODED = {
 
 #: Number of the Guaranteed service's RSpec parameter, which the service defines (:rfc:`2212`).
 _GUARANTEED_RSPEC = 130
+#: Numbers of the Guaranteed service's composed C and D terms, Ctot, Dtot, Csum and Dsum, in the order
+#: an ADSPEC's fragment of the service carries them (:rfc:`2212`, :rfc:`2210#section-3.3.3`).
+_GUARANTEED_TERMS = (133, 134, 135, 136)
+#: Numbers of the general characterization parameters the default fragment of an ADSPEC carries, the
+#: composed IS hop count, path bandwidth, minimum path latency and path MTU (:rfc:`2210#section-3.3.2`).
+_ADSPEC_GENERAL = (Enum_IntServParameter.NUMBER_OF_IS_HOPS_composed,
+                   Enum_IntServParameter.AVAILABLE_PATH_BANDWIDTH_composed,
+                   Enum_IntServParameter.MINIMUM_PATH_LATENCY_composed, Enum_IntServParameter.PATH_MTU_composed)
 #: 32-bit words of the data of each Integrated Services parameter :mod:`pcapkit` gives a format, keyed
-#: by number: the TOKEN_BUCKET_TSPEC (:rfc:`2215#section-3`) and the Guaranteed service's RSpec
-#: (:rfc:`2212`).
-_INTSERV_WORDS = {127: 5, _GUARANTEED_RSPEC: 2}  # type: dict[int, int]
+#: by number: the TOKEN_BUCKET_TSPEC (:rfc:`2215#section-3`), the Guaranteed service's RSpec
+#: (:rfc:`2212`), and an ADSPEC's general characterization parameters and composed C and D terms
+#: (:rfc:`2210#section-3.3`).
+_INTSERV_WORDS = {
+    127: 5, _GUARANTEED_RSPEC: 2, **dict.fromkeys(_ADSPEC_GENERAL + _GUARANTEED_TERMS, 1),
+}  # type: dict[int, int]
 #: Octets past each field Wireshark 5.0.1 reads of an Integrated Services parameter past its header,
-#: keyed by number, for ``dissect_rsvp_tspec`` (``False``) and ``dissect_rsvp_flowspec`` (``True``);
-#: of another number, none, which it flags.
+#: keyed by Class-Num, for ``dissect_rsvp_tspec``, ``dissect_rsvp_flowspec`` and
+#: ``dissect_rsvp_adspec``, then by number; of another number, none, which it flags.
 _INTSERV_READS = {
-    False: {126: (8, 12), 127: (8, 12, 16, 20, 24), 128: (8,)},
-    True: {127: (8, 12, 16, 20, 24), 128: (8,), _GUARANTEED_RSPEC: (8, 12)},
-}  # type: dict[bool, dict[int, tuple[int, ...]]]
-#: The parameters a fragment of each service carries, keyed by service number, for a SENDER_TSPEC
-#: (``False``), whose global fragment holds a TOKEN_BUCKET_TSPEC (RFC 2210 section 3.1), and a
-#: FLOWSPEC (``True``), whose Controlled-Load and Guaranteed fragments hold one and, for the second,
-#: the RSpec (RFC 2210 sections 3.2.1 and 3.2.2).
+    Enum_ClassNum.SENDER_TSPEC: {126: (8, 12), 127: (8, 12, 16, 20, 24), 128: (8,)},
+    Enum_ClassNum.FLOWSPEC: {127: (8, 12, 16, 20, 24), 128: (8,), _GUARANTEED_RSPEC: (8, 12)},
+    Enum_ClassNum.ADSPEC: dict.fromkeys(_ADSPEC_GENERAL + _GUARANTEED_TERMS, (8,)),
+}  # type: dict[int, dict[int, tuple[int, ...]]]
+#: The parameters a fragment of each service carries, keyed by Class-Num, then by service number, for
+#: a SENDER_TSPEC, whose global fragment holds a TOKEN_BUCKET_TSPEC (RFC 2210 section 3.1); a
+#: FLOWSPEC, whose Controlled-Load and Guaranteed fragments hold one and, for the second, the RSpec
+#: (RFC 2210 sections 3.2.1 and 3.2.2); and an ADSPEC, whose default fragment holds the general
+#: characterization parameters and Guaranteed one, unless empty, the composed C and D terms (RFC 2210
+#: sections 3.3.2 and 3.3.3).
 _INTSERV_NEEDS = {
-    False: {1: (127,)},
-    True: {2: (127, _GUARANTEED_RSPEC), 5: (127,)},
-}  # type: dict[bool, dict[int, tuple[int, ...]]]
+    Enum_ClassNum.SENDER_TSPEC: {1: (127,)},
+    Enum_ClassNum.FLOWSPEC: {2: (127, _GUARANTEED_RSPEC), 5: (127,)},
+    Enum_ClassNum.ADSPEC: {1: _ADSPEC_GENERAL, 2: _GUARANTEED_TERMS},
+}  # type: dict[int, dict[int, tuple[int, ...]]]

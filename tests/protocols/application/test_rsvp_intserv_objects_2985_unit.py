@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
-"""GitHub issue #2985: RSVP's Integrated Services FLOWSPEC and SENDER_TSPEC objects.
+"""GitHub issue #2985: RSVP's Integrated Services FLOWSPEC, SENDER_TSPEC and ADSPEC objects.
 
 :class:`~pcapkit.protocols.application.rsvp.protocol.RSVP` decodes a FLOWSPEC and a SENDER_TSPEC of
 C-Type 2 as the message header, per-service fragments and parameters of :rfc:`2210` (appendix 1): a
 Token Bucket TSpec in any fragment (:rfc:`2215` section 3.6), and the Guaranteed service's RSpec in
-that service's fragment of a FLOWSPEC (:rfc:`2210` section 3.2.2), keeping another parameter's data
-as octets. Contents below a message header, of an overall length not theirs, or with a fragment or
-parameter past the one holding it keep their octets, as does a parameter not of its format's length;
-a TSpec or RSpec term the RFCs rule out, or a TSpec or RSpec a fragment lacks, is read on. Each
-warns on a parse and a rebuild and is refused on a fresh construction, and each value of
+that service's fragment of a FLOWSPEC (:rfc:`2210` section 3.2.2); and an ADSPEC the same way, with
+its general characterization parameters and the Guaranteed service's composed C and D terms
+(:rfc:`2210` section 3.3), keeping another parameter's data as octets. Contents below a message
+header, of an overall length not theirs, or with a fragment or parameter past the one holding it
+keep their octets, as does a parameter not of its format's length; a term or value the RFCs rule
+out, a parameter or fragment they require and a fragment lacks, or one out of their order, is read
+on. Each warns on a parse and a rebuild and is refused on a fresh construction, and each value of
 ``PCAPKIT_MIMIC`` follows its engine as the page's *Mimic Mode* rows say. A capture cut at every
 octet rebuilds as captured. Every octet string here is built by hand.
 
@@ -50,6 +52,28 @@ def fragment(service: int, *parameters: bytes, second: int = 0) -> bytes:
     return bytes((service, second)) + struct.pack('!H', len(body) // 4) + body
 
 
+def word(number: int, value: int) -> bytes:
+    """A one-word ADSPEC parameter of a 32-bit unsigned integer (RFC 2210 section 3.3)."""
+    return bytes((number, 0, 0, 1)) + struct.pack('!I', value)
+
+
+def path_bandwidth(value: float = 125000.0) -> bytes:
+    """An ADSPEC's AVAILABLE_PATH_BANDWIDTH parameter (RFC 2210 section 3.3.2)."""
+    return bytes((6, 0, 0, 1)) + struct.pack('!f', value)
+
+
+def general(hops: int = 1, rate: float = 125000.0, latency: int = 100, mtu: int = 1500) -> bytes:
+    """The default general parameters fragment's parameters (RFC 2210 section 3.3.2)."""
+    return word(4, hops) + path_bandwidth(rate) + word(8, latency) + word(10, mtu)
+
+
+def composed(*values: int) -> bytes:
+    """The Guaranteed service's composed C and D terms (RFC 2210 section 3.3.3)."""
+    return b''.join(word(number, value) for number, value in zip((133, 134, 135, 136), values or (0,) * 4))
+
+
+#: An ADSPEC as RFC 2210 section 3.3.6's example lays it out.
+ADSPEC = obj(13, 2, intserv(fragment(1, general()), fragment(2, composed(1, 2, 3, 4)), fragment(5)))
 #: A SENDER_TSPEC as RFC 2210 section 3.1 lays it out.
 SENDER_TSPEC = obj(12, 2, intserv(fragment(1, tspec())))
 #: A FLOWSPEC requesting the Guaranteed service (RFC 2210 section 3.2.2).
@@ -275,7 +299,8 @@ class TestIntServObjects(unittest.TestCase):
         from pcapkit.utilities.exceptions import ProtocolError
 
         contents = intserv(fragment(1, tspec()))
-        items = [obj(class_num, c_type, contents) for class_num, c_type in itertools.product((9, 12), (1, 3, 4, 5, 6))]
+        items = [obj(class_num, c_type, contents)
+                 for class_num, c_type in itertools.product((9, 12, 13), (1, 3, 4, 5, 6))]
         items += [obj(9, 2, bytes((0x10,)) + contents[1:]), obj(12, 2, bytes((0xF0,)) + bytes(3))]
         for item in items:
             with self.subTest(item=item[:8].hex()):
@@ -477,6 +502,151 @@ class TestIntServObjects(unittest.TestCase):
                 info = self._parse(octets).info
                 self.assertEqual(RSVP.from_data(info).data, octets)
             self.assertEqual(messages, ['RSVP: [Class-Num 12] TSpec invalid peak rate: nan'] * 2)
+
+    def test_an_adspec_reads_its_fields(self) -> None:
+        """RFC 2210 section 3.3's fragments give their parameters, and rebuild byte-exactly."""
+        from pcapkit.const.rsvp.intserv_parameter import IntServParameter
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+
+        # NOTE: The edges of each value, an empty Guaranteed fragment, and overrides after a TSpec of no format.
+        other = obj(13, 2, intserv(fragment(1, general(hops=255, rate=0.0, latency=0xFFFFFFFF, mtu=0)),
+                                   fragment(2, second=0x80), fragment(5, word(10, 1400), tspec(), word(133, 7))))
+        octets = rsvp(1, SESSION, HOP, ADSPEC, other)
+        with collect_protocol_warnings() as messages:
+            layer = self._parse(octets)
+        self.assertEqual(messages, [])
+        adspec, edges = (item.contents for item in layer.info.body[2:])
+        self.assertEqual([item.service for item in adspec.fragments], [1, 2, 5])
+        self.assertEqual([(type(item).__name__, item.number, item.length, item.value)
+                          for item in adspec.fragments[0].parameters],
+                         [('IntegerParameter', IntServParameter.NUMBER_OF_IS_HOPS_composed, 1, 1),
+                          ('FloatParameter', IntServParameter.AVAILABLE_PATH_BANDWIDTH_composed, 1, 125000.0),
+                          ('IntegerParameter', IntServParameter.MINIMUM_PATH_LATENCY_composed, 1, 100),
+                          ('IntegerParameter', IntServParameter.PATH_MTU_composed, 1, 1500)])
+        self.assertEqual([(type(item).__name__, item.number, item.value) for item in adspec.fragments[1].parameters],
+                         [('IntegerParameter', 133, 1), ('IntegerParameter', 134, 2), ('IntegerParameter', 135, 3),
+                          ('IntegerParameter', 136, 4)])
+        self.assertEqual(adspec.fragments[2].parameters, ())
+        self.assertEqual([item.value for item in edges.fragments[0].parameters], [255, 0.0, 0xFFFFFFFF, 0])
+        self.assertEqual((edges.fragments[1].break_bit, edges.fragments[1].length, edges.fragments[1].parameters),
+                         (True, 0, ()))
+        self.assertEqual([type(item).__name__ for item in edges.fragments[2].parameters],
+                         ['IntegerParameter', 'RawParameter', 'RawParameter'])
+        self.assertEqual(RSVP.from_data(layer.info).data, octets)
+        with collect_protocol_warnings() as messages:
+            built = RSVP.from_fields(type=1, body=octets[8:])
+        self.assertEqual((messages, built.data[8:]), ([], octets[8:]))
+
+    def test_an_adspec_cut_at_every_octet_rebuilds_as_captured(self) -> None:
+        """At every octet past the header, a cut ADSPEC rebuilds as captured under each mimic, and silently."""
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+
+        octets = rsvp(1, SESSION, HOP, ADSPEC, obj(13, 2, intserv(fragment(1, general()), fragment(2, second=0x80))))
+        start = len(rsvp(1, SESSION, HOP)) + 4
+        for value, size in itertools.product(VALUES, range(8, len(octets))):
+            with self.subTest(mimic=value, size=size), mimic(value), collect_protocol_warnings():
+                info = self._parse(octets[:size]).info
+                self.assertEqual(RSVP.from_data(info).data, octets[:size])
+                self.assertEqual(RSVP.from_data(info).info, info)
+        for value, size in itertools.product(VALUES, range(start, start + len(ADSPEC) - 4)):
+            with self.subTest(mimic=value, size=size), mimic(value), collect_protocol_warnings() as messages:
+                layer = self._parse(octets[:size])
+            self.assertEqual((messages, layer.info.body[2].contents), ([], octets[start:size]))
+
+    def test_adspec_rules_are_read_on(self) -> None:
+        """RFC 2210 section 3.3's layout rules and RFC 2215's values warn, rebuild, and are refused anew."""
+        default = fragment(1, general())
+        cases = [
+            (obj(13, 2, intserv()), '[Class-Num 13] has no default general parameters fragment first'),
+            (obj(13, 2, intserv(fragment(2, composed()), default)),
+             '[Class-Num 13] has no default general parameters fragment first'),
+            (obj(13, 2, intserv(default, fragment(5), fragment(2, composed()))),
+             '[Class-Num 13] fragments out of service number order'),
+            (obj(13, 2, intserv(fragment(1, word(4, 1) + path_bandwidth() + word(8, 100)))),
+             '[Class-Num 13] service 1 has no parameter 10'),
+            (obj(13, 2, intserv(default, fragment(2, composed()[:-8]))),
+             '[Class-Num 13] service 2 has no parameter 136'),
+            (obj(13, 2, intserv(fragment(1, word(8, 100) + word(4, 1) + path_bandwidth() + word(10, 1500)))),
+             '[Class-Num 13] service 1 parameters out of order'),
+            (obj(13, 2, intserv(default, fragment(2, word(10, 1400) + composed()))),
+             '[Class-Num 13] service 2 parameters out of order'),
+            (obj(13, 2, intserv(fragment(1, general(hops=0)))), '[Class-Num 13] invalid IS hop count: 0'),
+            (obj(13, 2, intserv(fragment(1, general(hops=256)))), '[Class-Num 13] invalid IS hop count: 256'),
+            (obj(13, 2, intserv(default, fragment(5, word(4, 0)))), '[Class-Num 13] invalid IS hop count: 0'),
+            (obj(13, 2, intserv(fragment(1, bytes((4, 0, 0, 2)) + bytes(8) + general()[8:]))),
+             '[Class-Num 13] parameter 4 invalid length: 2'),
+        ]
+        cases += [(obj(13, 2, intserv(fragment(1, general(rate=value)))),
+                   f'[Class-Num 13] invalid path bandwidth: {value!r}') for value in (-1.0, -0.0, INF, -INF, NAN)]
+        for item, warning in cases:
+            with self.subTest(item=item.hex()):
+                self._assert_kept(rsvp(1, SESSION, HOP, item), warning)
+        # NOTE: An empty Guaranteed fragment, overrides past the terms, and no per-service fragment are allowed.
+        for item in (obj(13, 2, intserv(default, fragment(2, second=0x80))),
+                     obj(13, 2, intserv(default, fragment(2, composed() + word(10, 1400)))),
+                     obj(13, 2, intserv(default)), obj(13, 2, intserv(default, fragment(5, word(4, 2) + word(10, 9))))):
+            with self.subTest(item=item.hex()), collect_protocol_warnings() as messages:
+                self._parse(rsvp(1, SESSION, HOP, item))
+            self.assertEqual(messages, [])
+
+    def test_an_adspec_follows_each_engine(self) -> None:
+        """As tshark 5.0.1 and Scapy 2.8.0 read each, measured."""
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        default = fragment(1, general())
+        short = fragment(1, word(4, 1) + path_bandwidth() + word(8, 1) + bytes((10, 0, 0, 0)))
+        cases = (
+            # A rule ``dissect_rsvp_adspec`` checks none of, and a number it flags.
+            (obj(13, 2, intserv()), b'', ('warn', 'accept', 'warn', 'accept')),
+            (obj(13, 2, intserv(fragment(1, general(hops=0)))), b'', ('warn', 'accept', 'warn', 'accept')),
+            (obj(13, 2, intserv(default, fragment(5, tspec()))), b'', ('accept', 'warn', 'accept', 'accept')),
+            # A last parameter of no data, whose value it reads past the message, or on into what follows.
+            (obj(13, 2, intserv(short)), b'', ('warn', 'refuse', 'warn', 'accept')),
+            (obj(13, 2, intserv(short)), AFTER, ('warn', 'accept', 'warn', 'accept')),
+            # NOTE: A parameter past its fragment counts its own length off the rest, ending the walk inside.
+            (obj(13, 2, struct.pack('!HH', 0, 4) + bytes((1, 0, 0, 1, 4, 0, 0, 2)) + bytes(8)), b'',
+             ('warn', 'accept', 'warn', 'accept')),
+        )
+        for item, tail, verdicts in cases:
+            octets = rsvp(1, SESSION, HOP, item, tail)
+            for value, verdict in zip(VALUES, verdicts):
+                with self.subTest(item=item.hex(), tail=bool(tail), mimic=value), mimic(value):
+                    if verdict == 'refuse':
+                        with collect_protocol_warnings(), self.assertRaises(ProtocolError):
+                            self._parse(octets)
+                        continue
+                    with collect_protocol_warnings() as messages:
+                        self._parse(octets)
+                    self.assertEqual(bool(messages), verdict == 'warn', messages)
+
+    def test_adspec_make_takes_each_form_and_refuses_the_rest(self) -> None:
+        """Mappings, members or ints and parsed models build the same octets; a wrong form is refused."""
+        from pcapkit.const.rsvp.intserv_parameter import IntServParameter
+        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        from pcapkit.utilities.exceptions import ProtocolError, UnexpectedKeyword
+
+        def make(contents):  # type: ignore[no-untyped-def]
+            return RSVP.from_fields(type=1, body=[{'class_num': 13, 'c_type': 2, 'contents': contents}]).data[8:]
+
+        general_ = [{'number': IntServParameter.NUMBER_OF_IS_HOPS_composed, 'value': 1},
+                    {'number': 6, 'value': 125000.0}, {'number': 8, 'value': 100}, {'number': 10, 'value': 1500}]
+        terms = [{'number': number, 'value': value} for number, value in zip((133, 134, 135, 136), (1, 2, 3, 4))]
+        contents = {'fragments': [{'service': 1, 'parameters': general_}, {'service': 2, 'parameters': terms},
+                                  {'service': 5}]}
+        with collect_protocol_warnings() as messages:
+            self.assertEqual(make(contents), ADSPEC)
+            parsed = self._parse(rsvp(1, SESSION, HOP, ADSPEC)).info.body[2].contents
+            self.assertEqual(make(parsed), ADSPEC)
+        self.assertEqual(messages, [])
+        terms_model = parsed.fragments[1].parameters[0]
+        bad = (
+            ({'number': 6, 'value': 'fast'}, ProtocolError, r'parameter 6 invalid value'),
+            ({'number': 4, 'rate': 1.0}, UnexpectedKeyword, r'rate'),
+            (terms_model, ProtocolError, r'parameter 133 invalid parameter: IntegerParameter'),
+        )
+        for parameter, error, pattern in bad:
+            with self.subTest(parameter=parameter), self.assertRaisesRegex(error, pattern):
+                make({'fragments': [{'service': 1, 'parameters': [*general_, parameter]}]})
 
 
 if __name__ == '__main__':

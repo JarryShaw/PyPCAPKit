@@ -28,11 +28,13 @@ from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATML
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import ExplicitSubobject as Data_ExplicitSubobject
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
+from pcapkit.protocols.application.rsvp.data import FloatParameter as Data_FloatParameter
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import FrameRelayLabelRequest as Data_FrameRelayLabelRequest
 from pcapkit.protocols.application.rsvp.data import GuaranteedRSpec as Data_GuaranteedRSpec
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import IntegerParameter as Data_IntegerParameter
 from pcapkit.protocols.application.rsvp.data import IntServ as Data_IntServ
 from pcapkit.protocols.application.rsvp.data import IntServFragment as Data_IntServFragment
 from pcapkit.protocols.application.rsvp.data import IntServParameter as Data_IntServParameter
