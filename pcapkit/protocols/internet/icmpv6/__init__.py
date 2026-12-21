@@ -19,6 +19,8 @@ from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 # Header Schemas
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    AddressRegistrationOption as Schema_AddressRegistrationOption
+from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AuthoritativeBorderRouterOption as Schema_AuthoritativeBorderRouterOption
@@ -111,6 +113,8 @@ from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_Unk
 
 # Data Models
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    AddressRegistrationOption as Data_AddressRegistrationOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import \

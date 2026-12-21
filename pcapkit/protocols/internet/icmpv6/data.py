@@ -54,8 +54,9 @@ __all__ = [
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'SixLoWPANContextOption', 'AuthoritativeBorderRouterOption',
-    'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption', 'PREF64Option',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'AddressRegistrationOption', 'SixLoWPANContextOption',
+    'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption',
+    'PREF64Option',
 
     'CGAExtension', 'CGAParameters', 'CompressedName', 'RawName',
 ]
@@ -1904,6 +1905,53 @@ class DNSSLOption(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      domain_names: 'tuple[str | CompressedName | RawName, ...]', padding: 'bytes') -> 'None': ...
+
+
+@info_final
+class AddressRegistrationOption(NDOption):
+    """Data model for an Address Registration option (:rfc:`8505#section-4.1`).
+
+    One whose T flag is unset is an ARO (:rfc:`8505#section-5.1`), of
+    Length 2, its ROVR an EUI-64 (:rfc:`6775#section-4.1`). Under
+    :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, an ARO's
+    :attr:`status` is its whole octet, an :class:`int` past the registry, as
+    :file:`dissectors/packet-icmpv6.c` reads it. Under ``wireshark``, an
+    ARO's :attr:`reserved1` is :data:`None`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Status (:rfc:`9010#section-8`).
+    status: 'Enum_AROStatus | int'
+    #: Reserved, the two high-order bits of the octet holding :attr:`status`.
+    reserved1: 'Optional[int]'
+    #: Opaque.
+    opaque: 'int'
+    #: Reserved, the high-order bit of the flags (:rfc:`9926#section-7.2`).
+    reserved2: 'int'
+    #: C flag, set where the ROVR is a Crypto-ID (:rfc:`8928#section-4.2`).
+    c_flag: 'bool'
+    #: P-Field (:rfc:`9685#section-7.1`).
+    p_field: 'Enum_PField'
+    #: I field, 0 where :attr:`opaque` is a routing topology index, the other values reserved.
+    i_field: 'int'
+    #: R flag, set where reachability services are requested of a Routing Registrar.
+    r_flag: 'bool'
+    #: T flag, set where :attr:`tid` is a TID.
+    t_flag: 'bool'
+    #: TID, the Reserved octet of an ARO (:rfc:`6775#section-4.1`) where :attr:`t_flag` is unset.
+    tid: 'int'
+    #: Registration Lifetime, in units of 60 seconds.
+    lifetime: 'int'
+    #: ROVR, the EUI-64 of an ARO (:rfc:`6775#section-4.1`).
+    rovr: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'Enum_AROStatus | int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved1: 'Optional[int]', opaque: 'int', reserved2: 'int', c_flag: 'bool',
+                     p_field: 'Enum_PField', i_field: 'int', r_flag: 'bool', t_flag: 'bool', tid: 'int',
+                     lifetime: 'int', rovr: 'bytes') -> 'None': ...
 
 
 @info_final

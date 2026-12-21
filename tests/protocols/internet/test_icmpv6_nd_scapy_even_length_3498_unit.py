@@ -171,9 +171,9 @@ class HalfAddressTests(EvenLengthTestCase):
 
         The message reads as ICMPv6, silently but for a set Reserved in a CGA, RSA Signature,
         Timestamp, Certificate or Proxy Signature option, a Pad Length running past a CGA or
-        Trust Anchor option, and the rules of a 6LoWPAN Context or Capability Indication option,
-        and rebuilds byte-exactly. The list reads its
-        whole addresses, the eight octets past them read as an option of their Type, or, where
+        Trust Anchor option, and the rules of an Address Registration, 6LoWPAN Context or Capability
+        Indication option, and rebuilds byte-exactly. The list reads its whole addresses, the
+        eight octets past them read as an option of their Type, or, where
         pcapkit refuses that, kept in the list read to its Length, as unset reads it.
 
         """
@@ -185,7 +185,8 @@ class HalfAddressTests(EvenLengthTestCase):
         reserved = {code: f'ICMPv6: [OptNo {code}] invalid reserved: reserved bits 0x{"11" * size}, not 0'
                     for code, size in ((11, 1), (12, 2), (13, 6), (16, 1), (32, 2))}
         # So too a 6LoWPAN Context option's Context Length of 17 past a Length of 1, Reserved, and Context Prefix
-        # past those 17 bits, and a Capability Indication option's unassigned bits, of the octets held.
+        # past those 17 bits, a Capability Indication option's unassigned bits, of the octets held, and an
+        # Address Registration option's Length of 1 or 128, whose ROVR is not of 64 to 256 bits.
         context = 'ICMPv6: [OptNo 34] invalid '
         for kind in LISTS:
             for half, code, units, tail in halves():
@@ -201,6 +202,8 @@ class HalfAddressTests(EvenLengthTestCase):
                         texts += [f'{context}reserved2: reserved bits 0x1111, not 0']
                         texts += [f'{context}prefix: reserved bits 0x5dc{"0" * 16}, not 0'] \
                             if units == 2 and tail else []
+                    if code == 33 and units in (1, 128):
+                        texts += [f'ICMPv6: [OptNo 33] invalid length: {units}, not 2 to 5']
                     if code == 36 and units:
                         held = '1111111105010000000005dc' if units > 1 and tail else '11111111'
                         texts += [f'ICMPv6: [OptNo 36] invalid bits: unassigned bits 0x{held}, not 0']

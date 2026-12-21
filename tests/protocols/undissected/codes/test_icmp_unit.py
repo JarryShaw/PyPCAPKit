@@ -46,7 +46,6 @@ class ICMPCodesTests(_ledger.CodesLedger):
             'Handover_Key_Reply_Option',
             'Handover_Assist_Information_Option',
             'Mobile_Node_Identifier_Option',
-            'Address_Registration_Option',
             'Crypto_ID_Parameters_Option',
             'NDP_Signature_Option',
             'Resource_Directory_Address_Option',

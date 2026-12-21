@@ -71,6 +71,8 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, C
                                                      TRUST_ANCHOR_SKI_HASHES)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
+    AddressRegistrationOption as Data_AddressRegistrationOption
+from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AuthoritativeBorderRouterOption as Data_AuthoritativeBorderRouterOption
@@ -168,6 +170,8 @@ from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    AddressRegistrationOption as Schema_AddressRegistrationOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -520,6 +524,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - DNS Search List
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_dnssl`
+       * - Address Registration
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_registration`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_registration`
        * - 6LoWPAN Context
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_sixlowpan_context`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_sixlowpan_context`
@@ -669,6 +676,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.RA_Flags_Extension_Option:     'ra_flags_extension',
             Enum_NDOption.DNS_Search_List_Option:        'dnssl',
             Enum_NDOption.Proxy_Signature:               'signature',
+            Enum_NDOption.Address_Registration_Option:   'address_registration',
             Enum_NDOption.NDOption_6LoWPAN_Context_Option: 'sixlowpan_context',
             Enum_NDOption.Authoritative_Border_Router_Option: 'authoritative_border_router',
             Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option: 'sixlowpan_capability',
@@ -4472,6 +4480,85 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=field[pos:],
         )
 
+    def _read_opt_address_registration(self, schema: 'Schema_AddressRegistrationOption', *,
+                                       options: 'NDOptions') -> 'Data_AddressRegistrationOption':  # pylint: disable=unused-argument
+        """Read ND Address Registration option.
+
+        Structure of Address Registration option [:rfc:`8505#section-4.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Length    |    Status     |    Opaque     |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |r|C| P | I |R|T|     TID       |     Registration Lifetime     |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           ...            Registration Ownership Verifier (ROVR)         ...
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data, its Status read as an NA carries it
+            (:rfc:`9010#section-8`). An I field other than 0, which
+            :rfc:`8505#section-4.1` reserves, warns, and reads silently under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as tshark
+            5.0.1 reads it. A Length other than 2 to 5, whose ROVR is not of
+            64, 128, 192 or 256 bits, warns under ``wireshark`` too, as tshark
+            flags it. One whose T flag is unset is an ARO
+            (:rfc:`8505#section-5.1`), whose Length other than 2
+            (:rfc:`6775#section-4.1`) warns in its place, under ``wireshark``
+            too, as tshark flags the octets past its EUI-64. Under
+            ``wireshark``, an ARO of Length 1 is refused where fewer than 8
+            octets follow it before the message's end, as tshark reads its
+            EUI-64 past the option and throws there. Under ``wireshark``, an
+            ARO's Status is its whole octet, as tshark reads it. A capture's
+            cut ahead of the T flag leaves it unknown, so the option's Length
+            is held to an EARO's, and no cut is refused. Each is read through
+            :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        flags, first, length = schema.flags, schema.status, schema.length
+        wireshark, t_flag = config.MIMIC == 'wireshark', bool(flags['t_flag'])
+        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        # NOTE: tshark 5.0.1 reads one of a T flag unset as RFC 6775's ARO, its Status the whole octet.
+        whole = wireshark and not t_flag
+        value = first['status'] | (first['reserved'] << 6 if whole else 0)
+        # NOTE: A cut ahead of the TID leaves the T flag unknown, so its Length is held to an EARO's (#2880).
+        aro = not t_flag and (record is None or record[0] in ('tid', 'lifetime', 'rovr'))
+        if flags['i_field']:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid I field: {flags["i_field"]}, not 0',
+                          mimic='accept' if wireshark else None)
+        if aro and length != 2:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {length}, not 2',
+                          mimic='refuse' if wireshark and length == 1 and self._aro_eui64_short(schema) else None)
+        elif not aro and not 2 <= length <= 5:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {length}, not 2 to 5')
+        return Data_AddressRegistrationOption(
+            type=schema.type,
+            length=length * 8,
+            status=Enum_AROStatus.get(value) if value < 0x40 else value,
+            reserved1=None if whole else first['reserved'],
+            opaque=schema.opaque,
+            reserved2=flags['reserved2'],
+            c_flag=bool(flags['c_flag']),
+            p_field=Enum_PField.get(flags['p_field']),
+            i_field=flags['i_field'],
+            r_flag=bool(flags['r_flag']),
+            t_flag=t_flag,
+            tid=schema.tid,
+            lifetime=schema.lifetime,
+            rovr=schema.rovr,
+        )
+
     def _read_opt_sixlowpan_context(self, schema: 'Schema_SixLoWPANContextOption', *,
                                     options: 'NDOptions') -> 'Data_SixLoWPANContextOption':  # pylint: disable=unused-argument
         """Read ND 6LoWPAN Context option.
@@ -7500,6 +7587,98 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             names=names + bytes(padding),
         )
 
+    def _make_opt_address_registration(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                       option: 'Optional[Data_AddressRegistrationOption]' = None, /, *,
+                                       status: 'Enum_AROStatus | int' = 0,
+                                       reserved1: 'Optional[int]' = None,
+                                       opaque: 'int' = 0,
+                                       reserved2: 'int' = 0,
+                                       c_flag: 'bool' = False,
+                                       p_field: 'Enum_PField | int' = 0,
+                                       i_field: 'int' = 0,
+                                       r_flag: 'bool' = False,
+                                       t_flag: 'bool' = False,
+                                       tid: 'int' = 0,
+                                       lifetime: 'int' = 0,
+                                       rovr: 'bytes' = bytes(8),
+                                       **kwargs: 'Any') -> 'Schema_AddressRegistrationOption':
+        """Make ND Address Registration option.
+
+        Args:
+            type: option type.
+            option: option data.
+            status: Status, as a member of the registry or its value.
+            reserved1: Reserved, the two high-order bits of the octet holding
+                ``status``, :data:`None` for none. Under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` one of
+                ``t_flag`` unset takes none, ``status`` taking the whole octet.
+            opaque: Opaque.
+            reserved2: Reserved, the high-order bit of the flags.
+            c_flag: C flag.
+            p_field: P-Field, as a member of the registry or its value.
+            i_field: I field.
+            r_flag: R flag.
+            t_flag: T flag.
+            tid: TID.
+            lifetime: Registration Lifetime, in units of 60 seconds.
+            rovr: ROVR, of whole units of 8 octets.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit its width, ``rovr`` is not
+                of whole units of 8 octets, or under ``wireshark`` one of
+                ``t_flag`` unset is given a ``reserved1``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            status = option.status
+            reserved1 = option.reserved1
+            opaque = option.opaque
+            reserved2 = option.reserved2
+            c_flag = option.c_flag
+            p_field = option.p_field
+            i_field = option.i_field
+            r_flag = option.r_flag
+            t_flag = option.t_flag
+            tid = option.tid
+            lifetime = option.lifetime
+            rovr = option.rovr
+        if config.MIMIC == 'wireshark' and not t_flag:
+            if reserved1 is not None:
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid fields: under wireshark the Status of a '
+                                    'T flag unset takes its whole octet')
+            whole = int(self._make_index(status, Enum_AROStatus, bits=8, name='status'))
+            first = {'reserved': whole >> 6, 'status': whole & 0x3F}  # type: DuplicateAddressStatus
+        else:
+            first = {'reserved': self._make_uint(reserved1 or 0, bits=2, name='reserved1'),
+                     'status': self._make_index(status, Enum_AROStatus, bits=6, name='status')}
+        rovr = bytes(rovr)
+        if len(rovr) % 8 or len(rovr) > 2032:
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid rovr: {len(rovr)} octet(s), not whole '
+                                'units of 8 up to 2032')
+        return Schema_AddressRegistrationOption(
+            type=type,
+            length=1 + len(rovr) // 8,
+            status=first,
+            opaque=self._make_uint(opaque, bits=8, name='opaque'),
+            flags={
+                'reserved2': self._make_uint(reserved2, bits=1, name='reserved2'),
+                'c_flag': int(bool(c_flag)),
+                'p_field': self._make_index(p_field, Enum_PField, bits=2, name='p_field'),
+                'i_field': self._make_uint(i_field, bits=2, name='i_field'),
+                'r_flag': int(bool(r_flag)),
+                't_flag': int(bool(t_flag)),
+            },
+            tid=self._make_uint(tid, bits=8, name='tid'),
+            lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
+            rovr=rovr,
+        )
+
     def _make_opt_sixlowpan_context(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
                                     option: 'Optional[Data_SixLoWPANContextOption]' = None, /, *,
                                     length: 'Optional[int]' = None,
@@ -8603,6 +8782,35 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             end = len(field) + 1
         name = name_to_text([item.encode('utf-8') for item in labels])
         return Data_RawName(name=name, data=field[pos:end]), end
+
+    def _aro_eui64_short(self, schema: 'Schema_AddressRegistrationOption') -> 'bool':
+        """Whether the message ends fewer than 8 octets past an ARO of Length 1.
+
+        tshark 5.0.1 reads such an ARO's EUI-64 from the 8 octets after it,
+        marking the frame "Malformed Packet" where the message ends short of
+        them, and "Packet size limited during capture" where the capture cuts
+        it there, which is a cut rather than a refusal. A message the capture
+        cuts, or whose data ends inside this option or one after it, is such a
+        cut (:issue:`2880`). The option is found in the message's own options
+        by identity; one not found there is taken as followed by 8 octets.
+
+        Args:
+            schema: parsed option schema
+
+        Returns:
+            Whether fewer than 8 octets follow the option before the end of a
+            message the capture holds whole.
+
+        .. versionadded:: 1.13.0
+
+        """
+        body = getattr(self.__header__, 'data', None)
+        listed = cast('list[Schema_NDOption]', getattr(body, 'options', None) or [])
+        index = next((at for at, entry in enumerate(listed) if entry is schema), None)
+        if index is None or body.__dict__.get('__short_read__') is not None or any(
+                entry.__dict__.get('__short_read__') is not None for entry in listed[index:]):
+            return False
+        return sum(len(bytes(entry)) for entry in listed[index + 1:]) < 8
 
     def _read_ni_flags(self, qtype: 'Enum_Qtype', flags: 'int', *, reply: 'bool') -> 'dict[str, Any]':
         """Read the Flags field of a Node Information message.
