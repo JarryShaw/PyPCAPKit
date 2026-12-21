@@ -36,6 +36,9 @@ header 12 octets long. The fields of the packet type, then the options, follow.
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. autoattribute:: __proto__
       :no-value:
 

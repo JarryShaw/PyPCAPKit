@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, Offload, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
@@ -52,11 +54,25 @@ if TYPE_CHECKING:
 
 __all__ = ['UDP']
 
-#: The pseudo-header a payload's checksum is computed over in :meth:`UDP.make`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
+
+def _make_cover(layer: 'UDP', octets: 'bytes', schema: 'Schema_UDP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The datagram the Length field gives, or all but the trailer for a
+        jumbogram's zero Length (:rfc:`2675#section-4`), behind the
+        pseudo-header carrying that length, even past the octets built.
+
+    """
+    length = schema.len or len(octets) - len(schema.trailer)
+    return Cover(octets[:length], {'prefix': context.prefix(length)})
 
 
 class UDP(Transport[Data_UDP, Schema_UDP],
@@ -197,6 +213,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the datagram declares, over the IP pseudo-header (:rfc:`768`). A
+    #: zero one means none over IPv4 alone, as IPv6 makes it mandatory
+    #: (:rfc:`8200#section-8.1`), and the pseudo-header's sum alone is what
+    #: checksum offload leaves on the sending host.
+    __checksum__ = Checksum(field='checksum', pseudo=True, absent=True, offload=(Offload.PARTIAL,),
+                            make=_make_cover)
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer
@@ -476,21 +499,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             payload=payload,
             trailer=trailer,
         )
-
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            else:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-                pseudo_header = _PSEUDO_HEADER.klass
-
-                # NOTE: Over the datagram the Length field gives, or all but the trailer
-                # for a jumbogram's zero one (RFC 2675); a computed zero is all ones.
-                octets = schema.pack()
-                length = total_length or len(octets) - len(trailer)
-                schema.checksum = compute_checksum(octets[:length], nonzero=True,
-                                                   prefix=pseudo_header(pseudo, length))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -581,28 +590,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
 
         That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`. A zero
-        checksum over IPv4, which means none (:rfc:`768`), and the
-        pseudo-header's sum alone, which checksum offload leaves on the sending
-        host, are
-        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`.
-        A zero one over IPv6 is wrong, as one is mandatory there
-        (:rfc:`8200#section-8.1`).
+        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
 
         Args:
             pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
 
         """
-        from pcapkit.corekit.checksum.internet import (  # isort: skip # pylint: disable=import-outside-toplevel
-            ChecksumStatus, partial_checksum, verify_checksum)
-
-        if pseudo is None:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            status = verify_checksum(self.alias, self._data, self._info.checksum, length=pseudo.info.len,
-                                     prefix=pseudo.data, absent=b'\x00\x00' if pseudo.version == 4 else None,
-                                     offload=(partial_checksum(pseudo.data),))
-        self._info.__update__(checksum_status=status)
+        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

@@ -52,6 +52,8 @@ from pcapkit.const.tcp.flags import Flags as Enum_Flags
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason as Enum_MPTCPRSTReason
 from pcapkit.const.tcp.option import Option as Enum_Option
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Offload, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -201,12 +203,6 @@ if TYPE_CHECKING:
                                     KwArg(Any)], Schema_MPTCP]
 
 __all__ = ['TCP']
-
-#: The pseudo-header a payload's checksum is computed over in :meth:`TCP.make`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
 
 
 class TCP(Transport[Data_TCP, Schema_TCP],
@@ -514,6 +510,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the segment declares, over the IP pseudo-header
+    #: (:rfc:`9293#section-3.1`). A zero one, or the pseudo-header's sum alone,
+    #: is what checksum offload leaves on the sending host.
+    __checksum__ = Checksum(field='checksum', pseudo=True, offload=(Offload.ZERO, Offload.PARTIAL))
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer
@@ -916,16 +917,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             options=options_value,
             payload=payload,
         )
-
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            else:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-                pseudo_header = _PSEUDO_HEADER.klass
-                octets = schema.pack()
-                schema.checksum = compute_checksum(octets, prefix=pseudo_header(pseudo, len(octets)))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -4536,24 +4528,13 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
 
         That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`. A zero
-        checksum, or the pseudo-header's sum alone, is what checksum offload
-        leaves on the sending host, and is
-        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`.
+        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
 
         Args:
             pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
 
         """
-        from pcapkit.corekit.checksum.internet import (  # isort: skip # pylint: disable=import-outside-toplevel
-            ChecksumStatus, partial_checksum, verify_checksum)
-
-        if pseudo is None:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            status = verify_checksum(self.alias, self._data, self._info.checksum, length=pseudo.info.len,
-                                     prefix=pseudo.data, offload=(b'\x00\x00', partial_checksum(pseudo.data)))
-        self._info.__update__(checksum_status=status)
+        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _read_join_syn(self, schema: 'Schema_MPTCPJoinSYN', *, options: 'Option') -> 'Data_MPTCPJoinSYN':  # pylint: disable=unused-argument
         """Read Join Connection option for Initial SYN.
