@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
-__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carry_cut',
+__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carry_cut', 'cut_pending',
            'keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
            'carry_framing', 'fill_short_options', 'ends_inside_option', 'option_data_length']
 
@@ -63,6 +63,20 @@ __all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carr
 _framing_cut = contextvars.ContextVar(
     'pcapkit.corekit.schema.short_read._framing_cut', default=None,
 )  # type: contextvars.ContextVar[Optional[Cut]]
+
+
+class _Pending(tuple):
+    """The record :func:`carry_cut` leaves until a parse's own cut lands.
+
+    It holds the record the packet held before, which :func:`cut_at` reads
+    through it, so that only a landed cut counts.
+
+    """
+
+    @property
+    def landed(self) -> 'Optional[Cut | tuple[str, int]]':
+        """The record the packet held before, :data:`None` for none."""
+        return cast('Optional[Cut | tuple[str, int]]', self[0])
 
 
 class Cut(tuple):
@@ -95,7 +109,12 @@ class Cut(tuple):
     :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` matched at or past
     the cut guessed the layout after it, so that what is read inside that
     layout, whose packet holds the record as ``__guess__``, counts no drop
-    either (:issue:`4068`).
+    either (:issue:`4068`). Its ``past`` is whether the fields being read are
+    past a cut of cause ``'capture'``, so that a length a
+    :class:`~pcapkit.corekit.fields.field.Field` resolves below zero from the
+    zeros the cut left reads none (:issue:`2880`); :meth:`Schema.unpack
+    <pcapkit.protocols.schema.Schema.unpack>` sets it there and clears it once
+    done.
 
     .. versionadded:: 1.13.0
 
@@ -105,6 +124,7 @@ class Cut(tuple):
         cause: 'Literal["capture", "declared", "framing"]'
         dropped: 'int'
         guessed: 'bool'
+        past: 'bool'
 
     def __new__(cls, field: 'str', count: 'int',
                 cause: 'Literal["capture", "declared", "framing"]' = 'capture') -> 'Cut':
@@ -114,6 +134,7 @@ class Cut(tuple):
         self.cause = cause
         self.dropped = 0
         self.guessed = False
+        self.past = False
         return self
 
     def __getnewargs__(self) -> 'tuple[str, int, Literal["capture", "declared", "framing"]]':  # type: ignore[override]
@@ -151,6 +172,8 @@ def cut_at(holder: 'Schema | Mapping[str, Any] | ProtocolBase') -> 'Optional[Cut
     record = vars(holder).get('__short_read__') if not mapping or hasattr(holder, '__dict__') else None
     if record is None and mapping:
         record = holder.get('__short_read__')
+    if isinstance(record, _Pending):
+        record = record.landed
     if record is None or isinstance(record, Cut):
         return record
     return Cut(*record)
@@ -228,13 +251,34 @@ def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':
         ``packet``. Its fields running past the length the parse is given are
         then the cut its :class:`Cut` records, of cause ``'capture'``, rather
         than an overrun; see :meth:`Schema.unpack
-        <pcapkit.protocols.schema.Schema.unpack>`.
+        <pcapkit.protocols.schema.Schema.unpack>`. Until that parse starts,
+        ``packet`` holds a pending record, which :func:`cut_pending` tells and
+        :func:`cut_at` reads through, as the record ``packet`` held before.
 
     .. versionadded:: 1.13.0
 
     """
-    packet['__data_end__'] = True
+    record = packet.get('__short_read__')
+    if not isinstance(record, _Pending):
+        packet['__short_read__'] = _Pending((record,))
     return packet
+
+
+def cut_pending(packet: 'Mapping[str, Any]') -> 'bool':
+    """Tell whether :func:`carry_cut` marked a packet, its parse not yet started.
+
+    Args:
+        packet: The packet a parse is given, or a field's own packet merged
+            into it.
+
+    Returns:
+        Whether the parse given ``packet`` is told its data ends where the
+        capture does.
+
+    .. versionadded:: 1.13.0
+
+    """
+    return isinstance(packet.get('__short_read__'), _Pending)
 
 
 def record_frame_cut(header: 'Schema') -> 'Optional[Cut]':

@@ -5,6 +5,7 @@ import io
 from typing import TYPE_CHECKING, TypeVar, cast
 
 from pcapkit.corekit.fields.field import FieldBase
+from pcapkit.corekit.schema.short_read import carry_cut, cut_pending
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.exceptions import FieldError, NoDefaultValue
@@ -570,6 +571,25 @@ class SwitchField(FieldBase[_TC]):
         return self._field.unpack(buffer, packet)
 
 
+def _merge_packet(packet: 'dict[str, Any]', own: 'dict[str, Any]') -> 'None':
+    """Merge a :class:`SchemaField`'s own packet keys into ``packet``.
+
+    Args:
+        packet: The enclosing schema's packet data, updated in place.
+        own: The field's own packet keys.
+
+    A pending record :func:`~pcapkit.corekit.schema.short_read.carry_cut` left in
+    ``own`` is carried onto ``packet`` through it, keeping the record ``packet``
+    holds for the callbacks reading it as ``__packet__``.
+
+    """
+    if cut_pending(own):
+        packet.update((key, value) for key, value in own.items() if key != '__short_read__')
+        carry_cut(packet)
+    else:
+        packet.update(own)
+
+
 def nested_packet_context(packet: 'dict[str, Any]') -> 'dict[str, Any]':
     """Build the packet context handed to a nested schema's field callbacks.
 
@@ -756,7 +776,7 @@ class SchemaField(FieldBase[_TS]):
         if isinstance(value, Mapping) and not isinstance(value, Schema):
             value = self._schema.from_dict(value)
 
-        packet.update(self._packet)
+        _merge_packet(packet, self._packet)
         return value.pack(nested_packet_context(packet))
 
     def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TS':
@@ -789,7 +809,7 @@ class SchemaField(FieldBase[_TS]):
             length = file.seek(0, io.SEEK_END) - current
             file.seek(current)
 
-        packet.update(self._packet)
+        _merge_packet(packet, self._packet)
         return cast('_TS', self._schema.unpack(file, length,  # type: ignore[call-arg,misc]
                                                 nested_packet_context(packet)))
 

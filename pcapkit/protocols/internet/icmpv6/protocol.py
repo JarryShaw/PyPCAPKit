@@ -52,7 +52,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import cut_at, hoist_short_read
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, hoist_short_read
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -1027,7 +1027,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # so one short of it reads as cut there, for ``unpack`` to refuse (#3516, #3523, #3751, #3753).
             ended = (type_val in ND_OPTIONS_OFFSET or type_val in MLD_FIXED_LENGTH or type_val in MIPV6_FIXED_LENGTH
                      or self._fixed_part(type_val, b''))
-            packet = {'type': type_val, 'code': code, **({'__data_end__': True} if ended else {})}
+            packet = {'type': type_val, 'code': code, **(carry_cut({}) if ended else {})}
             try:
                 data_val = Schema_ICMPv6Type.registry[type_val].unpack(  # pylint: disable=unsubscriptable-object
                     body, len(body), packet)  # type: Schema_ICMPv6Type

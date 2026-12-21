@@ -2019,8 +2019,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             record of a cut those octets may not show (:issue:`2761`).
 
             Parsed on its own rather than inside a frame, a layer is given the
-            octets captured, so its header is unpacked with ``__data_end__``
-            (see :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`):
+            octets captured, so its header is unpacked through
+            :func:`~pcapkit.corekit.schema.short_read.carry_cut` (see
+            :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`):
             a cut inside it is the short read it records, with no
             ``packet length < 0`` warning per field and no length resolved below
             zero (:issue:`2880`). A check :meth:`read` makes of a value the cut

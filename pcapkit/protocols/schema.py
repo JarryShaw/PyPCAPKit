@@ -25,7 +25,7 @@ from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, Pa
                                          SchemaField)
 from pcapkit.corekit.fields.strings import PaddingField
 from pcapkit.corekit.infoclass import FinalisedState
-from pcapkit.corekit.schema.short_read import Cut, cut_at, record_cut
+from pcapkit.corekit.schema.short_read import Cut, cut_at, cut_pending, record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping, final
 from pcapkit.utilities.exceptions import (NoDefaultValue, ProtocolError, ProtocolUnbound,
@@ -618,21 +618,22 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
               schema or a list item, whose packet holds the record as
               ``__guess__``; the packet of the schema reading them, and its
               caller's, never keeps it (:issue:`4068`).
-            * ``__data_end__`` -- that ``length`` ends where the data does, as
-              :func:`~pcapkit.corekit.schema.short_read.carry_cut` marks it: a
-              :class:`~pcapkit.corekit.fields.collections.ListField` of an item
-              it counts, and :meth:`Protocol.unpack
-              <pcapkit.protocols.protocol.Protocol.unpack>` of a layer parsed on
-              its own (:issue:`2880`). It is the cause the record holds. Fields running past ``length`` are then
-              the cut the short read records, and do not warn that
-              ``__length__`` fell below zero (:issue:`2749`); past the cut it
-              reads as zero, so a field it sizes reads nothing (:issue:`2848`),
-              the octets it drops kept as the record's ``dropped``
-              (:issue:`4068`).
-            * ``__past_cut__`` -- for the fields past that cut, that nothing is
-              left there: a length a :class:`~pcapkit.corekit.fields.field.Field`
-              resolves below zero from the zeros the cut left reads none
-              (:issue:`2880`).
+
+              Given ``packet``, the pending record
+              :func:`~pcapkit.corekit.schema.short_read.carry_cut` leaves under
+              this key tells that ``length`` ends where the data does, as a
+              :class:`~pcapkit.corekit.fields.collections.ListField` tells an
+              item it counts, and :meth:`Protocol.unpack
+              <pcapkit.protocols.protocol.Protocol.unpack>` a layer parsed on
+              its own (:issue:`2880`). It is the cause the record holds. Fields
+              running past ``length`` are then the cut the short read records,
+              and do not warn that ``__length__`` fell below zero
+              (:issue:`2749`); past the cut it reads as zero, so a field it sizes
+              reads nothing (:issue:`2848`), the octets it drops kept as the
+              record's ``dropped`` (:issue:`4068`). For the fields past that
+              cut, the record's ``past`` tells that nothing is left there: a
+              length a :class:`~pcapkit.corekit.fields.field.Field` resolves
+              below zero from the zeros the cut left reads none (:issue:`2880`).
             * ``__data_present__`` -- that ``data`` holds the data that many
               octets in, and past them the zeros a
               :class:`~pcapkit.corekit.fields.collections.ListField` of schema
@@ -640,9 +641,8 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
               how many of its octets the data holds, under the same key, so a
               list there ends with the data (:issue:`2760`).
 
-            ``__short_read__``, ``__data_end__``, ``__past_cut__`` and
-            ``__data_present__`` are cleared as unpacking starts, so a nested
-            schema finds only its own.
+            ``__short_read__`` and ``__data_present__`` are cleared as
+            unpacking starts, so a nested schema finds only its own.
 
             A payload field of a declared length the data ends inside records a
             cut like any other field, so its layer's rebuild reads as cut
@@ -678,7 +678,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
            Records each cut as a :class:`~pcapkit.corekit.schema.short_read.Cut`,
            and refuses one inside a field whose ``on_cut`` is ``'refuse'``. The
            octets ``__length__`` drops past the cut stay on the record
-           (:issue:`4068`).
+           (:issue:`4068`). A capture cut is told by the pending record
+           :func:`~pcapkit.corekit.schema.short_read.carry_cut` leaves, and the
+           fields past it by the record's ``past``, each in place of a packet
+           key of its own (:issue:`3890`).
 
         """
         # force cast arg type since decorator changed their signatures
@@ -687,14 +690,13 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             length = cast('int', length)
             packet = cast('dict[str, Any]', packet)
 
+        # NOTE: Fields running past a length that ends with the data are the cut its
+        # short read records, not an overrun (#2749).
+        data_end = cut_pending(packet)
+        cause = 'capture' if data_end else 'declared'
         # NOTE: ``packet`` may be an enclosing schema's, copied into a nested
         # context, so its short read is not this schema's (#2727), nor its cut (#2880).
         packet.pop('__short_read__', None)
-        packet.pop('__past_cut__', None)
-        # NOTE: Fields running past a length that ends with the data are the cut its
-        # short read records, not an overrun (#2749).
-        data_end = packet.pop('__data_end__', False)
-        cause = 'capture' if data_end else 'declared'
         # NOTE: Where ``data`` holds the data ends, past it the zero fill of a list of schema
         # items the data ends inside, which the field a read crosses it in is told of (#2760).
         present = cast('int', packet.pop('__data_present__', -1))
@@ -706,130 +708,133 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
         self = cls.__new__(cls)
         dropped = 0
-        for field in self.__fields__.values():
-            if guessed and isinstance(packet.get('__short_read__'), Cut):
-                packet['__short_read__'].guessed = True
-            # NOTE: Past the cut nothing is left of a length ending with the data: a field sized by
-            # what is left (#2848), or by the zeros the cut left (#2880), reads none, not below zero.
-            if data_end and '__short_read__' in packet:
-                packet['__past_cut__'] = True
-                if not guessed:
-                    dropped -= min(cast('int', packet['__length__']), 0)
-                packet['__length__'] = max(cast('int', packet['__length__']), 0)
-            field = field(packet)
+        try:
+            for field in self.__fields__.values():
+                if guessed and isinstance(packet.get('__short_read__'), Cut):
+                    packet['__short_read__'].guessed = True
+                # NOTE: Past the cut nothing is left of a length ending with the data: a field sized by
+                # what is left (#2848), or by the zeros the cut left (#2880), reads none, not below zero.
+                if data_end and '__short_read__' in packet:
+                    cast('Cut', packet['__short_read__']).past = True
+                    if not guessed:
+                        dropped -= min(cast('int', packet['__length__']), 0)
+                    packet['__length__'] = max(cast('int', packet['__length__']), 0)
+                field = field(packet)
 
-            # NOTE: ``Field.length`` recomputes struct.calcsize() on every read,
-            # so it is read once per field here rather than at each use.
-            if isinstance(field, PayloadField):
-                # NOTE: A negative length is the unset default and takes what is left, at
-                # least nothing; a computed zero is an empty payload, not an unset one (#1275).
-                length = declared = field.length
-                if length < 0:
-                    length = max(cast('int', packet['__length__']), 0)
+                # NOTE: ``Field.length`` recomputes struct.calcsize() on every read,
+                # so it is read once per field here rather than at each use.
+                if isinstance(field, PayloadField):
+                    # NOTE: A negative length is the unset default and takes what is left, at
+                    # least nothing; a computed zero is an empty payload, not an unset one (#1275).
+                    length = declared = field.length
+                    if length < 0:
+                        length = max(cast('int', packet['__length__']), 0)
 
-                # NOTE: Bounded at ``sys.maxsize``, past which the read raises OverflowError
-                # rather than coming back short, as every other overrun does (#1975).
-                payload = data.read(min(length, sys.maxsize))
-                self.__buffer__[field.name] = payload
-                # NOTE: A payload of a declared length the data ends inside is recorded as
-                # any field is; one taking what is left, as a trailer does, is not (#2711).
-                if declared >= 0:
-                    _note_cut(self, field, length, payload, packet, cause)
+                    # NOTE: Bounded at ``sys.maxsize``, past which the read raises OverflowError
+                    # rather than coming back short, as every other overrun does (#1975).
+                    payload = data.read(min(length, sys.maxsize))
+                    self.__buffer__[field.name] = payload
+                    # NOTE: A payload of a declared length the data ends inside is recorded as
+                    # any field is; one taking what is left, as a trailer does, is not (#2711).
+                    if declared >= 0:
+                        _note_cut(self, field, length, payload, packet, cause)
 
-                packet['__length__'] -= length
-                packet[field.name] = payload
+                    packet['__length__'] -= length
+                    packet[field.name] = payload
 
-                setattr(self, field.name, payload)
-                continue
+                    setattr(self, field.name, payload)
+                    continue
 
-            if isinstance(field, PaddingField):
+                if isinstance(field, PaddingField):
+                    length = field.length
+
+                    # NOTE: bounded as the payload read above is (#1975), for padding an area
+                    # declared past the data leaves (#3955).
+                    byte = data.read(min(length, sys.maxsize))
+                    self.__buffer__[field.name] = byte
+                    _note_cut(self, field, length, byte, packet, cause)
+
+                    packet[field.name] = byte
+                    packet['__length__'] -= length
+
+                    setattr(self, field.name, byte)
+                    continue
+
+                if isinstance(field, ConditionalField):
+                    if not field.test(packet):
+                        self.__buffer__[field.name] = b''
+                        setattr(self, field.name, None)
+                        packet[field.name] = NO_VALUE
+                        continue
+                    field = field.field(packet)
+
                 length = field.length
 
-                # NOTE: bounded as the payload read above is (#1975), for padding an area
-                # declared past the data leaves (#3955).
+                # NOTE: bounded as the payload read above is (#1975).
                 byte = data.read(min(length, sys.maxsize))
                 self.__buffer__[field.name] = byte
-                _note_cut(self, field, length, byte, packet, cause)
-
-                packet[field.name] = byte
-                packet['__length__'] -= length
-
-                setattr(self, field.name, byte)
-                continue
-
-            if isinstance(field, ConditionalField):
-                if not field.test(packet):
-                    self.__buffer__[field.name] = b''
-                    setattr(self, field.name, None)
-                    packet[field.name] = NO_VALUE
-                    continue
-                field = field.field(packet)
-
-            length = field.length
-
-            # NOTE: bounded as the payload read above is (#1975).
-            byte = data.read(min(length, sys.maxsize))
-            self.__buffer__[field.name] = byte
-            if not isinstance(field, (ForwardMatchField, OptionField)):
-                _note_cut(self, field, length, byte, packet, cause)
-
-            context = packet.copy()
-            if guessed:
-                context.setdefault('__guess__', packet.get('__short_read__'))
-            if 0 <= fill < data.tell():
-                context['__data_present__'] = max(fill - data.tell() + len(byte), 0)
-            value = field.unpack(byte, context)
-            if isinstance(field, ListField) and field.shortfall > 0:
-                # NOTE: The data ended before the items the list counts, each at least an
-                # octet, so it declares that many past those read (#2711).
-                _note_cut(self, field, len(byte) + field.shortfall, byte, packet, cause)
-            if isinstance(field, SchemaField) and isinstance(value, Schema):
-                # NOTE: On the nested schema, so the unread octets go wherever the value goes
-                # (see ``pack``); summed from its buffers, as ``len`` may pack it again.
-                consumed = sum(map(len, value.__buffer__.values()))
-                if len(byte) > consumed:
-                    value.__dict__['__remainder__'] = byte[consumed:]
-                    value.__dict__['__remainder_offset__'] = consumed
-            setattr(self, field.name, value)
-
-            packet[field.name] = value
-
-            if isinstance(field, OptionField):
-                packet['__option_padding__'] = field.option_padding
-
-            if isinstance(field, ForwardMatchField):
-                # NOTE: A forward match consumes neither the stream nor ``__length__``, and its buffer
-                # is zeroed as in ``pack``; the rewind is by the octets read, short near the end.
-                data.seek(-len(byte), io.SEEK_CUR)
-                self.__buffer__[field.name] = b''
-
-                # NOTE: Left out of the record, but what it matched past the end of the
-                # data is zeros all the same, so the fields after it are told (#2727).
-                if len(byte) < length:
-                    packet.setdefault('__short_read__', Cut(field.name, len(byte), cause))
-                guessed = guessed or '__short_read__' in packet
-            elif isinstance(field, OptionField) and field.option_padding > 0:
-                # NOTE: The option list ended before its declared area: give back what was read
-                # of the rest, for the following fields to read and record a cut in (#2685).
-                consumed = length - field.option_padding
-                kept = min(consumed, len(byte))
-                if kept < len(byte):
-                    data.seek(kept - len(byte), io.SEEK_CUR)
-
-                self.__buffer__[field.name] = byte[:kept]
-                packet['__length__'] -= consumed
-                if kept == len(byte):
+                if not isinstance(field, (ForwardMatchField, OptionField)):
                     _note_cut(self, field, length, byte, packet, cause)
-            else:
+
+                context = packet.copy()
+                if guessed:
+                    context.setdefault('__guess__', packet.get('__short_read__'))
+                if 0 <= fill < data.tell():
+                    context['__data_present__'] = max(fill - data.tell() + len(byte), 0)
+                value = field.unpack(byte, context)
+                if isinstance(field, ListField) and field.shortfall > 0:
+                    # NOTE: The data ended before the items the list counts, each at least an
+                    # octet, so it declares that many past those read (#2711).
+                    _note_cut(self, field, len(byte) + field.shortfall, byte, packet, cause)
+                if isinstance(field, SchemaField) and isinstance(value, Schema):
+                    # NOTE: On the nested schema, so the unread octets go wherever the value goes
+                    # (see ``pack``); summed from its buffers, as ``len`` may pack it again.
+                    consumed = sum(map(len, value.__buffer__.values()))
+                    if len(byte) > consumed:
+                        value.__dict__['__remainder__'] = byte[consumed:]
+                        value.__dict__['__remainder_offset__'] = consumed
+                setattr(self, field.name, value)
+
+                packet[field.name] = value
+
                 if isinstance(field, OptionField):
-                    _note_cut(self, field, length, byte, packet, cause)
-                packet['__length__'] -= length
+                    packet['__option_padding__'] = field.option_padding
 
-            if packet['__length__'] < 0 and not data_end:
-                warn(f'packet length < 0: {packet["__length__"]}',
-                     SchemaWarning, stacklevel=stacklevel())
+                if isinstance(field, ForwardMatchField):
+                    # NOTE: A forward match consumes neither the stream nor ``__length__``, and its buffer
+                    # is zeroed as in ``pack``; the rewind is by the octets read, short near the end.
+                    data.seek(-len(byte), io.SEEK_CUR)
+                    self.__buffer__[field.name] = b''
 
-        packet.pop('__past_cut__', None)
+                    # NOTE: Left out of the record, but what it matched past the end of the
+                    # data is zeros all the same, so the fields after it are told (#2727).
+                    if len(byte) < length:
+                        packet.setdefault('__short_read__', Cut(field.name, len(byte), cause))
+                    guessed = guessed or '__short_read__' in packet
+                elif isinstance(field, OptionField) and field.option_padding > 0:
+                    # NOTE: The option list ended before its declared area: give back what was read
+                    # of the rest, for the following fields to read and record a cut in (#2685).
+                    consumed = length - field.option_padding
+                    kept = min(consumed, len(byte))
+                    if kept < len(byte):
+                        data.seek(kept - len(byte), io.SEEK_CUR)
+
+                    self.__buffer__[field.name] = byte[:kept]
+                    packet['__length__'] -= consumed
+                    if kept == len(byte):
+                        _note_cut(self, field, length, byte, packet, cause)
+                else:
+                    if isinstance(field, OptionField):
+                        _note_cut(self, field, length, byte, packet, cause)
+                    packet['__length__'] -= length
+
+                if packet['__length__'] < 0 and not data_end:
+                    warn(f'packet length < 0: {packet["__length__"]}',
+                         SchemaWarning, stacklevel=stacklevel())
+        finally:
+            # NOTE: On a raise too, so that the record ``packet`` keeps is not left past its cut.
+            if isinstance(packet.get('__short_read__'), Cut):
+                packet['__short_read__'].past = False
         # NOTE: The octets dropped past the cut stay on the record, for the measure of the fields (#4068).
         record = cut_at(self)
         if dropped and record is not None:

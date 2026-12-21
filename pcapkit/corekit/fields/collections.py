@@ -148,8 +148,8 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
     before the rest, and reports them as :attr:`shortfall`, so that
     :meth:`Schema.unpack <pcapkit.protocols.schema.Schema.unpack>`
     records the cut; the items absent are not made up. A schema item it counts
-    is read with ``__data_end__`` in its packet, since its octets end where the
-    data does, so an item the data ends inside records the cut as its short
+    is read through :func:`~pcapkit.corekit.schema.short_read.carry_cut`, since
+    its octets end where the data does, so an item the data ends inside records the cut as its short
     read rather than warn that its fields run past the length it was given. A
     subclass may end the list before its octets do, through :meth:`_reads_on`.
 

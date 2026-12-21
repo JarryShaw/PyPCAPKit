@@ -28,6 +28,7 @@ class StructureFieldTests(unittest.TestCase):
     """A structure field's mark holds from one read to the next."""
 
     def test_a_read_leaves_the_mark_as_made(self) -> None:
+        from pcapkit.corekit.schema.short_read import carry_cut
         from pcapkit.protocols.application.ssl.schema import KeyShareClientHello
         from pcapkit.protocols.application.tls.protocol import TLS
 
@@ -38,7 +39,7 @@ class StructureFieldTests(unittest.TestCase):
         for _ in range(2):
             extension, = TLS(wire, len(wire)).info.content[0].body.extensions
             self.assertEqual(extension.data, body)
-            self.assertEqual(item._packet, {'__data_end__': True})  # pylint: disable=protected-access
+            self.assertEqual(item._packet, carry_cut({}))  # pylint: disable=protected-access
 
 
 if __name__ == '__main__':

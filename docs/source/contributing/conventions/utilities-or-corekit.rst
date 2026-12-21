@@ -153,7 +153,8 @@ helpers of :mod:`pcapkit.protocols.internet.ipv6_ext.schema` do (:issue:`2727`).
 where the message ends.** A layer parsed with no layer before it, as
 :data:`~pcapkit.utilities.contextvars.frame_depth` tells, is given the octets
 captured, so :meth:`Protocol.unpack <pcapkit.protocols.protocol.Protocol.unpack>`
-unpacks its header with ``__data_end__``. Past the cut, :meth:`Schema.unpack
+unpacks its header through :func:`~pcapkit.corekit.schema.short_read.carry_cut`.
+Past the cut, :meth:`Schema.unpack
 <pcapkit.protocols.schema.Schema.unpack>` then warns nothing of ``__length__`` falling
 below zero and resolves no length below zero from the zeros the cut left, so those
 fields read nothing and the short read records the cut. Settled on :issue:`2880`,
