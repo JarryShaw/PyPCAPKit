@@ -171,10 +171,10 @@ class HalfAddressTests(EvenLengthTestCase):
 
         The message reads as ICMPv6, silently but for a set Reserved in a CGA, RSA Signature,
         Timestamp, Certificate or Proxy Signature option, a Pad Length running past a CGA or
-        Trust Anchor option, and the rules of an Address Registration, 6LoWPAN Context or Capability
-        Indication option, and rebuilds byte-exactly. The list reads its whole addresses, the
-        eight octets past them read as an option of their Type, or, where
-        pcapkit refuses that, kept in the list read to its Length, as unset reads it.
+        Trust Anchor option, and the rules of an Address Registration, 6LoWPAN Context, Capability
+        Indication, Crypto-ID Parameters or NDP Signature option, and rebuilds byte-exactly. The
+        list reads its whole addresses, the eight octets past them read as an option of their Type,
+        or, where pcapkit refuses that, kept in the list read to its Length, as unset reads it.
 
         """
         # Scapy reads these options as ICMPv6NDOptUnknown, none of their fields, so the half's
@@ -207,6 +207,16 @@ class HalfAddressTests(EvenLengthTestCase):
                     if code == 36 and units:
                         held = '1111111105010000000005dc' if units > 1 and tail else '11111111'
                         texts += [f'ICMPv6: [OptNo 36] invalid bits: unassigned bits 0x{held}, not 0']
+                    # A Crypto-ID Parameters or NDP Signature option's length of 273 runs past its octets, or
+                    # leaves 8 or more of Padding at Length 128, and its Reserved1 and Reserved2 are set.
+                    if code in (39, 40) and units:
+                        name, after = ('public key', 8 * units - 7) if code == 39 else ('signature', 8 * units - 8)
+                        texts += [f'ICMPv6: [OptNo {code}] invalid length: 128, not {code - 4}'] if units == 128 \
+                            else [f'ICMPv6: [OptNo {code}] invalid {name} length: 273 octet(s), past the {after} '
+                                  'after it']
+                        texts += [f'ICMPv6: [OptNo {code}] invalid reserved1: reserved bits 0x2, not 0']
+                        texts += [f'ICMPv6: [OptNo {code}] invalid reserved2: reserved bits 0x11111111, not 0'] \
+                            if code == 40 else []
                     info = self.whole(raw, [f'{each}: {text}' for each in ('logged', 'warned') for text in texts])
                     if keys(info)[1:2] == [code]:
                         self.assert_framed(info, raw, len(RA), kind, 4)

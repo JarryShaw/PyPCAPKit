@@ -50,7 +50,7 @@ __all__ = [
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
     'RAFlagsExtensionOption', 'DNSSLOption', 'AddressRegistrationOption', 'SixLoWPANContextOption',
     'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption',
-    'PREF64Option', 'NDOptionField',
+    'PREF64Option', 'CryptoIDParametersOption', 'NDPSignatureOption', 'NDOptionField',
 ]
 
 if TYPE_CHECKING:
@@ -263,6 +263,18 @@ if TYPE_CHECKING:
         u_flag: int
         #: Reserved.
         reserved: int
+
+    class CryptoIDLength(TypedDict):
+        """Reserved1 and a length of a Crypto-ID Parameters or NDP Signature option (:rfc:`8928#section-4.3`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Reserved1.
+        reserved: int
+        #: Public Key Length or Signature Length, in octets.
+        length: int
 
     class DuplicateAddressStatus(TypedDict):
         """Status octet of a Duplicate Address message (:rfc:`6775#section-4.4`; :rfc:`9010#section-8` by inference).
@@ -1952,6 +1964,56 @@ class PREF64Option(NDOption, code=Enum_NDOption.PREF64_option):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', lifetime: 'PREF64Lifetime',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      prefix: 'bytes') -> 'None': ...
+
+
+@schema_final
+class CryptoIDParametersOption(NDOption, code=Enum_NDOption.Crypto_ID_Parameters_Option):
+    """Header schema for Crypto-ID Parameters options (:rfc:`8928#section-4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved1 and Public Key Length.
+    key_length: 'CryptoIDLength' = BitField(length=2, namespace={
+        'reserved': (0, 5),
+        'length': (5, 11),
+    })
+    #: Crypto-Type.
+    crypto_type: 'int' = UInt8Field()
+    #: Modifier.
+    modifier: 'int' = UInt8Field()
+    #: EARO Length.
+    earo_length: 'int' = UInt8Field()
+    #: Public Key, then Padding.
+    key: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 7))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', key_length: 'CryptoIDLength',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     crypto_type: 'int', modifier: 'int', earo_length: 'int', key: 'bytes') -> 'None': ...
+
+
+@schema_final
+class NDPSignatureOption(NDOption, code=Enum_NDOption.NDP_Signature_Option):
+    """Header schema for NDP Signature options (:rfc:`8928#section-4.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved1 and Signature Length.
+    signature_length: 'CryptoIDLength' = BitField(length=2, namespace={
+        'reserved': (0, 5),
+        'length': (5, 11),
+    })
+    #: Reserved2.
+    reserved: 'bytes' = BytesField(length=4)
+    #: Digital Signature, then Padding.
+    signature: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', signature_length: 'CryptoIDLength',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: 'bytes', signature: 'bytes') -> 'None': ...
 
 
 def _scapy_half_address(option: 'NDOption', fields: 'int', left: 'int') -> 'bool':

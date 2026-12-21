@@ -53,7 +53,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import carry_cut, cut_at, hoist_short_read
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, hoist_short_read
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -86,6 +86,8 @@ from pcapkit.protocols.internet.icmpv6.data import CGAExtension as Data_CGAExten
 from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
 from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
+from pcapkit.protocols.internet.icmpv6.data import \
+    CryptoIDParametersOption as Data_CryptoIDParametersOption
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
@@ -130,6 +132,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import \
     MulticastRouterDiscovery as Data_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
+from pcapkit.protocols.internet.icmpv6.data import NDPSignatureOption as Data_NDPSignatureOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation
@@ -185,6 +188,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathSolicitation as Schema_CertificationPathSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import CGAOption as Schema_CGAOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    CryptoIDParametersOption as Schema_CryptoIDParametersOption
+from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
@@ -227,6 +232,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import \
     MulticastRouterDiscovery as Schema_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_NDOption
+from pcapkit.protocols.internet.icmpv6.schema import NDPSignatureOption as Schema_NDPSignatureOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborAdvertisement as Schema_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -542,6 +548,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - PREF64
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_pref64`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_pref64`
+       * - Crypto-ID Parameters
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_crypto_id_parameters`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_crypto_id_parameters`
+       * - NDP Signature
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_ndp_signature`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_ndp_signature`
 
     Any other option is kept as its raw data, see :meth:`_read_opt_none` and
     :meth:`_make_opt_none`.
@@ -682,6 +694,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option: 'sixlowpan_capability',
             Enum_NDOption.DHCP_Captive_Portal:           'captive_portal',
             Enum_NDOption.PREF64_option:                 'pref64',
+            Enum_NDOption.Crypto_ID_Parameters_Option:   'crypto_id_parameters',
+            Enum_NDOption.NDP_Signature_Option:          'ndp_signature',
         },
     )  # type: DefaultDict[Enum_NDOption | int, str | tuple[OptionParser, OptionConstructor]]
 
@@ -4506,7 +4520,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Returns:
             Parsed option data, its Status read as an NA carries it
-            (:rfc:`9010#section-8`). An I field other than 0, which
+            (:rfc:`9010#section-8`) but in an NS of P-Field 3, which holds the
+            F flag and a Prefix Length there (:rfc:`9926#section-7.2`). That
+            Prefix Length outside 16 to 120 warns, and so does a Status other
+            than 0 in any other NS (:rfc:`8505#section-4.1`), each silently
+            under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
+            which reads the F flag and a Prefix Length in any NS of a T flag
+            set, as tshark 5.0.1 does. An I field other than 0, which
             :rfc:`8505#section-4.1` reserves, warns, and reads silently under
             :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as tshark
             5.0.1 reads it. A Length other than 2 to 5, whose ROVR is not of
@@ -4532,6 +4552,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: tshark 5.0.1 reads one of a T flag unset as RFC 6775's ARO, its Status the whole octet.
         whole = wireshark and not t_flag
         value = first['status'] | (first['reserved'] << 6 if whole else 0)
+        header = cast('Optional[Schema_ICMPv6]', self.__header__)
+        # NOTE: Scapy's read-ahead reads options before the header is set only to learn if one is refused (#3498);
+        # the NS rules below refuse none on a parse, so a message with no header reads as no NS.
+        ns = header is not None and header.type == Enum_Type.Neighbor_Solicitation
+        # NOTE: An NS of P-Field 3 holds the F flag and a Prefix Length there (RFC 9926 section 7.2); tshark
+        # 5.0.1 reads them in any NS of a T flag set.
+        prefix = ns and (t_flag if wireshark else flags['p_field'] == 3)
+        prefix_length = (first['reserved'] & 1) << 6 | first['status']
+        if prefix and not 16 <= prefix_length <= 120:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid prefix length: {prefix_length}, not 16 to '
+                          '120', mimic='accept' if wireshark else None)
+        elif ns and not prefix and value:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid status: {value}, not 0 in an NS',
+                          mimic='accept' if wireshark else None)
         # NOTE: A cut ahead of the TID leaves the T flag unknown, so its Length is held to an EARO's (#2880).
         aro = not t_flag and (record is None or record[0] in ('tid', 'lifetime', 'rovr'))
         if flags['i_field']:
@@ -4545,8 +4579,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         return Data_AddressRegistrationOption(
             type=schema.type,
             length=length * 8,
-            status=Enum_AROStatus.get(value) if value < 0x40 else value,
-            reserved1=None if whole else first['reserved'],
+            status=None if prefix else Enum_AROStatus.get(value) if value < 0x40 else value,
+            reserved1=None if whole or prefix else first['reserved'],
+            f_flag=bool(first['reserved'] >> 1) if prefix else None,
+            prefix_length=prefix_length if prefix else None,
             opaque=schema.opaque,
             reserved2=flags['reserved2'],
             c_flag=bool(flags['c_flag']),
@@ -4808,6 +4844,122 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             plc=lifetime['plc'],
             prefix_length=PREF64_PREFIX_LENGTH.get(lifetime['plc']),
             prefix=ipaddress.IPv6Address(schema.prefix + bytes(4)),
+        )
+
+    def _read_opt_crypto_id_parameters(self, schema: 'Schema_CryptoIDParametersOption', *,
+                                       options: 'NDOptions') -> 'Data_CryptoIDParametersOption':  # pylint: disable=unused-argument
+        """Read ND Crypto-ID Parameters option.
+
+        Structure of Crypto-ID Parameters option [:rfc:`8928#section-4.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |Reserved1|  Public Key Length  |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |  Crypto-Type  |   Modifier    |  EARO Length  |               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+               +
+           |                                                               |
+           .                  Public Key (variable length)                 .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                           Padding                             .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One whose Public Key Length runs past the
+            option keeps the octets after its fields as the Public Key, and one
+            whose Length leaves 8 octets or more of Padding is read so, each
+            through :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        lengths, field = schema.key_length, schema.key
+        size = lengths['length']
+        # NOTE: A Public Key Length the cut left as zero is the short read's to judge, not a length check's (#2727).
+        held = not field_cut(schema, 'key_length')
+        if held and size > len(field):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid public key length: {size} octet(s), past '
+                          f'the {len(field)} after it')
+        elif held and len(field) - size >= 8:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {schema.length}, not '
+                          f'{(14 + size) // 8}')
+        return Data_CryptoIDParametersOption(
+            type=schema.type,
+            length=schema.length * 8,
+            reserved1=lengths['reserved'],
+            key_length=size,
+            crypto_type=schema.crypto_type,
+            modifier=schema.modifier,
+            earo_length=schema.earo_length,
+            public_key=field[:size],
+            padding=field[size:],
+        )
+
+    def _read_opt_ndp_signature(self, schema: 'Schema_NDPSignatureOption', *,
+                                options: 'NDOptions') -> 'Data_NDPSignatureOption':  # pylint: disable=unused-argument
+        """Read ND NDP Signature option.
+
+        Structure of NDP Signature option [:rfc:`8928#section-4.4`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |Reserved1|  Signature Length   |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                            Reserved2                          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .               Digital Signature (variable length)             .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                           Padding                             .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One whose Signature Length runs past the option
+            keeps the octets after its fields as the Digital Signature, and one
+            whose Length leaves 8 octets or more of Padding is read so, each
+            through :func:`~pcapkit.utilities.conformance.nonconforming`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        lengths, field = schema.signature_length, schema.signature
+        size = lengths['length']
+        # NOTE: A Signature Length the cut left as zero is the short read's to judge, not a length check's (#2727).
+        held = not field_cut(schema, 'signature_length')
+        if held and size > len(field):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid signature length: {size} octet(s), past '
+                          f'the {len(field)} after it')
+        elif held and len(field) - size >= 8:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {schema.length}, not '
+                          f'{(15 + size) // 8}')
+        return Data_NDPSignatureOption(
+            type=schema.type,
+            length=schema.length * 8,
+            reserved1=lengths['reserved'],
+            signature_length=size,
+            reserved2=schema.reserved,
+            signature=field[:size],
+            padding=field[size:],
         )
 
     def _make_data_type_none(self, type: 'Enum_Type', message: 'Optional[Data_Unknown]' = None, /, *,  # pylint: disable=redefined-builtin,unused-argument
@@ -7589,8 +7741,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
     def _make_opt_address_registration(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
                                        option: 'Optional[Data_AddressRegistrationOption]' = None, /, *,
-                                       status: 'Enum_AROStatus | int' = 0,
+                                       status: 'Optional[Enum_AROStatus | int]' = 0,
                                        reserved1: 'Optional[int]' = None,
+                                       f_flag: 'Optional[bool]' = None,
+                                       prefix_length: 'Optional[int]' = None,
                                        opaque: 'int' = 0,
                                        reserved2: 'int' = 0,
                                        c_flag: 'bool' = False,
@@ -7612,6 +7766,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 ``status``, :data:`None` for none. Under
                 :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` one of
                 ``t_flag`` unset takes none, ``status`` taking the whole octet.
+            f_flag: F flag, of the octet ``prefix_length`` holds.
+            prefix_length: Prefix Length, in bits, written in place of
+                ``status`` and ``reserved1`` if not :data:`None`, as an NS of
+                P-Field 3 carries it (:rfc:`9926#section-7.2`).
             opaque: Opaque.
             reserved2: Reserved, the high-order bit of the flags.
             c_flag: C flag.
@@ -7638,6 +7796,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if option is not None:
             status = option.status
             reserved1 = option.reserved1
+            f_flag = option.f_flag
+            prefix_length = option.prefix_length
             opaque = option.opaque
             reserved2 = option.reserved2
             c_flag = option.c_flag
@@ -7648,15 +7808,18 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             tid = option.tid
             lifetime = option.lifetime
             rovr = option.rovr
-        if config.MIMIC == 'wireshark' and not t_flag:
+        if prefix_length is not None:
+            bits = self._make_uint(prefix_length, bits=7, name='prefix_length')
+            first = {'reserved': int(bool(f_flag)) << 1 | bits >> 6, 'status': bits & 0x3F}
+        elif config.MIMIC == 'wireshark' and not t_flag:
             if reserved1 is not None:
                 raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid fields: under wireshark the Status of a '
                                     'T flag unset takes its whole octet')
-            whole = int(self._make_index(status, Enum_AROStatus, bits=8, name='status'))
+            whole = int(self._make_index(status or 0, Enum_AROStatus, bits=8, name='status'))
             first = {'reserved': whole >> 6, 'status': whole & 0x3F}  # type: DuplicateAddressStatus
         else:
             first = {'reserved': self._make_uint(reserved1 or 0, bits=2, name='reserved1'),
-                     'status': self._make_index(status, Enum_AROStatus, bits=6, name='status')}
+                     'status': self._make_index(status or 0, Enum_AROStatus, bits=6, name='status')}
         rovr = bytes(rovr)
         if len(rovr) % 8 or len(rovr) > 2032:
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid rovr: {len(rovr)} octet(s), not whole '
@@ -7956,6 +8119,127 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 'plc': self._make_uint(plc, bits=3, name='plc'),
             },
             prefix=octets[:12],
+        )
+
+    def _make_opt_crypto_id_parameters(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                       option: 'Optional[Data_CryptoIDParametersOption]' = None, /, *,
+                                       reserved1: 'int' = 0,
+                                       key_length: 'Optional[int]' = None,
+                                       crypto_type: 'int' = 0,
+                                       modifier: 'int' = 0,
+                                       earo_length: 'int' = 0,
+                                       public_key: 'bytes' = b'',
+                                       padding: 'Optional[bytes]' = None,
+                                       **kwargs: 'Any') -> 'Schema_CryptoIDParametersOption':
+        """Make ND Crypto-ID Parameters option.
+
+        Args:
+            type: option type.
+            option: option data.
+            reserved1: Reserved1.
+            key_length: Public Key Length, in octets; that of ``public_key`` if
+                :data:`None`.
+            crypto_type: Crypto-Type.
+            modifier: Modifier.
+            earo_length: EARO Length.
+            public_key: Public Key.
+            padding: Padding; zeros up to the next 8-octet boundary if
+                :data:`None`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit its width, ``public_key`` or
+                ``padding`` is not :obj:`bytes`, or the option they make is no
+                whole number of 8-octet units up to 255.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            reserved1 = option.reserved1
+            key_length = option.key_length
+            crypto_type = option.crypto_type
+            modifier = option.modifier
+            earo_length = option.earo_length
+            public_key = option.public_key
+            padding = option.padding
+        if padding is None and isinstance(public_key, (bytes, bytearray)):
+            padding = bytes(-(7 + len(public_key)) % 8)
+        for name, value in (('public_key', public_key), ('padding', padding)):
+            if not isinstance(value, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid {name}: {value!r}')
+        return Schema_CryptoIDParametersOption(
+            type=type,
+            length=self._make_nd_length(7 + len(public_key) + len(padding), type=type),
+            key_length={
+                'reserved': self._make_uint(reserved1, bits=5, name='reserved1'),
+                'length': self._make_uint(len(public_key) if key_length is None else key_length, bits=11,
+                                          name='key_length'),
+            },
+            crypto_type=self._make_uint(crypto_type, bits=8, name='crypto_type'),
+            modifier=self._make_uint(modifier, bits=8, name='modifier'),
+            earo_length=self._make_uint(earo_length, bits=8, name='earo_length'),
+            key=bytes(public_key) + bytes(padding),
+        )
+
+    def _make_opt_ndp_signature(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                option: 'Optional[Data_NDPSignatureOption]' = None, /, *,
+                                reserved1: 'int' = 0,
+                                signature_length: 'Optional[int]' = None,
+                                reserved2: 'bytes' = bytes(4),
+                                signature: 'bytes' = b'',
+                                padding: 'Optional[bytes]' = None,
+                                **kwargs: 'Any') -> 'Schema_NDPSignatureOption':
+        """Make ND NDP Signature option.
+
+        Args:
+            type: option type.
+            option: option data.
+            reserved1: Reserved1.
+            signature_length: Signature Length, in octets; that of
+                ``signature`` if :data:`None`.
+            reserved2: the four octets of Reserved2.
+            signature: Digital Signature.
+            padding: Padding; zeros up to the next 8-octet boundary if
+                :data:`None`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit its width, ``reserved2`` is
+                not four octets, ``signature`` or ``padding`` is not
+                :obj:`bytes`, or the option they make is no whole number of
+                8-octet units up to 255.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            reserved1 = option.reserved1
+            signature_length = option.signature_length
+            reserved2 = option.reserved2
+            signature = option.signature
+            padding = option.padding
+        if padding is None and isinstance(signature, (bytes, bytearray)):
+            padding = bytes(-len(signature) % 8)
+        for name, value in (('signature', signature), ('padding', padding)):
+            if not isinstance(value, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid {name}: {value!r}')
+        return Schema_NDPSignatureOption(
+            type=type,
+            length=self._make_nd_length(8 + len(signature) + len(padding), type=type),
+            signature_length={
+                'reserved': self._make_uint(reserved1, bits=5, name='reserved1'),
+                'length': self._make_uint(len(signature) if signature_length is None else signature_length,
+                                          bits=11, name='signature_length'),
+            },
+            reserved=self._make_octets(reserved2, size=4, name='reserved2'),
+            signature=bytes(signature) + bytes(padding),
         )
 
     def _make_address_record(self, record: 'Optional[Data_MulticastAddressRecord]' = None, *,  # pylint: disable=unused-argument

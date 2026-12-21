@@ -33,6 +33,8 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathSolicitation as Schema_CertificationPathSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import CGAOption as Schema_CGAOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    CryptoIDParametersOption as Schema_CryptoIDParametersOption
+from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddress as Schema_DuplicateAddress
@@ -77,6 +79,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     MulticastRouterDiscovery as Schema_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.schema import NDOption as Schema_NDOption
 from pcapkit.protocols.internet.icmpv6.schema import NDOptionField as Schema_NDOptionField
+from pcapkit.protocols.internet.icmpv6.schema import NDPSignatureOption as Schema_NDPSignatureOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     NeighborAdvertisement as Schema_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -130,6 +133,8 @@ from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
 from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
+    CryptoIDParametersOption as Data_CryptoIDParametersOption
+from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.data import DNSSLOption as Data_DNSSLOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -173,6 +178,7 @@ from pcapkit.protocols.internet.icmpv6.data import \
 from pcapkit.protocols.internet.icmpv6.data import \
     MulticastRouterDiscovery as Data_MulticastRouterDiscovery
 from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
+from pcapkit.protocols.internet.icmpv6.data import NDPSignatureOption as Data_NDPSignatureOption
 from pcapkit.protocols.internet.icmpv6.data import \
     NeighborAdvertisement as Data_NeighborAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import NeighborSolicitation as Data_NeighborSolicitation

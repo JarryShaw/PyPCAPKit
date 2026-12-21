@@ -490,10 +490,12 @@ Data there.
        construction. So is a Length other than 2 to 5 of a T flag set or not
        yet read, whose ROVR is not of 64, 128, 192 or 256 bits. So is a Length
        other than 2 of a T flag unset, which makes the option an ARO
-       (:rfc:`8505#section-5.1`, :rfc:`6775#section-4.1`). The Status octet is
-       read as an NA carries it (:rfc:`9010#section-8`), in either message, as
-       :mod:`pcapkit` decodes no NS's F flag or Prefix Length
-       (:rfc:`9926#section-7.2`). A capture's cut ahead of the T flag leaves it
+       (:rfc:`8505#section-5.1`, :rfc:`6775#section-4.1`). So is a Status other
+       than 0 in an NS (:rfc:`8505#section-4.1`) but one of P-Field 3, whose
+       Status octet holds the F flag and a Prefix Length
+       (:rfc:`9926#section-7.2`), and so is that Prefix Length outside 16 to
+       120. The Status octet is otherwise read as an NA carries it
+       (:rfc:`9010#section-8`). A capture's cut ahead of the T flag leaves it
        unknown, so the option's Length is held to an EARO's (:issue:`2880`)
    * -
      - ``wireshark``
@@ -512,9 +514,11 @@ Data there.
        as its EUI-64, flags nothing, and reads them again as the next option.
        One the capture cuts short of those 8 octets is as unset, as tshark
        marks the frame "Packet size limited during capture". In an NS of a T
-       flag set, tshark reads the Status octet as the F flag and a Prefix
-       Length (:rfc:`9926#section-7.2`), and :mod:`pcapkit` as an NA's, for
-       the reason above (:file:`dissectors/packet-icmpv6.c`)
+       flag set, the Status octet is read as the F flag and a Prefix Length
+       whatever the P-Field, and that Prefix Length silently, as tshark reads
+       them (:rfc:`9926#section-7.2`). An NS's Status of a T flag unset is
+       read silently, as tshark shows it with no expert info
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -564,6 +568,33 @@ Data there.
        rebuild and a construction and built (:issue:`3354`), as
        ``dissect_icmpv6_nd_opt`` flags the octets past the Capability Bits
        "Unknown Data" (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a Crypto-ID Parameters or NDP Signature option's lengths,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_crypto_id_parameters`,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_ndp_signature`
+     - unset
+     - a Public Key Length or Signature Length past the octets after the
+       option's fields keeps them all as the Public Key or Digital Signature,
+       and is warned of on a parse and a rebuild and refused on a
+       construction. So is a Length leaving 8 octets or more of Padding, which
+       only completes the field to the next 8-octet boundary
+       (:rfc:`8928#section-4.3`, :rfc:`8928#section-4.4`)
+   * -
+     - ``wireshark``
+     - as unset: tshark 5.0.1 reads none of the option's fields, noting
+       "Dissector for ICMPv6 Option (39) code not implemented", or (40), and
+       showing its octets as Data. One whose Length runs past the message is
+       refused, as unset refuses it, where tshark ends the frame "Malformed
+       Packet"; one the capture cuts is the short read, as unset reads it,
+       where tshark marks the frame "Packet size limited during capture"
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -1847,7 +1878,8 @@ Data there.
        Context Length, and the flags' Reserved of an Address Registration
        option and its TID of a T flag unset, set with no expert info, and
        its Status octet's reserved bits as the Reserved of an NA's, or in an
-       NS as the F flag and a Prefix Length
+       NS as the F flag and a Prefix Length. A Crypto-ID Parameters or NDP
+       Signature option's are as unset, as tshark reads none of their fields
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1861,7 +1893,8 @@ Data there.
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
        Update, Duplicate Address or Extended Echo message, or a CGA, RSA
        Signature, Timestamp, Trust Anchor, Certificate, Proxy Signature,
-       Address Registration or 6LoWPAN Context option, which it reads none
+       Address Registration, 6LoWPAN Context, Crypto-ID Parameters or NDP
+       Signature option, which it reads none
        of, the options as
        ``ICMPv6NDOptUnknown``,
        but for an RSA or Proxy Signature one of Length 1 or 2, which
@@ -2124,6 +2157,14 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.CryptoIDParametersOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NDPSignatureOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.NDOptionField
    :members:
    :show-inheritance:
@@ -2200,6 +2241,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.FMIPv6HIFlags
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.CryptoIDLength
    :members:
    :show-inheritance:
 
@@ -2520,6 +2565,14 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.PREF64Option
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CryptoIDParametersOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.NDPSignatureOption
    :members:
    :show-inheritance:
 
