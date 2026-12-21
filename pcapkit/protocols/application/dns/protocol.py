@@ -49,6 +49,7 @@ from pcapkit.const.dns.rr_class import RRClass as Enum_RRClass
 from pcapkit.const.dns.rr_type import RRType as Enum_RRType
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, read_compressed_name,
                                                 read_name, text_to_labels)
@@ -741,10 +742,16 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             :meth:`self.make <pcapkit.protocols.application.dns.protocol.DNS.make>`
             for the construction arguments.
 
+        .. versionchanged:: 1.13.0
+
+           A stream given a ``length`` past what one read can take parses as its
+           octets do, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
+
         """
         if file is not None:
             framed = kwargs.pop('framed', None)
-            data = file if isinstance(file, bytes) else file.read(length)
+            data = file if isinstance(file, bytes) else _read_stream(file, length)
             if framed is None:
                 framed = _frames_message(data if length is None else data[:length])
             kwargs['__packet__'] = {**kwargs.get('__packet__', {}), '__framed__': bool(framed)}

@@ -336,12 +336,16 @@ DETECT_CACHE_SIZE = read_limit('DETECT_CACHE_SIZE', 1024, risk=(
     'the cache keeps every bytestring it was asked about, so a capture full of '
     'never-repeating text is retained in memory'))
 
-#: int: Most octets :class:`~pcapkit.corekit.io.SeekableReader` asks of its
-#: stream in one read, :envvar:`PCAPKIT_READ_CHUNK`; ``-1`` asks for the whole
-#: read at once.
+#: int: Most octets :class:`~pcapkit.corekit.io.SeekableReader`, or a protocol or
+#: field reading a stream (:func:`~pcapkit.corekit.io._read_stream`), asks of it
+#: in one read, :envvar:`PCAPKIT_READ_CHUNK`; ``-1`` asks for the whole read at
+#: once.
 #:
-#: A read allocates what it asks for up front, so a record's bogus length is read
-#: in pieces.
+#: A read of a file or a pipe allocates what it asks for up front, so a record's
+#: bogus length is read in pieces. With ``-1``, a large read fails as the stream's
+#: own does: :meth:`io.BufferedReader.read` raises :exc:`MemoryError` at
+#: ``2 ** 40``, and :exc:`OverflowError` (``byte string is too large``) at
+#: :data:`sys.maxsize`.
 #:
 #: .. versionadded:: 1.5.0
 #:

@@ -15,6 +15,7 @@ class, rather than writing the dispatch out (:issue:`3945`).
 """
 from typing import TYPE_CHECKING, Generic, cast
 
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase, _nothing_to_parse, _read_ahead
 from pcapkit.utilities.exceptions import ProtocolError
@@ -200,7 +201,7 @@ class VersionedBase(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disab
         if size is None or (length is not None and length < size):
             size = length
         offset = file.tell()
-        head = file.read(-1 if size is None else size)
+        head = _read_stream(file, size)
         file.seek(offset)
         return head
 

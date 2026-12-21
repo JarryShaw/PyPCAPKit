@@ -87,6 +87,7 @@ from pcapkit.const.ieee802_11.management_subtype import ManagementSubtype as Enu
 from pcapkit.const.ieee802_11.type import Type as Enum_Type
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.io import _read_stream
 from pcapkit.protocols.link.ieee802_11.const import (AUTHENTICATION_WITH_ELEMENTS, DATA_WITH_BODY,
                                                      SUBTYPE)
 from pcapkit.protocols.link.ieee802_11.data import ATIM as Data_ATIM
@@ -713,9 +714,15 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
 
         .. versionadded:: 1.12.0
 
+        .. versionchanged:: 1.13.0
+
+           A stream given a ``length`` past what one read can take parses as its
+           octets do, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
+
         """
         if file is not None:
-            data = file if isinstance(file, bytes) else file.read(length)
+            data = file if isinstance(file, bytes) else _read_stream(file, length)
             fcs, trailer = _fcs_tail(data if length is None else data[:length], bool(kwargs.pop('fcs', False)))
             file = data
         else:

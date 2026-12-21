@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
@@ -369,6 +370,9 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
            :obj:`bytes` given a negative ``length`` pick it from all their octets,
            as a stream holding them does, rather than from all but the last
            ``-length`` (:issue:`4076`).
+           A stream given a ``length`` past what one read can take parses its
+           octets, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
 
         """
         if cls is not IGMP:
@@ -385,7 +389,7 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
             member = cls._member_of_version(version)
         else:
             offset = file.tell()
-            data = file.read(length)  # type: ignore[arg-type]
+            data = _read_stream(file, length)
             file.seek(offset)
             from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
 

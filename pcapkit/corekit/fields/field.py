@@ -29,6 +29,7 @@ import re
 import struct
 from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
+from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import FieldValueError, NoDefaultValue, ProtocolError
@@ -416,7 +417,8 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
 
            Sizes a bytes template ``Ns`` as a 64-bit build does, on every interpreter,
            where :func:`struct.calcsize` refuses a large count on GraalPy and 32-bit
-           CPython (:issue:`3955`).
+           CPython (:issue:`3955`). A count past that which is the field's own declared
+           length is sized as declared, so the field refuses as a cut does (:issue:`4092`).
 
         """
         try:
@@ -426,6 +428,10 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
             # and 32-bit CPython, so it is sized from its count, as a 64-bit build sizes it (#3955).
             match = _RE_BYTES_TEMPLATE.fullmatch(self.template)
             if match is not None and int(match[1]) <= _MAX_BYTES_COUNT:
+                return int(match[1])
+            # NOTE: A count past that is the field's own declared length, which no capture holds, so it
+            # is sized as declared and refused as a cut is (#4092).
+            if match is not None and int(match[1]) == getattr(self, '_length', None):
                 return int(match[1])
             if _RE_NEGATIVE_LENGTH_TEMPLATE.match(self.template) is not None:
                 raise ProtocolError(
@@ -597,13 +603,21 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
            A short read is zero-filled on the tail, where its missing octets
            are, rather than on the head (:issue:`604`).
 
+        .. versionchanged:: 1.13.0
+
+           A stream given to a field sized past what one read can take is refused
+           as its octets are, rather than raising :exc:`OverflowError` or
+           :exc:`MemoryError` (:issue:`4092`).
+
         """
         # NOTE: ``length`` recomputes struct.calcsize() on every read, so it is
         # read once here.
         length = self.length
 
         if not isinstance(buffer, bytes):
-            buffer = buffer.read(length)
+            # NOTE: A file's or a pipe's read allocates what it asks for, so the stream is read in
+            # steps; a length past its octets reads them, refused below as they are (#4092).
+            buffer = _read_stream(buffer, length)
 
         # NOTE: ``length`` is often wire-derived, so past ``MAX_ZERO_PAD_LENGTH`` a length the buffer falls
         # short of is bogus, and honouring it would zero-fill on the packet's own say-so (#554).
