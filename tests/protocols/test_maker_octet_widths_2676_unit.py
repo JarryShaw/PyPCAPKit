@@ -404,12 +404,8 @@ class HIPTests(_Case):
 
     def _rebuild(self, data: 'bytes') -> 'bytes':
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.warnings import ProtocolWarning
 
-        # An ENCRYPTED parameter with no HIP_CIPHER beside it warns on read.
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', ProtocolWarning)
-            return HIP.from_data(HIP(data).info).data
+        return HIP.from_data(HIP(data).info).data
 
     def test_header_checksum(self) -> None:
         # RFC 7401 section 5.1: Checksum is octets 4 and 5.
@@ -431,12 +427,14 @@ class HIPTests(_Case):
                     or code == Parameter.R1_Counter:
                 continue
             swept.append(maker)
+            # An ENCRYPTED parameter takes its cipher from the HIP_CIPHER before it (#4142).
+            before = [(Parameter.HIP_CIPHER, {'ciphers': [1]})] if name == 'encrypted' else []
             for arg, size in _octet_arguments(getattr(HIP, maker), set()):
                 label = names.get(arg, f'{name} {arg}')
                 base = self.BASE.get(name, {})
                 self.assertWidth('HIPv2', label, size,
-                                 lambda value, code=code, arg=arg, base=base: bytes(HIP.from_fields(
-                                     version=2, parameters=[(code, {**base, arg: value})])),
+                                 lambda value, code=code, arg=arg, base=base, before=before: bytes(HIP.from_fields(
+                                     version=2, parameters=[*before, (code, {**base, arg: value})])),
                                  self._rebuild, where=f'{maker}.{arg}')
         self.assertIn('_make_param_payload_mic', swept)
 

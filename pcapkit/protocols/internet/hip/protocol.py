@@ -249,7 +249,8 @@ from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -2424,6 +2425,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            A locator the data ends inside the Locator Type or Locator Length of
            is read as its type lays it out (:issue:`3827`).
 
+        .. versionchanged:: 1.13.0
+
+           A type 0 locator a construction reads is an
+           :class:`~ipaddress.IPv6Address`, as a parse reads it, rather than the
+           octets its maker packed, which a rebuild refused (:issue:`4140`).
+
         """
         def _read_locator(locator: 'Schema_Locator') -> 'Data_LocatorData | IPv6Address':
             """Parse locator data.
@@ -2447,7 +2454,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # NOTE: ``locator_value_selector`` reads a Locator Length the data ends before as the one
             # the type gives, so the value it read tells the layout (#3827).
             if kind == 0 and (locator.len == 4 or isinstance(locator.value, ipaddress.IPv6Address)):
-                return cast('IPv6Address', locator.value)
+                # NOTE: A construction reads the octets its maker packed, which a parse reads as an address.
+                return ipaddress.IPv6Address(locator.value)
             if kind == 1 and (locator.len == 5 or isinstance(locator.value, Schema_LocatorData)):
                 loc_val = cast('Schema_LocatorData', locator.value)
                 return Data_LocatorData(
@@ -3001,7 +3009,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         return transaction_pacing
 
     def _read_param_encrypted(self, schema: 'Schema_EncryptedParameter', *, version: 'int',  # pylint: disable=unused-argument
-                              options: 'Parameter') -> 'Data_EncryptedParameter':  # pylint: disable=unused-argument
+                              options: 'Parameter') -> 'Data_EncryptedParameter':
         """Read HIP ``ENCRYPTED`` parameter.
 
         Structure of HIP ``ENCRYPTED`` parameter [:rfc:`7401`]:
@@ -3033,7 +3041,30 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
+        Warns:
+            ProtocolWarning: If no ``HIP_CIPHER`` parameter before this one
+                carries a cipher ID, or, on a parse or a rebuild, each cipher
+                ID one carries is taken by an ``ENCRYPTED`` parameter before
+                this one, through :func:`~pcapkit.utilities.conformance.anomalous`.
+
+        .. versionchanged:: 1.13.0
+
+           Warns of a missing ``HIP_CIPHER`` parameter on a rebuild and on a
+           construction too, and of too many ``ENCRYPTED`` parameters on a
+           rebuild too, as a parse does, which the schema warned of on a parse
+           alone (:issue:`4141`, :issue:`4142`).
+
         """
+        # NOTE: A rebuild reads its made schema or unpacks it quietly, so the reader reports the cipher
+        # its schema took, also when made (#4141, #4142); a built surplus is left to #4143.
+        ciphers = [cipher for param in options.getlist(Enum_Parameter.HIP_CIPHER)  # type: ignore[arg-type]
+                   for cipher in getattr(param, 'cipher_id', ())[:ID_LIST_LIMIT]]
+        if not ciphers:
+            anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] missing HIP_CIPHER parameter')
+        elif (len(options.getlist(Enum_Parameter.ENCRYPTED)) >= len(ciphers)  # type: ignore[arg-type]
+              and constructing.get() != 'fields'):
+            anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] too many ENCRYPTED parameters')
+
         encrypted = Data_EncryptedParameter(
             type=schema.type,
             critical=bool(schema.type & 0b1),

@@ -216,9 +216,11 @@ class TestHIPEncryptedCipherOnParse(unittest.TestCase):
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip.protocol import HIP
 
-        lone = HIP.from_fields(next=59, parameters=[
-            (Parameter.ENCRYPTED, {'cipher': Cipher.NULL_ENCRYPT, 'data': b'abcd'}),
-        ]).data
+        # #4142: its construction warns as its parse does.
+        with self.assertWarnsRegex(Warning, 'missing HIP_CIPHER parameter'):
+            lone = HIP.from_fields(next=59, parameters=[
+                (Parameter.ENCRYPTED, {'cipher': Cipher.NULL_ENCRYPT, 'data': b'abcd'}),
+            ]).data
         extra = HIP.from_fields(next=59, parameters=[
             (Parameter.HIP_CIPHER, {'ciphers': [Cipher.NULL_ENCRYPT]}),
             (Parameter.ENCRYPTED, {'cipher': Cipher.NULL_ENCRYPT, 'data': b'abcd'}),
@@ -230,7 +232,11 @@ class TestHIPEncryptedCipherOnParse(unittest.TestCase):
                 parsed, caught = self._parse(data)
                 self.assertEqual(len(caught), 1)
                 self.assertIn(message, caught[0])
-                self.assertEqual(HIP.from_data(parsed.info).data, data)
+                # #4141: the rebuild warns as its parse does.
+                with warnings.catch_warnings(record=True) as rebuilt:
+                    warnings.simplefilter('always')
+                    self.assertEqual(HIP.from_data(parsed.info).data, data)
+                self.assertEqual([str(item.message) for item in rebuilt], caught)
 
 
 if __name__ == '__main__':
