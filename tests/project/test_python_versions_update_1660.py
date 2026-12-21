@@ -47,6 +47,7 @@ import requests
 
 from tests import _workflows
 from tests._support import disable_git_maintenance, scale_timeout
+from tests.project import test_python_versions_1660
 from tests.project.test_release_gates import evaluate_condition
 
 try:
@@ -587,6 +588,47 @@ class TestTheTiers(unittest.TestCase):
 
 
 ###############################################################################
+# The matrix expansion
+###############################################################################
+
+
+class TestTheMatrixExpansion(test_python_versions_1660.TestTheMatrixExpansion):
+    """The updater's ``expand()`` runs the cases :func:`~tests.project.test_python_versions_1660.legs` does,
+    and its ``axes()`` keys a leg by the base axes alone."""
+
+    def expand(self, spec: 'dict[str, Any]') -> 'list[dict[str, Any]]':
+        return updater().expand(spec)
+
+    def test_neither_include_nor_exclude_is_an_axis(self) -> None:
+        """GitHub's exclude example, given an ``include`` too, has its three axes; an include-only matrix has none."""
+        self.assertEqual(updater().axes({'os': ['macos-latest', 'windows-latest'], 'version': [12, 14, 16],
+                                         'environment': ['staging', 'production'],
+                                         'include': [{'os': 'ubuntu-latest'}],
+                                         'exclude': [{'os': 'windows-latest', 'version': 16}]}),
+                         ('os', 'version', 'environment'))
+        self.assertEqual(updater().axes({'include': [{'site': 'production'}, {'datacenter': 'site-b'}]}), ())
+
+    def test_a_leg_is_keyed_and_named_by_its_base_axes(self) -> None:
+        """``leg_names()`` keys each leg of a matrix reading the script by its axes and ``part``, never ``exclude``,
+        and a name's ``matrix.K || 'A'`` falls back to ``A`` where the leg has no ``K``."""
+        module = updater()
+        workflows = {'w.yml': {'jobs': {
+            'versions': {'outputs': {'supported': '${{ steps.tiers.outputs.supported }}'},
+                         'steps': [{'id': 'tiers', 'run': module.SCRIPT_STEP}]},
+            'test': {'name': "py ${{ matrix.python-version }} part ${{ matrix.part || 'whole' }}", 'needs': ['versions'],
+                     'strategy': {'matrix': {'python-version': '${{ fromJSON(needs.versions.outputs.supported) }}',
+                                             'exclude': [{'python-version': '3.12'}],
+                                             'include': [{'python-version': '3.13', 'part': 2}]}}},
+        }}}
+        self.assertEqual(module.leg_names(workflows, {'supported': '["3.11", "3.12", "3.13"]'}), {('w.yml', 'test'): {
+            (('python-version', '3.11'), ('part', None)): 'py 3.11 part whole',
+            (('python-version', '3.13'), ('part', 2)): 'py 3.13 part 2',
+        }})
+        with self.assertRaisesRegex(ValueError, 'cannot evaluate'):
+            module.render_name('${{ matrix.part == 2 }}', {'part': 2})
+
+
+###############################################################################
 # The rewrite
 ###############################################################################
 
@@ -854,18 +896,15 @@ def run_prose_audit(root: 'pathlib.Path') -> 'unittest.TestResult':
     none of it states a leg count (#1811).
 
     """
-    # pylint: disable=import-outside-toplevel
-    from tests.project import test_python_versions_1660 as versions
-
-    script = versions.script()
+    script = test_python_versions_1660.script()
     original = script.load
     tier_file = root / '.github' / 'python-versions.toml'
     suite = unittest.TestSuite()
-    suite.addTests(unittest.TestLoader().loadTestsFromTestCase(versions.TestTheProseFollowsTheFile))
+    suite.addTests(unittest.TestLoader().loadTestsFromTestCase(test_python_versions_1660.TestTheProseFollowsTheFile))
     with contextlib.ExitStack() as stack:
-        stack.enter_context(mock.patch.object(versions, 'ROOT', root))
-        stack.enter_context(mock.patch.object(versions, 'WORKFLOWS', root / '.github' / 'workflows'))
-        stack.enter_context(mock.patch.object(versions, 'TIER_FILE', tier_file))
+        stack.enter_context(mock.patch.object(test_python_versions_1660, 'ROOT', root))
+        stack.enter_context(mock.patch.object(test_python_versions_1660, 'WORKFLOWS', root / '.github' / 'workflows'))
+        stack.enter_context(mock.patch.object(test_python_versions_1660, 'TIER_FILE', tier_file))
         stack.enter_context(mock.patch.object(script, 'load', lambda path=tier_file: original(path)))
         return unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)
 
