@@ -803,6 +803,35 @@ class CutCaptureFCSTests(unittest.TestCase):
                 frame = self._capture(0, original)
                 self.assertEqual((frame.info.fcs, frame.info.get('trailer')), (FCS_VALUE, None))
 
+    def test_the_frame_rebuilt_whole_reads_as_its_parse(self) -> None:
+        """Rebuilt whole from its radiotap header, a cut frame reads as its parse did (#4101).
+
+        The rebuild has no frame's lengths, so the cut its parse recorded, on the trailer
+        the FCS octets captured are or before it, tells the frame holds no FCS. At every
+        cut past the MAC header, the rebuild from the data model and its dict gives the
+        parse's octets, data model and dict, and warns of nothing.
+        """
+        import io
+        import struct
+
+        import pcapkit
+
+        packet = RADIOTAP_FCS + CUT_FRAME
+        for cut in range(len(CUT_FRAME) - 24 + 1):
+            captured = packet[:len(packet) - cut]
+            record = struct.pack('<IIII', 1, 0, len(captured), len(packet)) + captured
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')  # the end of the one-record capture
+                link = pcapkit.extract(fin=io.BytesIO(struct.pack('<IHHiIII', 0xA1B2C3D4, 2, 4, 0, 0, 0xFFFF, 127)
+                                                      + record)).frame[0].payload
+            for data in (link.info, link.info.to_dict()):
+                with self.subTest(cut=cut, rebuild=type(data).__name__), warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    rebuilt = type(link).from_data(data)
+                    self.assertEqual((rebuilt.data, rebuilt.info.to_dict(), [str(item.message) for item in caught]),
+                                     (link.data, link.info.to_dict(), []))
+                    self.assertEqual(rebuilt.info, link.info)
+
     def test_a_cut_exactly_at_the_fcs_reads_none(self) -> None:
         frame = self._capture(4)
         self.assertEqual((frame.info.get('fcs'), frame.info.get('trailer')), (None, None))

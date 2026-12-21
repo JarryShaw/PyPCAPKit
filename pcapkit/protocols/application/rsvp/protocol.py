@@ -77,7 +77,7 @@ from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_Sub
 from pcapkit.protocols.application.rsvp.data import Subobject as Data_Subobject
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
-from pcapkit.protocols.protocol import _layout
+from pcapkit.protocols.protocol import _layout, _replayed_cut
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
@@ -357,7 +357,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             # (#2689), say how many octets were on the wire, so a Length past them is an overrun.
             lengths = frame_length.get()
             wire += 0 if lengths is None else max(lengths[1] - lengths[0], 0)
-            if schema.length > wire:
+            # NOTE: A rebuild of the frame has no frame's lengths, but replays the cut its parse read,
+            # which an RSVP Length past the wire would have refused (#4101).
+            if schema.length > wire and _replayed_cut(type(self)) is None:
                 raise ProtocolError(f'{self.alias}: length {schema.length} past the {wire} octet(s) on the wire')
         # NOTE: Wireshark reads a short object's fields on past the RSVP Length (#3296), and the wire
         # runs at least to it, as on its own a cut may end the data short of it (#2880).

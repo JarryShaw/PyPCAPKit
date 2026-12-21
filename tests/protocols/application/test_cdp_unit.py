@@ -260,6 +260,53 @@ class TestCDP(unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, message):
                     CDP.from_fields(trailer=tlvs)
 
+    def test_a_cut_ppp_or_an_802_3_length_does_not_bound_reads_quietly(self) -> 'None':
+        """A packet the capture cut under PPP or an 802.3 Length reads, and rebuilds, as cut (#4101, #4102).
+
+        PPP bounds nothing, and the 802.3 Length covers the whole packet. At every cut past
+        the header the packet reads truncated and quietly, and the frame and the packet
+        rebuilt from the data model and its dict give the octets and the data model parsed,
+        quietly too. A TLV Length wrong in a packet captured whole still warns.
+        """
+        from pcapkit.corekit.checksum import ChecksumStatus
+        from pcapkit.protocols.application.cdp import CDP
+        from pcapkit.protocols.link.ethernet import Ethernet
+        from pcapkit.protocols.link.ppp import PPP
+        from pcapkit.utilities.contextvars import frame_length
+
+        def snap(packet: 'bytes') -> 'bytes':
+            """``packet`` behind 802.3 and SNAP, the Length covering the whole of it."""
+            llc = bytes.fromhex('aaaa0300000c2000')
+            return bytes.fromhex('01000ccccccc001122334455') + (len(llc) + len(packet)).to_bytes(2, 'big') + llc
+
+        whole = frame(TLVS)
+        carriers = {'PPP': (PPP, b'\x02\x07'), '802.3': (Ethernet, snap(whole))}
+        for (carrier, (link, head)), keep in itertools.product(carriers.items(), range(4, len(whole))):
+            octets = head + whole[:keep]
+            with self.subTest(carrier=carrier, keep=keep), verifying():
+                token = frame_length.set((len(octets), len(octets) + len(whole) - keep))
+                try:
+                    with collect_protocol_warnings() as caught:
+                        layer = link(octets)
+                finally:
+                    frame_length.reset(token)
+                self.assertEqual((layer.data, layer['CDP'].info.checksum_status, caught),
+                                 (octets, ChecksumStatus.TRUNCATED, []))
+                for built in (layer, layer['CDP']):
+                    for model in (built.info, built.info.to_dict()):
+                        with collect_protocol_warnings() as caught:
+                            rebuilt = type(built).from_data(model)
+                        packet = rebuilt if isinstance(rebuilt, CDP) else rebuilt['CDP']
+                        self.assertEqual((rebuilt.data, packet.info.checksum_status, caught),
+                                         (built.data, ChecksumStatus.TRUNCATED, []))
+                        self.assertEqual(rebuilt.info, built.info)
+
+        for tlvs, message in ((b'\x00\x01\x00\x02' + TLVS[4:], 'TLV length 2 runs outside the packet'),
+                              (TLVS[:-8] + b'\x00\x03\x00\x09Eth0', 'TLV length 9 runs outside the packet')):
+            with self.subTest(control=message), verifying(), collect_protocol_warnings() as caught:
+                layer = Ethernet(snap(frame(tlvs)) + frame(tlvs))
+            self.assertEqual((layer['CDP'].info.checksum_status, caught), (ChecksumStatus.VALID, [f'CDP: {message}']))
+
     def test_ppp_0x0207_binds_cdp(self) -> 'None':
         """PPP protocol 0x0207 carries CDP."""
         from pcapkit.protocols.application.cdp import CDP

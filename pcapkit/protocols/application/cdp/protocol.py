@@ -29,7 +29,7 @@ from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Cover, compute_declared,
                                            verify_declared)
-from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut, record_frame_cut
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut, record_frame_cut
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.cdp.const import _MIMIC_PADDING, _MIMIC_VERSION
 from pcapkit.protocols.application.cdp.data import CDP as Data_CDP
@@ -304,12 +304,18 @@ class CDP(Application[Data_CDP, Schema_CDP],
             schema: The header just parsed.
 
         Returns:
-            The fields, and the octets after the last whole one, warned of
-            unless the capture cut the packet inside it, as
-            :func:`~pcapkit.corekit.schema.short_read.field_cut` tells.
+            The fields, read from the octets captured, and the octets after
+            the last whole one, warned of unless the capture cut the packet
+            inside it, as :func:`~pcapkit.corekit.schema.short_read.field_cut`
+            tells (:issue:`4102`).
 
         """
         octets = schema.tlvs
+        record = cut_at(schema)
+        if record is not None:
+            # NOTE: A length declared past the cut, as an 802.3 Length is, leaves zeros there, so only
+            # the octets captured are read, and the cut, not a TLV Length, ends them (#4102).
+            octets = octets[:record.count]
         tlvs = []
         offset = 0
         while offset < len(octets):

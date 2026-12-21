@@ -127,6 +127,7 @@ from pcapkit.protocols.link.ieee802_11.data import VHTOperation as Data_VHTOpera
 from pcapkit.protocols.link.ieee802_11.schema import IEEE802_11 as Schema_IEEE802_11
 from pcapkit.protocols.link.ieee802_11.schema import Layout, layout
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.protocol import _replayed_cut
 from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -166,7 +167,7 @@ def _header_length(fields: 'Layout') -> 'int':
             + 6 * fields.addr4 + 2 * fields.qos_control + 4 * fields.ht_control)
 
 
-def _fcs_tail(frame: 'bytes', announced: 'bool') -> 'tuple[bool, int]':
+def _fcs_tail(frame: 'bytes', announced: 'bool', replayed: 'Optional[tuple[str, int]]' = None) -> 'tuple[bool, int]':
     """Whether ``frame`` ends with the FCS radiotap announced, and the octets of a cut one it holds.
 
     As Wireshark's ``packet-ieee80211.c`` reads it: none where fewer than four
@@ -174,12 +175,15 @@ def _fcs_tail(frame: 'bytes', announced: 'bool') -> 'tuple[bool, int]':
     frame short, as :data:`~pcapkit.utilities.contextvars.frame_length` tells,
     the octets of it captured held apart; the last four octets otherwise.
     Without those lengths, as for a frame parsed on its own, what was captured
-    is the whole frame.
+    is the whole frame, unless a rebuild of the frame ``replayed`` the cut its
+    parse recorded, on the trailer those octets were (:issue:`4101`).
 
     """
     if not announced or len(frame) < 2:
         return False, 0
     lengths = frame_length.get()
+    if lengths is None and replayed is not None:
+        return False, replayed[1] if replayed[0] == 'trailer' else 0
     cut = 0 if lengths is None else max(lengths[1] - lengths[0], 0)
     wire = len(frame) + cut - _header_length(layout(int.from_bytes(frame[:2], 'little')))
     if wire < 4:
@@ -723,7 +727,8 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         if file is not None:
             data = file if isinstance(file, bytes) else _read_stream(file, length)
-            fcs, trailer = _fcs_tail(data if length is None else data[:length], bool(kwargs.pop('fcs', False)))
+            fcs, trailer = _fcs_tail(data if length is None else data[:length], bool(kwargs.pop('fcs', False)),
+                                     _replayed_cut(type(self)))
             file = data
         else:
             # NOTE: A rebuild of a cut frame parses its octets again, as its capture was (#2761);

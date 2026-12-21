@@ -606,6 +606,32 @@ class TestRSVP(unittest.TestCase):
         self.assertEqual((type(payload).__name__, payload.info.error, messages),
                          ('Raw', 'RSVP: length 28 past the 20 octet(s) on the wire', [tso]))
 
+    def test_a_frame_no_layer_bounds_rebuilds_whole_as_its_parse(self) -> None:
+        """Rebuilt whole, a frame cut behind an IPv4 Total Length of 0 reads as its parse did (#4101).
+
+        The rebuild has no frame's lengths, so the cut its parse read in the body tells
+        the RSVP Length past the octets captured from an overrun. At every cut, with and
+        without octets past the message on the wire, under the default and ``wireshark``
+        mimics, the rebuild from the data model and its dict gives the parse's octets,
+        data model and dict, and warns of nothing the parse did not.
+        """
+        def frame(message: bytes) -> bytes:
+            datagram = ipv4(message)
+            return wire.ethernet(datagram[:2] + bytes(2) + datagram[4:], 0x0800)
+
+        for value, tail in itertools.product((None, 'wireshark'), (b'', b'tail!!')):
+            whole = frame(PATH + tail)
+            for cut in range(1, len(PATH) + len(tail) + 1):
+                with self.subTest(mimic=value, tail=len(tail), cut=cut), mimic(value):
+                    with collect_protocol_warnings() as parsed:
+                        link = extract(whole, len(whole) - cut).payload
+                    for data in (link.info, link.info.to_dict()):
+                        with collect_protocol_warnings() as messages:
+                            rebuilt = type(link).from_data(data)
+                        self.assertEqual((rebuilt.data, rebuilt.info.to_dict(), [m for m in messages if m not in parsed]),
+                                         (link.data, link.info.to_dict(), []))
+                        self.assertEqual(rebuilt.info, link.info)
+
     ##########################################################################
     # The checksum.
     ##########################################################################
