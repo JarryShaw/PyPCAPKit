@@ -20,6 +20,7 @@ import struct
 import unittest
 import warnings
 
+from tests._support import mimic, spki_key
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): a sweep over every registered mobility option.
@@ -28,7 +29,7 @@ __tier__ = 'LATEST'
 V6 = '2001:db8::1'
 V4 = '198.51.100.7'
 #: A DER SEQUENCE of 159 octets, whose length takes the long form.
-LONG_KEY = b'\x30\x81\x9f' + bytes(range(159))
+LONG_KEY = spki_key(159)
 
 #: Options a one-octet change makes the reader raise an error that is not
 #: pcapkit's, by the reader whose data model has no form for the octets. Inside
@@ -54,7 +55,7 @@ def _examples() -> 'dict':
 
     fields = {'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
               'prefix': 0x20010db800000000, 'collision_count': 0}  # type: dict
-    parameter = CGAParameter(**fields, public_key=b'\x30\x02\xaa\xbb', extensions=[
+    parameter = CGAParameter(**fields, public_key=spki_key(), extensions=[
         (CGAExtension.Multi_Prefix, {'prefixes': [0x20010db800000001]})])
     # a DER key past 127 octets, as a 1024-bit RSA SubjectPublicKeyInfo is
     long_key = CGAParameter(**fields, public_key=LONG_KEY, extensions=[])
@@ -187,7 +188,7 @@ class TestMHOptionMutation(unittest.TestCase):
             (Option.Quality_of_Service, 3, 0xb9, lambda opt: (opt.dscp, opt.tc_reserved) == (46, 1)),
             # (e) a public key past the option, and an extension shorter than its fields
             (Option.CGA_Parameters, 28, 0x82, 'runs past the option'),
-            (Option.CGA_Parameters, 34, 0x00, 'runs past the end of the data'),
+            (Option.CGA_Parameters, 30 + len(spki_key()), 0x00, 'runs past the end of the data'),
             # (f) a Signature retyped as CGA Parameters
             (Option.Signature, 0, Option.CGA_Parameters, 'cannot hold their fixed fields'),
         )
@@ -279,9 +280,11 @@ class TestMHOptionMutation(unittest.TestCase):
         from pcapkit.protocols.internet.mh.protocol import MH
 
         # RFC 3972 section 3 has the key a DER SubjectPublicKeyInfo, whose length
-        # past 127 octets is 0x80 plus the count of the octets holding it (X.690)
-        for key in (LONG_KEY, b'\x30\x82\x00\xa2' + bytes(162), b'\x30\x02\xaa\xbb'):
-            with self.subTest(key=key[:4].hex()):
+        # past 127 octets is 0x80 plus the count of the octets holding it (X.690);
+        # no option holds a two-octet one DER allows, so that key is built as tshark
+        # reads it, silently (#4153)
+        for key in (LONG_KEY, spki_key(162, length=b'\x82\x00\xa2'), spki_key()):
+            with self.subTest(key=key[:4].hex()), mimic('wireshark' if key[1] == 0x82 else None):
                 raw = self._brr(Option.CGA_Parameters, {'parameters': [CGAParameter(
                     modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
                     collision_count=0, public_key=key, extensions=[])]})

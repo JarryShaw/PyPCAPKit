@@ -66,7 +66,8 @@ def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable
         A callback returning the octets of the list.
 
     The callback raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` for a
-    length that leaves part of an item, which
+    length that leaves part of an item, its message led by the ``__alias__`` the
+    packet holds, or by ``MH``, whose schemas hold none, which
     :class:`~pcapkit.corekit.fields.collections.ListField` would otherwise refuse
     with a :exc:`~pcapkit.utilities.exceptions.FieldValueError`, logged even
     where the refusal is handled (:issue:`2694`). A length short of ``offset``
@@ -77,13 +78,16 @@ def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable
     .. versionchanged:: 1.13.0
 
        Moved here from :mod:`pcapkit.protocols.internet.mh.schema`, with no alias
-       there (:issue:`4111`).
+       there, and leads its message with the packet's ``__alias__``, for ICMPv6
+       reading the Extension Fields of CGA Parameters (:issue:`4111`).
 
     """
     def callback(pkt: 'dict[str, Any]') -> 'int':
         length = pkt['length'] - offset
         if length > 0 and length % width:
-            raise ProtocolError(f'MH: [{label} {pkt["type"]}] invalid length: {pkt["length"]}, '
+            # NOTE: MH, the first protocol to read these lists, puts no alias in its packets (#4111).
+            alias = pkt.get('__alias__', 'MH')
+            raise ProtocolError(f'{alias}: [{label} {pkt["type"]}] invalid length: {pkt["length"]}, '
                                 f'not a whole number of {width}-octet items')
         return length
     return callback

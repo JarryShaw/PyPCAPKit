@@ -37,7 +37,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
-from tests._support import collect_logs_and_warnings, time_limit
+from tests._support import collect_logs_and_warnings, spki_key, time_limit
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -83,6 +83,16 @@ def ipv6(code: int, body: bytes, length: 'Optional[int]' = None) -> bytes:
     ``length``, or that of ``body`` if not given."""
     declared = len(body) if length is None else length
     return struct.pack('!IHBB', 6 << 28, declared, code, 64) + bytes(32) + body
+
+
+def cga_frame(length: int) -> bytes:
+    """A Binding Refresh Request of one CGA parameter, of key ``spki_key()`` and a Multi-Prefix
+    extension of Extension Data Length ``length``, padded to 8 octets (#4156)."""
+    params = bytes.fromhex('086fca5e10b200c99c8ce00164277c08' '20010db800000000' '00') + spki_key() \
+        + bytes.fromhex(f'0012{length:04x}' '00000000' '20010db800000001')
+    pad = -(10 + len(params)) % 8
+    return bytes.fromhex(f'3b{(10 + len(params) + pad) // 8 - 1:02x}0000000000000c{len(params):02x}') + params \
+        + (bytes([1, pad - 2]) + bytes(pad - 2) if pad > 1 else bytes(pad))
 
 
 def brr(option: bytes) -> bytes:
@@ -350,14 +360,14 @@ class OptionAreaCutTests(unittest.TestCase):
 
         cases = [(brr(bytes([44, n]) + bytes(range(1, n + 1))), 'OptNo 44') for n in (1, 3, 5)]
         cases += [(brr(bytes([45, 11]) + bytes([0, 1, 0, 1, 0, 0]) + bytes([2, 3, 0, 1, 2])), 'FID SubOpt 2')]
-        cases += [(bytes.fromhex('3b060000000000000c2d086fca5e10b200c99c8ce00164277c0820010db8'
-                                 '00000000003002aabb0012000b0000000020010db80000000100'), 'CGA Ext 18')]
+        cases += [(cga_frame(11), 'CGA Ext 18')]
         for raw, where in cases:
             with self.subTest(raw=raw.hex()):
                 with collect_logs_and_warnings(), self.assertRaises(ProtocolError) as refusal:
                     MH(raw)
                 if where is not None:
-                    self.assertRegex(str(refusal.exception), rf'\[{where}\] invalid length: \d+, '
+                    # NOTE: MH's own schemas put no alias in the packet, so the message is led by MH's (#4111).
+                    self.assertRegex(str(refusal.exception), rf'^MH: \[{where}\] invalid length: \d+, '
                                                              r'not a whole number of \d+-octet items')
 
                 packet = ipv6(135, raw)
@@ -370,9 +380,7 @@ class OptionAreaCutTests(unittest.TestCase):
         # the same option and extension, of a length the items fill
         from pcapkit.protocols.internet.mh.protocol import MH
 
-        for raw in (brr(bytes([44, 4, 0, 1, 0, 2])),
-                    bytes.fromhex('3b060000000000000c2d086fca5e10b200c99c8ce00164277c0820010db8'
-                                  '00000000003002aabb0012000c0000000020010db80000000100')):
+        for raw in (brr(bytes([44, 4, 0, 1, 0, 2])), cga_frame(12)):
             with self.subTest(raw=raw.hex()):
                 mh, messages = self.parse(lambda: MH(raw))  # pylint: disable=cell-var-from-loop
                 self.assertEqual((mh.data, messages), (raw, []))

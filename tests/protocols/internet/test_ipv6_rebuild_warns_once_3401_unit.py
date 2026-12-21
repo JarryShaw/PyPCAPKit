@@ -17,6 +17,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import spki_key
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -46,6 +47,15 @@ def rpl(hdr_ext_len: int, seg_left: int, pad: int, addresses: bytes) -> bytes:
 def brr(hdr_ext_len: int, options: str) -> bytes:
     """A Binding Refresh Request, next header 59, of ``hdr_ext_len`` carrying ``options``."""
     return bytes.fromhex(f'3b{hdr_ext_len:02x}0000' '0000' '0000' + options)
+
+
+def cga_brr(count: int) -> bytes:
+    """A Binding Refresh Request of a CGA Parameters option of Collision Count ``count``, padded to 8."""
+    key = spki_key()
+    pad = -(10 + 25 + len(key)) % 8
+    padding = '00' if pad == 1 else f'01{pad - 2:02x}' + '00' * (pad - 2) if pad else ''
+    return brr((10 + 25 + len(key) + pad) // 8 - 1, f'0c{25 + len(key):02x}' '086fca5e10b200c99c8ce00164277c08'
+               '0000000000000001' f'{count:02x}' + key.hex() + padding)
 
 
 #: A TaggerID of type IPv4 and TidLen 1, which RFC 6621 section 6.1.1 fixes at 3.
@@ -88,7 +98,7 @@ CASES = {
         [('HOPOPT: [OptNo 8] invalid TaggerID length: 1 for type IPv4', 'ProtocolWarning'),
          ('IPv6-Route: [TypeNo 2] invalid format: Hdr Ext Len 3, not 2', 'ProtocolWarning')]),
     'Mobility, CGA Collision Count': (
-        135, brr(4, '0c1b' '086fca5e10b200c99c8ce00164277c08' '0000000000000001' '03' '3000' '010100'),
+        135, cga_brr(3),
         [('MH: [Opt 12] Collision Count: 3 is not 0, 1 or 2', 'ProtocolWarning')]),
     'Mobility, MH-LLA Option-Code': (
         135, brr(2, '0707' '00' '001122334455' '01050000000000'),

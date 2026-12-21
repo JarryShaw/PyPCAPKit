@@ -395,7 +395,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :meth:`MH._report_rule
        <pcapkit.protocols.internet.mh.protocol.MH._report_rule>`
      - unset
-     - a CGA Parameters Collision Count other than ``0``, ``1`` or ``2``
+     - a CGA Parameters Collision Count other than ``0``, ``1`` or ``2``, or a
+       Public Key that is not one DER SEQUENCE or not shaped as a
+       ``SubjectPublicKeyInfo``, which is read whole as ICMPv6 reads it
        (:rfc:`3972#section-3`), an MH-LLA Option-Code other than ``2``
        (:rfc:`5568#section-6.4.4`), an IPv4 Home Address prefix length of ``0``
        (:rfc:`5555#section-3.1.1`), an IPv6 Address/Prefix one past ``128``
@@ -410,7 +412,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``wireshark``
      - the CGA Parameters, MH-LLA, IPv4 Home Address, IPv6 Address/Prefix and
-       Redirect values are read silently and built, as
+       Redirect values are read silently and built (:ref:`rfc-conformance`), as
        ``dissect_mip6_opt_cgar`` reads the parameters as octets and
        ``dissect_fmip6_opt_lla``, ``dissect_pmip6_opt_ipv4ha``,
        ``dissect_pmip6_opt_mhipv6ap`` and ``dissect_pmip6_opt_redir`` check
@@ -425,8 +427,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        (:file:`dpkt/ip6.py`)
    * -
      - ``scapy``
-     - the CGA Parameters and MH-LLA values are read silently and built, as
-       ``MIP6OptCGAParams`` reads the parameters as octets and
+     - the CGA Parameters and MH-LLA values are read silently and built
+       (:ref:`rfc-conformance`), as ``MIP6OptCGAParams`` reads the parameters
+       as octets and
        ``MIP6OptLLAddr`` any ``ocode``. The others are as unset, since
        ``moboptcls`` has no class for their types, which ``MIP6OptUnknown``
        keeps as octets (:file:`scapy/layers/inet6.py`)

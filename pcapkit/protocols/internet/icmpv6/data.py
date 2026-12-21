@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmpv6.type import Type as Enum_Type
     from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
     from pcapkit.const.ipv6.seed_id import SeedID
-    from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
+    from pcapkit.corekit.cga.data import CGAExtension as Data_CGAExtension
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
@@ -58,7 +58,7 @@ __all__ = [
     'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption',
     'PREF64Option', 'CryptoIDParametersOption', 'NDPSignatureOption',
 
-    'CGAExtension', 'CGAParameters', 'CompressedName', 'RawName',
+    'CGAParameters', 'CompressedName', 'RawName',
 ]
 
 
@@ -1570,25 +1570,6 @@ class AddressListOption(NDOption):
 
 
 @info_final
-class CGAExtension(Data):
-    """Data model for an Extension Field of CGA Parameters (:rfc:`4581#section-3`).
-
-    .. versionadded:: 1.13.0
-
-    """
-
-    #: Extension Type.
-    type: 'Enum_CGAExtension'
-    #: Extension Data Length.
-    length: 'int'
-    #: Extension Data.
-    data: 'bytes'
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-
-
-@info_final
 class CGAParameters(Data):
     """Data model for the CGA Parameters of a CGA option (:rfc:`3972#section-4`).
 
@@ -1604,12 +1585,13 @@ class CGAParameters(Data):
     collision_count: 'int'
     #: Public Key, a DER encoded SubjectPublicKeyInfo.
     public_key: 'bytes'
-    #: Extension Fields.
-    extensions: 'tuple[CGAExtension, ...]'
+    #: Extension Fields, as :func:`~pcapkit.corekit.cga.reader.read_extension_fields`
+    #: reads them.
+    extensions: 'tuple[Data_CGAExtension, ...]'
 
     if TYPE_CHECKING:
         def __init__(self, modifier: 'bytes', subnet_prefix: 'bytes', collision_count: 'int', public_key: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
-                     extensions: 'tuple[CGAExtension, ...]') -> 'None': ...
+                     extensions: 'tuple[Data_CGAExtension, ...]') -> 'None': ...
 
 
 @info_final

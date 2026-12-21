@@ -20,6 +20,8 @@ is imported inside each test.
 import io
 import unittest
 
+from tests._support import spki_key
+
 #: A Modifier with its high bit set, which a signed read would make negative.
 HIGH = 0x80112233445566778899aabbccddeeff
 #: Every Modifier read here: the extremes, the high-bit one, and the SEND tag of
@@ -27,8 +29,8 @@ HIGH = 0x80112233445566778899aabbccddeeff
 MODIFIERS = (0, 1, HIGH, (1 << 128) - 1, 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08)
 #: A Subnet Prefix of 2001:db8::/64 and a Collision Count of 0 [RFC 3972 section 3].
 PREFIX_AND_COUNT = bytes.fromhex('20010db800000000') + b'\x00'
-#: A DER SubjectPublicKeyInfo of no content.
-KEY = b'\x30\x00'
+#: A DER SubjectPublicKeyInfo, as RFC 3972 section 3 has the key (#4156).
+KEY = spki_key()
 
 
 def _parameter(modifier: 'int') -> 'bytes':

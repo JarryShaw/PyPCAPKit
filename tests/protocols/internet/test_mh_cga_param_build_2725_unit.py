@@ -36,6 +36,8 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import spki_key
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -44,9 +46,9 @@ EXTENSION = b'\x00\x01\x00\x02ab'
 #: The same extension as a ``(type, kwargs)`` pair.
 PAIR = (1, {'data': b'ab'})
 #: A public key whose DER length is the short form.
-SHORT_KEY = b'\x30\x02\xaa\xbb'
+SHORT_KEY = spki_key()
 #: A public key whose DER length takes the long form, ``0x81`` and one octet.
-LONG_KEY = b'\x30\x81\xc8' + bytes(0xc8)
+LONG_KEY = spki_key(0xc8)
 #: The octets of the fixed MH header and of a Binding Refresh Request.
 HEADER = 8
 #: The octets of a CGA parameter before its public key.

@@ -31,7 +31,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import VALUES, mimic
+from tests._support import VALUES, mimic, spki_key
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -110,18 +110,27 @@ def hoa(length: int) -> bytes:
     return brr(1, f'1d06{length << 10:04x}c0000201')
 
 
+def cga_octets(count: int) -> bytes:
+    """A Binding Refresh Request of a CGA Parameters option, of Collision Count ``count``, padded to 8."""
+    key = spki_key()
+    pad = -(10 + 25 + len(key)) % 8
+    padding = '00' if pad == 1 else f'01{pad - 2:02x}' + '00' * (pad - 2) if pad else ''
+    return brr((10 + 25 + len(key) + pad) // 8 - 1, f'0c{25 + len(key):02x}' + MODIFIER + '0000000000000001'
+               + f'{count:02x}' + key.hex() + padding)
+
+
 def cga(count: int) -> 'dict[str, Any]':
     """The keywords of a CGA Parameters option of one parameter, of Collision Count ``count``."""
     from pcapkit.corekit.cga.data import CGAParameter
 
     return {'parameters': [CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
-                                        collision_count=count, public_key=b'\x30\x00', extensions=[])]}
+                                        collision_count=count, public_key=spki_key(), extensions=[])]}
 
 
 SITES = {
     'CGA Parameters, Collision Count': Site(
         'CGA_Parameters', (0, 1, 2), (3, 255),
-        lambda n: brr(4, '0c1b' + MODIFIER + '0000000000000001' + f'{n:02x}' + '3000' '010100'),
+        lambda n: cga_octets(n),
         lambda opt: opt.parameters[0].collision_count,
         lambda n: f'Collision Count: {n} is not 0, 1 or 2', True, ('wireshark', 'scapy'), cga),
     'MH-LLA, Option-Code': Site(

@@ -8,6 +8,8 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+from tests._support import spki_key
+
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -3593,14 +3595,15 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
 
-        # type 12, 30 octets: a 16-octet modifier, 8-octet subnet prefix, one
-        # collision count octet and a 5-octet ASN.1 public key -- no extensions
-        raw = bytes.fromhex('11040000123400000c1e'
-                            '0000000000000000000000000000086f'
-                            '0000000020010db8'
-                            '00'
-                            '3003010203')
-        self.assertEqual(len(raw), 40)
+        # type 12: a 16-octet modifier, 8-octet subnet prefix, one collision count octet
+        # and a SubjectPublicKeyInfo (#4156) -- no extensions, then padding to 8 octets
+        key = spki_key()
+        size = 10 + 25 + len(key)
+        pad = -size % 8
+        raw = bytes.fromhex(f'11{(size + pad) // 8 - 1:02x}0000123400000c{25 + len(key):02x}'
+                            '0000000000000000000000000000086f' '0000000020010db8' '00') + key \
+            + (bytes([1, pad - 2]) + bytes(pad - 2) if pad > 1 else bytes(pad))
+        self.assertEqual(len(raw), size + pad)
 
         mh = MH(io.BytesIO(raw), len(raw), extension=True)
         option = mh.info.options[Option.CGA_Parameters]
