@@ -173,6 +173,28 @@ def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismat
     return 'accept'
 
 
+def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
+    """Return whether an IPv4 packet's payload takes all the data past its header.
+
+    Args:
+        total_length: The packet's Total Length.
+        header_length: Its header's length, in octets.
+
+    Returns:
+        Whether it does, leaving no trailer: after a Total Length of 0, as TCP
+        segmentation offload leaves it (:issue:`1547`), and after one below the
+        header under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``
+        (:issue:`3361`); any other bounds the payload [:rfc:`791#section-3.1`].
+        :attr:`IPv4.payload` reads by it, and so do the
+        :class:`~pcapkit.protocols.internet.ipv4.protocol.IPv4` dissector's
+        read and construction (:issue:`4138`).
+
+    .. versionadded:: 1.13.0
+
+    """
+    return not total_length or (total_length < header_length and config.MIMIC == 'scapy')
+
+
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':
     """On-the-wire length, in octets, of a resolved Quick-Start (``QS``) suboption.
 
@@ -797,7 +819,7 @@ class IPv4(Schema):
     #: (:issue:`3361`). The rest is sized as what is left of the length given, so
     #: a frame the capture cut records its cut on it (:issue:`2711`).
     payload: 'bytes' = PayloadField(length=lambda pkt: (
-        pkt['__length__'] if pkt['length'] == 0 or (config.MIMIC == 'scapy' and pkt['length'] < pkt['vihl']['ihl'] * 4)
+        pkt['__length__'] if takes_rest(pkt['length'], pkt['vihl']['ihl'] * 4)
         else max(pkt['length'] - pkt['vihl']['ihl'] * 4, 0)))
     #: Octets captured past the Total Length, such as Ethernet minimum-frame
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
