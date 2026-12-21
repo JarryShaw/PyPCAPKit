@@ -390,9 +390,16 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     did inside its frame (:issue:`4133`). A construction on its own records
     none, but a layer it parses as its payload does, as a parse inside a frame.
 
+    A payload a rebuild parses afresh records the width its info records, which
+    :attr:`ProtocolBase.__replayed_width__
+    <pcapkit.protocols.protocol.ProtocolBase.__replayed_width__>` replays, over
+    ``length``: rebuilt alone, a layer whose payload's length its parent gave
+    passes its own octets instead (:issue:`4146`).
+
     .. versionchanged:: 1.13.0
 
-       Records ``__framing__`` (:issue:`4133`).
+       Records ``__framing__`` (:issue:`4133`), and a replayed width over
+       ``length`` (:issue:`4146`).
 
     """
     header = cast('Optional[Schema]', getattr(protocol, '__header__', None))
@@ -402,7 +409,9 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     update = {} if framing is None else {'__framing__': framing}  # type: dict[str, Any]
     record = record_frame_cut(header)
     if record is not None:
-        width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
+        width = cast('Optional[int]', getattr(protocol, '__replayed_width__', None))
+        if width is None:
+            width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
         update.update(__short_read__=tuple(record), __short_width__=width)
         missing = _frame_missing()
         if missing and header._frame_end_field() is not None:  # pylint: disable=protected-access
