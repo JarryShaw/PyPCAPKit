@@ -2,13 +2,13 @@
 """``CHECKSUM_VERIFY``'s documentation names every protocol that reads the checksum flags.
 
 GitHub issue #3945 found the ``#:`` documentation of
-:data:`pcapkit.utilities.config.CHECKSUM_VERIFY` leaving out L2F, which reads the
-flag in ``L2F.read``. :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` covers the
-protocols that list names, so it is the one list both flags document. This module
-finds, with :mod:`ast`, every package under :file:`pcapkit/protocols/` whose modules
-read either flag or declare a ``__checksum__``, and fails where ``NAMES`` gives one
-no name, where an entry names no such package, where the documentation leaves out a
-name, and where it names a package that is no such one.
+:data:`pcapkit.utilities.config.CHECKSUM_VERIFY` leaving out L2F, which declares its
+checksum as ``__checksum__``. :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`
+covers the protocols that list names, so it is the one list both flags document.
+This module finds, with :mod:`ast`, every package under :file:`pcapkit/protocols/`
+whose modules read either flag or declare a ``__checksum__``, and fails where
+``NAMES`` gives one no name, where an entry names no such package, where the
+documentation leaves out a name, and where it names a package that is no such one.
 
 This module is unit-tier and reads no capture.
 

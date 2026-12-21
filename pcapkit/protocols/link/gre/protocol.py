@@ -63,13 +63,15 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus, internet_checksum
+from pcapkit.corekit.checksum.spec import (MESSAGE, Algorithm, Checksum, Context, Cover,
+                                           compute_declared, verify_declared)
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.protocols.link.gre.data import GRE as Data_GRE
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
 from pcapkit.protocols.link.link import _MIMIC_CDP, Link
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -82,6 +84,71 @@ if TYPE_CHECKING:
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['GRE']
+
+
+def _verify(alias: 'str', data: 'bytes', field: 'int', **options: 'Any') -> 'ChecksumStatus':
+    """Verify the checksum as :data:`~pcapkit.corekit.checksum.spec.MESSAGE` does.
+
+    Args:
+        alias: Protocol alias, to name in the warning.
+        data: Octets the checksum covers, the checksum field included.
+        field: The Checksum field, as the header schema reads it, an :class:`int`.
+        **options: The :attr:`~pcapkit.corekit.checksum.spec.Cover.options`.
+
+    Returns:
+        What :func:`~pcapkit.corekit.checksum.internet.verify_message` gives
+        for the field's two octets.
+
+    """
+    return MESSAGE.verify(alias, data, field.to_bytes(2, 'big'), **options)
+
+
+def _read_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
+        with ``C`` clear, which leaves the field out;
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
+        where the data ends inside the header, part of what the checksum covers
+        uncaptured (:issue:`2689`); otherwise the message to the length the
+        enclosing layer gives it, which
+        :func:`~pcapkit.corekit.checksum.internet.verify_message` extends by what
+        the capture cut off the frame (:issue:`2653`).
+
+    """
+    if schema.checksum is None:
+        return ChecksumStatus.NOT_COMPUTED
+    if field_cut(schema):
+        return ChecksumStatus.TRUNCATED
+    return Cover(octets, {'length': context.length})
+
+
+def _make_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :data:`None` with ``C`` clear, which leaves the field out; otherwise the
+        header built and its payload.
+
+    """
+    if schema.checksum is None:
+        return None
+    return Cover(octets)
 
 
 class GRE(Link[Data_GRE, Schema_GRE],
@@ -115,6 +182,15 @@ class GRE(Link[Data_GRE, Schema_GRE],
        reads it (:ref:`mimic-mode-cdp`).
 
     """
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Checksum the frame declares where ``C`` is set, over the header and the
+    #: payload with no pseudo-header (:rfc:`2784#section-2.5`).
+    __checksum__ = Checksum(field='checksum', algorithm=Algorithm(verify=_verify, compute=internet_checksum),
+                            read=_read_cover, make=_make_cover)
 
     ##########################################################################
     # Properties.
@@ -214,26 +290,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
             sequence_number=_sequence_number,
             len=_hdr_len,
         )
-
-        # NOTE: The checksum covers the header and the payload, with no
-        # pseudo-header (RFC 2784 section 2.5); with C clear there is none.
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.internet import (  # isort: skip # pylint: disable=import-outside-toplevel
-                ChecksumStatus, verify_message)
-            if _checksum is None:
-                status = ChecksumStatus.NOT_COMPUTED
-            elif field_cut(schema):
-                # NOTE: The checksum covers the whole message, so a header the data
-                # ends inside leaves part of what it covers uncaptured (#2689).
-                status = ChecksumStatus.TRUNCATED
-            else:
-                # NOTE: Behind LinuxSLL the message runs to the end of its frame, so
-                # verify_message covers what the capture cut off too (#2653).
-                status = verify_message(self.alias, self._data, _checksum.to_bytes(2, 'big'),
-                                        length=length)
-            gre.__update__([
-                ('checksum_status', status),
-            ])
+        verify_declared(self, gre, Context(length=length))
         return self._decode_next_layer(gre, schema.protocol_type, length - _hdr_len)
 
     def make(self, *,
@@ -338,10 +395,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
             sequence_number=sequence_number,
             payload=payload,
         )
-
-        if checksum_present and checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import internet_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = internet_checksum(schema.pack())
+        compute_declared(self, schema, checksum)
         return schema
 
     @classmethod

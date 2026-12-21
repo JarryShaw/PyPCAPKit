@@ -80,6 +80,11 @@ The checksum, the FCS-16 of :rfc:`1662` Appendix C over the packet
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -104,7 +109,6 @@ The checksum, the FCS-16 of :rfc:`1662` Appendix C over the packet
    .. automethod:: _read_message
    .. automethod:: _make_message
    .. automethod:: _check_message
-   .. automethod:: _verify_checksum
 
 Header Schemas
 --------------
