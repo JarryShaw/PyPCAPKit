@@ -433,13 +433,16 @@ class TestRSVP(unittest.TestCase):
             self.assertEqual(messages, [])
 
     def test_each_message_type_of_rfc_2205_reads_its_objects(self) -> None:
-        """RFC 2205 section 3.1 and RFC 3209 section 5.1: types 1 to 7 and 20 are of objects; any other is kept."""
+        """Types 1 to 7, 20, 25 and 26 are of objects; any other is kept.
+
+        RFC 2205 section 3.1, RFC 3209 section 5.1, and RFC 2747 section 4.3 under RFC 3097's types.
+        """
         from pcapkit.const.rsvp.class_num import ClassNum
 
         for type_ in range(256):
             with self.subTest(type=type_), collect_protocol_warnings() as messages:
                 body = self._parse(rsvp(type_, TIME_VALUES)).info.body
-                if 1 <= type_ <= 7 or type_ == 20:
+                if 1 <= type_ <= 7 or type_ in (20, 25, 26):
                     self.assertEqual([item.class_num for item in body], [ClassNum.TIME_VALUES])
                 else:
                     self.assertEqual(body, TIME_VALUES)

@@ -42,6 +42,8 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
      - RSVP Class Types or C-Types - 14 POLICY_DATA [*]_
    * - :class:`RSVP_ResvConfirmCType <pcapkit.const.rsvp.resv_confirm_c_type.ResvConfirmCType>`
      - RSVP Class Types or C-Types - 15 RESV_CONFIRM [*]_
+   * - :class:`RSVP_ChallengeCType <pcapkit.const.rsvp.challenge_c_type.ChallengeCType>`
+     - RSVP Class Types or C-Types - 64 CHALLENGE [*]_
    * - :class:`RSVP_ErrorCode <pcapkit.const.rsvp.error_code.ErrorCode>`
      - RSVP Error Codes and Globally-Defined Error Value Sub-Codes [*]_
    * - :class:`RSVP_AdmissionControlFailureSubCode <pcapkit.const.rsvp.admission_control_failure_sub_code.AdmissionControlFailureSubCode>`
@@ -99,6 +101,7 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-17
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-18
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-19
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-47
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-99
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-100
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-101
@@ -133,6 +136,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.alarms_sub_code import AlarmsSubCode as RSVP_AlarmsSubCode
     from pcapkit.const.rsvp.call_management_sub_code import \
         CallManagementSubCode as RSVP_CallManagementSubCode
+    from pcapkit.const.rsvp.challenge_c_type import ChallengeCType as RSVP_ChallengeCType
     from pcapkit.const.rsvp.class_num import ClassNum as RSVP_ClassNum
     from pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code import \
         DiffServAwareTEErrorSubCode as RSVP_DiffServAwareTEErrorSubCode
@@ -183,12 +187,13 @@ __all__ = ['RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPH
            'RSVP_IntegrityCType', 'RSVP_TimeValuesCType', 'RSVP_ErrorSpecCType', 'RSVP_ScopeCType',
            'RSVP_StyleCType', 'RSVP_FlowspecCType', 'RSVP_FilterSpecCType', 'RSVP_SenderTemplateCType',
            'RSVP_SenderTspecCType', 'RSVP_AdspecCType', 'RSVP_PolicyDataCType', 'RSVP_ResvConfirmCType',
-           'RSVP_ErrorCode', 'RSVP_AdmissionControlFailureSubCode', 'RSVP_PolicyControlFailureSubCode',
-           'RSVP_TrafficControlErrorSubCode', 'RSVP_RoutingProblemSubCode', 'RSVP_NotifyErrorSubCode',
-           'RSVP_DiffservErrorSubCode', 'RSVP_DiffServAwareTEErrorSubCode', 'RSVP_AlarmsSubCode',
-           'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
-           'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode',
-           'RSVP_LSPHierarchyIssueSubCode', 'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
+           'RSVP_ChallengeCType', 'RSVP_ErrorCode', 'RSVP_AdmissionControlFailureSubCode',
+           'RSVP_PolicyControlFailureSubCode', 'RSVP_TrafficControlErrorSubCode',
+           'RSVP_RoutingProblemSubCode', 'RSVP_NotifyErrorSubCode', 'RSVP_DiffservErrorSubCode',
+           'RSVP_DiffServAwareTEErrorSubCode', 'RSVP_AlarmsSubCode', 'RSVP_CallManagementSubCode',
+           'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode', 'RSVP_HandoverProcedureFailureSubCode',
+           'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
+           'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
            'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
@@ -208,6 +213,7 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSVP_AdspecCType': ('adspec_c_type', 'AdspecCType'),
     'RSVP_PolicyDataCType': ('policy_data_c_type', 'PolicyDataCType'),
     'RSVP_ResvConfirmCType': ('resv_confirm_c_type', 'ResvConfirmCType'),
+    'RSVP_ChallengeCType': ('challenge_c_type', 'ChallengeCType'),
     'RSVP_ErrorCode': ('error_code', 'ErrorCode'),
     'RSVP_AdmissionControlFailureSubCode': ('admission_control_failure_sub_code', 'AdmissionControlFailureSubCode'),
     'RSVP_PolicyControlFailureSubCode': ('policy_control_failure_sub_code', 'PolicyControlFailureSubCode'),

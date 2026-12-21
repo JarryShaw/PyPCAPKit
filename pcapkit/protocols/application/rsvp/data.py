@@ -3,7 +3,8 @@
 
 Each :class:`ObjectContents` subclass is the contents of the objects of a
 class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
-:rfc:`2210#section-3`), each :class:`Subobject` subclass a subobject of an
+:rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`), each
+:class:`Subobject` subclass a subobject of an
 EXPLICIT_ROUTE or RECORD_ROUTE, and each :class:`IntServParameter` subclass a
 parameter of an Integrated Services fragment, their fields named as the RFC
 names them.
@@ -32,10 +33,11 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-__all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'TimeValues', 'ErrorSpec', 'SubCodeErrorSpec',
-           'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest',
-           'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject', 'IPPrefixSubobject',
-           'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello', 'SessionAttribute',
+__all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'Integrity', 'TimeValues', 'ErrorSpec',
+           'SubCodeErrorSpec', 'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label',
+           'LabelRequest', 'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject',
+           'IPPrefixSubobject', 'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello',
+           'Challenge', 'SessionAttribute',
            'RASessionAttribute', 'IntServ', 'IntServFragment', 'IntServParameter', 'RawParameter',
            'TokenBucketTSpec', 'GuaranteedRSpec', 'IntegerParameter', 'FloatParameter']
 
@@ -143,6 +145,28 @@ class Hop(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, address: 'Union[IPv4Address, IPv6Address]', lih: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Integrity(ObjectContents):
+    """Data model for an INTEGRITY object (:rfc:`2747#section-2.1`)."""
+
+    #: Handshake Flag (HF), the top bit of Flags.
+    handshake: 'bool'
+    #: The other bits of Flags, reserved.
+    flags: 'int'
+    #: The octet after Flags, reserved.
+    reserved: 'int'
+    #: Key Identifier.
+    key_identifier: 'int'
+    #: Sequence Number.
+    sequence_number: 'int'
+    #: Keyed Message Digest, as read rather than verified.
+    digest: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, handshake: 'bool', flags: 'int', reserved: 'int', key_identifier: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     sequence_number: 'int', digest: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
 
 
 @info_final
@@ -509,6 +533,21 @@ class Hello(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, src_instance: 'int', dst_instance: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class Challenge(ObjectContents):
+    """Data model for a CHALLENGE object (:rfc:`2747#section-4.3`)."""
+
+    #: The 16 bits ahead of the Key Identifier, reserved.
+    reserved: 'int'
+    #: Key Identifier, of the key the challenged sender signs its response with.
+    key_identifier: 'int'
+    #: Challenge Cookie.
+    cookie: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'int', key_identifier: 'int', cookie: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final

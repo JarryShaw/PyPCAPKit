@@ -59,6 +59,7 @@ from pcapkit.protocols.application.rsvp.const import (_ADSPEC_GENERAL, _AS_SUBOB
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
 from pcapkit.protocols.application.rsvp.data import ASSubobject as Data_ASSubobject
 from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
+from pcapkit.protocols.application.rsvp.data import Challenge as Data_Challenge
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import ExplicitSubobject as Data_ExplicitSubobject
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
@@ -70,6 +71,7 @@ from pcapkit.protocols.application.rsvp.data import GuaranteedRSpec as Data_Guar
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
 from pcapkit.protocols.application.rsvp.data import IntegerParameter as Data_IntegerParameter
+from pcapkit.protocols.application.rsvp.data import Integrity as Data_Integrity
 from pcapkit.protocols.application.rsvp.data import IntServ as Data_IntServ
 from pcapkit.protocols.application.rsvp.data import IntServFragment as Data_IntServFragment
 from pcapkit.protocols.application.rsvp.data import IntServParameter as Data_IntServParameter
@@ -127,8 +129,8 @@ if TYPE_CHECKING:
 __all__ = ['RSVP']
 
 #: The C-Type registry IANA keeps for each class (``rsvp-parameters-6`` to
-#: ``rsvp-parameters-19``), resolved at the parse, as RADIUS resolves its value
-#: registries (:issue:`3706`).
+#: ``rsvp-parameters-19``, and ``rsvp-parameters-47`` for CHALLENGE), resolved at
+#: the parse, as RADIUS resolves its value registries (:issue:`3706`).
 _C_TYPES = {
     Enum_ClassNum.SESSION: ModuleDescriptor('pcapkit.const.rsvp.session_c_type', 'SessionCType'),
     Enum_ClassNum.RSVP_HOP: ModuleDescriptor('pcapkit.const.rsvp.rsvp_hop_c_type', 'RSVPHopCType'),
@@ -145,6 +147,7 @@ _C_TYPES = {
     Enum_ClassNum.ADSPEC: ModuleDescriptor('pcapkit.const.rsvp.adspec_c_type', 'AdspecCType'),
     Enum_ClassNum.POLICY_DATA: ModuleDescriptor('pcapkit.const.rsvp.policy_data_c_type', 'PolicyDataCType'),
     Enum_ClassNum.RESV_CONFIRM: ModuleDescriptor('pcapkit.const.rsvp.resv_confirm_c_type', 'ResvConfirmCType'),
+    Enum_ClassNum.CHALLENGE: ModuleDescriptor('pcapkit.const.rsvp.challenge_c_type', 'ChallengeCType'),
 }  # type: dict[Enum_ClassNum, ModuleDescriptor[IntEnum]]
 
 #: The registry of Error Value sub-codes IANA keeps for an Error Code, resolved at the
@@ -206,11 +209,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__object__>` registers for
     its Class-Num and the C-Type its class gives a format
     (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
-    :rfc:`2210#section-3`),
+    :rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`),
     and kept as raw octets otherwise, as is an EXPLICIT_ROUTE or RECORD_ROUTE
     subobject of a Type :rfc:`3209#section-4.3.3` or :rfc:`3209#section-4.4.1`
     gives no format. The checksum covers the message, and all
-    zeros means none was sent (:rfc:`2205#section-3.1.1`).
+    zeros means none was sent (:rfc:`2205#section-3.1.1`); an INTEGRITY's
+    Keyed Message Digest is not verified.
 
     A message breaking one of these format and value rules warns on a parse
     and is refused on a construction, as :ref:`rfc-conformance` has it:
@@ -224,7 +228,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       below 2, a SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC,
       SENDER_TSPEC or ADSPEC of C-Type 2 below its message header, whose
       overall length is not that of the contents, or with a fragment or
-      parameter past the one holding it (:rfc:`2210`, appendix 1);
+      parameter past the one holding it (:rfc:`2210`, appendix 1), and an
+      INTEGRITY below the 16 octets ahead of its Keyed Message Digest
+      (:rfc:`2747#section-2.1`);
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
     * an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is ``0b01``,
@@ -241,6 +247,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       not a multiple of 4, or not its Type's, which is kept as raw octets
       (:rfc:`3209#section-4.3.3`, :rfc:`3209#section-4.4.1`);
     * a HELLO whose Src_Instance is zero (:rfc:`3209#section-5.2`);
+    * an INTEGRITY whose Flags set a bit other than the Handshake Flag, or
+      whose Reserved octet is not zero (:rfc:`2747#section-4.1`), or a
+      CHALLENGE whose Reserved field is not zero (:rfc:`2747#section-4.3`);
     * a SESSION_ATTRIBUTE Setup or Holding Priority past 7
       (:rfc:`3209#section-4.7.1`), or Session Name padding of octets other
       than NULL (:rfc:`3209#section-4.7.1`, :issue:`3945`);
@@ -298,6 +307,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_MessageType.ResvTear: 'objects',   # [RFC 2205]
             Enum_MessageType.ResvConf: 'objects',   # [RFC 2205]
             Enum_MessageType.Hello: 'objects',      # [RFC 3209]
+            Enum_MessageType.Integrity_Challenge: 'objects',  # [RFC 2747][RFC 3097]
+            Enum_MessageType.Integrity_Response: 'objects',   # [RFC 2747][RFC 3097]
         },
     )  # type: DefaultDict[Enum_MessageType | int, str | tuple[MessageParser, MessageConstructor]]
 
@@ -312,6 +323,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         {
             Enum_ClassNum.SESSION: 'session',               # [RFC 2205]
             Enum_ClassNum.RSVP_HOP: 'hop',                  # [RFC 2205]
+            Enum_ClassNum.INTEGRITY: 'integrity',           # [RFC 2747]
             Enum_ClassNum.TIME_VALUES: 'time_values',       # [RFC 2205]
             Enum_ClassNum.ERROR_SPEC: 'error_spec',         # [RFC 2205]
             Enum_ClassNum.SCOPE: 'scope',                   # [RFC 2205]
@@ -327,6 +339,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.EXPLICIT_ROUTE: 'route',          # [RFC 3209]
             Enum_ClassNum.ROUTE_RECORD: 'route',            # [RFC 3209]
             Enum_ClassNum.HELLO: 'hello',                   # [RFC 3209]
+            Enum_ClassNum.CHALLENGE: 'challenge',           # [RFC 2747]
             Enum_ClassNum.SESSION_ATTRIBUTE: 'session_attribute',  # [RFC 3209]
         },
     )  # type: DefaultDict[Enum_ClassNum | int, str | tuple[ObjectParser, ObjectConstructor]]
@@ -770,6 +783,45 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         address, rest = self._read_rsvp_address(self._rsvp_name('Class-Num', class_num), c_type, data, 4)
         return Data_Hop(address=address, lih=int.from_bytes(rest, 'big'))
 
+    def _read_obj_integrity(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                            data: 'bytes') -> 'Data_Integrity | bytes':
+        """Read an INTEGRITY object of C-Type 1 (:rfc:`2747#section-2.1`).
+
+        The Keyed Message Digest is kept as read, not verified, as that needs
+        the key its Key Identifier names.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is below the 16 octets ahead of the
+                Keyed Message Digest.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Flags bit other
+                than the Handshake Flag, and for a Reserved octet, that is not
+                zero.
+
+        """
+        if c_type != 1:
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) < 16:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        # NOTE: The digest is a multiple of 4 octets exactly where the object Length is, which is checked already.
+        if data[0] & 0x7F:
+            nonconforming(f'{self.alias}: {name} reserved Flags not zero: {data[0] & 0x7F:#04x}', mimic=self._mimic())
+        if data[1]:
+            nonconforming(f'{self.alias}: {name} Reserved not zero: {data[1]:#04x}', mimic=self._mimic())
+        return Data_Integrity(handshake=bool(data[0] & 0x80), flags=data[0] & 0x7F, reserved=data[1],
+                              key_identifier=int.from_bytes(data[2:8], 'big'),
+                              sequence_number=int.from_bytes(data[8:16], 'big'), digest=data[16:])
+
     def _read_obj_time_values(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                               data: 'bytes') -> 'Data_TimeValues | bytes':
         """Read a TIME_VALUES object of C-Type 1 (:rfc:`2205#appendix-A.4`).
@@ -1208,6 +1260,36 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             nonconforming(f'{self.alias}: {name} zero Src_Instance', mimic=self._mimic())
         return Data_Hello(src_instance=instance, dst_instance=int.from_bytes(data[4:], 'big'))
 
+    def _read_obj_challenge(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                            data: 'bytes') -> 'Data_Challenge | bytes':
+        """Read a CHALLENGE object of C-Type 1 (:rfc:`2747#section-4.3`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` is not of 16 octets.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Reserved field that
+                is not zero.
+
+        """
+        if c_type != 1:
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) != 16:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        reserved = int.from_bytes(data[:2], 'big')
+        if reserved:
+            nonconforming(f'{self.alias}: {name} Reserved not zero: {reserved:#06x}', mimic=self._mimic())
+        return Data_Challenge(reserved=reserved, key_identifier=int.from_bytes(data[2:8], 'big'), cookie=data[8:])
+
     def _read_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                                     data: 'bytes') -> 'Data_SessionAttribute | Data_RASessionAttribute | bytes':
         """Read a SESSION_ATTRIBUTE object of C-Type 7, or 1 with resource affinities (:rfc:`3209#section-4.7`).
@@ -1354,6 +1436,39 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         name = self._rsvp_name('Class-Num', class_num)
         return self._make_rsvp_address(name, c_type, data.get('address', 0)) + \
             self._make_pack(self._make_uint(data.get('lih', 0), bits=32, name=f'{name} lih'), size=4)
+
+    def _make_obj_integrity(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                            data: 'Data_Integrity | Mapping[str, Any]') -> 'bytes':
+        """Make an INTEGRITY object of C-Type 1.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``handshake``, ``flags``, ``reserved``,
+                ``key_identifier``, ``sequence_number`` and ``digest``, written
+                as given, not computed, and 16 zero octets when not given, an
+                HMAC-MD5 digest's size (:rfc:`2747#section-2.1`).
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 1, a field does not fit, or
+                ``digest`` is not octets.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1,))
+        digest = data.get('digest', bytes(16))
+        if not isinstance(digest, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: {name} invalid digest: {digest!r}')
+        flags = self._make_uint(data.get('handshake', False), bits=1, name=f'{name} handshake') << 7 | \
+            self._make_uint(data.get('flags', 0), bits=7, name=f'{name} flags')
+        return bytes((flags, self._make_uint(data.get('reserved', 0), bits=8, name=f'{name} reserved'))) + \
+            self._make_pack(self._make_uint(data.get('key_identifier', 0), bits=48, name=f'{name} key_identifier'),
+                            size=6) + \
+            self._make_pack(self._make_uint(data.get('sequence_number', 0), bits=64, name=f'{name} sequence_number'),
+                            size=8) + bytes(digest)
 
     def _make_obj_time_values(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                               data: 'Data_TimeValues | Mapping[str, Any]') -> 'bytes':
@@ -1714,6 +1829,31 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                                size=4) + \
             self._make_pack(self._make_uint(data.get('dst_instance', 0), bits=32, name=f'{name} dst_instance'), size=4)
 
+    def _make_obj_challenge(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                            data: 'Data_Challenge | Mapping[str, Any]') -> 'bytes':
+        """Make a CHALLENGE object of C-Type 1.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``reserved``, ``key_identifier`` and
+                ``cookie``, 8 zero octets when not given.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 1, a field does not fit, or
+                ``cookie`` is not 8 octets.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1,))
+        return self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'), size=2) + \
+            self._make_pack(self._make_uint(data.get('key_identifier', 0), bits=48, name=f'{name} key_identifier'),
+                            size=6) + \
+            self._make_octets(data.get('cookie', bytes(8)), size=8, name=f'{name} cookie')
+
     def _make_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                                     data: 'Data_SessionAttribute | Data_RASessionAttribute | Mapping[str, Any]'
                                     ) -> 'bytes':
@@ -1814,11 +1954,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             an ERROR_SPEC, a SCOPE, a FILTER_SPEC, a SENDER_TEMPLATE, a
             RESV_CONFIRM or a HELLO of C-Type 1 or 2,
             ``dissect_rsvp_label_request`` those of a LABEL_REQUEST of C-Type
-            1, 2 or 3, and ``dissect_rsvp_time_values``, ``dissect_rsvp_style``
-            and ``dissect_rsvp_label`` those of a TIME_VALUES, a STYLE or an
-            RSVP_LABEL of C-Type 1, and ``dissect_rsvp_session_attribute``
-            those of a SESSION_ATTRIBUTE of C-Type 1 or 7 ahead of its Session
-            Name, at their offsets whatever
+            1, 2 or 3, and ``dissect_rsvp_integrity``,
+            ``dissect_rsvp_time_values``, ``dissect_rsvp_style`` and
+            ``dissect_rsvp_label`` those of an INTEGRITY, a TIME_VALUES, a
+            STYLE or an RSVP_LABEL of C-Type 1, and
+            ``dissect_rsvp_session_attribute`` those of a SESSION_ATTRIBUTE of
+            C-Type 1 or 7 ahead of its Session Name, at their offsets whatever
             the Length, those of a short object out of the octets after it, and
             throw at the first the capture does not hold: ``'refuse'`` where it
             runs past the octets on the wire too (:issue:`3296`), and
@@ -1828,12 +1969,16 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ERROR_SPEC of no contents, ``dissect_rsvp_scope`` reads a SCOPE's
             addresses while the Length leaves octets, the last one whole, and
             ``dissect_rsvp_template_filter`` reads a FILTER_SPEC or
-            SENDER_TEMPLATE of C-Type 3 as data, to the Length, so only a cut
-            inside it is :obj:`None`. ``dissect_rsvp_ro_subobjects`` reads each
-            subobject of an EXPLICIT_ROUTE or RECORD_ROUTE of C-Type 1 at its
-            Type's offsets, stepping by its Length while inside the contents,
-            the same way, and stops at a Length below 1, which it flags,
-            :obj:`None` where the capture holds the fields before it.
+            SENDER_TEMPLATE of C-Type 3 as data, to the Length, as
+            ``dissect_rsvp_unknown`` reads a CHALLENGE, so only a cut inside it
+            is :obj:`None`. ``dissect_rsvp_integrity`` reads an INTEGRITY's
+            Keyed Message Digest by the Length less 20, and throws past the
+            octets on the wire where that is negative but -1, which reads to
+            the end of those captured. ``dissect_rsvp_ro_subobjects`` reads
+            each subobject of an EXPLICIT_ROUTE or RECORD_ROUTE of C-Type 1 at
+            its Type's offsets, stepping by its Length while inside the
+            contents, the same way, and stops at a Length below 1, which it
+            flags, :obj:`None` where the capture holds the fields before it.
             ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` and
             ``dissect_rsvp_adspec`` read a FLOWSPEC's, SENDER_TSPEC's or
             ADSPEC's Integrated Services contents of C-Type 2 the same way, as
@@ -1847,6 +1992,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [address + 4] if c_type == 1 else [address, address + 1, address + 2, address + 4]
         elif class_num == Enum_ClassNum.RSVP_HOP and c_type in (1, 2):
             ends = [address, address + 4]
+        elif class_num == Enum_ClassNum.INTEGRITY and c_type == 1:
+            # NOTE: The digest's negative length, at a Length below 19, throws past the octets on the wire.
+            ends = [1, 8, 16] if size >= 15 else [1, 8, 16, size + wire + 1]
         elif class_num == Enum_ClassNum.TIME_VALUES and c_type == 1:
             ends = [4]
         elif class_num == Enum_ClassNum.ERROR_SPEC and c_type in (1, 2):
@@ -1870,6 +2018,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [4] if c_type == 1 else [4, 5, 6, 8, 10, 12] if c_type == 2 else [4, 6, 8, 12]
         elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
             ends = [4, 8]
+        elif class_num == Enum_ClassNum.CHALLENGE and c_type == 1:
+            ends = [size]
         elif class_num in (Enum_ClassNum.EXPLICIT_ROUTE, Enum_ClassNum.ROUTE_RECORD) and c_type == 1:
             explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0
             while offset < size:
@@ -2488,9 +2638,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             :meth:`_read_obj_style` and :meth:`_read_obj_label` read for
             C-Type 1; of the 4, or with a label range 12, octets
             :meth:`_read_obj_label_request` reads for C-Type 1, or 2 or 3; and
-            of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2; of one
-            subobject or more, which :meth:`_read_obj_route` reads for C-Type
-            1; of the fields ahead of the Session Name, at least, which
+            of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2; of the 16
+            :meth:`_read_obj_challenge` reads, and of the 16 ahead of the Keyed
+            Message Digest, at least, which :meth:`_read_obj_integrity` reads,
+            for C-Type 1; of one subobject or more, which
+            :meth:`_read_obj_route` reads for C-Type 1; of the fields ahead of
+            the Session Name, at least, which
             :meth:`_read_obj_session_attribute` reads for C-Type 1 or 7; and of
             the message header, at least, which :meth:`_read_obj_intserv` reads
             for C-Type 2.
@@ -2513,6 +2666,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size == (4 if c_type == 1 else 12)
         if entry == 'hello' and c_type in (1, 2):
             return size == 8
+        if entry == 'integrity' and c_type == 1:
+            return size >= 16
+        if entry == 'challenge' and c_type == 1:
+            return size == 16
         if entry == 'route' and c_type == 1:
             return size > 0
         if entry == 'session_attribute' and c_type in (1, 7):
