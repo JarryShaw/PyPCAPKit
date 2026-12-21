@@ -22,6 +22,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.schema import CertificateOption as Schema_CertificateOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -105,6 +106,7 @@ from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_Add
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
+from pcapkit.protocols.internet.icmpv6.data import CertificateOption as Data_CertificateOption
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \

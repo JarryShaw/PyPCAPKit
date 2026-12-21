@@ -1624,6 +1624,29 @@ class NonceOption(NDOption):
 
 
 @info_final
+class CertificateOption(NDOption):
+    """Data model for a Certificate option (:rfc:`3971#section-6.4.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Cert Type, 1 for an X.509v3 certificate.
+    cert_type: 'int'
+    #: Reserved, as captured.
+    reserved: 'bytes'
+    #: Certificate. Of Cert Type 1, the DER encoding its length gives, and
+    #: otherwise the octets up to the end of the option.
+    certificate: 'bytes'
+    #: Padding, from the end of that DER encoding to the end of the option.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', cert_type: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     certificate: 'bytes', padding: 'bytes') -> 'None': ...
+
+
+@info_final
 class RouteInformationOption(NDOption):
     """Data model for a Route Information option (:rfc:`4191#section-2.3`).
 

@@ -1614,6 +1614,26 @@ class NonceOption(NDOption, code=Enum_NDOption.Nonce_option):
 
 
 @schema_final
+class CertificateOption(NDOption, code=Enum_NDOption.Certificate_option):
+    """Header schema for Certificate options (:rfc:`3971#section-6.4.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Cert Type.
+    cert_type: 'int' = UInt8Field()
+    #: Reserved.
+    reserved: 'bytes' = BytesField(length=1)
+    #: Certificate, then Padding.
+    certificate: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 4))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', cert_type: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     reserved: 'bytes', certificate: 'bytes') -> 'None': ...
+
+
+@schema_final
 class RouteInformationOption(NDOption, code=Enum_NDOption.Route_Information_Option):
     """Header schema for Route Information options (:rfc:`4191#section-2.3`).
 

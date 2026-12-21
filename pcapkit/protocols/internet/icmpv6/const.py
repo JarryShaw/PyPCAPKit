@@ -268,9 +268,10 @@ RESERVED_BITS = {
     'HomeAgentInformationOption': {'reserved': 0x7FFF},
     # RFC 3122 section 3.
     'AddressListOption': {'reserved': None},
-    # RFC 3971 sections 5.2 and 5.3.1, and RFC 6496 section 5.1.
+    # RFC 3971 sections 5.2, 5.3.1 and 6.4.4, and RFC 6496 section 5.1.
     'SignatureOption': {'reserved': None},
     'TimestampOption': {'reserved': None},
+    'CertificateOption': {'reserved': None},
     # RFC 4191 section 2.3.
     'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
     # RFC 5175 section 4, bits 8 to 53, ahead of the two for private experimentation.
@@ -319,8 +320,8 @@ SPARE_BITS = {
 #: each engine reads, silently, by its name: Wireshark all of them
 #: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
 #: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
-#: of and the RSA Signature, Timestamp and Proxy Signature options, which it
-#: reads as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
+#: of and the RSA Signature, Timestamp, Certificate and Proxy Signature
+#: options, which it reads as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_READERS = {
@@ -330,7 +331,7 @@ RESERVED_READERS = {
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
-        'SignatureOption', 'TimestampOption',
+        'SignatureOption', 'TimestampOption', 'CertificateOption',
     }),
 }
 
