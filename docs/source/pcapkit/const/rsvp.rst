@@ -74,6 +74,10 @@ RSVP Constant Enumerations
      - RSVP Sub-Codes - 40 OAM Problem [*]_
    * - :class:`RSVP_FRRBypassAssignmentErrorSubCode <pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode>`
      - RSVP Sub-Codes - 44 FRR Bypass Assignment Error [*]_
+   * - :class:`RSVP_IntServService <pcapkit.const.rsvp.intserv_service.IntServService>`
+     - Integrated Services Service Names [*]_
+   * - :class:`RSVP_IntServParameter <pcapkit.const.rsvp.intserv_parameter.IntServParameter>`
+     - Integrated Services Parameter Names [*]_
 
 .. versionadded:: 1.13.0
 
@@ -485,6 +489,30 @@ Generated from :class:`pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code.
    :undoc-members:
    :show-inheritance:
 
+Integrated Services Service Names
+=================================
+
+.. module:: pcapkit.const.rsvp.intserv_service
+
+Generated from :class:`pcapkit.vendor.rsvp.intserv_service.IntServService`.
+
+.. autoclass:: pcapkit.const.rsvp.intserv_service.IntServService
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+Integrated Services Parameter Names
+===================================
+
+.. module:: pcapkit.const.rsvp.intserv_parameter
+
+Generated from :class:`pcapkit.vendor.rsvp.intserv_parameter.IntServParameter`.
+
+.. autoclass:: pcapkit.const.rsvp.intserv_parameter.IntServParameter
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-6
@@ -519,3 +547,5 @@ Generated from :class:`pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code.
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#errorsubcode39
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-40
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
+.. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-2
+.. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4

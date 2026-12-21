@@ -17,6 +17,8 @@ REGISTRIES = {
     'pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code:FRRBypassAssignmentErrorSubCode': 'int',
     'pcapkit.const.rsvp.handover_procedure_failure_sub_code:HandoverProcedureFailureSubCode': 'int',
     'pcapkit.const.rsvp.integrity_c_type:IntegrityCType': 'int',
+    'pcapkit.const.rsvp.intserv_parameter:IntServParameter': 'int',
+    'pcapkit.const.rsvp.intserv_service:IntServService': 'int',
     'pcapkit.const.rsvp.lsp_hierarchy_issue_sub_code:LSPHierarchyIssueSubCode': 'int',
     'pcapkit.const.rsvp.message_type:MessageType': 'int',
     'pcapkit.const.rsvp.notify_error_sub_code:NotifyErrorSubCode': 'int',
