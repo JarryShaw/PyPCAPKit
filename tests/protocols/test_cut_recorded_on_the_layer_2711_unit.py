@@ -221,7 +221,7 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
 
         for klass, record in ((ICMPv4, ('data', 3)), (Protocol_GRE, None)):
             with self.subTest(recorded=klass.__name__):
-                depth, cuts = frame_depth.set(1), base._replayed_cuts.set({1: (klass, ('data', 3))})
+                depth, cuts = frame_depth.set(1), base._replayed_cuts.set({1: (klass, ('data', 3), None)})
                 try:
                     layer = ICMPv4(ICMP)
                 finally:
@@ -247,12 +247,17 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
             except (AttributeError, IndexError, TypeError) as error:
                 return type(error).__name__
 
-        outer = {1: (IPv4, ('payload', 4))}
+        outer = {1: (IPv4, ('payload', 4), None)}
         for payload in (b'junk', 7, None, *({'__short_read__': pair} for pair in (
                 5, ('data',), ('data', 3, 4), ('data', 'x'), (1, 2), ['data', 3], 'ab'))):
             with self.subTest(payload=payload):
                 self.assertEqual(cuts(payload), outer)
-        self.assertEqual(cuts({'__short_read__': ('data', 3)}), {**outer, 2: (ICMPv4, ('data', 3))})
+        self.assertEqual(cuts({'__short_read__': ('data', 3)}), {**outer, 2: (ICMPv4, ('data', 3), None)})
+        # A width that is no count is replayed as none, so the payload records its own (#4146).
+        for width in (True, 'x', None, -5, 20):
+            with self.subTest(width=width):
+                self.assertEqual(cuts({'__short_read__': ('data', 3), '__short_width__': width}),
+                                 {**outer, 2: (ICMPv4, ('data', 3), width if width == 20 else None)})
 
     def test_a_frame_cut_records_the_octets_it_missed(self) -> None:
         """A layer running to the end of a cut frame records the octets the capture missed (#4101).

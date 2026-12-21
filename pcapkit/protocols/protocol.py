@@ -210,20 +210,21 @@ def _raw_where_parsed(made: 'Any', parsed: 'Any') -> 'bool':
     return False
 
 
-def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str, int]]]':
+def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str, int], Optional[int]]]':
     """Find the cut each payload of a layer being rebuilt records in its info.
 
     Args:
         data: The info, or the :obj:`dict` of it, the layer is rebuilt from.
 
     Returns:
-        Each payload's ``__short_read__`` pair, with the class it was parsed as,
-        by its depth in the frame, as :meth:`ProtocolBase._make_payload
+        Each payload's ``__short_read__`` pair, with the class it was parsed as
+        and the ``__short_width__`` it was read at, :data:`None` where its info
+        records none, by its depth in the frame, as :meth:`ProtocolBase._make_payload
         <pcapkit.protocols.protocol.ProtocolBase._make_payload>` follows the
-        payloads (:issue:`4101`).
+        payloads (:issue:`4101`, :issue:`4146`).
 
     """
-    cuts = {}  # type: dict[int, tuple[type, tuple[str, int]]]
+    cuts = {}  # type: dict[int, tuple[type, tuple[str, int], Optional[int]]]
     depth, node = frame_depth.get(), data
     # NOTE: Only what the rebuild of the payloads takes is followed, and a malformed record is
     # left to that rebuild, so a hand-written info fails as it did before (#4101).
@@ -234,7 +235,9 @@ def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str
         depth, node = depth + 1, node[name]
         pair = node.get('__short_read__') if isinstance(node, collections.abc.Mapping) else None
         if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str) and isinstance(pair[1], int):
-            cuts[depth] = (klass, pair)
+            width = node.get('__short_width__')
+            cuts[depth] = (klass, pair,
+                           width if isinstance(width, int) and not isinstance(width, bool) and width >= 0 else None)
     return cuts
 
 
@@ -287,12 +290,16 @@ def _replay_cut(protocol: 'ProtocolBase') -> 'None':
         protocol: Protocol instance, its header just parsed, inside the frame.
 
     A cut its parse made itself is kept, as :func:`record_cut` keeps the first
-    record; see :func:`_replayed_cut` (:issue:`4101`).
+    record; see :func:`_replayed_cut` (:issue:`4101`). The width its info
+    records goes on the payload as :attr:`ProtocolBase.__replayed_width__`, for
+    :func:`~pcapkit.corekit.schema.short_read.keep_short_read` to record
+    (:issue:`4146`).
 
     """
     pair = _replayed_cut(type(protocol))
     if pair is not None:
         record_cut(cast('Schema', protocol.__header__), *pair, cause='declared')
+        protocol.__replayed_width__ = _replayed_cuts.get()[frame_depth.get()][2]
 
 
 #: The layers a parse may stop at, as ``layer`` names them, case-insensitively
@@ -329,13 +336,14 @@ _analyze_state = contextvars.ContextVar(
     'pcapkit.protocols.protocol._analyze_state', default=None,
 )  # type: contextvars.ContextVar[Optional[dict[str, Any]]]
 
-#: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int]]]]: The cut each
-#: payload of a layer :meth:`~pcapkit.protocols.protocol.Protocol.from_data` rebuilds
-#: records in its info, by its depth in the frame and with its class, so that the
-#: rebuild's parse of those payloads reads them as cut, as their parse did (:issue:`4101`).
+#: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int], int | None]]]: The
+#: cut each payload of a layer :meth:`~pcapkit.protocols.protocol.Protocol.from_data`
+#: rebuilds records in its info, by its depth in the frame, with its class and the width
+#: it was read at, so that the rebuild's parse of those payloads reads them as cut, and
+#: at that width, as their parse did (:issue:`4101`, :issue:`4146`).
 _replayed_cuts = contextvars.ContextVar(
     'pcapkit.protocols.protocol._replayed_cuts', default=types.MappingProxyType({}),
-)  # type: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int]]]]
+)  # type: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int], Optional[int]]]]
 
 
 #: Cache for :func:`_declared_keywords`, keyed by protocol class. Signatures do
@@ -1702,6 +1710,12 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: :func:`~pcapkit.corekit.schema.short_read.keep_short_read` records it;
     #: otherwise :data:`None`.
     __framing__: 'Optional[int]' = None
+
+    #: The ``__short_width__`` the info of a payload :meth:`from_data` parses
+    #: afresh records, the width its parse read it at, which the rebuild replays
+    #: with its cut, so the payload records it rather than the length the layer
+    #: before it gives (:issue:`4146`). Otherwise :data:`None`.
+    __replayed_width__: 'Optional[int]' = None
 
     #: Whether :meth:`unpack` holds the warnings of the parse until it is kept,
     #: so that a header refused raises its
