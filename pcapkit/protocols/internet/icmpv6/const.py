@@ -278,6 +278,8 @@ RESERVED_BITS = {
     'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
     # RFC 5175 section 4, bits 8 to 53, ahead of the two for private experimentation.
     'RAFlagsExtensionOption': {'bits': b'\xff\xff\xff\xff\xff\xfc'},
+    # RFC 6775 section 4.1, RFC 8505 section 4.1, RFC 9010 section 8 and RFC 9926 section 7.2.
+    'AddressRegistrationOption': {'reserved1': None, 'reserved2': None, 'tid': None},
     # RFC 6775 section 4.2, the Context Prefix's padding past the Context Length among them.
     'SixLoWPANContextOption': {'reserved1': None, 'reserved2': None, 'prefix': 'context_length'},
 }
@@ -289,7 +291,11 @@ RESERVED_BITS = {
 #: the TID of a Duplicate Address message of Code Suffix 0, the Reserved octet
 #: of :rfc:`6775#section-4.4` there (:rfc:`8505#section-4.2`); and a Prefix's
 #: padding past a Prefix Length of 16 to 120 (:rfc:`9926#section-7.3`), the
-#: Prefix Length one the data ends before reading as zero.
+#: Prefix Length one the data ends before reading as zero; the two high-order
+#: bits of an Address Registration option's Status octet where its P-Field is
+#: not 3, as in an NS of P-Field 3 they hold the F flag and a Prefix Length
+#: (:rfc:`9926#section-7.2`); and its TID where its T flag is unset, the
+#: Reserved octet of :rfc:`6775#section-4.1` there (:rfc:`8505#section-4.1`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_WHERE = {
@@ -302,6 +308,10 @@ RESERVED_WHERE = {
     },
     'DuplicateAddressConfirmation': {
         'tid': ('code_suffix', (0,)),
+    },
+    'AddressRegistrationOption': {
+        'reserved1': ('p_field', (0, 1, 2)),
+        'tid': ('t_flag', (False,)),
     },
 }
 
@@ -335,8 +345,9 @@ SPARE_BITS = {
 #: each engine reads, silently, by its name: Wireshark all of them
 #: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
 #: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
-#: of and the CGA, RSA Signature, Timestamp, Trust Anchor, Certificate and
-#: Proxy Signature options, which it reads as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
+#: of and the CGA, RSA Signature, Timestamp, Trust Anchor, Certificate, Proxy
+#: Signature, Address Registration and 6LoWPAN Context options, which it reads
+#: as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_READERS = {
@@ -347,7 +358,7 @@ RESERVED_READERS = {
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
         'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
-        'SixLoWPANContextOption',
+        'AddressRegistrationOption', 'SixLoWPANContextOption',
     }),
 }
 

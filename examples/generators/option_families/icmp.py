@@ -321,6 +321,8 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_NDOption.RA_Flags_Extension_Option: {'bits': bytes.fromhex('000000000001')},
         Enum_NDOption.DNS_Search_List_Option: {'lifetime': 3600, 'domain_names': ['example.com', 'example.net']},
         Enum_NDOption.Proxy_Signature: {'key_hash': bytes(range(16, 32)), 'signature': bytes(range(1, 13))},
+        Enum_NDOption.Address_Registration_Option: {'p_field': 1, 't_flag': True, 'tid': 5, 'lifetime': 60,
+                                                    'rovr': bytes(range(1, 17))},
         Enum_NDOption.NDOption_6LoWPAN_Context_Option: {'context_length': 64, 'c_flag': True, 'cid': 5,
                                                         'lifetime': 60, 'prefix': '2001:db8:6::'},
         Enum_NDOption.Authoritative_Border_Router_Option: {'version': 0x10002, 'lifetime': 60,

@@ -48,8 +48,9 @@ __all__ = [
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'SixLoWPANContextOption', 'AuthoritativeBorderRouterOption',
-    'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'AddressRegistrationOption', 'SixLoWPANContextOption',
+    'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption',
+    'PREF64Option', 'NDOptionField',
 ]
 
 if TYPE_CHECKING:
@@ -168,6 +169,26 @@ if TYPE_CHECKING:
         scaled_lifetime: int
         #: Prefix Length Code.
         plc: int
+
+    class AddressRegistrationFlags(TypedDict):
+        """Address Registration option flags (:rfc:`8505#section-4.1`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Reserved, the high-order bit (:rfc:`9926#section-7.2`).
+        reserved2: int
+        #: C flag (:rfc:`8928#section-4.2`).
+        c_flag: int
+        #: P-Field (:rfc:`9685#section-7.1`).
+        p_field: int
+        #: I field.
+        i_field: int
+        #: R flag.
+        r_flag: int
+        #: T flag.
+        t_flag: int
 
     class SixLoWPANContextFlags(TypedDict):
         """6LoWPAN Context option Res, C flag and CID (:rfc:`6775#section-4.2`).
@@ -1793,6 +1814,40 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      lifetime: 'int', names: 'bytes') -> 'None': ...
+
+
+@schema_final
+class AddressRegistrationOption(NDOption, code=Enum_NDOption.Address_Registration_Option):
+    """Header schema for Address Registration options (:rfc:`8505#section-4.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Status, its two high-order bits reserved (:rfc:`9010#section-8`).
+    status: 'DuplicateAddressStatus' = BitField(length=1, namespace={'reserved': (0, 2), 'status': (2, 6)})
+    #: Opaque.
+    opaque: 'int' = UInt8Field()
+    #: Flags.
+    flags: 'AddressRegistrationFlags' = BitField(length=1, namespace={
+        'reserved2': (0, 1),
+        'c_flag': (1, 1),
+        'p_field': (2, 2),
+        'i_field': (4, 2),
+        'r_flag': (6, 1),
+        't_flag': (7, 1),
+    })
+    #: TID.
+    tid: 'int' = UInt8Field()
+    #: Registration Lifetime, in units of 60 seconds.
+    lifetime: 'int' = UInt16Field()
+    #: ROVR, the octets the Length leaves.
+    rovr: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 8))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'DuplicateAddressStatus',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     opaque: 'int', flags: 'AddressRegistrationFlags', tid: 'int', lifetime: 'int',
+                     rovr: 'bytes') -> 'None': ...
 
 
 @schema_final

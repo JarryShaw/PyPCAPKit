@@ -168,6 +168,7 @@ its Code Suffix, see
    .. automethod:: _read_opt_rdnss
    .. automethod:: _read_opt_ra_flags_extension
    .. automethod:: _read_opt_dnssl
+   .. automethod:: _read_opt_address_registration
    .. automethod:: _read_opt_sixlowpan_context
    .. automethod:: _read_opt_authoritative_border_router
    .. automethod:: _read_opt_sixlowpan_capability
@@ -224,6 +225,7 @@ its Code Suffix, see
    .. automethod:: _make_opt_rdnss
    .. automethod:: _make_opt_ra_flags_extension
    .. automethod:: _make_opt_dnssl
+   .. automethod:: _make_opt_address_registration
    .. automethod:: _make_opt_sixlowpan_context
    .. automethod:: _make_opt_authoritative_border_router
    .. automethod:: _make_opt_sixlowpan_capability
@@ -472,6 +474,47 @@ Data there.
        silently, as :mod:`pcapkit` reads no X.509 field, where tshark flags a
        BER error (:file:`dissectors/packet-icmpv6.c`,
        :file:`dissectors/packet-x509af.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, an Address Registration option's I field and Length,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_registration`
+     - unset
+     - an I field other than 0, which :rfc:`8505#section-4.1` reserves, is
+       read as captured, warned of on a parse and a rebuild and refused on a
+       construction. So is a Length other than 2 to 5 of a T flag set or not
+       yet read, whose ROVR is not of 64, 128, 192 or 256 bits. So is a Length
+       other than 2 of a T flag unset, which makes the option an ARO
+       (:rfc:`8505#section-5.1`, :rfc:`6775#section-4.1`). The Status octet is
+       read as an NA carries it (:rfc:`9010#section-8`), in either message, as
+       :mod:`pcapkit` decodes no NS's F flag or Prefix Length
+       (:rfc:`9926#section-7.2`). A capture's cut ahead of the T flag leaves it
+       unknown, so the option's Length is held to an EARO's (:issue:`2880`)
+   * -
+     - ``wireshark``
+     - that I field is read and built silently, as tshark 5.0.1 shows it "I:
+       Unknown (1)" with no expert info. A Length other than 2 to 5 is as
+       unset, as tshark flags it "Invalid ROVR length" and reads on
+       (:issue:`3316`). An ARO's Length other than 2 is as unset, as
+       ``dissect_icmpv6_nd_opt`` reads the ARO's EUI-64, flags the octets
+       past it "Unknown Data (not interpreted)" and reads on. An ARO's Status
+       is its whole octet, an :class:`int` past the registry, as tshark reads
+       it. An ARO of Length 1 is refused where fewer than 8 octets follow it
+       before the message's end, as tshark reads its EUI-64 past the option
+       and marks the frame "Malformed Packet: ICMPv6" (:issue:`3296`).
+       Elsewhere such an ARO is as unset, its ROVR empty, as :mod:`pcapkit`
+       reads no option past its Length, where tshark reads the next 8 octets
+       as its EUI-64, flags nothing, and reads them again as the next option.
+       One the capture cuts short of those 8 octets is as unset, as tshark
+       marks the frame "Packet size limited during capture". In an NS of a T
+       flag set, tshark reads the Status octet as the F flag and a Prefix
+       Length (:rfc:`9926#section-7.2`), and :mod:`pcapkit` as an NA's, for
+       the reason above (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -1799,9 +1842,12 @@ Data there.
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
        shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
        a CGA, RSA Signature, Timestamp, Certificate or Proxy Signature
-       option, the Padding of a CGA or Trust Anchor option, and the Res and
+       option, the Padding of a CGA or Trust Anchor option, the Res and
        Reserved of a 6LoWPAN Context option and its Context Prefix past the
-       Context Length, set with no expert info
+       Context Length, and the flags' Reserved of an Address Registration
+       option and its TID of a T flag unset, set with no expert info, and
+       its Status octet's reserved bits as the Reserved of an NA's, or in an
+       NS as the F flag and a Prefix Length
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1814,8 +1860,9 @@ Data there.
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
        Update, Duplicate Address or Extended Echo message, or a CGA, RSA
-       Signature, Timestamp, Trust Anchor, Certificate, Proxy Signature or
-       6LoWPAN Context option, which it reads none of, the options as
+       Signature, Timestamp, Trust Anchor, Certificate, Proxy Signature,
+       Address Registration or 6LoWPAN Context option, which it reads none
+       of, the options as
        ``ICMPv6NDOptUnknown``,
        but for an RSA or Proxy Signature one of Length 1 or 2, which
        :mod:`pcapkit` reads so too, as the row for a Neighbor Discovery
@@ -2053,6 +2100,10 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.AddressRegistrationOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SixLoWPANContextOption
    :members:
    :show-inheritance:
@@ -2125,6 +2176,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.PREF64Lifetime
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.AddressRegistrationFlags
    :members:
    :show-inheritance:
 
@@ -2441,6 +2496,10 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.RawName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.AddressRegistrationOption
    :members:
    :show-inheritance:
 
