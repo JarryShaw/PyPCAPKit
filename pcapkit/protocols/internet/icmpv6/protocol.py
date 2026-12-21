@@ -862,12 +862,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             kind, MLD_FIXED_LENGTH.get(kind, MIPV6_FIXED_LENGTH.get(kind, 0)))
         # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Mobile IPv6 message cut inside its fixed part
         # as ``Raw`` (#3471, #3488, #3523, #3751).
-        if config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < fixed:
+        if config.MIMIC == 'scapy' and cut_at(self) is None and len(data) < fixed:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
                                 f'octet(s) hold no {fixed}-octet fixed part')
         # NOTE: Scapy 2.8.0 reads a Node Information message short of its Flags as ``Raw``: ``_niquery_guesser``
         # reads it so, or the class it guesses fails to dissect it (#3753).
-        if (config.MIMIC == 'scapy' and self.__short_read__ is None and len(data) < 8
+        if (config.MIMIC == 'scapy' and cut_at(self) is None and len(data) < 8
                 and kind in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response)):
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
                                 'Qtype and Flags')
@@ -1551,7 +1551,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         ext = schema.ext
         # NOTE: A payload rebuilt from a cut data model reads the header made from it, as its parse read it (#3433).
-        rebuilt_cut = self.__short_read__ is not None
+        rebuilt_cut = cut_at(self) is not None
         # NOTE: As dissect_icmpv6 throws at the first field the data does not hold: a source past the
         # message's end breaks the layout, and anywhere else the capture cut it (#3407, #3418).
         if ext is not None and not rebuilt_cut and len(ext.__buffer__.get('num_sources', b'')) == 2:
@@ -1562,7 +1562,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 if config.MIMIC == 'wireshark':
                     raise ProtocolError(message)
                 # NOTE: A Query the capture cut, or one on its own, stays a short read (#2880, #3418).
-                if '__short_read__' not in ext.__dict__:
+                if cut_at(ext) is None:
                     nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
         if ext is None:
             return Data_MLDv1(
@@ -2192,7 +2192,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         subject, data = None, schema.data  # type: Optional[IPv6Address | IPv4Address | Data_NodeName], bytes
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, which
         # ``IPv6.extract_padding`` gives it alone; the short read holds zeros past them.
-        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        record = cut_at(schema)
         held = len(data) if record is None else record[1] if record[0] == 'data' else 0
         decoded = (schema.qtype != Enum_Qtype.NOOP and header.code in (0, 1, 2)
                    and (config.MIMIC == 'scapy' or not self._cut_short(schema)))
@@ -2200,7 +2200,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             size = 4 if header.code == 2 else 16
             # NOTE: dissect_nodeinfo reads no Subject of a Query with no Data; and the header ``from_data`` makes from
             # a cut data model another value read keeps the Data as that parse kept it (#3753).
-            if held < size and (held or config.MIMIC != 'wireshark') and self.__short_read__ is None:
+            if held < size and (held or config.MIMIC != 'wireshark') and cut_at(self) is None:
                 raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
                                     f'hold no {size}-octet Subject Address')
             if held >= size:
@@ -2281,7 +2281,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         names, addresses = [], []  # type: list[Data_NodeName], list[Data_NodeAddress]
         ttl, data = None, schema.data  # type: Optional[int], bytes
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, as for a Query.
-        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        record = cut_at(schema)
         held = len(data) if record is None else record[1] if record[0] == 'data' else 0
         decoded = not header.code and (config.MIMIC == 'scapy' or not self._cut_short(schema))
         if decoded and schema.qtype == Enum_Qtype.Node_Name and held:
@@ -2393,8 +2393,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         options = self._read_nd_options(schema.options)
         # NOTE: The options a message the capture cut lacks may lie past the cut, and a payload rebuilt from a cut
         # data model keeps no record of it but the layer's (#3449).
-        cut = self.__short_read__ is not None or any(
-            '__short_read__' in part.__dict__ for part in (header, schema, *schema.options))
+        cut = cut_at(self) is not None or any(
+            cut_at(part) is not None for part in (header, schema, *schema.options))
         for code in () if cut else IND_REQUIRED_OPTIONS.get(header.type, ()):
             if code not in options:
                 nonconforming(f'{self.alias}: [TypeNo {header.type}] missing required option: '
@@ -2526,13 +2526,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            were read as a cut (:issue:`3471`).
 
         """
-        cut = schema.__dict__.get('__short_read__')
+        cut = cut_at(schema)
         # NOTE: 8 octets precede the records, the ICMPv6 header's included (RFC 9777 section 5.2); a cut
         # among them ends the data short of the zero fill its record reads (#3433).
         offset, held_to = 8, length if cut is None or cut[0] != 'records' else min(8 + cut[1], length)
         # NOTE: A payload rebuilt from a cut data model reads the header made from it, which keeps no record of
         # the cut but the layer's: its parse read it as cut, so the rebuild does too (#3433).
-        for record in schema.records if self.__short_read__ is None else ():
+        for record in schema.records if cut_at(self) is None else ():
             buffer = record.__buffer__
             start = offset + sum(len(buffer.get(name, b'')) for name in (
                 'record_type', 'aux_data_len', 'num_sources', 'multicast_address'))
@@ -2549,11 +2549,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 if config.MIMIC == 'wireshark':
                     raise ProtocolError(message)
                 # NOTE: A Report the capture cut, or one on its own, stays a short read (#2880, #3433).
-                if cut is None and '__short_read__' not in record.__dict__:
+                if cut is None and cut_at(record) is None:
                     nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
         # NOTE: Past its sources (#3433), a record's 20 fixed octets name Number of Records and its Auxiliary
         # Data Aux Data Len; dissect_mldrv2 throws at a field past the message, reading none from its end (#3444).
-        if config.MIMIC != 'scapy' and self.__short_read__ is None and length >= 8:
+        if config.MIMIC != 'scapy' and cut_at(self) is None and length >= 8:
             body = self._data[8:length]
             field, start, end = _mldv2_record_overrun(body, schema.num_records)
             if field in ('num_records', 'aux_data_len'):
@@ -2564,7 +2564,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 if config.MIMIC == 'wireshark':
                     if 8 + start < length < 8 + end:
                         nonconforming(message, mimic='refuse')
-                elif cut is None and not any('__short_read__' in record.__dict__ for record in schema.records):
+                elif cut is None and not any(cut_at(record) is not None for record in schema.records):
                     nonconforming(message)
             # NOTE: A sender includes no octets past the last record counted, which a receiver ignores (RFC 9777
             # section 5.2.12), so a parse and a rebuild keep them; ``data`` may hold records counted (#3453).
@@ -2574,7 +2574,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                     f'octet(s) past the {schema.num_records} record(s)')
         # NOTE: As dissect_mldrv2 reads records to the message's end, Additional Data that holds no whole records
         # ends the frame "Malformed Packet"; a sender includes none, so a construction is refused it (#3434, #3453).
-        if config.MIMIC == 'wireshark' and cut is None and self.__short_read__ is None and schema.data:
+        if config.MIMIC == 'wireshark' and cut is None and cut_at(self) is None and schema.data:
             octets = _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records)
             if octets >= 0:
                 nonconforming(f'{self.alias}: [TypeNo {header.type}] additional data: {octets} octet(s) past the '
@@ -2848,7 +2848,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         if header.code:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
                           mimic=self._mimic(wireshark='accept', dpkt='accept'))
-        cut = schema.__dict__.get('__short_read__')
+        cut = cut_at(schema)
         if not schema.id and (cut is None or cut[0] != 'id'):
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid identifier: 0',
                           mimic=self._mimic(wireshark='accept'))
@@ -3275,7 +3275,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         # NOTE: The Code Prefix, the reserved bits, the r bit and the prefix padding are ignored by the receiver
         # (RFC 8505 s4.2, RFC 9010 s8 by inference, RFC 9685 s7.2, RFC 9926 s7.3), so they are kept as read.
-        cut = schema.__dict__.get('__short_read__')
+        cut = cut_at(schema)
         fields = list(schema.__fields__)
         held = fields[:fields.index(cut[0])] if cut else fields
         mimic = self._mimic(wireshark='accept')
@@ -3805,7 +3805,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                           mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
         # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
         # whole ones scapy reads of a list the message ends inside are no cut (#3416).
-        cut = '__short_read__' in schema.__dict__
+        cut = cut_at(schema) is not None
         missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
         return Data_AddressListOption(
             type=schema.type,
@@ -3874,7 +3874,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                           f'{len(field)} after it', mimic='refuse' if wireshark else None)
         octets, padding = (field, b'') if past else (field[:len(field) - pad], field[len(field) - pad:])
         # NOTE: Octets a capture cut off read as zeros, so CGA Parameters it cuts are kept as captured (#2880).
-        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        record = cut_at(schema)
         held = record is None or record[0] == 'parameters' and record[1] >= len(octets)
         size, barred = _der_size(octets[25:]) if len(octets) > 26 else (None, None)
         offset, extensions = 25 + (size or len(octets)), []  # type: int, list[Data_CGAExtension]
@@ -4085,7 +4085,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         else:
             name, padding = field[:len(field) - pad], field[len(field) - pad:]
             # NOTE: Octets a capture cut off read as zeros, so a Name it cuts is not checked (#2880).
-            record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+            record = cut_at(schema)
             wireshark, kind = config.MIMIC == 'wireshark', schema.name_type  # type: bool, Optional[int]
             if record is not None and not (record[0] == 'name' and record[1] >= len(name)):
                 kind = None
@@ -4184,7 +4184,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             size, barred = _der_size(certificate)
             wireshark = config.MIMIC == 'wireshark'
             # NOTE: A tag or length the capture cut off reads as zero, which warns of nothing (#2880).
-            record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+            record = cut_at(schema)
             held = len(certificate) if record is None else record[1] if record[0] == 'certificate' else 0
             if size is None:
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: no DER encoding '
@@ -4300,7 +4300,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                           mimic='accept' if config.MIMIC in ('wireshark', 'scapy') else None)
         # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
         # whole ones scapy reads of a list the message ends inside are no cut (#3417).
-        cut = '__short_read__' in schema.__dict__
+        cut = cut_at(schema) is not None
         missing = (schema.length - 1) // 2 - len(schema.addresses) if cut else 0
         return Data_RDNSSOption(
             type=schema.type,
@@ -4548,7 +4548,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         flags, first, length = schema.flags, schema.status, schema.length
         wireshark, t_flag = config.MIMIC == 'wireshark', bool(flags['t_flag'])
-        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        record = cut_at(schema)
         # NOTE: tshark 5.0.1 reads one of a T flag unset as RFC 6775's ARO, its Status the whole octet.
         whole = wireshark and not t_flag
         value = first['status'] | (first['reserved'] << 6 if whole else 0)
@@ -4741,7 +4741,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         .. versionadded:: 1.13.0
 
         """
-        bits, record = schema.bits, schema.__dict__.get('__short_read__')  # type: bytes, Optional[tuple[str, int]]
+        bits, record = schema.bits, cut_at(schema)
         # NOTE: Bits is the last field, and one cut at the Length reads as an UnknownOption, so a cut ends in it.
         held = bits if record is None else bits[:record[1]]
         head = int.from_bytes(bits[:6].ljust(6, b'\x00'), 'big')
@@ -6830,7 +6830,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if len(link_layer_address) != 6:
                 raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid link_layer_address: '
                                     f'{len(link_layer_address)} octet(s), where Scapy reads six')
-            if option is not None and self.__short_read__ is not None and getattr(option, 'length', None) is None:
+            if option is not None and cut_at(self) is not None and getattr(option, 'length', None) is None:
                 raise ProtocolError(f'{self.alias}: [OptNo {type}] Link-layer Address option needs its length, as '
                                     'Scapy reads six octets of address whatever the Length a cut capture held')
             octets = getattr(option, 'length', 8)
@@ -7459,7 +7459,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             prefix = option.prefix
         prefix_length = self._make_uint(prefix_length, bits=8, name='prefix_length')
         octets = parse_ip_address(prefix, f'{self.alias}: [OptNo {type}] prefix', 6).packed
-        if length is None and option is not None and self.__short_read__ is not None:
+        if length is None and option is not None and cut_at(self) is not None:
             # NOTE: A cut capture's Length is the one its fields fit (RFC 4191 Section 2.3); where they fit more,
             # only the octets held gave it (#4078).
             fits = [size for size in (8, 16, 24) if (size == 24 or prefix_length <= 64)
@@ -8661,7 +8661,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
             # NOTE: A cut-short option reads its missing octets as zeros; it stands if its parser
             # takes them and its maker writes the captured ones back, as MH's does (#2694).
-            record = schema.__dict__.get('__short_read__')
+            record = cut_at(schema)
             declared = declared_octets(schema, nd_option_octets)
             # NOTE: A rebuild reads the header it made, where ``_make_opt_none`` wrote a cut option back
             # with a Length of 0 and no record of the cut (#3496).
@@ -9091,8 +9091,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         body = getattr(self.__header__, 'data', None)
         listed = cast('list[Schema_NDOption]', getattr(body, 'options', None) or [])
         index = next((at for at, entry in enumerate(listed) if entry is schema), None)
-        if index is None or body.__dict__.get('__short_read__') is not None or any(
-                entry.__dict__.get('__short_read__') is not None for entry in listed[index:]):
+        if index is None or cut_at(body) is not None or any(
+                cut_at(entry) is not None for entry in listed[index:]):
             return False
         return sum(len(bytes(entry)) for entry in listed[index + 1:]) < 8
 
