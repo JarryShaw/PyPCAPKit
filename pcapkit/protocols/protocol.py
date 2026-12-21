@@ -208,6 +208,67 @@ def _raw_where_parsed(made: 'Any', parsed: 'Any') -> 'bool':
                    for name in made.__fields__ if name in parsed.__fields__)
     return False
 
+
+def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str, int]]]':
+    """Find the cut each payload of a layer being rebuilt records in its info.
+
+    Args:
+        data: The info, or the :obj:`dict` of it, the layer is rebuilt from.
+
+    Returns:
+        Each payload's ``__short_read__`` pair, with the class it was parsed as,
+        by its depth in the frame, as :meth:`ProtocolBase._make_payload
+        <pcapkit.protocols.protocol.ProtocolBase._make_payload>` follows the
+        payloads (:issue:`4101`).
+
+    """
+    cuts = {}  # type: dict[int, tuple[type, tuple[str, int]]]
+    depth, node = frame_depth.get(), data
+    # NOTE: Only what the rebuild of the payloads takes is followed, and a malformed record is
+    # left to that rebuild, so a hand-written info fails as it did before (#4101).
+    while isinstance(node, collections.abc.Mapping):
+        klass, name = node.get('__next_type__'), node.get('__next_name__')
+        if not (isinstance(klass, type) and issubclass(klass, ProtocolBase)) or name is None or name not in node:
+            break
+        depth, node = depth + 1, node[name]
+        pair = node.get('__short_read__') if isinstance(node, collections.abc.Mapping) else None
+        if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str) and isinstance(pair[1], int):
+            cuts[depth] = (klass, pair)
+    return cuts
+
+
+def _replayed_cut(klass: 'type[ProtocolBase]') -> 'Optional[tuple[str, int]]':
+    """Give the cut a rebuild replays on the payload it parses afresh at this depth.
+
+    Args:
+        klass: Class of the payload being parsed.
+
+    Returns:
+        The ``__short_read__`` pair the payload's info records, as
+        :func:`_payload_cuts` maps it; :data:`None` outside such a rebuild, and
+        for a class other than the one the payload was parsed as, as another
+        tried at its depth is (:issue:`4101`).
+
+    """
+    entry = _replayed_cuts.get().get(frame_depth.get())
+    return entry[1] if entry is not None and issubclass(klass, entry[0]) else None
+
+
+def _replay_cut(protocol: 'ProtocolBase') -> 'None':
+    """Record on a payload a rebuild parses afresh the cut its info records.
+
+    Args:
+        protocol: Protocol instance, its header just parsed, inside the frame.
+
+    A cut its parse made itself is kept, as :func:`record_cut` keeps the first
+    record; see :func:`_replayed_cut` (:issue:`4101`).
+
+    """
+    pair = _replayed_cut(type(protocol))
+    if pair is not None:
+        record_cut(cast('Schema', protocol.__header__), *pair, cause='declared')
+
+
 #: The layers a parse may stop at, as ``layer`` names them, case-insensitively
 #: (:issue:`2840`).
 _LAYERS = ('link', 'internet', 'transport', 'application')
@@ -241,6 +302,14 @@ _NEXT_LAYER_KEYWORDS = frozenset({'alias', 'error', 'packet', '__packet__', 'ver
 _analyze_state = contextvars.ContextVar(
     'pcapkit.protocols.protocol._analyze_state', default=None,
 )  # type: contextvars.ContextVar[Optional[dict[str, Any]]]
+
+#: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int]]]]: The cut each
+#: payload of a layer :meth:`~pcapkit.protocols.protocol.Protocol.from_data` rebuilds
+#: records in its info, by its depth in the frame and with its class, so that the
+#: rebuild's parse of those payloads reads them as cut, as their parse did (:issue:`4101`).
+_replayed_cuts = contextvars.ContextVar(
+    'pcapkit.protocols.protocol._replayed_cuts', default=types.MappingProxyType({}),
+)  # type: contextvars.ContextVar[Mapping[int, tuple[type, tuple[str, int]]]]
 
 
 #: Cache for :func:`_declared_keywords`, keyed by protocol class. Signatures do
@@ -2022,6 +2091,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                     self.__header__ = header
                 elif cast('Optional[_ST]', self.__header__) is None:
                     self.__header__ = cast('_ST', self.__schema__.unpack(self._file, length, packet))  # type: ignore[call-arg,misc]
+                    _replay_cut(self)
                 data = self.read(length, **kwargs)
         return data
 
@@ -2504,7 +2574,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         the values its parse read, not those :meth:`make` fills in past the cut
         (:issue:`2761`), and the ``Raw`` next layer that parse left
         (:issue:`2717`). Inside a payload :meth:`_make_payload` rebuilds, which
-        gives only its octets, the header made is read instead.
+        gives only its octets, the header made is read instead. Each payload the
+        rebuild parses again is read as cut where its ``__short_read__`` records
+        it, as a cut no layer bounds was told only by the frame's lengths
+        (:issue:`4101`).
 
         Args:
             data: Protocol data.
@@ -2572,6 +2645,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self.__short_read__ = cast('Optional[tuple[str, int]]', data.get('__short_read__'))
         width = None if self.__short_read__ is None else data.get('__short_width__')
         token = constructing.set('data')
+        # NOTE: The rebuild parses its payloads afresh, and only the frame's lengths told their parse
+        # of a cut no layer bounds, so each is told the cut its info records (#4101).
+        replayed = _replayed_cuts.set(_payload_cuts(data))
         try:
             self._initialise(context=context)
             if 'file' in keywords or 'length' in keywords:
@@ -2579,6 +2655,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
             self._info.__update__(packet=self.packet.payload)
         finally:
+            _replayed_cuts.reset(replayed)
             constructing.reset(token)
             del self.__short_read__
 

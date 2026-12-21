@@ -88,6 +88,8 @@ def udp(data: bytes, *, version: int) -> bytes:
 
 ICMP = message(b'\x08\x00', b'\x00\x01\x00\x01' + b'echo-data-octets')
 IGMP = message(b'\x16\x00', bytes([239, 1, 2, 3]) + b'trailing')
+#: An IGMPv3 report of one group record, of 239.1.2.3 and its one source 10.0.0.1.
+IGMPV3 = message(b'\x22\x00', bytes.fromhex('00000001' '04000001') + bytes([239, 1, 2, 3, 10, 0, 0, 1]))
 GRE = gre(INNER)
 #: A SETTINGS frame of three settings, then a connection-level WINDOW_UPDATE: each a
 #: frame whose 3-octet Length counts its payload alone (RFC 9113, section 4.1).
@@ -172,6 +174,85 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
                         # with, not in its empty trailer.
                         self.assertEqual(frame['IPv4'].info.get('__short_read__'),
                                          ('payload', span - cut))
+
+    def test_a_frame_rebuilt_whole_reads_a_cut_no_layer_bounds_as_cut(self) -> None:
+        """Rebuilt whole from its link layer, a cut frame reads as its parse did (#4101).
+
+        Behind a Total Length of 0 or a Linux cooked-capture header, only the frame's
+        lengths told the message's parse of the cut. At every cut in the message, the
+        rebuild from the data model and its dict gives the octets and the data model
+        parsed, reads the message truncated, and reports nothing the parse did not. A
+        message IPv4 bounds is the control.
+        """
+        messages = {'GRE': GRE, 'ICMP': ICMP, 'IGMPv2': IGMP}
+        frames = {label: (linktype, whole, name, len(messages[name]), header)
+                  for label, (linktype, whole, name, header) in FRAMES.items()}
+        frames['IGMPv3 behind a Total Length of 0'] = (
+            ETHERNET, wire.ethernet(tso(wire.ipv4(IGMPV3, proto=2)), 0x0800), 'IGMPv3', len(IGMPV3), 8)
+        for label, (packet, _) in SCTP_PACKETS.items():
+            frames[f'SCTP {label} behind a Total Length of 0'] = (
+                ETHERNET, wire.ethernet(tso(wire.ipv4(packet, proto=132)), 0x0800), 'SCTP', len(packet), 12)
+        for label, (linktype, whole, name, span, header) in frames.items():
+            for cut in range(1, span + 1):
+                frame, parsed = self.extract(linktype, whole[:len(whole) - cut], len(whole))
+                link = frame.payload
+                for path, data in (('model', link.info), ('dict', link.info.to_dict())):
+                    with self.subTest(frame=label, cut=cut, path=path):
+                        with _reported() as reported:
+                            rebuilt = type(link).from_data(data)
+                        if cut <= span - header:  # the message is its own layer
+                            self.assertEqual((frame[name].info.checksum_status, rebuilt[name].info.checksum_status),
+                                             (self.Status.TRUNCATED,) * 2)
+                        self.assertEqual((rebuilt.data, [line for line in reported if line not in parsed]),
+                                         (whole[:len(whole) - cut], []))
+                        self.assertEqual(rebuilt.info, link.info)
+
+    def test_a_cut_lands_on_the_class_parsed_alone(self) -> None:
+        """A cut a rebuild replays is recorded on the class its info names alone (#4101).
+
+        Another class parsed at that depth, as a next layer tried and given up is, is
+        read as its octets are, not as cut.
+        """
+        from pcapkit.corekit.schema.short_read import cut_at
+        from pcapkit.protocols import protocol as base
+        from pcapkit.protocols.internet.icmpv4 import ICMPv4
+        from pcapkit.protocols.link.gre import GRE as Protocol_GRE
+        from pcapkit.utilities.contextvars import frame_depth
+
+        for klass, record in ((ICMPv4, ('data', 3)), (Protocol_GRE, None)):
+            with self.subTest(recorded=klass.__name__):
+                depth, cuts = frame_depth.set(1), base._replayed_cuts.set({1: (klass, ('data', 3))})
+                try:
+                    layer = ICMPv4(ICMP)
+                finally:
+                    base._replayed_cuts.reset(cuts)
+                    frame_depth.reset(depth)
+                found = cut_at(layer.__header__)
+                self.assertEqual(None if found is None else (found.field, found.count), record)
+
+    def test_a_hand_written_info_maps_only_the_cuts_its_rebuild_takes(self) -> None:
+        """A payload that is no mapping, or a cut that is no field and count, maps no cut to replay (#4101).
+
+        So a hand-written info fails, or rebuilds, as it did before its cuts were replayed.
+        """
+        from pcapkit.protocols import protocol as base
+        from pcapkit.protocols.internet.icmpv4 import ICMPv4
+        from pcapkit.protocols.internet.ipv4 import IPv4
+
+        def cuts(payload: 'Any') -> 'Any':
+            data = {'__next_type__': IPv4, '__next_name__': 'ipv4', 'ipv4': {
+                '__short_read__': ('payload', 4), '__next_type__': ICMPv4, '__next_name__': 'icmpv4', 'icmpv4': payload}}
+            try:
+                return base._payload_cuts(data)
+            except (AttributeError, IndexError, TypeError) as error:
+                return type(error).__name__
+
+        outer = {1: (IPv4, ('payload', 4))}
+        for payload in (b'junk', 7, None, *({'__short_read__': pair} for pair in (
+                5, ('data',), ('data', 3, 4), ('data', 'x'), (1, 2), ['data', 3], 'ab'))):
+            with self.subTest(payload=payload):
+                self.assertEqual(cuts(payload), outer)
+        self.assertEqual(cuts({'__short_read__': ('data', 3)}), {**outer, 2: (ICMPv4, ('data', 3))})
 
     def test_a_layer_declaring_a_length_records_its_cut(self) -> None:
         for label, (whole, data) in DATAGRAMS.items():
