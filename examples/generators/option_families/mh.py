@@ -149,7 +149,6 @@ def _mh_extension_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _mh_extension_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
-    from pcapkit.const.mh.cga_type import CGAType as Enum_CGAType
     from pcapkit.const.mh.option import Option as Enum_Option
     from pcapkit.protocols.internet.mh.data import CGAParameter as Data_CGAParameter
     from pcapkit.protocols.internet.mh.protocol import MH
@@ -159,12 +158,12 @@ def _mh_extension_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
     # rather than a schema, because ``_make_opt_cga_param`` keeps only the
     # length of the extensions it builds for a schema and throws the schemas
     # themselves away.
-    # The data model annotates ``modifier`` as a CGAType and ``extensions`` as an
-    # already-built OrderedMultiDict, but the constructor this feeds takes the
-    # tuple form and resolves both -- so the arguments go through an untyped
-    # mapping rather than being spelled as keywords a checker would reject.
+    # The data model annotates ``extensions`` as an already-built
+    # OrderedMultiDict, but the constructor this feeds takes the tuple form and
+    # resolves it -- so the arguments go through an untyped mapping rather than
+    # being spelled as keywords a checker would reject.
     fields = {
-        'modifier': Enum_CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+        'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
         'prefix': 0x20010db800000000,
         'collision_count': 0,
         'public_key': b'\x30\x02\xaa\xbb',

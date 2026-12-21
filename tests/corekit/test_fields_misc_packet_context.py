@@ -5,8 +5,6 @@ import sys
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -237,12 +235,6 @@ class CGAParametersRegressionTests(unittest.TestCase):
     its own: the fallback in ``nested_packet_context`` resolves it.
 
     """
-
-    def setUp(self) -> None:
-        # The option's modifier is read as a CGAType, which mints a member for an
-        # unassigned value; a private import takes the new member, and restore=True
-        # puts the earlier import back for the classes after this one.
-        reimport_once_per_class(self, restore=True)
 
     def test_cga_parameters_option_parses_end_to_end(self) -> None:
         from pcapkit.const.mh.option import Option as Enum_Option

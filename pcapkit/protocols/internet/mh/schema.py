@@ -14,7 +14,6 @@ from pcapkit.const.mh.binding_error import BindingError as Enum_BindingError
 from pcapkit.const.mh.binding_revocation import BindingRevocation as Enum_BindingRevocation
 from pcapkit.const.mh.binding_update_flag import BindingUpdateFlag as Enum_BindingUpdateFlag
 from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
-from pcapkit.const.mh.cga_type import CGAType as Enum_CGAType
 from pcapkit.const.mh.dhcp_support_mode import DHCPSupportMode as Enum_DHCPSupportMode
 from pcapkit.const.mh.dns_status_code import DNSStatusCode as Enum_DNSStatusCode
 from pcapkit.const.mh.dsmip6_tls_packet import DSMIP6TLSPacket as Enum_DSMIP6TLSPacket
@@ -57,8 +56,8 @@ from pcapkit.corekit.fields.collections import ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
                                          RefusableSchemaField, SchemaField, SwitchField)
-from pcapkit.corekit.fields.numbers import (EnumField, UInt8Field, UInt16Field, UInt32Field,
-                                            UInt64Field)
+from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
+                                            UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField, StringField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.sentinels import NO_VALUE
@@ -1193,10 +1192,16 @@ class CGAParameter(Schema):
        fixed fields or public key run past the CGA Parameters option are refused,
        rather than read from the octets after it (:issue:`2684`).
 
+    .. versionchanged:: 1.13.0
+
+       ``modifier`` is read as the 128-bit unsigned integer of :rfc:`3972#section-3`,
+       rather than as a :class:`~pcapkit.const.mh.cga_type.CGAType` message type tag
+       (:issue:`4112`).
+
     """
 
-    #: Modifier.
-    modifier: 'Enum_CGAType' = EnumField(length=16, namespace=Enum_CGAType)
+    #: Modifier, a 128-bit unsigned integer.
+    modifier: 'int' = NumberField(length=16, signed=False)
     #: Subnet prefix.
     prefix: 'int' = UInt64Field()
     #: Collision count.
@@ -1237,7 +1242,7 @@ class CGAParameter(Schema):
                                 f'{remaining} octet(s) cannot hold their fixed fields')
 
     if TYPE_CHECKING:
-        def __init__(self, modifier: 'Enum_CGAType', prefix: 'int', collision_count: 'int', public_key: 'bytes',
+        def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
                      extensions: 'list[CGAExtension | bytes]') -> 'None': ...
 
 

@@ -31,7 +31,7 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import VALUES, mimic, reimport_once_per_class
+from tests._support import VALUES, mimic
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -42,7 +42,7 @@ __tier__ = 'LATEST'
 
 #: An IPv6 address, the RFC 3849 documentation prefix's.
 V6 = '20010db8000000000000000000000001'
-#: A CGA modifier, ``CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08``.
+#: A CGA Modifier, which may be any 128-bit value (RFC 3972 section 3).
 MODIFIER = '086fca5e10b200c99c8ce00164277c08'
 
 
@@ -112,10 +112,9 @@ def hoa(length: int) -> bytes:
 
 def cga(count: int) -> 'dict[str, Any]':
     """The keywords of a CGA Parameters option of one parameter, of Collision Count ``count``."""
-    from pcapkit.const.mh.cga_type import CGAType
     from pcapkit.protocols.internet.mh.data import CGAParameter
 
-    return {'parameters': [CGAParameter(modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
+    return {'parameters': [CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
                                         collision_count=count, public_key=b'\x30\x00', extensions=[])]}
 
 
@@ -188,12 +187,6 @@ def expected(site: 'Site', value: 'Any') -> 'str':
 
 class MHOptionValueRuleTests(unittest.TestCase):
     """An option value its RFC refuses warns on parse and is refused on construction."""
-
-    def setUp(self) -> None:
-        # An unassigned CGA Type tag grows CGAType, whose _missing_ extends it, so
-        # the class keeps the members it mints to an import of its own; restore
-        # puts the region's import back once the class finishes.
-        reimport_once_per_class(self, restore=True)
 
     def parse(self, raw: bytes) -> 'tuple[Any, list[str]]':
         """``raw`` parsed as a Mobility Header, and the warnings it gave."""
