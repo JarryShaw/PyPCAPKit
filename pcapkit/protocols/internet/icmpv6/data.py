@@ -52,8 +52,8 @@ __all__ = [
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
-    'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
-    'PREF64Option',
+    'CertificateOption', 'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption',
+    'CaptivePortalOption', 'PREF64Option',
 
     'CompressedName', 'RawName',
 ]

@@ -28,6 +28,7 @@ __all__ = [
 
     'RPLFlags', 'MPLFlags', 'DFFFlags',
 
+    'Option',
     'SMFDPDOption', 'QuickStartOption',
     'UnassignedOption', 'PadOption', 'TunnelEncapsulationLimitOption',
     'RouterAlertOption', 'CALIPSOOption', 'SMFIdentificationBasedDPDOption',

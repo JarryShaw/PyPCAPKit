@@ -18,7 +18,7 @@ from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
-__all__ = ['IGMPv3', 'Query', 'QueryExtension', 'Report', 'GroupRecord']
+__all__ = ['IGMPv3', 'Query', 'QueryExtension', 'Report', 'GroupRecord', 'GroupRecordField']
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address

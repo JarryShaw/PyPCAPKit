@@ -19,7 +19,7 @@ from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.link.ieee802_11.const import CONTROL_WITH_ADDR2
 from pcapkit.protocols.schema import Schema, schema_final
 
-__all__ = ['IEEE802_11']
+__all__ = ['IEEE802_11', 'Layout']
 
 if TYPE_CHECKING:
     from typing import Any, Optional

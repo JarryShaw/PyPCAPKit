@@ -35,6 +35,7 @@ __all__ = [
     'ToSField', 'Flags',
     'OptionType',
 
+    'Option',
     'UnassignedOption', 'EOOLOption', 'NOPOption',
     'SECOption', 'LSROption', 'TSOption',
     'ESECOption', 'RROption', 'SIDOption',
