@@ -3041,29 +3041,51 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         Returns:
             Parsed parameter data.
 
+        Raises:
+            ProtocolError: If, on a construction, the parameter is given a
+                cipher other than the first cipher ID of the ``HIP_CIPHER``
+                parameters before it, the suite a parse reads it with, unless
+                :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'`` and
+                the parameter's Length holds that suite's IV.
+
         Warns:
             ProtocolWarning: If no ``HIP_CIPHER`` parameter before this one
-                carries a cipher ID, or, on a parse or a rebuild, each cipher
-                ID one carries is taken by an ``ENCRYPTED`` parameter before
-                this one, through :func:`~pcapkit.utilities.conformance.anomalous`.
+                carries a cipher ID, or the first one that does carries more
+                than one, through
+                :func:`~pcapkit.utilities.conformance.anomalous`; or, on a
+                rebuild, the parameter holds a cipher other than that suite,
+                unless ``MIMIC`` is ``'wireshark'``.
 
         .. versionchanged:: 1.13.0
 
            Warns of a missing ``HIP_CIPHER`` parameter on a rebuild and on a
-           construction too, and of too many ``ENCRYPTED`` parameters on a
-           rebuild too, as a parse does, which the schema warned of on a parse
-           alone (:issue:`4141`, :issue:`4142`).
+           construction too, as a parse does, which the schema warned of on a
+           parse alone (:issue:`4141`, :issue:`4142`). Warns of no surplus, as
+           every ``ENCRYPTED`` parameter takes the first cipher ID, but of a
+           ``HIP_CIPHER`` of more than one, and refuses a construction given
+           another cipher, of which a rebuild warns (:issue:`4143`).
 
         """
-        # NOTE: A rebuild reads its made schema or unpacks it quietly, so the reader reports the cipher
-        # its schema took, also when made (#4141, #4142); a built surplus is left to #4143.
-        ciphers = [cipher for param in options.getlist(Enum_Parameter.HIP_CIPHER)  # type: ignore[arg-type]
-                   for cipher in getattr(param, 'cipher_id', ())[:ID_LIST_LIMIT]]
-        if not ciphers:
+        # NOTE: A rebuild reads its made schema or unpacks it quietly, so the reader reports a missing
+        # cipher, also when made (#4141, #4142); every ENCRYPTED takes the first cipher ID (#4143).
+        suites = [param.cipher_id for param in options.getlist(Enum_Parameter.HIP_CIPHER)  # type: ignore[arg-type]
+                  if getattr(param, 'cipher_id', ())]
+        if not suites:
             anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] missing HIP_CIPHER parameter')
-        elif (len(options.getlist(Enum_Parameter.ENCRYPTED)) >= len(ciphers)  # type: ignore[arg-type]
-              and constructing.get() != 'fields'):
-            anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] too many ENCRYPTED parameters')
+        else:
+            # NOTE: An I2's HIP_CIPHER carries the one suite its ENCRYPTED take (RFC 7401 s5.3.3), so another cipher
+            # breaks s5.2.8's MUST, which Wireshark's ``dissect_hip_tlv`` never compares, and a list of more is odd.
+            if schema.cipher != suites[0][0]:
+                message = (f'HIPv{version}: [ParamNo {schema.type}] cipher {schema.cipher!r} is not the HIP_CIPHER '
+                           f'suite {suites[0][0]!r}')
+                # NOTE: A parse reads the suite's IV, so a Length short of it builds octets no parse reads back.
+                if (constructing.get() == 'fields' and schema.len < 20
+                        and suites[0][0] in (Enum_Cipher.AES_128_CBC, Enum_Cipher.AES_256_CBC)):
+                    raise ProtocolError(f'{message}, whose IV a Length of {schema.len} cannot hold')
+                nonconforming(message, mimic='accept' if config.MIMIC == 'wireshark' else None)
+            if len(suites[0]) > 1:
+                anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] HIP_CIPHER parameter lists more than '
+                          'one Cipher ID')
 
         encrypted = Data_EncryptedParameter(
             type=schema.type,

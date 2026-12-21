@@ -3,8 +3,8 @@ from __future__ import annotations
 import datetime
 import importlib.util
 import types
-from ipaddress import ip_address
 import unittest
+from ipaddress import ip_address
 from unittest import mock
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -71,9 +71,9 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.protocols.internet.hip import data as hip_data
+        from pcapkit.protocols.internet.hip import schema as hip_schema
         from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.internet import Internet
-        from pcapkit.protocols.internet.hip import schema as hip_schema
         from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 
         proto = object.__new__(HIP)
@@ -275,8 +275,8 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.protocols.internet.hip import data as hip_data
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         registry = HIP.__dict__['__parameter__']
         custom = Parameter.Unassigned_65501
@@ -390,8 +390,8 @@ class HIPUnitTests(unittest.TestCase):
         """
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         registry = HIP.__dict__['__parameter__']
         proto = object.__new__(HIP)
@@ -443,8 +443,8 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.transport import Transport
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.utilities.exceptions import ProtocolError
 
         proto = object.__new__(HIP)
@@ -959,8 +959,8 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.transport import Transport
         from pcapkit.const.reg.transtype import TransType
         from pcapkit.protocols.internet.hip import data as hip_data
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.utilities.exceptions import ProtocolError
 
         proto = object.__new__(HIP)
@@ -2082,8 +2082,8 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.const.hip.parameter import Parameter
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         cases = (
@@ -2183,8 +2183,8 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.const.hip.parameter import Parameter
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         cases = ([], [1], [1, 2], [1, 2, 3])
@@ -2208,8 +2208,8 @@ class HIPUnitTests(unittest.TestCase):
 
         """
         from pcapkit.const.hip.parameter import Parameter
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         cases = ([], [1], [1, 2], [1, 2, 3])
@@ -2297,8 +2297,8 @@ class HIPUnitTests(unittest.TestCase):
         """
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip import data as hip_data
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         # The schema registry itself: both codes resolve to the same class.
         self.assertIs(hip_schema.Parameter.registry[Parameter.R1_Counter],
@@ -2422,14 +2422,10 @@ class HIPUnitTests(unittest.TestCase):
 
             cipher_packet: dict[str, object] = {}
             hip_schema.HIPCipherParameter.unpack(b'\x02\x43\x00\x04\x00\x02\x00\x01', packet=cipher_packet)
-            hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-            self.assertIs(cipher_packet['__cipher__'], Cipher.AES_128_CBC)
-
-            hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-            self.assertIs(cipher_packet['__cipher__'], Cipher.NULL_ENCRYPT)
-
-            hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
-            self.assertEqual(cipher_packet['__cipher__'], Cipher.get(0xfffe))
+            # #4143: every ENCRYPTED takes the first cipher ID, the packet's one suite.
+            for _ in range(3):
+                hip_schema.EncryptedParameter.pre_unpack(cipher_packet)
+                self.assertIs(cipher_packet['__cipher__'], Cipher.AES_128_CBC)
         self.assertEqual([str(item.message) for item in caught], [])
 
         encrypted = hip_schema.EncryptedParameter(
@@ -2467,8 +2463,8 @@ class HIPUnitTests(unittest.TestCase):
 
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         options = OrderedMultiDict()
@@ -2567,8 +2563,8 @@ class HIPUnitTests(unittest.TestCase):
         """
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         options = OrderedMultiDict()
@@ -2647,8 +2643,8 @@ class HIPUnitTests(unittest.TestCase):
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.protocols.internet.hip import data as hip_data
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.utilities.exceptions import UnsupportedCall
 
         proto = object.__new__(HIP)
@@ -2751,8 +2747,8 @@ class HIPUnitTests(unittest.TestCase):
         """
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.corekit.multidict import OrderedMultiDict
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.utilities.exceptions import BaseError, ProtocolError
 
         proto = object.__new__(HIP)
@@ -3300,8 +3296,8 @@ class HIPUnitTests(unittest.TestCase):
         """
         from pcapkit.const.hip.cipher import Cipher
         from pcapkit.const.hip.parameter import Parameter
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.utilities.exceptions import ProtocolError
 
         proto = object.__new__(HIP)
@@ -3361,8 +3357,8 @@ class HIPUnitTests(unittest.TestCase):
         # ``param`` and return annotations named the Request classes.
         from pcapkit.const.hip.parameter import Parameter
         from pcapkit.protocols.internet.hip import data as hip_data
-        from pcapkit.protocols.internet.hip.protocol import HIP
         from pcapkit.protocols.internet.hip import schema as hip_schema
+        from pcapkit.protocols.internet.hip.protocol import HIP
 
         proto = object.__new__(HIP)
         param = hip_data.EchoResponseUnsignedParameter(type=Parameter.ECHO_RESPONSE_UNSIGNED,

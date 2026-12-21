@@ -410,13 +410,41 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it warns on a parse and is refused on a construction
        (:rfc:`7401#section-5.2.8`). ``cipher_id`` holds the first six, which a
        recipient accepts, and ``excess`` the octets of the rest, so a rebuild
-       keeps them. An ENCRYPTED takes its cipher from those six
+       keeps them. Every ENCRYPTED takes the first and reads an IV by it
+       (:rfc:`7401#section-5.2.8`, :rfc:`7401#section-5.3.3`), warning on a
+       parse, a rebuild and a construction where the HIP_CIPHER lists more than
+       one, as an I2's HIP_CIPHER carries the single suite it chose
    * -
      - ``wireshark``
      - it is read and built silently, with every Cipher ID in ``cipher_id``, as
        ``dissect_hip_tlv`` lists each one a HIP_CIPHER's Length holds and
-       counts none. An ENCRYPTED still takes its cipher from the first six, as
-       Wireshark reads no cipher for one (:file:`dissectors/packet-hip.c`)
+       counts none. Every ENCRYPTED still takes the first Cipher ID and reads
+       an IV by it, which Wireshark reads with the data as Encrypted Parameter
+       Data, as it reads no cipher for one and so gives none to follow. It
+       warns of a HIP_CIPHER listing more than one under every value, as for a
+       missing one (:file:`dissectors/packet-hip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no HIP, as for a parameter's Length
+       (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no HIP layer, as for a parameter's Length
+       (:file:`scapy/layers/inet6.py`)
+   * - HIP, an ENCRYPTED given a cipher other than its HIP_CIPHER's first,
+       :meth:`HIP._read_param_encrypted
+       <pcapkit.protocols.internet.hip.protocol.HIP._read_param_encrypted>`
+     - unset
+     - it warns on a rebuild and is refused on a construction
+       (:rfc:`7401#section-5.2.8`), as a parse reads it with that Cipher ID,
+       the one the Initiator chose for every ENCRYPTED
+   * -
+     - ``wireshark``
+     - it is rebuilt and built silently, as ``dissect_hip_tlv`` reads an
+       ENCRYPTED as opaque data and compares no cipher, and a parse reads it
+       with the first Cipher ID and rebuilds its octets. One whose Length
+       cannot hold that ID's IV is still refused, as a parse refuses its
+       octets under every value (:file:`dissectors/packet-hip.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT reads no HIP, as for a parameter's Length

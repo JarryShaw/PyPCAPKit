@@ -2,12 +2,11 @@
 """GitHub issues #4141 and #4142: HIP ``ENCRYPTED`` warns of its cipher as its parse does.
 
 An ``ENCRYPTED`` parameter takes its cipher from the ``HIP_CIPHER`` parameters before
-it. Its schema warned when none was there, or when the ``ENCRYPTED`` parameters before
-it had taken each cipher ID, which a rebuild never reported: a whole one reads its made
-schema, and a cut one unpacks quietly. Each round trip here, whole or cut at every
-octet under every ``PCAPKIT_MIMIC`` value, gives the octets, the info and the warnings
-of its parse back. A construction warns of a missing ``HIP_CIPHER`` too (#4142), but not
-of a surplus, which #4143 reads.
+it. Its schema warned when none was there, which a rebuild never reported: a whole one
+reads its made schema, and a cut one unpacks quietly. Each round trip here, whole or cut
+at every octet under every ``PCAPKIT_MIMIC`` value, gives the octets, the info and the
+warnings of its parse back. A construction warns of a missing ``HIP_CIPHER`` too (#4142),
+and of one listing more than one cipher ID (#4143).
 
 Every case builds its own octets, so this belongs to the unit tier.
 
@@ -23,7 +22,7 @@ __tier__ = 'LATEST'
 
 #: The warnings a parse gives of an ``ENCRYPTED`` parameter's cipher.
 MISSING = 'HIP: [ParamNo 641] missing HIP_CIPHER parameter'
-TOO_MANY = 'HIP: [ParamNo 641] too many ENCRYPTED parameters'
+SEVERAL = 'HIP: [ParamNo 641] HIP_CIPHER parameter lists more than one Cipher ID'
 
 #: An ``ENCRYPTED`` parameter carrying an AES-128-CBC IV (RFC 7401, section 5.2.18).
 AES = {'cipher': 2, 'iv': bytes(range(16))}
@@ -31,9 +30,9 @@ AES = {'cipher': 2, 'iv': bytes(range(16))}
 #: Each case: its parameters, and the warnings their parse gives.
 CASES = {
     'missing': ([('ENCRYPTED', {})], [MISSING]),
-    'too-many': ([('HIP_CIPHER', {'ciphers': [2]}), ('ENCRYPTED', AES), ('ENCRYPTED', AES)], [TOO_MANY]),
+    'one-suite': ([('HIP_CIPHER', {'ciphers': [2]}), ('ENCRYPTED', AES), ('ENCRYPTED', AES)], []),
     'one-each': ([('HIP_CIPHER', {'ciphers': [2]}), ('ENCRYPTED', AES)], []),
-    'two-ciphers': ([('HIP_CIPHER', {'ciphers': [2, 4]}), ('ENCRYPTED', AES), ('ENCRYPTED', AES)], []),
+    'two-ciphers': ([('HIP_CIPHER', {'ciphers': [2, 4]}), ('ENCRYPTED', AES), ('ENCRYPTED', AES)], [SEVERAL] * 2),
 }
 
 
@@ -53,8 +52,8 @@ class EncryptedWarningTests(unittest.TestCase):
                                                    parameters=[(Parameter[code], args) for code, args in params])
             self.made[name] = made
 
-    def test_a_construction_warns_of_a_missing_hip_cipher_alone(self) -> None:
-        self.assertEqual(self.made, {'missing': [MISSING], 'too-many': [], 'one-each': [], 'two-ciphers': []})
+    def test_a_construction_warns_as_its_parse(self) -> None:
+        self.assertEqual(self.made, {name: expected for name, (_, expected) in CASES.items()})
 
     def test_a_parse_warns_as_the_schema_took_its_cipher(self) -> None:
         for name, (_, expected) in CASES.items():
@@ -63,8 +62,8 @@ class EncryptedWarningTests(unittest.TestCase):
                     layer = self.HIP(self.built[name].data)
                 self.assertEqual(parsed, expected)
                 ciphers = [param.cipher for param in layer.info.parameters.getlist(641)]
-                self.assertEqual(ciphers, {'missing': [0xffff], 'too-many': [2, 0xfffe],
-                                           'one-each': [2], 'two-ciphers': [2, 4]}[name])
+                self.assertEqual(ciphers, {'missing': [0xffff], 'one-suite': [2, 2],
+                                           'one-each': [2], 'two-ciphers': [2, 2]}[name])
 
     def test_a_rebuild_warns_as_its_parse(self) -> None:
         for name, (_, expected) in CASES.items():

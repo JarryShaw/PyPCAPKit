@@ -1172,39 +1172,32 @@ class EncryptedParameter(Parameter, code=Enum_Parameter.ENCRYPTED):
             ``packet.update(self.__dict__)`` carries it in here -- that value
             is trusted over the ``HIP_CIPHER`` lookup below.
 
-            Otherwise the cipher comes from the cipher IDs that the
-            ``HIP_CIPHER`` parameters before this one in the area carry, the
-            first six of each, in order, under ``__hip_ciphers__`` (see
-            :meth:`HIPCipherParameter.post_process`): the first ``ENCRYPTED``
-            parameter takes the first cipher ID, the next one the next, as
-            ``__hip_encrypted__`` counts them (:issue:`2708`). One with no
-            cipher ID left takes a placeholder, which :meth:`HIP._read_param_encrypted
+            Otherwise the cipher is the first cipher ID of the ``HIP_CIPHER``
+            parameters before this one in the area, under ``__hip_ciphers__``
+            (see :meth:`HIPCipherParameter.post_process`), for every
+            ``ENCRYPTED`` parameter: a packet encrypts them all with one suite,
+            the Initiator's choice or else the Responder's first preference
+            (:rfc:`7401#section-5.2.8`, :rfc:`7401#section-5.3.3`). One with no
+            cipher ID before it takes a placeholder, which
+            :meth:`HIP._read_param_encrypted
             <pcapkit.protocols.internet.hip.protocol.HIP._read_param_encrypted>`
             reports.
 
         .. versionchanged:: 1.13.0
 
            Reports nothing, where it warned of a missing ``HIP_CIPHER``
-           parameter and of too many ``ENCRYPTED`` parameters, which a rebuild
-           never reported: the reader reports them (:issue:`4141`).
+           parameter, which a rebuild never reported: the reader reports it
+           (:issue:`4141`). Every ``ENCRYPTED`` parameter takes the first
+           cipher ID, where the next one took the next cipher ID and one past
+           the last took a placeholder (:issue:`4143`).
 
         """
-        index = packet.get('__hip_encrypted__', 0)
-        packet['__hip_encrypted__'] = index + 1
-
         if 'cipher' in packet:
             packet['__cipher__'] = packet.pop('cipher')
             return
 
         cipher_ids = packet.get('__hip_ciphers__', ())  # type: tuple[Enum_Cipher, ...]
-        if not cipher_ids:
-            cipher_id = Enum_Cipher(0xffff)
-        elif index >= len(cipher_ids):
-            cipher_id = Enum_Cipher(0xfffe)
-        else:
-            cipher_id = cipher_ids[index]
-
-        packet['__cipher__'] = cipher_id
+        packet['__cipher__'] = cipher_ids[0] if cipher_ids else Enum_Cipher(0xffff)
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
         """Revise ``schema`` data after unpacking process.
