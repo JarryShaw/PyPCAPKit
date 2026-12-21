@@ -84,9 +84,10 @@ from pcapkit.const.hip.registration_failure import RegistrationFailure as Enum_R
 from pcapkit.const.hip.suite import Suite as Enum_Suite
 from pcapkit.const.hip.transport import Transport as Enum_Transport
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
-from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
                                                     replay_declared)
@@ -275,11 +276,42 @@ if TYPE_CHECKING:
 
 __all__ = ['HIP', 'HIPAuthStatus', 'HIPIdentity', 'HIPAssociation', 'HIPRegistration', 'HIPContext']
 
-#: The pseudo-header a checksum is computed and verified over in :class:`HIP`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
+
+def _read_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The header alone, to its Header Length, behind the IPv4 or IPv6
+        pseudo-header carrying that length (:rfc:`7401#section-5.1.1`).
+
+    """
+    return Cover(octets, {'length': layer.length})
+
+
+def _make_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The header, as :func:`_read_cover` gives it, behind the pseudo-header
+        carrying its Header Length even where fewer octets were built.
+
+    """
+    size = ext_len_to_octets(schema.len)
+    return Cover(octets[:size], {'prefix': context.prefix(size)})
 
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
@@ -1481,6 +1513,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     # Defaults.
     ##########################################################################
 
+    #: Checksum the header declares, over itself alone behind the IPv4 or IPv6
+    #: pseudo-header (:rfc:`7401#section-5.1.1`).
+    __checksum__ = Checksum(field='checksum', pseudo=True, read=_read_cover, make=_make_cover)
+
     #: Parameter code to method mapping, see :meth:`_read_hip_param` and/or
     #: :meth:`_make_hip_param`. A :obj:`str` value names the methods
     #: ``_read_param_${name}`` and ``_make_param_${name}``, falling back to
@@ -1822,19 +1858,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             param=parameters_value,
             payload=payload,
         )
-
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            else:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-
-                # NOTE: Over this header alone, whose Header Length is also the pseudo-header's
-                # length (RFC 7401 section 5.1.1); the payload is not covered.
-                size = ext_len_to_octets(length)
-                schema.checksum = compute_checksum(schema.pack()[:size],
-                                                   prefix=_PSEUDO_HEADER.klass(pseudo, size))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -7250,21 +7274,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
 
         That layer calls this once parsed, see
         :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-        The checksum covers this header alone, and the pseudo-header, of IPv4
-        or IPv6, carries its length (:rfc:`7401#section-5.1.1`).
 
         Args:
             pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
 
         """
-        from pcapkit.corekit.checksum.internet import ChecksumStatus, verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if pseudo is None:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            status = verify_checksum(self.alias, self._data, self._info.chksum, length=self.length,
-                                     prefix=_PSEUDO_HEADER.klass(pseudo, self.length))
-        self._info.__update__(checksum_status=status)
+        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _reread_param(self, octets: 'bytes', *, version: 'int') -> 'Optional[Data_Parameter]':
         """Read the octets of one parameter as an I1 packet holding them alone reads them.

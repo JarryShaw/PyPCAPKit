@@ -96,6 +96,9 @@ from pcapkit.const.mh.upa_status import \
     UpdateNotificationACKStatus as Enum_UpdateNotificationACKStatus
 from pcapkit.const.mh.upn_reason import UpdateNotificationReason as Enum_UpdateNotificationReason
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -569,12 +572,6 @@ __all__ = ['MH']
 
 _T = TypeVar('_T')
 
-#: The pseudo-header a checksum is computed and verified over in :class:`MH`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
-
 #: The class an option payload is parsed as where :attr:`MH.__selector__` or
 #: :attr:`MH.__multicast__` holds no dissector for its format.
 _RAW: 'ModuleDescriptor[ProtocolBase]' = ModuleDescriptor('pcapkit.protocols.misc.raw.protocol', 'Raw')
@@ -609,6 +606,50 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
                                   annotation='Any')])
         return maker
     return decorator
+
+
+def _read_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The header alone, to its Header Len, behind the IPv6 pseudo-header
+        carrying that length (:rfc:`6275#section-6.1.1`); or
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+        under IPv4, over which the RFC defines none.
+
+    """
+    if context.pseudo.version != 6:
+        return ChecksumStatus.NO_PSEUDO_HEADER
+    return Cover(octets, {'length': layer.length})
+
+
+def _make_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The header, as :func:`_read_cover` gives it, behind the pseudo-header
+        carrying its Header Len even where a cut capture rebuilds fewer octets;
+        or :data:`None` under IPv4.
+
+    """
+    if context.pseudo.version != 6:
+        return None
+    size = ext_len_to_octets(schema.length)
+    return Cover(octets[:size], {'prefix': context.prefix(size)})
 
 
 class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
@@ -1305,6 +1346,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
     # Defaults.
     ##########################################################################
 
+    #: Checksum the header declares, over itself alone behind the IPv6
+    #: pseudo-header (:rfc:`6275#section-6.1.1`).
+    __checksum__ = Checksum(field='chksum', pseudo=True, read=_read_cover, make=_make_cover)
+
     #: Message type to method mapping. A :obj:`str` value names the methods
     #: ``_read_msg_${name}`` and ``_make_msg_${name}``, falling back to
     #: ``_read_msg_unknown`` / ``_make_msg_unknown`` when they do not exist; any
@@ -1721,19 +1766,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             data=data_val,
             payload=payload,
         )
-
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            elif pseudo.version == 6:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-
-                # NOTE: Over this header alone, whose Header Len is also the pseudo-header's
-                # length (RFC 6275 section 6.1.1); the payload is not covered.
-                length = ext_len_to_octets(header_len)
-                schema.chksum = compute_checksum(schema.pack()[:length],
-                                                 prefix=_PSEUDO_HEADER.klass(pseudo, length))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -12896,19 +12929,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         That layer calls this once parsed, see
         :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-        The checksum covers this header alone, and the pseudo-header carries its
-        length (:rfc:`6275#section-6.1.1`). The RFC defines it over IPv6 alone,
-        so an IPv4 pseudo-header gives none.
 
         Args:
             pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
 
         """
-        from pcapkit.corekit.checksum.internet import ChecksumStatus, verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if pseudo is None or pseudo.version != 6:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            status = verify_checksum(self.alias, self._data, self._info.chksum, length=self.length,
-                                     prefix=_PSEUDO_HEADER.klass(pseudo, self.length))
-        self._info.__update__(checksum_status=status)
+        verify_declared(self, self._info, Context(pseudo=pseudo))

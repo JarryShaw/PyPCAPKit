@@ -48,6 +48,9 @@ Octets      Bits        Name                    Description
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. autoattribute:: __message__
       :no-value:
 
