@@ -1371,7 +1371,10 @@ The head is read afresh from the API inside the cancelling script, since a stale
 local <code class="docutils literal notranslate"><span class="pre">origin/main</span></code> or <code class="docutils literal notranslate"><span class="pre">origin/develop</span></code> would cancel the real head’s runs.
 <strong>This step never cancels</strong>: Create Release, Project Status, Project Status on
 Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any scheduled run,
-and the head’s own runs.</p></li>
+and the head’s own runs. One dispatch of Project Status repairs what a cancelled
+run of it left unsynced, reconciling every open item and the recently closed ones,
+though a cancelled run on a pull request stays on its head as a failed Sync Status
+check.</p></li>
 <li><p><strong>The latest-tier sweeps, locally</strong>: the project modules that only CI’s
 <code class="docutils literal notranslate"><span class="pre">latest</span></code> leg runs (Test Tiers on <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>) are run on a scratch tree of
 the new head of the branch the merge landed on (usually <code class="docutils literal notranslate"><span class="pre">develop</span></code>), because a
