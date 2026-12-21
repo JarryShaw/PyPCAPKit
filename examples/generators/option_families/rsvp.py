@@ -4,7 +4,8 @@
 Each ``rsvp-message`` case is one message of its Message Type, carrying the
 SESSION, RSVP_HOP and TIME_VALUES objects a Path message opens with (RFC 2205,
 section 3.1.3); each ``rsvp-object`` case is one object of its Class-Num, of
-C-Type 1, in a Path message. A code with no format is built with no arguments,
+C-Type 1 or the one :data:`_C_TYPES` gives, in a Path message. A code with no
+format is built with no arguments,
 as a message or an object of no octets past its header. No capture is written:
 the dispatch harness's ``internet`` family carries an RSVP message in an IPv4
 datagram of protocol 46 already.
@@ -27,6 +28,15 @@ if TYPE_CHECKING:
 #: before this body runs.
 generator = globals()['generator']  # type: Any
 
+#: The Token Bucket TSpec of the FLOWSPEC and SENDER_TSPEC cases (RFC 2210,
+#: section 3.1).
+_TSPEC = {'rate': 1000.0, 'bucket_size': 2000.0, 'peak_rate': float('inf'), 'min_policed_unit': 64,
+          'max_packet_size': 1500}  # type: dict[str, Any]
+
+#: The C-Type of a case not of C-Type 1, by Class-Num value: the Integrated
+#: Services format of a FLOWSPEC and a SENDER_TSPEC (RFC 2210, section 3).
+_C_TYPES = {9: 2, 12: 2}  # type: dict[int, int]
+
 #: The contents each ``rsvp-object`` case is built with, by Class-Num value.
 _CONTENTS = {
     1: {'address': '192.0.2.1', 'protocol': 17, 'police': True, 'port': 5004},
@@ -35,8 +45,11 @@ _CONTENTS = {
     6: {'address': '192.0.2.5', 'in_place': True, 'code': 1, 'value': 2},
     7: {'addresses': ('192.0.2.6', '192.0.2.7')},
     8: {'sharing': 1, 'selection': 2},
+    9: {'fragments': ({'service': 2, 'parameters': (dict(number=127, **_TSPEC),
+                                                    {'number': 130, 'rate': 1500.0, 'slack': 10})},)},
     10: {'address': '192.0.2.3', 'port': 4000},
     11: {'address': '192.0.2.4', 'port': 4000},
+    12: {'fragments': ({'service': 1, 'parameters': (dict(number=127, **_TSPEC),)},)},
     15: {'address': '192.0.2.8'},
     16: {'label': 16},
     19: {'l3pid': 0x0800},
@@ -88,7 +101,8 @@ def _rsvp_object_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _rsvp_object_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
-    return _rsvp_path(({'class_num': code, 'contents': dict(kwargs) if kwargs else b''},))
+    return _rsvp_path(({'class_num': code, 'c_type': _C_TYPES.get(int(code), 1),
+                        'contents': dict(kwargs) if kwargs else b''},))
 
 
 def _rsvp_path(objects: 'Any') -> 'Any':

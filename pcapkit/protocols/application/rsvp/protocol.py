@@ -30,6 +30,8 @@ message of :rfc:`2205`, whose structure is described as below:
 """
 import collections
 import ipaddress
+import math
+import struct
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, cast
 
@@ -37,6 +39,8 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
+from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntServParameter
+from pcapkit.const.rsvp.intserv_service import IntServService as Enum_IntServService
 from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
 from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
@@ -44,10 +48,12 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (_AS_SUBOBJECT, _EXPLICIT_READS,
-                                                      _EXPLICIT_SIZES, _RECORD_READS, _RECORD_SIZES,
+                                                      _EXPLICIT_SIZES, _GUARANTEED_RSPEC,
+                                                      _INTSERV_NEEDS, _INTSERV_READS,
+                                                      _INTSERV_WORDS, _RECORD_READS, _RECORD_SIZES,
                                                       _SUB_CODED, RSVP_HEADER_LENGTH,
-                                                      RSVP_MAX_PRIORITY, RSVP_OBJECT_HEADER_LENGTH,
-                                                      RSVP_VERSION)
+                                                      RSVP_INTSERV_VERSION, RSVP_MAX_PRIORITY,
+                                                      RSVP_OBJECT_HEADER_LENGTH, RSVP_VERSION)
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
 from pcapkit.protocols.application.rsvp.data import ASSubobject as Data_ASSubobject
 from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
@@ -57,8 +63,12 @@ from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpe
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import \
     FrameRelayLabelRequest as Data_FrameRelayLabelRequest
+from pcapkit.protocols.application.rsvp.data import GuaranteedRSpec as Data_GuaranteedRSpec
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import IntServ as Data_IntServ
+from pcapkit.protocols.application.rsvp.data import IntServFragment as Data_IntServFragment
+from pcapkit.protocols.application.rsvp.data import IntServParameter as Data_IntServParameter
 from pcapkit.protocols.application.rsvp.data import IPAddressSubobject as Data_IPAddressSubobject
 from pcapkit.protocols.application.rsvp.data import IPPrefixSubobject as Data_IPPrefixSubobject
 from pcapkit.protocols.application.rsvp.data import Label as Data_Label
@@ -66,6 +76,7 @@ from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRe
 from pcapkit.protocols.application.rsvp.data import LabelSubobject as Data_LabelSubobject
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import RASessionAttribute as Data_RASessionAttribute
+from pcapkit.protocols.application.rsvp.data import RawParameter as Data_RawParameter
 from pcapkit.protocols.application.rsvp.data import RecordSubobject as Data_RecordSubobject
 from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm
 from pcapkit.protocols.application.rsvp.data import Route as Data_Route
@@ -76,6 +87,7 @@ from pcapkit.protocols.application.rsvp.data import Style as Data_Style
 from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_SubCodeErrorSpec
 from pcapkit.protocols.application.rsvp.data import Subobject as Data_Subobject
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
+from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_TokenBucketTSpec
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout
 from pcapkit.utilities import config
@@ -189,7 +201,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     The contents of each object are decoded by the format :attr:`self.__object__
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__object__>` registers for
     its Class-Num and the C-Type its class gives a format
-    (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
+    (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
+    :rfc:`2210#section-3`),
     and kept as raw octets otherwise, as is an EXPLICIT_ROUTE or RECORD_ROUTE
     subobject of a Type :rfc:`3209#section-4.3.3` or :rfc:`3209#section-4.4.1`
     gives no format. The checksum covers the message, and all
@@ -204,7 +217,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       is never sent (:rfc:`2205#section-3.4`), an EXPLICIT_ROUTE or
       RECORD_ROUTE of no subobject (:rfc:`3209#section-4.3.4.1`,
       :rfc:`3209#section-4.4.1`) or with a subobject past it or of a Length
-      below 2, and a SESSION_ATTRIBUTE its Name Length runs past;
+      below 2, a SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC
+      or SENDER_TSPEC of C-Type 2 below its message header, whose overall
+      length is not that of the contents, or with a fragment or parameter past
+      the one holding it (:rfc:`2210`, appendix 1);
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
     * an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is ``0b01``,
@@ -224,6 +240,20 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     * a SESSION_ATTRIBUTE Setup or Holding Priority past 7
       (:rfc:`3209#section-4.7.1`), or Session Name padding of octets other
       than NULL (:rfc:`3209#section-4.7.1`, :issue:`3945`);
+    * an Integrated Services parameter whose length is not its format's,
+      which is kept as raw octets (:rfc:`2210#section-3.1`,
+      :rfc:`2210#section-3.2.2`);
+    * a TOKEN_BUCKET_TSPEC rate or bucket size that is not positive and
+      finite, a peak rate that is negative or NaN, or a minimum policed unit
+      or maximum packet size of zero, or the first above the second
+      (:rfc:`2215#section-3.6`), or for the Guaranteed service a rate, bucket
+      size or peak rate below 1, or a peak rate below the rate (:rfc:`2212`);
+    * a Guaranteed service RSpec rate below 1, negative or NaN, or below the
+      TOKEN_BUCKET_TSPEC rate of its fragment (:rfc:`2212`);
+    * a SENDER_TSPEC of no TOKEN_BUCKET_TSPEC in a fragment of service 1
+      (:rfc:`2210#section-3.1`), or a FLOWSPEC's Controlled-Load or Guaranteed
+      service fragment of none, or the second of no RSpec
+      (:rfc:`2210#section-3.2.1`, :rfc:`2210#section-3.2.2`);
     * contents a format registered with :meth:`register_object` refuses,
       which are kept as raw octets.
 
@@ -273,8 +303,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.ERROR_SPEC: 'error_spec',         # [RFC 2205]
             Enum_ClassNum.SCOPE: 'scope',                   # [RFC 2205]
             Enum_ClassNum.STYLE: 'style',                   # [RFC 2205]
+            Enum_ClassNum.FLOWSPEC: 'intserv',              # [RFC 2210]
             Enum_ClassNum.FILTER_SPEC: 'filter_spec',       # [RFC 2205]
             Enum_ClassNum.SENDER_TEMPLATE: 'filter_spec',   # [RFC 2205]
+            Enum_ClassNum.SENDER_TSPEC: 'intserv',          # [RFC 2210]
             Enum_ClassNum.RESV_CONFIRM: 'resv_confirm',     # [RFC 2205]
             Enum_ClassNum.RSVP_LABEL: 'label',              # [RFC 3209]
             Enum_ClassNum.LABEL_REQUEST: 'label_request',   # [RFC 3209]
@@ -846,6 +878,105 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         vector = int.from_bytes(data[1:], 'big')
         return Data_Style(flags=data[0], reserved=vector >> 5, sharing=vector >> 3 & 0b11, selection=vector & 0b111)
 
+    def _read_obj_intserv(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                          data: 'bytes') -> 'Data_IntServ | bytes':
+        """Read a FLOWSPEC or SENDER_TSPEC object of C-Type 2, of Integrated Services contents (:rfc:`2210#section-3`).
+
+        The contents are a message header, then per-service data fragments to
+        the overall length, each a header and parameters to its length, each a
+        header and data to its length, every length in 32-bit words past its
+        header, as :rfc:`2210` lays out in its appendix 1. A TOKEN_BUCKET_TSPEC
+        is decoded in any fragment, as RFC 2215 defines it for every service
+        (:rfc:`2215#section-2`), and the Guaranteed service's RSpec in that
+        service's fragment of a FLOWSPEC, which alone carries it
+        (:rfc:`2210#section-3.2`); another parameter is kept as raw octets.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type, or a message
+            format version other than 0, which names another layout, but
+            under :envvar:`PCAPKIT_MIMIC` ``wireshark``, which reads it by
+            version 0's.
+
+        Raises:
+            ProtocolError: If ``data`` holds no message header, the overall
+                length is not that of ``data``, or a fragment or a parameter
+                runs past the one holding it.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, as
+                :meth:`_read_intserv_parameter` warns, and for an RSpec rate
+                below the TOKEN_BUCKET_TSPEC rate of its fragment, as
+                :rfc:`2212` has it be at least that rate; for a SENDER_TSPEC
+                of no TOKEN_BUCKET_TSPEC in a fragment of service 1
+                (:rfc:`2210#section-3.1`), or a FLOWSPEC's Controlled-Load or
+                Guaranteed service fragment of none, or the second of no RSpec
+                (:rfc:`2210#section-3.2.1`, :rfc:`2210#section-3.2.2`); under
+                :envvar:`PCAPKIT_MIMIC` ``wireshark``, on a rebuild, for a
+                parameter kept as octets whose fields Wireshark reads past the
+                message, which a parse and a construction refuse.
+
+        """
+        if c_type != 2:
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) < 4:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        # NOTE: ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` check no version, reading another as 0's.
+        if data[0] >> 4 != RSVP_INTSERV_VERSION and config.MIMIC != 'wireshark':
+            return data
+        length = int.from_bytes(data[2:4], 'big')
+        if 4 + length * 4 != len(data):
+            raise ProtocolError(f'{self.alias}: {name} invalid overall length: {length}')
+        flowspec = class_num == Enum_ClassNum.FLOWSPEC
+        # NOTE: Wireshark's verdict on a parameter breaking its length is the one on the contents as a whole.
+        wireshark = self._mimic_rsvp_contents(class_num, c_type, len(data), *self._rsvp_after, data)
+        fragments, groups, offset = [], [], 4  # type: list[Data_IntServFragment], list[tuple[int, set[int]]], int
+        while offset < len(data):
+            service, words = Enum_IntServService.get(data[offset]), int.from_bytes(data[offset + 2:offset + 4], 'big')
+            end = offset + 4 + words * 4
+            if end > len(data):
+                raise ProtocolError(f'{self.alias}: {name} service {int(service)} invalid length: {words}')
+            parameters, numbers, start = [], set(), offset + 4  # type: list[Data_IntServParameter], set[int], int
+            while start < end:
+                size = int.from_bytes(data[start + 2:start + 4], 'big')
+                if start + 4 + size * 4 > end:
+                    raise ProtocolError(f'{self.alias}: {name} parameter {data[start]} invalid length: {size}')
+                parameters.append(self._read_intserv_parameter(name, flowspec, service,
+                                                               data[start:start + 4 + size * 4], wireshark))
+                numbers.add(data[start])
+                start += 4 + size * 4
+            groups.append((data[offset], numbers))
+            tspec = next((item for item in parameters if isinstance(item, Data_TokenBucketTSpec)), None)
+            for item in parameters:
+                if isinstance(item, Data_GuaranteedRSpec) and tspec is not None and 1.0 <= item.rate < tspec.rate:
+                    nonconforming(f'{self.alias}: {name} RSpec rate {item.rate!r} below the TSpec rate {tspec.rate!r}',
+                                  mimic=self._mimic())
+            fragments.append(Data_IntServFragment(service=service, break_bit=bool(data[offset + 1] >> 7),
+                                                  reserved=data[offset + 1] & 0x7F, length=words,
+                                                  parameters=tuple(parameters)))
+            offset = end
+        if not flowspec:
+            # NOTE: The global TOKEN_BUCKET_TSPEC may sit in any fragment of service 1.
+            groups = [(1, set().union(*(numbers for code, numbers in groups if code == 1)))]
+        for code, numbers in groups:
+            for number in _INTSERV_NEEDS[flowspec].get(code, ()):
+                if number not in numbers:
+                    nonconforming(f'{self.alias}: {name} service {code} has no parameter {number}',
+                                  mimic=self._mimic())
+        # NOTE: Wireshark reads a parameter kept as octets at its number's offsets, and throws past the message.
+        if wireshark == 'refuse' and config.MIMIC == 'wireshark' and not any(
+                isinstance(item, Data_RawParameter) and self._intserv_formatted(flowspec, fragment.service,
+                                                                                int(item.number))
+                for fragment in fragments for item in fragment.parameters):
+            anomalous(f'{self.alias}: {name} read past the message by Wireshark', mimic='refuse')
+        return Data_IntServ(version=data[0] >> 4, reserved=int.from_bytes(data[:2], 'big') & 0xFFF, length=length,
+                            fragments=tuple(fragments))
+
     def _read_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                               data: 'bytes') -> 'Data_FilterSpec | Data_FlowLabelFilterSpec | bytes':
         """Read a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3 (:rfc:`2205#appendix-A.9`).
@@ -1306,6 +1437,51 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return bytes((self._make_uint(data.get('flags', 0), bits=8, name=f'{name} flags'),)) + \
             self._make_pack(vector, size=3)
 
+    def _make_obj_intserv(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                          data: 'Data_IntServ | Mapping[str, Any]') -> 'bytes':
+        """Make a FLOWSPEC or SENDER_TSPEC object of C-Type 2, of Integrated Services contents.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``version`` (``0``), ``reserved``,
+                ``length`` (computed when not given) and ``fragments``, each a
+                fragment's data model or a mapping of its fields: ``service``,
+                ``break_bit``, ``reserved``, ``length`` and ``parameters``,
+                each a parameter's data model or a mapping of its fields:
+                ``number``, ``invalid``, ``flags``, ``length`` and ``data``,
+                raw octets, or the fields of the format of its number.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 2, ``version`` is not 0 but under
+                :envvar:`PCAPKIT_MIMIC` ``wireshark``, a
+                sequence holds no fragments or parameters, a parameter is a
+                data model its number or fragment gives no format, its data is
+                not of whole 32-bit words, or a field does not fit.
+            UnexpectedKeyword: If a mapping holds a key besides its format's
+                fields (:issue:`3572`).
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (2,))
+        if isinstance(data, Info):
+            if not isinstance(data, Data_IntServ):
+                raise ProtocolError(f'{self.alias}: {name} invalid contents: {type(data).__name__}')
+        else:
+            self._check_keywords(data, ('version', 'reserved', 'length', 'fragments'), name=name)
+        version = self._make_uint(data.get('version', RSVP_INTSERV_VERSION), bits=4, name=f'{name} version')
+        if version != RSVP_INTSERV_VERSION and config.MIMIC != 'wireshark':
+            raise ProtocolError(f'{self.alias}: {name} no format for version {version}')
+        flowspec = class_num == Enum_ClassNum.FLOWSPEC
+        body = b''.join(self._make_intserv_fragment(name, flowspec, item)
+                        for item in self._make_intserv_items(name, 'fragments', data.get('fragments', ())))
+        return self._make_pack(version << 12 | self._make_uint(data.get('reserved', 0), bits=12,
+                                                               name=f'{name} reserved'), size=2) + \
+            self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
+
     def _make_obj_filter_spec(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                               data: 'Data_FilterSpec | Data_FlowLabelFilterSpec | Mapping[str, Any]') -> 'bytes':
         """Make a FILTER_SPEC or SENDER_TEMPLATE object of C-Type 1, 2 or 3.
@@ -1622,6 +1798,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Type's offsets, stepping by its Length while inside the contents,
             the same way, and stops at a Length below 1, which it flags,
             :obj:`None` where the capture holds the fields before it.
+            ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` read a
+            FLOWSPEC's or SENDER_TSPEC's Integrated Services contents of C-Type
+            2 the same way, as :meth:`_mimic_intserv_reads` steps through them,
+            :obj:`None` where they flag them.
 
         """
         address, flagged = 4 if c_type == 1 else 16, False
@@ -1654,7 +1834,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
             ends = [4, 8]
         elif class_num in (Enum_ClassNum.EXPLICIT_ROUTE, Enum_ClassNum.ROUTE_RECORD) and c_type == 1:
-            explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0  # type: bool, list[int], int
+            explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0
             while offset < size:
                 type_ = octets[offset] & 0x7F if explicit else octets[offset]
                 ends.extend(offset + end for end in (_EXPLICIT_READS if explicit else _RECORD_READS).get(type_, (3,)))
@@ -1662,6 +1842,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                     flagged = offset + 1 < len(octets)
                     break
                 offset += octets[offset + 1]
+        elif class_num in (Enum_ClassNum.FLOWSPEC, Enum_ClassNum.SENDER_TSPEC) and c_type == 2:
+            ends, flagged = RSVP._mimic_intserv_reads(class_num == Enum_ClassNum.FLOWSPEC, size, octets)
         elif class_num == Enum_ClassNum.SESSION_ATTRIBUTE and c_type in (1, 7):
             # NOTE: ``dissect_rsvp_session_attribute`` reads an LSP_TUNNEL_RA one's affinities ahead of the rest,
             # then the Session Name by its Name Length, flagging a NUL ahead of another octet of it.
@@ -1900,6 +2082,304 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {sub} invalid length: {length}, where it is {2 + len(octets)} octets')
         return head + bytes((self._make_uint(2 + len(octets), bits=8, name=f'{sub} length'),)) + octets
 
+    def _read_intserv_parameter(self, name: 'str', flowspec: 'bool', service: 'Enum_IntServService', data: 'bytes',
+                                wireshark: 'Optional[Literal["accept", "refuse"]]' = 'accept'
+                                ) -> 'Data_IntServParameter':
+        """Read a parameter of an Integrated Services fragment.
+
+        Args:
+            name: The object, for the warning.
+            flowspec: If the object is a FLOWSPEC, which alone carries an RSpec.
+            service: The service of the fragment.
+            data: The parameter, to the end its length gives.
+            wireshark: What Wireshark does with the contents, as
+                :meth:`_mimic_rsvp_contents` works it out.
+
+        Returns:
+            Parsed parameter; its data as raw octets for a number given no
+            format there.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a length not that of
+                its format, which keeps the parameter as raw octets; for a
+                TOKEN_BUCKET_TSPEC rate or bucket size that is not positive and
+                finite, a peak rate that is negative or NaN, or a minimum
+                policed unit or maximum packet size of zero, or the first above
+                the second (:rfc:`2215#section-3.6`), or for the Guaranteed
+                service a rate, bucket size or peak rate below 1, or a peak
+                rate below the rate (:rfc:`2212`); for an RSpec rate below 1,
+                negative or NaN (:rfc:`2212`); under :envvar:`PCAPKIT_MIMIC`
+                ``wireshark``, on a construction too, for a number Wireshark
+                gives no format.
+
+        """
+        number, words = data[0], int.from_bytes(data[2:4], 'big')
+        guaranteed = service == Enum_IntServService.Guaranteed_service
+        fields = {'number': Enum_IntServParameter.get(number) if number < 128 else number,
+                  'invalid': bool(data[1] >> 7), 'flags': data[1] & 0x7F, 'length': words}  # type: dict[str, Any]
+        # NOTE: ``dissect_rsvp_tspec`` and ``dissect_rsvp_flowspec`` flag a number they give no format (#3359).
+        if number not in _INTSERV_READS[flowspec]:
+            anomalous(f'{self.alias}: {name} parameter {number} unknown to Wireshark',
+                      mimic=None if config.MIMIC == 'wireshark' else 'accept')
+        formatted = self._intserv_formatted(flowspec, service, number)
+        if formatted and words != _INTSERV_WORDS[number]:
+            nonconforming(f'{self.alias}: {name} parameter {number} invalid length: {words}',
+                          mimic=self._mimic(wireshark=wireshark))
+            formatted = False
+        if not formatted:
+            return Data_RawParameter(data=data[4:], **fields)
+        least = 1.0 if guaranteed else 0.0
+        if number == _GUARANTEED_RSPEC:
+            rate = self._read_intserv_float(data[4:8])
+            if not rate >= 1.0 or math.copysign(1.0, rate) < 0:
+                nonconforming(f'{self.alias}: {name} RSpec invalid rate: {rate!r}', mimic=self._mimic())
+            return Data_GuaranteedRSpec(rate=rate, slack=int.from_bytes(data[8:12], 'big'), **fields)
+        rate, size, peak = (self._read_intserv_float(data[index:index + 4]) for index in (4, 8, 12))
+        low, high = int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+        ruled_out = []  # type: list[str]
+        for term, value in (('rate', rate), ('bucket size', size), ('peak rate', peak)):
+            # NOTE: The peak rate alone may be zero or infinite (RFC 2215 s3.6), and no sign negative.
+            valid = value >= least if term == 'peak rate' else least <= value < math.inf and value > 0
+            if not valid or math.copysign(1.0, value) < 0:
+                ruled_out.append(term)
+                nonconforming(f'{self.alias}: {name} TSpec invalid {term}: {value!r}', mimic=self._mimic())
+        # NOTE: A Guaranteed peak rate is at least the rate (RFC 2212); one its own check rules out is not compared.
+        if guaranteed and 'peak rate' not in ruled_out and peak < rate:
+            nonconforming(f'{self.alias}: {name} TSpec invalid peak rate: {peak!r}, below the rate {rate!r}',
+                          mimic=self._mimic())
+        if not 0 < low <= high:
+            nonconforming(f'{self.alias}: {name} TSpec invalid minimum policed unit and maximum packet size: '
+                          f'{low}, {high}', mimic=self._mimic())
+        return Data_TokenBucketTSpec(rate=rate, bucket_size=size, peak_rate=peak, min_policed_unit=low,
+                                     max_packet_size=high, **fields)
+
+    def _make_intserv_fragment(self, name: 'str', flowspec: 'bool',
+                               data: 'Data_IntServFragment | Mapping[str, Any]') -> 'bytes':
+        """Make a per-service data fragment of Integrated Services contents.
+
+        Args:
+            name: The object, for the error message.
+            flowspec: If the object is a FLOWSPEC.
+            data: The fragment, as :meth:`_make_obj_intserv` takes it.
+
+        Returns:
+            The fragment's octets.
+
+        Raises:
+            ProtocolError: As :meth:`_make_obj_intserv` raises.
+            UnexpectedKeyword: As :meth:`_make_obj_intserv` raises.
+
+        """
+        if not isinstance(data, Mapping) or isinstance(data, Info) and not isinstance(data, Data_IntServFragment):
+            raise ProtocolError(f'{self.alias}: {name} invalid fragment: {data!r}')
+        if not isinstance(data, Info):
+            self._check_keywords(data, ('service', 'break_bit', 'reserved', 'length', 'parameters'), name=name)
+        service = self._make_index(data.get('service', Enum_IntServService.Generic), Enum_IntServService, bits=8,
+                                   name=f'{name} service')
+        rspec = flowspec and service == Enum_IntServService.Guaranteed_service
+        body = b''.join(self._make_intserv_parameter(f'{name} service {int(service)}', rspec, item)
+                        for item in self._make_intserv_items(name, 'parameters', data.get('parameters', ())))
+        return bytes((service, self._make_uint(data.get('break_bit', False), bits=1, name=f'{name} break_bit') << 7 |
+                      self._make_uint(data.get('reserved', 0), bits=7, name=f'{name} service reserved'))) + \
+            self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
+
+    def _make_intserv_parameter(self, name: 'str', rspec: 'bool',
+                                data: 'Data_IntServParameter | Mapping[str, Any]') -> 'bytes':
+        """Make a parameter of an Integrated Services fragment.
+
+        Args:
+            name: The fragment, for the error message.
+            rspec: If the fragment is a FLOWSPEC's Guaranteed service one, whose
+                parameter 130 is the RSpec.
+            data: The parameter, as :meth:`_make_obj_intserv` takes it.
+
+        Returns:
+            The parameter's octets.
+
+        Raises:
+            ProtocolError: As :meth:`_make_obj_intserv` raises.
+            UnexpectedKeyword: As :meth:`_make_obj_intserv` raises.
+
+        """
+        if not isinstance(data, Mapping):
+            raise ProtocolError(f'{self.alias}: {name} invalid parameter: {data!r}')
+        number = self._make_uint(data.get('number', 127), bits=8, name=f'{name} parameter number')
+        sub = f'{name} parameter {number}'
+        layout = 1 if number == 127 else 2 if number == _GUARANTEED_RSPEC and rspec else 0
+        if isinstance(data, Info):
+            layout = 0 if isinstance(data, Data_RawParameter) else layout
+            if not isinstance(data, (Data_RawParameter, Data_TokenBucketTSpec, Data_GuaranteedRSpec)[layout]):
+                raise ProtocolError(f'{self.alias}: {sub} invalid parameter: {type(data).__name__}')
+        else:
+            layout = 0 if 'data' in data else layout
+            self._check_keywords(data, ('number', 'invalid', 'flags', 'length') + (
+                ('data',), ('rate', 'bucket_size', 'peak_rate', 'min_policed_unit', 'max_packet_size'),
+                ('rate', 'slack'),
+            )[layout], name=sub)
+        if not layout:
+            octets = data.get('data', b'')
+            if not isinstance(octets, (bytes, bytearray)) or len(octets) % 4:
+                raise ProtocolError(f'{self.alias}: {sub} invalid data: {octets!r}')
+            octets = bytes(octets)
+        elif layout == 1:
+            octets = b''.join(self._make_intserv_float(sub, key, data.get(key, 0.0))
+                              for key in ('rate', 'bucket_size', 'peak_rate')) + \
+                b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'{sub} {key}'), size=4)
+                         for key in ('min_policed_unit', 'max_packet_size'))
+        else:
+            octets = self._make_intserv_float(sub, 'rate', data.get('rate', 0.0)) + \
+                self._make_pack(self._make_uint(data.get('slack', 0), bits=32, name=f'{sub} slack'), size=4)
+        return bytes((number, self._make_uint(data.get('invalid', False), bits=1, name=f'{sub} invalid') << 7 |
+                      self._make_uint(data.get('flags', 0), bits=7, name=f'{sub} flags'))) + \
+            self._make_pack(self._make_intserv_length(sub, data.get('length'), octets), size=2) + octets
+
+    def _make_intserv_items(self, name: 'str', key: 'str', items: 'Any') -> 'tuple[Any, ...]':
+        """Check the fragments or parameters given for Integrated Services contents are a sequence.
+
+        Args:
+            name: The object or fragment, for the error message.
+            key: ``fragments`` or ``parameters``.
+            items: What was given.
+
+        Returns:
+            ``items``, as a tuple.
+
+        Raises:
+            ProtocolError: If ``items`` is a string, octets, a mapping or no
+                iterable.
+
+        """
+        if isinstance(items, (str, bytes, bytearray, Mapping)) or not isinstance(items, Iterable):
+            raise ProtocolError(f'{self.alias}: invalid {name} {key}: {items!r}')
+        return tuple(items)
+
+    def _make_intserv_length(self, name: 'str', length: 'Any', body: 'bytes') -> 'int':
+        """Check a length given for Integrated Services contents against the octets it counts.
+
+        Args:
+            name: The object, fragment or parameter, for the error message.
+            length: The length given, in 32-bit words; :obj:`None` to compute it.
+            body: The octets it counts.
+
+        Returns:
+            The length, in 32-bit words past the header.
+
+        Raises:
+            ProtocolError: If ``length`` is not that of ``body``, or ``body``
+                does not fit a 16-bit length.
+
+        """
+        words = self._make_uint(len(body) // 4, bits=16, name=f'{name} length')
+        if length is not None and length != words:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {length}, where it is {words} words')
+        return words
+
+    @staticmethod
+    def _intserv_formatted(flowspec: 'bool', service: 'int', number: 'int') -> 'bool':
+        """Tell whether :mod:`pcapkit` gives a parameter number a format in a fragment.
+
+        Args:
+            flowspec: If the object is a FLOWSPEC.
+            service: The service of the fragment.
+            number: The parameter number.
+
+        Returns:
+            Whether ``number`` is the TOKEN_BUCKET_TSPEC's, in any fragment, or
+            the Guaranteed service's RSpec's, in that service's fragment of a
+            FLOWSPEC.
+
+        """
+        return number == 127 or number == _GUARANTEED_RSPEC and flowspec and \
+            service == Enum_IntServService.Guaranteed_service
+
+    @staticmethod
+    def _read_intserv_float(data: 'bytes') -> 'float':
+        """Read a single-precision IEEE floating point number (:rfc:`2210`, appendix 1).
+
+        Args:
+            data: Its 4 octets.
+
+        Returns:
+            The number; a NaN with its payload, which a conversion through C
+            ``float`` quiets before Python 3.14.
+
+        """
+        bits = int.from_bytes(data, 'big')
+        if bits & 0x7F800000 == 0x7F800000 and bits & 0x7FFFFF:
+            double = bits >> 31 << 63 | 0x7FF << 52 | (bits & 0x7FFFFF) << 29
+            return cast('float', struct.unpack('>d', double.to_bytes(8, 'big'))[0])
+        return cast('float', struct.unpack('>f', data)[0])
+
+    def _make_intserv_float(self, name: 'str', key: 'str', value: 'Any') -> 'bytes':
+        """Make a single-precision IEEE floating point number.
+
+        Args:
+            name: The parameter, for the error message.
+            key: The field.
+            value: The number, a NaN's payload kept, as
+                :meth:`_read_intserv_float` reads it.
+
+        Returns:
+            Its 4 octets.
+
+        Raises:
+            ProtocolError: If ``value`` is no real number, or past the range of
+                a single-precision one.
+
+        """
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ProtocolError(f'{self.alias}: {name} invalid {key}: {value!r}')
+        if math.isnan(value):
+            bits = int.from_bytes(struct.pack('>d', value), 'big')
+            return (bits >> 63 << 31 | 0xFF << 23 | ((bits >> 29) & 0x7FFFFF or 0x400000)).to_bytes(4, 'big')
+        try:
+            return struct.pack('>f', value)
+        except OverflowError:
+            raise ProtocolError(f'{self.alias}: {name} invalid {key}: {value!r}') from None
+
+    @staticmethod
+    def _mimic_intserv_reads(flowspec: 'bool', size: 'int', octets: 'bytes') -> 'tuple[list[int], bool]':
+        """Where ``dissect_rsvp_flowspec`` or ``dissect_rsvp_tspec`` reads Integrated Services contents.
+
+        Args:
+            flowspec: If the object is a FLOWSPEC.
+            size: Octets of the contents, as the Length gives them.
+            octets: The contents and the octets the capture holds after them.
+
+        Returns:
+            The octets past each field it reads, in its order, and whether it
+            flags the contents. It reads the message header, then while the
+            Length leaves octets each fragment's header and, to the fragment's
+            length, each parameter's header and the fields it reads of the
+            parameter's number whatever its length, flagging a number it
+            reads none of. For
+            a FLOWSPEC, it flags contents below a message header, or leaving
+            below a fragment header, reading no field of them.
+
+        """
+        ends, flagged, left, offset = [], False, size - 4, 4  # type: list[int], bool, int, int
+        if flowspec and size < 4:
+            return ends, True
+        ends.extend((1, 4))
+        while left > 0:
+            if flowspec and left < 4:
+                return ends, True
+            ends.extend((offset + 1, offset + 4))
+            if len(octets) < offset + 4:
+                return ends, flagged
+            words, done, left, offset = int.from_bytes(octets[offset + 2:offset + 4], 'big'), 0, left - 4, offset + 4
+            while done < words:
+                ends.extend((offset + 1, offset + 4))
+                if len(octets) < offset + 4:
+                    return ends, flagged
+                reads = _INTSERV_READS[flowspec].get(octets[offset])
+                flagged = flagged or reads is None
+                ends.extend(offset + end for end in reads or ())
+                step = int.from_bytes(octets[offset + 2:offset + 4], 'big') + 1
+                done, offset = done + step, offset + step * 4
+            left -= words * 4
+        return ends, flagged
+
     @staticmethod
     def _read_rsvp_c_type(class_num: 'Enum_ClassNum', c_type: 'int') -> 'IntEnum | int':
         """Resolve a C-Type by its class's registry.
@@ -1937,8 +2417,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             :meth:`_read_obj_label_request` reads for C-Type 1, or 2 or 3; and
             of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2; of one
             subobject or more, which :meth:`_read_obj_route` reads for C-Type
-            1; and of the fields ahead of the Session Name, at least, which
-            :meth:`_read_obj_session_attribute` reads for C-Type 1 or 7.
+            1; of the fields ahead of the Session Name, at least, which
+            :meth:`_read_obj_session_attribute` reads for C-Type 1 or 7; and of
+            the message header, at least, which :meth:`_read_obj_intserv` reads
+            for C-Type 2.
             :data:`True` for another format or C-Type, whose size no header
             gives.
 
@@ -1962,6 +2444,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size > 0
         if entry == 'session_attribute' and c_type in (1, 7):
             return size >= (16 if c_type == 1 else 4)
+        if entry == 'intserv' and c_type == 2:
+            return size >= 4
         return True
 
     def _read_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', data: 'bytes',

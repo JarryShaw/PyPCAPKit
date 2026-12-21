@@ -2,9 +2,11 @@
 """data models for RSVP protocol
 
 Each :class:`ObjectContents` subclass is the contents of the objects of a
-class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
-and each :class:`Subobject` subclass a subobject of an EXPLICIT_ROUTE or
-RECORD_ROUTE, their fields named as the RFC names them.
+class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
+:rfc:`2210#section-3`), each :class:`Subobject` subclass a subobject of an
+EXPLICIT_ROUTE or RECORD_ROUTE, and each :class:`IntServParameter` subclass a
+parameter of an Integrated Services fragment, their fields named as the RFC
+names them.
 
 .. versionadded:: 1.13.0
 
@@ -25,6 +27,8 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.transtype import TransType as Enum_TransType
     from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
     from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
+    from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntServParameter
+    from pcapkit.const.rsvp.intserv_service import IntServService as Enum_IntServService
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
@@ -32,7 +36,8 @@ __all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'T
            'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label', 'LabelRequest',
            'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject', 'IPPrefixSubobject',
            'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello', 'SessionAttribute',
-           'RASessionAttribute']
+           'RASessionAttribute', 'IntServ', 'IntServFragment', 'IntServParameter', 'RawParameter',
+           'TokenBucketTSpec', 'GuaranteedRSpec']
 
 
 class ObjectContents(Data):
@@ -42,6 +47,10 @@ class ObjectContents(Data):
 class Subobject(Data):
     """Data model for a subobject of an EXPLICIT_ROUTE or RECORD_ROUTE object (:rfc:`3209#section-4.3.3`,
     :rfc:`3209#section-4.4.1`)."""
+
+
+class IntServParameter(Data):
+    """Data model for a parameter of an Integrated Services fragment (:rfc:`2210`, appendix 1)."""
 
 
 @info_final
@@ -562,3 +571,114 @@ class RASessionAttribute(ObjectContents):
         def __init__(self, exclude_any: 'int', include_any: 'int', include_all: 'int', setup_priority: 'int',  # pylint: disable=unused-argument,super-init-not-called
                      holding_priority: 'int', local_protection: 'bool', label_recording: 'bool', se_style: 'bool',  # pylint: disable=unused-argument
                      reserved: 'int', name: 'bytes', padding: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class IntServ(ObjectContents):
+    """Data model for the Integrated Services contents of a FLOWSPEC or SENDER_TSPEC object of C-Type 2
+    (:rfc:`2210#section-3`), laid out by the message construction rules of its appendix 1."""
+
+    #: Message format version, ``0``.
+    version: 'int'
+    #: The 12 unused bits after the version.
+    reserved: 'int'
+    #: Overall length, in 32-bit words past the message header.
+    length: 'int'
+    #: Per-service data fragments, in the order of the message.
+    fragments: 'tuple[IntServFragment, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, version: 'int', reserved: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     fragments: 'tuple[IntServFragment, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class IntServFragment(Data):
+    """Data model for a per-service data fragment of Integrated Services contents (:rfc:`2210`, appendix 1)."""
+
+    #: Service number, ``1`` for the default general parameters.
+    service: 'Enum_IntServService'
+    #: Break bit, set where the service was unsupported along the path.
+    break_bit: 'bool'
+    #: The 7 reserved bits after the break bit.
+    reserved: 'int'
+    #: Service data length, in 32-bit words past the fragment header.
+    length: 'int'
+    #: Parameters, in the order of the fragment.
+    parameters: 'tuple[IntServParameter, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, service: 'Enum_IntServService', break_bit: 'bool', reserved: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     parameters: 'tuple[IntServParameter, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class RawParameter(IntServParameter):
+    """Data model for an Integrated Services parameter kept as octets (:rfc:`2210`, appendix 1)."""
+
+    #: Parameter number, the member of IANA's registry for a general one, below
+    #: ``128``; an :class:`int` for one its service defines (:rfc:`2215#section-2`).
+    number: 'Union[Enum_IntServParameter, int]'
+    #: INVALID flag, the top bit of the flags.
+    invalid: 'bool'
+    #: The other 7 bits of the flags.
+    flags: 'int'
+    #: Parameter length, in 32-bit words past the parameter header.
+    length: 'int'
+    #: Data, past the parameter header.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, number: 'Union[Enum_IntServParameter, int]', invalid: 'bool', flags: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class TokenBucketTSpec(IntServParameter):
+    """Data model for a TOKEN_BUCKET_TSPEC parameter, number 127 (:rfc:`2215#section-3`)."""
+
+    #: Parameter number, ``127``.
+    number: 'Enum_IntServParameter'
+    #: INVALID flag, the top bit of the flags.
+    invalid: 'bool'
+    #: The other 7 bits of the flags.
+    flags: 'int'
+    #: Parameter length, ``5``.
+    length: 'int'
+    #: Token bucket rate [r], in bytes per second.
+    rate: 'float'
+    #: Token bucket size [b], in bytes.
+    bucket_size: 'float'
+    #: Peak data rate [p], in bytes per second.
+    peak_rate: 'float'
+    #: Minimum policed unit [m], in bytes.
+    min_policed_unit: 'int'
+    #: Maximum packet size [M], in bytes.
+    max_packet_size: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, number: 'Enum_IntServParameter', invalid: 'bool', flags: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     rate: 'float', bucket_size: 'float', peak_rate: 'float', min_policed_unit: 'int',  # pylint: disable=unused-argument
+                     max_packet_size: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class GuaranteedRSpec(IntServParameter):
+    """Data model for a Guaranteed service RSpec parameter, number 130 of service 2 (:rfc:`2212`)."""
+
+    #: Parameter number, ``130``.
+    number: 'int'
+    #: INVALID flag, the top bit of the flags.
+    invalid: 'bool'
+    #: The other 7 bits of the flags.
+    flags: 'int'
+    #: Parameter length, ``2``.
+    length: 'int'
+    #: Rate [R], in bytes per second.
+    rate: 'float'
+    #: Slack term [S], in microseconds.
+    slack: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, number: 'int', invalid: 'bool', flags: 'int', length: 'int', rate: 'float',  # pylint: disable=unused-argument,super-init-not-called
+                     slack: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
