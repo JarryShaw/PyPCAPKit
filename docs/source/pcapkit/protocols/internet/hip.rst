@@ -176,7 +176,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _verify_hip_mac
    .. automethod:: _verify_hip_signature
    .. automethod:: _auth_scope
-   .. automethod:: _verify_pseudo_checksum
 
 Verifying HMACs and Signatures
 ------------------------------

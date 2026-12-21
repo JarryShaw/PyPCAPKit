@@ -41,10 +41,11 @@ alone knows the pseudo-header, and builds it as an
 upper layer reaching back to its parent. The upper layer takes part through
 these members:
 
-* ``_verify_pseudo_checksum(pseudo)`` verifies the checksum against
-  ``pseudo``, or records
+* ``__checksum__`` declares the checksum as a
+  :class:`~pcapkit.corekit.checksum.spec.Checksum` covering the pseudo-header,
+  which the IP layer verifies once parsed against ``pseudo``, or records
   :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
-  for :data:`None`; the IP layer calls it once parsed, see :func:`verify_upper`;
+  for :data:`None`, see :func:`verify_upper`;
 * ``make()`` takes the ``pseudo`` it computes the checksum over, and replaces
   the length it carries with the upper layer's own, see :func:`pseudo_header`;
 * ``_checksum_pending`` is :data:`True` once ``make()`` left out a checksum it
@@ -63,6 +64,7 @@ from pcapkit.const.ipv6.extension_header import ExtensionHeader as Enum_Extensio
 from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.spec import Context, verify_declared
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH, IPV6_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
@@ -801,8 +803,9 @@ def verify_upper(ip: 'IPv4 | IPv6') -> 'None':
     The upper layer is the payload of ``ip``, past any Authentication Header
     of IPv4, and for IPv6 also the Mobility Header or HIP its walk ends at
     (:rfc:`6275#section-6.1.1`, :rfc:`7401#section-5.1.1`), which it parses as
-    an extension header. Each is verified if it defines
-    ``_verify_pseudo_checksum``, against the
+    an extension header. Each is verified if its ``__checksum__`` covers the
+    pseudo-header, see :attr:`Checksum.pseudo <pcapkit.corekit.checksum.spec.Checksum.pseudo>`,
+    against the
     :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo` of ``ip``,
     or quietly against :data:`None` if that cannot be derived or names another
     protocol.
@@ -815,6 +818,12 @@ def verify_upper(ip: 'IPv4 | IPv6') -> 'None':
        Verifies a Mobility Header or HIP that IPv6 walks as an extension
        header (:issue:`2813`). Where the pseudo-header cannot be derived, the
        refusal logs nothing and installs no exception hook (:issue:`2859`).
+
+    .. versionchanged:: 1.13.0
+
+       Verifies a layer by its ``__checksum__``, through
+       :func:`~pcapkit.corekit.checksum.spec.verify_declared`, in place of a
+       ``_verify_pseudo_checksum`` method (:issue:`3945`).
 
     """
     ah = _AH.klass
@@ -833,8 +842,9 @@ def verify_upper(ip: 'IPv4 | IPv6') -> 'None':
     pseudo = None  # type: Optional[IP_Pseudo]
     derived = False
     for layer in layers:
-        verify = getattr(layer, '_verify_pseudo_checksum', None)
-        if verify is None:
+        spec = getattr(layer, '__checksum__', None)
+        # NOTE: A checksum over no pseudo-header is verified as its layer is parsed.
+        if spec is None or not spec.pseudo:
             continue
         if not derived:
             derived = True
@@ -844,4 +854,5 @@ def verify_upper(ip: 'IPv4 | IPv6') -> 'None':
                     pseudo = IP_Pseudo.from_fields(ip=ip)
             except (ProtocolError, FieldValueError):
                 pseudo = None
-        verify(pseudo if pseudo is not None and pseudo.protocol == layer.__index__() else None)
+        given = pseudo if pseudo is not None and pseudo.protocol == layer.__index__() else None
+        verify_declared(layer, layer._info, Context(pseudo=given))  # pylint: disable=protected-access

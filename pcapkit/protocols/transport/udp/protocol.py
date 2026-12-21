@@ -28,8 +28,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, Offload, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, Offload, compute_declared
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
@@ -585,18 +584,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             # NOTE: And the octets captured past the Length field (#1461).
             'trailer': data.get('trailer', b''),
         }
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

@@ -8,14 +8,12 @@ of each shape, here and nowhere else, and checks that
 :func:`~pcapkit.corekit.checksum.spec.compute_declared` give the status, the
 checksum warnings and the octets the hand-written code gives, under each
 combination of the two flags, over the family's sample captures and copies of
-them with the checksum corrupted, zeroed, as the pseudo-header's sum alone where
-there is one, and as the hand-written code computes it:
+them with the checksum corrupted, zeroed, and as the hand-written code computes
+it:
 
 ======= ========================================== =============================================
 Shape   Hand-written site                          What the declaration carries
 ======= ========================================== =============================================
-ICMPv6  ``ICMPv6._verify_pseudo_checksum``,        the pseudo-header by default, and nothing
-        ``make``                                   else
 ICMP    ``ICMPv4.read``, ``make``                  the fragment and the frame's cut
                                                    (``MESSAGE``), the length read, octets
                                                    rewritten, a status of its own on a cut
@@ -48,7 +46,7 @@ import pcapkit.corekit.checksum
 from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ospf.authentication import Authentication
 from pcapkit.corekit.checksum.crc import calipso_checksum, verify_calipso
-from pcapkit.corekit.checksum.internet import ChecksumStatus, partial_checksum
+from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import (MESSAGE, Algorithm, Checksum, Context, Cover,
                                            compute_declared, verify_declared)
 from pcapkit.corekit.infoclass import Info
@@ -56,9 +54,7 @@ from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv2.protocol import OSPFv2
 from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
-from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 from pcapkit.protocols.internet.ipv4.protocol import IPv4
-from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import pseudo_header
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import ChecksumWarning, hold_warnings
@@ -95,7 +91,6 @@ def ospf_make(layer: Any, octets: bytes, schema: Any, context: Context) -> Optio
 
 
 SPECS = {
-    'ICMPv6': Checksum('checksum', pseudo=True),
     'ICMP': Checksum('checksum', MESSAGE, read=icmp_read,
                      make=lambda layer, octets, schema, context: Cover(layer._checksum_octets(octets))),
     'OSPF': Checksum('checksum', read=ospf_read, make=ospf_make),
@@ -105,7 +100,6 @@ SPECS = {
 
 #: The captures each shape is checked over, and its checksum's offset and size.
 CAPTURES = {
-    'ICMPv6': (('ipv6.pcap', 'in.pcap'), 2, 2),
     'ICMP': (('little_endian.pcap', 'big_endian.pcap', 'big_endian_nanosecond.pcap'), 2, 2),
     'OSPF': ((), 12, 2),
     'CALIPSO': (('options-ipv6.pcap',), 8, 2),
@@ -208,19 +202,12 @@ def wrapped(run: Run) -> Iterator[None]:
         length = kwargs.get('length', args[0] if args else None)
         return Context(length=len(self) if length is None else length)
 
-    # NOTE: The IP layer verifies a pseudo-header checksum only under the flag; with it
-    # off, the layers are read where they are parsed, to find nothing recorded.
-    pseudo = (lambda self, args, kwargs: Context(pseudo=args[0])) if config.CHECKSUM_VERIFY else None
-    point = '_verify_pseudo_checksum' if config.CHECKSUM_VERIFY else 'read'
     sites = (
-        verifying(run, 'ICMPv6', ICMPv6, point, pseudo,
-                  (lambda self, args, result: self.info.get('checksum_status')) if config.CHECKSUM_VERIFY else recorded),
         verifying(run, 'ICMP', ICMPv4, 'read', read_length, recorded),
         verifying(run, 'OSPF', OSPF, '_verify_checksum', None,
                   lambda self, args, result: args[0].get('checksum_status')),
         verifying(run, 'CALIPSO', HOPOPT, '_read_opt_calipso', None, recorded,
                   octets=lambda self, args, result: bytes(args[0]), schema=lambda self, args, result: args[0]),
-        making(run, 'ICMPv6', ICMPv6, 'make'),
         making(run, 'ICMP', ICMPv4, 'make'),
         making(run, 'OSPF', OSPFv2, 'make'),
         making(run, 'CALIPSO', HOPOPT, '_make_opt_calipso'),
@@ -247,23 +234,19 @@ def frames(shape: str) -> Iterator[tuple[type, bytes]]:
 
 
 def variants(shape: str, layer: Any, context: Context, data: bytes, octets: bytes) -> list[bytes]:
-    """``data`` with the checksum of ``octets`` corrupted, zeroed, as the pseudo-header's sum, and recomputed."""
+    """``data`` with the checksum of ``octets`` corrupted, zeroed, and recomputed."""
     _, offset, size = CAPTURES[shape]
     if data.count(octets) != 1 or len(octets) < offset + size:
         return []
     start = data.index(octets) + offset
     fields = [bytes(octet ^ 0x5A for octet in data[start:start + size]), bytes(size)]
-    if context.pseudo is not None:
-        # NOTE: What checksum offload leaves on the sending host.
-        fields.append(partial_checksum(context.pseudo.data))
     with mock.patch.object(config, 'CHECKSUM_COMPUTE', True), warnings.catch_warnings(), \
             contextlib.suppress(ProtocolError, FieldValueError):
         warnings.simplefilter('ignore')
         if shape == 'CALIPSO':
             fields.append(calipso_checksum(octets))
         else:
-            extra = {'pseudo': context.pseudo} if SPECS[shape].pseudo else {}
-            fields.append(layer.from_data(layer.info, checksum=None, **extra).data[offset:offset + size])
+            fields.append(layer.from_data(layer.info, checksum=None).data[offset:offset + size])
     return [data[:start] + field + data[start + size:] for field in fields if field != data[start:start + size]]
 
 
@@ -284,13 +267,6 @@ def make(run: Run, shape: str, layer: Any, context: Context) -> None:
                     if option.type == Enum_Option.CALIPSO:
                         layer._make_opt_calipso(option.type, domain=option.domain, level=option.level,
                                                 bitmap=option.get('cmpt_bitmap', ()), pad=option.pad, checksum=None)
-            elif SPECS[shape].pseudo:
-                # NOTE: Also handed a pseudo-header carrying another length, which make() makes anew.
-                pseudo = context.pseudo
-                other = pseudo and type(pseudo).from_fields(src=pseudo.src, dst=pseudo.dst, protocol=pseudo.protocol,
-                                                            upper_length=pseudo.info.len + 1, zero=pseudo.info.zero)
-                for given in (pseudo, other, None):
-                    layer.from_data(layer.info, checksum=None, pseudo=given)
             else:
                 layer.from_data(layer.info, **{SPECS[shape].field: None})
 
@@ -317,12 +293,6 @@ class ParityTests(unittest.TestCase):
                     parse(clean, klass, data)
                     run.pairs += clean.pairs
                     for name, layer, octets, context in clean.seen:
-                        if name == shape and context.pseudo is not None:
-                            # NOTE: Context.prefix makes what pseudo_header makes, at the pseudo-header's
-                            # own length and at another.
-                            run.pairs += [(shape, (pseudo_header(context.pseudo, length), None),
-                                           (context.prefix(length), None))
-                                          for length in (context.pseudo.info.len, len(octets) + 1)]
                         if name == shape:
                             make(run, shape, layer, context)
                             for variant in variants(shape, layer, context, data, octets):
@@ -335,9 +305,6 @@ class ParityTests(unittest.TestCase):
                 statuses.update(base[0] for base, _ in pairs if isinstance(base[0], ChecksumStatus))
         # NOTE: The copies corrupted are what make a checksum wrong; the declaration must see one.
         self.assertIn(ChecksumStatus.INVALID, statuses)
-
-    def test_icmpv6(self) -> None:
-        self.check('ICMPv6')
 
     def test_icmp(self) -> None:
         self.check('ICMP')

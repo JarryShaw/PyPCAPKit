@@ -146,8 +146,7 @@ from pcapkit.corekit.cga.schema import MultiPrefixExtension as Schema_MultiPrefi
 from pcapkit.corekit.cga.schema import UnknownExtension as Schema_UnknownExtension
 from pcapkit.corekit.cga.schema import extension_length
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -12961,15 +12960,3 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         if incumbent is not None:
             warn(f'{name} already registered, overwriting {incumbent!r} with {protocol!r}', RegistryWarning)
         registry[key] = protocol
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))

@@ -98,7 +98,6 @@ header 12 octets long. The fields of the packet type, then the options, follow.
    .. automethod:: _make_opt_timestamp_echo
    .. automethod:: _make_opt_elapsed_time
    .. automethod:: _make_opt_data_checksum
-   .. automethod:: _verify_pseudo_checksum
    .. automethod:: _check_option_length
 
 .. _mimic-mode-dccp:

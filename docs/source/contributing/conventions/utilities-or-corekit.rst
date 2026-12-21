@@ -314,11 +314,9 @@ review of :pr:`2895`, the schemas and data models of the CGA Parameters data str
 :mod:`pcapkit.corekit.cga`, with no alias at their old paths (:issue:`4111`).
 
 **The IP pseudo-header's functions stay beside it.**
-:func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.pseudo_header`,
 :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.compute_upper` and
 :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`, which the IP
-layers and the layers above them reach through a
-:class:`~pcapkit.corekit.module.ModuleDescriptor`, act on
+layers reach through a :class:`~pcapkit.corekit.module.ModuleDescriptor`, act on
 :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo` and through it
 on IPv4 and IPv6, which is what :issue:`2580` keeps in
 :mod:`pcapkit.protocols.misc.checksum`.

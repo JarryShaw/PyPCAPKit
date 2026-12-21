@@ -355,7 +355,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _dispatch_payload
    .. automethod:: _payload_octets
    .. automethod:: _register_payload
-   .. automethod:: _verify_pseudo_checksum
 
 .. _mimic-mode-mh:
 

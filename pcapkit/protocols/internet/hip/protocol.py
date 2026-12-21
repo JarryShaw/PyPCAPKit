@@ -84,8 +84,7 @@ from pcapkit.const.hip.registration_failure import RegistrationFailure as Enum_R
 from pcapkit.const.hip.suite import Suite as Enum_Suite
 from pcapkit.const.hip.transport import Transport as Enum_Transport
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -7321,18 +7320,6 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             length = int.from_bytes(scope[puzzle + 2:puzzle + 4], 'big')
             scope[puzzle + 6:puzzle + 4 + length] = bytes(max(length - 2, 0))
         return bytes(scope)
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _reread_param(self, octets: 'bytes', *, version: 'int') -> 'Optional[Data_Parameter]':
         """Read the octets of one parameter as an I1 packet holding them alone reads them.
