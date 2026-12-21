@@ -69,8 +69,8 @@ class VLAN(Schema):
     )
     #: EtherType.
     type: 'Enum_EtherType' = EnumField(length=2, namespace=Enum_EtherType)
-    #: Payload.
-    payload: 'bytes' = PayloadField()
+    #: Payload, the rest of the frame, so a capture cut is recorded on it (:issue:`4124`).
+    payload: 'bytes' = PayloadField(length=lambda pkt: pkt['__length__'])
 
     if TYPE_CHECKING:
         def __init__(self, tci: 'TCIType', type: 'Enum_EtherType',

@@ -1694,6 +1694,15 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #: call alone; otherwise :data:`None`.
     __short_read__: 'Optional[tuple[str, int]]' = None
 
+    #: The octets on the wire past its data that
+    #: :func:`~pcapkit.corekit.schema.short_read.framing_length` counted for
+    #: this instance, or that the ``__framing__`` record of the data model
+    #: :meth:`from_data` rebuilds it from gives, so a rebuild on its own checks
+    #: its lengths as its parse did inside a frame (:issue:`4133`). Set until
+    #: :func:`~pcapkit.corekit.schema.short_read.keep_short_read` records it;
+    #: otherwise :data:`None`.
+    __framing__: 'Optional[int]' = None
+
     #: Whether :meth:`unpack` holds the warnings of the parse until it is kept,
     #: so that a header refused raises its
     #: :exc:`~pcapkit.utilities.exceptions.ProtocolError` alone, and one kept
@@ -2671,6 +2680,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # the width its parse read it at, so the rebuild holds what its parse did (#2717, #2761).
         self.__short_read__ = cast('Optional[tuple[str, int]]', data.get('__short_read__'))
         width = None if self.__short_read__ is None else data.get('__short_width__')
+        # NOTE: A layer its parse checked inside a frame is checked as it was, rebuilt on its own (#4133).
+        framing = data.get('__framing__')
+        counted = isinstance(framing, int) and not isinstance(framing, bool) and framing >= 0
+        self.__framing__ = cast('int', framing) if counted else None
         token = constructing.set('data')
         # NOTE: The rebuild parses its payloads afresh, and only the frame's lengths told their parse
         # of a cut no layer bounds, so each is told the cut its info records (#4101).
@@ -2687,6 +2700,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             _replayed_cuts.reset(replayed)
             constructing.reset(token)
             del self.__short_read__
+            vars(self).pop('__framing__', None)
 
         return self
 

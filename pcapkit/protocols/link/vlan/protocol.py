@@ -114,6 +114,11 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, as DPKT reads
        it (:ref:`mimic-mode-cdp`).
 
+       Its payload runs to the frame's end, so a capture cut behind it is
+       recorded on its data under every :envvar:`PCAPKIT_MIMIC` value, and its
+       rebuild reads the frame as cut and counts the octets cut off on the wire,
+       as its parse did (:issue:`4124`).
+
     """
 
     ##########################################################################
