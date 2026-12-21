@@ -1013,7 +1013,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         """
         options, padding = getattr(data, 'options', None), getattr(data, 'padding', b'')
-        if data.get('__short_read__') is not None:
+        if cut_at(data) is not None:
             # NOTE: A Data Offset the data ended before rebuilds as parsed (#2880).
             eool = Data_EndOfOptionList(kind=cast('Enum_Option', Enum_Option.End_of_Option_List), length=1)
             # NOTE: An option without its length counts as the octets its maker writes (#4078).
