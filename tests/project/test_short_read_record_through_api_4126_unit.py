@@ -33,19 +33,13 @@ CORE = ('pcapkit/protocols/data.py', 'pcapkit/protocols/protocol.py', 'pcapkit/p
 
 #: The packages still to move, with what each waits on.
 WAITING = {
-    'pcapkit/protocols/application/rsvp': '#4121 and #4123',
-    'pcapkit/protocols/internet/icmpv6': '#4125 and the parts of #3545 stacked on it',
-    'pcapkit/protocols/internet/mh': '#4122',
+    'pcapkit/protocols/internet/icmpv6': 'the parts of #3545 stacked on #4125',
 }
 
 #: The functions the API cannot serve, with the reason.
 KEPT = {
-    ('pcapkit/protocols/internet/ipv6_route/protocol.py', 'IPv6_Route.read'):
-        "writes the info's pair for the routing data's cut, which keep_short_read writes only for a header's own",
     ('pcapkit/protocols/link/radiotap/protocol.py', 'Radiotap._pack_tlv_data'):
         "reads a caller's pair raw to refuse a malformed one, which cut_at would convert or raise on",
-    ('pcapkit/protocols/link/radiotap/protocol.py', 'Radiotap._read_tlv_data'):
-        "writes a TLV item's data-model pair, where record_cut records on a schema",
 }
 
 
@@ -91,7 +85,8 @@ class ShortReadRecordThroughAPITests(unittest.TestCase):
     def test_no_module_names_the_key_outside_the_entries(self) -> None:
         stray = sorted(f'{rel}:{line}: {qualname}' for (rel, qualname), lines in sites().items()
                        if not waiting(rel) and (rel, qualname) not in KEPT for line in lines)
-        self.assertEqual(stray, [], 'read the record with cut_at or field_cut, and record a cut with record_cut')
+        self.assertEqual(stray, [], 'read the record with cut_at or field_cut, and record a cut with record_cut, '
+                                    'or with keep_cut on an info')
 
     def test_each_waiting_package_still_names_the_key(self) -> None:
         found = sites()

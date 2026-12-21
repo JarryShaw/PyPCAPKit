@@ -43,7 +43,7 @@ from pcapkit.corekit.schema.declared_length import (check_declared, declared_oct
 from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, record_cut
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, keep_cut, record_cut
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_route.data import CRH as Data_CRH
 from pcapkit.protocols.internet.ipv6_route.data import HMACTLV as Data_HMACTLV
@@ -709,8 +709,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             isinstance(schema.data, Schema_SourceRoute) and not ipv6_route_scapy_tail(schema.length, schema.type))
         nested = cut_at(schema.data) if cuts else None
         if nested is not None and record is None and ipv6_route.get('__declared__') is None:
-            # NOTE: Written as ``keep_short_read`` writes a header's own cut, the only one it reads (#3890).
-            ipv6_route.__update__({'__short_read__': tuple(nested), '__short_width__': length})
+            # NOTE: Kept as ``keep_short_read`` keeps a header's own cut, the only one it reads (#3890).
+            keep_cut(ipv6_route, nested, length)
 
         if extension:
             # NOTE: As an IPv6 extension header the upper layer belongs to the enclosing
