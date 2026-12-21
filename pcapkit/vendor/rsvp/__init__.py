@@ -78,6 +78,10 @@ This module contains all vendor crawlers of the Resource ReSerVation Protocol
      - RSVP Sub-Codes - 40 OAM Problem [*]_
    * - :class:`RSVP_FRRBypassAssignmentErrorSubCode <pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code.FRRBypassAssignmentErrorSubCode>`
      - RSVP Sub-Codes - 44 FRR Bypass Assignment Error [*]_
+   * - :class:`RSVP_IntServService <pcapkit.vendor.rsvp.intserv_service.IntServService>`
+     - Integrated Services Service Names [*]_
+   * - :class:`RSVP_IntServParameter <pcapkit.vendor.rsvp.intserv_parameter.IntServParameter>`
+     - Integrated Services Parameter Names [*]_
 
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
@@ -113,6 +117,8 @@ This module contains all vendor crawlers of the Resource ReSerVation Protocol
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#errorsubcode39
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-40
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
+.. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-2
+.. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4
 
 """
 
@@ -136,6 +142,8 @@ from pcapkit.vendor.rsvp.frr_bypass_assignment_error_sub_code import \
 from pcapkit.vendor.rsvp.handover_procedure_failure_sub_code import \
     HandoverProcedureFailureSubCode as RSVP_HandoverProcedureFailureSubCode
 from pcapkit.vendor.rsvp.integrity_c_type import IntegrityCType as RSVP_IntegrityCType
+from pcapkit.vendor.rsvp.intserv_parameter import IntServParameter as RSVP_IntServParameter
+from pcapkit.vendor.rsvp.intserv_service import IntServService as RSVP_IntServService
 from pcapkit.vendor.rsvp.lsp_hierarchy_issue_sub_code import \
     LSPHierarchyIssueSubCode as RSVP_LSPHierarchyIssueSubCode
 from pcapkit.vendor.rsvp.message_type import MessageType as RSVP_MessageType
@@ -175,4 +183,4 @@ __all__ = ['RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPH
            'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
            'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode',
            'RSVP_LSPHierarchyIssueSubCode', 'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
-           'RSVP_FRRBypassAssignmentErrorSubCode']
+           'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter']

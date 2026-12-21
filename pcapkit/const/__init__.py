@@ -275,6 +275,7 @@ __all__ = [
     'RSVP_AlarmsSubCode', 'RSVP_CallManagementSubCode', 'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode',
     'RSVP_HandoverProcedureFailureSubCode', 'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
     'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode', 'RSVP_FRRBypassAssignmentErrorSubCode',
+    'RSVP_IntServService', 'RSVP_IntServParameter',
     # RUA
     'RUA_ProcedureCode', 'RUA_ProtocolIE',
     # S1AP
