@@ -46,8 +46,7 @@ from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
@@ -1661,21 +1660,6 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             length=self._option_length(code, len(checksum) + 2),
             checksum=checksum,
         )
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        Warns:
-            ChecksumWarning: If the checksum or its coverage is invalid.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _option_maker(self, code: 'Enum_Option') -> 'OptionConstructor':
         """The constructor :attr:`__option__` holds for ``code``.

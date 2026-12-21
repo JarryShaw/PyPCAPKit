@@ -45,8 +45,8 @@ from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.ipv6.seed_id import SeedID as Enum_SeedID
 from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.spec import Checksum, Context, compute_declared
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
-from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
@@ -303,12 +303,6 @@ if TYPE_CHECKING:
                                  Schema_NDOption]
 
 __all__ = ['ICMPv6']
-
-#: The pseudo-header a payload's checksum is computed over in :meth:`ICMPv6.make`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
 
 
 def _der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
@@ -610,6 +604,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the message declares, over all of it behind the pseudo-header
+    #: (:rfc:`4443#section-2.3`).
+    __checksum__ = Checksum(field='checksum', pseudo=True)
 
     #: Type code to method mapping. A :obj:`str` value names the methods
     #: ``_read_data_type_${name}`` and ``_make_data_type_${name}``, falling
@@ -1129,15 +1127,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             data=data_val,
         )
 
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            else:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-                pseudo_header = _PSEUDO_HEADER.klass
-                octets = schema.pack()
-                schema.checksum = compute_checksum(octets, prefix=pseudo_header(pseudo, len(octets)))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -9255,25 +9245,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid name: single-component but {len(labels)} label(s) '
                                 f'and pointer {pointer!r}')
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias) + b'\x00' * (not qualified)
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        from pcapkit.corekit.checksum.internet import ChecksumStatus, verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if pseudo is None:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            status = verify_checksum(self.alias, self._data, self._info.checksum,
-                                     length=pseudo.info.len, prefix=pseudo.data)
-        self._info.__update__(checksum_status=status)
 
     def _unpack_like_scapy(self, length: 'Optional[int]', whole: 'bool', **kwargs: 'Any') -> 'Data_ICMPv6':
         """Parse an ND message as Scapy does, for :meth:`unpack`.

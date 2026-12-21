@@ -154,8 +154,7 @@ FAMILIES = {
 KEPT = {
     # #2580: the IP pseudo-header stays in pcapkit.protocols.misc.checksum, which
     # the IP layers and the layers above them build their checksums through.
-    'pcapkit.protocols.misc.checksum.ip_pseudo.protocol': ('compute_upper', 'pseudo_header',
-                                                          'verify_upper'),
+    'pcapkit.protocols.misc.checksum.ip_pseudo.protocol': ('compute_upper', 'verify_upper'),
 }
 
 #: Names a protocol's own modules bind that :func:`not_a_constant` cannot tell
@@ -581,10 +580,10 @@ class TestRule(unittest.TestCase):
             'pcapkit.protocols.internet.ipv4.protocol':
                 'ModuleDescriptor("pcapkit.protocols.link.linux_sll.protocol", "_lazy")\n'
                 'ModuleDescriptor(module="pcapkit.protocols.link.loopback.protocol", name="own")\n',
-            'pcapkit.protocols.misc.checksum.ip_pseudo.protocol': 'def pseudo_header(): ...\n',
+            'pcapkit.protocols.misc.checksum.ip_pseudo.protocol': 'def compute_upper(): ...\n',
             'pcapkit.protocols.transport.udp.protocol':
                 'from pcapkit.corekit.module import ModuleDescriptor\n'
-                "ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')\n",
+                "ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'compute_upper')\n",
         }
         trees = {module: ast.parse(text) for module, text in texts.items()}
 

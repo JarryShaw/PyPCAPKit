@@ -79,7 +79,7 @@ class PendingChecksumTestCase(unittest.TestCase):
         self.uppers = {}  # type: dict[int, type]
         for code, target in dict(Internet.__proto__).items():
             klass = getattr(target, 'klass', target)
-            if hasattr(klass, '_verify_pseudo_checksum'):
+            if getattr(getattr(klass, '__checksum__', None), 'pseudo', False):
                 self.uppers[int(code)] = klass
 
     def upper(self, klass: type, **kwargs: object) -> object:

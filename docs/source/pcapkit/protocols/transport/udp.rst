@@ -83,7 +83,6 @@ has it.
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _verify_pseudo_checksum
 
 .. _mimic-mode-udp:
 

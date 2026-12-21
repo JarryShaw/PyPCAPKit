@@ -88,6 +88,8 @@ its Code Suffix, see
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
    .. autoattribute:: __type__
       :no-value:
    .. autoattribute:: __option__
@@ -249,7 +251,6 @@ its Code Suffix, see
    .. automethod:: _make_ni_flags
    .. automethod:: _read_node_name
    .. automethod:: _make_node_name
-   .. automethod:: _verify_pseudo_checksum
    .. automethod:: _read_mobility_rtsolpr
    .. automethod:: _read_mobility_prrtadv
    .. automethod:: _read_mobility_hi

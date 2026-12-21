@@ -60,7 +60,6 @@ OSPFv2's AuType and Authentication:
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _verify_pseudo_checksum
 
 .. _mimic-mode-ospfv3:
 
@@ -79,8 +78,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - Value
      - Behaviour
    * - OSPFv3, the checksum,
-       :meth:`OSPFv3._verify_pseudo_checksum
-       <pcapkit.protocols.application.ospfv3.protocol.OSPFv3._verify_pseudo_checksum>`
+       :attr:`OSPFv3.__checksum__
+       <pcapkit.protocols.application.ospfv3.protocol.OSPFv3.__checksum__>`
        and :meth:`OSPFv3.make <pcapkit.protocols.application.ospfv3.protocol.OSPFv3.make>`
      - unset
      - verified, and computed where it is not given, over the packet to its

@@ -39,8 +39,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv3.data import OSPFv3 as Data_OSPFv3
@@ -317,15 +316,3 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             'payload': cls._make_payload(data),
             'trailer': data.get('trailer', b''),
         }
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))

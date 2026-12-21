@@ -52,8 +52,7 @@ from pcapkit.const.tcp.flags import Flags as Enum_Flags
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.mp_tcprst_reason import MPTCPRSTReason as Enum_MPTCPRSTReason
 from pcapkit.const.tcp.option import Option as Enum_Option
-from pcapkit.corekit.checksum.spec import (Checksum, Context, Offload, compute_declared,
-                                           verify_declared)
+from pcapkit.corekit.checksum.spec import Checksum, Context, Offload, compute_declared
 from pcapkit.corekit.const.tcp_header import TCP_MIN_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -4523,18 +4522,6 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 raise ProtocolError(f'{self.alias}: invalid {where} data: {data[:2].hex()} first, read back with '
                                     f'the ExID as the 32-bit {wide.name}')
         return Schema_Experimental(kind=code, length=2 + len(contents), contents=contents)
-
-    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
-        """Verify the checksum over the pseudo-header of the enclosing IP layer.
-
-        That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
-
-        Args:
-            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
-
-        """
-        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _read_join_syn(self, schema: 'Schema_MPTCPJoinSYN', *, options: 'Option') -> 'Data_MPTCPJoinSYN':  # pylint: disable=unused-argument
         """Read Join Connection option for Initial SYN.

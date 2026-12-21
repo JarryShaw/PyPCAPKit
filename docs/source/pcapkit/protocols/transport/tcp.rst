@@ -158,7 +158,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_mode_eno
    .. automethod:: _make_mode_accecn
    .. automethod:: _make_mode_exp
-   .. automethod:: _verify_pseudo_checksum
    .. automethod:: _read_join_syn
    .. automethod:: _read_join_synack
    .. automethod:: _read_join_ack
