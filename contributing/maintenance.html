@@ -851,8 +851,9 @@ body or commit message, which it fixes itself (<a class="extlink-issue reference
 isolated worktree, ending in one squashed commit pushed to its own branch, its
 pull request opened, and a report; a direct change stops at its local commits.</p></td>
 <td><p>Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
-its pull request, writes to the notes store, edits the changelog, or spawns
-agents of its own.</p></td>
+its pull request, writes to the notes store, edits the changelog outside the
+release’s central changelog pull request or a single-change patch release’s
+own pull request, or spawns agents of its own.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Reviewer</p></td>
 <td><p>A cross-review of one head on a model other than the author’s, read-only,
@@ -1613,9 +1614,10 @@ the push and a pull request from <code class="file docutils literal notranslate"
 each with its own keyword – or, for a direct change, the local commits alone; a fix
 round’s commits go on top of the pushed commit, so a delta review reads them alone,
 and are squashed into it just before the <code class="docutils literal notranslate"><span class="pre">--force-with-lease</span></code> push under the
-fix-round threshold; no other push or post, no label, reviewer request, notes store
-or changelog edit; no sub-agents; no kill by pattern; labels are set by hand, and one
-login posts everything;</p></li>
+fix-round threshold; no other push or post, no label, reviewer request or notes store
+edit, and no changelog edit outside the release’s central changelog pull request or a
+single-change patch release’s own pull request; no sub-agents; no kill by pattern;
+labels are set by hand, and one login posts everything;</p></li>
 <li><p>the parallel streams and the files each owns, which are off limits;</p></li>
 <li><p>the prose budget – the documentation rules apply to code comments too;</p></li>
 <li><p>what to report: each commit’s sha as soon as it exists, so the cross-review starts
