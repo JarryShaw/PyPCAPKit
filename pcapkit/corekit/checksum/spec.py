@@ -43,13 +43,16 @@ class Algorithm(NamedTuple):
     """A checksum algorithm, as a :class:`Checksum` declares it."""
 
     #: Verifies a checksum, given the alias to warn under, the octets covered, the
-    #: field as read, and the :attr:`Cover.options`, as
-    #: :func:`~pcapkit.corekit.checksum.internet.verify_checksum` is.
+    #: field as the header schema reads it, :class:`bytes` or an :class:`int`, and
+    #: the :attr:`Cover.options`, as
+    #: :func:`~pcapkit.corekit.checksum.internet.verify_checksum` does a
+    #: :class:`bytes` one.
     verify: 'Callable[..., ChecksumStatus]'
-    #: Computes a checksum field, given the octets covered and the
-    #: :attr:`Cover.options`, as
-    #: :func:`~pcapkit.corekit.checksum.internet.compute_checksum` is.
-    compute: 'Callable[..., bytes]'
+    #: Computes a checksum field as the header schema holds it, :class:`bytes` or
+    #: an :class:`int`, given the octets covered and the :attr:`Cover.options`, as
+    #: :func:`~pcapkit.corekit.checksum.internet.compute_checksum` does a
+    #: :class:`bytes` one.
+    compute: 'Callable[..., Union[bytes, int]]'
 
 
 #: The one's-complement Internet checksum (:rfc:`1071`).

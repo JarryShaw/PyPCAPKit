@@ -263,8 +263,13 @@ class L2FChecksumTests(unittest.TestCase):
                     self.assertIs(layer.info.checksum_status, status)
                     self.assertEqual([str(item.message) for item in caught if item.category is ChecksumWarning],
                                      messages)
-            # NOTE: Built as a payload being rebuilt, it is quiet; the rebuilt frame's parse warns once.
-            frame = UDP(udp(bytes(bad)))
+            # NOTE: The frame's own parse warns once. Built as a payload being rebuilt, it is
+            # quiet; the rebuilt frame's parse warns once.
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                frame = UDP(udp(bytes(bad)))
+            self.assertEqual([(item.category, str(item.message)) for item in caught],
+                             [(ChecksumWarning, f'L2F: checksum {wrong:#06x} is wrong; {good:#06x} expected')])
             with self.subTest(case='rebuilt'), warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter('always')
                 rebuilt = UDP.from_data(frame.info)

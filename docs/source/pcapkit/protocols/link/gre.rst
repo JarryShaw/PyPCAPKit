@@ -58,6 +58,11 @@ layer.
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name

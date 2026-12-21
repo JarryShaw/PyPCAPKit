@@ -47,6 +47,10 @@ from pcapkit.const.l2f.message_type import MessageType as Enum_MessageType
 from pcapkit.const.l2f.open_suboption import OpenSuboption as Enum_OpenSuboption
 from pcapkit.const.l2f.protocol import Protocol as Enum_Protocol
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
+from pcapkit.corekit.checksum.crc import crc16
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut
 from pcapkit.protocols.link.l2f.const import (L2F_DIGEST_LENGTH, L2F_ECHO_LIMIT, L2F_ECHOES,
                                               L2F_PROTOCOLS, L2F_RESERVED, L2F_SUBOPTION_TYPES,
@@ -57,19 +61,96 @@ from pcapkit.protocols.link.l2f.data import Message as Data_Message
 from pcapkit.protocols.link.l2f.data import Suboption as Data_Suboption
 from pcapkit.protocols.link.l2f.schema import L2F as Schema_L2F
 from pcapkit.protocols.link.l2tp.protocol import L2TP
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.contextvars import rebuilding
+from pcapkit.utilities.exceptions import ProtocolError, stacklevel
+from pcapkit.utilities.warnings import ChecksumWarning, warn
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Mapping, Optional
 
     from typing_extensions import Literal
 
+    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['L2F']
+
+
+def _verify(alias: 'str', data: 'bytes', field: 'int') -> 'ChecksumStatus':
+    """Verify the checksum, the FCS-16 of :rfc:`1662` Appendix C (:rfc:`2341#section-4.2.9`).
+
+    Args:
+        alias: Protocol alias, to name in the warning.
+        data: Octets the checksum covers.
+        field: The Checksum field, as the header schema reads it, an :class:`int`.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.VALID` if the
+        field holds what :func:`~pcapkit.corekit.checksum.crc.crc16` computes,
+        and :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID`
+        otherwise.
+
+    Warns:
+        ChecksumWarning: If the checksum is
+            :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID`,
+            unless a payload is being rebuilt.
+
+    """
+    expected = crc16(data)
+    if expected == field:
+        return ChecksumStatus.VALID
+    if not rebuilding.get():
+        warn(f'{alias}: checksum {field:#06x} is wrong; {expected:#06x} expected',
+             ChecksumWarning, stacklevel=stacklevel())
+    return ChecksumStatus.INVALID
+
+
+def _read_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
+        with ``C`` clear, which leaves the field out;
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
+        where the data ends before the checksum does; otherwise the packet its
+        Length counts.
+
+    """
+    if schema.checksum is None:
+        return ChecksumStatus.NOT_COMPUTED
+    if field_cut(schema):
+        return ChecksumStatus.TRUNCATED
+    return Cover(octets[:schema.length])
+
+
+def _make_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the packet built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :data:`None` with ``C`` clear, which leaves the field out; otherwise the
+        packet built, from its flags to the end of its payload, whatever its
+        Length says.
+
+    """
+    if schema.checksum is None:
+        return None
+    return Cover(octets[:len(octets) - 2 - len(schema.trailer)])
 
 
 # NOTE: ``schema`` and ``data`` are explicit, as for ``L2TPv2``: the base declares none.
@@ -96,6 +177,15 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         :doc:`/contributing/conventions/protocol-layer-placement`.
 
     """
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Checksum the packet declares where ``C`` is set, the FCS-16 of :rfc:`1662`
+    #: Appendix C over the packet its Length counts (:rfc:`2341#section-4.2.9`).
+    __checksum__ = Checksum(field='checksum', algorithm=Algorithm(verify=_verify, compute=crc16),
+                            read=_read_cover, make=_make_cover)
 
     ##########################################################################
     # Properties.
@@ -251,11 +341,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             l2f.__update__([
                 ('trailer', schema.trailer),
             ])
-
-        if config.CHECKSUM_VERIFY:
-            l2f.__update__([
-                ('checksum_status', self._verify_checksum(schema)),
-            ])
+        verify_declared(self, l2f)
 
         if protocol == Enum_Protocol.L2F_PROTO:
             return self._decode_next_layer(l2f, -1, 0)
@@ -396,11 +482,7 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             if checksum_present else None,
             trailer=trailer,
         )
-
-        if checksum_present and checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.crc import crc16  # isort: skip # pylint: disable=import-outside-toplevel
-            octets = schema.pack()
-            schema.checksum = crc16(octets[:len(octets) - 2 - len(trailer)])
+        compute_declared(self, schema, checksum)
         return schema
 
     @classmethod
@@ -638,43 +720,3 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             if len(message.data) > L2F_ECHO_LIMIT:
                 nonconforming(f'{self.alias}: invalid {type_.name} payload: {len(message.data)} '
                               f'octets, past {L2F_ECHO_LIMIT}')
-
-    def _verify_checksum(self, schema: 'Schema_L2F') -> 'Any':
-        """Verify the checksum (:rfc:`2341#section-4.2.9`).
-
-        Args:
-            schema: The header just parsed.
-
-        Returns:
-            :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
-            with ``C`` clear,
-            :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
-            where the data ends before the checksum does, and otherwise
-            :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.VALID` or
-            :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID` as
-            the FCS-16 of the packet, which its Length counts, is the checksum or
-            not.
-
-        Warns:
-            ChecksumWarning: If the checksum is
-                :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID`,
-                unless a payload is being rebuilt.
-
-        """
-        from pcapkit.corekit.checksum.crc import crc16  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.corekit.checksum.internet import ChecksumStatus  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.contextvars import rebuilding  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.exceptions import stacklevel  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.warnings import ChecksumWarning, warn  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if schema.checksum is None:
-            return ChecksumStatus.NOT_COMPUTED
-        if field_cut(schema):
-            return ChecksumStatus.TRUNCATED
-        expected = crc16(self._data[:schema.length])
-        if expected == schema.checksum:
-            return ChecksumStatus.VALID
-        if not rebuilding.get():
-            warn(f'{self.alias}: checksum {schema.checksum:#06x} is wrong; {expected:#06x} expected',
-                 ChecksumWarning, stacklevel=stacklevel())
-        return ChecksumStatus.INVALID
