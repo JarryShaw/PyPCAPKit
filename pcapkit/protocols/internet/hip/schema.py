@@ -44,6 +44,7 @@ __all__ = [
     'LocatorData', 'Locator', 'HostIdentity',
     'ECDSACurveHostIdentity', 'ECDSALowCurveHostIdentity', 'EdDSACurveHostIdentity',
 
+    'Parameter',
     'UnassignedParameter', 'ESPInfoParameter', 'R1CounterParameter',
     'LocatorSetParameter', 'PuzzleParameter', 'SolutionParameter',
     'SEQParameter', 'ACKParameter', 'DHGroupListParameter',

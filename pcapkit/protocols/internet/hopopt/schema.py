@@ -31,6 +31,7 @@ from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 __all__ = [
     'HOPOPT',
 
+    'Option',
     'SMFDPDOption', 'QuickStartOption',
     'UnassignedOption', 'PadOption', 'TunnelEncapsulationLimitOption',
     'RouterAlertOption', 'CALIPSOOption', 'SMFIdentificationBasedDPDOption',

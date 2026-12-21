@@ -41,13 +41,13 @@ __all__ = [
     'MulticastRouterDiscovery', 'FMIPv6', 'ILNPv6LocatorUpdate', 'DuplicateAddress', 'MPLControlMessage',
     'ExtendedEchoRequest', 'ExtendedEchoReply',
 
-    'MLDv2QueryExtension', 'MulticastAddressRecord',
+    'MLDv2QueryExtension', 'MulticastAddressRecord', 'MLDv2RecordField',
 
     'NDOption', 'UnknownOption', 'LinkLayerAddressOption', 'PrefixInformationOption',
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'SignatureOption', 'TimestampOption', 'NonceOption',
-    'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption',
-    'PREF64Option',
+    'CertificateOption', 'RouteInformationOption', 'RDNSSOption', 'RAFlagsExtensionOption', 'DNSSLOption',
+    'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
 ]
 
 if TYPE_CHECKING:

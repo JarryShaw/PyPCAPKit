@@ -34,7 +34,7 @@ __all__ = [
 
     'FrameType', 'FrameField',
     'UnassignedFrame', 'DataFrame', 'HeadersFrame', 'PriorityFrame',
-    'RSTStreamFrame', 'SettingsFrame', 'PushPromiseFrame', 'PingFrame',
+    'RSTStreamFrame', 'SettingPair', 'SettingsFrame', 'PushPromiseFrame', 'PingFrame',
     'GoawayFrame', 'WindowUpdateFrame', 'ContinuationFrame',
 ]
 

@@ -58,6 +58,8 @@ from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, Schema
 __all__ = [
     'PCAPNG',
 
+    'OptionAreaField', 'FlagsField', 'OptionEnumField',
+
     'Option', 'UnknownOption',
     'EndOfOption', 'CommentOption', 'CustomOption',
     'IF_NameOption', 'IF_DescriptionOption', 'IF_IPv4AddrOption', 'IF_IPv6AddrOption',

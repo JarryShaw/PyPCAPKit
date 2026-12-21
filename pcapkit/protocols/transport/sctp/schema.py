@@ -31,6 +31,8 @@ from pcapkit.utilities.warnings import hold_warnings
 __all__ = [
     'SCTP',
 
+    'PaddedOptionField', 'NestedOptionField', 'ChunkListField',
+
     'Chunk',
     'UnknownChunk', 'DATAChunk', 'INITChunk', 'INITACKChunk', 'SACKChunk',
     'HeartbeatChunk', 'HeartbeatACKChunk', 'AbortChunk', 'ShutdownChunk',
