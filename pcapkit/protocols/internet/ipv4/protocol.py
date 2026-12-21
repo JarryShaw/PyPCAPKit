@@ -109,11 +109,12 @@ from pcapkit.protocols.internet.ipv4.schema import SSROption as Schema_SSROption
 from pcapkit.protocols.internet.ipv4.schema import TROption as Schema_TROption
 from pcapkit.protocols.internet.ipv4.schema import TSOption as Schema_TSOption
 from pcapkit.protocols.internet.ipv4.schema import UnassignedOption as Schema_UnassignedOption
-from pcapkit.protocols.internet.ipv4.schema import option_length
+from pcapkit.protocols.internet.ipv4.schema import option_length, takes_rest
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -576,7 +577,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         # NOTE: A zero Total Length is TSO's, so the rest of the frame is payload; one under the header is
         # a "Bogus IP length", the rest trailer, or payload under Scapy (#3361). Both are written back (#1547).
-        rest = not ipv4.len or (ipv4.len < ipv4.hdr_len and config.MIMIC == 'scapy')
+        rest = takes_rest(ipv4.len, ipv4.hdr_len)
         # NOTE: A capture ending at or inside the header has no payload; a zero length
         # makes it a ``NoPayload`` rather than a default-filled header (#1167).
         if len(self) > ipv4.hdr_len:
@@ -657,7 +658,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 :meth:`_make_ipv4_options`.
             payload: Payload of the packet.
             trailer: Octets after the packet, outside the Total Length, such as
-                link-layer padding; written as is.
+                link-layer padding, and so any past it; written as is.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -669,12 +670,18 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 two octets; if a ToS field, ``protocol`` or the type of an
                 option is a name, a :obj:`bool` for a field wider than one bit,
                 or a member or code its field cannot carry; if the options
-                make a header too long for its four-bit IHL; or if, under
-                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, the
-                total length is longer than the header, ``payload`` and
-                ``trailer`` together, which :meth:`read` checks. A rebuild
-                from :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
-                warns of it instead, as its parse did.
+                make a header too long for its four-bit IHL; if, on a
+                construction, the total length is shorter than the header and
+                ``payload``, unless :meth:`read` takes the rest as the payload
+                (a zero, or one below the header under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``); or if,
+                under ``'wireshark'``, the total length is
+                longer than the header, ``payload`` and ``trailer`` together,
+                which :meth:`read` checks. A rebuild from
+                :meth:`~pcapkit.protocols.internet.internet.Internet.from_data`
+                passes the first, as its parse kept the octets past the total
+                length as ``trailer``, and warns of the second, as its parse
+                did.
 
         .. versionchanged:: 1.5.0
 
@@ -697,6 +704,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
            A Quick-Start option holding a field only the other layout has is
            refused (:issue:`3883`).
+
+        .. versionchanged:: 1.13.0
+
+           A construction refuses a total length shorter than the header and
+           ``payload`` where it built octets its rebuild dropped; the octets
+           past it go in ``trailer`` (:issue:`4138`).
 
         """
         tos_pre_val = self._make_index(tos_pre, Enum_ToSPrecedence, bits=3, name='precedence')
@@ -724,6 +737,14 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         if total_length is None:
             total_length = ihl * 4 + len(payload)
         total_length = self._make_uint(total_length, bits=16, name='total length')
+
+        # NOTE: RFC 791 s3.1's Total Length counts the header and payload, so octets past it are the trailer (#4138),
+        # unless ``read`` takes the rest as payload: after a zero, TSO's, or under Scapy one below the header (#3361).
+        rest = takes_rest(total_length, ihl * 4)
+        if not rest and len(payload) > max(total_length - ihl * 4, 0) and constructing.get() == 'fields':
+            size = ihl * 4 + len(payload)
+            raise ProtocolError(f'{self.alias}: Total Length {total_length} is shorter than the {size}-octet '
+                                'header and payload; pass the octets past it as trailer')
 
         schema = Schema_IPv4(
             vihl={

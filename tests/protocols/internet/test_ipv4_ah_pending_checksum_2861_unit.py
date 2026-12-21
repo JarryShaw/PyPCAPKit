@@ -24,7 +24,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import install_hook_sentinels
+from tests._support import install_hook_sentinels, mimic
 from tests.foundation import _roundtrip as wire
 from tests.utilities._harness import capture
 
@@ -237,13 +237,28 @@ class QuietRefusalTests(PendingChecksumTestCase):
         self.sentinels = install_hook_sentinels(self)
 
     def test_nothing_is_logged_or_hooked(self) -> None:
+        from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
         from pcapkit.utilities.logging import logger
 
         tcp = self.upper(self.uppers[6])
-        # A Total Length short of the AH, so the packet parsed back has no upper layer: ending
+        size = 20 + AH_LEN + len(tcp.data)
+        # A Total Length short of the AH is #4138's refusal, quiet for a caller catching it: ending
         # at the IPv4 header, inside the AH's fixed fields, and inside its ICV.
         for total_length in (20, 20 + 8, 20 + 16):
             with self.subTest(total_length=total_length), capture(logger) as recorder:
+                with CaughtByCaller(ProtocolError), self.assertRaises(ProtocolError) as caught:
+                    self.ipv4(AH_PROTO, self.behind(6, tcp, 1), total_length=total_length)
+                self.assertEqual(str(caught.exception),
+                                 f'IPv4: Total Length {total_length} is shorter than the {size}-octet header '
+                                 'and payload; pass the octets past it as trailer')
+                self.assertEqual(recorder.messages, [])
+                self.assertIs(sys.excepthook, self.sentinels[0])
+                self.assertIs(threading.excepthook, self.sentinels[1])
+        # A zero, or under Scapy one below the header, parses back as AH and TCP, but gives a
+        # negative upper-layer length, so the pseudo-header is refused and the checksum stays pending.
+        for total_length, value in ((0, 'wireshark'), (0, 'dpkt'), (0, 'scapy'), (10, 'scapy')):
+            with self.subTest(total_length=total_length, mimic=value), mimic(value), \
+                    capture(logger) as recorder:
                 payload = self.behind(6, tcp, 1)
                 made = self.ipv4(AH_PROTO, payload, total_length=total_length)
                 self.assertEqual(made[20:], payload.data)

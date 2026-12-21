@@ -156,8 +156,8 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
             header = 20 + len(options)
             with collect_protocol_warnings():
                 (ipv4,), _ = self.extract([datagram(options, total)])
-            # NOTE: the octets after a Total Length below the header's are a trailer, not a payload.
-            below = 0 < total < header
+            # NOTE: the octets after a Total Length at or below the header's are a trailer, not a payload (#4138).
+            below = 0 < total <= header
             for value in VALUES:
                 with self.subTest(case=label, mimic=value), mimic(value):
                     with collect_protocol_warnings() as messages:
