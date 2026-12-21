@@ -641,6 +641,41 @@ class TestRSVP(unittest.TestCase):
                                          (link.data, link.info.to_dict(), []))
                         self.assertEqual(rebuilt.info, link.info)
 
+    def test_a_frame_no_layer_bounds_rebuilds_its_wire_count_as_its_parse(self) -> None:
+        """Rebuilt whole, a cut frame counts the octets the capture missed on the wire (#4101).
+
+        Behind an IPv4 Total Length of 0 the parse counts them from the frame's
+        lengths, which the info records for the rebuild. A Length past the wire, a
+        short last object and a RECORD_ROUTE subobject past the object are read at
+        every cut, with and without octets past the message, under every mimic,
+        and behind a declared Total Length, whose parse counts none, as the
+        control. The rebuild from the data model and its dict gives the parse's
+        octets, data model, dict, ``repr`` and ``str``.
+        """
+        def tso(message: bytes) -> bytes:
+            datagram = ipv4(message)
+            return wire.ethernet(datagram[:2] + bytes(2) + datagram[4:], 0x0800)
+
+        record = obj(21, 1, bytes((0x01, 8, 192, 0, 2, 1, 32, 0)) + bytes((0x01, 200, 1, 2)))
+        messages = {
+            'a Length past the wire': rsvp(1, SESSION, HOP, length=60),
+            'a short last SESSION': rsvp(1, HOP, obj(1, 1, bytes((198, 51, 100, 1)), length=8)),
+            'a short last HOP': rsvp(1, SESSION, obj(3, 1, bytes((192, 0, 2, 1)), length=8)),
+            'a RECORD_ROUTE subobject past the object': rsvp(1, SESSION, record),
+        }
+        for (label, message), tail, value, framing in itertools.product(
+                messages.items(), (b'', b'tail!!', bytes(40)), VALUES, ('tso', 'declared')):
+            whole = tso(message + tail) if framing == 'tso' else wire.ethernet(ipv4(message + tail), 0x0800)
+            for cut in range(1, len(message) + len(tail) + 1):
+                with mimic(value):
+                    link = extract(whole, len(whole) - cut).payload
+                    for data in (link.info, link.info.to_dict()):
+                        with self.subTest(message=label, tail=len(tail), mimic=value, framing=framing, cut=cut):
+                            rebuilt = type(link).from_data(data)
+                            self.assertEqual((rebuilt.data, rebuilt.info.to_dict(), repr(rebuilt.info),
+                                              str(rebuilt.info)),
+                                             (link.data, link.info.to_dict(), repr(link.info), str(link.info)))
+
     ##########################################################################
     # The checksum.
     ##########################################################################

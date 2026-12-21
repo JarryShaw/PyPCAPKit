@@ -63,7 +63,8 @@ from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
 from pcapkit.utilities.compat import cached_property, get_annotations
-from pcapkit.utilities.contextvars import beholding, constructing, frame_depth, rebuilding
+from pcapkit.utilities.contextvars import (beholding, constructing, frame_depth, rebuilding,
+                                           replayed_missing)
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,
                                           ProtocolNotFound, ProtocolNotImplemented, RegistryError,
                                           StructError, UnexpectedKeyword, UnsupportedCall,
@@ -235,6 +236,31 @@ def _payload_cuts(data: 'Mapping[str, Any]') -> 'dict[int, tuple[type, tuple[str
         if isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str) and isinstance(pair[1], int):
             cuts[depth] = (klass, pair)
     return cuts
+
+
+def _payload_missing(data: 'Mapping[str, Any]') -> 'dict[int, int]':
+    """Find the octets the capture cut off the frame of a layer being rebuilt.
+
+    Args:
+        data: The info, or the :obj:`dict` of it, the layer is rebuilt from.
+
+    Returns:
+        The ``__short_missing__`` count the layer and each of its payloads
+        record, by the depth of that layer and of its payload, which read the
+        frame's lengths too, as :func:`_payload_cuts` follows them (:issue:`4101`).
+
+    """
+    missing = {}  # type: dict[int, int]
+    depth, node = frame_depth.get(), data
+    while isinstance(node, collections.abc.Mapping):
+        count = node.get('__short_missing__')
+        if isinstance(count, int) and not isinstance(count, bool) and count > 0:
+            missing[depth] = missing[depth + 1] = count
+        klass, name = node.get('__next_type__'), node.get('__next_name__')
+        if not (isinstance(klass, type) and issubclass(klass, ProtocolBase)) or name is None or name not in node:
+            break
+        depth, node = depth + 1, node[name]
+    return missing
 
 
 def _replayed_cut(klass: 'type[ProtocolBase]') -> 'Optional[tuple[str, int]]':
@@ -2649,6 +2675,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # NOTE: The rebuild parses its payloads afresh, and only the frame's lengths told their parse
         # of a cut no layer bounds, so each is told the cut its info records (#4101).
         replayed = _replayed_cuts.set(_payload_cuts(data))
+        missing = replayed_missing.set(_payload_missing(data))
         try:
             self._initialise(context=context)
             if 'file' in keywords or 'length' in keywords:
@@ -2656,6 +2683,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
             self._info.__update__(packet=self.packet.payload)
         finally:
+            replayed_missing.reset(missing)
             _replayed_cuts.reset(replayed)
             constructing.reset(token)
             del self.__short_read__

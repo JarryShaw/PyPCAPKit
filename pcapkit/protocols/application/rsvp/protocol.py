@@ -46,6 +46,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import check_padding
+from pcapkit.corekit.schema.short_read import _frame_missing
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (_ADSPEC_GENERAL, _AS_SUBOBJECT,
                                                       _EXPLICIT_READS, _EXPLICIT_SIZES,
@@ -95,7 +96,7 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout, _replayed_cut
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
-from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
+from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -400,8 +401,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if frame_depth.get() and not constructing.get():
             # NOTE: Inside a frame the layers before, or the frame's lengths where none bounds it
             # (#2689), say how many octets were on the wire, so a Length past them is an overrun.
-            lengths = frame_length.get()
-            wire += 0 if lengths is None else max(lengths[1] - lengths[0], 0)
+            wire += _frame_missing()
             # NOTE: A rebuild of the frame has no frame's lengths, but replays the cut its parse read,
             # which an RSVP Length past the wire would have refused (#4101).
             if schema.length > wire and _replayed_cut(type(self)) is None:
