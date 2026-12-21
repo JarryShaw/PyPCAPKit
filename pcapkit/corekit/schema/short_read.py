@@ -384,19 +384,30 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     runs to the end of the frame also records, as ``__short_missing__``, the
     octets the capture cut off, which its payload reads from the frame's lengths
     too, so their rebuild counts them on the wire as their parse did
-    (:issue:`4101`).
+    (:issue:`4101`). A layer whose parse checked its lengths against the octets
+    on the wire, as :func:`framing_length` counts them, records those past its
+    data as ``__framing__``, so its rebuild on its own checks them as its parse
+    did inside its frame (:issue:`4133`). A construction on its own records
+    none, but a layer it parses as its payload does, as a parse inside a frame.
+
+    .. versionchanged:: 1.13.0
+
+       Records ``__framing__`` (:issue:`4133`).
 
     """
     header = cast('Optional[Schema]', getattr(protocol, '__header__', None))
     if header is None:
         return
+    framing = vars(protocol).pop('__framing__', None)
+    update = {} if framing is None else {'__framing__': framing}  # type: dict[str, Any]
     record = record_frame_cut(header)
     if record is not None:
         width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
-        update = {'__short_read__': tuple(record), '__short_width__': width}  # type: dict[str, Any]
+        update.update(__short_read__=tuple(record), __short_width__=width)
         missing = _frame_missing()
         if missing and header._frame_end_field() is not None:  # pylint: disable=protected-access
             update['__short_missing__'] = missing
+    if update:
         protocol._info.__update__(update)  # pylint: disable=protected-access
 
 
@@ -535,13 +546,18 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
         ``octets`` and the octets on the wire past its data: ``length`` less its
         data's own, as the layer before it declares them, or those the capture cut
         off the frame, as :data:`~pcapkit.utilities.contextvars.frame_length` gives
-        its lengths, whichever is more, but no more than the enclosing IP layer had
+        its lengths or, in a rebuild,
+        :data:`~pcapkit.utilities.contextvars.replayed_missing` those its parse
+        counted, whichever is more, but no more than the enclosing IP layer had
         on the wire past its own, as the ``'framing'`` record :func:`carry_framing`
         makes counts them, or all of those where that layer declares none, the
         record then of cause ``'capture'`` (:issue:`3541`). A construction returns
-        this count too, its data ending with the packet.
+        this count too, its data ending with the packet, and a layer rebuilt on
+        its own ``octets`` and those its parse counted inside its frame, as its
+        ``__framing__`` record gives them (:issue:`4133`).
         :data:`None` in two cases: a header the data ends inside, and a layer
-        parsed on its own, whose data's end is a cut (:issue:`2880`).
+        parsed on its own, whose data's end is a cut (:issue:`2880`), or
+        rebuilt from one.
 
     Inside a layer that declares its payload's length, the frame's lengths are
     cleared (:issue:`2653`), so that layer's declared length bounds the octets
@@ -554,18 +570,33 @@ def framing_length(protocol: 'ProtocolBase', octets: 'int', length: 'int') -> 'O
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.13.0
+
+       A rebuild counts the octets the capture cut off the frame, as its parse
+       did (:issue:`4124`). A parse or a rebuild, the parse of a construction's
+       payload among them, leaves the octets it counted past its data on
+       ``protocol``, for :func:`keep_short_read` to record, and a construction on
+       its own leaves none; a layer rebuilt on its own counts those its parse
+       recorded (:issue:`4133`).
+
     """
     header = cast('Schema', protocol.__header__)
     record = cut_at(header)
     if record is not None and record.field != header.__payload__:
         return None
-    if not (frame_depth.get() or constructing.get() == 'fields'):
-        return None
-    lengths = frame_length.get()
-    cut = max(length - len(protocol), 0, 0 if lengths is None else lengths[1] - lengths[0])
-    carried = _framing_cut.get()
-    if carried is not None:
-        cut = min(cut, carried.count) if carried.cause == 'framing' else max(cut, carried.count)
+    if frame_depth.get() or constructing.get() == 'fields':
+        # NOTE: A rebuild has no frame's lengths, but replays the octets its parse counted from them (#4124).
+        cut = max(length - len(protocol), 0, _frame_missing())
+        carried = _framing_cut.get()
+        if carried is not None:
+            cut = min(cut, carried.count) if carried.cause == 'framing' else max(cut, carried.count)
+    else:
+        # NOTE: Rebuilt on its own, a layer its parse checked inside a frame counts what that parse did (#4133).
+        cut = protocol.__framing__
+        if cut is None:
+            return None
+    if constructing.get() != 'fields':
+        protocol.__framing__ = cut
     return octets + cut
 
 

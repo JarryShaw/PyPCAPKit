@@ -275,10 +275,13 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                 :data:`~pcapkit.utilities.config.MIMIC` is ``'dpkt'`` or
                 ``'scapy'``; or if, under ``'wireshark'``, that length is longer
                 than the octets on the wire past the header, those a capture
-                cut off the frame counted, as its lengths give them, or those
+                cut off the frame counted, as its lengths give them or a
+                rebuild's parse counted them (:issue:`4124`), or those
                 an enclosing IP layer declares, no more than it had on the wire
                 (:issue:`3531`, :issue:`3537`). A packet parsed on its own is
-                not checked, its data's end being a cut. Under ``'wireshark'``
+                not checked, its data's end being a cut, nor its rebuild, but
+                one parsed first in its frame is, as its parse was
+                (:issue:`4133`). Under ``'wireshark'``
                 too, if its Payload Length is 0 beside neither a Hop-by-Hop
                 Options header nor No Next Header, on a construction as well
                 (:issue:`3536`). Or if, on a parse or a rebuild, a Hop-by-Hop
@@ -296,6 +299,12 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
            A Hop-by-Hop Options header behind another extension header warns,
            and is refused on construction (:issue:`3975`).
+
+           Rebuilt from a frame the capture cut short, it counts the octets cut
+           off on the wire as its parse did, so it warns of no Payload Length
+           its parse read within them (:issue:`4124`). Parsed first in its
+           frame, it is rebuilt on its own warning of a Payload Length past the
+           wire as its parse did (:issue:`4133`).
 
         """
         if length is None:

@@ -448,12 +448,15 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 another is its payload, as after 0 (:issue:`3361`). Or if, on a
                 parse or a rebuild under ``'wireshark'``, the Total Length is
                 longer than the octets on the wire, those a capture cut off the
-                frame counted, as its lengths give them, or those an enclosing IP
+                frame counted, as its lengths give them or a rebuild's parse
+                counted them (:issue:`4124`), or those an enclosing IP
                 layer declares, no more than it had on the wire (:issue:`3537`), or
                 all it had behind a Total Length of 0 (:issue:`3541`); see
                 :func:`~pcapkit.corekit.schema.short_read.framing_length`. A
                 packet parsed on its own is not checked, its data's end being a
-                cut. Or if, on a parse or a rebuild, Protocol 0 puts a Hop-by-Hop
+                cut, nor its rebuild, but one parsed first in its frame is, as
+                its parse was (:issue:`4133`). Or if, on a parse or a rebuild,
+                Protocol 0 puts a Hop-by-Hop
                 Options header behind it, read on (:issue:`3975`).
 
         .. versionchanged:: 1.12.1
@@ -466,6 +469,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
            A Hop-by-Hop Options header behind it warns, and is refused on
            construction (:issue:`3975`).
+
+           Rebuilt from a frame the capture cut short, it counts the octets cut
+           off on the wire as its parse did, so it warns of no Total Length its
+           parse read within them (:issue:`4124`). Parsed first in its frame, it
+           is rebuilt on its own warning of a Total Length past the wire as its
+           parse did (:issue:`4133`).
 
         """
         if length is None:
