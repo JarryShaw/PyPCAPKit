@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     'BGP_VERSION', 'BGP_EXTENDED_LENGTH', 'BGP_WELL_KNOWN', 'BGP_OPTIONAL_TRANSITIVE',
-    'BGP_OPTIONAL_NON_TRANSITIVE', 'BGP_ATTRIBUTE_FIXED', 'BGP_ATTRIBUTE_ITEM', 'BGP_CAPABILITY_FIXED',
+    'BGP_OPTIONAL_NON_TRANSITIVE', 'BGP_ATTRIBUTE_LENGTH', 'BGP_CAPABILITY_LENGTH',
     'BGP_PREFIX_FAMILIES', 'BGP_PREFIX_SAFIS', 'BGP_WIRESHARK_ATTRIBUTE_FIXED',
     'BGP_WIRESHARK_ATTRIBUTE_ITEM', 'BGP_WIRESHARK_CAPABILITY_FIXED', 'BGP_WIRESHARK_ERROR_CODES',
     'BGP_SCAPY_CAPABILITY_FIXED', 'BGP_SCAPY_ATTRIBUTES', 'BGP_SCAPY_ATTRIBUTE_FIXED', 'BGP_SCAPY_NEXT_HOPS',
@@ -35,21 +35,30 @@ BGP_OPTIONAL_TRANSITIVE = frozenset({7, 8, 16, 17, 18, 32, 35})
 #: (:rfc:`4760#section-3`), which are never partial.
 BGP_OPTIONAL_NON_TRANSITIVE = frozenset({4, 9, 10, 14, 15})
 
-#: Octets of each attribute value of a fixed length, by the name of its methods in
-#: :attr:`BGPv4.__attribute__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__>`
-#: (:rfc:`7606#section-7`, :rfc:`9234#section-5`).
-BGP_ATTRIBUTE_FIXED = {'origin': 1, 'next_hop': 4, 'integer': 4, 'empty': 0}  # type: dict[str, int]
-#: Octets of each item of an attribute value that is a list of them, whose length is a
-#: non-zero multiple of the item's, by the name of its methods (:rfc:`7606#section-7`,
-#: :rfc:`8092#section-5`).
-BGP_ATTRIBUTE_ITEM = {
-    'communities': 4, 'cluster_list': 4, 'extended_communities': 8, 'large_communities': 12,
-}  # type: dict[str, int]
-#: Octets of each capability value of a fixed length, by the name of its methods in
-#: :attr:`BGPv4.__capability__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__>`
-#: (:rfc:`4760#section-8`, :rfc:`2918#section-3`, :rfc:`8654#section-3`,
-#: :rfc:`6793#section-3`, :rfc:`7313#section-3.1`).
-BGP_CAPABILITY_FIXED = {'empty': 0, 'multiprotocol': 4, 'four_octet_as': 4}  # type: dict[str, int]
+#: The Lengths each attribute value takes, by the name of its methods in
+#: :attr:`BGPv4.__attribute__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__>`,
+#: each the fields of a :class:`~pcapkit.corekit.schema.option_length.Length` (:issue:`3945`):
+#: one of a fixed length (:rfc:`7606#section-7`, :rfc:`9234#section-5`); a list, a non-zero
+#: multiple of its item within the 65535 octets an Extended Length gives (:rfc:`4271#section-4.3`,
+#: :rfc:`7606#section-7`, :rfc:`8092#section-5`); and an MP_REACH_NLRI or MP_UNREACH_NLRI, its
+#: fixed fields at least (:rfc:`4760#section-3`, :rfc:`4760#section-4`).
+BGP_ATTRIBUTE_LENGTH = {
+    'origin': (1, True), 'next_hop': (4, True), 'integer': (4, True), 'empty': (0, True),
+    'communities': (range(4, 0x10000, 4), True), 'cluster_list': (range(4, 0x10000, 4), True),
+    'extended_communities': (range(8, 0x10000, 8), True), 'large_communities': (range(12, 0x10000, 12), True),
+    'mp_reach_nlri': (5, False), 'mp_unreach_nlri': (3, False),
+}  # type: dict[str, tuple[int | range, bool]]
+#: The Lengths each capability value takes, by the name of its methods in
+#: :attr:`BGPv4.__capability__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__capability__>`,
+#: as :data:`BGP_ATTRIBUTE_LENGTH` gives them (:rfc:`4760#section-8`, :rfc:`2918#section-3`,
+#: :rfc:`8654#section-3`, :rfc:`6793#section-3`, :rfc:`7313#section-3.1`): a Graceful Restart,
+#: its Restart Flags and Time and four octets per address family (:rfc:`4724#section-3`), and an
+#: ADD-PATH, four per address family, one or more (:rfc:`7911#section-4`), within the 255 octets
+#: a Capability Length gives (:rfc:`5492#section-4`).
+BGP_CAPABILITY_LENGTH = {
+    'empty': (0, True), 'multiprotocol': (4, True), 'four_octet_as': (4, True),
+    'graceful_restart': (range(2, 0x100, 4), True), 'add_path': (range(4, 0x100, 4), True),
+}  # type: dict[str, tuple[int | range, bool]]
 
 #: Address families whose NLRI are prefixes (:rfc:`4271#section-4.3`, :rfc:`4760#section-5`),
 #: by AFI to the octets of an address, for the SAFIs of :data:`BGP_PREFIX_SAFIS`.
