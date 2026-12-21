@@ -625,7 +625,10 @@ After every merge the sweep runs, in order:
    local ``origin/main`` or ``origin/develop`` would cancel the real head's runs.
    **This step never cancels**: Create Release, Project Status, Project Status on
    Release, Milestone, CI Reports, Coverage Comment, Sync Develop, any scheduled run,
-   and the head's own runs.
+   and the head's own runs. One dispatch of Project Status repairs what a cancelled
+   run of it left unsynced, reconciling every open item and the recently closed ones,
+   though a cancelled run on a pull request stays on its head as a failed Sync Status
+   check.
 #. **The latest-tier sweeps, locally**: the project modules that only CI's
    ``latest`` leg runs (Test Tiers on :doc:`workflows`) are run on a scratch tree of
    the new head of the branch the merge landed on (usually ``develop``), because a
