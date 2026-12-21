@@ -847,7 +847,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 continue
             literal = None
             beneath = (lines[number] if number < len(lines) and (units.get(number + 1) if module else 0) == unit
-                       and lines[number].strip() not in ('"""', "'''") else None)  # the line after, in its text
+                       else None)  # the line after, in its text, cut at a string's closing quotes
             continuing = para == (indent, unit) and not (number == second[0] and line.startswith(second[1], indent))
             start, field = (indent, None) if continuing else opening(line, beneath)
             splits: 'list[int]' = []
@@ -1769,6 +1769,17 @@ class ReadingTests(unittest.TestCase):
             '', '#: 1.', '#: 2. .. deprecated:: 1.0.0rc7', 'z = 1',  # 18
         ), [('module.py:5: versionremoved', '1.0.0rc4'), ('module.py:9: versionadded', '1.0.0rc5'),
             ('module.py:16: versionchanged', '1.0.0rc6'), ('module.py:20: deprecated', '1.0.0rc7')])
+
+    def test_a_quote_only_line_inside_a_text_is_text(self) -> 'None':
+        """docutils reads a line holding only quotes, in a docstring of the other kind or on a page, as text, so an
+        enumerator above it opens no item and a directive after that enumerator does not run."""
+        self.assertEqual(self.read(
+            'module.py',
+            'def f():', '    """Summary.', '', '    1.', '    2. .. versionchanged:: 9.9.1', "    '''", '    """',  # 1
+            '', 'def g():', "    '''Summary.", '', '    1.', '    2. .. versionchanged:: 9.9.2',                    # 8
+            '    """', "    '''",                                                                                   # 14
+        ), [])
+        self.assertEqual(self.read('page.rst', '1.', '2. .. versionchanged:: 9.9.3', "'''"), [])
 
     def test_an_indented_directive_ending_in_its_delimiter_opens_no_literal_block(self) -> 'None':
         """A directive taking no argument, such as a docstring's indented ``.. note::``, ends in ``::`` but
