@@ -1,6 +1,6 @@
 Sphinx==9.2.0
 
-# extentions
+# extensions
 sphinx-autodoc-typehints==3.17.10
 furo==2025.12.19
 sphinxext-opengraph==0.13.0
