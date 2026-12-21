@@ -34,8 +34,9 @@ _TSPEC = {'rate': 1000.0, 'bucket_size': 2000.0, 'peak_rate': float('inf'), 'min
           'max_packet_size': 1500}  # type: dict[str, Any]
 
 #: The C-Type of a case not of C-Type 1, by Class-Num value: the Integrated
-#: Services format of a FLOWSPEC and a SENDER_TSPEC (RFC 2210, section 3).
-_C_TYPES = {9: 2, 12: 2}  # type: dict[int, int]
+#: Services format of a FLOWSPEC, a SENDER_TSPEC and an ADSPEC (RFC 2210,
+#: section 3).
+_C_TYPES = {9: 2, 12: 2, 13: 2}  # type: dict[int, int]
 
 #: The contents each ``rsvp-object`` case is built with, by Class-Num value.
 _CONTENTS = {
@@ -50,6 +51,11 @@ _CONTENTS = {
     10: {'address': '192.0.2.3', 'port': 4000},
     11: {'address': '192.0.2.4', 'port': 4000},
     12: {'fragments': ({'service': 1, 'parameters': (dict(number=127, **_TSPEC),)},)},
+    13: {'fragments': ({'service': 1, 'parameters': ({'number': 4, 'value': 1}, {'number': 6, 'value': 125000.0},
+                                                     {'number': 8, 'value': 100}, {'number': 10, 'value': 1500})},
+                       {'service': 2, 'parameters': tuple({'number': number, 'value': 0}
+                                                          for number in (133, 134, 135, 136))},
+                       {'service': 5})},
     15: {'address': '192.0.2.8'},
     16: {'label': 16},
     19: {'l3pid': 0x0800},

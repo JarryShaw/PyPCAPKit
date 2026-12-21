@@ -49,8 +49,8 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
            Class-Num, a C-Type and the contents, which are decoded where __object__ has
            the Class-Num and its C-Type a format, as SESSION, RSVP_HOP, ERROR_SPEC,
            SCOPE, RESV_CONFIRM and HELLO of C-Type 1 or 2, TIME_VALUES, STYLE,
-           RSVP_LABEL, EXPLICIT_ROUTE and RECORD_ROUTE of C-Type 1, FLOWSPEC and
-           SENDER_TSPEC of C-Type 2, SESSION_ATTRIBUTE of C-Type 1 or 7, FILTER_SPEC,
+           RSVP_LABEL, EXPLICIT_ROUTE and RECORD_ROUTE of C-Type 1, FLOWSPEC,
+           SENDER_TSPEC and ADSPEC of C-Type 2, SESSION_ATTRIBUTE of C-Type 1 or 7, FILTER_SPEC,
            SENDER_TEMPLATE and LABEL_REQUEST of C-Type 1, 2 or 3, or another format
            registered with register_object, and kept as octets otherwise.
        }
@@ -61,7 +61,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
        T -->|"yes: Path, Resv, PathErr,<br/>ResvErr, PathTear, ResvTear,<br/>ResvConf and Hello"| O
        O["each object to the RSVP Length:<br/>a Length, a Class-Num,<br/>a C-Type and the contents"] --> C
        C{"__object__ has the Class-Num,<br/>and its C-Type a format?"}
-       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, TIME_VALUES,<br/>STYLE, RSVP_LABEL,<br/>EXPLICIT_ROUTE and<br/>RECORD_ROUTE of C-Type 1,<br/>FLOWSPEC and SENDER_TSPEC<br/>of C-Type 2, SESSION_ATTRIBUTE<br/>of C-Type 1 or 7, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
+       C -->|"yes: SESSION, RSVP_HOP,<br/>ERROR_SPEC, SCOPE,<br/>RESV_CONFIRM and HELLO<br/>of C-Type 1 or 2, TIME_VALUES,<br/>STYLE, RSVP_LABEL,<br/>EXPLICIT_ROUTE and<br/>RECORD_ROUTE of C-Type 1,<br/>FLOWSPEC, SENDER_TSPEC<br/>and ADSPEC of C-Type 2, SESSION_ATTRIBUTE<br/>of C-Type 1 or 7, and FILTER_SPEC,<br/>SENDER_TEMPLATE and<br/>LABEL_REQUEST<br/>of C-Type 1, 2 or 3"| D["the contents decoded"]
        C -->|"yes: another format registered<br/>with register_object"| D
        C -->|no| K["the contents kept as octets"]
 
@@ -313,6 +313,14 @@ Data Models
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.application.rsvp.data.IntegerParameter
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.application.rsvp.data.FloatParameter
+   :members:
+   :show-inheritance:
+
 Constants
 ---------
 
@@ -507,7 +515,7 @@ were measured with each row's object after an RSVP_HOP.
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Object`` checks
        no ``Length`` (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, an RSVP_HOP, TIME_VALUES or LABEL_REQUEST of a C-Type other than
-       1, or a SENDER_TSPEC of one other than 2, :meth:`RSVP._read_obj_hop
+       1, or a SENDER_TSPEC or ADSPEC of one other than 2, :meth:`RSVP._read_obj_hop
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_hop>`,
        :meth:`RSVP._read_obj_time_values
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_time_values>`,
@@ -524,9 +532,9 @@ were measured with each row's object after an RSVP_HOP.
        another C-Type, such as an RSVP_HOP of C-Type 3 or 4 or a LABEL_REQUEST
        of C-Type 4 or 5, or a TIME_VALUES, as raw octets, as
        :rfc:`2205#appendix-A` and :rfc:`3209#section-4.2` give their contents
-       no format, and a SENDER_TSPEC of a C-Type other than 2 as raw octets,
-       as :rfc:`2210#section-3.1` gives C-Type 2 alone the Integrated Services
-       format
+       no format, and a SENDER_TSPEC or ADSPEC of a C-Type other than 2 as raw
+       octets, as :rfc:`2210#section-3.1` and :rfc:`2210#section-3.3` give
+       C-Type 2 alone the Integrated Services format
    * -
      - ``wireshark``
      - as unset, as ``dissect_rsvp_hop``, ``dissect_rsvp_time_values``,
@@ -534,7 +542,10 @@ were measured with each row's object after an RSVP_HOP.
        its C-Type too, an
        RSVP_HOP of C-Type 3 or 4, or a LABEL_REQUEST of C-Type 4 or 5, by a
        layout :mod:`pcapkit` keeps as octets, as the paragraphs above have
-       it, and one of another C-Type, or a TIME_VALUES, as data
+       it, and one of another C-Type, or a TIME_VALUES, as data; an ADSPEC of
+       another C-Type is kept as raw octets too, departing from
+       ``dissect_rsvp_adspec``, which reads one of any C-Type by C-Type 2's
+       layout, as no RFC gives another C-Type that layout (:issue:`3214`)
        (:file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
@@ -564,9 +575,9 @@ were measured with each row's object after an RSVP_HOP.
        subobject, which is an error (:rfc:`3209#section-4.3.4.1`,
        :rfc:`3209#section-4.4.1`), or of a subobject past it or of a Length
        below 2, which leaves the next none to start at, a
-       SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC or
-       SENDER_TSPEC of C-Type 2 below its message header, whose overall
-       length is not that of its contents, or with a fragment or parameter
+       SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC,
+       SENDER_TSPEC or ADSPEC of C-Type 2 below its message header, whose
+       overall length is not that of its contents, or with a fragment or parameter
        past the one holding it (:rfc:`2210`, appendix 1)
    * -
      - ``wireshark``
@@ -576,8 +587,9 @@ were measured with each row's object after an RSVP_HOP.
        ``dissect_rsvp_scope``, ``dissect_rsvp_style``,
        ``dissect_rsvp_template_filter``, ``dissect_rsvp_confirm``,
        ``dissect_rsvp_label``, ``dissect_rsvp_label_request``,
-       ``dissect_rsvp_hello``, ``dissect_rsvp_flowspec`` and
-       ``dissect_rsvp_tspec``, which read a short object's fields out of the
+       ``dissect_rsvp_hello``, ``dissect_rsvp_flowspec``,
+       ``dissect_rsvp_tspec`` and ``dissect_rsvp_adspec``, which read a short
+       object's fields out of the
        octets after it, the next
        object's or, past the RSVP Length, the next layer's, and drop a long
        one's extra octets. They are refused where the field Wireshark throws
@@ -600,13 +612,16 @@ were measured with each row's object after an RSVP_HOP.
        ``ei_rsvp_invalid_length``, is kept as unset keeps it. Its SRLG and
        private-use subobjects, which RFC 3209 gives no format and
        :mod:`pcapkit` keeps as raw octets, so their reads past the third octet
-       are not modelled, are taken as the others. ``dissect_rsvp_flowspec``
-       and ``dissect_rsvp_tspec`` are followed so for Integrated Services
-       contents: they read no overall length, but the message header, then
-       while the Length leaves octets each fragment's header and, to its
-       length, each parameter's header and the fields of its number whatever
-       its length, those of 127, 128 and 130 in a FLOWSPEC, and of 126, 127
-       and 128 in a SENDER_TSPEC; a FLOWSPEC whose Length leaves below 4
+       are not modelled, are taken as the others. ``dissect_rsvp_flowspec``,
+       ``dissect_rsvp_tspec`` and ``dissect_rsvp_adspec`` are followed so for
+       Integrated Services contents: they read no overall length, but the
+       message header, then while the Length leaves octets each fragment's
+       header and, to its length, each parameter's header and the fields of
+       its number whatever its length, those of 127, 128 and 130 in a
+       FLOWSPEC, of 126, 127 and 128 in a SENDER_TSPEC, and of 4, 6, 8, 10
+       and 133 to 136 in an ADSPEC, whose octets left ``dissect_rsvp_adspec``
+       counts by each parameter's length rather than its fragment's; a
+       FLOWSPEC whose Length leaves below 4
        octets for the message header or a fragment header, which
        ``dissect_rsvp_flowspec`` flags with ``ei_rsvp_invalid_length``, is
        kept as unset keeps it (:file:`dissectors/packet-rsvp.c`)
@@ -621,8 +636,8 @@ were measured with each row's object after an RSVP_HOP.
        from, and as Scapy's
        ``RSVP_Data`` keeps an ERROR_SPEC's, a SCOPE's, a STYLE's, a
        FILTER_SPEC's, a SENDER_TEMPLATE's, a RESV_CONFIRM's, an RSVP_LABEL's,
-       an EXPLICIT_ROUTE's, a RECORD_ROUTE's, a HELLO's or a FLOWSPEC's by
-       the Length; a SENDER_TSPEC's ``RSVP_SenderTSPEC`` reads an Integrated
+       an EXPLICIT_ROUTE's, a RECORD_ROUTE's, a HELLO's, a FLOWSPEC's or an
+       ADSPEC's by the Length; a SENDER_TSPEC's ``RSVP_SenderTSPEC`` reads an Integrated
        Services message and service header as 8 octets, and the rest to the
        Length as data, and a
        SESSION_ATTRIBUTE's ``RSVP_SessionAttrb`` reads as 3 octets, a 2-octet
@@ -873,8 +888,8 @@ were measured with each row's object after an RSVP_HOP.
    * -
      - ``wireshark``
      - they are read and built silently by version 0's layout, as
-       ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` check no
-       version, as the common header's Vers is followed
+       ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` and
+       ``dissect_rsvp_adspec`` check no version, as the common header's Vers is followed
        (:file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
@@ -884,7 +899,8 @@ were measured with each row's object after an RSVP_HOP.
      - as unset, as Scapy 2.8.0 decodes no Integrated Services parameter of
        any version: ``RSVP_SenderTSPEC`` reads a SENDER_TSPEC's message and
        service headers whatever the version, and the rest as data, and
-       ``RSVP_Data`` a FLOWSPEC's contents (:file:`scapy/contrib/rsvp.py`)
+       ``RSVP_Data`` a FLOWSPEC's or an ADSPEC's contents
+       (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, a SENDER_TSPEC of no TOKEN_BUCKET_TSPEC in a fragment of service
        1, or a FLOWSPEC's Controlled-Load or Guaranteed service fragment of
        none, or the second of no RSpec, :meth:`RSVP._read_obj_intserv
@@ -907,18 +923,47 @@ were measured with each row's object after an RSVP_HOP.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0 reads Integrated
        Services parameters as data (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an ADSPEC whose first fragment is not the default general
+       parameters one, of service 1, or whose fragments are not in service
+       number order, whose default fragment lacks a general characterization
+       parameter or non-empty Guaranteed service fragment a composed C or D
+       term, or with a fragment whose service-specific data is not first, or
+       other parameters not by number, :meth:`RSVP._read_obj_intserv
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_intserv>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`2210#section-3.3` has the message header and the default
+       fragment always present, the fragments in service number order, and
+       each fragment's service-specific data first, its other parameters by
+       number, the default fragment carry the general characterization
+       parameters (:rfc:`2210#section-3.3.2`), and a Guaranteed one the
+       composed C and D terms unless it is its header alone
+       (:rfc:`2210#section-3.3.3`); a per-service fragment may be omitted
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_adspec`` checks no
+       fragment's or parameter's presence or order
+       (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Data`` reads no
+       field of an ADSPEC (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, an Integrated Services parameter whose length is not its
        format's, :meth:`RSVP._read_intserv_parameter
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_intserv_parameter>`
      - unset
      - it is kept as raw octets and warned of, and refused on construction,
-       as :rfc:`2210#section-3.1` gives a TOKEN_BUCKET_TSPEC 5 words, and
-       :rfc:`2210#section-3.2.2` the Guaranteed service's RSpec 2
+       as :rfc:`2210#section-3.1` gives a TOKEN_BUCKET_TSPEC 5 words,
+       :rfc:`2210#section-3.2.2` the Guaranteed service's RSpec 2, and
+       :rfc:`2210#section-3.3` each ADSPEC parameter 1
    * -
      - ``wireshark``
      - it is kept as raw octets silently where Wireshark reads the contents
-       silently, as ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec``
-       check no parameter length, reading a parameter's fields at their
+       silently, as ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` and
+       ``dissect_rsvp_adspec`` check no parameter length, reading a parameter's fields at their
        offsets whatever it is, out of the octets after a short one; it is
        refused where those run past the message, at which Wireshark throws,
        and kept as unset keeps it where they run past the capture or the
@@ -931,7 +976,8 @@ were measured with each row's object after an RSVP_HOP.
      - ``scapy``
      - it is kept as raw octets silently, as Scapy 2.8.0's
        ``RSVP_SenderTSPEC`` reads a SENDER_TSPEC's parameters as data, and
-       ``RSVP_Data`` a FLOWSPEC's contents (:file:`scapy/contrib/rsvp.py`)
+       ``RSVP_Data`` a FLOWSPEC's or an ADSPEC's contents
+       (:file:`scapy/contrib/rsvp.py`)
    * - RSVP, Integrated Services contents whose parameter kept as raw octets
        Wireshark reads past the message, :meth:`RSVP._read_obj_intserv
        <pcapkit.protocols.application.rsvp.protocol.RSVP._read_obj_intserv>`
@@ -941,9 +987,10 @@ were measured with each row's object after an RSVP_HOP.
    * -
      - ``wireshark``
      - they are refused, and warned of on a rebuild, as
-       ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` read the fields
-       of 126, 128 or 130 at their offsets whatever the parameter's length or
-       service, and throw past the octets on the wire (:issue:`3296`,
+       ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` and
+       ``dissect_rsvp_adspec`` read the fields of 126, 128 or 130, or of 4,
+       6, 8, 10 or 133 to 136, at their offsets whatever the parameter's
+       length or service, and throw past the octets on the wire (:issue:`3296`,
        :file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
@@ -964,7 +1011,9 @@ were measured with each row's object after an RSVP_HOP.
      - it is read on and warned of on a parse, a rebuild and a construction,
        and built, as ``dissect_rsvp_flowspec`` flags a number other than 127,
        128 and 130, and ``dissect_rsvp_tspec`` one other than 126, 127 and
-       128, with ``ei_rsvp_parameter`` (:pr:`3359`,
+       128, with ``ei_rsvp_parameter``, and ``dissect_rsvp_adspec`` one
+       other than 4, 6, 8, 10 and 133 to 136 with ``ei_rsvp_adspec_type``
+       (:pr:`3359`,
        :file:`dissectors/packet-rsvp.c`)
    * -
      - ``dpkt``
@@ -1018,5 +1067,25 @@ were measured with each row's object after an RSVP_HOP.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``RSVP_Data`` reads no
        field of a FLOWSPEC (:file:`scapy/contrib/rsvp.py`)
+   * - RSVP, an ADSPEC's composed IS hop count outside 1 to 255, or path
+       bandwidth that is negative, infinite or NaN,
+       :meth:`RSVP._read_intserv_parameter
+       <pcapkit.protocols.application.rsvp.protocol.RSVP._read_intserv_parameter>`
+     - unset
+     - it is read on and warned of, and refused on construction, as
+       :rfc:`2215#section-3.2` has the composed hop count range from 1 to
+       255, and :rfc:`2215#section-3.3` allows a bandwidth of valid
+       non-negative numbers alone, neither negative zero, infinite nor NaN
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_rsvp_adspec`` checks no
+       value (:file:`dissectors/packet-rsvp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no RSVP
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``RSVP_Data`` reads no
+       field of an ADSPEC (:file:`scapy/contrib/rsvp.py`)
 
 .. [*] https://en.wikipedia.org/wiki/Resource_Reservation_Protocol

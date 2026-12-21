@@ -37,7 +37,7 @@ __all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'T
            'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject', 'IPPrefixSubobject',
            'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello', 'SessionAttribute',
            'RASessionAttribute', 'IntServ', 'IntServFragment', 'IntServParameter', 'RawParameter',
-           'TokenBucketTSpec', 'GuaranteedRSpec']
+           'TokenBucketTSpec', 'GuaranteedRSpec', 'IntegerParameter', 'FloatParameter']
 
 
 class ObjectContents(Data):
@@ -682,3 +682,47 @@ class GuaranteedRSpec(IntServParameter):
     if TYPE_CHECKING:
         def __init__(self, number: 'int', invalid: 'bool', flags: 'int', length: 'int', rate: 'float',  # pylint: disable=unused-argument,super-init-not-called
                      slack: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class IntegerParameter(IntServParameter):
+    """Data model for an ADSPEC's Integrated Services parameter of a 32-bit unsigned integer, the composed IS
+    hop count, minimum path latency or path MTU, or a composed C or D term (:rfc:`2210#section-3.3`)."""
+
+    #: Parameter number, the member of IANA's registry for a general one, below
+    #: ``128``; an :class:`int` for one its service defines (:rfc:`2215#section-2`).
+    number: 'Union[Enum_IntServParameter, int]'
+    #: INVALID flag, the top bit of the flags.
+    invalid: 'bool'
+    #: The other 7 bits of the flags.
+    flags: 'int'
+    #: Parameter length, ``1``.
+    length: 'int'
+    #: The value, a count of IS hops, microseconds of latency, bytes of MTU, or
+    #: for a C term bytes and a D term microseconds.
+    value: 'int'
+
+    if TYPE_CHECKING:
+        def __init__(self, number: 'Union[Enum_IntServParameter, int]', invalid: 'bool', flags: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     length: 'int', value: 'int') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class FloatParameter(IntServParameter):
+    """Data model for an ADSPEC's Integrated Services parameter of a single-precision IEEE floating point
+    number, the composed path bandwidth estimate (:rfc:`2210#section-3.3.2`)."""
+
+    #: Parameter number, ``6``.
+    number: 'Enum_IntServParameter'
+    #: INVALID flag, the top bit of the flags.
+    invalid: 'bool'
+    #: The other 7 bits of the flags.
+    flags: 'int'
+    #: Parameter length, ``1``.
+    length: 'int'
+    #: The value, in bytes per second.
+    value: 'float'
+
+    if TYPE_CHECKING:
+        def __init__(self, number: 'Enum_IntServParameter', invalid: 'bool', flags: 'int', length: 'int',  # pylint: disable=unused-argument,super-init-not-called
+                     value: 'float') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
