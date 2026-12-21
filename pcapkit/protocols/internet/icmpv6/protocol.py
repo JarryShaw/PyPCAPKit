@@ -25,6 +25,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections.abc
+import hashlib
 import ipaddress
 from typing import TYPE_CHECKING, cast
 
@@ -64,7 +65,9 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, C
                                                      ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET, NI_FLAGS,
                                                      PREF64_PREFIX_LENGTH, RESERVED_BITS,
                                                      RESERVED_READERS, RESERVED_WHERE,
-                                                     SEND_OPTIONS_OFFSET, SPARE_BITS)
+                                                     SEND_OPTIONS_OFFSET, SPARE_BITS,
+                                                     TRUST_ANCHOR_EXPERIMENTAL,
+                                                     TRUST_ANCHOR_SKI_HASHES)
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
@@ -74,6 +77,9 @@ from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathSolicitation as Data_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.data import CGAExtension as Data_CGAExtension
+from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
+from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
@@ -150,6 +156,7 @@ from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_Ro
 from pcapkit.protocols.internet.icmpv6.data import SignatureOption as Data_SignatureOption
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
+from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_TrustAnchorOption
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
@@ -163,6 +170,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathSolicitation as Schema_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import CGAOption as Schema_CGAOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
@@ -232,6 +240,7 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import SignatureOption as Schema_SignatureOption
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
+from pcapkit.protocols.internet.icmpv6.schema import TrustAnchorOption as Schema_TrustAnchorOption
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
@@ -468,6 +477,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Source and Target Address List
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_address_list`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_address_list`
+       * - CGA
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_cga`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_cga`
        * - RSA Signature and Proxy Signature
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_signature`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_signature`
@@ -477,6 +489,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - Nonce
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_nonce`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_nonce`
+       * - Trust Anchor
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_trust_anchor`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_trust_anchor`
        * - Certificate
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_certificate`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_certificate`
@@ -544,8 +559,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        Decodes the Duplicate Address Request and Confirmation messages
        (:rfc:`6775`, :rfc:`8505`, :rfc:`9685`, :rfc:`9926`) (:issue:`3753`).
 
-       Decodes the RSA Signature, Timestamp and Certificate options of
-       :rfc:`3971`, and the Proxy Signature option of :rfc:`6496`
+       Decodes the CGA, RSA Signature, Timestamp, Trust Anchor and
+       Certificate options of :rfc:`3971`, and the Proxy Signature option of
+       :rfc:`6496`
        (:issue:`3545`).
 
     """
@@ -620,9 +636,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.Home_Agent_Information_Option: 'home_agent_information',
             Enum_NDOption.Source_Address_List:           'address_list',
             Enum_NDOption.Target_Address_List:           'address_list',
+            Enum_NDOption.CGA_option:                    'cga',
             Enum_NDOption.RSA_Signature_option:          'signature',
             Enum_NDOption.Timestamp_option:              'timestamp',
             Enum_NDOption.Nonce_option:                  'nonce',
+            Enum_NDOption.Trust_Anchor_option:           'trust_anchor',
             Enum_NDOption.Certificate_option:            'certificate',
             Enum_NDOption.Route_Information_Option:      'route_information',
             Enum_NDOption.Recursive_DNS_Server_Option:   'rdnss',
@@ -3749,6 +3767,101 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=(*schema.addresses, *(ipaddress.IPv6Address(0),) * missing),
         )
 
+    def _read_opt_cga(self, schema: 'Schema_CGAOption', *,
+                      options: 'NDOptions') -> 'Data_CGAOption':  # pylint: disable=unused-argument
+        """Read ND CGA option.
+
+        Structure of CGA option [:rfc:`3971#section-5.1`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |   Pad Length  |   Reserved    |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                                                               .
+           .                        CGA Parameters                         .
+           .                                                               .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           .                                                               .
+           .                           Padding                             .
+           .                                                               .
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The CGA Parameters (:rfc:`3972#section-4`) hold a Modifier, a Subnet
+        Prefix, a Collision Count, a DER encoded Public Key and Extension Fields
+        (:rfc:`4581#section-3`) up to the Padding, the last Pad Length octets of
+        the option, as ``dissect_icmpv6_nd_opt`` reads them
+        (:file:`dissectors/packet-icmpv6.c`).
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One whose Pad Length runs past the option, or
+            whose CGA Parameters do not hold those fields whole, keeps them as
+            captured, and one whose Collision Count is not 0, 1 or 2, or whose
+            Public Key is not one DER SEQUENCE, is read so, each through
+            :func:`~pcapkit.utilities.conformance.nonconforming`. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, that Pad
+            Length, and fixed fields or a Public Key running past the option,
+            are refused, as tshark 5.0.1 ends such a message "Malformed
+            Packet", and a Collision Count, or a Public Key's BER length DER
+            bars, is read silently, as tshark reads them.
+
+        .. versionadded:: 1.13.0
+
+        """
+        field, pad = schema.parameters, schema.pad_length
+        wireshark = config.MIMIC == 'wireshark'
+        past = pad > len(field)
+        if past:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
+                          f'{len(field)} after it', mimic='refuse' if wireshark else None)
+        octets, padding = (field, b'') if past else (field[:len(field) - pad], field[len(field) - pad:])
+        # NOTE: Octets a capture cut off read as zeros, so CGA Parameters it cuts are kept as captured (#2880).
+        record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+        held = record is None or record[0] == 'parameters' and record[1] >= len(octets)
+        size, barred = _der_size(octets[25:]) if len(octets) > 26 else (None, None)
+        offset, extensions = 25 + (size or len(octets)), []  # type: int, list[Data_CGAExtension]
+        while offset + 4 <= len(octets):
+            end = offset + 4 + int.from_bytes(octets[offset + 2:offset + 4], 'big')
+            if end > len(octets):
+                break
+            extensions.append(Data_CGAExtension(type=int.from_bytes(octets[offset:offset + 2], 'big'),
+                                                length=end - offset - 4, data=octets[offset + 4:end]))
+            offset = end
+        if past or not held or offset != len(octets):
+            if not past and held:
+                refuse = wireshark and (len(field) < 27 or _der_size(field[25:])[0] is None)
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid CGA parameters: {len(octets)} octet(s) '
+                              'hold no whole fields', mimic='refuse' if refuse else None)
+            parameters = octets  # type: Data_CGAParameters | bytes
+        else:
+            if octets[24] > 2:
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid collision count: {octets[24]}, not 0, 1 '
+                              'or 2', mimic='accept' if wireshark else None)
+            if octets[25] != 0x30 or barred is not None:
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid public key: not one DER SEQUENCE',
+                              mimic='accept' if wireshark and octets[25] == 0x30 else None)
+            parameters = Data_CGAParameters(modifier=octets[:16], subnet_prefix=octets[16:24],
+                                            collision_count=octets[24], public_key=octets[25:25 + cast('int', size)],
+                                            extensions=tuple(extensions))
+        return Data_CGAOption(
+            type=schema.type,
+            length=schema.length * 8,
+            pad_length=schema.pad_length,
+            reserved=schema.reserved,
+            parameters=parameters,
+            padding=padding,
+        )
+
     def _read_opt_signature(self, schema: 'Schema_SignatureOption', *,
                             options: 'NDOptions') -> 'Data_SignatureOption':  # pylint: disable=unused-argument
         """Read ND RSA Signature or Proxy Signature option.
@@ -3867,6 +3980,110 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             type=schema.type,
             length=schema.length * 8,
             nonce=schema.nonce,
+        )
+
+    def _read_opt_trust_anchor(self, schema: 'Schema_TrustAnchorOption', *,
+                               options: 'NDOptions') -> 'Data_TrustAnchorOption':  # pylint: disable=unused-argument
+        """Read ND Trust Anchor option.
+
+        Structure of Trust Anchor option [:rfc:`3971#section-6.4.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |    Length     |  Name Type    |  Pad  Length  |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Name ...                                                  |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          ... Padding                                          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The Padding is the last Pad Length octets of the option, as
+        ``dissect_icmpv6_nd_opt`` reads it (:file:`dissectors/packet-icmpv6.c`).
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One whose Pad Length runs past the option keeps
+            the octets after it whole as its Name, and one whose Name is not of
+            its Name Type, of Name Type 1 not one DER encoded SEQUENCE, as an
+            X.501 Name is (:rfc:`5280#section-4.1.2.4`), of Name Type 2 not one
+            domain name of at most 255 octets (:rfc:`1035#section-3.1`), or of
+            an SKI's Name Type not its hash's octets (:rfc:`6495`), or whose
+            Name Type is reserved or unassigned, is read as captured, each
+            through :func:`~pcapkit.utilities.conformance.nonconforming`. Under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, that Pad
+            Length and a DER encoding running past the option are refused, as
+            tshark 5.0.1 ends such a message "Malformed Packet"; a Name Type 2
+            Name holding a nonzero octet past its first zero, as tshark reads
+            the Name as an ASCII string, is as unset where it is not one such
+            domain name, and is otherwise warned of through
+            :func:`~pcapkit.utilities.conformance.anomalous`, as tshark flags
+            it "Trailing stray characters"; and any other such Name, or Name
+            Type, is read silently, as tshark reads it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        field, pad = schema.name, schema.pad_length
+        if pad > len(field):
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
+                          f'{len(field)} after it', mimic='refuse' if config.MIMIC == 'wireshark' else None)
+            name, padding = field, b''
+        else:
+            name, padding = field[:len(field) - pad], field[len(field) - pad:]
+            # NOTE: Octets a capture cut off read as zeros, so a Name it cuts is not checked (#2880).
+            record = schema.__dict__.get('__short_read__')  # type: Optional[tuple[str, int]]
+            wireshark, kind = config.MIMIC == 'wireshark', schema.name_type  # type: bool, Optional[int]
+            if record is not None and not (record[0] == 'name' and record[1] >= len(name)):
+                kind = None
+            if kind == 1:
+                size, barred = _der_size(field)
+                if size is None:
+                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: no DER encoding fits its '
+                                  f'{len(field)} octet(s)', mimic='refuse' if wireshark else None)
+                elif size != len(name) or field[0] != 0x30 or barred is not None:
+                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
+                                  'one DER SEQUENCE', mimic='accept' if wireshark else None)
+            elif kind == 2:
+                try:
+                    end = read_name(name, 0, compression=False, alias=self.alias)[3]  # type: Optional[int]
+                except ProtocolError:
+                    end = None
+                # NOTE: tshark flags a nonzero octet past the first zero of the Name as ASCII, each octet over 0x7F
+                # read as U+FFFD's 3 octets, up to the Name's length (proto.c); such a Name is as unset (#3316).
+                text = name.decode('ascii', 'replace').encode()
+                zero = text.find(b'\0')
+                flagged = wireshark and zero >= 0 and any(text[zero:len(name)])
+                if end != len(name):
+                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
+                                  'one domain name', mimic='accept' if wireshark and not flagged else None)
+                elif len(name) > NAME_LIMIT:
+                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octets, over '
+                                  f'{NAME_LIMIT}', mimic='accept' if wireshark and not flagged else None)
+                elif flagged:
+                    anomalous(f'{self.alias}: [OptNo {schema.type}] name: a nonzero octet past its first zero, '
+                              'which Wireshark flags')
+            elif kind in TRUST_ANCHOR_SKI_HASHES:
+                size = hashlib.new(TRUST_ANCHOR_SKI_HASHES[kind]).digest_size
+                if len(name) != size:
+                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
+                                  f'the {size} of its SKI', mimic='accept' if wireshark else None)
+            elif kind is not None and kind not in TRUST_ANCHOR_EXPERIMENTAL:
+                why = 'reserved' if kind in (0, 255) else 'unassigned'
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name type: {kind}, {why}',
+                              mimic='accept' if wireshark else None)
+        return Data_TrustAnchorOption(
+            type=schema.type,
+            length=schema.length * 8,
+            name_type=schema.name_type,
+            pad_length=pad,
+            name=name,
+            padding=padding,
         )
 
     def _read_opt_certificate(self, schema: 'Schema_CertificateOption', *,
@@ -6451,6 +6668,79 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             addresses=address_list,
         )
 
+    def _make_opt_cga(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                      option: 'Optional[Data_CGAOption]' = None, /, *,
+                      pad_length: 'Optional[int]' = None,
+                      reserved: 'bytes' = bytes(1),
+                      parameters: 'Optional[Data_CGAParameters | Mapping[str, Any] | bytes]' = None,
+                      padding: 'Optional[bytes]' = None,
+                      **kwargs: 'Any') -> 'Schema_CGAOption':
+        """Make ND CGA option.
+
+        Args:
+            type: option type.
+            option: option data.
+            pad_length: the Pad Length; the length of ``padding`` if
+                :data:`None`.
+            reserved: the reserved octet.
+            parameters: the CGA Parameters, as a data model or a mapping of its
+                fields, which default to zeros, an empty DER SEQUENCE as the
+                Public Key and no Extension Fields, or as :obj:`bytes`, written
+                as given.
+            padding: the Padding; zeros up to the next 8-octet boundary if
+                :data:`None`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``parameters`` is none of those, or a field of
+                it, an Extension Field's Type or Data included, does not fit its
+                size, ``pad_length`` does not fit one octet, ``reserved`` is not
+                one octet, ``padding`` is not :obj:`bytes`, or the option they
+                make is no whole number of 8-octet units up to 255.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            pad_length = option.pad_length
+            reserved = option.reserved
+            parameters = option.parameters
+            padding = option.padding
+        if isinstance(parameters, (bytes, bytearray)):
+            octets = bytes(parameters)
+        elif parameters is None or isinstance(parameters, collections.abc.Mapping):
+            fields = parameters or {}  # type: Mapping[str, Any]
+            key = fields.get('public_key', bytes.fromhex('3000'))
+            if not isinstance(key, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid public key: {key!r}')
+            octets = (self._make_octets(fields.get('modifier', bytes(16)), size=16, name='modifier')
+                      + self._make_octets(fields.get('subnet_prefix', bytes(8)), size=8, name='subnet_prefix')
+                      + bytes([self._make_uint(fields.get('collision_count', 0), bits=8, name='collision_count')])
+                      + bytes(key))
+            for extension in fields.get('extensions', ()):
+                data = extension.get('data', b'') if isinstance(extension, collections.abc.Mapping) else None
+                if not isinstance(data, (bytes, bytearray)):
+                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid extension: {extension!r}')
+                size = self._make_uint(len(data), bits=16, name='extension data length')
+                octets += (self._make_uint(extension.get('type', 0), bits=16, name='extension type').to_bytes(2, 'big')
+                           + size.to_bytes(2, 'big') + bytes(data))
+        else:
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid CGA parameters: {parameters!r}')
+        if padding is None:
+            padding = bytes(-(4 + len(octets)) % 8)
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid padding: {padding!r}')
+        return Schema_CGAOption(
+            type=type,
+            length=self._make_nd_length(4 + len(octets) + len(padding), type=type),
+            pad_length=self._make_uint(len(padding) if pad_length is None else pad_length, bits=8, name='pad_length'),
+            reserved=self._make_octets(reserved, size=1, name='reserved'),
+            parameters=octets + bytes(padding),
+        )
+
     def _make_opt_signature(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
                             option: 'Optional[Data_SignatureOption]' = None, /, *,
                             reserved: 'bytes' = bytes(2),
@@ -6564,6 +6854,57 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             type=type,
             length=self._make_nd_length(2 + len(nonce), type=type),
             nonce=bytes(nonce),
+        )
+
+    def _make_opt_trust_anchor(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                               option: 'Optional[Data_TrustAnchorOption]' = None, /, *,
+                               name_type: 'int' = 1,
+                               pad_length: 'Optional[int]' = None,
+                               name: 'bytes' = bytes.fromhex('3000'),
+                               padding: 'Optional[bytes]' = None,
+                               **kwargs: 'Any') -> 'Schema_TrustAnchorOption':
+        """Make ND Trust Anchor option.
+
+        Args:
+            type: option type.
+            option: option data.
+            name_type: the Name Type, 1 for a DER encoded X.501 Name and 2 for
+                an FQDN.
+            pad_length: the Pad Length; the length of ``padding`` if
+                :data:`None`.
+            name: the Name.
+            padding: the Padding; zeros up to the next 8-octet boundary if
+                :data:`None`.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``name_type`` or ``pad_length`` does not fit one
+                octet, ``name`` or ``padding`` is not :obj:`bytes`, or the
+                option they make is no whole number of 8-octet units up to 255.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            name_type = option.name_type
+            pad_length = option.pad_length
+            name = option.name
+            padding = option.padding
+        if not isinstance(name, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid name: {name!r}')
+        if padding is None:
+            padding = bytes(-(4 + len(name)) % 8)
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid padding: {padding!r}')
+        return Schema_TrustAnchorOption(
+            type=type,
+            length=self._make_nd_length(4 + len(name) + len(padding), type=type),
+            name_type=self._make_uint(name_type, bits=8, name='name_type'),
+            pad_length=self._make_uint(len(padding) if pad_length is None else pad_length, bits=8, name='pad_length'),
+            name=bytes(name) + bytes(padding),
         )
 
     def _make_opt_certificate(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument

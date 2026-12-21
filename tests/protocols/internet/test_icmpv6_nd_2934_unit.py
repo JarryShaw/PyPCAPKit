@@ -62,8 +62,8 @@ OPTIONS = {
     'captive': bytes.fromhex('2504') + b'https://portal.example/api' + bytes(4),
     # RFC 8781 section 4: Scaled Lifetime 225, PLC 1 (/64), 96 bits of prefix.
     'pref64': bytes.fromhex('2602' '0709' '20010db80064000000000000'),
-    # Undecoded: CGA (RFC 3971) and an unassigned type.
-    'cga': bytes.fromhex('0b01' 'a1a2a3a4a5a6'),
+    # Undecoded: NBMA Shortcut Limit (RFC 2491) and an unassigned type.
+    'nbma': bytes.fromhex('0601' 'a1a2a3a4a5a6'),
     'unassigned': bytes.fromhex('c801' 'b1b2b3b4b5b6'),
 }
 
@@ -71,7 +71,7 @@ OPTIONS = {
 RS = bytes.fromhex('8500' 'abcd' '00000000') + OPTIONS['slla']
 RA = (bytes.fromhex('8600' 'abcd' '40' '88' '0708' '00007530' '000003e8')
       + b''.join(OPTIONS[name] for name in ('slla', 'mtu', 'pio', 'rio', 'rdnss', 'dnssl', 'ra_flags', 'captive',
-                                            'pref64', 'adv_interval', 'ha_info', 'cga', 'unassigned')))
+                                            'pref64', 'adv_interval', 'ha_info', 'nbma', 'unassigned')))
 NS = bytes.fromhex('8700' 'abcd' '00000000') + TARGET + OPTIONS['slla'] + OPTIONS['nonce']
 NA = bytes.fromhex('8800' 'abcd' 'e0000005') + TARGET + OPTIONS['tlla']
 REDIRECT = bytes.fromhex('8900' 'abcd' '00000000') + TARGET + DESTINATION + OPTIONS['tlla'] + OPTIONS['rh']
@@ -138,7 +138,7 @@ class NDParseTests(unittest.TestCase):
             NDOption.Route_Information_Option, NDOption.Recursive_DNS_Server_Option,
             NDOption.DNS_Search_List_Option, NDOption.RA_Flags_Extension_Option, NDOption.DHCP_Captive_Portal,
             NDOption.PREF64_option, NDOption.Advertisement_Interval_Option,
-            NDOption.Home_Agent_Information_Option, NDOption.CGA_option, 200,
+            NDOption.Home_Agent_Information_Option, NDOption.NBMA_Shortcut_Limit_Option, 200,
         ])
 
     def test_each_ra_flag_is_its_own_bit(self) -> None:
@@ -243,7 +243,7 @@ class NDParseTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.data import UnknownOption
 
         options = parse(RA).info.options
-        for code, data in ((NDOption.CGA_option, 'a1a2a3a4a5a6'), (200, 'b1b2b3b4b5b6')):
+        for code, data in ((NDOption.NBMA_Shortcut_Limit_Option, 'a1a2a3a4a5a6'), (200, 'b1b2b3b4b5b6')):
             with self.subTest(code=code):
                 option = options[code]
                 self.assertIs(type(option), UnknownOption)
@@ -507,7 +507,7 @@ class NDMakeTests(unittest.TestCase):
                                (38, {'lifetime': 1800, 'prefix_length': 64, 'prefix': '2001:db8:64::'}),
                                (7, {'interval': 600000}),
                                (8, {'preference': 10, 'lifetime': 1800}),
-                               (11, {'data': bytes.fromhex('a1a2a3a4a5a6')}),
+                               (6, {'data': bytes.fromhex('a1a2a3a4a5a6')}),
                                (200, {'data': bytes.fromhex('b1b2b3b4b5b6')}),
                            ])
         self.assertEqual(packet.hex(), RA.hex())
@@ -607,10 +607,10 @@ class NDRegistryTests(unittest.TestCase):
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter('ignore')
-                register_icmpv6_option(NDOption.CGA_option, (parser, maker))
-            packet = RS + OPTIONS['cga']
+                register_icmpv6_option(NDOption.NBMA_Shortcut_Limit_Option, (parser, maker))
+            packet = RS + OPTIONS['nbma']
             parsed = parse(packet)
-            self.assertEqual(parsed.info.options[NDOption.CGA_option].data.hex(), 'a6a5a4a3a2a1')
+            self.assertEqual(parsed.info.options[NDOption.NBMA_Shortcut_Limit_Option].data.hex(), 'a6a5a4a3a2a1')
             self.assertEqual(ICMPv6.from_data(parsed.info).data.hex(), packet.hex())
         finally:
             ICMPv6.__option__.clear()

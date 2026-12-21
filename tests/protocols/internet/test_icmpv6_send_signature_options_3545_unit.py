@@ -17,6 +17,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import collect_protocol_warnings, mimic
+from tests.protocols.internet.test_icmpv6_send_certificate_option_3545_unit import MTU, construct, ipv6, parse
 
 if TYPE_CHECKING:
     from typing import Any
@@ -33,31 +34,9 @@ SIGNATURE = bytes(range(0xa0, 0xac))
 RSA = bytes([12, 4, 0, 0]) + KEY_HASH + SIGNATURE
 #: Another, Length 3, its Reserved and Padding zero.
 SHORTEST = bytes([12, 3, 0, 0]) + KEY_HASH[::-1] + b'\xde\xad\xbe\xef'
-#: An MTU option of 1500 (RFC 4861 section 4.6.4), after them.
-MTU = bytes.fromhex('05010000000005dc')
-#: A Router Solicitation holding the three, after its Reserved (RFC 4861 section 4.1).
+#: A Router Solicitation holding the two after its Reserved (RFC 4861 section 4.1), then an MTU option
+#: of 1500 (RFC 4861 section 4.6.4).
 MESSAGE = bytes.fromhex('8500abcd' '00000000') + RSA + SHORTEST + MTU
-
-
-def parse(packet: bytes) -> 'Any':
-    """``packet`` parsed on its own."""
-    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
-
-    return ICMPv6(io.BytesIO(packet), len(packet))
-
-
-def construct(layer: 'Any') -> 'Any':
-    """A fresh construction from the data model ``layer`` parsed into."""
-    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
-
-    return ICMPv6.from_fields(type=layer.info.type, code=layer.info.code, checksum=layer.info.checksum,
-                              body=layer.info)
-
-
-def ipv6(payload: bytes, length: int) -> bytes:
-    """An IPv6 header carrying ICMPv6 and declaring ``length`` payload octets, then ``payload``."""
-    return (bytes.fromhex('60000000') + length.to_bytes(2, 'big') + bytes([58, 255])
-            + bytes(15) + b'\x01' + bytes(15) + b'\x02' + payload)
 
 
 class SignatureOptionTests(unittest.TestCase):

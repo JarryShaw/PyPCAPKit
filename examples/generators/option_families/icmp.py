@@ -303,9 +303,14 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_NDOption.Home_Agent_Information_Option: {'preference': 10, 'lifetime': 1800},
         Enum_NDOption.Source_Address_List: {'addresses': ['2001:db8::1', '2001:db8::2']},
         Enum_NDOption.Target_Address_List: {'addresses': ['2001:db8::3']},
+        # CGA Parameters holding an rsaEncryption SubjectPublicKeyInfo [RFC 3971 section 5.1].
+        Enum_NDOption.CGA_option: {'parameters': {'modifier': bytes(range(16)), 'public_key': bytes.fromhex(
+            '3014300d06092a864886f70d0101010500' '0303003000')}},
         Enum_NDOption.RSA_Signature_option: {'key_hash': bytes(range(16)), 'signature': bytes(range(1, 13))},
         Enum_NDOption.Timestamp_option: {'seconds': 0x6553F100, 'fraction': 0x8000},
         Enum_NDOption.Nonce_option: {'nonce': bytes(range(1, 7))},
+        # A DER X.501 Name of one RDN, CN=CA [RFC 3971 section 6.4.3].
+        Enum_NDOption.Trust_Anchor_option: {'name_type': 1, 'name': bytes.fromhex('300d310b3009060355040313024341')},
         # A DER SEQUENCE holding an INTEGER, standing in for an X.509v3 certificate [RFC 3971 section 6.4.4].
         Enum_NDOption.Certificate_option: {'cert_type': 1, 'certificate': bytes.fromhex('3003020105')},
         Enum_NDOption.Route_Information_Option: {'prefix_length': 48, 'prf': 1, 'lifetime': 3600,

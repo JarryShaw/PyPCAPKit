@@ -27,6 +27,7 @@ from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathAdvertisement as Schema_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.schema import \
     CertificationPathSolicitation as Schema_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.schema import CGAOption as Schema_CGAOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     DestinationUnreachable as Schema_DestinationUnreachable
 from pcapkit.protocols.internet.icmpv6.schema import DNSSLOption as Schema_DNSSLOption
@@ -98,6 +99,7 @@ from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schem
 from pcapkit.protocols.internet.icmpv6.schema import SignatureOption as Schema_SignatureOption
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
+from pcapkit.protocols.internet.icmpv6.schema import TrustAnchorOption as Schema_TrustAnchorOption
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
 
@@ -111,6 +113,9 @@ from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathSolicitation as Data_CertificationPathSolicitation
+from pcapkit.protocols.internet.icmpv6.data import CGAExtension as Data_CGAExtension
+from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
+from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
 from pcapkit.protocols.internet.icmpv6.data import \
     DestinationUnreachable as Data_DestinationUnreachable
@@ -187,6 +192,7 @@ from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_Ro
 from pcapkit.protocols.internet.icmpv6.data import SignatureOption as Data_SignatureOption
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
+from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_TrustAnchorOption
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
