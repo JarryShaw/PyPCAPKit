@@ -138,6 +138,16 @@ class TestTheWorkflow(unittest.TestCase):
             'another workflow dispatched': in_step('run', value=DISPATCH.replace(TARGET, 'milestone.yml')),
             'a dispatch input from the payload': in_step(
                 'run', value=DISPATCH + ' -f "inputs[tag]=${{ github.event.release.tag_name }}"'),
+            # Each row below trips its check alone, where a row above may trip another with it.
+            'dispatch made conditional': setting('jobs', 'dispatch', 'if', value='${{ always() }}'),
+            'a cap over 5 minutes': setting('jobs', 'dispatch', 'timeout-minutes', value=10),
+            'the step renamed': in_step('name', value='Dispatch'),
+            'the step running an action': in_step('uses', value='actions/github-script@v7'),
+            'the step made conditional': in_step('if', value='${{ always() }}'),
+            "a second variable in the step's env": in_step('env', 'GH_REPO', value=REPO),
+            'PROJECT_TOKEN in the name': setting('name', value='Project Status on Release, by PROJECT_TOKEN'),
+            'the payload in the name': setting('name', value='Project Status on github.event.release'),
+            'a checkout in the name': setting('name', value='Project Status on Release after a checkout'),
         }
         for label, mutate in sorted(mutations.items()):
             with self.subTest(mutation=label):
