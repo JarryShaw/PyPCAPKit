@@ -727,7 +727,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
     markup's text, as its arguments, content or comment, or a version directive's arguments, on the
     lines indented past it up to a blank line however deep; a marker with no text after it, and a table's
     row, opens none. In a ``.py`` file both lines are in one string or run, whose first line's edge
-    Sphinx takes from the lines after. A docstring's first line, with any line it goes on to past a
+    Sphinx takes from the lines after. A string's text ends where its closing quotes open (:func:`prose`),
+    so a line of them alone is blank. A docstring's first line, with any line it goes on to past a
     backslash, is read as Sphinx takes it (:func:`openers`), at the margin of the lines after it, and
     an entry of a Google section in
     :data:`FIELDS`, any line at its indent, or a :data:`RETURNS` or :data:`YIELDS` section's first line,
@@ -907,8 +908,8 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 # NOTE: docutils ends the field marker napoleon writes for a name holding ``:: `` there, its colon's
                 # too, so the name's rest opens a paragraph in the field's body, the entry's text going on it (#3941).
                 name = line[indent:].strip() if begin is None else line[indent:begin].rstrip()[:-1].strip()
-                ending = next((row for row in lines[number:last.get(unit, len(lines))] if row.strip() not in (
-                    '', '"""', "'''") and len(row) - len(row.lstrip()) <= indent), '')
+                ending = next((row for row in lines[number:last.get(unit, len(lines))]
+                               if row.strip() and len(row) - len(row.lstrip()) <= indent), '')
                 below = next((len(row) - len(row.lstrip()) for row in lines[number:] if row.strip()), 0)
                 # NOTE: a line short of the entry's indent goes on the last field's body, a type's that Sphinx's
                 # DocFieldTransformer drops, or a definition docutils opens at the name's rest, the term holding the
@@ -1089,7 +1090,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                 # up to a blank line (#3941).
                 moved = (attribute and number in heads and field is None and line.rstrip().endswith('::')
                          and bool(remainder := [row for row in lines[number:last.get(unit, len(lines))]
-                                                if row.strip() not in ('', '"""', "'''")])
+                                                if row.strip()])
                          and len(remainder[0]) - len(remainder[0].lstrip())
                          == min(len(row) - len(row.lstrip()) for row in remainder))
                 if unit is not None and other and not glued and (markup := EXPLICIT.match(line, at)):
@@ -1189,8 +1190,6 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     verse = start - moved  # as docutils' line_block_line reads it, up to a blank line
                 if unit is not None and number > rows and TOP.match(line, start):  # not a table's own border
                     limit = last[unit] - 1 if module else len(lines) - 1
-                    if module and lines[limit].strip() in ('"""', "'''"):
-                        limit -= 1  # Sphinx drops a docstring's closing quotes, leaving a blank line
                     end, refused = table(lines, number - 1, start, limit)
                     skip, rows = (end + 1, 0) if refused else (0, end + 1)
                 if number <= rows:  # a table's row, not a paragraph
@@ -1229,7 +1228,7 @@ def directives(paths: 'list[pathlib.Path]', root: 'pathlib.Path') -> 'list[tuple
                     desc = (line[indent:] if number in aligned else head if number in heads
                             else line[splits[-1] if splits else indent:])
                     least = min((len(row) - len(row.lstrip()) for row in lines[number:last[unit]]
-                                 if row.strip() not in ('', '"""', "'''")), default=indent)
+                                 if row.strip()), default=indent)
                     literal = literal if number in aligned else least + opening(desc)[0]  # past its list markers
                     if attribute and desc.rstrip().endswith('::') and LISTED.match(desc) is None and inset == least:
                         # NOTE: under a paragraph's text with no blank line below, a definition list's definition,
@@ -3738,15 +3737,31 @@ class ReadingTests(unittest.TestCase):
                 self.assertEqual(self.read(name, *lines), found)
 
     def test_a_docstring_s_last_line_is_read_up_to_its_closing_quotes(self) -> 'None':
-        """A docstring's last line holds reST up to its closing quotes, as Sphinx reads it, and the code
-        after a docstring or a doc-comment is no second line for an enumerator there."""
-        self.assertEqual(self.read(
-            'module.py',
-            'def f():', '    """Summary.', '', '    .. versionadded:: 9.9.1"""', '',                  # 1
-            'def g():', '    """Summary.', '', '    1. .. versionadded:: 9.9.2"""',                   # 6
-            '    return None', '', 'class K:', '    #: 1. .. versionadded:: 9.9.3', '    X = 1',      # 10
-        ), [('module.py:4: versionadded', '9.9.1'), ('module.py:9: versionadded', '9.9.2'),
-            ('module.py:13: versionadded', '9.9.3')])
+        """A string's last line holds reST up to its closing quotes, as Sphinx reads a docstring's, so a directive
+        on the line they close names the version before them, in a module's, a class's, a function's or an
+        attribute's docstring, a raw one or another string, whichever quotes close it; quotes on a line of their
+        own and a one-line docstring's leave the version as it is. The code after a docstring or a doc-comment
+        is no second line for an enumerator there."""
+        for quote in ('"""', "'''"):
+            with self.subTest(quote=quote):
+                self.assertEqual(self.read(
+                    'module.py',
+                    f'{quote}Module.', '', f'.. versionadded:: 9.9.1{quote}', '',                               # 1
+                    'class A:', f'    {quote}Class.', '', f'    .. versionchanged:: 9.9.2{quote}', '',          # 5
+                    '    def f(self):', f'        {quote}Function.', '',                                       # 10
+                    f'        .. deprecated:: 9.9.3{quote}', '',                                               # 13
+                    '    x = 1', f'    {quote}Attribute.', '', f'    .. versionremoved:: 9.9.4{quote}', '',     # 15
+                    'def g():', f'    r{quote}Raw.', '', f'    .. versionadded:: 9.9.5{quote}', '',             # 20
+                    'g(', f'    {quote}Text.', '', f'    .. versionchanged:: 9.9.6{quote})', '',                # 25
+                    'def h():', f'    {quote}Own line.', '', '    .. deprecated:: 9.9.7', f'    {quote}', '',     # 30
+                    'def k():', f'    {quote}.. versionremoved:: 9.9.8{quote}', '',                            # 36
+                    'def m():', f'    {quote}Summary.', '', f'    1. .. versionadded:: 9.9.9{quote}',            # 39
+                    '    return None', '', 'class K:', '    #: 1. .. versionadded:: 9.9.10', '    X = 1',      # 43
+                ), [('module.py:3: versionadded', '9.9.1'), ('module.py:8: versionchanged', '9.9.2'),
+                    ('module.py:13: deprecated', '9.9.3'), ('module.py:18: versionremoved', '9.9.4'),
+                    ('module.py:23: versionadded', '9.9.5'), ('module.py:28: versionchanged', '9.9.6'),
+                    ('module.py:33: deprecated', '9.9.7'), ('module.py:37: versionremoved', '9.9.8'),
+                    ('module.py:42: versionadded', '9.9.9'), ('module.py:46: versionadded', '9.9.10')])
 
     def test_a_doc_s_first_line_opens_its_block_past_the_indent_the_lines_below_are_dedented_to(self) -> 'None':
         """A docstring's first line, an attribute's or a doc-comment's past napoleon's split, opens a literal
