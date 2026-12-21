@@ -75,6 +75,24 @@ class RequiresPythonFloorTests(unittest.TestCase):
                     if constant_from_floor(operator, (int(major), int(minor)))]
         self.assertEqual(constant, [])
 
+    def test_a_marker_constant_from_the_floor_is_caught(self) -> None:
+        """The fault case: a ``python_version`` marker below the floor, or ``<`` or ``>=`` the floor itself, reads
+        the same on every version from it; one at the floor otherwise, or above it, does not."""
+        below, floor, above = (f'{major}.{minor}' for major, minor in ((FLOOR[0], FLOOR[1] - 1), FLOOR,
+                                                                         (FLOOR[0], FLOOR[1] + 1)))
+        cases = (
+            (f"tomli; python_version < '{floor}'", True), (f"tomli; python_version >= '{floor}'", True),
+            (f"tomli; python_version <= '{below}'", True), (f"tomli; python_version > '{below}'", True),
+            (f"tomli; python_version == '{below}'", True), (f"tomli; python_version != '{below}'", True),
+            (f"tomli; python_version < '{above}'", False), (f"tomli; python_version>='{above}'", False),
+            (f"tomli; python_version <= '{floor}'", False), (f'tomli; python_version > "{floor}"', False),
+            (f"tomli; python_version == '{floor}'", False), (f"tomli; python_version != '{floor}'", False),
+        )
+        for text, constant in cases:
+            with self.subTest(text=text):
+                found = [constant_from_floor(op, (int(major), int(minor))) for op, major, minor in MARKER.findall(text)]
+                self.assertEqual(found, [constant])
+
     def test_vermin_targets_the_floor(self) -> None:
         text = (ROOT / 'vermin.ini').read_text(encoding='utf-8')
         self.assertEqual(re.findall(r'(?m)^targets = (.+)$', text), ['3.8'])
