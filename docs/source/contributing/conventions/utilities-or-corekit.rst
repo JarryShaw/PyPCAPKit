@@ -122,8 +122,9 @@ logic simply configured and shared across protocols.
 *  A protocol asks the core rather than the record's keys:
    :func:`~pcapkit.corekit.schema.short_read.cut_at` for the record,
    :func:`~pcapkit.corekit.schema.short_read.field_cut` for whether a check's own
-   field was cut, and :func:`~pcapkit.corekit.schema.short_read.record_cut` to
-   record one.
+   field was cut, :func:`~pcapkit.corekit.schema.short_read.record_cut` to
+   record one on a schema, and :func:`~pcapkit.corekit.schema.short_read.keep_cut`
+   to keep one on an info or a data model.
 *  A field declares its policy: ``on_cut``, what it does with data ending inside it;
    ``sized_by``, the field whose check a cut inside it waives; and ``refused``,
    whether its layer refuses the value read

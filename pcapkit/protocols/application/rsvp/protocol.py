@@ -46,7 +46,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import check_padding
-from pcapkit.corekit.schema.short_read import _frame_missing
+from pcapkit.corekit.schema.short_read import _frame_missing, cut_at
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (_ADSPEC_GENERAL, _AS_SUBOBJECT,
                                                       _EXPLICIT_READS, _EXPLICIT_SIZES,
@@ -387,8 +387,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
 
         # NOTE: A cut inside the header leaves no RSVP Length to read the message by, so it is
         # refused; one inside the body is the short read's, and the body ends with it.
-        cut = schema.__dict__.get('__short_read__')
-        if (cut is not None and cut[0] != 'body') or length < RSVP_HEADER_LENGTH:
+        cut = cut_at(schema)
+        if (cut is not None and cut.field != 'body') or length < RSVP_HEADER_LENGTH:
             raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
         # NOTE: Wireshark and Scapy read any version as version 1, and Wireshark a Length below
         # the header's as the header alone.
@@ -411,7 +411,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         self._rsvp_wire = max(wire, schema.length)  # pylint: disable=attribute-defined-outside-init
         self._rsvp_after = (0, 0)  # pylint: disable=attribute-defined-outside-init
 
-        body = schema.body if cut is None else schema.body[:cut[1]]
+        body = schema.body if cut is None else schema.body[:cut.count]
         rsvp = Data_RSVP(
             version=version,
             flags=schema.vers_flags['flags'],
@@ -505,7 +505,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # NOTE: Another Length would read back with octets moved between the body and the payload,
         # unless it is below the header of a message with no body, or past the body a cut ended.
         if (total_length != size and (octets or total_length >= RSVP_HEADER_LENGTH)
-                and (self.__short_read__ is None or total_length < size)):
+                and (cut_at(self) is None or total_length < size)):
             raise ProtocolError(f'{self.alias}: length {total_length} is not the {size} octet(s) of the message')
 
         schema = Schema_RSVP(
@@ -1289,7 +1289,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
 
         """
         items = list(data)
-        return b''.join(self._make_rsvp_object(item, cut=index == len(items) - 1 and self.__short_read__ is not None)
+        return b''.join(self._make_rsvp_object(item, cut=index == len(items) - 1 and cut_at(self) is not None)
                         for index, item in enumerate(items))
 
     def _make_obj_unknown(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',  # pylint: disable=unused-argument

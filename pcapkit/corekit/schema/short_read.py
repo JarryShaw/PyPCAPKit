@@ -12,7 +12,8 @@ its own where the cut fell (:issue:`2880`), and those of its own length how many
 were on the wire (:issue:`3531`, :issue:`3537`). Every cut is one :class:`Cut` record,
 read through :func:`cut_at` and :func:`field_cut` and made through :func:`record_cut`,
 an IP layer's framing through :func:`carry_framing` and :func:`framing_length`
-(:issue:`3890`). It names the protocol and schema classes for type checking only,
+(:issue:`3890`), and kept on an info or a data model through :func:`keep_cut`
+(:issue:`4132`). It names the protocol and schema classes for type checking only,
 since those import it. It is one of the :mod:`pcapkit.corekit.schema`
 helpers shared across the schema layer, not part of the header schema framework in
 :mod:`pcapkit.protocols.schema`; see :ref:`utilities-or-corekit`.
@@ -47,12 +48,13 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.corekit.infoclass import Info
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
     _PB = TypeVar('_PB', bound=ProtocolBase)
 
-__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carry_cut', 'cut_pending',
+__all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'keep_cut', 'record_frame_cut', 'carry_cut', 'cut_pending',
            'keep_short_read', 'replay_short_read', 'hoist_short_read', 'cut_on_its_own', 'framing_length',
            'carry_framing', 'fill_short_options', 'ends_inside_option', 'option_data_length']
 
@@ -255,6 +257,28 @@ def record_cut(schema: 'Schema', field: 'str', count: 'int', *,
         if packet is not None:
             packet.setdefault('__short_read__', record)
     return record
+
+
+def keep_cut(info: 'Info', record: 'Optional[Cut]', width: 'Optional[int]' = None) -> 'None':
+    """Record where the data ended on an info or a data model.
+
+    Args:
+        info: The info a protocol is rebuilt from, or the data model of a part of it.
+        record: The cut, as :func:`cut_at` reads it; :data:`None` records nothing.
+        width: The length the parse read the header at, which the rebuild is read at in turn,
+            as :func:`keep_short_read` records it; :data:`None` for none.
+
+    The cut is kept as its ``(field, count)`` pair, which :func:`cut_at` reads back.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if record is None:
+        return
+    update = {'__short_read__': tuple(record)}  # type: dict[str, Any]
+    if width is not None:
+        update['__short_width__'] = width
+    info.__update__(update)
 
 
 def carry_cut(packet: 'dict[str, Any]') -> 'dict[str, Any]':

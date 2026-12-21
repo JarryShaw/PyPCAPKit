@@ -60,6 +60,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField, StringField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
+from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
@@ -2861,7 +2862,7 @@ def _message_refused(message: 'Packet', packet: 'dict[str, Any]') -> 'bool':
     """
     # NOTE: ``Schema.unpack`` notes the data field's short read before unpacking it, so the
     # context tells what ``MH.read`` and ``MH._read_msg_has`` read off the header (#3833, #3834).
-    return (('__short_read__' not in packet and '__short_read__' in message.__dict__)
+    return ((cut_at(packet) is None and cut_at(message) is not None)
             or (isinstance(message, HomeAgentSwitchMessage)
                 and 8 + 16 * message.count > ext_len_to_octets(packet['length'])))
 

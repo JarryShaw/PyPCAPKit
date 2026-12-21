@@ -133,7 +133,7 @@ from pcapkit.corekit.fields.collections import ListField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import cut_at, record_cut
+from pcapkit.corekit.schema.short_read import cut_at, keep_cut, record_cut
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.radiotap.const import (_FIXED_HEADER_LEN, _IT_PRESENT_EXTENDED,
                                                    _PRESENT_WORD_BITS, _PRESENT_WORD_LEN,
@@ -2230,9 +2230,7 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
         else:
             entry = layout[0](tlv_type, cast('Schema_Field', schema))
 
-        record = cut_at(schema)
-        if record is not None:
-            entry.__update__({'__short_read__': tuple(record)})
+        keep_cut(entry, cut_at(schema))
         return entry
 
     def _make_tlv_data(self, tlv_type: 'Enum_FieldType',
