@@ -282,6 +282,9 @@ RESERVED_BITS = {
     'AddressRegistrationOption': {'reserved1': None, 'reserved2': None, 'tid': None},
     # RFC 6775 section 4.2, the Context Prefix's padding past the Context Length among them.
     'SixLoWPANContextOption': {'reserved1': None, 'reserved2': None, 'prefix': 'context_length'},
+    # RFC 8928 sections 4.3 and 4.4.
+    'CryptoIDParametersOption': {'reserved1': None, 'padding': None},
+    'NDPSignatureOption': {'reserved1': None, 'reserved2': None, 'padding': None},
 }
 
 #: Fields of :data:`RESERVED_BITS` reserved only where another field of their
@@ -289,13 +292,11 @@ RESERVED_BITS = {
 #: values, by data model and field: the Reserved of a CARD or CXTP message, as
 #: another Experimental Mobility protocol may define it (:rfc:`4065#section-8`);
 #: the TID of a Duplicate Address message of Code Suffix 0, the Reserved octet
-#: of :rfc:`6775#section-4.4` there (:rfc:`8505#section-4.2`); and a Prefix's
+#: of :rfc:`6775#section-4.4` there (:rfc:`8505#section-4.2`); a Prefix's
 #: padding past a Prefix Length of 16 to 120 (:rfc:`9926#section-7.3`), the
-#: Prefix Length one the data ends before reading as zero; the two high-order
-#: bits of an Address Registration option's Status octet where its P-Field is
-#: not 3, as in an NS of P-Field 3 they hold the F flag and a Prefix Length
-#: (:rfc:`9926#section-7.2`); and its TID where its T flag is unset, the
-#: Reserved octet of :rfc:`6775#section-4.1` there (:rfc:`8505#section-4.1`).
+#: Prefix Length one the data ends before reading as zero; and an Address
+#: Registration option's TID where its T flag is unset, the Reserved octet of
+#: :rfc:`6775#section-4.1` there (:rfc:`8505#section-4.1`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_WHERE = {
@@ -310,7 +311,6 @@ RESERVED_WHERE = {
         'tid': ('code_suffix', (0,)),
     },
     'AddressRegistrationOption': {
-        'reserved1': ('p_field', (0, 1, 2)),
         'tid': ('t_flag', (False,)),
     },
 }
@@ -342,23 +342,27 @@ SPARE_BITS = {
 }
 
 #: Data models of :data:`RESERVED_BITS` and :data:`SPARE_BITS` whose fields
-#: each engine reads, silently, by its name: Wireshark all of them
-#: (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
+#: each engine reads, silently, by its name: Wireshark all but the Crypto-ID
+#: Parameters and NDP Signature options, which ``dissect_icmpv6_nd_opt`` leaves
+#: undecoded (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
 #: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
 #: of and the CGA, RSA Signature, Timestamp, Trust Anchor, Certificate, Proxy
-#: Signature, Address Registration and 6LoWPAN Context options, which it reads
+#: Signature, Address Registration, 6LoWPAN Context, Crypto-ID Parameters and
+#: NDP Signature options, which it reads
 #: as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
 RESERVED_READERS = {
-    'wireshark': frozenset(RESERVED_BITS).union(SPARE_BITS),
+    'wireshark': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
+        'CryptoIDParametersOption', 'NDPSignatureOption',
+    }),
     'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
     'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
         'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
-        'AddressRegistrationOption', 'SixLoWPANContextOption',
+        'AddressRegistrationOption', 'SixLoWPANContextOption', 'CryptoIDParametersOption', 'NDPSignatureOption',
     }),
 }
 

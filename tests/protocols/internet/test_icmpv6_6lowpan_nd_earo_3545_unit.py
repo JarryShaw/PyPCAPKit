@@ -3,10 +3,11 @@
 
 A Status, an Opaque, the flags r, C (RFC 8928 section 4.2), P (RFC 9685 section 7.1), I, R and T,
 a TID, a Registration Lifetime and a ROVR of the octets the Length leaves. The Status is read as an
-NA carries it, its two high-order bits reserved (RFC 9010 section 8) where the P-Field is not 3: in
-an NS of P-Field 3 they hold the F flag and a Prefix Length (RFC 9926 section 7.2). The reserved
-bits, the TID of a T flag unset, RFC 6775 section 4.1's Reserved octet there, and an I field other
-than 0, warn, and read silently under ``PCAPKIT_MIMIC=wireshark``, as tshark 5.0.1 reads them. A
+NA carries it, its two high-order bits reserved (RFC 9010 section 8), but in an NS of P-Field 3,
+where they hold the F flag and a Prefix Length (RFC 9926 section 7.2); any other NS holds 0 there
+(RFC 8505 section 4.1). The reserved bits, the TID of a T flag unset, RFC 6775 section 4.1's
+Reserved octet there, and an I field other than 0, warn, and read silently under
+``PCAPKIT_MIMIC=wireshark``, as tshark 5.0.1 reads them. A
 Length other than 2 to 5 warns, under ``wireshark`` too, as tshark flags the ROVR's length
 "Invalid ROVR length". One of a T flag unset is RFC 6775's ARO (RFC 8505 section 5.1), whose
 Length other than 2 warns in its place, under ``wireshark`` too, as tshark flags the octets past
@@ -336,10 +337,17 @@ class AddressRegistrationRuleTests(unittest.TestCase):
             self.check(earo(flags=0x01, tid=255, head=head), '', VALUES)
 
     def test_reserved_bits(self) -> None:
-        """The flags' r bit, and the Status octet's two high-order bits where the P-Field is not 3."""
+        """The flags' r bit, and the Status octet's two high-order bits but in an NS of P-Field 3.
+
+        An NA's Status octet carries a Status whatever its P-Field (RFC 9926 section 7.2).
+
+        """
         self.check(earo(flags=0x81), 'ICMPv6: [OptNo 33] invalid reserved2: reserved bits 0x1, not 0', ('wireshark',))
-        for flags in (0x01, 0x11, 0x21):
+        for flags in (0x01, 0x11, 0x21, 0x31):
             self.check(earo(status=0xC5, flags=flags, head=NA),
                        'ICMPv6: [OptNo 33] invalid reserved1: reserved bits 0x3, not 0', ('wireshark',))
-        for head in (NS, NA):
-            self.check(earo(status=0xC0, flags=0x31, head=head), '', VALUES)
+        self.check(earo(status=0xC0, flags=0x31, head=NA),
+                   'ICMPv6: [OptNo 33] invalid reserved1: reserved bits 0x3, not 0', ('wireshark',))
+        self.check(earo(status=0x40, flags=0x31, head=NA),
+                   'ICMPv6: [OptNo 33] invalid reserved1: reserved bits 0x1, not 0', ('wireshark',))
+        self.check(earo(status=0xC0, flags=0x31), '', VALUES)

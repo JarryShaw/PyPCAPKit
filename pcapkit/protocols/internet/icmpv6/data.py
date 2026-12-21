@@ -56,7 +56,7 @@ __all__ = [
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
     'RAFlagsExtensionOption', 'DNSSLOption', 'AddressRegistrationOption', 'SixLoWPANContextOption',
     'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption',
-    'PREF64Option',
+    'PREF64Option', 'CryptoIDParametersOption', 'NDPSignatureOption',
 
     'CGAExtension', 'CGAParameters', 'CompressedName', 'RawName',
 ]
@@ -1922,10 +1922,16 @@ class AddressRegistrationOption(NDOption):
 
     """
 
-    #: Status (:rfc:`9010#section-8`).
-    status: 'Enum_AROStatus | int'
+    #: Status (:rfc:`9010#section-8`); :data:`None` where the octet holds :attr:`prefix_length`.
+    status: 'Optional[Enum_AROStatus | int]'
     #: Reserved, the two high-order bits of the octet holding :attr:`status`.
     reserved1: 'Optional[int]'
+    #: F flag, set where the Registering Node forwards the Registered Prefix's packets to the outside
+    #: (:rfc:`9926#section-7.2`); :data:`None` as :attr:`prefix_length`.
+    f_flag: 'Optional[bool]'
+    #: Prefix Length, in bits, in place of :attr:`status` in an NS of P-Field 3 (:rfc:`9926#section-7.2`);
+    #: :data:`None` elsewhere.
+    prefix_length: 'Optional[int]'
     #: Opaque.
     opaque: 'int'
     #: Reserved, the high-order bit of the flags (:rfc:`9926#section-7.2`).
@@ -1948,8 +1954,9 @@ class AddressRegistrationOption(NDOption):
     rovr: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'Enum_AROStatus | int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
-                     reserved1: 'Optional[int]', opaque: 'int', reserved2: 'int', c_flag: 'bool',
+        def __init__(self, type: 'Enum_NDOption', length: 'int', status: 'Optional[Enum_AROStatus | int]',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     reserved1: 'Optional[int]', f_flag: 'Optional[bool]', prefix_length: 'Optional[int]',
+                     opaque: 'int', reserved2: 'int', c_flag: 'bool',
                      p_field: 'Enum_PField', i_field: 'int', r_flag: 'bool', t_flag: 'bool', tid: 'int',
                      lifetime: 'int', rovr: 'bytes') -> 'None': ...
 
@@ -2083,3 +2090,56 @@ class PREF64Option(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', scaled_lifetime: 'int', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      plc: 'int', prefix_length: 'Optional[int]', prefix: 'IPv6Address') -> 'None': ...
+
+
+@info_final
+class CryptoIDParametersOption(NDOption):
+    """Data model for a Crypto-ID Parameters option (:rfc:`8928#section-4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved1.
+    reserved1: 'int'
+    #: Public Key Length, in octets.
+    key_length: 'int'
+    #: Crypto-Type, as IANA's Crypto-Types registry numbers it (:rfc:`8928#section-8.2`).
+    crypto_type: 'int'
+    #: Modifier.
+    modifier: 'int'
+    #: EARO Length, that of the Address Registration option whose ROVR holds the Crypto-ID.
+    earo_length: 'int'
+    #: Public Key.
+    public_key: 'bytes'
+    #: Padding.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved1: 'int', key_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     crypto_type: 'int', modifier: 'int', earo_length: 'int', public_key: 'bytes',
+                     padding: 'bytes') -> 'None': ...
+
+
+@info_final
+class NDPSignatureOption(NDOption):
+    """Data model for an NDP Signature option (:rfc:`8928#section-4.4`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved1.
+    reserved1: 'int'
+    #: Signature Length, in octets.
+    signature_length: 'int'
+    #: Reserved2.
+    reserved2: 'bytes'
+    #: Digital Signature.
+    signature: 'bytes'
+    #: Padding.
+    padding: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', reserved1: 'int', signature_length: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called
+                     reserved2: 'bytes', signature: 'bytes', padding: 'bytes') -> 'None': ...

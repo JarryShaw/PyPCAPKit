@@ -329,6 +329,10 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
                                                            'address': '2001:db8::1'},
         # The E and G flags, EARO support and GHC capable [RFC 8505 section 4.3, RFC 7400 section 3.3].
         Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option: {'e_flag': True, 'g_flag': True},
+        # An Ed25519 key and signature, Crypto-Type 1 [RFC 8928 section 8.2].
+        Enum_NDOption.Crypto_ID_Parameters_Option: {'crypto_type': 1, 'earo_length': 3,
+                                                    'public_key': bytes(range(32))},
+        Enum_NDOption.NDP_Signature_Option: {'signature': bytes(range(64))},
         Enum_NDOption.DHCP_Captive_Portal: {'uri': b'https://portal.example/api'},
         Enum_NDOption.PREF64_option: {'lifetime': 1800, 'prefix_length': 64, 'prefix': '2001:db8:64::'},
     }
