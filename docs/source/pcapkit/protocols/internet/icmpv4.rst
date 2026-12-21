@@ -38,6 +38,9 @@ Octets      Bits        Name                    Description
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. autoattribute:: __type__
       :no-value:
 
@@ -62,7 +65,6 @@ Octets      Bits        Name                    Description
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _checksum_octets
    .. automethod:: _read_data_type_none
    .. automethod:: _read_data_type_echo
    .. automethod:: _read_data_type_destination_unreachable
@@ -118,6 +120,7 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_discovery_extensions
    .. automethod:: _read_domain_names
    .. automethod:: _make_domain_names
+   .. automethod:: _checksum_octets
 
 .. _mimic-mode-icmpv4:
 

@@ -32,6 +32,9 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.icmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
@@ -133,6 +136,45 @@ if TYPE_CHECKING:
     TypeConstructor = Callable[[Enum_Type, DefaultArg(Optional[Data_ICMPv4]), KwArg(Any)], Schema_ICMPv4Type]
 
 __all__ = ['ICMPv4']
+
+
+def _read_cover(layer: 'ICMPv4', octets: 'bytes', schema: 'Schema_ICMPv4',
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED` where
+        the header records a cut, which leaves part of what the checksum covers
+        uncaptured, as for GRE and IGMP (:issue:`2711`); otherwise the message,
+        as :meth:`ICMPv4._checksum_octets` gives it, to the length the enclosing
+        layer gives (:rfc:`792`).
+
+    """
+    if cut_at(schema) is not None:
+        return ChecksumStatus.TRUNCATED
+    return Cover(layer._checksum_octets(octets), {'length': context.length})  # pylint: disable=protected-access
+
+
+def _make_cover(layer: 'ICMPv4', octets: 'bytes', schema: 'Schema_ICMPv4', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the message built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The message, as :meth:`ICMPv4._checksum_octets` gives it (:rfc:`792`).
+
+    """
+    return Cover(layer._checksum_octets(octets))  # pylint: disable=protected-access
 
 
 class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
@@ -247,6 +289,10 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the message declares, over itself alone (:rfc:`792`), and reported
+    #: truncated where the capture cut the message.
+    __checksum__ = Checksum(field='checksum', algorithm=MESSAGE, read=_read_cover, make=_make_cover)
 
     #: Type code to method mapping. A :obj:`str` value names the methods
     #: ``_read_data_type_${name}`` and ``_make_data_type_${name}``, falling
@@ -404,19 +450,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
 
         # NOTE: The checksum covers the whole message, with no pseudo-header (RFC 792);
         # an IP fragment carries only part of one.
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.internet import (  # isort: skip # pylint: disable=import-outside-toplevel
-                ChecksumStatus, verify_message)
-            # NOTE: A message whose header records a cut leaves part of what the
-            # checksum covers uncaptured, as for GRE and IGMP (#2711).
-            if cut_at(schema) is not None:
-                status = ChecksumStatus.TRUNCATED
-            else:
-                status = verify_message(self.alias, self._checksum_octets(self._data), schema.checksum,
-                                        length=length)
-            icmp.__update__([
-                ('checksum_status', status),
-            ])
+        verify_declared(self, icmp, Context(length=length))
 
         # NOTE: The quoted original datagram stays raw in the message body,
         # so there is no next layer; the schema has no ``payload`` field.
@@ -514,9 +548,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             data=data_val,
         )
 
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = compute_checksum(self._checksum_octets(schema.pack()))
+        compute_declared(self, schema, checksum)
         return schema
 
     @classmethod
@@ -582,33 +614,6 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
             'checksum': data.checksum,
             'body': data,
         }
-
-    def _checksum_octets(self, data: 'bytes') -> 'bytes':
-        """The octets the checksum covers.
-
-        For an FMIPv4 message, "the Checksum and the Reserved fields are set to
-        0" (:rfc:`4988#section-5.3` to :rfc:`4988#section-5.6`), the bits
-        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS`
-        gives. Under :envvar:`PCAPKIT_MIMIC` they are kept, as each engine sums
-        the message as it is (:ref:`mimic-mode-icmpv4`).
-
-        Args:
-            data: Octets of the message.
-
-        Returns:
-            ``data``, with those bits 0 under no :envvar:`PCAPKIT_MIMIC` value.
-
-        .. versionadded:: 1.13.0
-
-        """
-        if (config.MIMIC is None and len(data) > 5
-                and data[0] == Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
-            reserved = FMIPV4_RESERVED_BITS.get(data[4])
-            if reserved is not None:
-                octets = bytearray(data)
-                octets[5] &= ~reserved
-                return bytes(octets)
-        return data
 
     def _read_data_type_none(self, schema: 'Schema_Unknown', *, header: 'Schema_ICMPv4',
                              length: 'int') -> 'Data_Unknown':
@@ -3013,3 +3018,30 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
                 raise ProtocolError(f'{alias} invalid domain name: {item!r}')
             octets += make_name(tuple(labels), literal=literal, pointer=pointer, alias=alias)
         return octets
+
+    def _checksum_octets(self, data: 'bytes') -> 'bytes':
+        """The octets the checksum covers.
+
+        For an FMIPv4 message, "the Checksum and the Reserved fields are set to
+        0" (:rfc:`4988#section-5.3` to :rfc:`4988#section-5.6`), the bits
+        :data:`~pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS`
+        gives. Under :envvar:`PCAPKIT_MIMIC` they are kept, as each engine sums
+        the message as it is (:ref:`mimic-mode-icmpv4`).
+
+        Args:
+            data: Octets of the message.
+
+        Returns:
+            ``data``, with those bits 0 under no :envvar:`PCAPKIT_MIMIC` value.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if (config.MIMIC is None and len(data) > 5
+                and data[0] == Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
+            reserved = FMIPV4_RESERVED_BITS.get(data[4])
+            if reserved is not None:
+                octets = bytearray(data)
+                octets[5] &= ~reserved
+                return bytes(octets)
+        return data

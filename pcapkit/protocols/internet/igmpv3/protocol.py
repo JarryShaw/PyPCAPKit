@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.igmp.type import Type as Enum_Type
+from pcapkit.corekit.checksum.spec import Context, compute_declared, verify_declared
 from pcapkit.corekit.schema.short_read import cut_at, field_cut, hoist_short_read
 from pcapkit.protocols.internet.igmp.protocol import IGMP as IGMPBase
 from pcapkit.protocols.internet.igmpv3.data import GroupRecord as Data_GroupRecord
@@ -79,6 +80,26 @@ if TYPE_CHECKING:
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['IGMPv3']
+
+
+class _Message:
+    """The message :meth:`IGMPv3.make` built, for :func:`~pcapkit.corekit.checksum.spec.compute_declared`.
+
+    The checksum covers the whole message (:rfc:`3376#section-4.1.2`,
+    :rfc:`3376#section-4.2.2`), the Type octet the body holding the field
+    follows included, so :meth:`IGMPv3.make` copies it into the body.
+
+    """
+
+    def pack(self) -> 'bytes':
+        """Octets of the message."""
+        return self.schema.pack()
+
+    def __init__(self, schema: 'Schema_IGMPv3') -> 'None':
+        #: Header schema of the message.
+        self.schema = schema
+        #: Checksum field of its body.
+        self.checksum = schema.body.checksum
 
 
 class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
@@ -248,7 +269,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         hoist_short_read(schema, 'body', parts)
         if isinstance(body, Schema_Report):
             self._check_group_records(schema, length)
-        self._verify_checksum(igmp, body.checksum, length)
+        verify_declared(self, igmp, Context(length=length), schema=body)
         return self._decode_next_layer(igmp, None, len(trailing))
 
     def make(self, *,
@@ -443,9 +464,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         else:
             raise ProtocolError(f'{self.alias}: unsupported message type: {type_value!r}')
 
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.body.checksum = compute_checksum(schema.pack())
+        message = _Message(schema)
+        compute_declared(self, message, checksum)
+        schema.body.checksum = message.checksum
         return schema
 
     ##########################################################################
