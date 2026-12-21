@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmpv6.type import Type as Enum_Type
     from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
     from pcapkit.const.ipv6.seed_id import SeedID
+    from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
     from pcapkit.corekit.multidict import OrderedMultiDict
@@ -1575,14 +1576,14 @@ class CGAExtension(Data):
     """
 
     #: Extension Type.
-    type: 'int'
+    type: 'Enum_CGAExtension'
     #: Extension Data Length.
     length: 'int'
     #: Extension Data.
     data: 'bytes'
 
     if TYPE_CHECKING:
-        def __init__(self, type: 'int', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
 
 
 @info_final

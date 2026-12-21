@@ -43,6 +43,7 @@ from pcapkit.const.icmpv6.router_preference import RouterPreference as Enum_Rout
 from pcapkit.const.icmpv6.type import Type as Enum_Type
 from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.ipv6.seed_id import SeedID as Enum_SeedID
+from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.module import ModuleDescriptor
@@ -3795,9 +3796,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The CGA Parameters (:rfc:`3972#section-4`) hold a Modifier, a Subnet
         Prefix, a Collision Count, a DER encoded Public Key and Extension Fields
-        (:rfc:`4581#section-3`) up to the Padding, the last Pad Length octets of
-        the option, as ``dissect_icmpv6_nd_opt`` reads them
-        (:file:`dissectors/packet-icmpv6.c`).
+        (:rfc:`4581#section-3`), each Type a member of
+        :class:`~pcapkit.const.mh.cga_extension.CGAExtension`, up to the
+        Padding, the last Pad Length octets of the option, as
+        ``dissect_icmpv6_nd_opt`` reads them (:file:`dissectors/packet-icmpv6.c`).
 
         Args:
             schema: parsed option schema
@@ -3834,8 +3836,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             end = offset + 4 + int.from_bytes(octets[offset + 2:offset + 4], 'big')
             if end > len(octets):
                 break
-            extensions.append(Data_CGAExtension(type=int.from_bytes(octets[offset:offset + 2], 'big'),
-                                                length=end - offset - 4, data=octets[offset + 4:end]))
+            code = Enum_CGAExtension.get(int.from_bytes(octets[offset:offset + 2], 'big'))
+            extensions.append(Data_CGAExtension(type=code, length=end - offset - 4, data=octets[offset + 4:end]))
             offset = end
         if past or not held or offset != len(octets):
             if not past and held:
@@ -6685,8 +6687,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved: the reserved octet.
             parameters: the CGA Parameters, as a data model or a mapping of its
                 fields, which default to zeros, an empty DER SEQUENCE as the
-                Public Key and no Extension Fields, or as :obj:`bytes`, written
-                as given.
+                Public Key and no Extension Fields, each Type a member of
+                :class:`~pcapkit.const.mh.cga_extension.CGAExtension` or an
+                :class:`int`, or as :obj:`bytes`, written as given.
             padding: the Padding; zeros up to the next 8-octet boundary if
                 :data:`None`.
             **kwargs: arbitrary keyword arguments.
@@ -6697,7 +6700,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         Raises:
             ProtocolError: If ``parameters`` is none of those, or a field of
                 it, an Extension Field's Type or Data included, does not fit its
-                size, ``pad_length`` does not fit one octet, ``reserved`` is not
+                size, an Extension Field's Type is a name or a :obj:`bool`,
+                ``pad_length`` does not fit one octet, ``reserved`` is not
                 one octet, ``padding`` is not :obj:`bytes`, or the option they
                 make is no whole number of 8-octet units up to 255.
 
@@ -6725,8 +6729,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 if not isinstance(data, (bytes, bytearray)):
                     raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid extension: {extension!r}')
                 size = self._make_uint(len(data), bits=16, name='extension data length')
-                octets += (self._make_uint(extension.get('type', 0), bits=16, name='extension type').to_bytes(2, 'big')
-                           + size.to_bytes(2, 'big') + bytes(data))
+                code = self._make_index(extension.get('type', 0), Enum_CGAExtension, bits=16, name='extension type')
+                octets += int(code).to_bytes(2, 'big') + size.to_bytes(2, 'big') + bytes(data)
         else:
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid CGA parameters: {parameters!r}')
         if padding is None:
