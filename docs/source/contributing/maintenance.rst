@@ -84,8 +84,9 @@ Actors and Roles
        isolated worktree, ending in one squashed commit pushed to its own branch, its
        pull request opened, and a report; a direct change stops at its local commits.
      - Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
-       its pull request, writes to the notes store, edits the changelog, or spawns
-       agents of its own.
+       its pull request, writes to the notes store, edits the changelog outside the
+       release's central changelog pull request or a single-change patch release's
+       own pull request, or spawns agents of its own.
    * - Reviewer
      - A cross-review of one head on a model other than the author's, read-only,
        inside a time budget, returning a verdict.
@@ -859,9 +860,10 @@ Briefs
    each with its own keyword -- or, for a direct change, the local commits alone; a fix
    round's commits go on top of the pushed commit, so a delta review reads them alone,
    and are squashed into it just before the ``--force-with-lease`` push under the
-   fix-round threshold; no other push or post, no label, reviewer request, notes store
-   or changelog edit; no sub-agents; no kill by pattern; labels are set by hand, and one
-   login posts everything;
+   fix-round threshold; no other push or post, no label, reviewer request or notes store
+   edit, and no changelog edit outside the release's central changelog pull request or a
+   single-change patch release's own pull request; no sub-agents; no kill by pattern;
+   labels are set by hand, and one login posts everything;
 *  the parallel streams and the files each owns, which are off limits;
 *  the prose budget -- the documentation rules apply to code comments too;
 *  what to report: each commit's sha as soon as it exists, so the cross-review starts
