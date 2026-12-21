@@ -627,7 +627,7 @@ def nested_packet_context(packet: 'dict[str, Any]') -> 'dict[str, Any]':
         write ever touching the enclosing schema's own data, and without the
         write silently disappearing either. That matters concretely rather
         than hypothetically:
-        :class:`~pcapkit.protocols.internet.mh.schema.CGAExtension` declares
+        :class:`~pcapkit.corekit.cga.schema.CGAExtension` declares
         its own ``length`` while the option enclosing it declares ``length``
         too, so handing a nested schema the enclosing mapping itself would let
         the inner ``length`` overwrite the outer one mid-pack.

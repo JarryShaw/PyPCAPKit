@@ -35,6 +35,7 @@ from pcapkit.const.mh.option import Option as MH_Option
 from pcapkit.const.mh.packet import Packet as MH_Packet
 from pcapkit.const.mh.traffic_selector import TrafficSelector as MH_TrafficSelector
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.cga.schema import CGAExtension as Schema_MH_CGAExtension
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
                                                             _register_name, _restoring)
@@ -61,7 +62,6 @@ from pcapkit.protocols.internet.ipv6_route.schema import \
     RoutingType as Schema_IPv6_Route_RoutingType
 from pcapkit.protocols.internet.ipx.protocol import IPX
 from pcapkit.protocols.internet.mh.protocol import MH
-from pcapkit.protocols.internet.mh.schema import CGAExtension as Schema_MH_CGAExtension
 from pcapkit.protocols.internet.mh.schema import Option as Schema_MH_Option
 from pcapkit.protocols.internet.mh.schema import Packet as Schema_MH_Packet
 from pcapkit.utilities.exceptions import RegistryError
@@ -824,7 +824,7 @@ def register_mh_extension(code: 'MH_CGAExtension', meth: 'str | tuple[MH_Extensi
             ``_read_ext_*`` and ``_make_ext_*`` methods, and has to name
             an existing ``_read_ext_*`` one.
         schema: :class:`~pcapkit.protocols.schema.Schema` class for the CGA extension.
-            It should be a subclass of :class:`pcapkit.protocols.internet.mh.schema.CGAExtension`.
+            It should be a subclass of :class:`pcapkit.corekit.cga.schema.CGAExtension`.
 
     Raises:
         RegistryError: If ``code`` is not a :class:`~pcapkit.const.mh.cga_extension.CGAExtension`

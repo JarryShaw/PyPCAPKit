@@ -21,7 +21,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 if TYPE_CHECKING:
     from typing import Any, Callable
 
-__all__ = ['whole_entries']
+__all__ = ['whole_entries', 'item_list_length']
 
 
 def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
@@ -50,4 +50,40 @@ def whole_entries(length: 'Callable[[dict[str, Any]], int]', width: 'int',
         if value > 0 and value % width:
             raise ProtocolError(f'{message.format_map(pkt)}, not a whole number of {width}-octet entries')
         return value
+    return callback
+
+
+def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable[[dict[str, Any]], int]':
+    """Return a callback sizing a list of fixed-width items from a ``length`` field.
+
+    Args:
+        width: Octets of each item.
+        label: Name of the structure the list is in, for the error message,
+            as ``'OptNo'`` for a mobility option.
+        offset: Octets the ``length`` counts ahead of the list.
+
+    Returns:
+        A callback returning the octets of the list.
+
+    The callback raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` for a
+    length that leaves part of an item, which
+    :class:`~pcapkit.corekit.fields.collections.ListField` would otherwise refuse
+    with a :exc:`~pcapkit.utilities.exceptions.FieldValueError`, logged even
+    where the refusal is handled (:issue:`2694`). A length short of ``offset``
+    is left to the parser of the structure, which refuses it.
+
+    .. versionadded:: 1.6.0
+
+    .. versionchanged:: 1.13.0
+
+       Moved here from :mod:`pcapkit.protocols.internet.mh.schema`, with no alias
+       there (:issue:`4111`).
+
+    """
+    def callback(pkt: 'dict[str, Any]') -> 'int':
+        length = pkt['length'] - offset
+        if length > 0 and length % width:
+            raise ProtocolError(f'MH: [{label} {pkt["type"]}] invalid length: {pkt["length"]}, '
+                                f'not a whole number of {width}-octet items')
+        return length
     return callback

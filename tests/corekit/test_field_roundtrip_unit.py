@@ -635,38 +635,29 @@ class FieldRoundTripTests(KnownFailureTable, unittest.TestCase):
 
     def test_every_schema_bitfield_covers_every_bit(self) -> None:
         """Why the partial-namespace gap above is unreachable from the library."""
-        import importlib
-        import pkgutil
-
-        import pcapkit.protocols as package
         from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField
         from pcapkit.corekit.fields.strings import BitField
-        from pcapkit.protocols.schema import Schema
+        from tests.corekit.test_schema_roundtrip_unit import schema_classes
 
-        total, uncovered = 0, []
-        for info in pkgutil.walk_packages(package.__path__, f'{package.__name__}.'):
-            if not info.name.endswith('.schema'):
-                continue
-            module = importlib.import_module(info.name)
-            for obj in vars(module).values():
-                if not (inspect.isclass(obj) and issubclass(obj, Schema) and obj.__module__ == module.__name__):
+        found, uncovered = [], []
+        for label, obj in sorted(schema_classes().items()):
+            for name, field in obj.__fields__.items():
+                if isinstance(field, ForwardMatchField):
+                    # A forward match peeks and packs nothing; its bits are
+                    # read again, for real, by the fields after it.
                     continue
-                for name, field in obj.__fields__.items():
-                    if isinstance(field, ForwardMatchField):
-                        # A forward match peeks and packs nothing; its bits are
-                        # read again, for real, by the fields after it.
-                        continue
-                    if isinstance(field, ConditionalField):
-                        field = field.field
-                    if not isinstance(field, BitField):
-                        continue
-                    total += 1
-                    bits = set()
-                    for start, size in field._namespace.values():  # pylint: disable=protected-access
-                        bits.update(range(start, start + size))
-                    if len(bits) != field.length * 8:
-                        uncovered.append(f'{obj.__qualname__}.{name}')
-        self.assertGreater(total, 0)
+                if isinstance(field, ConditionalField):
+                    field = field.field
+                if not isinstance(field, BitField):
+                    continue
+                found.append(f'{label}.{name}')
+                bits = set()
+                for start, size in field._namespace.values():  # pylint: disable=protected-access
+                    bits.update(range(start, start + size))
+                if len(bits) != field.length * 8:
+                    uncovered.append(f'{label}.{name}')
+        # NOTE: The core's schemas, as the Multi-Prefix extension two protocols carry, are read too (#4111).
+        self.assertIn('corekit.cga:MultiPrefixExtension.flags', found)
         self.assertEqual(uncovered, [])
 
     # -- the checks ---------------------------------------------------------

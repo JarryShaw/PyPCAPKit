@@ -78,7 +78,7 @@ LISTS = {
     'internet.icmp:MPLSLabelStackObject.entries': 'internet.icmp:LabelStackEntry',
     'internet.icmpv6:MLDv2Report.records': 'internet.icmpv6:MulticastAddressRecord',
     'internet.igmpv3:Report.records': 'internet.igmpv3:GroupRecord',
-    'internet.mh:CGAParametersOption.parameters': 'internet.mh:CGAParameter',
+    'internet.mh:CGAParametersOption.parameters': 'corekit.cga:CGAParameter',
     'link.mpls:MPLS.stack': 'link.mpls:LabelEntry',
     'link.ppp:BAPPacket.options': 'link.ppp:Option',
     'transport.sctp:ForwardTSNChunk.streams': 'transport.sctp:ForwardTSNStream',
@@ -89,7 +89,7 @@ LISTS = {
 
 #: Item schemas a counted list refuses at every cut, and why.
 REFUSED = {
-    'internet.mh:CGAParameter': 'its pre_unpack refuses octets short of its fixed fields and '
+    'corekit.cga:CGAParameter': 'its pre_unpack refuses octets short of its fixed fields and '
                                 'public key, rather than read on past the option (#2684)',
 }
 

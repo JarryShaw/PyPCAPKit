@@ -72,8 +72,6 @@ from pcapkit.protocols.internet.mh.schema import \
 from pcapkit.protocols.internet.mh.schema import CareofTestInitOption as Schema_CareofTestInitOption
 from pcapkit.protocols.internet.mh.schema import CareofTestMessage as Schema_CareofTestMessage
 from pcapkit.protocols.internet.mh.schema import CareofTestOption as Schema_CareofTestOption
-from pcapkit.protocols.internet.mh.schema import CGAExtension as Schema_CGAExtension
-from pcapkit.protocols.internet.mh.schema import CGAParameter as Schema_CGAParameter
 from pcapkit.protocols.internet.mh.schema import CGAParametersOption as Schema_CGAParametersOption
 from pcapkit.protocols.internet.mh.schema import \
     CGAParametersRequestOption as Schema_CGAParametersRequestOption
@@ -86,8 +84,6 @@ from pcapkit.protocols.internet.mh.schema import \
 from pcapkit.protocols.internet.mh.schema import DNSUpdateOption as Schema_DNSUpdateOption
 from pcapkit.protocols.internet.mh.schema import \
     DynamicIPMulticastSelectorOption as Schema_DynamicIPMulticastSelectorOption
-from pcapkit.protocols.internet.mh.schema import \
-    ExperimentalExtension as Schema_ExperimentalExtension
 from pcapkit.protocols.internet.mh.schema import ExperimentalMessage as Schema_ExperimentalMessage
 from pcapkit.protocols.internet.mh.schema import \
     ExperimentalMobilityOption as Schema_ExperimentalMobilityOption
@@ -174,7 +170,6 @@ from pcapkit.protocols.internet.mh.schema import \
     MulticastAcknowledgementOption as Schema_MulticastAcknowledgementOption
 from pcapkit.protocols.internet.mh.schema import \
     MulticastMobilityOption as Schema_MulticastMobilityOption
-from pcapkit.protocols.internet.mh.schema import MultiPrefixExtension as Schema_MultiPrefixExtension
 from pcapkit.protocols.internet.mh.schema import NATDetectionOption as Schema_NATDetectionOption
 from pcapkit.protocols.internet.mh.schema import NonceIndicesOption as Schema_NonceIndicesOption
 from pcapkit.protocols.internet.mh.schema import Option as Schema_Option
@@ -222,7 +217,6 @@ from pcapkit.protocols.internet.mh.schema import \
 from pcapkit.protocols.internet.mh.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.internet.mh.schema import \
     UnassignedQoSAttribute as Schema_UnassignedQoSAttribute
-from pcapkit.protocols.internet.mh.schema import UnknownExtension as Schema_UnknownExtension
 from pcapkit.protocols.internet.mh.schema import UnknownMessage as Schema_UnknownMessage
 from pcapkit.protocols.internet.mh.schema import \
     UpdateNotificationAcknowledgementMessage as Schema_UpdateNotificationAcknowledgementMessage
@@ -284,8 +278,6 @@ from pcapkit.protocols.internet.mh.data import CareofTestInitMessage as Data_Car
 from pcapkit.protocols.internet.mh.data import CareofTestInitOption as Data_CareofTestInitOption
 from pcapkit.protocols.internet.mh.data import CareofTestMessage as Data_CareofTestMessage
 from pcapkit.protocols.internet.mh.data import CareofTestOption as Data_CareofTestOption
-from pcapkit.protocols.internet.mh.data import CGAExtension as Data_CGAExtension
-from pcapkit.protocols.internet.mh.data import CGAParameter as Data_CGAParameter
 from pcapkit.protocols.internet.mh.data import CGAParametersOption as Data_CGAParametersOption
 from pcapkit.protocols.internet.mh.data import \
     CGAParametersRequestOption as Data_CGAParametersRequestOption
@@ -299,7 +291,6 @@ from pcapkit.protocols.internet.mh.data import \
 from pcapkit.protocols.internet.mh.data import DNSUpdateOption as Data_DNSUpdateOption
 from pcapkit.protocols.internet.mh.data import \
     DynamicIPMulticastSelectorOption as Data_DynamicIPMulticastSelectorOption
-from pcapkit.protocols.internet.mh.data import ExperimentalExtension as Data_ExperimentalExtension
 from pcapkit.protocols.internet.mh.data import ExperimentalMessage as Data_ExperimentalMessage
 from pcapkit.protocols.internet.mh.data import \
     ExperimentalMobilityOption as Data_ExperimentalMobilityOption
@@ -379,7 +370,6 @@ from pcapkit.protocols.internet.mh.data import \
     MulticastAcknowledgementOption as Data_MulticastAcknowledgementOption
 from pcapkit.protocols.internet.mh.data import \
     MulticastMobilityOption as Data_MulticastMobilityOption
-from pcapkit.protocols.internet.mh.data import MultiPrefixExtension as Data_MultiPrefixExtension
 from pcapkit.protocols.internet.mh.data import NATDetectionOption as Data_NATDetectionOption
 from pcapkit.protocols.internet.mh.data import NonceIndicesOption as Data_NonceIndicesOption
 from pcapkit.protocols.internet.mh.data import Option as Data_Option
@@ -422,7 +412,6 @@ from pcapkit.protocols.internet.mh.data import \
     UnassignedLMAControlledMAGSuboption as Data_UnassignedLMAControlledMAGSuboption
 from pcapkit.protocols.internet.mh.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.internet.mh.data import UnassignedQoSAttribute as Data_UnassignedQoSAttribute
-from pcapkit.protocols.internet.mh.data import UnknownExtension as Data_UnknownExtension
 from pcapkit.protocols.internet.mh.data import UnknownMessage as Data_UnknownMessage
 from pcapkit.protocols.internet.mh.data import \
     UpdateNotificationAcknowledgementMessage as Data_UpdateNotificationAcknowledgementMessage

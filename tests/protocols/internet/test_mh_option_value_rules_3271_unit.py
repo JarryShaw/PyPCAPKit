@@ -112,7 +112,7 @@ def hoa(length: int) -> bytes:
 
 def cga(count: int) -> 'dict[str, Any]':
     """The keywords of a CGA Parameters option of one parameter, of Collision Count ``count``."""
-    from pcapkit.protocols.internet.mh.data import CGAParameter
+    from pcapkit.corekit.cga.data import CGAParameter
 
     return {'parameters': [CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
                                         collision_count=count, public_key=b'\x30\x00', extensions=[])]}

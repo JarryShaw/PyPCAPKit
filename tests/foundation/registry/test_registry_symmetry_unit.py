@@ -146,7 +146,7 @@ METHOD_REGISTRARS = (
                     'pcapkit.protocols.internet.mh.schema:Option',
                     ('pcapkit.const.mh.option:Option.PadN',)),
     MethodRegistrar('register_mh_extension', 'pcapkit.protocols.internet.mh.protocol:MH', '__extension__',
-                    'pcapkit.protocols.internet.mh.schema:CGAExtension',
+                    'pcapkit.corekit.cga.schema:CGAExtension',
                     ('pcapkit.const.mh.cga_extension:CGAExtension.Exp_FFFD',)),
     MethodRegistrar('register_tcp_option', 'pcapkit.protocols.transport.tcp.protocol:TCP', '__option__',
                     'pcapkit.protocols.transport.tcp.schema:Option',

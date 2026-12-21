@@ -7,8 +7,9 @@ buffer and writes only the subfields its ``namespace`` names, so a bit no
 subfield covers is packed as zero whatever was parsed. The per-protocol fixes
 (#1226, #1253, #1254, #1307, #1310) named a ``reserved`` subfield site by site.
 This module is the invariant behind them: it walks every schema under
-:mod:`pcapkit.protocols.schema` and checks that each bit field's namespace
-covers its full width exactly once -- no gap and no overlap.
+:mod:`pcapkit.protocols.schema`, and in the core's ``schema`` modules, and
+checks that each bit field's namespace covers its full width exactly once -- no
+gap and no overlap.
 
 A bit field wrapped in :class:`~pcapkit.corekit.fields.misc.ForwardMatchField`
 is exempt by construction, not by allowlist: such a field only peeks ahead,
@@ -80,19 +81,30 @@ def _overlaps(namespace: 'dict[str, tuple[int, int]]') -> 'list[int]':
 
 
 def schema_label(module: 'str') -> 'str | None':
-    """A schema module's label: its protocol's package below ``pcapkit.protocols``.
+    """A schema module's label, as ``module_label`` of
+    :file:`tests/corekit/test_schema_roundtrip_unit.py` gives it.
 
-    ``pcapkit.protocols.internet.ipv4.schema`` is ``internet.ipv4`` and
-    :mod:`pcapkit.protocols.schema` is ``schema``, the labels the modules had
-    in the ``pcapkit.protocols.schema`` tree before #2534; any other module is
-    :obj:`None`.
+    ``pcapkit.protocols.internet.ipv4.schema`` is ``internet.ipv4``,
+    :mod:`pcapkit.protocols.schema` is ``schema`` and
+    ``pcapkit.corekit.cga.schema`` is ``corekit.cga`` (#4111); any module not a
+    ``schema`` one under its ``PACKAGES`` is :obj:`None`.
 
     """
-    if module == 'pcapkit.protocols.schema':
-        return 'schema'
-    if module.startswith('pcapkit.protocols.') and module.endswith('.schema'):
-        return module[len('pcapkit.protocols.'):-len('.schema')]
+    from tests.corekit.test_schema_roundtrip_unit import PACKAGES, module_label
+
+    if module.endswith('.schema') and any(module.startswith(f'{package}.') for package in PACKAGES):
+        return module_label(module)
     return None
+
+
+def schema_modules() -> 'Iterator[Any]':
+    """Every module and package under the ``PACKAGES`` of
+    :file:`tests/corekit/test_schema_roundtrip_unit.py`, as
+    :func:`pkgutil.walk_packages` finds them."""
+    from tests.corekit.test_schema_roundtrip_unit import PACKAGES
+
+    for package in map(importlib.import_module, PACKAGES):
+        yield from pkgutil.walk_packages(package.__path__, f'{package.__name__}.')
 
 
 class TestBitFieldCoverage(unittest.TestCase):
@@ -110,7 +122,7 @@ class TestBitFieldCoverage(unittest.TestCase):
 
         repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
         self.assertTrue(os.path.abspath(package.__file__).startswith(repo + os.sep), package.__file__)
-        for info in pkgutil.walk_packages(package.__path__, f'{package.__name__}.'):
+        for info in schema_modules():
             if info.name.endswith('.schema'):
                 importlib.import_module(info.name)
 
@@ -147,14 +159,14 @@ class TestBitFieldCoverage(unittest.TestCase):
         return {where: (field, forward, module) for where, field, forward, module in found.values()}
 
     def test_discovery_matches_source(self) -> None:
-        import pcapkit.protocols as package
-
         found = self._discover()
         per_module = {}  # type: dict[str, int]
         for _, _, module in found.values():
             per_module[module] = per_module.get(module, 0) + 1
+        # NOTE: The core's schemas, as the Multi-Prefix extension two protocols carry, are read too (#4111).
+        self.assertIn('corekit.cga', per_module)
 
-        for info in pkgutil.walk_packages(package.__path__, f'{package.__name__}.'):
+        for info in schema_modules():
             label = schema_label(info.name)
             if info.ispkg or label is None:
                 continue

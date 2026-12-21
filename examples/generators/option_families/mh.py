@@ -150,7 +150,7 @@ def _mh_extension_overrides() -> 'dict[Any, dict[str, Any]]':
 
 def _mh_extension_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
     from pcapkit.const.mh.option import Option as Enum_Option
-    from pcapkit.protocols.internet.mh.data import CGAParameter as Data_CGAParameter
+    from pcapkit.corekit.cga.data import CGAParameter as Data_CGAParameter
     from pcapkit.protocols.internet.mh.protocol import MH
 
     # A CGA extension has exactly one carrier: the ``extensions`` list of a CGA

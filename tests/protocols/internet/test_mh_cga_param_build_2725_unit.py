@@ -83,7 +83,8 @@ def _with_raw(info: 'Any') -> 'Any':
     """``info`` with each CGA parameter's extensions given as the raw :data:`EXTENSION`."""
     from pcapkit.const.mh.option import Option
     from pcapkit.corekit.multidict import OrderedMultiDict
-    from pcapkit.protocols.internet.mh.data import CGAParameter, CGAParametersOption
+    from pcapkit.corekit.cga.data import CGAParameter
+    from pcapkit.protocols.internet.mh.data import CGAParametersOption
 
     dict_ = info.to_dict()
     options = OrderedMultiDict()  # type: OrderedMultiDict[Any, Any]
@@ -116,7 +117,7 @@ class TestMHCGARawExtensionInDataModel(_Case):
     """A CGA parameter's data model holding a raw extension builds as its pair does."""
 
     def test_data_model_builds_as_its_pair(self) -> None:
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
 
         for key in (SHORT_KEY, LONG_KEY):
             with self.subTest(key=len(key)):
@@ -128,7 +129,7 @@ class TestMHCGARawExtensionInDataModel(_Case):
     def test_from_data_rebuilds_a_raw_extension(self) -> None:
         from pcapkit.const.mh.cga_extension import CGAExtension
         from pcapkit.const.mh.option import Option
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         cases = {
@@ -158,8 +159,8 @@ class TestMHCGASchemaWithoutKeyTest(_Case):
     """A CGA parameter schema without ``public_key_test`` builds as its data model does."""
 
     def test_schema_builds_as_its_data_model(self) -> None:
-        from pcapkit.protocols.internet.mh.data import CGAParameter
-        from pcapkit.protocols.internet.mh.schema import CGAParameter as Schema_CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
+        from pcapkit.corekit.cga.schema import CGAParameter as Schema_CGAParameter
 
         for key in (SHORT_KEY, LONG_KEY):
             for extensions, pairs in (([], []), ([EXTENSION], [PAIR])):
@@ -174,7 +175,7 @@ class TestMHCGASchemaWithoutKeyTest(_Case):
     def test_schema_without_key_test_round_trips(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.protocol import MH
-        from pcapkit.protocols.internet.mh.schema import CGAParameter as Schema_CGAParameter
+        from pcapkit.corekit.cga.schema import CGAParameter as Schema_CGAParameter
 
         for key in (SHORT_KEY, LONG_KEY):
             with self.subTest(key=len(key)):

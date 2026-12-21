@@ -9,8 +9,9 @@ of module are checked, by what may call the functions they define:
 
 * **The parts of the schema layer no one protocol owns** -- every field module
   under :file:`pcapkit/corekit/fields/`, and :mod:`pcapkit.protocols.schema`.
-  Only the schema layer, :file:`pcapkit/corekit/fields/` and the ``schema``
-  modules under :file:`pcapkit/protocols/`, may call their functions.
+  Only the schema layer, :file:`pcapkit/corekit/fields/`, the ``schema``
+  modules under :file:`pcapkit/protocols/` and :data:`SHARED_SCHEMAS`, may call
+  their functions.
 * **A protocol's own schema module** -- every other ``schema`` module under
   :file:`pcapkit/protocols/`. Only that protocol may call its functions: the
   modules of its package (#2534). A family base's schema module that its
@@ -53,6 +54,10 @@ FIELDS = ROOT / 'pcapkit' / 'corekit' / 'fields'
 
 #: The protocols, whose ``schema`` modules are the rest of the schema layer.
 PROTOCOLS = ROOT / 'pcapkit' / 'protocols'
+
+#: The header schema modules two protocols read, in :mod:`pcapkit.corekit` (#4111),
+#: part of the layer as the protocols' ``schema`` modules are.
+SHARED_SCHEMAS = (ROOT / 'pcapkit' / 'corekit' / 'cga' / 'schema.py',)
 
 #: The modules of the layer no one protocol owns.
 GENERIC = tuple(sorted(FIELDS.rglob('*.py'))) + (PROTOCOLS / 'schema.py',)
@@ -101,7 +106,8 @@ def protocol_key(module: 'str') -> 'str | None':
 
 def _in_layer(path: 'pathlib.Path') -> 'bool':
     """Whether ``path`` is a source file of the schema layer."""
-    return FIELDS in path.parents or (PROTOCOLS in path.parents and path.name == 'schema.py')
+    return (FIELDS in path.parents or path in SHARED_SCHEMAS
+            or (PROTOCOLS in path.parents and path.name == 'schema.py'))
 
 
 def _all_names(tree: 'ast.Module') -> 'set[str]':
