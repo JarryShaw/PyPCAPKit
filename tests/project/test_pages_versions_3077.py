@@ -307,8 +307,7 @@ class TestTheNotFoundPage(unittest.TestCase):
 
     def run_page(self, pathname: 'str', search: 'str' = '', fragment: 'str' = '',
                  ok: 'bool' = True, offline: 'bool' = False) -> 'dict[str, Any]':
-        if NODE is None:
-            self.skipTest('Node.js not found on PATH')
+        # Each caller skips without Node.js before its first subTest, as a skip inside one passes under pytest.
         scripts = re.findall(r'(?s)<script>(.*?)</script>', self.page)
         self.assertEqual(len(scripts), 1)
         stdin = json.dumps({'script': scripts[0], 'pathname': pathname, 'search': search, 'hash': fragment,
@@ -318,6 +317,7 @@ class TestTheNotFoundPage(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
+    @unittest.skipIf(NODE is None, 'Node.js not found on PATH')
     def test_a_version_path_goes_to_its_page_on_read_the_docs(self) -> None:
         rows = (
             ('/PyPCAPKit/latest/pcapkit/foundation/extraction.html', '?q=1', '#the-extractor',
@@ -333,6 +333,7 @@ class TestTheNotFoundPage(unittest.TestCase):
                 self.assertEqual(self.run_page(pathname, search, fragment),
                                  {'fetched': ['/PyPCAPKit/versions.json'], 'replaced': target})
 
+    @unittest.skipIf(NODE is None, 'Node.js not found on PATH')
     def test_any_other_path_stays_not_found(self) -> None:
         for pathname in ('/PyPCAPKit/pcapkit/missing.html', '/PyPCAPKit/v9.9.9/index.html',
                          '/PyPCAPKit/toString/index.html', '/PyPCAPKit/latest.html'):
@@ -343,6 +344,7 @@ class TestTheNotFoundPage(unittest.TestCase):
             with self.subTest(pathname=pathname):
                 self.assertEqual(self.run_page(pathname), {'fetched': [], 'replaced': None})
 
+    @unittest.skipIf(NODE is None, 'Node.js not found on PATH')
     def test_a_dev_path_stays_not_found(self) -> None:
         """``latest`` builds ``develop``, so ``dev`` is no version: its paths get the plain page (#3077)."""
         for pathname in ('/PyPCAPKit/dev/pcapkit/foundation/extraction.html', '/PyPCAPKit/dev/', '/PyPCAPKit/dev'):
@@ -350,6 +352,7 @@ class TestTheNotFoundPage(unittest.TestCase):
                 self.assertEqual(self.run_page(pathname, '?q=1', '#top'),
                                  {'fetched': ['/PyPCAPKit/versions.json'], 'replaced': None})
 
+    @unittest.skipIf(NODE is None, 'Node.js not found on PATH')
     def test_a_release_read_the_docs_never_built_stays_not_found(self) -> None:
         """Rather than redirect to Read the Docs' 404 (#3135)."""
         self.assertNotIn('v1.4.0', self.VERSIONS)
@@ -358,6 +361,7 @@ class TestTheNotFoundPage(unittest.TestCase):
                 self.assertEqual(self.run_page(pathname, '', '#top'),
                                  {'fetched': ['/PyPCAPKit/versions.json'], 'replaced': None})
 
+    @unittest.skipIf(NODE is None, 'Node.js not found on PATH')
     def test_an_unreadable_map_stays_not_found(self) -> None:
         for flags in ({'ok': False}, {'offline': True}):
             with self.subTest(**flags):
