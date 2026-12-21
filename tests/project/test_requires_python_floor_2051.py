@@ -79,7 +79,7 @@ class RequiresPythonFloorTests(unittest.TestCase):
         """The fault case: a ``python_version`` marker below the floor, or ``<`` or ``>=`` the floor itself, reads
         the same on every version from it; one at the floor otherwise, or above it, does not."""
         below, floor, above = (f'{major}.{minor}' for major, minor in ((FLOOR[0], FLOOR[1] - 1), FLOOR,
-                                                                         (FLOOR[0], FLOOR[1] + 1)))
+                                                                       (FLOOR[0], FLOOR[1] + 1)))
         cases = (
             (f"tomli; python_version < '{floor}'", True), (f"tomli; python_version >= '{floor}'", True),
             (f"tomli; python_version <= '{below}'", True), (f"tomli; python_version > '{below}'", True),
