@@ -50,7 +50,7 @@ def _examples() -> 'dict':
     from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
     from pcapkit.const.mh.option import Option
     from pcapkit.const.mh.qos_attribute import QoSAttribute as QoS
-    from pcapkit.protocols.internet.mh.data import CGAParameter
+    from pcapkit.corekit.cga.data import CGAParameter
 
     fields = {'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
               'prefix': 0x20010db800000000, 'collision_count': 0}  # type: dict
@@ -275,7 +275,7 @@ class TestMHOptionMutation(unittest.TestCase):
 
     def test_cga_public_key_takes_its_der_length(self) -> None:
         from pcapkit.const.mh.option import Option
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         # RFC 3972 section 3 has the key a DER SubjectPublicKeyInfo, whose length

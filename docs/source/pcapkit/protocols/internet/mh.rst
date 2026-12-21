@@ -42,6 +42,44 @@ Octets      Bits        Name                    Description
    :class:`pcapkit.corekit.ntp_timestamp.NTPTimestamp` instead, which the
    Network Time Protocol reads too (:issue:`2968`).
 
+.. versionremoved:: 1.13.0
+
+   The CGA Parameters schemas, data models and helpers, with no alias; use
+   :mod:`pcapkit.corekit.cga.schema`, :mod:`pcapkit.corekit.cga.data` and
+   :func:`pcapkit.corekit.schema.entries.item_list_length` instead
+   (:issue:`4111`):
+
+   * ``pcapkit.protocols.internet.mh.schema.CGAParameter``,
+     ``pcapkit.protocols.internet.mh.schema.CGAExtension``,
+     ``pcapkit.protocols.internet.mh.schema.UnknownExtension``,
+     ``pcapkit.protocols.internet.mh.schema.MultiPrefixExtension``,
+     ``pcapkit.protocols.internet.mh.schema.ExperimentalExtension``,
+     ``pcapkit.protocols.internet.mh.schema.ANSIKeyLengthTest``,
+     ``pcapkit.protocols.internet.mh.schema.MultiPrefixExtensionFlags``,
+     ``pcapkit.protocols.internet.mh.schema.cga_public_key_length``,
+     ``pcapkit.protocols.internet.mh.schema.extension_length`` and
+     ``pcapkit.protocols.internet.mh.schema.item_list_length``;
+   * ``pcapkit.protocols.internet.mh.data.CGAParameter``,
+     ``pcapkit.protocols.internet.mh.data.CGAExtension``,
+     ``pcapkit.protocols.internet.mh.data.UnknownExtension``,
+     ``pcapkit.protocols.internet.mh.data.MultiPrefixExtension`` and
+     ``pcapkit.protocols.internet.mh.data.ExperimentalExtension``;
+   * ``pcapkit.protocols.internet.mh.Schema_CGAParameter``,
+     ``pcapkit.protocols.internet.mh.Schema_CGAExtension``,
+     ``pcapkit.protocols.internet.mh.Schema_UnknownExtension``,
+     ``pcapkit.protocols.internet.mh.Schema_MultiPrefixExtension``,
+     ``pcapkit.protocols.internet.mh.Schema_ExperimentalExtension``,
+     ``pcapkit.protocols.internet.mh.Data_CGAParameter``,
+     ``pcapkit.protocols.internet.mh.Data_CGAExtension``,
+     ``pcapkit.protocols.internet.mh.Data_UnknownExtension``,
+     ``pcapkit.protocols.internet.mh.Data_MultiPrefixExtension`` and
+     ``pcapkit.protocols.internet.mh.Data_ExperimentalExtension``.
+
+   ``pcapkit.protocols.internet.mh.schema.CGAParameter``,
+   ``pcapkit.protocols.internet.mh.schema.item_list_length`` and
+   ``pcapkit.protocols.internet.mh.data.CGAParameter`` stay importable at their
+   old paths only as MH's own imports of them.
+
 .. autoclass:: pcapkit.protocols.internet.mh.protocol.MH
    :no-members:
    :show-inheritance:
@@ -514,23 +552,7 @@ Header Schemas
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.internet.mh.schema.CGAExtension
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.schema.CGAParameter
-   :members:
-   :show-inheritance:
-
 .. autoclass:: pcapkit.protocols.internet.mh.schema.CGAParametersOption
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.schema.UnknownExtension
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.schema.MultiPrefixExtension
    :members:
    :show-inheritance:
 
@@ -978,22 +1000,8 @@ Header Schemas
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.internet.mh.schema.ExperimentalExtension
-   :members:
-   :show-inheritance:
-
 Type Stubs
 ~~~~~~~~~~
-
-.. autoclass:: pcapkit.protocols.internet.mh.schema.ANSIKeyLengthTest
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.schema.MultiPrefixExtensionFlags
-   :members:
-   :undoc-members:
-   :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.mh.schema.BindingUpdateMessageFlags
    :members:
@@ -1143,14 +1151,11 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.mh.schema.pad_opt_data_len
 .. autofunction:: pcapkit.protocols.internet.mh.schema.bid_address_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.br_code_selector
-.. autofunction:: pcapkit.protocols.internet.mh.schema.cga_public_key_length
-.. autofunction:: pcapkit.protocols.internet.mh.schema.item_list_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.option_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic
 .. autofunction:: pcapkit.protocols.internet.mh.schema.fid_suboption_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.suboption_length
-.. autofunction:: pcapkit.protocols.internet.mh.schema.extension_length
 .. autofunction:: pcapkit.protocols.internet.mh.schema.dmnp_prefix_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.fb_code_selector
 .. autofunction:: pcapkit.protocols.internet.mh.schema.lma_address_selector
@@ -1224,23 +1229,7 @@ Data Models
    :members:
    :show-inheritance:
 
-.. autoclass:: pcapkit.protocols.internet.mh.data.CGAExtension
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.data.CGAParameter
-   :members:
-   :show-inheritance:
-
 .. autoclass:: pcapkit.protocols.internet.mh.data.CGAParametersOption
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.data.UnknownExtension
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.data.MultiPrefixExtension
    :members:
    :show-inheritance:
 
@@ -1689,9 +1678,5 @@ Data Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.mh.data.HeartbeatControlSuboption
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.mh.data.ExperimentalExtension
    :members:
    :show-inheritance:

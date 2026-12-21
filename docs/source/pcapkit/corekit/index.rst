@@ -12,6 +12,8 @@ Core Utilities
      - Holds
    * - :mod:`~pcapkit.corekit.fields`
      - the :class:`~pcapkit.corekit.fields.field.Field` family for data parsing
+   * - :mod:`~pcapkit.corekit.cga`
+     - the header schemas and data models of the CGA Parameters data structure
    * - :mod:`~pcapkit.corekit.checksum`
      - the checksum algorithms the protocols compute and verify
    * - :mod:`~pcapkit.corekit.const`
@@ -57,6 +59,7 @@ Core Utilities
    :maxdepth: 2
 
    fields/index
+   cga/index
    checksum/index
    const/index
    context

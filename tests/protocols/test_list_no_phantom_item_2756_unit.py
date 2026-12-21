@@ -30,7 +30,7 @@ __tier__ = 'LATEST'
 
 #: Item schemas two of which are not a list the sweep can read, and why.
 SKIP = {
-    'internet.mh:CGAParameter': 'a CGA Parameters option carries one CGA Parameters structure (RFC 4866), '
+    'corekit.cga:CGAParameter': 'a CGA Parameters option carries one CGA Parameters structure (RFC 4866), '
                                 'whose extensions run to the end of the option',
 }
 

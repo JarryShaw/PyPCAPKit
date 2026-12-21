@@ -57,7 +57,7 @@ class CGAModifierReadTests(unittest.TestCase):
     """A parsed Modifier is the plain integer its 16 octets hold."""
 
     def test_schema_reads_an_unsigned_integer(self) -> None:
-        from pcapkit.protocols.internet.mh.schema import CGAParameter
+        from pcapkit.corekit.cga.schema import CGAParameter
 
         for value in MODIFIERS:
             with self.subTest(modifier=hex(value)):
@@ -88,7 +88,7 @@ class CGAModifierBuildTests(unittest.TestCase):
 
     def outcome(self, modifier: 'object') -> 'object':
         """What building ``modifier`` gives: its type, value and reparsed value, or the refusal."""
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         parameter = CGAParameter(modifier=modifier, prefix=0x20010db800000000, collision_count=0,  # type: ignore[arg-type]

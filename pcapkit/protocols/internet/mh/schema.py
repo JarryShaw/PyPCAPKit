@@ -13,7 +13,6 @@ from pcapkit.const.mh.binding_ack_flag import BindingACKFlag as Enum_BindingACKF
 from pcapkit.const.mh.binding_error import BindingError as Enum_BindingError
 from pcapkit.const.mh.binding_revocation import BindingRevocation as Enum_BindingRevocation
 from pcapkit.const.mh.binding_update_flag import BindingUpdateFlag as Enum_BindingUpdateFlag
-from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
 from pcapkit.const.mh.dhcp_support_mode import DHCPSupportMode as Enum_DHCPSupportMode
 from pcapkit.const.mh.dns_status_code import DNSStatusCode as Enum_DNSStatusCode
 from pcapkit.const.mh.dsmip6_tls_packet import DSMIP6TLSPacket as Enum_DSMIP6TLSPacket
@@ -52,19 +51,19 @@ from pcapkit.const.mh.upa_status import \
     UpdateNotificationACKStatus as Enum_UpdateNotificationACKStatus
 from pcapkit.const.mh.upn_reason import UpdateNotificationReason as Enum_UpdateNotificationReason
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.cga.schema import CGAParameter
 from pcapkit.corekit.fields.collections import ListField, OptionField
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
-from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
-                                         RefusableSchemaField, SchemaField, SwitchField)
-from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
-                                            UInt32Field, UInt64Field)
+from pcapkit.corekit.fields.misc import (ConditionalField, PayloadField, RefusableSchemaField,
+                                         SchemaField, SwitchField)
+from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField, StringField
+from pcapkit.corekit.schema.entries import item_list_length
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
-from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -124,11 +123,6 @@ __all__ = [
     'LMAControlledMAGSuboption',
     'UnassignedLMAControlledMAGSuboption', 'BindingReregistrationControlSuboption',
     'HeartbeatControlSuboption',
-
-    'CGAParameter',
-
-    'CGAExtension',
-    'UnknownExtension', 'MultiPrefixExtension', 'ExperimentalExtension',
 ]
 
 if TYPE_CHECKING:
@@ -144,30 +138,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import NotRequired, TypedDict
-
-    class ANSIKeyLengthTest(TypedDict):
-        """Length test for ASN.1 encoded data, see
-        :attr:`CGAParameter.public_key_test`.
-
-        .. versionchanged:: 1.6.0
-
-           New key ``long`` (:issue:`2684`).
-
-        """
-
-        #: First length octet -- the length itself, or ``0x80`` plus the number of
-        #: length octets that follow.
-        len: int
-        #: The two octets after it, which hold a long-form length; absent from a
-        #: test the maker sets.
-        long: 'NotRequired[int]'
-
-    class MultiPrefixExtensionFlags(TypedDict):
-        """Flags for :attr:`MultiPrefixExtension.flags`."""
-
-        P: int
-        reserved: int
+    from typing_extensions import TypedDict
 
     class BindingUpdateMessageFlags(TypedDict):
         """Flags for :attr:`BindingUpdateMessage.flags`."""
@@ -617,81 +588,6 @@ def fb_code_selector(pkt: 'dict[str, Any]') -> 'Field':
     return EnumField(length=1, namespace=Enum_FlowBindingIndicationTrigger)
 
 
-def cga_public_key_length(pkt: 'dict[str, Any]') -> 'int':
-    """Return the length of :attr:`CGAParameter.public_key`.
-
-    Args:
-        pkt: Packet data.
-
-    Returns:
-        The octets of the key's ASN.1 type, length and value. The key is a DER
-        ``SubjectPublicKeyInfo`` [:rfc:`3972#section-3`], whose length octet is
-        either the length or, from ``0x80``, the count of length octets after it
-        [ITU-T X.690 section 8.1.3]; a key of more than 127 octets takes the
-        latter.
-
-    Raises:
-        ProtocolError: If the key runs past the CGA Parameters option it is read
-            from, or its length is indefinite or wider than an option can hold.
-            :rfc:`4866#section-5.1` lets the parameters span several options,
-            which are not joined here, so such a key is refused rather than read
-            from the octets after the option (:issue:`2684`).
-
-    Note:
-        The check is skipped when ``__length__`` is absent or negative, which is
-        what :meth:`Schema.pack <pcapkit.protocols.schema.Schema.pack>`
-        leaves it as. A key test set by
-        :meth:`MH._make_opt_cga_param <pcapkit.protocols.internet.mh.protocol.MH._make_opt_cga_param>`
-        carries no ``long``, and its ``len`` is the key's length less two.
-
-    """
-    test = pkt['public_key_test']
-    size = test['len']
-    if 'long' not in test or size < 0x80:
-        length = size + 2
-    elif size in (0x81, 0x82):
-        length = 2 + (size & 0x7F) + (test['long'] >> 8 if size == 0x81 else test['long'])
-    else:
-        raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] invalid CGA public key '
-                            f'length octet: {size:#04x}')
-    remaining = pkt.get('__length__')
-    if isinstance(remaining, int) and 0 <= remaining < length:
-        raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] CGA public key of '
-                            f'{length} octet(s) runs past the option, with {remaining} left')
-    return length
-
-
-def item_list_length(width: 'int', label: 'str', offset: 'int' = 0) -> 'Callable[[dict[str, Any]], int]':
-    """Return a callback sizing a list of fixed-width items from a ``length`` field.
-
-    Args:
-        width: Octets of each item.
-        label: Name of the structure the list is in, for the error message,
-            as ``'OptNo'`` for a mobility option.
-        offset: Octets the ``length`` counts ahead of the list.
-
-    Returns:
-        A callback returning the octets of the list.
-
-    The callback raises :exc:`~pcapkit.utilities.exceptions.ProtocolError` for a
-    length that leaves part of an item, which
-    :class:`~pcapkit.corekit.fields.collections.ListField` would otherwise refuse
-    with a :exc:`~pcapkit.utilities.exceptions.FieldValueError`, logged even
-    where the refusal is handled (:issue:`2694`). A length short of ``offset``
-    is left to the parser of the structure, which refuses it.
-
-    .. versionadded:: 1.6.0
-
-    """
-    def callback(pkt: 'dict[str, Any]') -> 'int':
-        length = pkt['length'] - offset
-        if length > 0 and length % width:
-            raise ProtocolError(f'MH: [{label} {pkt["type"]}] invalid length: {pkt["length"]}, '
-                                f'not a whole number of {width}-octet items')
-        return length
-    return callback
-
-
 def option_length(option: 'Schema') -> 'int':
     """Return the octets a mobility option takes, as its ``Option Length`` declares them.
 
@@ -834,24 +730,6 @@ def suboption_length(suboption: 'Schema') -> 'int':
 
     """
     return cast('int', suboption['length']) + 2
-
-
-def extension_length(extension: 'Schema') -> 'int':
-    """Return the octets a CGA extension takes, as its ``Extension Data Length`` declares them.
-
-    Args:
-        extension: Extension unpacked schema.
-
-    Returns:
-        ``Extension Data Length`` and the four octets of the 16-bit
-        ``Extension Type`` and itself [:rfc:`4581#section-2`]; the
-        :class:`~pcapkit.corekit.fields.collections.OptionField` of the
-        extension list ends each extension there (:issue:`3259`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    return cast('int', extension['length']) + 4
 
 
 @schema_final
@@ -1115,136 +993,6 @@ class CGAParametersRequestOption(Option, code=Enum_Option.CGA_Parameters_Request
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_Option', length: 'int') -> 'None': ...
-
-
-class CGAExtension(EnumSchema[Enum_CGAExtension]):
-    """Header schema for CGA extensions."""
-
-    __default__ = lambda: UnknownExtension
-
-    #: Extension type.
-    type: 'Enum_CGAExtension' = EnumField(length=2, namespace=Enum_CGAExtension)
-    #: Extension data length.
-    length: 'int' = UInt16Field()
-
-
-@schema_final
-class UnknownExtension(CGAExtension):
-    """Header schema for unknown CGA extensions."""
-
-    #: Extension data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
-
-
-@schema_final
-class MultiPrefixExtension(CGAExtension, code=Enum_CGAExtension.Multi_Prefix):
-    """Header schema for Multi-Prefix CGA extensions."""
-
-    #: Flags.
-    flags: 'MultiPrefixExtensionFlags' = BitField(length=4, namespace={
-        'P': (0, 1),
-        'reserved': (1, 31),
-    })
-    #: Prefixes.
-    prefixes: 'list[int]' = ListField(
-        length=item_list_length(8, 'CGA Ext', offset=4),
-        item_type=UInt64Field(),
-    )
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', flags: 'MultiPrefixExtensionFlags', prefixes: 'list[int]') -> 'None': ...
-
-
-@schema_final
-class ExperimentalExtension(CGAExtension, code=[Enum_CGAExtension.Exp_FFFD,
-                                                Enum_CGAExtension.Exp_FFFE,
-                                                Enum_CGAExtension.Exp_FFFF]):
-    """Header schema for experimental CGA extensions.
-
-    :rfc:`4581#section-3` assigns extension types ``0xFFFD``, ``0xFFFE`` and
-    ``0xFFFF`` for experimental use as :rfc:`3692` recommends, and defines **no**
-    structure for their extension data -- neither it nor :rfc:`5535` gives those
-    three a layout, and the IANA registry records only their names. So the data
-    is genuinely opaque rather than merely undecoded here, and a parser cannot do
-    better than the extension header and a byte string.
-
-    The three share one schema because they share one shape; they are told apart
-    by :attr:`CGAExtension.type`.
-
-    """
-
-    #: Extension data.
-    data: 'bytes' = BytesField(length=lambda pkt: pkt['length'])
-
-    if TYPE_CHECKING:
-        def __init__(self, type: 'Enum_CGAExtension', length: 'int', data: 'bytes') -> 'None': ...
-
-
-@schema_final
-class CGAParameter(Schema):
-    """Header schema for CGA Parameters.
-
-    .. versionchanged:: 1.6.0
-
-       The public key takes the long form of a DER length, and parameters whose
-       fixed fields or public key run past the CGA Parameters option are refused,
-       rather than read from the octets after it (:issue:`2684`).
-
-    .. versionchanged:: 1.13.0
-
-       ``modifier`` is read as the 128-bit unsigned integer of :rfc:`3972#section-3`,
-       rather than as a :class:`~pcapkit.const.mh.cga_type.CGAType` message type tag
-       (:issue:`4112`).
-
-    """
-
-    #: Modifier, a 128-bit unsigned integer.
-    modifier: 'int' = NumberField(length=16, signed=False)
-    #: Subnet prefix.
-    prefix: 'int' = UInt64Field()
-    #: Collision count.
-    collision_count: 'int' = UInt8Field()
-    #: Public key length test.
-    public_key_test: 'ANSIKeyLengthTest' = ForwardMatchField(BitField(length=4, namespace={
-        'len': (8, 8),
-        'long': (16, 16),
-    }))
-    #: Public key (ASN.1 encoded).
-    public_key: 'bytes' = BytesField(length=cga_public_key_length)
-    #: Extension fields.
-    extensions: 'list[CGAExtension]' = OptionField(
-        length=lambda pkt: pkt['length'] - 25 - len(pkt['public_key']),
-        base_schema=CGAExtension,
-        type_name='type',
-        registry=CGAExtension.registry,
-        eool=None,
-        option_length=extension_length,
-    )
-
-    @classmethod
-    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
-        """Refuse parameters whose fixed fields do not fit in what is left.
-
-        Args:
-            packet: Packet data.
-
-        Raises:
-            ProtocolError: If fewer octets are left than the 25 of the modifier,
-                subnet prefix and collision count [:rfc:`3972#section-3`], which
-                :func:`cga_public_key_length` gives its reason for refusing.
-
-        """
-        remaining = packet.get('__length__')
-        if isinstance(remaining, int) and 0 <= remaining < 25:
-            raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] CGA parameters of '
-                                f'{remaining} octet(s) cannot hold their fixed fields')
-
-    if TYPE_CHECKING:
-        def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
-                     extensions: 'list[CGAExtension | bytes]') -> 'None': ...
 
 
 @schema_final

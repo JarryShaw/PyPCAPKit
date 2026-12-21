@@ -124,7 +124,7 @@ class TestMHFlagsReserved(unittest.TestCase):
         from pcapkit.const.mh.packet import Packet
         from pcapkit.const.mh.qos_attribute import QoSAttribute
         from pcapkit.const.reg.transtype import TransType
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         if site in MESSAGES:

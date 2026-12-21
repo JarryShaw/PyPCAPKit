@@ -57,7 +57,7 @@ class TestMHCGAParamDict(unittest.TestCase):
     def test_data_model_of_the_same_fields_round_trips(self) -> None:
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         built = MH.from_fields(type=Packet.Binding_Refresh_Request, next=59, checksum=b'\x00\x00', data={

@@ -322,7 +322,7 @@ class MHListTypeTests(RefusalChecks, unittest.TestCase):
         """The octets of an MH header carrying ``items`` in the ``row`` list."""
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
 
         carrier = row[1]

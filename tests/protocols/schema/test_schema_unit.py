@@ -577,7 +577,7 @@ class SchemaUnitTests(unittest.TestCase):
             A :class:`~pcapkit.protocols.schema.Schema` subclass with a
             :class:`~pcapkit.corekit.fields.misc.ForwardMatchField` that previews
             the very octet ``length`` then reads again for real -- the shape
-            :class:`~pcapkit.protocols.internet.mh.schema.CGAParameter`'s
+            :class:`~pcapkit.corekit.cga.schema.CGAParameter`'s
             ``public_key_test`` has, minimised to one octet. ``length_peek``
             consumes nothing from the stream (:meth:`Schema.unpack
             <pcapkit.protocols.schema.Schema.unpack>` rewinds past it), so
@@ -638,9 +638,9 @@ class SchemaUnitTests(unittest.TestCase):
         <pcapkit.corekit.fields.collections.ListField.unpack>` raises
         ``FieldValueError`` on input that is exactly the right length. This is
         the same mechanism that fails
-        :class:`~pcapkit.protocols.internet.mh.schema.CGAParametersOption`'s
+        :class:`~pcapkit.corekit.cga.schema.CGAParametersOption`'s
         ``parameters`` :class:`~pcapkit.corekit.fields.collections.ListField`
-        of :class:`~pcapkit.protocols.internet.mh.schema.CGAParameter` items --
+        of :class:`~pcapkit.corekit.cga.schema.CGAParameter` items --
         each carrying its own load-bearing ``public_key_test``
         ``ForwardMatchField`` -- with the identical
         ``FieldValueError: Field parameters has invalid length.``, minimised so

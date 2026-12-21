@@ -73,7 +73,7 @@ METHOD_REGISTRARS = (
     ('register_mh_option', 'pcapkit.protocols.internet.mh.protocol:MH',
      'pcapkit.protocols.internet.mh.schema:Option'),
     ('register_mh_extension', 'pcapkit.protocols.internet.mh.protocol:MH',
-     'pcapkit.protocols.internet.mh.schema:CGAExtension'),
+     'pcapkit.corekit.cga.schema:CGAExtension'),
     ('register_tcp_option', 'pcapkit.protocols.transport.tcp.protocol:TCP',
      'pcapkit.protocols.transport.tcp.schema:Option'),
     ('register_tcp_mp_option', 'pcapkit.protocols.transport.tcp.protocol:TCP',

@@ -59,6 +59,10 @@ __tier__ = 'LATEST'
 #: Package prefix stripped from a schema's module to make its label.
 PREFIX = 'pcapkit.protocols.'
 
+#: Packages whose ``schema`` modules the sweeps read: the protocols', and the core's,
+#: which holds a structure two protocols carry (#4111).
+PACKAGES = ('pcapkit.protocols', 'pcapkit.corekit')
+
 #: Driver values tried for one driver, for two, and for three or more.
 ONE_DRIVER = tuple(range(65))
 TWO_DRIVERS = (0, 1, 2, 3, 4, 6, 8, 12, 16, 20, 24, 32)
@@ -148,18 +152,23 @@ class AutoZero(int):
         return 0
 
 
-def label_of(cls: 'type') -> 'str':
-    """``module:Qualname``, the module named by its protocol's package.
+def module_label(name: 'str') -> 'str':
+    """The label of ``schema`` module ``name``, under one of :data:`PACKAGES`.
 
     ``pcapkit.protocols.link.vlan.schema`` gives ``link.vlan`` and
     :mod:`pcapkit.protocols.schema` gives ``schema``, the labels the modules had
-    in the ``pcapkit.protocols.schema`` tree before #2534.
+    in the ``pcapkit.protocols.schema`` tree before #2534. A module in the core
+    keeps ``corekit``, as ``pcapkit.corekit.cga.schema`` gives ``corekit.cga``
+    (#4111).
 
     """
-    module = cls.__module__[len(PREFIX):]
-    if module != 'schema':
-        module = module[:-len('.schema')]
-    return f'{module}:{cls.__qualname__}'
+    module = name[len(PREFIX):] if name.startswith(PREFIX) else name[len('pcapkit.'):]
+    return module if module == 'schema' else module[:-len('.schema')]
+
+
+def label_of(cls: 'type') -> 'str':
+    """``module:Qualname``, the module labelled as :func:`module_label` labels it."""
+    return f'{module_label(cls.__module__)}:{cls.__qualname__}'
 
 
 def overrides_of(cls: 'type') -> 'dict[str, Any]':
@@ -171,18 +180,18 @@ def overrides_of(cls: 'type') -> 'dict[str, Any]':
 
 def schema_classes() -> 'dict[str, type]':
     """Every :class:`Schema` subclass defined in a ``schema`` module under
-    :mod:`pcapkit.protocols`."""
-    import pcapkit.protocols as package
+    :data:`PACKAGES`."""
     from pcapkit.protocols.schema import Schema
 
     found = {}  # type: dict[str, type]
-    for info in pkgutil.walk_packages(package.__path__, f'{package.__name__}.'):
-        if not info.name.endswith('.schema'):
-            continue
-        module = importlib.import_module(info.name)
-        for obj in vars(module).values():
-            if inspect.isclass(obj) and issubclass(obj, Schema) and obj.__module__ == module.__name__:
-                found[label_of(obj)] = obj
+    for package in map(importlib.import_module, PACKAGES):
+        for info in pkgutil.walk_packages(package.__path__, f'{package.__name__}.'):
+            if not info.name.endswith('.schema'):
+                continue
+            module = importlib.import_module(info.name)
+            for obj in vars(module).values():
+                if inspect.isclass(obj) and issubclass(obj, Schema) and obj.__module__ == module.__name__:
+                    found[label_of(obj)] = obj
     return found
 
 

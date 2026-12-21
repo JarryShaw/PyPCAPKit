@@ -297,6 +297,7 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.lla_code import LLACode
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
+        from pcapkit.corekit.cga import schema as cgaschema
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
@@ -419,17 +420,17 @@ class MHUnitTests(unittest.TestCase):
         ).token, b'12345678')
 
         ext = proto._read_cga_extensions([
-            schema.UnknownExtension(type=CGAExtension.Exp_FFFD, length=2, data=b'xx'),
-            schema.MultiPrefixExtension(type=CGAExtension.Multi_Prefix, length=20,
+            cgaschema.UnknownExtension(type=CGAExtension.Exp_FFFD, length=2, data=b'xx'),
+            cgaschema.MultiPrefixExtension(type=CGAExtension.Multi_Prefix, length=20,
                                         flags={'P': 1, 'reserved': 0}, prefixes=[1, 2]),
         ])
         self.assertEqual(list(ext.keys()), [CGAExtension.Exp_FFFD, CGAExtension.Multi_Prefix])
         self.assertEqual(proto._read_ext_none(
-            schema.UnknownExtension(type=CGAExtension.Exp_FFFE, length=2, data=b'yy'),
+            cgaschema.UnknownExtension(type=CGAExtension.Exp_FFFE, length=2, data=b'yy'),
             extensions=ext,
         ).data, b'yy')
         self.assertTrue(proto._read_ext_multiprefix(
-            schema.MultiPrefixExtension(type=CGAExtension.Multi_Prefix, length=20,
+            cgaschema.MultiPrefixExtension(type=CGAExtension.Multi_Prefix, length=20,
                                         flags={'P': 1, 'reserved': 0}, prefixes=[1]),
             extensions=ext,
         ).flag)
@@ -472,6 +473,8 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.cga_extension import CGAExtension
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
+        from pcapkit.corekit.cga import data as cgadata
+        from pcapkit.corekit.cga import schema as cgaschema
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
@@ -530,7 +533,7 @@ class MHUnitTests(unittest.TestCase):
         ).seconds, 2_208_988_800)
         self.assertEqual(proto._make_opt_cga_pr(Option.CGA_Parameters_Request).length, 0)
 
-        cga_data = data.CGAParameter(
+        cga_data = cgadata.CGAParameter(
             modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
             prefix=1,
             collision_count=1,
@@ -566,7 +569,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_ext_none(CGAExtension.Exp_FFFD, data=b'xx').data, b'xx')
         self.assertEqual(proto._make_ext_none(
             CGAExtension.Exp_FFFE,
-            data.UnknownExtension(type=CGAExtension.Exp_FFFE, length=4, data=b'yy'),
+            cgadata.UnknownExtension(type=CGAExtension.Exp_FFFE, length=4, data=b'yy'),
         ).data, b'yy')
         self.assertTrue(proto._make_ext_multiprefix(
             CGAExtension.Multi_Prefix,
@@ -575,19 +578,19 @@ class MHUnitTests(unittest.TestCase):
         ).flags['P'])
         self.assertTrue(proto._make_ext_multiprefix(
             CGAExtension.Multi_Prefix,
-            data.MultiPrefixExtension(type=CGAExtension.Multi_Prefix,
+            cgadata.MultiPrefixExtension(type=CGAExtension.Multi_Prefix,
                                       length=20, flag=True, reserved=0, prefixes=(3,)),
         ).flags['P'])
         ext_list, ext_len = proto._make_cga_extensions([
             b'\xff\xfd\x00\x02xx',
-            schema.UnknownExtension(type=CGAExtension.Exp_FFFE, length=2, data=b'yy'),
+            cgaschema.UnknownExtension(type=CGAExtension.Exp_FFFE, length=2, data=b'yy'),
             (CGAExtension.Multi_Prefix, {'flag': True, 'prefixes': [1]}),
         ])
         self.assertEqual(len(ext_list), 3)
         self.assertGreater(ext_len, 0)
         ext_dict = OrderedMultiDict([
             (CGAExtension.Exp_FFFF,
-             data.UnknownExtension(type=CGAExtension.Exp_FFFF, length=4, data=b'zz')),
+             cgadata.UnknownExtension(type=CGAExtension.Exp_FFFF, length=4, data=b'zz')),
         ])
         self.assertEqual(proto._make_cga_extensions(ext_dict)[0][0].data, b'zz')
 
@@ -600,6 +603,8 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.packet import Packet
         from pcapkit.const.mh.status_code import StatusCode
         from pcapkit.const.reg.transtype import TransType
+        from pcapkit.corekit.cga import data as cgadata
+        from pcapkit.corekit.cga import schema as cgaschema
         from pcapkit.corekit.multidict import OrderedMultiDict
         from pcapkit.corekit.ntp_timestamp import NTPTimestamp
         from pcapkit.protocols.internet.mh import data
@@ -650,15 +655,15 @@ class MHUnitTests(unittest.TestCase):
                 value = option.data
             return schema.UnassignedOption(type=code, length=len(value), data=value)
 
-        def parse_extension(packet: schema.UnknownExtension, *,
-                            extensions: OrderedMultiDict) -> data.UnknownExtension:
-            return data.UnknownExtension(type=packet.type, length=packet.length, data=packet.data)
+        def parse_extension(packet: cgaschema.UnknownExtension, *,
+                            extensions: OrderedMultiDict) -> cgadata.UnknownExtension:
+            return cgadata.UnknownExtension(type=packet.type, length=packet.length, data=packet.data)
 
-        def make_extension(code: CGAExtension, extension: data.UnknownExtension | None = None, *,
-                           value: bytes = b'') -> schema.UnknownExtension:
+        def make_extension(code: CGAExtension, extension: cgadata.UnknownExtension | None = None, *,
+                           value: bytes = b'') -> cgaschema.UnknownExtension:
             if extension is not None:
                 value = extension.data
-            return schema.UnknownExtension(type=code, length=len(value), data=value)
+            return cgaschema.UnknownExtension(type=code, length=len(value), data=value)
 
         try:
             with mock.patch('pcapkit.protocols.internet.mh.protocol.warn') as warn:
@@ -704,32 +709,32 @@ class MHUnitTests(unittest.TestCase):
             self.assertEqual(proto._make_mh_options(option_dict)[0].data, b'dict')
 
             parsed_extensions = proto._read_cga_extensions([
-                schema.UnknownExtension(type=custom_extension, length=3, data=b'ext'),
+                cgaschema.UnknownExtension(type=custom_extension, length=3, data=b'ext'),
             ])
             self.assertEqual(parsed_extensions[custom_extension].data, b'ext')
             self.assertEqual(proto._make_cga_extensions([
                 (custom_extension, {'value': b'list'}),
             ])[0][0].data, b'list')
             extension_dict = OrderedMultiDict([
-                (custom_extension, data.UnknownExtension(type=custom_extension, length=4, data=b'dict')),
+                (custom_extension, cgadata.UnknownExtension(type=custom_extension, length=4, data=b'dict')),
             ])
             self.assertEqual(proto._make_cga_extensions(extension_dict)[0][0].data, b'dict')
 
-            cga_data = data.CGAParameter(
+            cga_data = cgadata.CGAParameter(
                 modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
                 public_key=b'\x01\x01x',
                 extensions=[],
             )
-            cga_schema = schema.CGAParameter(
+            cga_schema = cgaschema.CGAParameter(
                 modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
                 public_key=b'\x01\x01y',
                 extensions=[],
             )
-            cga_schema_missing_test = schema.CGAParameter(
+            cga_schema_missing_test = cgaschema.CGAParameter(
                 modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
@@ -2262,6 +2267,7 @@ class MHUnitTests(unittest.TestCase):
         read side is at stake.
         """
         from pcapkit.const.mh.cga_extension import CGAExtension
+        from pcapkit.corekit.cga import schema as cgaschema
         from pcapkit.protocols.internet.mh.protocol import MH
         from pcapkit.protocols.internet.mh import schema
 
@@ -2273,7 +2279,7 @@ class MHUnitTests(unittest.TestCase):
         # it is the reader the issue measured.
         wire = bytes.fromhex('00120004deadbeef')
         self.assertEqual(len(wire), 8)
-        unknown = schema.UnknownExtension.unpack(wire)
+        unknown = cgaschema.UnknownExtension.unpack(wire)
         self.assertEqual(unknown.length, 4)
         self.assertEqual(len(unknown.pack()), 8)
         self.assertEqual(
@@ -2281,10 +2287,10 @@ class MHUnitTests(unittest.TestCase):
 
         cases = (
             ('unknown', proto._read_ext_none,
-             lambda n: schema.UnknownExtension(
+             lambda n: cgaschema.UnknownExtension(
                  type=CGAExtension.get(0x0001), length=n, data=bytes(n))),
             ('experimental', proto._read_ext_exp,
-             lambda n: schema.ExperimentalExtension(
+             lambda n: cgaschema.ExperimentalExtension(
                  type=CGAExtension.Exp_FFFF, length=n, data=bytes(n))),
         )
         for name, reader, build in cases:
@@ -2318,8 +2324,8 @@ class MHUnitTests(unittest.TestCase):
 
         # the dispatching entry point agrees too, for every registered reader
         extensions = proto._read_cga_extensions([
-            schema.UnknownExtension(type=CGAExtension.get(0x0001), length=2, data=b'xx'),
-            schema.ExperimentalExtension(type=CGAExtension.Exp_FFFD, length=3, data=b'yyy'),
+            cgaschema.UnknownExtension(type=CGAExtension.get(0x0001), length=2, data=b'xx'),
+            cgaschema.ExperimentalExtension(type=CGAExtension.Exp_FFFD, length=3, data=b'yyy'),
             proto._make_ext_multiprefix(  # type: ignore[arg-type]
                 CGAExtension.Multi_Prefix, flag=False, prefixes=[7]),
         ])
@@ -3572,9 +3578,9 @@ class MHUnitTests(unittest.TestCase):
 
         This guards against a :exc:`KeyError` on the exact reproduction below:
         sizing
-        :attr:`~pcapkit.protocols.internet.mh.schema.CGAParameter.extensions`
+        :attr:`~pcapkit.corekit.cga.schema.CGAParameter.extensions`
         reads ``pkt['length']``, a name only the enclosing
-        :class:`~pcapkit.protocols.internet.mh.schema.CGAParametersOption`
+        :class:`~pcapkit.corekit.cga.schema.CGAParametersOption`
         declares, so :class:`~pcapkit.corekit.fields.misc.SchemaField` has to
         let the nested lookup fall through to the enclosing schema rather than
         hand it a fresh packet dict (#445). It also guards against a

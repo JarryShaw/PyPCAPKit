@@ -148,7 +148,7 @@ def mh_items() -> 'Iterator[Item]':
     from pcapkit.const.mh.option import Option as Enum_Option
     from pcapkit.const.mh.qos_attribute import QoSAttribute as Enum_QoSAttribute
     from pcapkit.protocols.internet.mh.protocol import MH
-    from pcapkit.protocols.internet.mh.schema import CGAParameter as Schema_CGAParameter
+    from pcapkit.corekit.cga.schema import CGAParameter as Schema_CGAParameter
 
     def build(options: 'Any') -> 'Any':
         """A Binding Refresh Request (RFC 6275 Section 6.1.2) of ``options``."""

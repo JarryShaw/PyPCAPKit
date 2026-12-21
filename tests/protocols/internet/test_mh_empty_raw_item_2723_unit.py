@@ -74,7 +74,7 @@ def _cga_fields() -> 'dict[str, Any]':
 
 def _cga_schema(extensions: 'list[Any]') -> 'Any':
     """A CGA parameter schema carrying ``extensions``."""
-    from pcapkit.protocols.internet.mh.schema import CGAParameter
+    from pcapkit.corekit.cga.schema import CGAParameter
 
     return CGAParameter(extensions=extensions, public_key_test={'len': 2}, **_cga_fields())
 
@@ -102,7 +102,7 @@ class TestMHEmptyRawItem(unittest.TestCase):
 
     def test_empty_cga_extension_is_refused(self) -> None:
         from pcapkit.const.mh.option import Option
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
         from pcapkit.utilities.exceptions import ProtocolError
 
         parameters = {
@@ -132,7 +132,7 @@ class TestMHEmptyRawItem(unittest.TestCase):
 
     def test_whole_cga_extension_builds_as_its_pair(self) -> None:
         from pcapkit.const.mh.option import Option
-        from pcapkit.protocols.internet.mh.data import CGAParameter
+        from pcapkit.corekit.cga.data import CGAParameter
 
         raw = _build([(Option.CGA_Parameters, {'parameters': [_cga_schema([EXTENSION])]})])
         pair = _build([(Option.CGA_Parameters, {'parameters': [
