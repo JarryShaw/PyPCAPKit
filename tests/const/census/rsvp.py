@@ -7,6 +7,7 @@ REGISTRIES = {
     'pcapkit.const.rsvp.adspec_c_type:AdspecCType': 'int',
     'pcapkit.const.rsvp.alarms_sub_code:AlarmsSubCode': 'int',
     'pcapkit.const.rsvp.call_management_sub_code:CallManagementSubCode': 'int',
+    'pcapkit.const.rsvp.challenge_c_type:ChallengeCType': 'int',
     'pcapkit.const.rsvp.class_num:ClassNum': 'int',
     'pcapkit.const.rsvp.diff_serv_aware_te_error_sub_code:DiffServAwareTEErrorSubCode': 'int',
     'pcapkit.const.rsvp.diffserv_error_sub_code:DiffservErrorSubCode': 'int',

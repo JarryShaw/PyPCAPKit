@@ -38,6 +38,8 @@ RSVP Constant Enumerations
      - RSVP Class Types or C-Types - 14 POLICY_DATA [*]_
    * - :class:`RSVP_ResvConfirmCType <pcapkit.const.rsvp.resv_confirm_c_type.ResvConfirmCType>`
      - RSVP Class Types or C-Types - 15 RESV_CONFIRM [*]_
+   * - :class:`RSVP_ChallengeCType <pcapkit.const.rsvp.challenge_c_type.ChallengeCType>`
+     - RSVP Class Types or C-Types - 64 CHALLENGE [*]_
    * - :class:`RSVP_ErrorCode <pcapkit.const.rsvp.error_code.ErrorCode>`
      - RSVP Error Codes and Globally-Defined Error Value Sub-Codes [*]_
    * - :class:`RSVP_AdmissionControlFailureSubCode <pcapkit.const.rsvp.admission_control_failure_sub_code.AdmissionControlFailureSubCode>`
@@ -269,6 +271,18 @@ RSVP Class Types or C-Types - 15 RESV_CONFIRM
 Generated from :class:`pcapkit.vendor.rsvp.resv_confirm_c_type.ResvConfirmCType`.
 
 .. autoclass:: pcapkit.const.rsvp.resv_confirm_c_type.ResvConfirmCType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+RSVP Class Types or C-Types - 64 CHALLENGE
+==========================================
+
+.. module:: pcapkit.const.rsvp.challenge_c_type
+
+Generated from :class:`pcapkit.vendor.rsvp.challenge_c_type.ChallengeCType`.
+
+.. autoclass:: pcapkit.const.rsvp.challenge_c_type.ChallengeCType
    :members:
    :undoc-members:
    :show-inheritance:
@@ -529,6 +543,7 @@ Generated from :class:`pcapkit.vendor.rsvp.intserv_parameter.IntServParameter`.
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-17
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-18
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-19
+.. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-47
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-99
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-100
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-101

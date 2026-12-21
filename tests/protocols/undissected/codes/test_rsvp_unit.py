@@ -26,15 +26,15 @@ class RSVPCodesTests(_ledger.CodesLedger):
     UNDISSECTED = {
         'rsvp-message': (
             'DREQ', 'DREP', 'ResvTearConfirm', 'Bundle', 'ACK', 'Srefresh', 'Notify_Message',
-            'Integrity_Challenge', 'Integrity_Response', 'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
+            'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
         ),
         'rsvp-object': (
-            'INTEGRITY', 'POLICY_DATA', 'HOP_COUNT',
+            'POLICY_DATA', 'HOP_COUNT',
             'STRICT_SOURCE_ROUTE', 'MESSAGE_ID',
             'MESSAGE_ID_ACK', 'MESSAGE_ID_LIST', 'DIAGNOSTIC', 'ROUTE', 'DIAG_RESPONSE', 'DIAG_SELECT',
             'RECOVERY_LABEL', 'UPSTREAM_LABEL', 'LABEL_SET', 'PROTECTION', 'PRIMARY_PATH_ROUTE',
             'DSBM_IP_ADDRESS', 'SBM_PRIORITY', 'DSBM_TIMER_INTERVALS', 'SBM_INFO', 'S2L_SUB_LSP', 'DETOUR',
-            'CHALLENGE', 'DIFF_SERV', 'CLASSTYPE', 'LSP_REQUIRED_ATTRIBUTES', 'UPSTREAM_FLOWSPEC',
+            'DIFF_SERV', 'CLASSTYPE', 'LSP_REQUIRED_ATTRIBUTES', 'UPSTREAM_FLOWSPEC',
             'UPSTREAM_TSPEC', 'UPSTREAM_ADSPEC', 'NODE_CHAR', 'SUGGESTED_LABEL', 'ACCEPTABLE_LABEL_SET',
             'RESTART_CAP', 'SESSION_OF_INTEREST', 'LINK_CAPABILITY', 'Capability_Object', 'CONDITIONS',
             'RSVP_HOP_L2', 'LAN_NHOP_L2', 'LAN_NHOP_L3', 'LAN_LOOPBACK', 'TCLASS', 'SESSION_ASSOC',

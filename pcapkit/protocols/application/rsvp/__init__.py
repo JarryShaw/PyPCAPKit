@@ -25,6 +25,7 @@ from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
 from pcapkit.protocols.application.rsvp.data import ASSubobject as Data_ASSubobject
 from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
+from pcapkit.protocols.application.rsvp.data import Challenge as Data_Challenge
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
 from pcapkit.protocols.application.rsvp.data import ExplicitSubobject as Data_ExplicitSubobject
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
@@ -35,6 +36,7 @@ from pcapkit.protocols.application.rsvp.data import GuaranteedRSpec as Data_Guar
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
 from pcapkit.protocols.application.rsvp.data import IntegerParameter as Data_IntegerParameter
+from pcapkit.protocols.application.rsvp.data import Integrity as Data_Integrity
 from pcapkit.protocols.application.rsvp.data import IntServ as Data_IntServ
 from pcapkit.protocols.application.rsvp.data import IntServFragment as Data_IntServFragment
 from pcapkit.protocols.application.rsvp.data import IntServParameter as Data_IntServParameter

@@ -3,7 +3,8 @@
 
 Each ``rsvp-message`` case is one message of its Message Type, carrying the
 SESSION, RSVP_HOP and TIME_VALUES objects a Path message opens with (RFC 2205,
-section 3.1.3); each ``rsvp-object`` case is one object of its Class-Num, of
+section 3.1.3), or for an Integrity Challenge or Response the objects RFC 2747
+section 4.3 gives it; each ``rsvp-object`` case is one object of its Class-Num, of
 C-Type 1 or the one :data:`_C_TYPES` gives, in a Path message. A code with no
 format is built with no arguments,
 as a message or an object of no octets past its header. No capture is written:
@@ -42,6 +43,7 @@ _C_TYPES = {9: 2, 12: 2, 13: 2}  # type: dict[int, int]
 _CONTENTS = {
     1: {'address': '192.0.2.1', 'protocol': 17, 'police': True, 'port': 5004},
     3: {'address': '192.0.2.2', 'lih': 1},
+    4: {'handshake': True, 'key_identifier': 1, 'sequence_number': 2, 'digest': bytes(range(16))},
     5: {'refresh_period': 30000},
     6: {'address': '192.0.2.5', 'in_place': True, 'code': 1, 'value': 2},
     7: {'addresses': ('192.0.2.6', '192.0.2.7')},
@@ -62,6 +64,7 @@ _CONTENTS = {
     20: {'subobjects': ({'type': 1, 'address': '192.0.2.9', 'prefix_length': 32},)},
     21: {'subobjects': ({'type': 1, 'address': '192.0.2.10'},)},
     22: {'src_instance': 1, 'dst_instance': 0},
+    64: {'key_identifier': 1, 'cookie': bytes(range(8))},
     207: {'setup_priority': 7, 'holding_priority': 7, 'name': b'lsp'},
 }  # type: dict[int, dict[str, Any]]
 
@@ -77,9 +80,12 @@ def _rsvp_message_registry() -> 'Any':
 
 
 def _rsvp_message_overrides() -> 'dict[Any, dict[str, Any]]':
-    # NOTE: The SESSION, RSVP_HOP and TIME_VALUES a Path message opens with -- see the module docstring.
-    objects = tuple({'class_num': code, 'contents': dict(_CONTENTS[code])} for code in (1, 3, 5))
-    return {code: {'body': objects} for code in _rsvp_message_registry()}
+    # NOTE: The SESSION, RSVP_HOP and TIME_VALUES a Path message opens with -- see the module docstring --
+    # but the objects RFC 2747 section 4.3 gives an Integrity Challenge (25) and Response (26).
+    classes = {25: (64,), 26: (4, 64)}
+    return {code: {'body': tuple({'class_num': klass, 'contents': dict(_CONTENTS[klass])}
+                                 for klass in classes.get(int(code), (1, 3, 5)))}
+            for code in _rsvp_message_registry()}
 
 
 def _rsvp_message_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
