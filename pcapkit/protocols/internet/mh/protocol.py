@@ -58,7 +58,6 @@ from pcapkit.const.mh.binding_error import BindingError as Enum_BindingError
 from pcapkit.const.mh.binding_revocation import BindingRevocation as Enum_BindingRevocation
 from pcapkit.const.mh.binding_update_flag import BindingUpdateFlag as Enum_BindingUpdateFlag
 from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
-from pcapkit.const.mh.cga_type import CGAType as Enum_CGAType
 from pcapkit.const.mh.dhcp_support_mode import DHCPSupportMode as Enum_DHCPSupportMode
 from pcapkit.const.mh.dns_status_code import DNSStatusCode as Enum_DNSStatusCode
 from pcapkit.const.mh.dsmip6_tls_packet import DSMIP6TLSPacket as Enum_DSMIP6TLSPacket
@@ -8276,13 +8275,22 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: If the option is too long for its one-octet
-                ``Option Length``, or an item of ``parameters`` is not octets,
-                a schema or a data model, such as a :obj:`dict`.
+                ``Option Length``, an item of ``parameters`` is not octets,
+                a schema or a data model, such as a :obj:`dict`, or a data
+                model's ``modifier`` is not an :class:`int` that fits in 128
+                unsigned bits, such as a :obj:`bool` (:rfc:`3972#section-3`).
 
         .. versionchanged:: 1.10.1
 
            ``type`` is positional-only, so the data model's own ``type`` among the
            fields of a rebuild no longer raises :exc:`TypeError` (:issue:`3602`).
+
+        .. versionchanged:: 1.13.0
+
+           A data model's ``modifier`` is built as a plain :class:`int`, a
+           :class:`~pcapkit.const.mh.cga_type.CGAType` member as its value, and one
+           of another type or out of range is refused rather than masked
+           (:issue:`4112`).
 
         """
         if option is not None:
@@ -8311,7 +8319,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             elif isinstance(data, Data_CGAParameter):
                 ext, ext_len = self._make_cga_extensions(data.extensions)
                 schema = Schema_CGAParameter(
-                    modifier=data.modifier,
+                    modifier=self._make_uint(data.modifier, bits=128, name='modifier'),
                     prefix=data.prefix,
                     collision_count=data.collision_count,
                     public_key=data.public_key,

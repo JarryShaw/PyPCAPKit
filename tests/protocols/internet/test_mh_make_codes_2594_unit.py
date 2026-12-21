@@ -320,7 +320,6 @@ class MHListTypeTests(RefusalChecks, unittest.TestCase):
 
     def _octets(self, row: 'tuple', items: 'object') -> 'bytes':
         """The octets of an MH header carrying ``items`` in the ``row`` list."""
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
         from pcapkit.protocols.internet.mh.data import CGAParameter
@@ -330,8 +329,7 @@ class MHListTypeTests(RefusalChecks, unittest.TestCase):
         if carrier is None:
             options = items
         elif carrier[0] == 'CGA_Parameters':
-            modifier = CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08  # type: Any
-            param = CGAParameter(modifier=modifier, prefix=1, collision_count=1,
+            param = CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1, collision_count=1,
                                  public_key=b'\x30\x00', extensions=items)  # type: ignore[arg-type]
             options = [(Option.CGA_Parameters, {'parameters': [param]})]
         else:

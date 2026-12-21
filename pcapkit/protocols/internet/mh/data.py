@@ -22,7 +22,6 @@ if TYPE_CHECKING:
     from pcapkit.const.mh.binding_revocation import BindingRevocation as Enum_BindingRevocation
     from pcapkit.const.mh.binding_update_flag import BindingUpdateFlag as Enum_BindingUpdateFlag
     from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
-    from pcapkit.const.mh.cga_type import CGAType as Enum_CGAType
     from pcapkit.const.mh.dhcp_support_mode import DHCPSupportMode as Enum_DHCPSupportMode
     from pcapkit.const.mh.dns_status_code import DNSStatusCode as Enum_DNSStatusCode
     from pcapkit.const.mh.dsmip6_tls_packet import DSMIP6TLSPacket as Enum_DSMIP6TLSPacket
@@ -1111,10 +1110,15 @@ class CGAParameter(Data):
        :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` rather than an
        :class:`~pcapkit.corekit.multidict.OrderedMultiDict` (:issue:`1484`).
 
+    .. versionchanged:: 1.13.0
+
+       ``modifier`` is an :class:`int` rather than a
+       :class:`~pcapkit.const.mh.cga_type.CGAType` member (:issue:`4112`).
+
     """
 
-    #: Modifier.
-    modifier: 'Enum_CGAType'
+    #: Modifier, a 128-bit unsigned integer.
+    modifier: 'int'
     #: Subnet prefix.
     prefix: 'int'
     #: Collision count.
@@ -1125,7 +1129,7 @@ class CGAParameter(Data):
     extensions: 'OrderedMultiInfo[Enum_CGAExtension, CGAExtension]'
 
     if TYPE_CHECKING:
-        def __init__(self, modifier: 'Enum_CGAType', prefix: 'int', collision_count: 'int', public_key: 'bytes',
+        def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
                      extensions: 'OrderedMultiDict[Enum_CGAExtension, CGAExtension]') -> 'None': ...
 
 

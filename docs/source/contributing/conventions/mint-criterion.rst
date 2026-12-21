@@ -32,7 +32,7 @@ preference**:
 Measured against the tree, by class:
 
 * **Mints**: :class:`~pcapkit.const.mh.cga_type.CGAType` alone, whose values are 128-bit
-  CGA extension tags rather than an IANA-style range of codes.
+  CGA message type tags rather than an IANA-style range of codes.
 * **Unmint**: the bulk of the registries. The transport subclasses
   (:class:`~pcapkit.const.reg.apptype.tcp.TCP`,
   :class:`~pcapkit.const.reg.apptype.udp.UDP`,

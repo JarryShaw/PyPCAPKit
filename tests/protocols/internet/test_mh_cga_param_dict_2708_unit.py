@@ -24,10 +24,8 @@ import unittest
 
 def _fields() -> 'dict[str, object]':
     """Return the fields of one CGA parameter, as its data model takes them."""
-    from pcapkit.const.mh.cga_type import CGAType
-
     return {
-        'modifier': CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+        'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
         'prefix': 0x20010db800000000,
         'collision_count': 0,
         'public_key': b'\x30\x02\xaa\xbb',

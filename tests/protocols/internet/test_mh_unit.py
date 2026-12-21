@@ -8,8 +8,6 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from tests._support import reimport_once_per_class
-
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -20,12 +18,6 @@ class DummyDict(dict):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class MHUnitTests(unittest.TestCase):
-    def setUp(self) -> None:
-        # An unassigned CGA Type tag grows CGAType, whose _missing_ extends it, so
-        # the class keeps the members it mints to an import of its own; restore
-        # puts the region's import back once the class finishes.
-        reimport_once_per_class(self, restore=True)
-
     def test_mh_index_length_and_make_data(self) -> None:
         from pcapkit.const.mh.packet import Packet
         from pcapkit.const.reg.transtype import TransType
@@ -302,7 +294,6 @@ class MHUnitTests(unittest.TestCase):
         from pcapkit.const.mh.auth_subtype import AuthSubtype
         from pcapkit.const.mh.binding_error import BindingError
         from pcapkit.const.mh.cga_extension import CGAExtension
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.lla_code import LLACode
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
@@ -390,7 +381,7 @@ class MHUnitTests(unittest.TestCase):
         ).length, 2)
 
         cga_param = SimpleNamespace(
-            modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+            modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
             prefix=1,
             collision_count=1,
             public_key=b'key',
@@ -479,7 +470,6 @@ class MHUnitTests(unittest.TestCase):
     def test_mh_option_constructors_cover_known_options_and_dispatch(self) -> None:
         from pcapkit.const.mh.auth_subtype import AuthSubtype
         from pcapkit.const.mh.cga_extension import CGAExtension
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
         from pcapkit.corekit.multidict import OrderedMultiDict
@@ -541,7 +531,7 @@ class MHUnitTests(unittest.TestCase):
         self.assertEqual(proto._make_opt_cga_pr(Option.CGA_Parameters_Request).length, 0)
 
         cga_data = data.CGAParameter(
-            modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+            modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
             prefix=1,
             collision_count=1,
             public_key=b'\x01\x01x',
@@ -604,7 +594,6 @@ class MHUnitTests(unittest.TestCase):
     def test_mh_callable_registry_data_model_and_property_edges(self) -> None:
         from pcapkit.const.mh.auth_subtype import AuthSubtype
         from pcapkit.const.mh.cga_extension import CGAExtension
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.lla_code import LLACode
         from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
         from pcapkit.const.mh.option import Option
@@ -727,21 +716,21 @@ class MHUnitTests(unittest.TestCase):
             self.assertEqual(proto._make_cga_extensions(extension_dict)[0][0].data, b'dict')
 
             cga_data = data.CGAParameter(
-                modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+                modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
                 public_key=b'\x01\x01x',
                 extensions=[],
             )
             cga_schema = schema.CGAParameter(
-                modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+                modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
                 public_key=b'\x01\x01y',
                 extensions=[],
             )
             cga_schema_missing_test = schema.CGAParameter(
-                modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+                modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                 prefix=1,
                 collision_count=1,
                 public_key=b'\x01\x01z',

@@ -20,7 +20,6 @@ import struct
 import unittest
 import warnings
 
-from tests._support import reimport_once_per_class
 from tests.utilities._harness import capture
 
 #: Test tier (#1958): a sweep over every registered mobility option.
@@ -46,7 +45,6 @@ def _examples() -> 'dict':
     """Valid arguments for the options whose defaults are not, or are too thin."""
     from pcapkit.const.mh.ani_suboption import ANISuboption as ANI
     from pcapkit.const.mh.cga_extension import CGAExtension
-    from pcapkit.const.mh.cga_type import CGAType
     from pcapkit.const.mh.flow_id_suboption import FlowIDSuboption as FID
     from pcapkit.const.mh.lma_mag_suboption import LMAControlledMAGSuboption as LCMP
     from pcapkit.const.mh.mn_id_subtype import MNIDSubtype
@@ -54,7 +52,7 @@ def _examples() -> 'dict':
     from pcapkit.const.mh.qos_attribute import QoSAttribute as QoS
     from pcapkit.protocols.internet.mh.data import CGAParameter
 
-    fields = {'modifier': CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+    fields = {'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
               'prefix': 0x20010db800000000, 'collision_count': 0}  # type: dict
     parameter = CGAParameter(**fields, public_key=b'\x30\x02\xaa\xbb', extensions=[
         (CGAExtension.Multi_Prefix, {'prefixes': [0x20010db800000001]})])
@@ -118,10 +116,6 @@ class TestMHOptionMutation(unittest.TestCase):
     """Pin byte-exact rebuilds of mobility options changed in one octet."""
 
     def setUp(self) -> None:
-        # A mutated CGA Type tag grows CGAType, whose _missing_ extends it, so the
-        # class keeps the members it mints to an import of its own; restore puts
-        # the region's import back once the class finishes.
-        reimport_once_per_class(self, restore=True)
         catcher = warnings.catch_warnings()
         catcher.__enter__()
         self.addCleanup(catcher.__exit__, None, None, None)
@@ -280,7 +274,6 @@ class TestMHOptionMutation(unittest.TestCase):
                     self.assertEqual(MH(raw, len(raw)).info.options[code].prefix_length, value)
 
     def test_cga_public_key_takes_its_der_length(self) -> None:
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.option import Option
         from pcapkit.protocols.internet.mh.data import CGAParameter
         from pcapkit.protocols.internet.mh.protocol import MH
@@ -290,7 +283,7 @@ class TestMHOptionMutation(unittest.TestCase):
         for key in (LONG_KEY, b'\x30\x82\x00\xa2' + bytes(162), b'\x30\x02\xaa\xbb'):
             with self.subTest(key=key[:4].hex()):
                 raw = self._brr(Option.CGA_Parameters, {'parameters': [CGAParameter(
-                    modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
+                    modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1,
                     collision_count=0, public_key=key, extensions=[])]})
                 mh = MH(raw, len(raw))
                 parameter, = mh.info.options[Option.CGA_Parameters].parameters

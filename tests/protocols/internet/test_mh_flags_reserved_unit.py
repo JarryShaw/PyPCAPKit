@@ -120,7 +120,6 @@ class TestMHFlagsReserved(unittest.TestCase):
     def _make(site: 'str', **reserved: 'int') -> 'bytes':
         """Build the site through ``make()``, passing ``reserved`` through."""
         from pcapkit.const.mh.cga_extension import CGAExtension
-        from pcapkit.const.mh.cga_type import CGAType
         from pcapkit.const.mh.option import Option
         from pcapkit.const.mh.packet import Packet
         from pcapkit.const.mh.qos_attribute import QoSAttribute
@@ -137,7 +136,7 @@ class TestMHFlagsReserved(unittest.TestCase):
             name, extra = OPTIONS[site]
             option = (Option[name], dict(extra, **args))
         elif site == 'MultiPrefixExtension':
-            param = CGAParameter(modifier=CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+            param = CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
                                  prefix=1, collision_count=1, public_key=b'\x30\x00',
                                  extensions=[(CGAExtension.Multi_Prefix, dict(args, prefixes=[1]))])
             option = (Option.CGA_Parameters, {'parameters': [param]})

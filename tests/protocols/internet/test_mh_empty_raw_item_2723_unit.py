@@ -64,10 +64,8 @@ def _lists() -> 'list[tuple[str, Any, str, str]]':
 
 def _cga_fields() -> 'dict[str, Any]':
     """The fields of one CGA parameter, but its extensions."""
-    from pcapkit.const.mh.cga_type import CGAType
-
     return {
-        'modifier': CGAType.Tag_086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
+        'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
         'prefix': 0x20010db800000000,
         'collision_count': 0,
         'public_key': b'\x30\x02\xaa\xbb',
