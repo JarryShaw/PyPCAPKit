@@ -288,6 +288,8 @@ NOT_A_COPY = {
     ('pcapkit/protocols/application/imap/const.py', '2 ** 32'):
         "the bit width of an IMAP number (:rfc:`9051#section-9`), not an Enhanced Packet "
         'Block minimum',
+    ('pcapkit/protocols/application/ospfv3/protocol.py', 'context.pseudo.version != 6'):
+        'the IP version number, not the Next Header offset',
     ('pcapkit/protocols/application/ssl/const.py',
      '_CACHED_INFO_SHA256_TYPES, _CACHED_INFO_HASH_LENGTH = frozenset({1, 2}), 32'):
         "a SHA-256 cached_info hash_value (:rfc:`7924#section-5`), not an Enhanced Packet "

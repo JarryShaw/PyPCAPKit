@@ -21,6 +21,14 @@ Octets      Bits        Name                    Description
 
 .. [*] https://en.wikipedia.org/wiki/Stream_Control_Transmission_Protocol
 
+.. versionremoved:: 1.13.0
+
+   ``SCTP.checksum_valid``, ``SCTP.validate_checksum``, ``SCTP.calculate_checksum``
+   and ``SCTP.crc32c``, ``pcapkit.protocols.transport.sctp.protocol.CRC32C_TABLE``
+   and ``pcapkit.protocols.transport.sctp.const``, with no alias: a parse records
+   ``checksum_status`` under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`,
+   and :mod:`pcapkit.corekit.checksum.crc` computes the CRC32c (:issue:`3949`).
+
 """
 import collections
 import functools
@@ -34,12 +42,16 @@ from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.sctp.parameter import Parameter as Enum_Parameter
 from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
+from pcapkit.corekit.checksum.crc import sctp_checksum, verify_sctp
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
+from pcapkit.corekit.schema.short_read import record_cut, record_frame_cut
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
-from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
 from pcapkit.protocols.transport.sctp.data import SCTP as Data_SCTP
 from pcapkit.protocols.transport.sctp.data import AbortChunk as Data_AbortChunk
 from pcapkit.protocols.transport.sctp.data import Chunk as Data_Chunk
@@ -183,6 +195,7 @@ from pcapkit.protocols.transport.sctp.schema import \
     UserInitiatedAbortCause as Schema_UserInitiatedAbortCause
 from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length, reported_octets
 from pcapkit.protocols.transport.transport import Transport
+from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -385,6 +398,31 @@ def _read_nested(schema: 'Schema', name: 'str',
             return reader(items)
     except ProtocolError:
         return keep_raw(schema, name)
+
+
+def _cover(layer: 'SCTP', octets: 'bytes', schema: 'Schema_SCTP',  # pylint: disable=unused-argument
+           context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets the checksum covers.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
+        where the header records a cut, as
+        :func:`~pcapkit.corekit.schema.short_read.record_frame_cut` records one
+        on the trailer of a packet running to the end of a frame the capture
+        cut short, and as a rebuild of it replays; otherwise the octets of the
+        packet, to the length the enclosing layer gives it, so that a cut
+        packet's checksum is reported truncated rather than wrong.
+
+    """
+    if record_frame_cut(schema) is not None:
+        return ChecksumStatus.TRUNCATED
+    return Cover(octets, {'length': context.length})
 
 
 class SCTP(Transport[Data_SCTP, Schema_SCTP],
@@ -624,11 +662,25 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
        A header refused reports none of its chunks' warnings (:issue:`3895`).
 
+    .. versionchanged:: 1.13.0
+
+       The checksum is declared as :attr:`__checksum__`: a parse records its
+       ``checksum_status`` under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`,
+       and a construction computes it only under
+       :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`. A packet the capture
+       cut short of its frame, or of the length an enclosing layer declares,
+       records the cut, so its rebuild reads truncated too (:issue:`3949`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the packet declares, the CRC32c of :rfc:`9260#section-6.8`,
+    #: reported truncated where the capture cut the packet, rebuilt or not.
+    __checksum__ = Checksum(field='chksum', algorithm=Algorithm(verify=verify_sctp, compute=sctp_checksum),
+                            read=_cover)
 
     #: Payload of the packet, i.e. the user data of the first DATA or I-DATA
     #: chunk found in the packet, as located by :meth:`self.read <SCTP.read>`.
@@ -818,18 +870,6 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         """
         return self._ppid
 
-    @property
-    def checksum_valid(self) -> 'bool':
-        """Whether the recorded CRC32c checksum matches the packet.
-
-        The SCTP checksum covers the common header and every chunk with the
-        checksum field itself zeroed, and -- unlike the TCP and UDP checksums --
-        involves no IP pseudo-header, so it can be verified from the SCTP packet
-        alone. See :rfc:`9260#section-6.8`.
-
-        """
-        return self.validate_checksum(bytes(self.__header__))
-
     ##########################################################################
     # Methods.
     ##########################################################################
@@ -896,6 +936,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 self._payload = chunk.data
                 break
 
+        # NOTE: A chunk the data ends inside goes to the trailer, which records no cut (#2711), so a
+        # packet short of its given length records it there, keeping the chunk list's own (#3949).
+        if sum(map(len, schema.__buffer__.values())) < length:
+            record_cut(schema, 'trailer', len(schema.__buffer__['trailer']),
+                       cause='declared' if frame_depth.get() else 'capture')
+
+        verify_declared(self, sctp, Context(length=length))
         return self._decode_next_layer(sctp, self._ppid, len(self._payload))
 
     def make(self, *,
@@ -912,9 +959,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             srcport: Source port.
             dstport: Destination port.
             vtag: Verification tag.
-            chksum: Checksum. If :obj:`None`, the CRC32c checksum of the
-                constructed packet is computed and inserted, per
-                :rfc:`9260#section-6.8`.
+            chksum: Checksum, four octets, kept as given, zeros too; computed
+                where omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``, as the CRC32c
+                of :rfc:`9260#section-6.8`, and zeros otherwise.
             chunks: SCTP chunks.
             trailer: Octets after the last chunk, written as is and covered by
                 the computed checksum.
@@ -950,8 +997,7 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             trailer=trailer,
         )
 
-        if chksum is None:
-            schema.chksum = self.calculate_checksum(schema.pack())
+        compute_declared(self, schema, chksum)
         return schema
 
     @classmethod
@@ -1146,73 +1192,6 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         if incumbent is not None:
             warn(f'error cause {code} already registered, overwriting', RegistryWarning)
         cls.__cause__[code] = meth
-
-    @staticmethod
-    def crc32c(data: 'bytes') -> 'int':
-        """Calculate the CRC32c of ``data``.
-
-        SCTP uses the CRC32c (Castagnoli) polynomial rather than the one's
-        complement internet checksum used by TCP, UDP and IP. The algorithm is
-        the reflected, table-driven one given by :rfc:`9260#appendix-A`, with
-        the remainder register initialised to all ones and the result
-        complemented.
-
-        Args:
-            data: Data to checksum.
-
-        Returns:
-            The CRC32c value, in host order.
-
-        """
-        crc = 0xFFFFFFFF
-        for byte in data:
-            crc = (crc >> 8) ^ CRC32C_TABLE[(crc ^ byte) & 0xFF]
-        return crc ^ 0xFFFFFFFF
-
-    @classmethod
-    def calculate_checksum(cls, packet: 'bytes') -> 'bytes':
-        """Calculate the checksum field of an SCTP packet.
-
-        Per :rfc:`9260#section-6.8`, the checksum field is first zeroed, the
-        CRC32c of the whole packet is then computed, and the result is written
-        back into the checksum field. Per :rfc:`9260#appendix-A` the resulting
-        four bytes are the CRC32c value in *little*-endian order.
-
-        Args:
-            packet: Whole SCTP packet, i.e. the common header followed by every
-                chunk. The current contents of the checksum field are ignored.
-
-        Returns:
-            The four bytes to place in the checksum field.
-
-        Raises:
-            ProtocolError: If ``packet`` is shorter than the 12-byte SCTP
-                common header.
-
-        """
-        if len(packet) < 12:
-            raise ProtocolError('SCTP: invalid format')
-
-        zeroed = packet[:8] + b'\x00\x00\x00\x00' + packet[12:]
-        return struct.pack('<I', cls.crc32c(zeroed))
-
-    @classmethod
-    def validate_checksum(cls, packet: 'bytes') -> 'bool':
-        """Validate the checksum field of an SCTP packet.
-
-        Args:
-            packet: Whole SCTP packet, i.e. the common header followed by every
-                chunk.
-
-        Returns:
-            Whether the checksum field matches the packet contents.
-
-        Raises:
-            ProtocolError: If ``packet`` is shorter than the 12-byte SCTP
-                common header.
-
-        """
-        return cls.calculate_checksum(packet) == packet[8:12]
 
     @classmethod
     def index_member(cls) -> 'Enum_TransType':

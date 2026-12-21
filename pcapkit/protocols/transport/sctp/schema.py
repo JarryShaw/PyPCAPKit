@@ -2059,3 +2059,17 @@ class SCTP(Schema):
                      vtag: 'int', chksum: 'bytes',
                      chunks: 'list[Chunk | bytes] | bytes',
                      trailer: 'bytes' = b'') -> 'None': ...
+
+    def _frame_end_field(self) -> 'Optional[str]':
+        """The field this header's packet runs to the end of its frame in.
+
+        Returns:
+            :attr:`trailer`, which keeps every octet past the last whole chunk,
+            so a frame the capture cut short records its cut there, and never
+            on :attr:`chunks`, whose buffer holds only the chunks it took
+            (:issue:`2711`); the rebuild then reads as cut too (:issue:`3949`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        return 'trailer'

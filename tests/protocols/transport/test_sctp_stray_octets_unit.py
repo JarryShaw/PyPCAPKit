@@ -125,6 +125,7 @@ class TestSCTPStrayOctets(unittest.TestCase):
 
     def test_make_writes_the_trailer_under_the_checksum(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
+        from pcapkit.corekit.checksum.crc import sctp_checksum
         from pcapkit.protocols.transport.sctp.protocol import SCTP
 
         with warnings.catch_warnings():
@@ -134,7 +135,7 @@ class TestSCTPStrayOctets(unittest.TestCase):
         self.assertEqual(raw[12:], COOKIE_ACK + b'xyz')
         parsed = SCTP(raw, len(raw))
         self.assertEqual(parsed.info.trailer, b'xyz')
-        self.assertTrue(parsed.checksum_valid)
+        self.assertEqual(sctp_checksum(raw), parsed.info.chksum)
 
 
 if __name__ == '__main__':

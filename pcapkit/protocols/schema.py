@@ -1134,10 +1134,10 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
             :data:`None` where the last field is instead fixed or sized by the
             header, as UDP's payload is by its Length and an HTTP/2 frame's by
             its own, since the message then ends where its header says
-            (:issue:`2711`), and where it is a list, as SCTP's chunks are, whose
-            buffer holds only what its items took. A payload field declaring no
-            length at all, as a trailer or the next record does, takes what the
-            message leaves, and is passed over.
+            (:issue:`2711`), and where it is a list, whose buffer holds only what
+            its items took. A payload field declaring no length at all, as a
+            trailer or the next record does, takes what the message leaves, and
+            is passed over.
 
         Each field's length is resolved from this schema's own values under two
         lengths given; the one that changes with them is sized by what was left.

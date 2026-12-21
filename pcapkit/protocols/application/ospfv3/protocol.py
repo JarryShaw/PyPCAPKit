@@ -38,6 +38,9 @@ OSPFv2's AuType and Authentication:
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv3.data import OSPFv3 as Data_OSPFv3
@@ -50,22 +53,85 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['OSPFv3']
 
 
+def _read_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The packet, to its Packet Length, behind the IPv6 pseudo-header
+        carrying that length (:rfc:`5340#appendix-A.3.1`); or
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+        under IPv4, over which the RFC defines none.
+
+    """
+    if context.pseudo.version != 6:
+        return ChecksumStatus.NO_PSEUDO_HEADER
+    end = max(schema.length, 16)
+    return Cover(octets, {'length': end, 'prefix': context.prefix(end)})
+
+
+def _make_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The packet, as :func:`_read_cover` gives it, or :data:`None` under IPv4.
+
+    """
+    if context.pseudo.version != 6:
+        return None
+    end = max(schema.length, 16)
+    return Cover(octets[:end], {'prefix': context.prefix(end)})
+
+
 class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
              schema=Schema_OSPFv3, data=Data_OSPFv3):
     """This class implements OSPF for IPv6 (OSPF version 3).
 
-    Its checksum covers an IPv6 pseudo-header (:rfc:`5340#appendix-A.3.1`), so it is
-    neither verified nor computed.
+    Its checksum covers the packet, to its Packet Length, behind the IPv6
+    pseudo-header carrying that length (:rfc:`5340#appendix-A.3.1`), so the
+    IPv6 layer carrying it verifies and computes it; under IPv4 it is neither.
 
     .. versionadded:: 1.8.1
 
+    .. versionchanged:: 1.13.0
+
+       The checksum is declared as :attr:`__checksum__`, verified under
+       :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` as ``checksum_status``
+       and computed under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`,
+       where it was neither (:issue:`3950`).
+
     """
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Checksum the packet declares, over the IPv6 pseudo-header.
+    __checksum__ = Checksum(field='checksum', pseudo=True, read=_read_cover, make=_make_cover)
+
+    #: Whether :meth:`make` left the checksum for the enclosing IP layer to
+    #: compute, see :mod:`pcapkit.protocols.misc.checksum.ip_pseudo.protocol`.
+    _checksum_pending = False
 
     ##########################################################################
     # Properties.
@@ -160,6 +226,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
              reserved: 'bytes' = b'\x00',
              payload: 'bytes | ProtocolBase | Schema' = b'',
              trailer: 'bytes' = b'',
+             pseudo: 'Optional[IP_Pseudo]' = None,
              **kwargs: 'Any') -> 'Schema_OSPFv3':
         """Make (construct) packet data.
 
@@ -170,13 +237,17 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
                 computed as 16 plus the length of ``payload``.
             router_id: Router ID.
             area_id: Area ID.
-            checksum: Checksum, zero if :data:`None`: it covers an IPv6
-                pseudo-header, so none is computed.
+            checksum: Checksum, two octets, kept as given, zeros too; computed
+                where omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``, over an IPv6
+                ``pseudo``, or left to an IPv6 layer this packet is the payload
+                of; zeros otherwise.
             instance_id: Instance ID.
             reserved: The reserved octet after the Instance ID.
             payload: Payload data.
             trailer: Octets after the packet, outside the Packet Length; written
                 as is.
+            pseudo: Pseudo-header of the enclosing IP layer; its length is
+                replaced by the Packet Length.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -192,7 +263,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         """
         version = self._make_version(version)
         type_ = self._make_index(type, Enum_Packet, bits=8, name='type', alias='OSPF')
-        return Schema_OSPFv3(
+        schema = Schema_OSPFv3(
             version=version,
             type=type_,
             length=(16 + len(payload) if packet_length is None
@@ -206,6 +277,8 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             payload=payload,
             trailer=trailer,
         )
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
+        return schema
 
     ##########################################################################
     # Data models.
@@ -244,3 +317,15 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             'payload': cls._make_payload(data),
             'trailer': data.get('trailer', b''),
         }
+
+    def _verify_pseudo_checksum(self, pseudo: 'Optional[IP_Pseudo]') -> 'None':
+        """Verify the checksum over the pseudo-header of the enclosing IP layer.
+
+        That layer calls this once parsed, see
+        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
+
+        Args:
+            pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
+
+        """
+        verify_declared(self, self._info, Context(pseudo=pseudo))

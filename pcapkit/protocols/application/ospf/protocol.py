@@ -561,7 +561,8 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         ``checksum_status``. OSPFv1 and OSPFv2 define it alike, over the packet
         but the 8-octet Authentication field at octet 16, with no pseudo-header
         (:rfc:`1131` Section A.2, :rfc:`2328#appendix-A.3.1`). OSPFv3's covers an
-        IPv6 pseudo-header instead (:rfc:`5340#appendix-A.3.1`) and is not verified.
+        IPv6 pseudo-header instead (:rfc:`5340#appendix-A.3.1`), see
+        :attr:`OSPFv3.__checksum__ <pcapkit.protocols.application.ospfv3.protocol.OSPFv3.__checksum__>`.
 
         Args:
             ospf: Parsed packet data, with ``len`` and ``chksum``.

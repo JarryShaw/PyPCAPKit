@@ -21,8 +21,8 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'rebuilding', 'scapy_nd_option_reader',
-           'scapy_reads_captured']
+__all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'in_fragment', 'rebuilding',
+           'scapy_nd_option_reader', 'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -64,6 +64,14 @@ frame_depth = contextvars.ContextVar('pcapkit.utilities.contextvars.frame_depth'
 frame_length = contextvars.ContextVar(
     'pcapkit.utilities.contextvars.frame_length', default=None,
 )  # type: contextvars.ContextVar[Optional[tuple[int, int]]]
+
+#: contextvars.ContextVar[bool]: Whether the layer being parsed is the payload of an
+#: IP fragment, as :func:`~pcapkit.corekit.checksum.internet.fragment_payload` sets
+#: it, so that a checksum covering the whole message, as ICMP's (:issue:`2470`) and
+#: SCTP's (:issue:`3949`) do, is not verified over the part a fragment holds.
+#:
+#: .. versionadded:: 1.13.0
+in_fragment = contextvars.ContextVar('pcapkit.utilities.contextvars.in_fragment', default=False)
 
 #: contextvars.ContextVar[bool]: Whether a payload is being rebuilt by
 #: :meth:`Protocol._make_payload

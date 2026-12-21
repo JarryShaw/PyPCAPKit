@@ -25,7 +25,6 @@ The octets and captures are built here; this module is unit-tier and reads no ca
 from __future__ import annotations
 
 import io
-import itertools
 import struct
 import unittest
 from typing import TYPE_CHECKING
@@ -111,6 +110,17 @@ FRAMES = {
 DATAGRAMS = {
     'UDP behind IPv4': (wire.ethernet(wire.ipv4(udp(b'udp-payload-octets', version=4)), 0x0800), 18),
     'UDP behind IPv6': (wire.ethernet(wire.ipv6(udp(b'udp-payload-octets', version=6), nxt=17), 0x86DD), 18),
+}
+
+#: Each SCTP packet, and the octets of its last chunk.
+SCTP_PACKETS = {
+    # a DATA chunk of three octets and its pad octet, the last chunk's 20 octets
+    'DATA': (bytes.fromhex('13881389112233441eca615f0003001300000007000100020000000001020300'), 20),
+    # an INIT with four parameters, a DATA chunk of five octets, then a HEARTBEAT of 12
+    'INIT, DATA, HEARTBEAT': (bytes.fromhex(
+        '1388138911223344f8c903be0100003caabbccdd00010000000a000a0000000100050008c00002'
+        '01000c000600050000000b000e6c6f63616c686f737400000000090008000003e8000300150000'
+        '0007000100020000000061626364650000000400000c0001000778797a00'), 12),
 }
 
 
@@ -227,31 +237,89 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
                     rebuilt = type(first).from_data(first.info)
                 self.assertEqual((rebuilt.data, messages), (first.data, []))
 
-    def test_a_layer_ending_in_a_list_records_no_frame_cut(self) -> None:
+    def test_a_layer_ending_in_a_list_records_the_cut_on_its_trailer(self) -> None:
         # SCTP behind an IPv4 Total Length of 0 ends in its chunk list, whose buffer holds
-        # only the chunks it took: a cut recorded there would drop the trailer a cut
-        # chunk is kept in. So SCTP records nothing, and rebuilds as captured.
-        packets = {
-            # a DATA chunk of three octets and its pad octet
-            'DATA': bytes.fromhex('13881389112233441eca615f0003001300000007000100020000000001020300'),
-            # an INIT with four parameters, a DATA chunk of five octets, then a HEARTBEAT
-            'INIT, DATA, HEARTBEAT': bytes.fromhex(
-                '1388138911223344f8c903be0100003caabbccdd00010000000a000a0000000100050008c00002'
-                '01000c000600050000000b000e6c6f63616c686f737400000000090008000003e8000300150000'
-                '0007000100020000000061626364650000000400000c0001000778797a00'),
-        }
-        for (label, packet), (where, cut) in itertools.product(
-                packets.items(), (('at its end', 0), ('3 into the padding', 3), ('2 inside the last chunk', -2))):
+        # only the chunks it took, so a cut recorded there would drop the trailer a cut
+        # chunk is kept in. The cut goes on the trailer, never the list: the packet reads
+        # as cut and rebuilds as captured, quietly (#3949).
+        for label, (packet, last) in SCTP_PACKETS.items():
             segment = wire.ethernet(tso(wire.ipv4(packet, proto=132)), 0x0800)
-            whole, keep = segment + bytes(20), len(segment) + cut
-            with self.subTest(packet=label, cut=where):
-                frame, _ = self.extract(ETHERNET, whole[:keep], len(whole))
-                sctp = frame['SCTP']
-                self.assertEqual(sctp.data, whole[34:keep])
-                self.assertIsNone(sctp.info.get('__short_read__'))
+            whole = segment + bytes(20)
+            # Each cut: where the frame ends against the packet's end, and the trailer's octets.
+            cuts = {'at its end': (0, 0), '3 into the padding': (3, 3), '2 inside the last chunk': (-2, last - 2),
+                    'at a chunk boundary': (-last, 0)}
+            for where, (cut, kept) in cuts.items():
+                keep = len(segment) + cut
+                with self.subTest(packet=label, cut=where):
+                    frame, messages = self.extract(ETHERNET, whole[:keep], len(whole))
+                    sctp = frame['SCTP']
+                    self.assertEqual(sctp.data, whole[34:keep])
+                    self.assertEqual((sctp.info.get('__short_read__'), sctp.info.checksum_status, checksums(messages)),
+                                     (('trailer', kept), self.Status.TRUNCATED, []))
+                    self.assertRebuildsAsCut(sctp)
+            # A frame captured whole records nothing; without padding it verifies.
+            for where, data in (('whole', segment), ('whole and padded', whole)):
+                with self.subTest(packet=label, cut=where):
+                    frame, messages = self.extract(ETHERNET, data, len(data))
+                    sctp = frame['SCTP']
+                    self.assertIsNone(sctp.info.get('__short_read__'))
+                    if data is segment:
+                        self.assertEqual((sctp.info.checksum_status, checksums(messages)), (self.Status.VALID, []))
+                        self.assertRebuildsAsCut(sctp)
+
+    def test_a_layer_ending_in_a_list_records_a_cut_short_of_its_declared_length(self) -> None:
+        # Behind an IPv4 Total Length the frame's lengths are cleared, and SCTP reads the cut
+        # from the length IPv4 declares. A chunk the data ends inside is handed to the trailer,
+        # which records the cut as declared; parsed on its own, as the capture's. Where the data
+        # ends in the chunk list itself, in the last chunk's pad octet or at a chunk boundary,
+        # the list's own record stands, as its buffer holds every octet read. Either way the
+        # packet reads as cut and rebuilds as captured, quietly (#3949).
+        from pcapkit.corekit.schema.short_read import cut_at
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+
+        records = {
+            'DATA': {'1 short': (-1, ('chunks', 19)), '2 inside the last chunk': (-2, ('trailer', 18)),
+                     'at a chunk boundary': (-20, ('chunks', 0))},
+            'INIT, DATA, HEARTBEAT': {'1 short': (-1, ('trailer', 11)),
+                                      '2 inside the last chunk': (-2, ('trailer', 10)),
+                                      'at a chunk boundary': (-12, ('chunks', 84))},
+        }
+        for label, (packet, _) in SCTP_PACKETS.items():
+            whole = wire.ethernet(wire.ipv4(packet, proto=132), 0x0800)
+            for where, (cut, record) in records[label].items():
+                with self.subTest(packet=label, cut=where):
+                    frame, messages = self.extract(ETHERNET, whole[:cut], len(whole))
+                    sctp = frame['SCTP']
+                    self.assertEqual(sctp.data, whole[34:cut])
+                    self.assertEqual((sctp.info.get('__short_read__'), sctp.info.checksum_status, checksums(messages)),
+                                     (record, self.Status.TRUNCATED, []))
+                    if record[0] == 'trailer':
+                        self.assertEqual(cut_at(sctp.__header__).cause, 'declared')
+                    self.assertRebuildsAsCut(sctp)
+            # On its own, short of the length it is given, the trailer's cut is the capture's.
+            with self.subTest(packet=label, cut='2 inside the last chunk, on its own'):
                 with _reported() as messages:
-                    rebuilt = type(sctp).from_data(sctp.info)
-                self.assertEqual((rebuilt.data, messages), (sctp.data, []))
+                    sctp = SCTP(packet[:-2], len(packet))
+                self.assertEqual((sctp.info.get('__short_read__'), cut_at(sctp.__header__).cause,
+                                  sctp.info.checksum_status, messages),
+                                 (records[label]['2 inside the last chunk'][1], 'capture', self.Status.TRUNCATED, []))
+                self.assertRebuildsAsCut(sctp)
+            # A packet captured whole records nothing, and is verified: a wrong checksum warns.
+            with self.subTest(packet=label, cut='whole'):
+                frame, messages = self.extract(ETHERNET, whole, len(whole))
+                sctp = frame['SCTP']
+                self.assertIsNone(sctp.info.get('__short_read__'))
+                self.assertEqual((sctp.info.checksum_status, checksums(messages)), (self.Status.VALID, []))
+                self.assertRebuildsAsCut(sctp)
+            wrong = bytes(octet ^ 0x5A for octet in packet[8:12])
+            bad = wire.ethernet(wire.ipv4(packet[:8] + wrong + packet[12:], proto=132), 0x0800)
+            with self.subTest(packet=label, cut='whole, its checksum wrong'):
+                frame, messages = self.extract(ETHERNET, bad, len(bad))
+                sctp = frame['SCTP']
+                self.assertIsNone(sctp.info.get('__short_read__'))
+                self.assertIs(sctp.info.checksum_status, self.Status.INVALID)
+                self.assertRegex(' '.join(checksums(messages)),
+                                 f'SCTP: checksum {wrong.hex()} is wrong; {packet[8:12].hex()} expected')
 
     def test_an_ipv6_header_past_its_payload_length_stays_raw_in_a_cut_frame(self) -> None:
         # With #2694's capture-cut test on each header IPv6 walks: a padded frame cut at

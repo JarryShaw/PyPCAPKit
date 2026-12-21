@@ -84,8 +84,8 @@ class SCTPUnitTests(unittest.TestCase):
     ##########################################################################
 
     def test_crc32c_matches_the_rfc9260_appendix_a_table(self) -> None:
-        from pcapkit.protocols.transport.sctp.const import CRC32C_TABLE
-        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.corekit.checksum.crc import _CRC32C_TABLE as CRC32C_TABLE
+        from pcapkit.corekit.checksum.crc import crc32c
 
         # Spot values quoted verbatim from the crc_c[] table in RFC 9260
         # Appendix A, which is what pins the polynomial and the reflection.
@@ -98,12 +98,13 @@ class SCTPUnitTests(unittest.TestCase):
 
         # The CRC32c of the empty string is 0, and of b'123456789' is the
         # Castagnoli check value 0xE3069283.
-        self.assertEqual(SCTP.crc32c(b''), 0x00000000)
-        self.assertEqual(SCTP.crc32c(b'123456789'), 0xE3069283)
+        self.assertEqual(crc32c(b''), 0x00000000)
+        self.assertEqual(crc32c(b'123456789'), 0xE3069283)
 
     def test_common_header_wire_conformance(self) -> None:
         from pcapkit.const.reg.apptype import AppType, TransportProtocol
         from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.corekit.checksum.crc import sctp_checksum
 
         # RFC 9260 section 3.1: source port, destination port, verification
         # tag, checksum -- then chunks. Followed by a COOKIE ACK chunk, which
@@ -132,7 +133,7 @@ class SCTPUnitTests(unittest.TestCase):
         self.assertEqual(proto.dst.port, 38412)
 
         # A zeroed checksum is not the CRC32c of this packet.
-        self.assertFalse(proto.checksum_valid)
+        self.assertNotEqual(sctp_checksum(raw), info.chksum)
 
     def test_constructed_ports_carry_the_same_type_as_parsed_ones(self) -> None:
         """A bare :obj:`int` port is resolved on construction, not left as it is.
@@ -190,37 +191,32 @@ class SCTPUnitTests(unittest.TestCase):
     def test_checksum_is_the_little_endian_crc32c_of_the_zeroed_packet(self) -> None:
         import struct
 
-        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.corekit.checksum.crc import crc32c, sctp_checksum, verify_sctp
+        from pcapkit.corekit.checksum.internet import ChecksumStatus
 
         raw = self._build([])
         self.assertEqual(len(raw), 12)
 
         zeroed = raw[:8] + b'\x00\x00\x00\x00'
-        expect = struct.pack('<I', SCTP.crc32c(zeroed))
+        expect = struct.pack('<I', crc32c(zeroed))
 
         # RFC 9260 Appendix A byte-swaps the reflected remainder and then writes
         # it with htonl(), which is the same thing as writing the un-swapped
         # value little-endian. Getting this backwards is the classic SCTP bug,
         # so assert the orientation rather than just self-consistency.
         self.assertEqual(raw[8:12], expect)
-        self.assertNotEqual(raw[8:12], struct.pack('>I', SCTP.crc32c(zeroed)))
+        self.assertNotEqual(raw[8:12], struct.pack('>I', crc32c(zeroed)))
 
-        self.assertTrue(SCTP.validate_checksum(raw))
-        self.assertEqual(SCTP.calculate_checksum(raw), raw[8:12])
-        # calculate_checksum must ignore whatever is already in the field.
-        self.assertEqual(SCTP.calculate_checksum(raw[:8] + b'\xff\xff\xff\xff'), raw[8:12])
-        self.assertFalse(SCTP.validate_checksum(raw[:8] + b'\xff\xff\xff\xff'))
+        self.assertIs(verify_sctp('SCTP', raw, raw[8:12]), ChecksumStatus.VALID)
+        self.assertEqual(sctp_checksum(raw), raw[8:12])
+        # sctp_checksum must ignore whatever is already in the field.
+        self.assertEqual(sctp_checksum(raw[:8] + b'\xff\xff\xff\xff'), raw[8:12])
 
-        self.assertTrue(self._packet(raw).checksum_valid)
+    def test_checksum_of_a_short_packet_is_truncated(self) -> None:
+        from pcapkit.corekit.checksum.crc import verify_sctp
+        from pcapkit.corekit.checksum.internet import ChecksumStatus
 
-    def test_checksum_helpers_reject_a_short_packet(self) -> None:
-        from pcapkit.protocols.transport.sctp.protocol import SCTP
-        from pcapkit.utilities.exceptions import ProtocolError
-
-        with self.assertRaises(ProtocolError):
-            SCTP.calculate_checksum(b'\x00' * 11)
-        with self.assertRaises(ProtocolError):
-            SCTP.validate_checksum(b'\x00' * 11)
+        self.assertIs(verify_sctp('SCTP', b'\x00' * 11, b'\x00' * 4), ChecksumStatus.TRUNCATED)
 
     def test_index_is_the_iana_protocol_number(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -248,6 +244,7 @@ class SCTPUnitTests(unittest.TestCase):
         from pcapkit.const.sctp.cause_code import CauseCode
         from pcapkit.const.sctp.chunk import Chunk
         from pcapkit.const.sctp.parameter import Parameter
+        from pcapkit.corekit.checksum.crc import sctp_checksum
 
         # Every flag in the flag-carrying chunks is set; mixed flags are covered
         # on the parsing side by the wire-conformance and scapy tests below, and
@@ -308,7 +305,7 @@ class SCTPUnitTests(unittest.TestCase):
                 self.assertEqual(len(raw) % 4, 0)
 
                 proto = self._packet(raw)
-                self.assertTrue(proto.checksum_valid)
+                self.assertEqual(sctp_checksum(raw), proto.info.chksum)
 
                 chunk = proto.info.chunks[code]
                 self.assertEqual(chunk.type, code)
@@ -344,6 +341,7 @@ class SCTPUnitTests(unittest.TestCase):
 
     def test_bundled_chunks_all_parse(self) -> None:
         from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.corekit.checksum.crc import sctp_checksum
 
         raw = self._build([
             (Chunk.Selective_Acknowledgement, dict(cum_tsn_ack=5, a_rwnd=4660)),
@@ -352,7 +350,7 @@ class SCTPUnitTests(unittest.TestCase):
             (Chunk.Cookie_Acknowledgement, {}),
         ])
         proto = self._packet(raw)
-        self.assertTrue(proto.checksum_valid)
+        self.assertEqual(sctp_checksum(raw), proto.info.chksum)
         self.assertEqual(list(proto.info.chunks.keys()),
                          [Chunk.Selective_Acknowledgement, Chunk.Payload_Data,
                           Chunk.Cookie_Acknowledgement])
@@ -1248,6 +1246,7 @@ class SCTPUnitTests(unittest.TestCase):
         from pcapkit.const.sctp.cause_code import CauseCode
         from pcapkit.const.sctp.chunk import Chunk
         from pcapkit.const.sctp.parameter import Parameter
+        from pcapkit.corekit.checksum.crc import sctp_checksum
         from pcapkit.interface import extract
 
         def frame(chunk):
@@ -1313,7 +1312,7 @@ class SCTPUnitTests(unittest.TestCase):
                 # order match a second implementation.
                 on_the_wire = bytes(scapy_sctp)
                 self.assertEqual(sctp.chksum, on_the_wire[8:12])
-                self.assertTrue(SCTP.validate_checksum(on_the_wire))
+                self.assertEqual(sctp_checksum(on_the_wire), on_the_wire[8:12])
 
         # INIT, field by field against what scapy was told to emit.
         init = parsed[0].chunks[Chunk.Initiation]

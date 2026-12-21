@@ -14,6 +14,7 @@ and Scapy do but on PPP. Each packet rebuilds byte for byte.
 from __future__ import annotations
 
 import ipaddress
+import itertools
 import unittest
 from unittest import mock
 
@@ -147,6 +148,42 @@ class TestCDP(unittest.TestCase):
             frame_length.reset(token)
         self.assertIs(status, ChecksumStatus.TRUNCATED)
         self.assertEqual(caught, [])
+
+    def test_a_packet_the_capture_cut_rebuilds_as_cut(self) -> 'None':
+        """A cut packet's rebuilds from its data model and its dict read truncated too, quietly (#4100).
+
+        Whole packets are the controls: a right checksum reads valid and a wrong one
+        invalid with a warning, rebuilt alike. With ``CHECKSUM_VERIFY`` off, none records
+        a status or warns, and each rebuilds byte for byte.
+        """
+        from pcapkit.corekit.checksum import ChecksumStatus
+        from pcapkit.protocols.application.cdp import CDP
+        from pcapkit.utilities import config
+        from pcapkit.utilities.contextvars import frame_length
+
+        data = frame(TLVS)
+        bad = frame(TLVS, sum_=lambda head: b'\x12\x34')
+        # the header alone, inside the Device ID's Type and Length, inside the Address's
+        # value, the Port ID TLV cut off whole, and inside its value
+        cases = [(data[:keep], len(data), ChecksumStatus.TRUNCATED, 0)
+                 for keep in (4, 6, 24, len(data) - 8, len(data) - 2)]
+        cases += [(data, len(data), ChecksumStatus.VALID, 0), (bad, len(bad), ChecksumStatus.INVALID, 1)]
+        for verify, (octets, wire, status, warned) in itertools.product((True, False), cases):
+            with self.subTest(verify=verify, octets=len(octets), wire=wire), \
+                    mock.patch.object(config, 'CHECKSUM_VERIFY', verify):
+                token = frame_length.set((len(octets), wire))
+                try:
+                    with collect_protocol_warnings() as caught:
+                        layer = CDP(octets)
+                finally:
+                    frame_length.reset(token)
+                results = [(bytes(layer), layer.info.get('checksum_status'), len(caught))]
+                for model in (layer.info, layer.info.to_dict()):
+                    with collect_protocol_warnings() as caught:
+                        rebuilt = CDP.from_data(model)
+                    results.append((bytes(rebuilt), rebuilt.info.get('checksum_status'), len(caught)))
+                expected = (octets, status, warned) if verify else (octets, None, 0)
+                self.assertEqual(results, [expected] * 3)
 
     def test_a_tlv_the_capture_cut_reads_quietly(self) -> 'None':
         """A TLV the capture cut is a quiet short read; one overrunning a packet captured whole warns."""
