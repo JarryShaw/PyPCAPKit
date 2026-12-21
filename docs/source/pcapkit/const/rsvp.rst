@@ -80,6 +80,8 @@ RSVP Constant Enumerations
      - Integrated Services Service Names [*]_
    * - :class:`RSVP_IntServParameter <pcapkit.const.rsvp.intserv_parameter.IntServParameter>`
      - Integrated Services Parameter Names [*]_
+   * - :class:`RSVP_PType <pcapkit.const.rsvp.p_type.PType>`
+     - RSVP Policy Elements (P-Types) [*]_
 
 .. versionadded:: 1.13.0
 
@@ -527,6 +529,18 @@ Generated from :class:`pcapkit.vendor.rsvp.intserv_parameter.IntServParameter`.
    :undoc-members:
    :show-inheritance:
 
+RSVP Policy Elements (P-Types)
+==============================
+
+.. module:: pcapkit.const.rsvp.p_type
+
+Generated from :class:`pcapkit.vendor.rsvp.p_type.PType`.
+
+.. autoclass:: pcapkit.const.rsvp.p_type.PType
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-6
@@ -564,3 +578,4 @@ Generated from :class:`pcapkit.vendor.rsvp.intserv_parameter.IntServParameter`.
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-2
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4
+.. [*] https://www.iana.org/assignments/cops-parameters/cops-parameters.xhtml#cops-parameters-19

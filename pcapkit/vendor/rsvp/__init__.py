@@ -84,6 +84,8 @@ This module contains all vendor crawlers of the Resource ReSerVation Protocol
      - Integrated Services Service Names [*]_
    * - :class:`RSVP_IntServParameter <pcapkit.vendor.rsvp.intserv_parameter.IntServParameter>`
      - Integrated Services Parameter Names [*]_
+   * - :class:`RSVP_PType <pcapkit.vendor.rsvp.p_type.PType>`
+     - RSVP Policy Elements (P-Types) [*]_
 
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
@@ -122,6 +124,7 @@ This module contains all vendor crawlers of the Resource ReSerVation Protocol
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-2
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4
+.. [*] https://www.iana.org/assignments/cops-parameters/cops-parameters.xhtml#cops-parameters-19
 
 """
 
@@ -153,6 +156,7 @@ from pcapkit.vendor.rsvp.lsp_hierarchy_issue_sub_code import \
 from pcapkit.vendor.rsvp.message_type import MessageType as RSVP_MessageType
 from pcapkit.vendor.rsvp.notify_error_sub_code import NotifyErrorSubCode as RSVP_NotifyErrorSubCode
 from pcapkit.vendor.rsvp.oam_problem_sub_code import OAMProblemSubCode as RSVP_OAMProblemSubCode
+from pcapkit.vendor.rsvp.p_type import PType as RSVP_PType
 from pcapkit.vendor.rsvp.policy_control_failure_sub_code import \
     PolicyControlFailureSubCode as RSVP_PolicyControlFailureSubCode
 from pcapkit.vendor.rsvp.policy_data_c_type import PolicyDataCType as RSVP_PolicyDataCType
@@ -188,4 +192,5 @@ __all__ = ['RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPH
            'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode', 'RSVP_HandoverProcedureFailureSubCode',
            'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
            'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
-           'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter']
+           'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter',
+           'RSVP_PType']

@@ -29,7 +29,7 @@ class RSVPCodesTests(_ledger.CodesLedger):
             'RecoveryPath', 'DSBM_willing', 'I_AM_DSBM',
         ),
         'rsvp-object': (
-            'POLICY_DATA', 'HOP_COUNT',
+            'HOP_COUNT',
             'STRICT_SOURCE_ROUTE', 'MESSAGE_ID',
             'MESSAGE_ID_ACK', 'MESSAGE_ID_LIST', 'DIAGNOSTIC', 'ROUTE', 'DIAG_RESPONSE', 'DIAG_SELECT',
             'RECOVERY_LABEL', 'UPSTREAM_LABEL', 'LABEL_SET', 'PROTECTION', 'PRIMARY_PATH_ROUTE',

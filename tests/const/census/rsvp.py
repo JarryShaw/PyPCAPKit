@@ -24,6 +24,7 @@ REGISTRIES = {
     'pcapkit.const.rsvp.message_type:MessageType': 'int',
     'pcapkit.const.rsvp.notify_error_sub_code:NotifyErrorSubCode': 'int',
     'pcapkit.const.rsvp.oam_problem_sub_code:OAMProblemSubCode': 'int',
+    'pcapkit.const.rsvp.p_type:PType': 'int',
     'pcapkit.const.rsvp.policy_control_failure_sub_code:PolicyControlFailureSubCode': 'int',
     'pcapkit.const.rsvp.policy_data_c_type:PolicyDataCType': 'int',
     'pcapkit.const.rsvp.reroute_sub_code:RerouteSubCode': 'int',

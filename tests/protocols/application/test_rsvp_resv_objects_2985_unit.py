@@ -33,11 +33,12 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings, mimic,
-                            scale_timeout, skip_unless_pinned)
+from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings,
+                            mimic, scale_timeout, skip_unless_pinned)
 from tests._tiers import ROOT
-from tests.protocols.application.test_rsvp_unit import (CHILD, HOP, SESSION, TIME_VALUES, checksummed, extract, frames,
-                                                        ipv4, ipv6, obj, rsvp)
+from tests.protocols.application.test_rsvp_unit import (CHILD, HOP, SESSION, TIME_VALUES,
+                                                        checksummed, extract, frames, ipv4, ipv6,
+                                                        obj, rsvp)
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -266,7 +267,8 @@ class TestResvObjects(unittest.TestCase):
         from pcapkit.const.rsvp.resv_confirm_c_type import ResvConfirmCType
         from pcapkit.const.rsvp.scope_c_type import ScopeCType
         from pcapkit.const.rsvp.style_c_type import StyleCType
-        from pcapkit.protocols.application.rsvp.data import ErrorSpec, ResvConfirm, Scope, Style, SubCodeErrorSpec
+        from pcapkit.protocols.application.rsvp.data import (ErrorSpec, ResvConfirm, Scope, Style,
+                                                             SubCodeErrorSpec)
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         address = ipaddress.ip_address
@@ -412,10 +414,10 @@ class TestResvObjects(unittest.TestCase):
 
         # pylint: disable=protected-access
         layer = self._parse(rsvp(2, *AHEAD))
-        # NOTE: Their own lengths size a route, a SESSION_ATTRIBUTE and Integrated Services contents, so zeros probe
-        # none; test_rsvp_route_objects_2985_unit.py and test_rsvp_intserv_objects_2985_unit.py pin those.
+        # NOTE: Their own lengths size a route, a SESSION_ATTRIBUTE, Integrated Services contents and a POLICY_DATA, so
+        # zeros probe none; the route, intserv and policy_data modules of test_rsvp_*_2985_unit.py pin those.
         classes = [code for code in sorted(RSVP.__object__)
-                   if RSVP.__object__[code] not in ('route', 'session_attribute', 'intserv')]
+                   if RSVP.__object__[code] not in ('route', 'session_attribute', 'intserv', 'policy_data')]
         for class_num, c_type, size in itertools.product(classes, range(1, 5), range(41)):
             parser, _ = layer._lookup_rsvp('object', class_num)
             try:

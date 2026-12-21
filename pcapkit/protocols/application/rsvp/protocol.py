@@ -42,6 +42,7 @@ from pcapkit.const.rsvp.error_code import ErrorCode as Enum_ErrorCode
 from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntServParameter
 from pcapkit.const.rsvp.intserv_service import IntServService as Enum_IntServService
 from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
+from pcapkit.const.rsvp.p_type import PType as Enum_PType
 from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
@@ -81,6 +82,8 @@ from pcapkit.protocols.application.rsvp.data import Label as Data_Label
 from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRequest
 from pcapkit.protocols.application.rsvp.data import LabelSubobject as Data_LabelSubobject
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
+from pcapkit.protocols.application.rsvp.data import PolicyData as Data_PolicyData
+from pcapkit.protocols.application.rsvp.data import PolicyElement as Data_PolicyElement
 from pcapkit.protocols.application.rsvp.data import RASessionAttribute as Data_RASessionAttribute
 from pcapkit.protocols.application.rsvp.data import RawParameter as Data_RawParameter
 from pcapkit.protocols.application.rsvp.data import RecordSubobject as Data_RecordSubobject
@@ -209,7 +212,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__object__>` registers for
     its Class-Num and the C-Type its class gives a format
     (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
-    :rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`),
+    :rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`,
+    :rfc:`2750#section-3.1`),
     and kept as raw octets otherwise, as is an EXPLICIT_ROUTE or RECORD_ROUTE
     subobject of a Type :rfc:`3209#section-4.3.3` or :rfc:`3209#section-4.4.1`
     gives no format. The checksum covers the message, and all
@@ -228,9 +232,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
       below 2, a SESSION_ATTRIBUTE its Name Length runs past, and a FLOWSPEC,
       SENDER_TSPEC or ADSPEC of C-Type 2 below its message header, whose
       overall length is not that of the contents, or with a fragment or
-      parameter past the one holding it (:rfc:`2210`, appendix 1), and an
+      parameter past the one holding it (:rfc:`2210`, appendix 1), an
       INTEGRITY below the 16 octets ahead of its Keyed Message Digest
-      (:rfc:`2747#section-2.1`);
+      (:rfc:`2747#section-2.1`), and a POLICY_DATA below the 4 ahead of its
+      Option List, whose Data Offset is below 8 or past the object, or with
+      an option below its header or past the Data Offset, or a policy element
+      below 4 octets or past the object (:rfc:`2750#section-3.1`,
+      :rfc:`2750#section-3.3`);
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
     * an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is ``0b01``,
@@ -250,6 +258,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     * an INTEGRITY whose Flags set a bit other than the Handshake Flag, or
       whose Reserved octet is not zero (:rfc:`2747#section-4.1`), or a
       CHALLENGE whose Reserved field is not zero (:rfc:`2747#section-4.3`);
+    * a POLICY_DATA whose Reserved field is not zero (:rfc:`2750#section-3.1`),
+      with an option other than a FILTER_SPEC, a SCOPE, an RSVP_HOP, an
+      INTEGRITY or a TIME_VALUES, the set :rfc:`2750#section-3.2` describes, a
+      POLICY_DATA one's contents kept as octets, as they would hold options in
+      turn, or with both a FILTER_SPEC and a SCOPE, which that section bars
+      mixing;
     * a SESSION_ATTRIBUTE Setup or Holding Priority past 7
       (:rfc:`3209#section-4.7.1`), or Session Name padding of octets other
       than NULL (:rfc:`3209#section-4.7.1`, :issue:`3945`);
@@ -333,6 +347,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.SENDER_TEMPLATE: 'filter_spec',   # [RFC 2205]
             Enum_ClassNum.SENDER_TSPEC: 'intserv',          # [RFC 2210]
             Enum_ClassNum.ADSPEC: 'intserv',                # [RFC 2210]
+            Enum_ClassNum.POLICY_DATA: 'policy_data',       # [RFC 2750]
             Enum_ClassNum.RESV_CONFIRM: 'resv_confirm',     # [RFC 2205]
             Enum_ClassNum.RSVP_LABEL: 'label',              # [RFC 3209]
             Enum_ClassNum.LABEL_REQUEST: 'label_request',   # [RFC 3209]
@@ -423,6 +438,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # runs at least to it, as on its own a cut may end the data short of it (#2880).
         self._rsvp_wire = max(wire, schema.length)  # pylint: disable=attribute-defined-outside-init
         self._rsvp_after = (0, 0)  # pylint: disable=attribute-defined-outside-init
+        self._rsvp_policy = False  # pylint: disable=attribute-defined-outside-init
 
         body = schema.body if cut is None else schema.body[:cut.count]
         rsvp = Data_RSVP(
@@ -1100,6 +1116,83 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_FilterSpec(address=address, reserved=int.from_bytes(rest[:2], 'big'),
                                port=int.from_bytes(rest[2:], 'big'))
 
+    def _read_obj_policy_data(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                              data: 'bytes') -> 'Data_PolicyData | bytes':
+        """Read a POLICY_DATA object of C-Type 1 (:rfc:`2750#section-3.1`).
+
+        The Option List's objects are read as any object is, and each policy
+        element as its Length, P-Type and policy information
+        (:rfc:`2750#section-3.3`). An option is one of the objects
+        :rfc:`2750#section-3.2` describes: a FILTER_SPEC, a SCOPE, an RSVP_HOP,
+        an INTEGRITY or a TIME_VALUES, a FILTER_SPEC and a SCOPE not mixed. A
+        POLICY_DATA option's contents are kept as octets, as they would hold
+        options in turn.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type, or for an
+            option of another POLICY_DATA.
+
+        Raises:
+            ProtocolError: If ``data`` is below the Data Offset and Reserved
+                fields, the Data Offset is below the object header and those
+                fields or past the object, or an option or a policy element is
+                below its header or runs past its list; as
+                :meth:`_read_rsvp_object` raises.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Reserved field that
+                is not zero, for an option of another object, and for options
+                holding both a FILTER_SPEC and a SCOPE.
+
+        """
+        if c_type != 1 or self._rsvp_policy:
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if len(data) < 4:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        offset, reserved = int.from_bytes(data[:2], 'big'), int.from_bytes(data[2:4], 'big')
+        if not RSVP_OBJECT_HEADER_LENGTH + 4 <= offset <= RSVP_OBJECT_HEADER_LENGTH + len(data):
+            raise ProtocolError(f'{self.alias}: {name} invalid Data Offset: {offset}')
+        if reserved:
+            nonconforming(f'{self.alias}: {name} Reserved not zero: {reserved:#06x}', mimic=self._mimic())
+        options, elements = [], []  # type: list[Data_Object], list[Data_PolicyElement]
+        start, end, (captured, wire) = 4, offset - RSVP_OBJECT_HEADER_LENGTH, self._rsvp_after
+        while start < end:
+            length = int.from_bytes(data[start:start + 2], 'big') if end - start >= 2 else 0
+            if not RSVP_OBJECT_HEADER_LENGTH <= length <= end - start:
+                raise ProtocolError(f'{self.alias}: {name} invalid option length at octet '
+                                    f'{RSVP_OBJECT_HEADER_LENGTH + start}')
+            if data[start + 2] not in (Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SCOPE, Enum_ClassNum.RSVP_HOP,
+                                       Enum_ClassNum.INTEGRITY, Enum_ClassNum.TIME_VALUES):
+                nonconforming(f'{self.alias}: {name} invalid option at octet {RSVP_OBJECT_HEADER_LENGTH + start}: '
+                              f'{self._rsvp_name("Class-Num", data[start + 2])}', mimic=self._mimic())
+            after = len(data) - start - length
+            # NOTE: A POLICY_DATA option would hold options in turn, without end, so its contents stay octets.
+            self._rsvp_policy = True  # pylint: disable=attribute-defined-outside-init
+            try:
+                options.append(self._read_rsvp_object(data[start:start + length], captured + after, wire + after,
+                                                      data[start + length:]))
+            finally:
+                self._rsvp_policy = False  # pylint: disable=attribute-defined-outside-init
+            start += length
+        if {Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SCOPE} <= {option.class_num for option in options}:
+            nonconforming(f'{self.alias}: {name} invalid options: a FILTER_SPEC and a SCOPE', mimic=self._mimic())
+        while start < len(data):
+            length = int.from_bytes(data[start:start + 2], 'big') if len(data) - start >= 4 else 0
+            if not 4 <= length <= len(data) - start:
+                raise ProtocolError(f'{self.alias}: {name} invalid policy element length at octet '
+                                    f'{RSVP_OBJECT_HEADER_LENGTH + start}')
+            elements.append(Data_PolicyElement(length=length, p_type=Enum_PType.get(int.from_bytes(
+                data[start + 2:start + 4], 'big')), information=data[start + 4:start + length]))
+            start += length
+        return Data_PolicyData(data_offset=offset, reserved=reserved, options=tuple(options),
+                               elements=tuple(elements))
+
     def _read_obj_resv_confirm(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                                data: 'bytes') -> 'Data_ResvConfirm | bytes':
         """Read a RESV_CONFIRM object of C-Type 1 or 2 (:rfc:`2205#appendix-A.14`).
@@ -1628,7 +1721,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if version != RSVP_INTSERV_VERSION and config.MIMIC != 'wireshark':
             raise ProtocolError(f'{self.alias}: {name} no format for version {version}')
         body = b''.join(self._make_intserv_fragment(name, class_num, item)
-                        for item in self._make_intserv_items(name, 'fragments', data.get('fragments', ())))
+                        for item in self._make_rsvp_items(name, 'fragments', data.get('fragments', ())))
         return self._make_pack(version << 12 | self._make_uint(data.get('reserved', 0), bits=12,
                                                                name=f'{name} reserved'), size=2) + \
             self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
@@ -1672,6 +1765,71 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return address + self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'),
                                          size=2) + \
             self._make_pack(self._make_uint(data.get('port', 0), bits=16, name=f'{name} port'), size=2)
+
+    def _make_obj_policy_data(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                              data: 'Data_PolicyData | Mapping[str, Any]') -> 'bytes':
+        """Make a POLICY_DATA object of C-Type 1.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``data_offset``, by default that of the
+                Policy Element List, ``reserved``, ``options``, objects as
+                :meth:`make` takes them, and ``elements``, each a policy
+                element's ``length``, by default that of its octets, ``p_type``
+                and ``information``.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 1, ``options`` or ``elements``
+                is no sequence, an option is a POLICY_DATA whose contents are
+                not octets, or, on a fresh construction under unset or
+                |dpkt|_, whose contents are octets, a field does not fit, or
+                ``data_offset`` or a ``length`` is not that of what it frames;
+                as :meth:`make` raises for an option.
+            UnexpectedKeyword: If an element holds a key besides its fields
+                (:issue:`3572`).
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1,))
+        items = self._make_rsvp_items(name, 'options', data.get('options', ()))
+        for item in items:
+            # NOTE: A POLICY_DATA option would hold options in turn, without end, so only its octets
+            # are made, and those on a rebuild, or where the engine mimicked reads them silently.
+            if isinstance(item, Mapping) and 'class_num' in item and self._make_index(
+                    item['class_num'], Enum_ClassNum, bits=8, name='class_num') == Enum_ClassNum.POLICY_DATA and (
+                        not isinstance(item.get('contents', b''), (bytes, bytearray))
+                        or constructing.get() == 'fields' and self._mimic() is None):
+                raise ProtocolError(f'{self.alias}: {name} invalid option: '
+                                    f'{self._rsvp_name("Class-Num", Enum_ClassNum.POLICY_DATA)}')
+        options = b''.join(map(self._make_rsvp_object, items))
+        elements = b''
+        for element in self._make_rsvp_items(name, 'elements', data.get('elements', ())):
+            if not isinstance(element, Mapping):
+                raise ProtocolError(f'{self.alias}: {name} invalid policy element: {element!r}')
+            if not isinstance(element, Info):
+                self._check_keywords(element, ('length', 'p_type', 'information'), name=f'{name} policy element')
+            information = element.get('information', b'')
+            if not isinstance(information, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: {name} invalid policy information: {information!r}')
+            length = element.get('length', 4 + len(information))
+            if length != 4 + len(information):
+                raise ProtocolError(f'{self.alias}: {name} invalid policy element length: {length}, '
+                                    f'where the element is {4 + len(information)} octets')
+            elements += self._make_pack(self._make_uint(length, bits=16, name=f'{name} policy element length'),
+                                        size=2) + \
+                self._make_pack(self._make_index(element.get('p_type', 0), Enum_PType, bits=16,
+                                                 name=f'{name} p_type'), size=2) + bytes(information)
+        offset = data.get('data_offset', RSVP_OBJECT_HEADER_LENGTH + 4 + len(options))
+        if offset != RSVP_OBJECT_HEADER_LENGTH + 4 + len(options):
+            raise ProtocolError(f'{self.alias}: {name} invalid Data Offset: {offset}, where the Policy Element '
+                                f'List is at octet {RSVP_OBJECT_HEADER_LENGTH + 4 + len(options)}')
+        return self._make_pack(self._make_uint(offset, bits=16, name=f'{name} data_offset'), size=2) + \
+            self._make_pack(self._make_uint(data.get('reserved', 0), bits=16, name=f'{name} reserved'), size=2) + \
+            options + elements
 
     def _make_obj_resv_confirm(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                                data: 'Data_ResvConfirm | Mapping[str, Any]') -> 'bytes':
@@ -1970,8 +2128,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             addresses while the Length leaves octets, the last one whole, and
             ``dissect_rsvp_template_filter`` reads a FILTER_SPEC or
             SENDER_TEMPLATE of C-Type 3 as data, to the Length, as
-            ``dissect_rsvp_unknown`` reads a CHALLENGE, so only a cut inside it
-            is :obj:`None`. ``dissect_rsvp_integrity`` reads an INTEGRITY's
+            ``dissect_rsvp_policy`` reads a POLICY_DATA and
+            ``dissect_rsvp_unknown`` a CHALLENGE, so only a cut inside it is
+            :obj:`None`. ``dissect_rsvp_integrity`` reads an INTEGRITY's
             Keyed Message Digest by the Length less 20, and throws past the
             octets on the wire where that is negative but -1, which reads to
             the end of those captured. ``dissect_rsvp_ro_subobjects`` reads
@@ -2018,7 +2177,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [4] if c_type == 1 else [4, 5, 6, 8, 10, 12] if c_type == 2 else [4, 6, 8, 12]
         elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
             ends = [4, 8]
-        elif class_num == Enum_ClassNum.CHALLENGE and c_type == 1:
+        elif class_num in (Enum_ClassNum.POLICY_DATA, Enum_ClassNum.CHALLENGE) and c_type == 1:
             ends = [size]
         elif class_num in (Enum_ClassNum.EXPLICIT_ROUTE, Enum_ClassNum.ROUTE_RECORD) and c_type == 1:
             explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0
@@ -2381,7 +2540,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         service = self._make_index(data.get('service', Enum_IntServService.Generic), Enum_IntServService, bits=8,
                                    name=f'{name} service')
         body = b''.join(self._make_intserv_parameter(f'{name} service {int(service)}', class_num, service, item)
-                        for item in self._make_intserv_items(name, 'parameters', data.get('parameters', ())))
+                        for item in self._make_rsvp_items(name, 'parameters', data.get('parameters', ())))
         return bytes((service, self._make_uint(data.get('break_bit', False), bits=1, name=f'{name} break_bit') << 7 |
                       self._make_uint(data.get('reserved', 0), bits=7, name=f'{name} service reserved'))) + \
             self._make_pack(self._make_intserv_length(name, data.get('length'), body), size=2) + body
@@ -2441,12 +2600,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                       self._make_uint(data.get('flags', 0), bits=7, name=f'{sub} flags'))) + \
             self._make_pack(self._make_intserv_length(sub, data.get('length'), octets), size=2) + octets
 
-    def _make_intserv_items(self, name: 'str', key: 'str', items: 'Any') -> 'tuple[Any, ...]':
-        """Check the fragments or parameters given for Integrated Services contents are a sequence.
+    def _make_rsvp_items(self, name: 'str', key: 'str', items: 'Any') -> 'tuple[Any, ...]':
+        """Check the fragments or parameters given for Integrated Services contents, or the options or
+        policy elements for a POLICY_DATA, are a sequence.
 
         Args:
             name: The object or fragment, for the error message.
-            key: ``fragments`` or ``parameters``.
+            key: ``fragments``, ``parameters``, ``options`` or ``elements``.
             items: What was given.
 
         Returns:
@@ -2640,7 +2800,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             :meth:`_read_obj_label_request` reads for C-Type 1, or 2 or 3; and
             of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2; of the 16
             :meth:`_read_obj_challenge` reads, and of the 16 ahead of the Keyed
-            Message Digest, at least, which :meth:`_read_obj_integrity` reads,
+            Message Digest, or the 4 ahead of the Option List, at least, which
+            :meth:`_read_obj_integrity` and :meth:`_read_obj_policy_data` read,
             for C-Type 1; of one subobject or more, which
             :meth:`_read_obj_route` reads for C-Type 1; of the fields ahead of
             the Session Name, at least, which
@@ -2670,6 +2831,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size >= 16
         if entry == 'challenge' and c_type == 1:
             return size == 16
+        if entry == 'policy_data' and c_type == 1:
+            return size >= 4
         if entry == 'route' and c_type == 1:
             return size > 0
         if entry == 'session_attribute' and c_type in (1, 7):

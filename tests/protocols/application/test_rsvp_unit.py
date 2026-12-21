@@ -38,8 +38,8 @@ import warnings
 from typing import TYPE_CHECKING
 from unittest import mock
 
-from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings, mimic,
-                            scale_timeout, skip_unless_pinned)
+from tests._support import (HAS_DPKT, HAS_SCAPY, VALUES, assert_no_logs, collect_protocol_warnings,
+                            mimic, scale_timeout, skip_unless_pinned)
 from tests._tiers import ROOT
 from tests.foundation import _roundtrip as wire
 
@@ -126,7 +126,7 @@ RULES = (
      'refuse', 'refuse', 'refuse'),
     ('object past the RSVP Length', rsvp(1, obj(5, 1, bytes(4), length=12)), 'invalid object length at octet 8',
      'refuse', 'refuse', 'refuse'),
-    ('object Length 10', rsvp(1, obj(14, 1, bytes(6))), '[Class-Num 14] invalid length: 10, not a multiple of 4',
+    ('object Length 10', rsvp(1, obj(17, 1, bytes(6))), '[Class-Num 17] invalid length: 10, not a multiple of 4',
      'warn', 'accept', 'accept'),
     ('SESSION of 4 octets', rsvp(1, obj(1, 1, bytes((198, 51, 100, 1)))), '[Class-Num 1] invalid length: 8',
      'warn', 'refuse', 'accept'),
@@ -370,8 +370,9 @@ class TestRSVP(unittest.TestCase):
         from pcapkit.const.rsvp.sender_tspec_c_type import SenderTspecCType
         from pcapkit.const.rsvp.session_c_type import SessionCType
         from pcapkit.const.rsvp.time_values_c_type import TimeValuesCType
-        from pcapkit.protocols.application.rsvp.data import (FilterSpec, Hop, IntServ, IntServFragment, Session,
-                                                             TimeValues, TokenBucketTSpec)
+        from pcapkit.protocols.application.rsvp.data import (FilterSpec, Hop, IntServ,
+                                                             IntServFragment, Session, TimeValues,
+                                                             TokenBucketTSpec)
 
         with collect_protocol_warnings() as messages:
             packet = self._parse(PATH)
@@ -978,9 +979,9 @@ class TestRSVP(unittest.TestCase):
                 packet = self._parse(message[:9])
                 self.assertEqual(packet.info.body, (message[8:9],))
                 self._assert_rebuilds(packet)
-        warning = 'RSVP: [Class-Num 14] invalid length: 10, not a multiple of 4'
+        warning = 'RSVP: [Class-Num 17] invalid length: 10, not a multiple of 4'
         with collect_protocol_warnings() as parsed:
-            packet = self._parse(rsvp(1, obj(14, 1, bytes(6)))[:14])
+            packet = self._parse(rsvp(1, obj(17, 1, bytes(6)))[:14])
         with collect_protocol_warnings() as rebuilt:
             self._assert_rebuilds(packet)
         self.assertEqual((parsed, rebuilt), ([warning], [warning, warning]))
@@ -1150,8 +1151,8 @@ class TestRSVP(unittest.TestCase):
             ({'body': [{'class_num': 1, 'contents': 'x'}]}, r"^RSVP: \[Class-Num 1\] invalid contents: 'x'$"),
             ({'body': [{'class_num': 1, 'contents': b'', 'length': 8}]},
              r'^RSVP: \[Class-Num 1\] invalid length: 8, where the object is 4 octets$'),
-            ({'body': [{'class_num': 14, 'contents': {'x': 1}}]},
-             r"^RSVP: \[Class-Num 14\] has no format for contents \{'x': 1\}$"),
+            ({'body': [{'class_num': 17, 'contents': {'x': 1}}]},
+             r"^RSVP: \[Class-Num 17\] has no format for contents \{'x': 1\}$"),
             ({'body': [{'class_num': 1, 'c_type': 3, 'contents': session}]},
              r'^RSVP: \[Class-Num 1\] no format for C-Type 3$'),
             ({'body': [{'class_num': 3, 'c_type': 5, 'contents': {}}]},

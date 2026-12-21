@@ -47,6 +47,8 @@ from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRe
 from pcapkit.protocols.application.rsvp.data import LabelSubobject as Data_LabelSubobject
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
 from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
+from pcapkit.protocols.application.rsvp.data import PolicyData as Data_PolicyData
+from pcapkit.protocols.application.rsvp.data import PolicyElement as Data_PolicyElement
 from pcapkit.protocols.application.rsvp.data import RASessionAttribute as Data_RASessionAttribute
 from pcapkit.protocols.application.rsvp.data import RawParameter as Data_RawParameter
 from pcapkit.protocols.application.rsvp.data import RecordSubobject as Data_RecordSubobject

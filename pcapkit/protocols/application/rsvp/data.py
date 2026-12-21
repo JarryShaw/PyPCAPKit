@@ -3,8 +3,8 @@
 
 Each :class:`ObjectContents` subclass is the contents of the objects of a
 class (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`,
-:rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`), each
-:class:`Subobject` subclass a subobject of an
+:rfc:`2210#section-3`, :rfc:`2747#section-2.1`, :rfc:`2747#section-4.3`,
+:rfc:`2750#section-3.1`), each :class:`Subobject` subclass a subobject of an
 EXPLICIT_ROUTE or RECORD_ROUTE, and each :class:`IntServParameter` subclass a
 parameter of an Integrated Services fragment, their fields named as the RFC
 names them.
@@ -31,10 +31,12 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntServParameter
     from pcapkit.const.rsvp.intserv_service import IntServService as Enum_IntServService
     from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
+    from pcapkit.const.rsvp.p_type import PType as Enum_PType
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = ['RSVP', 'Object', 'ObjectContents', 'Subobject', 'Session', 'Hop', 'Integrity', 'TimeValues', 'ErrorSpec',
-           'SubCodeErrorSpec', 'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'ResvConfirm', 'Label',
+           'SubCodeErrorSpec', 'Scope', 'Style', 'FilterSpec', 'FlowLabelFilterSpec', 'PolicyData',
+           'PolicyElement', 'ResvConfirm', 'Label',
            'LabelRequest', 'ATMLabelRequest', 'FrameRelayLabelRequest', 'Route', 'ExplicitSubobject',
            'IPPrefixSubobject', 'ASSubobject', 'RecordSubobject', 'IPAddressSubobject', 'LabelSubobject', 'Hello',
            'Challenge', 'SessionAttribute',
@@ -298,6 +300,39 @@ class FlowLabelFilterSpec(ObjectContents):
 
     if TYPE_CHECKING:
         def __init__(self, address: 'IPv6Address', reserved: 'int', flow_label: 'int') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+
+
+@info_final
+class PolicyData(ObjectContents):
+    """Data model for a POLICY_DATA object (:rfc:`2750#section-3.1`)."""
+
+    #: Data Offset, of the Policy Element List from the object header.
+    data_offset: 'int'
+    #: The 16 bits after Data Offset, reserved.
+    reserved: 'int'
+    #: Option List, the RSVP objects ahead of the Policy Element List.
+    options: 'tuple[Object, ...]'
+    #: Policy Element List.
+    elements: 'tuple[PolicyElement, ...]'
+
+    if TYPE_CHECKING:
+        def __init__(self, data_offset: 'int', reserved: 'int', options: 'tuple[Object, ...]',  # pylint: disable=unused-argument,super-init-not-called
+                     elements: 'tuple[PolicyElement, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements
+
+
+@info_final
+class PolicyElement(Data):
+    """Data model for a policy element of a POLICY_DATA object (:rfc:`2750#section-3.3`)."""
+
+    #: Length of the element, its Length and P-Type included.
+    length: 'int'
+    #: P-Type.
+    p_type: 'Enum_PType'
+    #: Policy information, opaque to RSVP.
+    information: 'bytes'
+
+    if TYPE_CHECKING:
+        def __init__(self, length: 'int', p_type: 'Enum_PType', information: 'bytes') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
 
 
 @info_final

@@ -84,6 +84,8 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
      - Integrated Services Service Names [*]_
    * - :class:`RSVP_IntServParameter <pcapkit.const.rsvp.intserv_parameter.IntServParameter>`
      - Integrated Services Parameter Names [*]_
+   * - :class:`RSVP_PType <pcapkit.const.rsvp.p_type.PType>`
+     - RSVP Policy Elements (P-Types) [*]_
 
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-2
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#rsvp-parameters-4
@@ -122,6 +124,7 @@ Protocol (RSVP) of :rfc:`2205`. Available enumerations include:
 .. [*] https://www.iana.org/assignments/rsvp-parameters/rsvp-parameters.xhtml#error-code-44
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-2
 .. [*] https://www.iana.org/assignments/integ-serv/integ-serv.xhtml#integ-serv-4
+.. [*] https://www.iana.org/assignments/cops-parameters/cops-parameters.xhtml#cops-parameters-19
 
 """
 
@@ -159,6 +162,7 @@ if TYPE_CHECKING:
     from pcapkit.const.rsvp.notify_error_sub_code import \
         NotifyErrorSubCode as RSVP_NotifyErrorSubCode
     from pcapkit.const.rsvp.oam_problem_sub_code import OAMProblemSubCode as RSVP_OAMProblemSubCode
+    from pcapkit.const.rsvp.p_type import PType as RSVP_PType
     from pcapkit.const.rsvp.policy_control_failure_sub_code import \
         PolicyControlFailureSubCode as RSVP_PolicyControlFailureSubCode
     from pcapkit.const.rsvp.policy_data_c_type import PolicyDataCType as RSVP_PolicyDataCType
@@ -194,7 +198,8 @@ __all__ = ['RSVP_MessageType', 'RSVP_ClassNum', 'RSVP_SessionCType', 'RSVP_RSVPH
            'RSVP_UserErrorSpecSubCode', 'RSVP_RerouteSubCode', 'RSVP_HandoverProcedureFailureSubCode',
            'RSVP_RSVPOverMPLSProblemSubCode', 'RSVP_LSPHierarchyIssueSubCode',
            'RSVP_VCATCallManagementSubCode', 'RSVP_OAMProblemSubCode',
-           'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter']
+           'RSVP_FRRBypassAssignmentErrorSubCode', 'RSVP_IntServService', 'RSVP_IntServParameter',
+           'RSVP_PType']
 
 __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSVP_MessageType': ('message_type', 'MessageType'),
@@ -234,4 +239,5 @@ __getattr__, __dir__ = lazy_exports(__name__, globals(), {
     'RSVP_FRRBypassAssignmentErrorSubCode': ('frr_bypass_assignment_error_sub_code', 'FRRBypassAssignmentErrorSubCode'),
     'RSVP_IntServService': ('intserv_service', 'IntServService'),
     'RSVP_IntServParameter': ('intserv_parameter', 'IntServParameter'),
+    'RSVP_PType': ('p_type', 'PType'),
 })
