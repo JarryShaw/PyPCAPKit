@@ -45,6 +45,9 @@ from pcapkit.const.dccp.reset_code import ResetCode as Enum_ResetCode
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
@@ -91,8 +94,9 @@ from pcapkit.protocols.transport.dccp.schema import header_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import nonconforming
-from pcapkit.utilities.exceptions import ProtocolError
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.contextvars import rebuilding
+from pcapkit.utilities.exceptions import ProtocolError, stacklevel
+from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
     from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Optional, Type
@@ -114,11 +118,78 @@ if TYPE_CHECKING:
 
 __all__ = ['DCCP']
 
-#: The pseudo-header a payload's checksum is computed over in :meth:`DCCP.make`,
-#: resolved there rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
-_PSEUDO_HEADER: 'ModuleDescriptor[Any]' = \
-    ModuleDescriptor('pcapkit.protocols.misc.checksum.ip_pseudo.protocol', 'pseudo_header')
+
+def _checksum_coverage(cscov: 'int', hdr_len: 'int', length: 'int') -> 'int':
+    """Octets the checksum covers, pseudo-header aside (:rfc:`4340#section-9.2`).
+
+    Args:
+        cscov: Checksum coverage.
+        hdr_len: Header length.
+        length: Length of the packet.
+
+    Returns:
+        ``length`` if ``cscov`` is zero; otherwise the header and the first
+        ``(cscov - 1) * 4`` octets of the application data, which may run
+        past ``length``.
+
+    """
+    if not cscov:
+        return length
+    return hdr_len + (cscov - 1) * 4
+
+
+def _read_cover(layer: 'DCCP', octets: 'bytes', schema: 'Schema_DCCP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The octets the Checksum Coverage gives, behind the pseudo-header; or
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID` where
+        that coverage runs past the end of the packet (:rfc:`4340#section-9.2`).
+
+    Warns:
+        ChecksumWarning: If the coverage runs past the end of the packet.
+
+    """
+    length = context.pseudo.info.len
+    coverage = _checksum_coverage(layer.info.cscov, layer.info.hdr_len, length)
+    if coverage <= length:
+        return Cover(octets, {'length': coverage, 'prefix': context.prefix()})
+    if not rebuilding.get():
+        warn(f'{layer.alias}: checksum coverage {layer.info.cscov} runs past the '
+             f'{length} octets of the packet', ChecksumWarning, stacklevel=stacklevel())
+    return ChecksumStatus.INVALID
+
+
+def _make_cover(layer: 'DCCP', octets: 'bytes', schema: 'Schema_DCCP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The octets the Checksum Coverage gives, behind the pseudo-header
+        carrying the packet's length.
+
+    """
+    ccval, cscov = schema.cscov['ccval'], schema.cscov['cscov']
+    coverage = _checksum_coverage(cscov, schema.offset * 4, len(octets))
+    # NOTE: A coverage reaching the end is written as CsCov 0, as Linux's
+    # dccp_csum_outgoing did, so a computed checksum never covers past it.
+    if cscov and coverage >= len(octets):
+        schema.cscov = {'ccval': ccval, 'cscov': 0}
+        octets, coverage = schema.pack(), len(octets)
+    return Cover(octets[:coverage], {'prefix': context.prefix(len(octets))})
 
 
 class DCCP(Transport[Data_DCCP, Schema_DCCP],
@@ -204,6 +275,10 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the packet declares, over the IP pseudo-header and the part of
+    #: the packet the Checksum Coverage gives (:rfc:`4340#section-9`).
+    __checksum__ = Checksum(field='checksum', pseudo=True, read=_read_cover, make=_make_cover)
 
     #: Protocol index mapping for decoding next layer, see
     #: :meth:`self._decode_next_layer
@@ -486,24 +561,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             options=options_value,
             payload=payload,
         )
-
-        self._checksum_pending = False
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            if pseudo is None:
-                self._checksum_pending = True
-            else:
-                from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-                pseudo_header = _PSEUDO_HEADER.klass
-
-                octets = schema.pack()
-                coverage = self._checksum_coverage(cscov, hdr_len, len(octets))
-                # NOTE: A coverage reaching the end is written as CsCov 0, as Linux's
-                # dccp_csum_outgoing did, so a computed checksum never covers past it.
-                if cscov and coverage >= len(octets):
-                    schema.cscov = {'ccval': ccval, 'cscov': 0}
-                    octets, coverage = schema.pack(), len(octets)
-                schema.checksum = compute_checksum(octets[:coverage],
-                                                   prefix=pseudo_header(pseudo, len(octets)))
+        compute_declared(self, schema, checksum, Context(pseudo=pseudo))
         return schema
 
     @classmethod
@@ -726,25 +784,6 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                                 for _ in range(pad_len))
             total_length += pad_len
         return options_list, total_length
-
-    @staticmethod
-    def _checksum_coverage(cscov: 'int', hdr_len: 'int', length: 'int') -> 'int':
-        """Octets the checksum covers, pseudo-header aside (:rfc:`4340#section-9.2`).
-
-        Args:
-            cscov: Checksum coverage.
-            hdr_len: Header length.
-            length: Length of the packet.
-
-        Returns:
-            ``length`` if ``cscov`` is zero; otherwise the header and the first
-            ``(cscov - 1) * 4`` octets of the application data, which may run
-            past ``length``.
-
-        """
-        if not cscov:
-            return length
-        return hdr_len + (cscov - 1) * 4
 
     def _read_opt_unassigned(self, schema: 'Schema_UnassignedOption', *, options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
         """Read DCCP unassigned option.
@@ -1627,9 +1666,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         """Verify the checksum over the pseudo-header of the enclosing IP layer.
 
         That layer calls this once parsed, see
-        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`. The
-        checksum covers what the Checksum Coverage gives; one covering past the
-        end of the packet is invalid (:rfc:`4340#section-9.2`).
+        :func:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.verify_upper`.
 
         Args:
             pseudo: Pseudo-header, or :data:`None` if the IP layer gives none.
@@ -1638,25 +1675,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             ChecksumWarning: If the checksum or its coverage is invalid.
 
         """
-        from pcapkit.corekit.checksum.internet import ChecksumStatus, verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.contextvars import rebuilding  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.exceptions import stacklevel  # isort: skip # pylint: disable=import-outside-toplevel
-        from pcapkit.utilities.warnings import ChecksumWarning  # isort: skip # pylint: disable=import-outside-toplevel
-
-        if pseudo is None:
-            status = ChecksumStatus.NO_PSEUDO_HEADER
-        else:
-            length = pseudo.info.len
-            coverage = self._checksum_coverage(self._info.cscov, self._info.hdr_len, length)
-            if coverage <= length:
-                status = verify_checksum(self.alias, self._data, self._info.checksum,
-                                         length=coverage, prefix=pseudo.data)
-            else:
-                if not rebuilding.get():
-                    warn(f'{self.alias}: checksum coverage {self._info.cscov} runs past the '
-                         f'{length} octets of the packet', ChecksumWarning, stacklevel=stacklevel())
-                status = ChecksumStatus.INVALID
-        self._info.__update__(checksum_status=status)
+        verify_declared(self, self._info, Context(pseudo=pseudo))
 
     def _option_maker(self, code: 'Enum_Option') -> 'OptionConstructor':
         """The constructor :attr:`__option__` holds for ``code``.

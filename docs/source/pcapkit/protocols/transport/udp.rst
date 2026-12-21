@@ -52,6 +52,9 @@ has it.
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. autoattribute:: __proto__
       :no-value:
 
