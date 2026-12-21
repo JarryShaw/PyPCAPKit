@@ -17,7 +17,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
-from pcapkit.corekit.schema.short_read import carry_cut, cut_at
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      FMIPV6_OPTIONS_OFFSET, MIPV6_FIXED_LENGTH,
@@ -1373,7 +1373,7 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
                 # layer (#3414), past the Aux Data Len's octets; it builds the Auxiliary Data given (#3435).
                 kept = last.aux_data_len
             elif (len(last.sources) < last.num_sources and unpacking
-                  and '__short_read__' not in self.__dict__ and '__short_read__' not in last.__dict__):
+                  and cut_at(self) is None and cut_at(last) is None):
                 # NOTE: Unpacking, as ``pack`` seeds ``__length__`` at -1: the sources run past a message
                 # the data holds, which ends before the Auxiliary Data (#3433).
                 kept = 0
@@ -1393,9 +1393,9 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
             self.__buffer__['records'] = raw[:consumed]
             self.__buffer__['data'] = raw[consumed:]
 
-            record = self.__dict__.get('__short_read__')
-            if record is not None and record[0] == 'records' and record[1] > consumed:
-                self.__dict__['__short_read__'] = ('data', record[1] - consumed)
+            record = cut_at(self)
+            if record is not None and record.field == 'records' and record.count > consumed:
+                record_cut(self, 'data', record.count - consumed, cause=record.cause, replace=True)
         return self
 
     if TYPE_CHECKING:
@@ -2208,7 +2208,7 @@ class NDOptionField(OptionField[NDOption]):
             # NOTE: Read again to its Length, a list the capture cuts reads as it does where that Length fits
             # the message its frame declares, the octets declared past the capture deciding nothing (#3527).
             if (not scapy_reads_captured.get() and _capture_cut(packet) and _scapy_list_past(option, length)
-                    and (file.short or '__short_read__' in option.__dict__)):
+                    and (file.short or cut_at(option) is not None)):
                 return self._scapy_read_to_length(file, schema, packet, offset, length, where)
             return super()._read_by_length(file, option, schema, packet, offset, length, where)
         probed, end = _scapy_probed.get(), _scapy_list_end.get()
@@ -2225,7 +2225,7 @@ class NDOptionField(OptionField[NDOption]):
                 reader(option)
             return option
         fields = sum(map(len, option.__buffer__.values()))
-        whole = not file.short and '__short_read__' not in option.__dict__
+        whole = not file.short and cut_at(option) is None
         half = _scapy_half_address(option, fields, length) and whole
         if probed is not None:
             if offset in refusals:
@@ -2396,7 +2396,7 @@ class NDOptionField(OptionField[NDOption]):
         """
         if not frame_depth.get() or _scapy_cut_list.get():
             return True
-        record = option.__dict__.get('__short_read__')
+        record = cut_at(option)
         if config.MIMIC != 'wireshark' or not isinstance(option, DNSSLOption) or not record or record[0] != 'names':
             return False
         option.__dict__['__message_end__'] = record[1]

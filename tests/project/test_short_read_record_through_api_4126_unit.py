@@ -5,7 +5,7 @@ The capture-cut rules of ``utilities-or-corekit.rst`` (#3890) have a protocol re
 and record a cut through :mod:`pcapkit.corekit.schema.short_read`, not through the
 record's ``__short_read__`` key. This scans every module under
 :mod:`pcapkit.protocols` but the core ones for code naming the key, as an attribute,
-a name, a keyword or a string, and fails on any use outside the entries below.
+a name, a keyword or a string, and fails on any use outside the functions kept below.
 A docstring, a comment or a message naming it is prose, and passes.
 
 This module is unit-tier: it reads source text and never imports the package.
@@ -30,11 +30,6 @@ PROTOCOLS = ROOT / 'pcapkit' / 'protocols'
 
 #: The core modules, which make and carry the record.
 CORE = ('pcapkit/protocols/data.py', 'pcapkit/protocols/protocol.py', 'pcapkit/protocols/schema.py')
-
-#: The packages still to move, with what each waits on.
-WAITING = {
-    'pcapkit/protocols/internet/icmpv6': 'the parts of #3545 stacked on #4125',
-}
 
 #: The functions the API cannot serve, with the reason.
 KEPT = {
@@ -74,26 +69,14 @@ def sites() -> 'dict[tuple[str, str], list[int]]':
     return places
 
 
-def waiting(rel: 'str') -> 'bool':
-    """Whether ``rel`` lies in a package of :data:`WAITING`."""
-    return any(rel.startswith(f'{package}/') for package in WAITING)
-
-
 class ShortReadRecordThroughAPITests(unittest.TestCase):
-    """No protocol module reads or sets :data:`KEY` outside :data:`WAITING` and :data:`KEPT`."""
+    """No protocol module reads or sets :data:`KEY` outside :data:`KEPT`."""
 
     def test_no_module_names_the_key_outside_the_entries(self) -> None:
         stray = sorted(f'{rel}:{line}: {qualname}' for (rel, qualname), lines in sites().items()
-                       if not waiting(rel) and (rel, qualname) not in KEPT for line in lines)
+                       if (rel, qualname) not in KEPT for line in lines)
         self.assertEqual(stray, [], 'read the record with cut_at or field_cut, and record a cut with record_cut, '
                                     'or with keep_cut on an info')
-
-    def test_each_waiting_package_still_names_the_key(self) -> None:
-        found = sites()
-        for package in WAITING:
-            with self.subTest(package=package):
-                self.assertTrue(any(rel.startswith(f'{package}/') for rel, _ in found),
-                                f'{package} reads the record through the API now: drop its entry')
 
     def test_each_kept_function_still_names_the_key(self) -> None:
         found = sites()
