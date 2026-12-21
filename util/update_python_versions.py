@@ -431,31 +431,36 @@ def matrix_spec(workflows: 'dict[str, Any]', name: 'str', job_id: 'str',
 def expand(spec: 'dict[str, Any]') -> 'list[dict[str, Any]]':
     """The legs GitHub expands ``spec`` to, in its order.
 
-    The base axes' product, then each ``include`` entry: merged into every
-    combination whose original values it matches, or added as one of its own.
+    The original combinations are the base axes' product, less each one an
+    ``exclude`` entry matches, in part or whole; a matrix with no axis has none.
+    Then each ``include`` entry, by GitHub's documented rule, is merged into every
+    original combination whose axes' values it matches, overwriting a value an
+    earlier entry added, or, matching none, added as a combination of its own after
+    the originals, into which no later entry merges.
 
     """
     spec = dict(spec)
-    include = spec.pop('include', [])
-    combos = [{}]  # type: list[dict[str, Any]]
+    include, exclude = spec.pop('include', []), spec.pop('exclude', [])
+    originals = [{}] if spec else []  # type: list[dict[str, Any]]
     for key, axis in spec.items():
-        combos = [dict(combo, **{key: str(value)}) for combo in combos for value in axis]
+        originals = [dict(combo, **{key: str(value)}) for combo in originals for value in axis]
+    originals = [combo for combo in originals
+                 if not any(all(combo.get(key) == str(value) for key, value in entry.items()) for entry in exclude)]
+    added = []  # type: list[dict[str, Any]]
     for entry in include:
         entry = {key: str(value) if key in spec else value for key, value in entry.items()}
-        matched = [combo for combo in combos
-                   if all(combo.get(key) == value for key, value in entry.items() if key in spec)]
-        added = False
+        matched = [combo for combo in originals
+                   if all(combo[key] == value for key, value in entry.items() if key in spec)]
         for combo in matched:
-            if all(key in spec or key not in combo for key in entry):
-                combo.update(entry)
-                added = True
-        if not added:
-            combos.append(dict(entry))
-    return combos
+            combo.update(entry)
+        if not matched:
+            added.append(dict(entry))
+    return originals + added
 
 
 def axes(spec: 'dict[str, Any]') -> 'tuple[str, ...]':
-    return tuple(key for key in spec if key != 'include')
+    """The base axes of ``spec``: every key but ``include`` and ``exclude``."""
+    return tuple(key for key in spec if key not in ('include', 'exclude'))
 
 
 EXPRESSION = re.compile(r'\$\{\{\s*(.*?)\s*\}\}')
