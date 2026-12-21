@@ -14,15 +14,16 @@ a module at any layer may import it; see :ref:`utilities-or-corekit`.
 
 """
 import contextvars
+import types
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
+    from typing import Any, Callable, Mapping, Optional
 
     from typing_extensions import Literal
 
 __all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'in_fragment', 'rebuilding',
-           'scapy_nd_option_reader', 'scapy_reads_captured']
+           'replayed_missing', 'scapy_nd_option_reader', 'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -80,6 +81,19 @@ in_fragment = contextvars.ContextVar('pcapkit.utilities.contextvars.in_fragment'
 #: which the payload's own parse then does not (:issue:`2711`); see
 #: :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`.
 rebuilding = contextvars.ContextVar('pcapkit.utilities.contextvars.rebuilding', default=False)
+
+#: contextvars.ContextVar[Mapping[int, int]]: The octets the capture cut off the
+#: frame a layer :meth:`Protocol.from_data
+#: <pcapkit.protocols.protocol.Protocol.from_data>` rebuilds was read from, by the
+#: depth of the layers it parses afresh, as the ``__short_missing__`` their parse
+#: recorded through :func:`~pcapkit.corekit.schema.short_read.keep_short_read`
+#: gives them, so that those layers count them on the wire as their parse did
+#: (:issue:`4101`); empty outside such a rebuild.
+#:
+#: .. versionadded:: 1.13.0
+replayed_missing = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.replayed_missing', default=types.MappingProxyType({}),
+)  # type: contextvars.ContextVar[Mapping[int, int]]
 
 #: contextvars.ContextVar[Callable[[Any], object] | None]: How
 #: :meth:`ICMPv6.unpack <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`

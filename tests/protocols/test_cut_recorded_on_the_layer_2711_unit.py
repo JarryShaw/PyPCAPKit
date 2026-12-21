@@ -254,6 +254,45 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
                 self.assertEqual(cuts(payload), outer)
         self.assertEqual(cuts({'__short_read__': ('data', 3)}), {**outer, 2: (ICMPv4, ('data', 3))})
 
+    def test_a_frame_cut_records_the_octets_it_missed(self) -> None:
+        """A layer running to the end of a cut frame records the octets the capture missed (#4101).
+
+        Its dict carries them and its ``repr`` leaves them out. A layer declaring
+        its length records none, nor does the payload it bounds, and the rebuild
+        leaves no count behind it.
+        """
+        from pcapkit.utilities.contextvars import replayed_missing
+
+        cases = (('ICMP behind a Total Length of 0', ('Ethernet', 'IPv4', 'ICMP'), ()),
+                 ('IGMPv2 behind IPv4', ('Ethernet',), ('IPv4', 'IGMPv2')))
+        for label, missed, none in cases:
+            linktype, whole, _, _ = FRAMES[label]
+            for cut in (1, 5):
+                with self.subTest(frame=label, cut=cut):
+                    frame, _ = self.extract(linktype, whole[:len(whole) - cut], len(whole))
+                    self.assertEqual([frame[name].info.get('__short_missing__') for name in missed + none],
+                                     [cut] * len(missed) + [None] * len(none))
+                    link = frame.payload
+                    self.assertEqual(link.info.to_dict()['__short_missing__'], cut)
+                    self.assertNotIn('__short_missing__', repr(link.info))
+                    self.assertEqual(type(link).from_data(link.info).info, link.info)
+                    self.assertEqual(dict(replayed_missing.get()), {})
+
+    def test_a_hand_written_info_maps_only_the_counts_its_rebuild_takes(self) -> None:
+        """A count of missed octets that is no positive integer maps none to replay (#4101)."""
+        from pcapkit.protocols import protocol as base
+        from pcapkit.protocols.internet.icmpv4 import ICMPv4
+        from pcapkit.protocols.internet.ipv4 import IPv4
+
+        for count in (True, 0, -1, '3', 2.0, None):
+            with self.subTest(count=count):
+                data = {'__next_type__': IPv4, '__next_name__': 'ipv4',
+                        'ipv4': {'__short_missing__': count, '__next_type__': ICMPv4, '__next_name__': 'icmpv4',
+                                 'icmpv4': {}}}
+                self.assertEqual(base._payload_missing(data), {})
+        data = {'__short_missing__': 4, '__next_type__': IPv4, '__next_name__': 'ipv4', 'ipv4': {'__short_missing__': 4}}
+        self.assertEqual(base._payload_missing(data), {0: 4, 1: 4, 2: 4})
+
     def test_a_layer_declaring_a_length_records_its_cut(self) -> None:
         for label, (whole, data) in DATAGRAMS.items():
             for cut in range(1, data + 1):

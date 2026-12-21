@@ -40,7 +40,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import replay_declared
-from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
+from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length, replayed_missing
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Iterable, Iterator, Mapping, Optional, TypeVar
@@ -63,6 +63,22 @@ __all__ = ['Cut', 'cut_at', 'field_cut', 'record_cut', 'record_frame_cut', 'carr
 _framing_cut = contextvars.ContextVar(
     'pcapkit.corekit.schema.short_read._framing_cut', default=None,
 )  # type: contextvars.ContextVar[Optional[Cut]]
+
+
+def _frame_missing() -> 'int':
+    """Count the octets the capture cut off the frame, as the layer being parsed reads them.
+
+    Returns:
+        Those :data:`~pcapkit.utilities.contextvars.frame_length` gives, or, in
+        a rebuild, those its parse read at this depth, as
+        :data:`~pcapkit.utilities.contextvars.replayed_missing` gives them; ``0``
+        for none (:issue:`4101`).
+
+    """
+    lengths = frame_length.get()
+    if lengths is not None:
+        return max(lengths[1] - lengths[0], 0)
+    return replayed_missing.get().get(frame_depth.get(), 0)
 
 
 class _Pending(tuple):
@@ -340,7 +356,11 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     reads as cut, as the layer did inside the frame (:issue:`2711`). A layer
     whose own header declares where its message ends records none, whether the
     cut falls at that end or past it; see :meth:`Schema._frame_end_field
-    <pcapkit.protocols.schema.Schema._frame_end_field>`.
+    <pcapkit.protocols.schema.Schema._frame_end_field>`. A layer whose message
+    runs to the end of the frame also records, as ``__short_missing__``, the
+    octets the capture cut off, which its payload reads from the frame's lengths
+    too, so their rebuild counts them on the wire as their parse did
+    (:issue:`4101`).
 
     """
     header = cast('Optional[Schema]', getattr(protocol, '__header__', None))
@@ -349,7 +369,11 @@ def keep_short_read(protocol: 'ProtocolBase', length: 'Optional[int]' = None) ->
     record = record_frame_cut(header)
     if record is not None:
         width = len(protocol._data) if length is None else length  # pylint: disable=protected-access
-        protocol._info.__update__({'__short_read__': tuple(record), '__short_width__': width})  # pylint: disable=protected-access
+        update = {'__short_read__': tuple(record), '__short_width__': width}  # type: dict[str, Any]
+        missing = _frame_missing()
+        if missing and header._frame_end_field() is not None:  # pylint: disable=protected-access
+            update['__short_missing__'] = missing
+        protocol._info.__update__(update)  # pylint: disable=protected-access
 
 
 def replay_short_read(protocol: '_PB', data: 'Any') -> '_PB':
