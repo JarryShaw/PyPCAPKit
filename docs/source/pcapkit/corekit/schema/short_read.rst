@@ -40,6 +40,8 @@ since those import it.
 
 .. autofunction:: pcapkit.corekit.schema.short_read.carry_cut
 
+.. autofunction:: pcapkit.corekit.schema.short_read.cut_pending
+
 .. autofunction:: pcapkit.corekit.schema.short_read.keep_short_read
 
 .. autofunction:: pcapkit.corekit.schema.short_read.replay_short_read

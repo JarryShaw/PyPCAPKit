@@ -295,13 +295,14 @@ class DeclaredLengthHelperTests(unittest.TestCase):
 
     def test_a_cut_is_no_declared_length(self) -> None:
         from pcapkit.corekit.schema.declared_length import declared_octets
+        from pcapkit.corekit.schema.short_read import carry_cut, cut_at
         from pcapkit.protocols.internet.ipv6_ext.schema import option_length
         from pcapkit.protocols.internet.hopopt.schema import HOPOPT
 
         # Router Alert cut inside its value: its Length is past the data, which is the cut's.
         with reported():
-            option = HOPOPT.unpack(hopopt(bytes.fromhex('050200')), 5, {'__data_end__': True}).options[0]
-        self.assertEqual(option.__dict__['__short_read__'], ('alert', 1))
+            option = HOPOPT.unpack(hopopt(bytes.fromhex('050200')), 5, carry_cut({})).options[0]
+        self.assertEqual(cut_at(option), ('alert', 1))
         self.assertIsNone(declared_octets(option, option_length))
 
     def test_the_record_is_read_back(self) -> None:

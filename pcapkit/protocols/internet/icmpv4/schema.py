@@ -11,6 +11,7 @@ from pcapkit.corekit.fields.misc import SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import (EnumField, UInt8Field, UInt16Field, UInt32Field,
                                             UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.contextvars import frame_depth
 
@@ -81,7 +82,7 @@ def icmpv4_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # from ``__length__``, so it is exactly the message body length.
     # NOTE: On its own a message is given the octets captured, so its body's length ends
     # with the data; inside a frame its lengths say where the message ends (#2848).
-    packet = {} if frame_depth.get() else {'__data_end__': True}
+    packet = {} if frame_depth.get() else carry_cut({})
     return SchemaField(length=cast('int', pkt['__length__']), schema=schema, packet=packet)
 
 

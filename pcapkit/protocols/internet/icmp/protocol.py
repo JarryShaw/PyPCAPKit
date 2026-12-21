@@ -34,7 +34,7 @@ from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_Mobility
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.short_read import cut_on_its_own, hoist_short_read
+from pcapkit.corekit.schema.short_read import carry_cut, cut_on_its_own, hoist_short_read
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.const import (_SCAPY_EXTENSIONS, EXTENDED_INFORMATION_MESSAGES,
@@ -1006,14 +1006,14 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         model = None  # type: Optional[Data_CXTPMessage]
         if meth != self._read_cxtp_none:  # pylint: disable=comparison-with-callable
             schema = Schema_CXTPMessage.registry[code].unpack(  # pylint: disable=unsubscriptable-object
-                octets, size, {'__data_end__': True})
+                octets, size, carry_cut({}))
             if '__short_read__' in schema.__dict__:
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CXTP message length '
                                     f'{size}, short of the fields of its type {code}')
             model = meth(schema, message=message)
         if model is None:
             unknown = cast('Schema_UnknownCXTPMessage', Schema_UnknownCXTPMessage.unpack(  # type: ignore[call-arg,misc]
-                octets, size, {'__data_end__': True}))
+                octets, size, carry_cut({})))
             model = self._read_cxtp_none(unknown, message=message)
         return model, data[size:]
 
@@ -3229,7 +3229,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         model = None  # type: Optional[Data_ExtensionObject]
         if meth != self._read_obj_none:  # pylint: disable=comparison-with-callable
             schema = Schema_ExtensionObject.registry[code].unpack(  # pylint: disable=unsubscriptable-object
-                octets, len(octets), {'__data_end__': True})
+                octets, len(octets), carry_cut({}))
             if '__short_read__' in schema.__dict__:
                 # NOTE: Wireshark reads the pieces of an MPLS Label Stack or Interface Information Object
                 # that fit, unflagged (epan/dissectors/packet-icmp.c).
@@ -3243,7 +3243,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                 model = meth(schema, message=message)
         if model is None:
             unknown = cast('Schema_UnknownObject', Schema_UnknownObject.unpack(  # type: ignore[call-arg,misc]
-                octets, len(octets), {'__data_end__': True}))
+                octets, len(octets), carry_cut({})))
             model = self._read_obj_none(unknown, message=message)
         return model
 
@@ -3708,7 +3708,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             model = None  # type: Optional[Data_CARDOption]
             if meth != self._read_card_none:  # pylint: disable=comparison-with-callable
                 schema = Schema_CARDOption.registry[code].unpack(  # pylint: disable=unsubscriptable-object
-                    octets, size, {'__data_end__': True})
+                    octets, size, carry_cut({}))
                 if '__short_read__' not in schema.__dict__:
                     model = meth(schema, message=message)
                 else:
@@ -3718,7 +3718,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                                   f'{size} octet(s), short of the fields of its type')
             if model is None:
                 unknown = Schema_UnknownCARDOption.unpack(  # type: ignore[call-arg,misc]
-                    octets, size, {'__data_end__': True})  # type: Schema_UnknownCARDOption
+                    octets, size, carry_cut({}))  # type: Schema_UnknownCARDOption
                 model = self._read_card_none(unknown, message=message)
             options.append(model)
             offset += size
@@ -4027,7 +4027,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             # before any option is read, as its rebuild reads none (#3880); in a frame or a construction it overruns.
             if offset + max(size, 2) > len(data) and constructing.get() is None:
                 option = Schema_UnknownFMIPv4Option.unpack(  # type: ignore[call-arg,misc]
-                    data[offset:], size, {'__data_end__': True})  # type: Schema_UnknownFMIPv4Option
+                    data[offset:], size, carry_cut({}))  # type: Schema_UnknownFMIPv4Option
                 if cut_on_its_own(option):
                     hoist_short_read(self.__header__, 'data', (option,))
                     return None
@@ -4049,7 +4049,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             model = None  # type: Optional[Data_FMIPv4Option]
             if meth != self._read_fmipv4_none:  # pylint: disable=comparison-with-callable
                 schema = Schema_FMIPv4Option.registry[code].unpack(  # pylint: disable=unsubscriptable-object
-                    octets, size, {'__data_end__': True})
+                    octets, size, carry_cut({}))
                 short = '__short_read__' in schema.__dict__
                 if not short and len(schema) == size:
                     model = meth(schema, message=message)
@@ -4060,7 +4060,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                                   f'{size} octet(s), {"short of" if short else "past"} the fields of its type')
             if model is None:
                 unknown = Schema_UnknownFMIPv4Option.unpack(  # type: ignore[call-arg,misc]
-                    octets, size, {'__data_end__': True})  # type: Schema_UnknownFMIPv4Option
+                    octets, size, carry_cut({}))  # type: Schema_UnknownFMIPv4Option
                 model = self._read_fmipv4_none(unknown, message=message)
             options.append(model)
         return tuple(options)

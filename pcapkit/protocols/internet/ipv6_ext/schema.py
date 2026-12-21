@@ -27,6 +27,7 @@ from pcapkit.corekit.fields.ipaddress import IPv4AddressField, IPv6AddressField
 from pcapkit.corekit.fields.misc import NoValueField, PayloadField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BytesField
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.schema import Schema, schema_final
 from pcapkit.utilities.exceptions import FieldValueError
 
@@ -202,7 +203,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
     """
     # NOTE: With ``Opt Data Len`` 0 the forward-matched mode bit belongs to what follows the
     # option, unless the data ends before ``Opt Data Len``, which then reads as zero (#2727).
-    record = pkt.get('__short_read__')
+    record = cut_at(pkt)
     cut = record is not None and record[0] == 'test' and record[1] < 2
     test = pkt['test']
     mode = Enum_SMFDPDMode.get(test['mode'])
@@ -218,7 +219,7 @@ def smf_dpd_data_selector(pkt: 'dict[str, Any]', *, prefix: 'str',
         # to compare (#3911); a ``test`` built without the TaggerID bits reads as a NULL one.
         tid = test.get('tid_len', 0) + 1 if mode == Enum_SMFDPDMode.I_DPD and test.get('tid_type') else 0
         length = max(length, 3 + tid)
-    return SchemaField(length=length, schema=schema, packet={'__data_end__': True} if cut else {})
+    return SchemaField(length=length, schema=schema, packet=carry_cut({}) if cut else {})
 
 
 def smf_i_dpd_tid_selector(pkt: 'dict[str, Any]', *, prefix: 'str') -> 'Field':  # pylint: disable=unused-argument

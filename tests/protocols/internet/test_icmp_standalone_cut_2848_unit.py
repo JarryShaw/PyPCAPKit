@@ -5,7 +5,7 @@ Parsed on its own, an ICMP message is given the octets captured as its length, s
 field the data ends inside left less than nothing for the ``data`` field after it,
 which was refused with ``Field data resolved to a negative length``. Behind an IP header
 declaring the whole message the same cut was a short read. Outside a frame the body is
-now read with ``__data_end__``, under which ``Schema.unpack`` reads a field sized by what
+read through ``carry_cut``, under which ``Schema.unpack`` reads a field sized by what
 is left as empty past the cut, and quietly; ICMP hoists the body's record onto its header,
 as ICMPv6 does, so the rebuild is cut back to the capture.
 
@@ -194,11 +194,14 @@ class SchemaRemainderTests(unittest.TestCase):
         self.Body = Body
 
     def test_a_cut_in_a_length_ending_with_the_data_reads_the_rest_as_empty(self) -> None:
+        from pcapkit.corekit.schema.short_read import carry_cut, cut_at
+
         for count in range(4):
             with self.subTest(count=count), warnings.catch_warnings():
                 warnings.simplefilter('error')
-                body = self.Body.unpack(b'\x01\x02\x03'[:count], count, {'__data_end__': True})
-                self.assertEqual(body.__dict__['__short_read__'], ('fixed', count))
+                body = self.Body.unpack(b'\x01\x02\x03'[:count], count, carry_cut({}))
+                self.assertEqual(cut_at(body), ('fixed', count))
+                self.assertEqual(cut_at(body).cause, 'capture')
                 self.assertEqual(body.rest, b'')
 
     def test_a_cut_in_any_other_length_is_still_refused(self) -> None:
@@ -212,10 +215,11 @@ class SchemaRemainderTests(unittest.TestCase):
     def test_an_overrun_of_a_length_ending_with_the_data_is_still_refused(self) -> None:
         # the data holds the fixed field, so nothing was cut: its four octets
         # overrun the two the schema was given
+        from pcapkit.corekit.schema.short_read import carry_cut
         from pcapkit.utilities.exceptions import ProtocolError
 
         with self.assertRaisesRegex(ProtocolError, r"^Field rest resolved to a negative length; template='-2s'$"):
-            self.Body.unpack(bytes(8), 2, {'__data_end__': True})
+            self.Body.unpack(bytes(8), 2, carry_cut({}))
 
 
 if __name__ == '__main__':

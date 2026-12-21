@@ -45,7 +45,7 @@ from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
 from pcapkit.corekit.schema.byteorder import byteorder_callback, packet_byteorder
 from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.corekit.schema.short_read import carry_cut, cut_at
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at, cut_pending
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
 from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
 from pcapkit.utilities.conformance import nonconforming
@@ -669,7 +669,7 @@ def _capture_ends(packet: 'dict[str, Any]') -> 'bool':
 
     """
     enclosing = packet.get('__packet__')
-    return isinstance(enclosing, collections.abc.Mapping) and bool(enclosing.get('__data_end__'))
+    return isinstance(enclosing, collections.abc.Mapping) and cut_pending(enclosing)
 
 
 def bounded_area(length: 'Callable[[dict[str, Any]], int]') -> 'Callable[[dict[str, Any]], int]':

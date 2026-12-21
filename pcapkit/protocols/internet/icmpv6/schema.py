@@ -17,6 +17,7 @@ from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
+from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      FMIPV6_OPTIONS_OFFSET, MIPV6_FIXED_LENGTH,
@@ -325,7 +326,7 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     # reads a short Nonce (#3753).
     cut = cut or (config.MIMIC == 'scapy' and length < 12
                   and type in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response))
-    packet = {'__data_end__': True} if cut else {}
+    packet = carry_cut({}) if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
 
 
@@ -459,7 +460,7 @@ def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
     if config.MIMIC == 'scapy':
         return min(length, _scapy_octets_left(pkt, 'records') // 16 * 16)
     # NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).
-    if _message_held(pkt) and '__short_read__' not in pkt:
+    if _message_held(pkt) and cut_at(pkt) is None:
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
     return length
 
@@ -509,10 +510,10 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
     if 'aux_data' in pkt:
         return len(pkt['aux_data']) if scapy else min(length, len(pkt['aux_data']))
     left = _scapy_octets_left(pkt, 'records') if scapy else max(cast('int', pkt['__length__']), 0)
-    if not short or '__short_read__' in pkt:
+    if not short or cut_at(pkt) is not None:
         # NOTE: Scapy's ``StrLenField`` reads the octets the message holds, silently (#3435), as the others
         # read those a message the data holds has (#3444); a list the data ends inside is a cut.
-        held = scapy or ('__short_read__' not in pkt and _message_held(pkt))
+        held = scapy or (cut_at(pkt) is None and _message_held(pkt))
         return min(length, left) if held else length
     return left if scapy or _message_held(pkt) else length
 
@@ -529,7 +530,7 @@ def _message_held(pkt: 'dict[str, Any]') -> 'bool':
         ends inside the message (:issue:`3418`, :issue:`3433`).
 
     """
-    return frame_depth.get() > 0 and '__short_read__' not in pkt.get('__packet__', {})
+    return frame_depth.get() > 0 and cut_at(pkt.get('__packet__', {})) is None
 
 
 def _scapy_octets_left(pkt: 'dict[str, Any]', name: 'str') -> 'int':
@@ -572,7 +573,7 @@ def _scapy_octets_held(packet: 'dict[str, Any]', name: 'str', left: 'int') -> 'i
         :issue:`3471`).
 
     """
-    record = packet.get('__short_read__')  # type: Optional[tuple[str, int]]
+    record = cut_at(packet)
     if record is not None and record[0] == name:
         # NOTE: ``name`` is the ``__length__`` octets ``packet`` had left, ``record[1]`` of them held (#3436).
         held = left - (cast('int', packet['__length__']) - record[1])
@@ -592,7 +593,7 @@ def _capture_cut(pkt: 'dict[str, Any]') -> 'bool':
         the data ending before the length its frame declares (:issue:`3417`).
 
     """
-    return '__short_read__' in (pkt.get('__packet__') or {})
+    return cut_at(pkt.get('__packet__') or {}) is not None
 
 
 def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
@@ -1376,27 +1377,27 @@ class NDOption(EnumSchema[Enum_NDOption]):
             packet: packet data
 
         An option of a message parsed on its own, as
-        :data:`~pcapkit.utilities.contextvars.frame_depth` tells, is read with
-        ``__data_end__``: its octets end at most with the data, where the
-        capture cut them (:issue:`2880`), so a field past the cut does not
-        warn. So is one of a message a frame's capture cuts, under
-        :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as Scapy 2.8.0
-        reads the octets captured as the whole message (:issue:`3450`), and one
-        past the whole addresses of an RDNSS or Address List option of an even
-        Length, as Scapy reads the octets the message holds (:issue:`3498`). So
-        is an RDNSS or Address List option of a message held whole, whose
-        fields may run past it, read as cut there (:issue:`3499`), and any
-        other option of such a message (:issue:`3517`). So is an RDNSS or
-        Address List option of a message the capture cuts, read again with its
-        list to its Length, which may run past the message its frame declares
-        (:issue:`3527`).
+        :data:`~pcapkit.utilities.contextvars.frame_depth` tells, is read
+        through :func:`~pcapkit.corekit.schema.short_read.carry_cut`: its octets
+        end at most with the data, where the capture cut them (:issue:`2880`),
+        so a field past the cut does not warn. So is one of a message a frame's
+        capture cuts, under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``,
+        as Scapy 2.8.0 reads the octets captured as the whole message
+        (:issue:`3450`), and one past the whole addresses of an RDNSS or Address
+        List option of an even Length, as Scapy reads the octets the message
+        holds (:issue:`3498`). So is an RDNSS or Address List option of a
+        message held whole, whose fields may run past it, read as cut there
+        (:issue:`3499`), and any other option of such a message (:issue:`3517`).
+        So is an RDNSS or Address List option of a message the capture cuts,
+        read again with its list to its Length, which may run past the message
+        its frame declares (:issue:`3527`).
 
         """
         held = scapy_nd_option_reader.get() is not None and _scapy_refusals.get() is not None
         again = (not scapy_reads_captured.get() and _capture_cut(packet)
                  and issubclass(cls, (AddressListOption, RDNSSOption)))
         if not frame_depth.get() or _scapy_cut_list.get() or held or again:
-            packet['__data_end__'] = True
+            carry_cut(packet)
 
 
 @schema_final
@@ -1761,9 +1762,10 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
             packet: packet data
 
         As :meth:`NDOption.pre_unpack` does, and under
-        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` with
-        ``__data_end__`` too, as the message its frame declares may end inside
-        the names and padding, which tshark 5.0.1 reads as cut there, so that
+        :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'`` through
+        :func:`~pcapkit.corekit.schema.short_read.carry_cut` too, as the message
+        its frame declares may end inside the names and padding, which tshark
+        5.0.1 reads as cut there, so that
         :meth:`NDOptionField._accepts_short_read` tells (:issue:`3524`).
 
         .. versionadded:: 1.10.0
@@ -1771,7 +1773,7 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
         """
         super().pre_unpack(packet)
         if config.MIMIC == 'wireshark':
-            packet['__data_end__'] = True
+            carry_cut(packet)
 
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
