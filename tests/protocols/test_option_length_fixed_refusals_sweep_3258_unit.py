@@ -58,9 +58,9 @@ FIXED = {
         'Tunnel_Encapsulation_Limit',
     },
     'icmpv6-nd-option': {
-        'Advertisement_Interval_Option', 'Home_Agent_Information_Option', 'MTU', 'PREF64_option',
-        'Prefix_Information', 'Proxy_Signature', 'RSA_Signature_option', 'Recursive_DNS_Server_Option',
-        'Source_Address_List', 'Target_Address_List', 'Timestamp_option',
+        'Advertisement_Interval_Option', 'Authoritative_Border_Router_Option', 'Home_Agent_Information_Option',
+        'MTU', 'PREF64_option', 'Prefix_Information', 'Proxy_Signature', 'RSA_Signature_option',
+        'Recursive_DNS_Server_Option', 'Source_Address_List', 'Target_Address_List', 'Timestamp_option',
     },
     'sctp-chunk': {
         'Cookie_Acknowledgement', 'Forward_TSN', 'I_FORWARD_TSN', 'Initiation', 'Initiation_Acknowledgement',

@@ -21,6 +21,8 @@ from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
 from pcapkit.protocols.internet.icmpv6.schema import \
+    AuthoritativeBorderRouterOption as Schema_AuthoritativeBorderRouterOption
+from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.schema import CertificateOption as Schema_CertificateOption
 from pcapkit.protocols.internet.icmpv6.schema import \
@@ -97,6 +99,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import SignatureOption as Schema_SignatureOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    SixLoWPANCapabilityIndicationOption as Schema_SixLoWPANCapabilityIndicationOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    SixLoWPANContextOption as Schema_SixLoWPANContextOption
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
 from pcapkit.protocols.internet.icmpv6.schema import TrustAnchorOption as Schema_TrustAnchorOption
@@ -107,6 +113,8 @@ from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_Unk
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    AuthoritativeBorderRouterOption as Data_AuthoritativeBorderRouterOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.data import CertificateOption as Data_CertificateOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -190,6 +198,10 @@ from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_R
 from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.data import SignatureOption as Data_SignatureOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    SixLoWPANCapabilityIndicationOption as Data_SixLoWPANCapabilityIndicationOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    SixLoWPANContextOption as Data_SixLoWPANContextOption
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
 from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_TrustAnchorOption
