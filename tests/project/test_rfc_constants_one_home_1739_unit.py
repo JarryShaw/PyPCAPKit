@@ -692,9 +692,15 @@ UNRELATED = {
                                                            'signed Registration Life (RFC 5354 '
                                                            'section 3), and the most a 16-bit '
                                                            'length field holds'),
+    'pcapkit/protocols/application/rsvp/const.py': ((6, 12, 20, 32), 'the 20 octets of an IPv6 prefix or '
+                                                                'address subobject, the Type of an '
+                                                                'Autonomous System number one (RFC 3209 '
+                                                                'sections 4.3.3 and 4.4.1), and the '
+                                                                'octets past each field Wireshark reads '
+                                                                'of a subobject'),
     'pcapkit/protocols/application/rsvp/protocol.py': ((6, 12, 16), 'the IP version of the IPv6 '
                                                            'address a C-Type 2 object holds, and its '
-                                                           '16 octets (RFC 2205 appendix A), and the '
+                                                           '16 octets (RFC 2205 appendix A), the '
                                                            '12 octets of a LABEL_REQUEST with a label '
                                                            'range, and the 12-bit VPI of an ATM one '
                                                            '(RFC 3209 section 4.2)'),

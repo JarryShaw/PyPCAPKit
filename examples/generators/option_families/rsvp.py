@@ -40,7 +40,10 @@ _CONTENTS = {
     15: {'address': '192.0.2.8'},
     16: {'label': 16},
     19: {'l3pid': 0x0800},
+    20: {'subobjects': ({'type': 1, 'address': '192.0.2.9', 'prefix_length': 32},)},
+    21: {'subobjects': ({'type': 1, 'address': '192.0.2.10'},)},
     22: {'src_instance': 1, 'dst_instance': 0},
+    207: {'setup_priority': 7, 'holding_priority': 7, 'name': b'lsp'},
 }  # type: dict[int, dict[str, Any]]
 
 

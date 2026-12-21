@@ -41,31 +41,45 @@ from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
 from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.rsvp.const import (_SUB_CODED, RSVP_HEADER_LENGTH,
-                                                      RSVP_OBJECT_HEADER_LENGTH, RSVP_VERSION)
+from pcapkit.protocols.application.rsvp.const import (_AS_SUBOBJECT, _EXPLICIT_READS,
+                                                      _EXPLICIT_SIZES, _RECORD_READS, _RECORD_SIZES,
+                                                      _SUB_CODED, RSVP_HEADER_LENGTH,
+                                                      RSVP_MAX_PRIORITY, RSVP_OBJECT_HEADER_LENGTH,
+                                                      RSVP_VERSION)
 from pcapkit.protocols.application.rsvp.data import RSVP as Data_RSVP
+from pcapkit.protocols.application.rsvp.data import ASSubobject as Data_ASSubobject
 from pcapkit.protocols.application.rsvp.data import ATMLabelRequest as Data_ATMLabelRequest
 from pcapkit.protocols.application.rsvp.data import ErrorSpec as Data_ErrorSpec
+from pcapkit.protocols.application.rsvp.data import ExplicitSubobject as Data_ExplicitSubobject
 from pcapkit.protocols.application.rsvp.data import FilterSpec as Data_FilterSpec
 from pcapkit.protocols.application.rsvp.data import FlowLabelFilterSpec as Data_FlowLabelFilterSpec
 from pcapkit.protocols.application.rsvp.data import \
     FrameRelayLabelRequest as Data_FrameRelayLabelRequest
 from pcapkit.protocols.application.rsvp.data import Hello as Data_Hello
 from pcapkit.protocols.application.rsvp.data import Hop as Data_Hop
+from pcapkit.protocols.application.rsvp.data import IPAddressSubobject as Data_IPAddressSubobject
+from pcapkit.protocols.application.rsvp.data import IPPrefixSubobject as Data_IPPrefixSubobject
 from pcapkit.protocols.application.rsvp.data import Label as Data_Label
 from pcapkit.protocols.application.rsvp.data import LabelRequest as Data_LabelRequest
+from pcapkit.protocols.application.rsvp.data import LabelSubobject as Data_LabelSubobject
 from pcapkit.protocols.application.rsvp.data import Object as Data_Object
+from pcapkit.protocols.application.rsvp.data import RASessionAttribute as Data_RASessionAttribute
+from pcapkit.protocols.application.rsvp.data import RecordSubobject as Data_RecordSubobject
 from pcapkit.protocols.application.rsvp.data import ResvConfirm as Data_ResvConfirm
+from pcapkit.protocols.application.rsvp.data import Route as Data_Route
 from pcapkit.protocols.application.rsvp.data import Scope as Data_Scope
 from pcapkit.protocols.application.rsvp.data import Session as Data_Session
+from pcapkit.protocols.application.rsvp.data import SessionAttribute as Data_SessionAttribute
 from pcapkit.protocols.application.rsvp.data import Style as Data_Style
 from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_SubCodeErrorSpec
+from pcapkit.protocols.application.rsvp.data import Subobject as Data_Subobject
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -176,7 +190,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     <pcapkit.protocols.application.rsvp.protocol.RSVP.__object__>` registers for
     its Class-Num and the C-Type its class gives a format
     (:rfc:`2205#appendix-A`, :rfc:`3209#section-4`, :rfc:`3209#section-5.2`),
-    and kept as raw octets otherwise. The checksum covers the message, and all
+    and kept as raw octets otherwise, as is an EXPLICIT_ROUTE or RECORD_ROUTE
+    subobject of a Type :rfc:`3209#section-4.3.3` or :rfc:`3209#section-4.4.1`
+    gives no format. The checksum covers the message, and all
     zeros means none was sent (:rfc:`2205#section-3.1.1`).
 
     A message breaking one of these format and value rules warns on a parse
@@ -185,7 +201,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     * an object Length not a multiple of 4 (:rfc:`2205#section-3.1.2`);
     * contents not of the size their C-Type gives, which are kept as raw
       octets (:rfc:`2205#appendix-A`), as is a SCOPE of no address, which
-      is never sent (:rfc:`2205#section-3.4`);
+      is never sent (:rfc:`2205#section-3.4`), an EXPLICIT_ROUTE or
+      RECORD_ROUTE of no subobject (:rfc:`3209#section-4.3.4.1`,
+      :rfc:`3209#section-4.4.1`) or with a subobject past it or of a Length
+      below 2, and a SESSION_ATTRIBUTE its Name Length runs past;
     * a SESSION whose DestAddress or Protocol Id is zero
       (:rfc:`2205#appendix-A.1`);
     * an ERROR_SPEC Error Value of Error Code 1, 12 or 21 whose ss is ``0b01``,
@@ -198,7 +217,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     * a LABEL_REQUEST of a Frame Relay label range whose DLI is neither 0 nor
       2, or is 0 under a DLCI setting a bit past the 10 it gives
       (:rfc:`3209#section-4.2.3`);
+    * an EXPLICIT_ROUTE or RECORD_ROUTE subobject whose Length is below 4,
+      not a multiple of 4, or not its Type's, which is kept as raw octets
+      (:rfc:`3209#section-4.3.3`, :rfc:`3209#section-4.4.1`);
     * a HELLO whose Src_Instance is zero (:rfc:`3209#section-5.2`);
+    * a SESSION_ATTRIBUTE Setup or Holding Priority past 7
+      (:rfc:`3209#section-4.7.1`), or Session Name padding of octets other
+      than NULL (:rfc:`3209#section-4.7.1`, :issue:`3945`);
     * contents a format registered with :meth:`register_object` refuses,
       which are kept as raw octets.
 
@@ -253,7 +278,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             Enum_ClassNum.RESV_CONFIRM: 'resv_confirm',     # [RFC 2205]
             Enum_ClassNum.RSVP_LABEL: 'label',              # [RFC 3209]
             Enum_ClassNum.LABEL_REQUEST: 'label_request',   # [RFC 3209]
+            Enum_ClassNum.EXPLICIT_ROUTE: 'route',          # [RFC 3209]
+            Enum_ClassNum.ROUTE_RECORD: 'route',            # [RFC 3209]
             Enum_ClassNum.HELLO: 'hello',                   # [RFC 3209]
+            Enum_ClassNum.SESSION_ATTRIBUTE: 'session_attribute',  # [RFC 3209]
         },
     )  # type: DefaultDict[Enum_ClassNum | int, str | tuple[ObjectParser, ObjectConstructor]]
 
@@ -334,6 +362,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # NOTE: Wireshark reads a short object's fields on past the RSVP Length (#3296), and the wire
         # runs at least to it, as on its own a cut may end the data short of it (#2880).
         self._rsvp_wire = max(wire, schema.length)  # pylint: disable=attribute-defined-outside-init
+        self._rsvp_after = (0, 0)  # pylint: disable=attribute-defined-outside-init
 
         body = schema.body if cut is None else schema.body[:cut[1]]
         rsvp = Data_RSVP(
@@ -625,7 +654,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                 objects.append(data[offset:])
                 break
             objects.append(self._read_rsvp_object(data[offset:offset + length], captured - offset - length,
-                                                  wire - offset - length))
+                                                  wire - offset - length, data[offset + length:]))
             offset += length
         return tuple(objects)
 
@@ -942,6 +971,46 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return Data_FrameRelayLabelRequest(reserved=reserved, l3pid=l3pid, min_reserved=low >> 25, dli=dli,
                                            min_dlci=low & 0x7FFFFF, max_reserved=high >> 23, max_dlci=high & 0x7FFFFF)
 
+    def _read_obj_route(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'bytes') -> 'Data_Route | bytes':
+        """Read an EXPLICIT_ROUTE or RECORD_ROUTE object of C-Type 1 (:rfc:`3209#section-4.3`, :rfc:`3209#section-4.4`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` holds no subobject, which is an error
+                (:rfc:`3209#section-4.3.4.1`, :rfc:`3209#section-4.4.1`), or a
+                subobject runs past it or has a Length below 2, which leaves the
+                next none to start at.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, as
+                :meth:`_read_rsvp_subobject` warns.
+
+        """
+        if c_type != 1:
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        if not data:
+            raise ProtocolError(f'{self.alias}: {name} no subobject')
+        # NOTE: Wireshark's verdict on a subobject breaking its Length is the one on the route as a whole.
+        wireshark = self._mimic_rsvp_contents(class_num, c_type, len(data), *self._rsvp_after, data)
+        subobjects, offset = [], 0  # type: list[Data_Subobject], int
+        while offset < len(data):
+            length = data[offset + 1] if len(data) - offset >= 2 else 0
+            if length < 2 or offset + length > len(data):
+                raise ProtocolError(f'{self.alias}: {name} invalid subobject length at octet {offset}')
+            subobjects.append(self._read_rsvp_subobject(name, class_num == Enum_ClassNum.EXPLICIT_ROUTE,
+                                                        data[offset:offset + length], wireshark))
+            offset += length
+        return Data_Route(subobjects=tuple(subobjects))
+
     def _read_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'bytes') -> 'Data_Hello | bytes':
         """Read a HELLO REQUEST or ACK object, of C-Type 1 or 2 (:rfc:`3209#section-5.2`).
@@ -970,6 +1039,53 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if not instance:
             nonconforming(f'{self.alias}: {name} zero Src_Instance', mimic=self._mimic())
         return Data_Hello(src_instance=instance, dst_instance=int.from_bytes(data[4:], 'big'))
+
+    def _read_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                                    data: 'bytes') -> 'Data_SessionAttribute | Data_RASessionAttribute | bytes':
+        """Read a SESSION_ATTRIBUTE object of C-Type 7, or 1 with resource affinities (:rfc:`3209#section-4.7`).
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents.
+
+        Returns:
+            Parsed contents; ``data`` itself for another C-Type.
+
+        Raises:
+            ProtocolError: If ``data`` does not hold the fields ahead of the
+                Session Name and the Name Length octets of it.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Setup or Holding
+                Priority past 7, or padding of octets other than NULL; under
+                :envvar:`PCAPKIT_MIMIC` ``wireshark``, on a construction too,
+                for a NUL ahead of another octet of the Session Name.
+
+        """
+        if c_type not in (1, 7):
+            return data
+        name = self._rsvp_name('Class-Num', class_num)
+        fixed = 16 if c_type == 1 else 4
+        if len(data) < fixed or len(data) < fixed + data[fixed - 1]:
+            raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
+        setup, holding, flags, end = data[fixed - 4], data[fixed - 3], data[fixed - 2], fixed + data[fixed - 1]
+        if max(setup, holding) > RSVP_MAX_PRIORITY:
+            nonconforming(f'{self.alias}: {name} priority past {RSVP_MAX_PRIORITY}: {setup}, {holding}',
+                          mimic=self._mimic())
+        # NOTE: ``dissect_rsvp_session_attribute`` flags a NUL ahead of another octet of the name (#3316).
+        if data[fixed:end].rstrip(b'\x00').count(0):
+            anomalous(f'{self.alias}: {name} Session Name holds a NUL: {data[fixed:end]!r}',
+                      mimic=None if config.MIMIC == 'wireshark' else 'accept')
+        check_padding(data[end:], name=f'{self.alias}: {name} Session Name', verdict=self._mimic())
+        fields = {'setup_priority': setup, 'holding_priority': holding, 'local_protection': bool(flags & 0x01),
+                  'label_recording': bool(flags & 0x02), 'se_style': bool(flags & 0x04), 'reserved': flags >> 3,
+                  'name': data[fixed:end], 'padding': data[end:]}  # type: dict[str, Any]
+        if c_type == 7:
+            return Data_SessionAttribute(**fields)
+        return Data_RASessionAttribute(exclude_any=int.from_bytes(data[:4], 'big'),
+                                       include_any=int.from_bytes(data[4:8], 'big'),
+                                       include_all=int.from_bytes(data[8:12], 'big'), **fields)
 
     def _make_msg_unknown(self, type_: 'Enum_MessageType', data: 'Any') -> 'bytes':
         """Make a body with no format registered.
@@ -1331,6 +1447,39 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_uint(data.get('max_dlci', 0), bits=23, name=f'{name} max_dlci')
         return octets + self._make_pack(low, size=4) + self._make_pack(high, size=4)
 
+    def _make_obj_route(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                        data: 'Data_Route | Mapping[str, Any]') -> 'bytes':
+        """Make an EXPLICIT_ROUTE or RECORD_ROUTE object of C-Type 1.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. ``subobjects``, each a subobject's data
+                model or a mapping of its fields: ``type``, ``loose`` for an
+                EXPLICIT_ROUTE's, ``length`` (computed when not given), and
+                ``contents``, raw octets, or the fields of the format of its
+                Type, ``prefix_length`` 32 or 128 when not given.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is not 1, ``subobjects`` is no
+                sequence of subobjects, a subobject is a data model of the other
+                object's, or a field does not fit.
+            UnexpectedKeyword: If a subobject holds a key besides its format's
+                fields (:issue:`3572`).
+            FieldValueError: If an address is not of its Type's family.
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1,))
+        subobjects = data.get('subobjects', ())
+        if isinstance(subobjects, (str, bytes, bytearray, Mapping)) or not isinstance(subobjects, Iterable):
+            raise ProtocolError(f'{self.alias}: invalid {name} subobjects: {subobjects!r}')
+        explicit = class_num == Enum_ClassNum.EXPLICIT_ROUTE
+        return b''.join(self._make_rsvp_subobject(name, explicit, item) for item in subobjects)
+
     def _make_obj_hello(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
                         data: 'Data_Hello | Mapping[str, Any]') -> 'bytes':
         """Make a HELLO REQUEST or ACK object, of C-Type 1 or 2.
@@ -1352,6 +1501,59 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_pack(self._make_uint(data.get('src_instance', 0), bits=32, name=f'{name} src_instance'),
                                size=4) + \
             self._make_pack(self._make_uint(data.get('dst_instance', 0), bits=32, name=f'{name} dst_instance'), size=4)
+
+    def _make_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
+                                    data: 'Data_SessionAttribute | Data_RASessionAttribute | Mapping[str, Any]'
+                                    ) -> 'bytes':
+        """Make a SESSION_ATTRIBUTE object of C-Type 7, or 1 with resource affinities.
+
+        Args:
+            class_num: Class-Num.
+            c_type: C-Type.
+            data: Contents fields, i.e. for C-Type 1 ``exclude_any``,
+                ``include_any`` and ``include_all``, then ``setup_priority``,
+                ``holding_priority``, ``local_protection``,
+                ``label_recording``, ``se_style``, ``reserved`` and ``name``,
+                the octets of the Session Name, NULL padded when built.
+
+        Returns:
+            Contents.
+
+        Raises:
+            ProtocolError: If ``c_type`` is neither, ``data`` is a data model
+                of the other C-Type's layout, or a field does not fit.
+            UnexpectedKeyword: If ``data`` holds a key besides its C-Type's
+                fields (:issue:`3572`).
+
+        """
+        name = self._rsvp_name('Class-Num', class_num)
+        self._check_rsvp_c_type(name, c_type, (1, 7))
+        affinities = ('exclude_any', 'include_any', 'include_all') if c_type == 1 else ()
+        if isinstance(data, Info):
+            if not isinstance(data, Data_RASessionAttribute if affinities else Data_SessionAttribute):
+                raise ProtocolError(f'{self.alias}: {name} invalid contents for C-Type {int(c_type)}: '
+                                    f'{type(data).__name__}')
+        else:
+            self._check_keywords(data, affinities + ('setup_priority', 'holding_priority', 'local_protection',
+                                                     'label_recording', 'se_style', 'reserved', 'name', 'padding'),
+                                name=name)
+        session = data.get('name', b'')
+        if not isinstance(session, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: {name} invalid name: {session!r}')
+        padding = data.get('padding', bytes(-len(session) % 4))
+        if not isinstance(padding, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: {name} invalid padding: {padding!r}')
+        flags = self._make_uint(data.get('local_protection', False), bits=1, name=f'{name} local_protection') | \
+            self._make_uint(data.get('label_recording', False), bits=1, name=f'{name} label_recording') << 1 | \
+            self._make_uint(data.get('se_style', False), bits=1, name=f'{name} se_style') << 2 | \
+            self._make_uint(data.get('reserved', 0), bits=5, name=f'{name} reserved') << 3
+        return b''.join(self._make_pack(self._make_uint(data.get(key, 0), bits=32, name=f'{name} {key}'), size=4)
+                        for key in affinities) + bytes((
+            self._make_uint(data.get('setup_priority', 0), bits=8, name=f'{name} setup_priority'),
+            self._make_uint(data.get('holding_priority', 0), bits=8, name=f'{name} holding_priority'),
+            flags,
+            self._make_uint(len(session), bits=8, name=f'{name} name length'),
+        )) + bytes(session) + bytes(padding)
 
     @staticmethod
     def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]' = 'accept'
@@ -1378,7 +1580,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
 
     @staticmethod
     def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', size: 'int', captured: 'int',
-                             wire: 'int') -> 'Optional[Literal["accept", "refuse"]]':
+                             wire: 'int', octets: 'bytes' = b'') -> 'Optional[Literal["accept", "refuse"]]':
         """What Wireshark does with contents breaking their format.
 
         Args:
@@ -1388,6 +1590,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             captured: Octets the capture holds after the object, or, negated,
                 those of it a cut leaves out.
             wire: Octets on the wire after the object.
+            octets: The contents and the octets the capture holds after
+                them, through which an EXPLICIT_ROUTE's or RECORD_ROUTE's
+                subobject Lengths step.
 
         Returns:
             ``dissect_rsvp_session``, ``dissect_rsvp_hop``,
@@ -1399,7 +1604,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ``dissect_rsvp_label_request`` those of a LABEL_REQUEST of C-Type
             1, 2 or 3, and ``dissect_rsvp_time_values``, ``dissect_rsvp_style``
             and ``dissect_rsvp_label`` those of a TIME_VALUES, a STYLE or an
-            RSVP_LABEL of C-Type 1, at their offsets whatever
+            RSVP_LABEL of C-Type 1, and ``dissect_rsvp_session_attribute``
+            those of a SESSION_ATTRIBUTE of C-Type 1 or 7 ahead of its Session
+            Name, at their offsets whatever
             the Length, those of a short object out of the octets after it, and
             throw at the first the capture does not hold: ``'refuse'`` where it
             runs past the octets on the wire too (:issue:`3296`), and
@@ -1410,10 +1617,14 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             addresses while the Length leaves octets, the last one whole, and
             ``dissect_rsvp_template_filter`` reads a FILTER_SPEC or
             SENDER_TEMPLATE of C-Type 3 as data, to the Length, so only a cut
-            inside it is :obj:`None`.
+            inside it is :obj:`None`. ``dissect_rsvp_ro_subobjects`` reads each
+            subobject of an EXPLICIT_ROUTE or RECORD_ROUTE of C-Type 1 at its
+            Type's offsets, stepping by its Length while inside the contents,
+            the same way, and stops at a Length below 1, which it flags,
+            :obj:`None` where the capture holds the fields before it.
 
         """
-        address = 4 if c_type == 1 else 16
+        address, flagged = 4 if c_type == 1 else 16, False
         if class_num == Enum_ClassNum.SESSION and c_type in (1, 2):
             # NOTE: The Info column's summary of an IPv4 SESSION reads its Port ahead of its other fields.
             ends = [address + 4] if c_type == 1 else [address, address + 1, address + 2, address + 4]
@@ -1442,14 +1653,30 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ends = [4] if c_type == 1 else [4, 5, 6, 8, 10, 12] if c_type == 2 else [4, 6, 8, 12]
         elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
             ends = [4, 8]
+        elif class_num in (Enum_ClassNum.EXPLICIT_ROUTE, Enum_ClassNum.ROUTE_RECORD) and c_type == 1:
+            explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0  # type: bool, list[int], int
+            while offset < size:
+                type_ = octets[offset] & 0x7F if explicit else octets[offset]
+                ends.extend(offset + end for end in (_EXPLICIT_READS if explicit else _RECORD_READS).get(type_, (3,)))
+                if offset + 1 >= len(octets) or octets[offset + 1] < 1:
+                    flagged = offset + 1 < len(octets)
+                    break
+                offset += octets[offset + 1]
+        elif class_num == Enum_ClassNum.SESSION_ATTRIBUTE and c_type in (1, 7):
+            # NOTE: ``dissect_rsvp_session_attribute`` reads an LSP_TUNNEL_RA one's affinities ahead of the rest,
+            # then the Session Name by its Name Length, flagging a NUL ahead of another octet of it.
+            ends = [4, 8, 12, 13, 14, 15, 16] if c_type == 1 else [1, 2, 3, 4]
+            if len(octets) >= ends[-1]:
+                ends.append(ends[-1] + octets[ends[-1] - 1])
+                flagged = bool(octets[ends[-2]:ends[-1]].rstrip(b'\x00').count(0))
         else:
             return 'accept'
         end = next((end for end in ends if end > size + captured), None)
         if end is None:
-            return 'accept'
+            return None if flagged else 'accept'
         return 'refuse' if end > size + wire else None
 
-    def _read_rsvp_object(self, data: 'bytes', captured: 'int', wire: 'int') -> 'Data_Object':
+    def _read_rsvp_object(self, data: 'bytes', captured: 'int', wire: 'int', after: 'bytes' = b'') -> 'Data_Object':
         """Read an object.
 
         Args:
@@ -1458,6 +1685,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             captured: Octets the capture holds after the object, or, negated,
                 those of it a cut leaves out.
             wire: Octets on the wire after the object.
+            after: The octets the capture holds after the object.
 
         Returns:
             Parsed object; its contents as raw octets where they break their
@@ -1483,6 +1711,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         contents = data[RSVP_OBJECT_HEADER_LENGTH:]  # type: Data_ObjectContents | bytes
         size = length - RSVP_OBJECT_HEADER_LENGTH
         error = None  # type: Optional[str]
+        # NOTE: A route's subobject rule takes Wireshark's verdict on the route, read on past it (#3296).
+        self._rsvp_after = (captured, wire)  # pylint: disable=attribute-defined-outside-init
         if len(data) == length:
             parser, _ = self._lookup_rsvp('object', class_num)
             try:
@@ -1497,7 +1727,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if error is not None:
             # NOTE: Wireshark reads a short object's fields on out of the octets after it (#3296).
             nonconforming(error, mimic=self._mimic(wireshark=self._mimic_rsvp_contents(
-                class_num, c_type, size, captured, wire)))
+                class_num, c_type, size, captured, wire, data[RSVP_OBJECT_HEADER_LENGTH:] + after)))
         return Data_Object(length=length, class_num=class_num, c_type=c_type, contents=contents)
 
     def _make_rsvp_object(self, data: 'Data_Object | Mapping[str, Any] | bytes', *, cut: 'bool' = False) -> 'bytes':
@@ -1546,6 +1776,130 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return self._make_pack(self._make_uint(length, bits=16, name=f'{name} length'), size=2) + \
             bytes((class_num, c_type)) + octets
 
+    def _read_rsvp_subobject(self, name: 'str', explicit: 'bool', data: 'bytes',
+                             wireshark: 'Optional[Literal["accept", "refuse"]]' = 'accept') -> 'Data_Subobject':
+        """Read a subobject of an EXPLICIT_ROUTE (:rfc:`3209#section-4.3.3`) or RECORD_ROUTE (:rfc:`3209#section-4.4.1`).
+
+        Args:
+            name: The object, for the warning.
+            explicit: If the object is an EXPLICIT_ROUTE, whose subobjects lead with an L bit.
+            data: The subobject, to the end its Length gives.
+            wireshark: What Wireshark does with the route, as
+                :meth:`_mimic_rsvp_contents` works it out.
+
+        Returns:
+            Parsed subobject; its contents as raw octets for a Type with no format.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, for a Length below 4, not
+                a multiple of 4, or not its Type's; the subobject is kept as raw
+                octets.
+
+        """
+        loose, type_ = (bool(data[0] >> 7), data[0] & 0x7F) if explicit else (False, data[0])
+        length, size = len(data), (_EXPLICIT_SIZES if explicit else _RECORD_SIZES).get(type_)
+        # NOTE: A Label is its header and the contents of the RSVP_LABEL it copies, 4 octets of C-Type 1.
+        if size is not None and type_ == 3 and length >= size:
+            size = size + 4 if data[3] == 1 else length
+        if length % 4 or size not in (None, length):
+            nonconforming(f'{self.alias}: {name} subobject {type_} invalid length: {length}',
+                          mimic=self._mimic(wireshark=wireshark))
+            size = None
+        if size is None:
+            if explicit:
+                return Data_ExplicitSubobject(loose=loose, type=type_, length=length, contents=data[2:])
+            return Data_RecordSubobject(type=type_, length=length, contents=data[2:])
+        if type_ == _AS_SUBOBJECT:
+            return Data_ASSubobject(loose=loose, type=type_, length=length, as_number=int.from_bytes(data[2:], 'big'))
+        if type_ == 3:
+            contents = Data_Label(label=int.from_bytes(data[4:], 'big')) if data[3] == 1 else data[4:]
+            return Data_LabelSubobject(type=type_, length=length, global_label=bool(data[2] & 0x01),
+                                       reserved=data[2] >> 1, c_type=data[3], contents=contents)
+        address = ipaddress.ip_address(data[2:-2])
+        if explicit:
+            return Data_IPPrefixSubobject(loose=loose, type=type_, length=length, address=address,
+                                          prefix_length=data[-2], reserved=data[-1])
+        return Data_IPAddressSubobject(type=type_, length=length, address=address, prefix_length=data[-2],
+                                       local_protection_available=bool(data[-1] & 0x01),
+                                       local_protection_in_use=bool(data[-1] & 0x02), reserved=data[-1] >> 2)
+
+    def _make_rsvp_subobject(self, name: 'str', explicit: 'bool', data: 'Data_Subobject | Mapping[str, Any]') -> 'bytes':
+        """Make a subobject of an EXPLICIT_ROUTE or RECORD_ROUTE.
+
+        Args:
+            name: The object, for the error message.
+            explicit: If the object is an EXPLICIT_ROUTE.
+            data: The subobject, as :meth:`_make_obj_route` takes it.
+
+        Returns:
+            The subobject's octets.
+
+        Raises:
+            ProtocolError: As :meth:`_make_obj_route` raises.
+            UnexpectedKeyword: As :meth:`_make_obj_route` raises.
+            FieldValueError: As :meth:`_make_obj_route` raises.
+
+        """
+        if not isinstance(data, Mapping):
+            raise ProtocolError(f'{self.alias}: {name} invalid subobject: {data!r}')
+        type_ = self._make_uint(data.get('type', 1), bits=7 if explicit else 8, name=f'{name} subobject type')
+        sub = f'{name} subobject {type_}'
+        layouts = ((Data_RecordSubobject, Data_IPAddressSubobject, None, Data_LabelSubobject),
+                   (Data_ExplicitSubobject, Data_IPPrefixSubobject, Data_ASSubobject, None))[explicit]
+        # NOTE: A Type with a format is built by it, but from raw ``contents`` as one kept as octets.
+        layout = (0 if type_ not in (_EXPLICIT_SIZES if explicit else _RECORD_SIZES)
+                  else 3 if type_ == 3 else 2 if type_ == _AS_SUBOBJECT else 1)
+        if isinstance(data, Info):
+            layout = 0 if isinstance(data, layouts[0]) else layout
+            if not isinstance(data, layouts[layout] or ()):
+                raise ProtocolError(f'{self.alias}: {sub} invalid subobject: {type(data).__name__}')
+        else:
+            layout = 0 if 'contents' in data and layout != 3 else layout
+            self._check_keywords(data, ('loose',) * explicit + ('type', 'length') + (
+                ('contents',),
+                ('address', 'prefix_length', 'reserved') if explicit else
+                ('address', 'prefix_length', 'local_protection_available', 'local_protection_in_use', 'reserved'),
+                ('as_number',),
+                ('global_label', 'reserved', 'c_type', 'contents'),
+            )[layout], name=sub)
+        head = bytes(((self._make_uint(data.get('loose', False), bits=1, name=f'{sub} loose') << 7 if explicit else 0)
+                      | type_,))
+        if layout == 0:
+            octets = data.get('contents', b'')
+            if not isinstance(octets, (bytes, bytearray)):
+                raise ProtocolError(f'{self.alias}: {sub} invalid contents: {octets!r}')
+            octets = bytes(octets)
+        elif layout == 1:
+            address = parse_ip_address(data.get('address', 0), f'{self.alias}: {sub} address',
+                                       version=4 if type_ == 1 else 6).packed
+            last = self._make_uint(data.get('reserved', 0), bits=8 if explicit else 6, name=f'{sub} reserved')
+            if not explicit:
+                last = last << 2 | self._make_uint(data.get('local_protection_in_use', False), bits=1,
+                                                   name=f'{sub} local_protection_in_use') << 1 | \
+                    self._make_uint(data.get('local_protection_available', False), bits=1,
+                                    name=f'{sub} local_protection_available')
+            octets = address + bytes((self._make_uint(data.get('prefix_length', len(address) * 8), bits=8,
+                                                      name=f'{sub} prefix_length'), last))
+        elif layout == 2:
+            octets = self._make_pack(self._make_uint(data.get('as_number', 0), bits=16, name=f'{sub} as_number'),
+                                     size=2)
+        else:
+            c_type, label = self._make_uint(data.get('c_type', 1), bits=8, name=f'{sub} c_type'), data.get('contents', 0)
+            if isinstance(label, (bytes, bytearray)):
+                label = bytes(label)
+            elif isinstance(label, (int, Mapping)) and c_type == 1:
+                value = label if isinstance(label, int) else label.get('label', 0)
+                label = self._make_pack(self._make_uint(value, bits=32, name=f'{sub} label'), size=4)
+            else:
+                raise ProtocolError(f'{self.alias}: {sub} invalid contents: {label!r}')
+            octets = bytes((self._make_uint(data.get('global_label', False), bits=1, name=f'{sub} global_label') |
+                            self._make_uint(data.get('reserved', 0), bits=7, name=f'{sub} reserved') << 1,
+                            c_type)) + label
+        length = data.get('length')
+        if length is not None and length != 2 + len(octets):
+            raise ProtocolError(f'{self.alias}: {sub} invalid length: {length}, where it is {2 + len(octets)} octets')
+        return head + bytes((self._make_uint(2 + len(octets), bits=8, name=f'{sub} length'),)) + octets
+
     @staticmethod
     def _read_rsvp_c_type(class_num: 'Enum_ClassNum', c_type: 'int') -> 'IntEnum | int':
         """Resolve a C-Type by its class's registry.
@@ -1581,7 +1935,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             :meth:`_read_obj_style` and :meth:`_read_obj_label` read for
             C-Type 1; of the 4, or with a label range 12, octets
             :meth:`_read_obj_label_request` reads for C-Type 1, or 2 or 3; and
-            of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2.
+            of the 8 :meth:`_read_obj_hello` reads for C-Type 1 or 2; of one
+            subobject or more, which :meth:`_read_obj_route` reads for C-Type
+            1; and of the fields ahead of the Session Name, at least, which
+            :meth:`_read_obj_session_attribute` reads for C-Type 1 or 7.
             :data:`True` for another format or C-Type, whose size no header
             gives.
 
@@ -1601,6 +1958,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             return size == (4 if c_type == 1 else 12)
         if entry == 'hello' and c_type in (1, 2):
             return size == 8
+        if entry == 'route' and c_type == 1:
+            return size > 0
+        if entry == 'session_attribute' and c_type in (1, 7):
+            return size >= (16 if c_type == 1 else 4)
         return True
 
     def _read_rsvp_address(self, name: 'str', c_type: 'IntEnum | int', data: 'bytes',
