@@ -168,6 +168,9 @@ its Code Suffix, see
    .. automethod:: _read_opt_rdnss
    .. automethod:: _read_opt_ra_flags_extension
    .. automethod:: _read_opt_dnssl
+   .. automethod:: _read_opt_sixlowpan_context
+   .. automethod:: _read_opt_authoritative_border_router
+   .. automethod:: _read_opt_sixlowpan_capability
    .. automethod:: _read_opt_captive_portal
    .. automethod:: _read_opt_pref64
    .. automethod:: _make_data_type_none
@@ -221,6 +224,9 @@ its Code Suffix, see
    .. automethod:: _make_opt_rdnss
    .. automethod:: _make_opt_ra_flags_extension
    .. automethod:: _make_opt_dnssl
+   .. automethod:: _make_opt_sixlowpan_context
+   .. automethod:: _make_opt_authoritative_border_router
+   .. automethod:: _make_opt_sixlowpan_capability
    .. automethod:: _make_opt_captive_portal
    .. automethod:: _make_opt_pref64
    .. automethod:: _make_address_record
@@ -466,6 +472,55 @@ Data there.
        silently, as :mod:`pcapkit` reads no X.509 field, where tshark flags a
        BER error (:file:`dissectors/packet-icmpv6.c`,
        :file:`dissectors/packet-x509af.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a 6LoWPAN Context option's Length and Context Length,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_sixlowpan_context`
+     - unset
+     - a Length of 1, or a Context Length over 128 or past the bits its
+       Context Prefix carries, which takes a Length of 3 past 64
+       (:rfc:`6775#section-4.2`), is read as captured, warned of on a parse
+       and a rebuild and refused on a construction; a Length past 3 holds a
+       Context Prefix of 16 octets, and the octets past it as the row for a
+       Neighbor Discovery option's Length has them
+   * -
+     - ``wireshark``
+     - that Length of 1 and that Context Length are read and built silently,
+       as ``dissect_icmpv6_nd_opt`` reads them with no check; a Length past 3
+       is as unset, as tshark 5.0.1 flags it "Invalid Option Length" and the
+       octets past the first 8 "Unknown Data", reading on
+       (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset, but a Length past 3 is read and built silently, as the row
+       for a Neighbor Discovery option's Length has it: Scapy 2.8.0 reads the
+       option as ``ICMPv6NDOptUnknown``, by its Length and none of its fields
+       (:file:`scapy/layers/inet6.py`)
+   * - ICMPv6, a 6LoWPAN Capability Indication option's Capability Bits,
+       :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_sixlowpan_capability`
+     - unset
+     - an unassigned bit set, those a Length past 1 adds among them, is
+       warned of on a parse and a rebuild and refused on a construction; a
+       Length past 1 is otherwise read and built silently, as
+       :rfc:`7400#section-3.4` has a receiver accept it
+   * -
+     - ``wireshark``
+     - at a Length of 1, an unassigned bit set is read and built silently, as
+       tshark 5.0.1 shows it "Reserved: Set" with no expert info; past 1, it
+       is as unset, and a Length past 1 is otherwise warned of on a parse, a
+       rebuild and a construction and built (:issue:`3354`), as
+       ``dissect_icmpv6_nd_opt`` flags the octets past the Capability Bits
+       "Unknown Data" (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -1744,8 +1799,9 @@ Data there.
        field with no check (:file:`dissectors/packet-icmpv6.c`); tshark 5.0.1
        shows the Reserved of a type 146, 147, 149, 150 or 154 message, and of
        a CGA, RSA Signature, Timestamp, Certificate or Proxy Signature
-       option, and the Padding of a CGA or Trust Anchor option, set with no
-       expert info
+       option, the Padding of a CGA or Trust Anchor option, and the Res and
+       Reserved of a 6LoWPAN Context option and its Context Prefix past the
+       Context Length, set with no expert info
    * -
      - ``dpkt``
      - it is read and built silently in a Destination Unreachable or Time
@@ -1758,8 +1814,9 @@ Data there.
        with no check, but as unset in a Router Renumbering, Certification
        Path Advertisement, Experimental Mobility, FMIPv6, ILNPv6 Locator
        Update, Duplicate Address or Extended Echo message, or a CGA, RSA
-       Signature, Timestamp, Trust Anchor, Certificate or Proxy Signature
-       option, which it reads none of, the options as ``ICMPv6NDOptUnknown``,
+       Signature, Timestamp, Trust Anchor, Certificate, Proxy Signature or
+       6LoWPAN Context option, which it reads none of, the options as
+       ``ICMPv6NDOptUnknown``,
        but for an RSA or Proxy Signature one of Length 1 or 2, which
        :mod:`pcapkit` reads so too, as the row for a Neighbor Discovery
        option's Length has it (:file:`scapy/layers/inet6.py`)
@@ -1996,6 +2053,18 @@ Neighbor Discovery Schemas
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SixLoWPANContextOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.AuthoritativeBorderRouterOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SixLoWPANCapabilityIndicationOption
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.CaptivePortalOption
    :members:
    :show-inheritance:
@@ -2056,6 +2125,10 @@ Type Stubs
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.PREF64Lifetime
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.schema.SixLoWPANContextFlags
    :members:
    :show-inheritance:
 
@@ -2368,6 +2441,18 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.RawName
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.SixLoWPANContextOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.AuthoritativeBorderRouterOption
+   :members:
+   :show-inheritance:
+
+.. autoclass:: pcapkit.protocols.internet.icmpv6.data.SixLoWPANCapabilityIndicationOption
    :members:
    :show-inheritance:
 

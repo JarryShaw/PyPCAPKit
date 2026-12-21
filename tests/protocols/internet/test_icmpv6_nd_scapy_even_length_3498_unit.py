@@ -170,8 +170,9 @@ class HalfAddressTests(EvenLengthTestCase):
         """Each of :func:`halves` past an option of Length 4 in a Router Advertisement.
 
         The message reads as ICMPv6, silently but for a set Reserved in a CGA, RSA Signature,
-        Timestamp, Certificate or Proxy Signature option and a Pad Length running past a CGA or
-        Trust Anchor option, and rebuilds byte-exactly. The list reads its
+        Timestamp, Certificate or Proxy Signature option, a Pad Length running past a CGA or
+        Trust Anchor option, and the rules of a 6LoWPAN Context or Capability Indication option,
+        and rebuilds byte-exactly. The list reads its
         whole addresses, the eight octets past them read as an option of their Type, or, where
         pcapkit refuses that, kept in the list read to its Length, as unset reads it.
 
@@ -183,6 +184,9 @@ class HalfAddressTests(EvenLengthTestCase):
         # or Trust Anchor option's Pad Length of 17 runs past the 4 or 12 octets after it at Length 1 or 2.
         reserved = {code: f'ICMPv6: [OptNo {code}] invalid reserved: reserved bits 0x{"11" * size}, not 0'
                     for code, size in ((11, 1), (12, 2), (13, 6), (16, 1), (32, 2))}
+        # So too a 6LoWPAN Context option's Context Length of 17 past a Length of 1, Reserved, and Context Prefix
+        # past those 17 bits, and a Capability Indication option's unassigned bits, of the octets held.
+        context = 'ICMPv6: [OptNo 34] invalid '
         for kind in LISTS:
             for half, code, units, tail in halves():
                 raw = message(RA, kind, 4, half, tail)
@@ -191,6 +195,15 @@ class HalfAddressTests(EvenLengthTestCase):
                     texts = [f'ICMPv6: [OptNo {code}] invalid pad length: 17 octet(s), past the {8 * units - 4} '
                              'after it'] if code in (11, 15) and units in (1, 2) else []
                     texts += [reserved[code]] if code in reserved and read else []
+                    if code == 34 and units in (1, 2):
+                        texts += [f'{context}Context Length: 17, past the 0 bits of its Context Prefix',
+                                  f'{context}length: 1, not 2 or 3'] if units == 1 else []
+                        texts += [f'{context}reserved2: reserved bits 0x1111, not 0']
+                        texts += [f'{context}prefix: reserved bits 0x5dc{"0" * 16}, not 0'] \
+                            if units == 2 and tail else []
+                    if code == 36 and units:
+                        held = '1111111105010000000005dc' if units > 1 and tail else '11111111'
+                        texts += [f'ICMPv6: [OptNo 36] invalid bits: unassigned bits 0x{held}, not 0']
                     info = self.whole(raw, [f'{each}: {text}' for each in ('logged', 'warned') for text in texts])
                     if keys(info)[1:2] == [code]:
                         self.assert_framed(info, raw, len(RA), kind, 4)
@@ -446,8 +459,9 @@ class TheInstalledScapyTests(EvenLengthTestCase):
                     self.assertEqual(listed, [str(each) for each in first(info).addresses])
                     departure = self.departs(theirs, info, raw)
                     if departure == 'to its length':
-                        # Length 0, Prefix Information, Timestamp, Route Information, DNSSL and PREF64 options
-                        self.assertTrue(units == 0 or code in (3, 13, 24, 31, 38), (code, units))
+                        # Length 0, Prefix Information, Timestamp, Route Information, DNSSL, 6LoWPAN Context,
+                        # Authoritative Border Router and PREF64 options
+                        self.assertTrue(units == 0 or code in (3, 13, 24, 31, 34, 35, 38), (code, units))
 
     def test_the_issue_frames(self) -> None:
         from scapy.layers.inet6 import ICMPv6NDOptRDNSS, ICMPv6NDOptUnknown

@@ -72,6 +72,8 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, C
 from pcapkit.protocols.internet.icmpv6.data import AddressListOption as Data_AddressListOption
 from pcapkit.protocols.internet.icmpv6.data import \
     AdvertisementIntervalOption as Data_AdvertisementIntervalOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    AuthoritativeBorderRouterOption as Data_AuthoritativeBorderRouterOption
 from pcapkit.protocols.internet.icmpv6.data import CaptivePortalOption as Data_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.data import CertificateOption as Data_CertificateOption
 from pcapkit.protocols.internet.icmpv6.data import \
@@ -155,6 +157,10 @@ from pcapkit.protocols.internet.icmpv6.data import RouterAdvertisement as Data_R
 from pcapkit.protocols.internet.icmpv6.data import RouterRenumbering as Data_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.data import RouterSolicitation as Data_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.data import SignatureOption as Data_SignatureOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    SixLoWPANCapabilityIndicationOption as Data_SixLoWPANCapabilityIndicationOption
+from pcapkit.protocols.internet.icmpv6.data import \
+    SixLoWPANContextOption as Data_SixLoWPANContextOption
 from pcapkit.protocols.internet.icmpv6.data import TimeExceeded as Data_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.data import TimestampOption as Data_TimestampOption
 from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_TrustAnchorOption
@@ -164,6 +170,8 @@ from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePref
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AdvertisementIntervalOption as Schema_AdvertisementIntervalOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    AuthoritativeBorderRouterOption as Schema_AuthoritativeBorderRouterOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     CaptivePortalOption as Schema_CaptivePortalOption
 from pcapkit.protocols.internet.icmpv6.schema import CertificateOption as Schema_CertificateOption
@@ -239,6 +247,10 @@ from pcapkit.protocols.internet.icmpv6.schema import \
 from pcapkit.protocols.internet.icmpv6.schema import RouterRenumbering as Schema_RouterRenumbering
 from pcapkit.protocols.internet.icmpv6.schema import RouterSolicitation as Schema_RouterSolicitation
 from pcapkit.protocols.internet.icmpv6.schema import SignatureOption as Schema_SignatureOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    SixLoWPANCapabilityIndicationOption as Schema_SixLoWPANCapabilityIndicationOption
+from pcapkit.protocols.internet.icmpv6.schema import \
+    SixLoWPANContextOption as Schema_SixLoWPANContextOption
 from pcapkit.protocols.internet.icmpv6.schema import TimeExceeded as Schema_TimeExceeded
 from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_TimestampOption
 from pcapkit.protocols.internet.icmpv6.schema import TrustAnchorOption as Schema_TrustAnchorOption
@@ -508,6 +520,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        * - DNS Search List
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_dnssl`
+       * - 6LoWPAN Context
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_sixlowpan_context`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_sixlowpan_context`
+       * - Authoritative Border Router
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_authoritative_border_router`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_authoritative_border_router`
+       * - 6LoWPAN Capability Indication
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_sixlowpan_capability`
+         - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_sixlowpan_capability`
        * - Captive-Portal
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_captive_portal`
          - :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._make_opt_captive_portal`
@@ -648,6 +669,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             Enum_NDOption.RA_Flags_Extension_Option:     'ra_flags_extension',
             Enum_NDOption.DNS_Search_List_Option:        'dnssl',
             Enum_NDOption.Proxy_Signature:               'signature',
+            Enum_NDOption.NDOption_6LoWPAN_Context_Option: 'sixlowpan_context',
+            Enum_NDOption.Authoritative_Border_Router_Option: 'authoritative_border_router',
+            Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option: 'sixlowpan_capability',
             Enum_NDOption.DHCP_Captive_Portal:           'captive_portal',
             Enum_NDOption.PREF64_option:                 'pref64',
         },
@@ -4448,6 +4472,183 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             padding=field[pos:],
         )
 
+    def _read_opt_sixlowpan_context(self, schema: 'Schema_SixLoWPANContextOption', *,
+                                    options: 'NDOptions') -> 'Data_SixLoWPANContextOption':  # pylint: disable=unused-argument
+        """Read ND 6LoWPAN Context option.
+
+        Structure of 6LoWPAN Context option [:rfc:`6775#section-4.2`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |     Length    |Context Length | Res |C|  CID  |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |            Reserved           |         Valid Lifetime        |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           .                                                               .
+           .                       Context Prefix                          .
+           .                                                               .
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One of a Length of 1, or whose Context Length
+            is over 128 or past the bits its Context Prefix carries, which
+            takes a Length of 3 past 64 (:rfc:`6775#section-4.2`), is read as
+            captured, each through
+            :func:`~pcapkit.utilities.conformance.nonconforming`: it warns, and
+            reads silently under :data:`~pcapkit.utilities.config.MIMIC`
+            ``'wireshark'``, as tshark 5.0.1 reads it. One of a Length past 3
+            holds a Context Prefix of 16 octets, and the octets past those 16
+            as any option longer than its fields does (:issue:`3258`). The
+            zeros a capture's cut leaves warn of nothing (:issue:`2880`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        wireshark, context = config.MIMIC == 'wireshark', schema.context_length
+        carried = 64 * (schema.length - 1)
+        if context > 128:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, over 128',
+                          mimic='accept' if wireshark else None)
+        elif context > carried:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, past the '
+                          f'{carried} bits of its Context Prefix', mimic='accept' if wireshark else None)
+        if schema.length < 2:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {schema.length}, not 2 or 3',
+                          mimic='accept' if wireshark else None)
+        flags = schema.flags
+        return Data_SixLoWPANContextOption(
+            type=schema.type,
+            length=schema.length * 8,
+            context_length=context,
+            reserved1=flags['reserved1'],
+            c_flag=bool(flags['c_flag']),
+            cid=flags['cid'],
+            reserved2=schema.reserved2,
+            lifetime=schema.lifetime,
+            prefix=ipaddress.IPv6Address(schema.prefix.ljust(16, b'\x00')),
+        )
+
+    def _read_opt_authoritative_border_router(self, schema: 'Schema_AuthoritativeBorderRouterOption', *,
+                                              options: 'NDOptions') -> 'Data_AuthoritativeBorderRouterOption':  # pylint: disable=unused-argument
+        """Read ND Authoritative Border Router option.
+
+        Structure of Authoritative Border Router option [:rfc:`6775#section-4.3`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |  Length = 3   |          Version Low          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |          Version High         |        Valid Lifetime         |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +                          6LBR Address                         +
+           |                                                               |
+           +                                                               +
+           |                                                               |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data, its Version Number Version High's 16 bits then
+            Version Low's.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_AuthoritativeBorderRouterOption(
+            type=schema.type,
+            length=schema.length * 8,
+            version=schema.version_high << 16 | schema.version_low,
+            lifetime=schema.lifetime,
+            address=schema.address,
+        )
+
+    def _read_opt_sixlowpan_capability(self, schema: 'Schema_SixLoWPANCapabilityIndicationOption', *,
+                                       options: 'NDOptions') -> 'Data_SixLoWPANCapabilityIndicationOption':  # pylint: disable=unused-argument
+        """Read ND 6LoWPAN Capability Indication option.
+
+        Structure of 6LoWPAN Capability Indication option
+        [:rfc:`7400#section-3.3`, :rfc:`8505#section-4.3`], its flags
+        numbered from the first after the Length (:rfc:`7400#section-3.4`):
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |     Type      |   Length = 1  | Experimental  |X|A|D|L|B|P|E|G|
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |F|                         Unassigned                          |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        Args:
+            schema: parsed option schema
+            options: options parsed so far
+
+        Returns:
+            Parsed option data. One holding an unassigned bit, which a sender
+            zeroes, those a Length past 1 adds among them
+            (:rfc:`7400#section-3.4`), is read as captured, through
+            :func:`~pcapkit.utilities.conformance.nonconforming`: it warns,
+            and at Length 1 reads silently under
+            :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, as tshark
+            5.0.1 shows it "Reserved: Set". One of a Length past 1, which the
+            RFC has a receiver accept, reads silently, and under
+            ``'wireshark'`` warns through
+            :func:`~pcapkit.utilities.conformance.anomalous` and builds
+            (:issue:`3354`), as tshark flags the octets past the Capability
+            Bits "Unknown Data". Of a cut option, only the octets the capture
+            holds are checked (:issue:`2880`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        bits, record = schema.bits, schema.__dict__.get('__short_read__')  # type: bytes, Optional[tuple[str, int]]
+        # NOTE: Bits is the last field, and one cut at the Length reads as an UnknownOption, so a cut ends in it.
+        held = bits if record is None else bits[:record[1]]
+        head = int.from_bytes(bits[:6].ljust(6, b'\x00'), 'big')
+        unassigned = int.from_bytes(held, 'big') & ((1 << max(8 * len(held) - 17, 0)) - 1)
+        wireshark, extended = config.MIMIC == 'wireshark', schema.length > 1
+        if unassigned:
+            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid bits: unassigned bits {unassigned:#x}, '
+                          'not 0', mimic='accept' if wireshark and not extended else None)
+        elif wireshark and extended and record is None:
+            # NOTE: RFC 7400 section 3.4 has a receiver accept a Length past 1, whose octets past the Capability Bits
+            # dissect_icmpv6_nd_opt flags "Unknown Data" (dissectors/packet-icmpv6.c), so the mimic warns (#3354).
+            anomalous(f'{self.alias}: [OptNo {schema.type}] {len(bits) - 6} octets past the Capability Bits, '
+                      'which Wireshark flags')
+        flags = [bool(head >> 47 - number & 1) for number in range(8, 17)]
+        return Data_SixLoWPANCapabilityIndicationOption(
+            type=schema.type,
+            length=schema.length * 8,
+            bits=bits,
+            experimental=int.from_bytes(bits[:1], 'big'),
+            x_flag=flags[0],
+            a_flag=flags[1],
+            d_flag=flags[2],
+            l_flag=flags[3],
+            b_flag=flags[4],
+            p_flag=flags[5],
+            e_flag=flags[6],
+            g_flag=flags[7],
+            f_flag=flags[8],
+        )
+
     def _read_opt_captive_portal(self, schema: 'Schema_CaptivePortalOption', *,
                                  options: 'NDOptions') -> 'Data_CaptivePortalOption':  # pylint: disable=unused-argument
         """Read ND Captive-Portal option.
@@ -7297,6 +7498,178 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             reserved=self._make_octets(reserved, size=2, name='reserved'),
             lifetime=self._make_uint(lifetime, bits=32, name='lifetime'),
             names=names + bytes(padding),
+        )
+
+    def _make_opt_sixlowpan_context(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                    option: 'Optional[Data_SixLoWPANContextOption]' = None, /, *,
+                                    length: 'Optional[int]' = None,
+                                    context_length: 'int' = 0,
+                                    reserved1: 'int' = 0,
+                                    c_flag: 'bool' = False,
+                                    cid: 'int' = 0,
+                                    reserved2: 'bytes' = bytes(2),
+                                    lifetime: 'int' = 0,
+                                    prefix: 'IPv6Address | str | bytes | int' = '::',
+                                    **kwargs: 'Any') -> 'Schema_SixLoWPANContextOption':
+        """Make ND 6LoWPAN Context option.
+
+        Args:
+            type: option type.
+            option: option data.
+            length: option length, in octets: 8, 16 or 24, carrying 0, 8 or 16
+                octets of ``prefix``; 16 for a ``context_length`` up to 64 and
+                24 past it (:rfc:`6775#section-4.2`) when not given.
+            context_length: Context Length, in bits.
+            reserved1: Res, the high-order 3 bits of the octet holding ``cid``.
+            c_flag: context compression flag.
+            cid: Context Identifier.
+            reserved2: Reserved, the 2 octets after ``cid``.
+            lifetime: Valid Lifetime, in units of 60 seconds.
+            prefix: Context Prefix.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If a field does not fit its width, ``length`` is not
+                8, 16 or 24, or ``prefix`` has bits set past the octets
+                ``length`` carries.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            length = option.length
+            context_length = option.context_length
+            reserved1 = option.reserved1
+            c_flag = option.c_flag
+            cid = option.cid
+            reserved2 = option.reserved2
+            lifetime = option.lifetime
+            prefix = option.prefix
+        context_length = self._make_uint(context_length, bits=8, name='context_length')
+        if length is None:
+            length = 16 if context_length <= 64 else 24
+        if length not in (8, 16, 24):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid length: {length}, not 8, 16 or 24')
+        packed = ipaddress.IPv6Address(prefix).packed
+        if any(packed[length - 8:]):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid prefix: {ipaddress.IPv6Address(prefix)}, '
+                                f'past the {length - 8} octet(s) its length carries')
+        return Schema_SixLoWPANContextOption(
+            type=type,
+            length=length // 8,
+            context_length=context_length,
+            flags={
+                'reserved1': self._make_uint(reserved1, bits=3, name='reserved1'),
+                'c_flag': int(bool(c_flag)),
+                'cid': self._make_uint(cid, bits=4, name='cid'),
+            },
+            reserved2=self._make_octets(reserved2, size=2, name='reserved2'),
+            lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
+            prefix=packed[:length - 8],
+        )
+
+    def _make_opt_authoritative_border_router(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                              option: 'Optional[Data_AuthoritativeBorderRouterOption]' = None, /, *,
+                                              version: 'int' = 0,
+                                              lifetime: 'int' = 0,
+                                              address: 'IPv6Address | str | bytes | int' = '::',
+                                              **kwargs: 'Any') -> 'Schema_AuthoritativeBorderRouterOption':
+        """Make ND Authoritative Border Router option.
+
+        Args:
+            type: option type.
+            option: option data.
+            version: Version Number, written as Version Low's 16 bits then
+                Version High's.
+            lifetime: Valid Lifetime, in units of 60 seconds.
+            address: 6LBR Address.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``version`` does not fit 32 bits, or ``lifetime``
+                16.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            version = option.version
+            lifetime = option.lifetime
+            address = option.address
+        packed = self._make_uint(version, bits=32, name='version').to_bytes(4, 'big')
+        return Schema_AuthoritativeBorderRouterOption(
+            type=type,
+            length=3,
+            version_low=int.from_bytes(packed[2:], 'big'),
+            version_high=int.from_bytes(packed[:2], 'big'),
+            lifetime=self._make_uint(lifetime, bits=16, name='lifetime'),
+            address=address,
+        )
+
+    def _make_opt_sixlowpan_capability(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument
+                                       option: 'Optional[Data_SixLoWPANCapabilityIndicationOption]' = None, /, *,
+                                       bits: 'Optional[bytes]' = None,
+                                       experimental: 'int' = 0,
+                                       x_flag: 'bool' = False,
+                                       a_flag: 'bool' = False,
+                                       d_flag: 'bool' = False,
+                                       l_flag: 'bool' = False,
+                                       b_flag: 'bool' = False,
+                                       p_flag: 'bool' = False,
+                                       e_flag: 'bool' = False,
+                                       g_flag: 'bool' = False,
+                                       f_flag: 'bool' = False,
+                                       **kwargs: 'Any') -> 'Schema_SixLoWPANCapabilityIndicationOption':
+        """Make ND 6LoWPAN Capability Indication option.
+
+        Args:
+            type: option type.
+            option: option data.
+            bits: Capability Bits as sent, 6 octets and any multiple of 8 past
+                them (:rfc:`7400#section-3.4`), in place of the flags below.
+            experimental: flags 0 to 7, reserved for experimental use.
+            x_flag: X flag.
+            a_flag: A flag.
+            d_flag: D flag.
+            l_flag: L flag.
+            b_flag: B flag.
+            p_flag: P flag.
+            e_flag: E flag.
+            g_flag: G flag.
+            f_flag: F flag.
+            **kwargs: arbitrary keyword arguments.
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``experimental`` does not fit 8 bits, or ``bits``
+                is not 6 octets and a multiple of 8 more.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if option is not None:
+            bits = option.bits
+        if bits is None:
+            value = 0
+            for number, flag in enumerate((x_flag, a_flag, d_flag, l_flag, b_flag, p_flag, e_flag, g_flag, f_flag),
+                                          start=8):
+                value |= int(bool(flag)) << 47 - number
+            bits = bytes([self._make_uint(experimental, bits=8, name='experimental')]) + value.to_bytes(5, 'big')
+        elif len(bits) < 6 or (len(bits) - 6) % 8:
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid bits: {len(bits)} octet(s), not 6 and a '
+                                'multiple of 8 more')
+        return Schema_SixLoWPANCapabilityIndicationOption(
+            type=type,
+            length=(len(bits) + 2) // 8,
+            bits=bytes(bits),
         )
 
     def _make_opt_captive_portal(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin,unused-argument

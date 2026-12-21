@@ -54,7 +54,8 @@ __all__ = [
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'SixLoWPANContextOption', 'AuthoritativeBorderRouterOption',
+    'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption', 'PREF64Option',
 
     'CGAExtension', 'CGAParameters', 'CompressedName', 'RawName',
 ]
@@ -1903,6 +1904,94 @@ class DNSSLOption(NDOption):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
                      domain_names: 'tuple[str | CompressedName | RawName, ...]', padding: 'bytes') -> 'None': ...
+
+
+@info_final
+class SixLoWPANContextOption(NDOption):
+    """Data model for a 6LoWPAN Context option (:rfc:`6775#section-4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Context Length, the leading bits of :attr:`prefix` that are valid.
+    context_length: 'int'
+    #: Res, the high-order 3 bits of the octet holding :attr:`cid`.
+    reserved1: 'int'
+    #: Context compression flag.
+    c_flag: 'bool'
+    #: Context Identifier.
+    cid: 'int'
+    #: Reserved, the 2 octets after :attr:`cid`.
+    reserved2: 'bytes'
+    #: Valid Lifetime, in units of 60 seconds.
+    lifetime: 'int'
+    #: Context Prefix, its octets as carried and the rest zero.
+    prefix: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', context_length: 'int', reserved1: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     c_flag: 'bool', cid: 'int', reserved2: 'bytes', lifetime: 'int',
+                     prefix: 'IPv6Address') -> 'None': ...
+
+
+@info_final
+class AuthoritativeBorderRouterOption(NDOption):
+    """Data model for an Authoritative Border Router option (:rfc:`6775#section-4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Version Number, Version High's 16 bits then Version Low's.
+    version: 'int'
+    #: Valid Lifetime, in units of 60 seconds, 0 standing for 10,000.
+    lifetime: 'int'
+    #: 6LBR Address.
+    address: 'IPv6Address'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', version: 'int', lifetime: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     address: 'IPv6Address') -> 'None': ...
+
+
+@info_final
+class SixLoWPANCapabilityIndicationOption(NDOption):
+    """Data model for a 6LoWPAN Capability Indication option (:rfc:`7400#section-3.3`).
+
+    Its flags are those of IANA's 6LoWPAN Capability Bits, by flag number.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Capability Bits, as captured, the octets a Length past 1 adds among them.
+    bits: 'bytes'
+    #: Flags 0 to 7, reserved for experimental use (:rfc:`7400#section-3.4`).
+    experimental: 'int'
+    #: X flag (bit 8), registration for unicast, multicast and anycast addresses (:rfc:`9685`).
+    x_flag: 'bool'
+    #: A flag (bit 9), AP-ND enabled (:rfc:`8928`).
+    a_flag: 'bool'
+    #: D flag (bit 10), EDA support (:rfc:`8505#section-4.3`).
+    d_flag: 'bool'
+    #: L flag (bit 11), 6LR capable (:rfc:`8505#section-4.3`).
+    l_flag: 'bool'
+    #: B flag (bit 12), 6LBR capable (:rfc:`8505#section-4.3`).
+    b_flag: 'bool'
+    #: P flag (bit 13), Routing Registrar (:rfc:`8505#section-4.3`).
+    p_flag: 'bool'
+    #: E flag (bit 14), EARO support (:rfc:`8505#section-4.3`).
+    e_flag: 'bool'
+    #: G flag (bit 15), GHC capable (:rfc:`7400#section-3.3`).
+    g_flag: 'bool'
+    #: F flag (bit 16), registration for prefixes supported (:rfc:`9926`).
+    f_flag: 'bool'
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes', experimental: 'int',  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,redefined-builtin,line-too-long
+                     x_flag: 'bool', a_flag: 'bool', d_flag: 'bool', l_flag: 'bool', b_flag: 'bool', p_flag: 'bool',
+                     e_flag: 'bool', g_flag: 'bool', f_flag: 'bool') -> 'None': ...
 
 
 @info_final

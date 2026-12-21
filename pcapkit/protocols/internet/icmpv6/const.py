@@ -278,6 +278,8 @@ RESERVED_BITS = {
     'RouteInformationOption': {'reserved1': None, 'reserved2': None, 'prefix': 'prefix_length'},
     # RFC 5175 section 4, bits 8 to 53, ahead of the two for private experimentation.
     'RAFlagsExtensionOption': {'bits': b'\xff\xff\xff\xff\xff\xfc'},
+    # RFC 6775 section 4.2, the Context Prefix's padding past the Context Length among them.
+    'SixLoWPANContextOption': {'reserved1': None, 'reserved2': None, 'prefix': 'context_length'},
 }
 
 #: Fields of :data:`RESERVED_BITS` reserved only where another field of their
@@ -345,6 +347,7 @@ RESERVED_READERS = {
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
         'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
+        'SixLoWPANContextOption',
     }),
 }
 

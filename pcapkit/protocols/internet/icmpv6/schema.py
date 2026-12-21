@@ -48,7 +48,8 @@ __all__ = [
     'RedirectedHeaderOption', 'MTUOption', 'AdvertisementIntervalOption',
     'HomeAgentInformationOption', 'AddressListOption', 'CGAOption', 'SignatureOption', 'TimestampOption',
     'NonceOption', 'TrustAnchorOption', 'CertificateOption', 'RouteInformationOption', 'RDNSSOption',
-    'RAFlagsExtensionOption', 'DNSSLOption', 'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
+    'RAFlagsExtensionOption', 'DNSSLOption', 'SixLoWPANContextOption', 'AuthoritativeBorderRouterOption',
+    'SixLoWPANCapabilityIndicationOption', 'CaptivePortalOption', 'PREF64Option', 'NDOptionField',
 ]
 
 if TYPE_CHECKING:
@@ -167,6 +168,20 @@ if TYPE_CHECKING:
         scaled_lifetime: int
         #: Prefix Length Code.
         plc: int
+
+    class SixLoWPANContextFlags(TypedDict):
+        """6LoWPAN Context option Res, C flag and CID (:rfc:`6775#section-4.2`).
+
+        .. versionadded:: 1.13.0
+
+        """
+
+        #: Res, the high-order 3 bits.
+        reserved1: int
+        #: Context compression flag.
+        c_flag: int
+        #: Context Identifier.
+        cid: int
 
     class RouterRenumberingFlags(TypedDict):
         """Flags of a Router Renumbering message (:rfc:`2894#section-3.1`).
@@ -1778,6 +1793,74 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
     if TYPE_CHECKING:
         def __init__(self, type: 'Enum_NDOption', length: 'int', reserved: 'bytes',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
                      lifetime: 'int', names: 'bytes') -> 'None': ...
+
+
+@schema_final
+class SixLoWPANContextOption(NDOption, code=Enum_NDOption.NDOption_6LoWPAN_Context_Option):
+    """Header schema for 6LoWPAN Context options (:rfc:`6775#section-4.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Context Length, in bits.
+    context_length: 'int' = UInt8Field()
+    #: Res, C flag and CID.
+    flags: 'SixLoWPANContextFlags' = BitField(length=1, namespace={
+        'reserved1': (0, 3),
+        'c_flag': (3, 1),
+        'cid': (4, 4),
+    })
+    #: Reserved.
+    reserved2: 'bytes' = BytesField(length=2)
+    #: Valid Lifetime, in units of 60 seconds.
+    lifetime: 'int' = UInt16Field()
+    #: Context Prefix, as many octets of it as the Length leaves, up to 16.
+    prefix: 'bytes' = BytesField(length=lambda pkt: min(nd_option_length(pkt, 8), 16))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', context_length: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     flags: 'SixLoWPANContextFlags', reserved2: 'bytes', lifetime: 'int',
+                     prefix: 'bytes') -> 'None': ...
+
+
+@schema_final
+class AuthoritativeBorderRouterOption(NDOption, code=Enum_NDOption.Authoritative_Border_Router_Option):
+    """Header schema for Authoritative Border Router options (:rfc:`6775#section-4.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Version Low, the low-order 16 bits of the Version Number.
+    version_low: 'int' = UInt16Field()
+    #: Version High, the high-order 16 bits of the Version Number.
+    version_high: 'int' = UInt16Field()
+    #: Valid Lifetime, in units of 60 seconds.
+    lifetime: 'int' = UInt16Field()
+    #: 6LBR Address.
+    address: 'IPv6Address' = IPv6AddressField()
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', version_low: 'int',  # pylint: disable=unused-argument,super-init-not-called,multiple-statements
+                     version_high: 'int', lifetime: 'int', address: 'IPv6Address | str | bytes | int') -> 'None': ...
+
+
+@schema_final
+class SixLoWPANCapabilityIndicationOption(NDOption,
+                                          code=Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option):
+    """Header schema for 6LoWPAN Capability Indication options (:rfc:`7400#section-3.3`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Capability Bits, as IANA's 6LoWPAN Capability Bits assigns them, then
+    #: the octets a Length past 1 adds (:rfc:`7400#section-3.4`).
+    bits: 'bytes' = BytesField(length=lambda pkt: nd_option_length(pkt, 2))
+
+    if TYPE_CHECKING:
+        def __init__(self, type: 'Enum_NDOption', length: 'int', bits: 'bytes') -> 'None': ...
 
 
 @schema_final

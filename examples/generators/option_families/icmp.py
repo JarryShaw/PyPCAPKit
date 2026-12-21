@@ -321,6 +321,12 @@ def _nd_option_overrides() -> 'dict[Any, dict[str, Any]]':
         Enum_NDOption.RA_Flags_Extension_Option: {'bits': bytes.fromhex('000000000001')},
         Enum_NDOption.DNS_Search_List_Option: {'lifetime': 3600, 'domain_names': ['example.com', 'example.net']},
         Enum_NDOption.Proxy_Signature: {'key_hash': bytes(range(16, 32)), 'signature': bytes(range(1, 13))},
+        Enum_NDOption.NDOption_6LoWPAN_Context_Option: {'context_length': 64, 'c_flag': True, 'cid': 5,
+                                                        'lifetime': 60, 'prefix': '2001:db8:6::'},
+        Enum_NDOption.Authoritative_Border_Router_Option: {'version': 0x10002, 'lifetime': 60,
+                                                           'address': '2001:db8::1'},
+        # The E and G flags, EARO support and GHC capable [RFC 8505 section 4.3, RFC 7400 section 3.3].
+        Enum_NDOption.NDOption_6LoWPAN_Capability_Indication_Option: {'e_flag': True, 'g_flag': True},
         Enum_NDOption.DHCP_Captive_Portal: {'uri': b'https://portal.example/api'},
         Enum_NDOption.PREF64_option: {'lifetime': 1800, 'prefix_length': 64, 'prefix': '2001:db8:64::'},
     }
