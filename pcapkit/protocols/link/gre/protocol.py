@@ -104,7 +104,7 @@ def _verify(alias: 'str', data: 'bytes', field: 'int', **options: 'Any') -> 'Che
 
 
 def _read_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -132,7 +132,7 @@ def _read_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: 
 
 
 def _make_cover(layer: 'GRE', octets: 'bytes', schema: 'Schema_GRE',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':
+                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:

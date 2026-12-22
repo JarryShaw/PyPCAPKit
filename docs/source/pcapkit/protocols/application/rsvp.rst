@@ -77,6 +77,8 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
 
    .. rubric:: Defaults
 
+   .. autoattribute:: __checksum__
+      :no-value:
    .. autoattribute:: __message__
       :no-value:
    .. autoattribute:: __object__
