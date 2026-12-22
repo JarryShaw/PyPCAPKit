@@ -56,7 +56,6 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
 from pcapkit.const.stp.port_role import PortRole as Enum_PortRole
-from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.corekit.sentinels import NO_VALUE
@@ -64,13 +63,14 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.stp.data import BridgeID as Data_BridgeID
 from pcapkit.protocols.application.stp.data import Flags as Data_Flags
 from pcapkit.protocols.application.stp.data import PortID as Data_PortID
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.stp.bpdu_type import BPDUType as Enum_BPDUType
     from pcapkit.const.stp.protocol_version import ProtocolVersion as Enum_ProtocolVersion
@@ -82,24 +82,15 @@ if TYPE_CHECKING:
 __all__ = ['STP']
 
 #: tuple[tuple[int, ModuleDescriptor[STP]], ...]: Each version and the member that
-#: reads it, resolved in :meth:`STP._member_of_version` rather than imported, so its
-#: first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: reads it, resolved on first use rather than imported, so its first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     (0, ModuleDescriptor('pcapkit.protocols.application.stpv0.protocol', 'STPv0')),
     (2, ModuleDescriptor('pcapkit.protocols.application.rstp.protocol', 'RSTP')),
     (3, ModuleDescriptor('pcapkit.protocols.application.mstp.protocol', 'MSTP')),
 )  # type: tuple[tuple[int, ModuleDescriptor[STP]], ...]
 
-#: tuple[ModuleDescriptor[Any], ...]: The members' data models, by which
-#: :meth:`STP.from_data` picks the member, in the order of :data:`_MEMBERS`.
-_DATA = (
-    ModuleDescriptor('pcapkit.protocols.application.stpv0.data', 'STPv0'),
-    ModuleDescriptor('pcapkit.protocols.application.rstp.data', 'RSTP'),
-    ModuleDescriptor('pcapkit.protocols.application.mstp.data', 'MSTP'),
-)  # type: tuple[ModuleDescriptor[Any], ...]
-
-
-class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class STP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the Spanning Tree Protocol family.
 
     - Spanning Tree Protocol
@@ -111,7 +102,8 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
     It is abstract, as :class:`~pcapkit.protocols.application.ospf.protocol.OSPF` is,
     and dispatches on both paths, never giving an instance of this class
-    (:issue:`2574`). The ``version`` keyword names the member, and :meth:`make` does
+    (:issue:`2574`), through :class:`~pcapkit.protocols.family.VersionedBase`
+    (:issue:`3945`). The ``version`` keyword names the member, and :meth:`make` does
     not take it; without it, octets give the member :meth:`_classify` picks, and
     fields are refused. The Protocol Version Identifier alone does not pick it: a
     Configuration BPDU is one whatever its version, and an MST BPDU that fails its
@@ -125,11 +117,24 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         at :attr:`~pcapkit.const.llc.lsap.LSAP.Bridge_Spanning_Tree_Protocol`,
         since LLC is what carries it.
 
+    .. versionchanged:: 1.13.0
+
+       Dispatches through :class:`~pcapkit.protocols.family.VersionedBase`, whose
+       refusals it words (:issue:`3945`). A stream that cannot seek is read once to
+       pick the member, which parses those octets, rather than raising
+       :exc:`OSError` (:issue:`4072`); :obj:`bytes` given a negative ``length``
+       pick it from all their octets (:issue:`4076`); and a stream given a
+       ``length`` past what one read can take parses its octets, rather than
+       raising :exc:`OverflowError` or :exc:`MemoryError` (:issue:`4092`).
+
     """
 
     #: ``version``, which names the member and which :meth:`make` does not
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
 
     ##########################################################################
     # Properties.
@@ -175,32 +180,6 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return ('STP', 'RSTP', 'MSTP')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is.
-
-        Raises:
-            ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused: its ``protocol_version`` does not pick the
-                member, and no key does.
-
-        """
-        if cls is not STP:
-            return super().from_data(data, **kwargs)
-        for (_, member), model in zip(_MEMBERS, _DATA):
-            if isinstance(data, model.klass):
-                return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('STP: invalid data: must be an STPv0, RSTP or MSTP data model')
 
     @classmethod
     def index_member(cls) -> 'Enum_LSAP':
@@ -283,90 +262,30 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
 
-    @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'STP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member :meth:`_classify` picks, and fields are refused. That member's
-        ``__init__`` then runs with the same arguments. A subclass of this class
-        is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed where
-                it can seek, else read once (:issue:`4072`); omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names no member; if,
-                without it, the octets are a BPDU :ieee:`802.1Q-2022` clause 14.4
-                discards; or if fields come without it.
-
-        .. versionchanged:: 1.13.0
-
-           A stream that cannot seek is read once to pick the member, which parses
-           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
-           :obj:`bytes` given a negative ``length`` pick it from all their octets,
-           as a stream holding them does, rather than from all but the last
-           ``-length`` (:issue:`4076`).
-           A stream given a ``length`` past what one read can take parses its
-           octets, rather than raising :exc:`OverflowError` or
-           :exc:`MemoryError` (:issue:`4092`).
-
-        """
-        if cls is not STP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
-        file = cast('Optional[IO[bytes]]', file)
-        if file is None:
-            raise _nothing_to_parse(STP)
-        version = kwargs.get('version')
-        if version is None:
-            offset = file.tell()
-            data = _read_stream(file, length)
-            file.seek(offset)
-            version = cls._classify(data)
-            if version < 0:
-                raise ProtocolError('STP: invalid format: no BPDU IEEE 802.1Q-2022 clause 14.4 validates')
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
-
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[STP]':
-        """The member a ``version`` of ``0``, ``2`` or ``3`` names.
+    @classmethod
+    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[VersionedBase]':  # pylint: disable=unused-argument
+        """The member that parses the BPDU ``head``, as :meth:`_classify` picks it.
 
         Args:
-            version: Version of the member, as :meth:`_classify` returns it or the
-                ``version`` keyword gives it.
+            head: The BPDU, its octets within ``length``.
+            context: The ``context`` of the parse, which STP does not read.
 
         Returns:
-            :class:`~pcapkit.protocols.application.stpv0.protocol.STPv0` for ``0``,
-            :class:`~pcapkit.protocols.application.rstp.protocol.RSTP` for ``2`` and
-            :class:`~pcapkit.protocols.application.mstp.protocol.MSTP` for ``3``.
+            The member of the version :meth:`_classify` returns.
 
         Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` is even where it equals one.
+            ProtocolError: If the BPDU is one :ieee:`802.1Q-2022` clause 14.4
+                discards, or no member reads.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'STP: invalid version: {version!r}')
+        version = cls._classify(head)
+        if version < 0:
+            raise ProtocolError('STP: invalid format: no BPDU IEEE 802.1Q-2022 clause 14.4 validates')
+        return cls._member_of_version(version)
 
     @classmethod
     def _classify(cls, data: 'bytes') -> 'Literal[-1, 0, 2, 3]':
@@ -425,37 +344,6 @@ class STP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return False
         extra = int.from_bytes(data[36:38], 'big') - 64
         return extra >= 0 and extra % 16 == 0 and extra // 16 <= 64
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member ``version`` names; on another, the class itself,
-        whose :attr:`version` ``version`` must be. ``version`` is taken out of
-        ``fields``, as :meth:`make` does not read it.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                no member; or if it is not the class's own :attr:`version`.
-
-        """
-        version = fields.pop('version', None)
-        if cls is STP:
-            if version is None:
-                raise ProtocolError('STP: no version to build with; pass version=0, 2 or 3')
-            return cast('Type[Self]', cls._member_of_version(version))
-        if version is not None:
-            cls._member_of_version(version)
-            # NOTE: ``version`` is a property, read as ``__init__`` reads it, off a bare instance.
-            if version != cls.__new__(cls).version:
-                raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
-        return cls
 
     @staticmethod
     def _rebuilt_version(data: 'Any', own: 'int') -> 'int':

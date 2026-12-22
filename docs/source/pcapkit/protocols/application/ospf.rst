@@ -110,8 +110,8 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -121,11 +121,12 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
 
    .. rubric:: Utilities
 
-   .. automethod:: _member_of_version
+   .. automethod:: _version_of
    .. automethod:: _dispatch
-   .. automethod:: _construction_member
    .. automethod:: _make_version
    .. automethod:: _rebuilt_version
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
 
 .. rubric:: Footnotes
 

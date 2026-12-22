@@ -67,7 +67,7 @@ class RIPBaseDispatchTests(OctetsCarryTheVersion, FromDataByModel, unittest.Test
         'RIPv1 as 2': (V1_RESPONSE, 2, '^RIPv2: invalid version: 1$'),
         'RIPv2 as 3': (V2_RESPONSE, 3, '^RIPv1: invalid version: 2$'),
     }
-    NOT_A_DATA_MODEL = '^RIP: invalid data: must be a RIPv1, RIPv2 or RIPng data model$'
+    NOT_A_DATA_MODEL = '^RIP: invalid data: must be a data model of RIPv1, RIPv2 or RIPng$'
 
     def fields(self, version: 'int') -> 'dict[str, object]':
         """A Response of no entries."""

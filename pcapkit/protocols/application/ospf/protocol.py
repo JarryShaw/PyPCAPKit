@@ -109,13 +109,14 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.ospf.packet import Packet as Enum_Packet
     from pcapkit.corekit.checksum.spec import Context
@@ -127,8 +128,7 @@ if TYPE_CHECKING:
 __all__ = ['OSPF']
 
 #: tuple[tuple[int, ModuleDescriptor[OSPF]], ...]: Each version and the member that
-#: reads it, resolved in :meth:`OSPF._member_of_version` rather than imported, so its
-#: first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: reads it, resolved on first use rather than imported, so its first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     (1, ModuleDescriptor('pcapkit.protocols.application.ospfv1.protocol', 'OSPFv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.ospfv2.protocol', 'OSPFv2')),
@@ -182,7 +182,7 @@ def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
     return Cover(octets[:16] + octets[24:max(schema.length, 24)])
 
 
-class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class OSPF(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the OSPF family.
 
     - Open Shortest Path First version 1
@@ -207,7 +207,8 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     :meth:`~pcapkit.protocols.protocol.Protocol.make` are declared abstract by
     :class:`~pcapkit.protocols.protocol.ProtocolBase`, and none is defined here. It
     dispatches on both paths, never giving an instance of this class
-    (:issue:`2574`). The ``version`` field names the member; without it, octets
+    (:issue:`2574`), through :class:`~pcapkit.protocols.family.VersionedBase`
+    (:issue:`3945`). The ``version`` field names the member; without it, octets
     give the one their Version octet names, and fields are refused.
     :meth:`from_data` reads the ``version`` of its data. See :meth:`__new__`.
 
@@ -242,6 +243,15 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
        and :meth:`from_data` give a member, and fields without ``version`` are refused
        (:issue:`3105`).
 
+    .. versionchanged:: 1.13.0
+
+       Dispatches through :class:`~pcapkit.protocols.family.VersionedBase`, whose
+       refusals it words (:issue:`3945`). A stream that cannot seek is read once to
+       pick the member, which parses those octets, rather than raising
+       :exc:`OSError` (:issue:`4072`). The Version octet is read within ``length``,
+       so a ``length`` of zero refuses, and :obj:`bytes` given a negative
+       ``length`` pick the member from all their octets (:issue:`4076`).
+
     """
 
     #: Version number of corresponding protocol, as read off the header. Held on
@@ -254,6 +264,13 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     #: :class:`~pcapkit.protocols.link.arp.protocol.ARP`, which has the same constraint.
     #: Each member's :meth:`read` sets it.
     _version: 'int'
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
+    #: The Version octet, the first.
+    __version_head__ = 1
+    __from_data__ = 'version'
+    __version_field__ = True
 
     ##########################################################################
     # Defaults.
@@ -316,29 +333,6 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
 
         """
         return ('OSPFv1', 'OSPFv2', 'OSPFv3')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member the
-            ``version`` of ``data`` names.
-
-        Raises:
-            ProtocolError: If, on this class, ``data`` carries no ``version`` or
-                one no member reads.
-
-        """
-        if cls is not OSPF:
-            return super().from_data(data, **kwargs)
-        member = cls._member_of_version(data.get('version'))
-        return cast('Self', member.from_data(data, **kwargs))
 
     @classmethod
     def index_member(cls) -> 'Enum_TransType':
@@ -420,104 +414,31 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
             self._construct(context, self._call_fields(length, layer, protocol, fields))
             return
         file = cast('IO[bytes] | bytes', file)
-        if version is not None and not isinstance(self, self._member_of_version(version)):
-            raise ProtocolError(f'{type(self).__name__}: no version of its own to match '
-                                f'version={version!r}')
+        if version is not None:
+            type(self)._check_version(version)
         # NOTE: ``_parse``, inline, as the base's ``__init__`` takes no ``version``, and
         # calling ``_parse`` adds a frame per layer (#1610, #2840).
         keywords = self._start_parse(file, layer, protocol, context, {}, fields)
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'OSPF':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member their Version octet, the first, names, and fields are refused. That
-        member's ``__init__`` then runs with the same arguments. A subclass of this
-        class is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed where
-                it can seek, else read once (:issue:`4072`); omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` is not a version of OSPF;
-                if, without it, the octets within ``length`` are empty; or if fields
-                come without it.
-
-        .. versionadded:: 1.8.1
-
-        .. versionchanged:: 1.13.0
-
-           A stream that cannot seek is read once to pick the member, which parses
-           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
-
-           The Version octet is read within ``length``, so a ``length`` of zero
-           refuses, rather than giving the member the octet past it names.
-
-           :obj:`bytes` given a negative ``length`` pick it from all their octets,
-           as a stream holding them does, rather than from all but the last
-           ``-length`` (:issue:`4076`).
-
-        """
-        if cls is not OSPF:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
-        file = cast('Optional[IO[bytes]]', file)
-        if file is None:
-            raise _nothing_to_parse(OSPF)
-        version = kwargs.get('version')
-        if version is None:
-            size = 1 if length is None else min(length, 1)
-            offset = file.tell()
-            head = file.read(size)
-            file.seek(offset)
-            if not head:
-                raise ProtocolError('OSPF: no version in a packet shorter than 1 octet')
-            version = head[0]
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
-
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[OSPF]':
-        """The member that reads a ``version`` of the Version octet.
+    @classmethod
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+        """The Version octet, the first of ``head``.
 
         Args:
-            version: Version of OSPF.
+            head: The Version octet.
+            context: The ``context`` of the parse, which OSPF does not read.
 
         Returns:
-            :class:`~pcapkit.protocols.application.ospfv1.protocol.OSPFv1` for ``1``,
-            :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2` for ``2`` and
-            :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3` for ``3``.
-
-        Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` or a :obj:`float` is even where it equals one.
-
-        .. versionadded:: 1.8.1
+            The version, which :meth:`_member_of_version` then checks.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'OSPF: invalid version: {version!r}')
+        return head[0]
 
     @classmethod
     def _dispatch(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase] | Type[Raw]':  # pylint: disable=unused-argument
@@ -543,33 +464,6 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
                 return member.klass
         from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
         return Raw
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member the ``version`` field names, which stays in
-        ``fields``; on another, the class itself.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing or is not a
-                version of OSPF.
-
-        .. versionadded:: 1.8.1
-
-        """
-        if cls is not OSPF:
-            return cls
-        version = fields.get('version')
-        if version is None:
-            raise ProtocolError('OSPF: no version to build with; pass version=1, 2 or 3')
-        return cast('Type[Self]', cls._member_of_version(version))
 
     def _make_version(self, version: 'Any') -> 'int':
         """Check that ``version`` is one this class reads, for :meth:`make` to write.

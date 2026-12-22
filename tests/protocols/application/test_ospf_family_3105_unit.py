@@ -146,10 +146,10 @@ class OSPFFamilyTests(_OSPFTestCase):
 
     def test_the_base_refuses_what_names_no_member(self) -> None:
         refused = (
-            (lambda: self.OSPF.from_fields(), 'OSPF: no version to build with; pass version=1, 2 or 3'),
+            (lambda: self.OSPF.from_fields(), 'OSPF: no version to build with; pass version=1 or version=2 or version=3'),
             (lambda: self.OSPF.from_fields(version=256), 'OSPF: invalid version: 256'),
             (lambda: self.OSPF.from_fields(version=True), 'OSPF: invalid version: True'),
-            (lambda: self.OSPF(b''), 'OSPF: no version in a packet shorter than 1 octet'),
+            (lambda: self.OSPF(b''), 'OSPF: an empty packet names no member'),
             (lambda: self.OSPF.from_data({'type': 1}), 'OSPF: invalid version: None'),
         )
         for call, message in refused:
@@ -196,7 +196,7 @@ class OSPFFamilyTests(_OSPFTestCase):
                 with self.assertRaisesRegex(self.ProtocolError, f'^{member.__name__}: version={version} '
                                                                 'names another member$'):
                     member.from_fields(version=version)
-        with self.assertRaisesRegex(self.ProtocolError, '^OSPFv2: no version of its own to match version=3$'):
+        with self.assertRaisesRegex(self.ProtocolError, '^OSPFv2: version=3 names another member$'):
             OSPFv2(OSPFV2, version=3)
         # ``version`` names the member on parse, unchecked against the octets, whose
         # member's own parser refuses them.

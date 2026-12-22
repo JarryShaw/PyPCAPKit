@@ -120,8 +120,9 @@ class ProtocolLayerPlacementTests(unittest.TestCase):
         self.assertEqual(ARP.__layer__, 'Link')
         self.assertEqual(InARP.__layer__, 'Link')
 
-    def test_ospf_names_application_as_its_only_base(self) -> None:
-        """The family base, then each member under it (#3105)."""
+    def test_ospf_names_application_as_its_layer_base(self) -> None:
+        """The family base, an Application layer and never a Link one (#3105), dispatching
+        through the versioned-family base (#3945), then each member under it."""
         from typing import Generic
 
         from pcapkit.protocols.application.application import Application
@@ -129,9 +130,10 @@ class ProtocolLayerPlacementTests(unittest.TestCase):
         from pcapkit.protocols.application.ospfv1.protocol import OSPFv1
         from pcapkit.protocols.application.ospfv2.protocol import OSPFv2
         from pcapkit.protocols.application.ospfv3.protocol import OSPFv3
+        from pcapkit.protocols.family import VersionedBase
         from pcapkit.protocols.link.link import Link
 
-        self.assertEqual(OSPF.__bases__, (Application, Generic))
+        self.assertEqual(OSPF.__bases__, (VersionedBase, Application, Generic))
         self.assertFalse(issubclass(OSPF, Link))
         for member in (OSPFv1, OSPFv2, OSPFv3):
             with self.subTest(member=member.__name__):
