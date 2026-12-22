@@ -56,7 +56,7 @@ from pcapkit.const.ipv4.tos_rel import ToSReliability as Enum_ToSReliability
 from pcapkit.const.ipv4.tos_thr import ToSThroughput as Enum_ToSThroughput
 from pcapkit.const.ipv4.ts_flag import TSFlag as Enum_TSFlag
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
-from pcapkit.corekit.checksum.spec import (Checksum, Cover, Offload, compute_declared,
+from pcapkit.corekit.checksum.spec import (Checksum, Context, Cover, Offload, compute_declared,
                                            verify_declared)
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.corekit.module import ModuleDescriptor
@@ -129,7 +129,6 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
 
-    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.internet.ipv4.data import Option as Data_Option
@@ -168,13 +167,33 @@ def _route_slots(length: 'int') -> 'int':
     return (length - 3) // 4
 
 
-def _cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint: disable=unused-argument
-           context: 'Context') -> 'Cover':
-    """Give the octets the header checksum covers, on a parse and a construction.
+def _read_cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a parse verifies the header checksum over.
 
     Args:
-        layer: Layer being parsed or constructed.
-        octets: Octets of the layer, or of the packet built.
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Header schema, holding the checksum.
+        context: What :meth:`IPv4.read` hands on, its header length.
+
+    Returns:
+        The header alone to that length, options and padding included
+        (:rfc:`791#section-3.1`), which reads as
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
+        where fewer octets were captured (:issue:`4177`).
+
+    """
+    return Cover(octets, {'length': context.length})
+
+
+def _make_cover(layer: 'IPv4', octets: 'bytes', schema: 'Schema_IPv4',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':
+    """Give the octets a construction computes the header checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the packet built.
         schema: Header schema, holding the checksum.
         context: What the enclosing layer handed the layer.
 
@@ -356,7 +375,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
     #: Checksum the header declares, over itself alone (:rfc:`791#section-3.1`). A
     #: zero one is what header checksum offload leaves on the sending host.
-    __checksum__ = Checksum(field='chksum', offload=(Offload.ZERO,), read=_cover, make=_cover)
+    __checksum__ = Checksum(field='chksum', offload=(Offload.ZERO,), read=_read_cover, make=_make_cover)
 
     #: Option code to method mapping, see :meth:`_read_ipv4_options` and/or
     #: :meth:`_make_ipv4_options`. A :obj:`str` value names the methods
@@ -502,6 +521,11 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
            is rebuilt on its own warning of a Total Length past the wire as its
            parse did (:issue:`4133`).
 
+           A header cut short of its IHL reads its checksum as
+           :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`,
+           with no warning, rather than as wrong or not computed
+           (:issue:`4177`).
+
         """
         if length is None:
             length = len(self)
@@ -557,7 +581,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                 ('padding', self._data[IPV4_HEADER_LEN + _used:ipv4.hdr_len]),
             ])
 
-        verify_declared(self, ipv4)
+        verify_declared(self, ipv4, Context(length=ipv4.hdr_len))
 
         # RFC 791 (section 3.1) is silent on a Total Length below the header length, so it
         # is read on, as below, and reported (#3361). Wireshark, by default, DPKT and
