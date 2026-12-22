@@ -31,6 +31,9 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 
 from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
@@ -39,7 +42,6 @@ from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
 from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -67,6 +69,32 @@ _MEMBERS = (
 )  # type: tuple[tuple[int, ModuleDescriptor[IGMP]], ...]
 
 
+def _read_cover(layer: 'IGMP', octets: 'bytes', schema: 'Schema', context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum: the header, or the body of an
+            IGMPv3 message.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED` where
+        the header records a cut, which leaves part of what the checksum covers
+        uncaptured (:issue:`2689`); otherwise the message, to the length the
+        enclosing layer gives. Every version's checksum covers the whole message,
+        the entire IP payload, with no pseudo-header (:rfc:`2236#section-2.3`,
+        :rfc:`3376#section-4.1.2`, :rfc:`3376#section-4.2.2`). That holds for
+        IGMPv1 as well: :rfc:`1112` defines an 8-octet message, and :rfc:`2236`,
+        which updates it, sums a longer one whole (:rfc:`2236#section-2.5`).
+
+    """
+    if cut_at(layer.__header__) is not None:
+        return ChecksumStatus.TRUNCATED
+    return Cover(octets, {'length': context.length})
+
+
 class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
            schema=Schema_IGMP, data=Data_IGMP):
     """This class implements Internet Group Management Protocol.
@@ -83,14 +111,22 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
 
     The checksum of every version is verified on read under
     :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, unless the enclosing IP
-    layer is a fragment, see :meth:`_verify_checksum`; :meth:`make` computes
-    one it is not given.
+    layer is a fragment, see :attr:`__checksum__`; :meth:`make` computes one it
+    is not given.
 
     """
 
     #: ``version``, which names the member and which :meth:`make` does not
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Checksum every version declares, over the whole message alone, and
+    #: reported truncated where the capture cut the message.
+    __checksum__ = Checksum(field='checksum', algorithm=MESSAGE, read=_read_cover)
 
     ##########################################################################
     # Properties.
@@ -174,7 +210,7 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
             checksum=schema.checksum,
             group=schema.group,
         ))
-        self._verify_checksum(igmp, schema.checksum, length)
+        verify_declared(self, igmp, Context(length=length))
         # NOTE: IGMPv1/v2 has no next-protocol field, so trailing octets stay
         # as ``Raw``.
         return self._decode_next_layer(igmp, None, length - self.length)
@@ -226,9 +262,7 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
             payload=payload,
         )
 
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = compute_checksum(schema.pack())
+        compute_declared(self, schema, checksum)
         return schema  # type: ignore[return-value]
 
     @classmethod
@@ -459,39 +493,6 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
                 return 3
             return 0
         return 0
-
-    def _verify_checksum(self, igmp: '_PT', checksum: 'bytes', length: 'int') -> 'None':
-        """Record on ``igmp`` the outcome of verifying the message's checksum.
-
-        Only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as
-        ``checksum_status``. Every version's checksum covers the whole message,
-        the entire IP payload, with no pseudo-header (:rfc:`2236#section-2.3`,
-        :rfc:`3376#section-4.1.2`, :rfc:`3376#section-4.2.2`). That holds for
-        IGMPv1 as well: :rfc:`1112` defines an 8-octet message, and :rfc:`2236`,
-        which updates it, sums a longer one whole (:rfc:`2236#section-2.5`). See
-        :func:`~pcapkit.corekit.checksum.internet.verify_message`. A message the
-        data ends inside, as its header's ``__short_read__`` records, is
-        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`
-        (:issue:`2689`).
-
-        Args:
-            igmp: Parsed message data.
-            checksum: The checksum field, as on the wire.
-            length: The whole message's length, in octets.
-
-        """
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.internet import (  # isort: skip # pylint: disable=import-outside-toplevel
-                ChecksumStatus, verify_message)
-            # NOTE: The checksum covers the whole message, so a message the data
-            # ends inside leaves part of what it covers uncaptured (#2689).
-            if cut_at(self.__header__) is not None:
-                status = ChecksumStatus.TRUNCATED
-            else:
-                status = verify_message(self.alias, self._data, checksum, length=length)
-            igmp.__update__([
-                ('checksum_status', status),
-            ])
 
     @classmethod
     def _dispatch(cls, data: 'bytes', length: 'int') -> 'Type[ProtocolBase] | Type[Raw]':

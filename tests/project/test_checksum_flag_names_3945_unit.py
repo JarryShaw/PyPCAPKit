@@ -6,9 +6,12 @@ GitHub issue #3945 found the ``#:`` documentation of
 checksum as ``__checksum__``. :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`
 covers the protocols that list names, so it is the one list both flags document.
 This module finds, with :mod:`ast`, every package under :file:`pcapkit/protocols/`
-whose modules read either flag or declare a ``__checksum__``, and fails where
-``NAMES`` gives one no name, where an entry names no such package, where the
-documentation leaves out a name, and where it names a package that is no such one.
+whose modules read either flag, declare a ``__checksum__``, or build a
+:class:`~pcapkit.corekit.checksum.spec.Checksum` for a structure inside the message,
+as ICMP does for its extension, under whatever name they import the class or its
+module by, and fails where ``NAMES`` gives one no name, where an entry names no such
+package, where the documentation leaves out a name, and where it names a package
+that is no such one.
 
 This module is unit-tier and reads no capture.
 
@@ -28,6 +31,9 @@ PROTOCOLS = ROOT / 'pcapkit' / 'protocols'
 #: The flags, as ``config.<name>``.
 FLAGS = frozenset({'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE'})
 
+#: The class a declaration is built from, by its module's dotted name and its package's.
+CHECKSUM = frozenset({'pcapkit.corekit.checksum.spec.Checksum', 'pcapkit.corekit.checksum.Checksum'})
+
 #: The name the documentation gives each package reading the flags; a family shares its base's.
 NAMES = {
     'application/cdp': 'CDP',
@@ -42,7 +48,6 @@ NAMES = {
     'internet/icmpv4': 'ICMP',
     'internet/icmpv6': 'ICMPv6',
     'internet/igmp': 'IGMP',
-    'internet/igmpv3': 'IGMP',
     'internet/ipv4': 'IPv4',
     'internet/ipv6_opts': 'IPv6-Opts',
     'internet/mh': 'MH',
@@ -72,17 +77,47 @@ def _declares(node: ast.AST) -> bool:
     return False
 
 
+def _bindings(tree: ast.AST) -> dict[str, str]:
+    """The dotted name each name a module imports stands for."""
+    bound = {}  # type: dict[str, str]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module is not None and not node.level:
+            bound.update((alias.asname or alias.name, f'{node.module}.{alias.name}') for alias in node.names)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                # NOTE: ``import a.b`` binds ``a``, and ``import a.b as c`` binds ``c`` to ``a.b``.
+                name = alias.asname or alias.name.split('.')[0]
+                bound[name] = alias.name if alias.asname else name
+    return bound
+
+
+def _dotted(node: ast.AST, bound: dict[str, str]) -> str | None:
+    """The dotted name ``node`` reads, its first part resolved through ``bound``."""
+    if isinstance(node, ast.Attribute):
+        base = _dotted(node.value, bound)
+        return None if base is None else f'{base}.{node.attr}'
+    if isinstance(node, ast.Name):
+        return bound.get(node.id, node.id)
+    return None
+
+
+def _reads(tree: ast.AST) -> bool:
+    """Whether a module reads a flag, declares a ``__checksum__``, or builds a
+    :data:`CHECKSUM` under whatever name it imports the class or its module by."""
+    bound = _bindings(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in FLAGS \
+                and isinstance(node.value, ast.Name) and node.value.id == 'config':
+            return True
+        if isinstance(node, ast.Call) and _dotted(node.func, bound) in CHECKSUM or _declares(node):
+            return True
+    return False
+
+
 def readers() -> set[str]:
-    """Every package under :data:`PROTOCOLS` reading a flag or declaring a ``__checksum__``."""
-    found = set()
-    for path in sorted(PROTOCOLS.rglob('*.py')):
-        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
-            reads = (isinstance(node, ast.Attribute) and node.attr in FLAGS
-                     and isinstance(node.value, ast.Name) and node.value.id == 'config')
-            if reads or _declares(node):
-                found.add(path.parent.relative_to(PROTOCOLS).as_posix())
-                break
-    return found
+    """Every package under :data:`PROTOCOLS` with a module :func:`_reads` finds reading the flags."""
+    return {path.parent.relative_to(PROTOCOLS).as_posix() for path in sorted(PROTOCOLS.rglob('*.py'))
+            if _reads(ast.parse(path.read_text(encoding='utf-8')))}
 
 
 def documentation() -> str:
@@ -100,6 +135,17 @@ class ChecksumFlagNamesTests(unittest.TestCase):
 
     def test_the_walk_finds_the_readers(self) -> None:
         self.assertLessEqual({'link/l2f', 'transport/tcp', 'internet/ipv6'}, readers())
+
+    def test_the_walk_finds_a_checksum_by_any_name(self) -> None:
+        # NOTE: The class under an alias, as an attribute of its module, and of its package.
+        for source in ('from pcapkit.corekit.checksum.spec import Checksum as C\nSPEC = C("checksum")\n',
+                       'from pcapkit.corekit.checksum import spec\nSPEC = spec.Checksum("checksum")\n',
+                       'import pcapkit.corekit.checksum\nSPEC = pcapkit.corekit.checksum.Checksum("checksum")\n'):
+            with self.subTest(source=source):
+                self.assertTrue(_reads(ast.parse(source)))
+        # NOTE: Another class of the name, as TCP imports one, builds no declaration.
+        self.assertFalse(_reads(ast.parse('from pcapkit.const.tcp.checksum import Checksum\n'
+                                          'VALUE = Checksum(0)\n')))
 
     def test_every_reader_has_a_name(self) -> None:
         self.assertEqual(sorted(readers() - NAMES.keys() - CARRIERS.keys()), [],

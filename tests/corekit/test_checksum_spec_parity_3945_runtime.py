@@ -14,9 +14,6 @@ it:
 ======= ========================================== =============================================
 Shape   Hand-written site                          What the declaration carries
 ======= ========================================== =============================================
-ICMP    ``ICMPv4.read``, ``make``                  the fragment and the frame's cut
-                                                   (``MESSAGE``), the length read, octets
-                                                   rewritten, a status of its own on a cut
 OSPF    ``OSPF._verify_checksum``, ``OSPFv2.make`` octets excised, and where exempt a status
                                                    of its own and no computation
 CALIPSO ``HOPOPT``'s CALIPSO option                a structure inside the layer, a CRC-16
@@ -47,14 +44,12 @@ from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ospf.authentication import Authentication
 from pcapkit.corekit.checksum.crc import calipso_checksum, verify_calipso
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import (MESSAGE, Algorithm, Checksum, Context, Cover,
-                                           compute_declared, verify_declared)
+from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Context, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.infoclass import Info
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv2.protocol import OSPFv2
 from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
-from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
-from pcapkit.protocols.internet.ipv4.protocol import IPv4
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import ChecksumWarning, hold_warnings
@@ -71,12 +66,6 @@ MODULES = tuple(module for name, module in sorted(sys.modules.items())
                 if name == 'pcapkit.corekit.checksum' or name.startswith('pcapkit.corekit.checksum.'))
 
 
-def icmp_read(layer: Any, octets: bytes, schema: Any, context: Context) -> Cover | ChecksumStatus:
-    if '__short_read__' in schema.__dict__:
-        return ChecksumStatus.TRUNCATED
-    return Cover(layer._checksum_octets(octets), {'length': context.length})
-
-
 def ospf_read(layer: Any, octets: bytes, schema: Any, context: Context) -> Cover | ChecksumStatus:
     if schema.auth_type == Authentication.Cryptographic_authentication:
         return ChecksumStatus.NOT_COMPUTED
@@ -91,8 +80,6 @@ def ospf_make(layer: Any, octets: bytes, schema: Any, context: Context) -> Optio
 
 
 SPECS = {
-    'ICMP': Checksum('checksum', MESSAGE, read=icmp_read,
-                     make=lambda layer, octets, schema, context: Cover(layer._checksum_octets(octets))),
     'OSPF': Checksum('checksum', read=ospf_read, make=ospf_make),
     'CALIPSO': Checksum('checksum', Algorithm(verify=lambda alias, data, field: verify_calipso(alias, data),
                                               compute=calipso_checksum)),
@@ -100,7 +87,6 @@ SPECS = {
 
 #: The captures each shape is checked over, and its checksum's offset and size.
 CAPTURES = {
-    'ICMP': (('little_endian.pcap', 'big_endian.pcap', 'big_endian_nanosecond.pcap'), 2, 2),
     'OSPF': ((), 12, 2),
     'CALIPSO': (('options-ipv6.pcap',), 8, 2),
 }
@@ -111,13 +97,6 @@ OSPF_PACKETS = (
     bytes.fromhex('02010030c000020100000000b69400000000000000000000') + HELLO,
     bytes.fromhex('02010030c000020100000000b69300017365637265742121') + HELLO,
     bytes.fromhex('02010030c000020100000000000000020001100000000001') + HELLO + bytes(16),
-)
-
-
-#: Echo Requests over IPv4, as a fragment and cut short, which no sample capture carries.
-ICMP_PACKETS = (
-    bytes.fromhex('45000024000120004001d6d4c0000201c000020208005435123400016162636465666768'),
-    bytes.fromhex('45000024000100004001f6d4c0000201c0000202080054351234'),
 )
 
 
@@ -198,17 +177,11 @@ def wrapped(run: Run) -> Iterator[None]:
     def recorded(self: Any, args: tuple, result: Any) -> Any:
         return result.get('checksum_status')
 
-    def read_length(self: Any, args: tuple, kwargs: dict) -> Context:
-        length = kwargs.get('length', args[0] if args else None)
-        return Context(length=len(self) if length is None else length)
-
     sites = (
-        verifying(run, 'ICMP', ICMPv4, 'read', read_length, recorded),
         verifying(run, 'OSPF', OSPF, '_verify_checksum', None,
                   lambda self, args, result: args[0].get('checksum_status')),
         verifying(run, 'CALIPSO', HOPOPT, '_read_opt_calipso', None, recorded,
                   octets=lambda self, args, result: bytes(args[0]), schema=lambda self, args, result: args[0]),
-        making(run, 'ICMP', ICMPv4, 'make'),
         making(run, 'OSPF', OSPFv2, 'make'),
         making(run, 'CALIPSO', HOPOPT, '_make_opt_calipso'),
     )
@@ -223,8 +196,6 @@ def frames(shape: str) -> Iterator[tuple[type, bytes]]:
     if shape == 'OSPF':
         yield from ((OSPF, packet) for packet in OSPF_PACKETS)
         return
-    if shape == 'ICMP':
-        yield from ((IPv4, packet) for packet in ICMP_PACKETS)
     for name in CAPTURES[shape][0]:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
@@ -305,9 +276,6 @@ class ParityTests(unittest.TestCase):
                 statuses.update(base[0] for base, _ in pairs if isinstance(base[0], ChecksumStatus))
         # NOTE: The copies corrupted are what make a checksum wrong; the declaration must see one.
         self.assertIn(ChecksumStatus.INVALID, statuses)
-
-    def test_icmp(self) -> None:
-        self.check('ICMP')
 
     def test_ospf(self) -> None:
         self.check('OSPF')

@@ -197,15 +197,23 @@ class TSOCutChecksumTests(unittest.TestCase):
                                      (self.Status.TRUNCATED, []))
 
     def test_only_a_layer_declaring_no_length_hands_the_cut_on(self) -> None:
+        import dataclasses
+
         from pcapkit.corekit.checksum import internet as checksum
+        from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
         from pcapkit.utilities.contextvars import frame_length
 
         seen = []  # type: list[object]
-        verify = checksum.verify_message
+        declared = ICMPv4.__checksum__
+        self.assertIs(declared.algorithm.verify, checksum.verify_message)
 
         def spy(*args: 'Any', **kwargs: 'Any') -> 'Any':
             seen.append(frame_length.get())
-            return verify(*args, **kwargs)
+            return declared.algorithm.verify(*args, **kwargs)
+
+        # NOTE: The spy goes on the declaration the core verifies through (#3945): it holds the
+        # function it was built with, which patching the module's name does not reach.
+        spied = dataclasses.replace(declared, algorithm=declared.algorithm._replace(verify=spy))
 
         _, msg, _, _ = MESSAGES['ICMP']
         cases = {
@@ -221,7 +229,7 @@ class TSOCutChecksumTests(unittest.TestCase):
             # A cut inside a declared length is recorded on the message, which then reads
             # TRUNCATED without verifying (#2711), so a declared case is read whole.
             captured = whole[:-CUT] if kept else whole
-            with self.subTest(case=name), mock.patch.object(checksum, 'verify_message', spy):
+            with self.subTest(case=name), mock.patch.object(ICMPv4, '__checksum__', spied):
                 seen.clear()
                 self.extract(pcap(ETHERNET, captured, len(whole)))
                 self.assertEqual(seen, [(len(captured), len(whole)) if kept else None])

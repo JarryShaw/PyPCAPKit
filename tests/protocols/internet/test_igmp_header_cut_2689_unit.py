@@ -6,7 +6,7 @@ length, an IGMPv1, IGMPv2 or IGMPv3 message reads the fields the data never held
 zeros, and verifying that zero-filled checksum would read ``INVALID`` with a
 ``ChecksumWarning``. Every version's checksum covers the whole message
 (:rfc:`2236#section-2.3`, :rfc:`3376#section-4.1.2`), so
-:meth:`IGMP._verify_checksum <pcapkit.protocols.internet.igmp.protocol.IGMP._verify_checksum>`
+:attr:`IGMP.__checksum__ <pcapkit.protocols.internet.igmp.protocol.IGMP.__checksum__>`
 reads the header's own ``__short_read__`` record as ``TRUNCATED``, as GRE does. A
 whole message is verified. An IGMPv3 message reads the fields past the cut quietly,
 while a Query a frame's lengths end inside its sources warns that they run past it.

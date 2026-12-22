@@ -32,6 +32,7 @@ from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMI
 from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
+from pcapkit.corekit.checksum.spec import Checksum, Cover, compute_declared, verify_declared
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import (carry_cut, cut_at, cut_on_its_own, field_cut,
@@ -146,6 +147,7 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal, Self
 
+    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
@@ -168,6 +170,30 @@ if TYPE_CHECKING:
                                         KwArg(Any)], Schema_FMIPv4Option]
 
 __all__ = ['ICMP']
+
+
+def _extension_cover(layer: 'ICMP', octets: 'bytes', schema: 'Schema_Extension', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+    """Give the octets a parse verifies the checksum of an ICMP Extension Structure over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the structure.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The whole structure, an all-zero checksum meaning that none was sent
+        (:rfc:`4884#section-7`), warned of as the layer's alias and ``extension``.
+
+    """
+    return Cover(octets, {'absent': bytes(2)}, alias=f'{layer.alias} extension')
+
+
+# NOTE: Not ``absent=True``, which would send a computed zero as all ones, as RFC 4884
+# section 7 does not have it.
+#: Checksum of an ICMP Extension Structure, a structure inside the message, which
+#: :meth:`ICMP._read_extension` verifies and :meth:`ICMP._make_extension` computes.
+_EXTENSION_CHECKSUM = Checksum(field='checksum', read=_extension_cover)
 
 
 class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -3089,12 +3115,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             extension.__update__([('excess', excess)])
         if undecoded and octets:
             extension.__update__([('data', octets)])
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.internet import verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            extension.__update__([
-                ('checksum_status', verify_checksum(f'{self.alias} extension', data, schema.checksum,
-                                                    absent=b'\x00\x00')),
-            ])
+        verify_declared(self, extension, spec=_EXTENSION_CHECKSUM, octets=data, schema=schema)
         return extension
 
     def _make_extension(self, extension: 'Data_Extension | Mapping[str, Any]', *, message: 'int') -> 'bytes':
@@ -3165,9 +3186,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             data=bytes(data) + b''.join(self._make_object(item, message=message).pack() for item in objects)
             + bytes(excess),
         )
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = compute_checksum(schema.pack())
+        compute_declared(self, schema, checksum, spec=_EXTENSION_CHECKSUM)
         return schema.pack()
 
     def _object_in_scope(self, code: 'Enum_ExtensionClass', message: 'int') -> 'bool':

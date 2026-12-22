@@ -99,6 +99,11 @@ Octets      Bits        Name                    Description
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -124,7 +129,6 @@ Octets      Bits        Name                    Description
 
    .. automethod:: _make_data
    .. automethod:: _classify
-   .. automethod:: _verify_checksum
    .. automethod:: _dispatch
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
