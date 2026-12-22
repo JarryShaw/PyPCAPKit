@@ -372,6 +372,39 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - Mobility Header, the checksum,
+       :attr:`MH.__checksum__ <pcapkit.protocols.internet.mh.protocol.MH.__checksum__>`
+       and :meth:`MH.make <pcapkit.protocols.internet.mh.protocol.MH.make>`
+     - unset
+     - verified, and computed where it is not given, over the header to its
+       Header Len behind the IPv6 pseudo-header carrying that length
+       (:rfc:`6275#section-6.1.1`); one given, zeros too, is built as given.
+       Under IPv4, over which the RFC defines none, it is
+       :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+       and computed none
+   * -
+     - ``wireshark``
+     - as unset, since Wireshark verifies no Mobility Header checksum:
+       ``dissect_mip6``, which ``proto_reg_handoff_mip6`` registers under
+       ``ip.proto`` for either IP version, reads it with
+       ``PROTO_CHECKSUM_NO_FLAGS`` (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header: ``IP6.unpack`` walks only
+       the extension headers ``EXT_HDRS`` lists, ``IP6`` and ``IP`` keep a
+       payload of protocol number 135, which their shared protocol switch has no
+       class for, as octets, and ``IP6.__bytes__`` computes the TCP, UDP and
+       ICMPv6 checksums alone (:file:`dpkt/ip6.py`, :file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no Mobility Header checksum:
+       ``_MobilityHeader.post_build`` computes it only where the field is left
+       out, through ``in6_chksum``, and builds one given, zeros too, as given.
+       It covers what is built after the header too, with its count in the
+       pseudo-header, which :mod:`pcapkit` does not follow, as
+       :rfc:`6275#section-6.1.1` covers the Mobility Header alone. Behind IPv4,
+       ``IP`` binds no class to protocol number 135, so its payload reads as
+       ``Raw`` (:file:`scapy/layers/inet6.py`, :file:`scapy/packet.py`)
    * - Mobility Header, :meth:`MH._read_closed
        <pcapkit.protocols.internet.mh.protocol.MH._read_closed>`
      - unset

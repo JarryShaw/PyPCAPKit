@@ -102,10 +102,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``dpkt``
      - as unset, since DPKT verifies no OSPFv3 checksum: ``IP6`` hands next
-       header 89 to its OSPFv2 ``OSPF`` class, whose ``__bytes__`` computes one
-       given as zeros again, over the packet without the pseudo-header, which
-       :mod:`pcapkit` does not follow, so that a rebuild gives the parsed
-       octets back (:file:`dpkt/ospf.py`, :file:`dpkt/ip6.py`)
+       header 89, and ``IP`` protocol number 89, to its OSPFv2 ``OSPF`` class,
+       whose ``__bytes__`` computes one given as zeros again, over the packet
+       without the pseudo-header, which :mod:`pcapkit` does not follow, so that
+       a rebuild gives the parsed octets back (:file:`dpkt/ospf.py`,
+       :file:`dpkt/ip6.py`, :file:`dpkt/ip.py`)
    * -
      - ``scapy``
      - as unset, since Scapy verifies no OSPFv3 checksum: ``OSPFv3_Hdr.post_build``
@@ -113,7 +114,12 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        and builds one given, zeros too, as given. It covers the octets past the
        Packet Length too, with their count in the pseudo-header, which
        :mod:`pcapkit` does not follow, as :rfc:`5340#appendix-A.3.1` puts the
-       Packet Length there (:file:`scapy/contrib/ospf.py`)
+       Packet Length there. Behind IPv4 it binds its OSPFv2 ``OSPF_Hdr`` to
+       protocol number 89 instead, whose ``post_build`` likewise computes one
+       only where it is left out, over the packet without a pseudo-header or
+       the octets where OSPFv2 carries its Authentication, which :mod:`pcapkit`
+       does not follow, as the RFC defines the checksum over IPv6 alone
+       (:file:`scapy/contrib/ospf.py`)
 
 Header Schemas
 --------------
