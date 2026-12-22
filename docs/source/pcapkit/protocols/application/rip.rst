@@ -54,8 +54,8 @@ discard.
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -65,9 +65,8 @@ discard.
 
    .. rubric:: Utilities
 
+   .. automethod:: _version_of
    .. automethod:: _member_of_version
-   .. automethod:: _construction_member
-   .. automethod:: _check_version
    .. automethod:: _make_version
    .. automethod:: _rebuilt_version
    .. automethod:: _mimic
@@ -83,6 +82,8 @@ discard.
    .. automethod:: _make_items
    .. automethod:: _make_address
    .. automethod:: _extension_length
+   .. automethod:: _construction_member
+   .. automethod:: _check_version
 
 Version Dispatch
 ----------------
@@ -375,9 +376,6 @@ Auxiliary Data
 --------------
 
 .. autodata:: pcapkit.protocols.application.rip.protocol._MEMBERS
-   :no-value:
-
-.. autodata:: pcapkit.protocols.application.rip.protocol._MODELS
    :no-value:
 
 Header Schemas

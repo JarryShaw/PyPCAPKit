@@ -68,7 +68,8 @@ from pcapkit.protocols.application.rip.data import UpdateRequest as Data_UpdateR
 from pcapkit.protocols.application.rip.schema import Trigger as Schema_Trigger
 from pcapkit.protocols.application.rip.schema import Update as Schema_Update
 from pcapkit.protocols.application.rip.schema import UpdateRequest as Schema_UpdateRequest
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
@@ -78,7 +79,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 if TYPE_CHECKING:
     from typing import IO, Any, Iterable, Mapping, Optional, Type
 
-    from typing_extensions import Literal, Self
+    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
@@ -92,24 +93,13 @@ __all__ = ['RIP']
 #: An address class :meth:`RIP._make_address` checks a value against.
 _AT = TypeVar('_AT', ipaddress.IPv4Address, ipaddress.IPv6Address)
 
-#: Each member's own version and the member, resolved in
-#: :meth:`RIP._member_of_version` rather than imported, so its first import holds
+#: Each member's own version and the member, resolved on first use rather than
+#: imported, so its first import holds
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`); RIPv1 reads
 #: :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS` too.
 _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[RIP]], ...]' = (
     (1, ModuleDescriptor('pcapkit.protocols.application.ripv1.protocol', 'RIPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.ripv2.protocol', 'RIPv2')),
-)
-
-#: Each member's data model and the member, by which :meth:`RIP.from_data` picks
-#: it, as RIPng's version is RIPv1's.
-_MODELS: 'tuple[tuple[ModuleDescriptor[Any], ModuleDescriptor[RIP]], ...]' = (
-    (ModuleDescriptor('pcapkit.protocols.application.ripv1.data', 'RIPv1'),
-     ModuleDescriptor('pcapkit.protocols.application.ripv1.protocol', 'RIPv1')),
-    (ModuleDescriptor('pcapkit.protocols.application.ripv2.data', 'RIPv2'),
-     ModuleDescriptor('pcapkit.protocols.application.ripv2.protocol', 'RIPv2')),
-    (ModuleDescriptor('pcapkit.protocols.application.ripng.data', 'RIPng'),
-     ModuleDescriptor('pcapkit.protocols.application.ripng.protocol', 'RIPng')),
 )
 
 #: The UDP port registry :meth:`RIP.index_member` reads its member from, resolved
@@ -119,7 +109,7 @@ _MODELS: 'tuple[tuple[ModuleDescriptor[Any], ModuleDescriptor[RIP]], ...]' = (
 _UDP: 'ModuleDescriptor[AppType_UDP]' = ModuleDescriptor('pcapkit.const.reg.apptype.udp', 'UDP')
 
 
-class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the RIP family.
 
     - Routing Information Protocol
@@ -139,17 +129,30 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     :doc:`/contributing/conventions/protocol-layer-placement`.
 
     It is abstract, as :class:`~pcapkit.protocols.link.l2tp.protocol.L2TP` is, and
-    takes the same shape (:ref:`protocol-family-dispatch`): ``version`` names the
-    member; without it, octets give the one their Version octet names, and fields
-    are refused (:issue:`2574`). :meth:`from_data` reads the class of its data
-    model. See :meth:`__new__`.
+    takes the same shape (:ref:`protocol-family-dispatch`), through
+    :class:`~pcapkit.protocols.family.VersionedBase` (:issue:`3945`): ``version``
+    names the member; without it, octets give the one their Version octet names,
+    and fields are refused (:issue:`2574`). :meth:`from_data` reads the class of
+    its data model, as RIPng's version is RIPv1's. See :meth:`__new__`.
 
     Note:
         The subpackage does not track the dispatch tier. RIP is dispatched from
         :attr:`UDP.__proto__ <pcapkit.protocols.transport.udp.protocol.UDP.__proto__>`
         at port 520, and RIPng at port 521.
 
+    .. versionchanged:: 1.13.0
+
+       Dispatches through :class:`~pcapkit.protocols.family.VersionedBase`, whose
+       refusals it words (:issue:`3945`).
+
     """
+
+    __members__ = (*(member for _, member in _MEMBERS),
+                   ModuleDescriptor('pcapkit.protocols.application.ripng.protocol', 'RIPng'))
+    __versions__ = _MEMBERS
+    #: The Command and Version octets.
+    __version_head__ = 2
+    __version_field__ = True
 
     ##########################################################################
     # Properties.
@@ -185,32 +188,6 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return ('RIP', 'RIPv2', 'RIPng')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is.
-
-        Raises:
-            ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused: its ``version`` does not tell RIPv1 from
-                RIPng, and no key does.
-
-        """
-        if cls is not RIP:
-            return super().from_data(data, **kwargs)
-        for model, member in _MODELS:
-            if isinstance(data, model.klass):
-                return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('RIP: invalid data: must be a RIPv1, RIPv2 or RIPng data model')
 
     @classmethod
     def index_member(cls) -> 'AppType_UDP':
@@ -297,71 +274,40 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
 
-    @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'RIP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, the octets give the
-        member their Version octet, the second, names, and fields are refused.
-        That member's ``__init__`` then runs with the same arguments. A subclass of
-        this class is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed where
-                it can seek, else read once (:issue:`4072`); omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if no member reads ``version``; if,
-                without it, the octets within ``length`` end before the Version
-                octet; or if fields come without it.
-
-        """
-        if cls is not RIP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
-        file = cast('Optional[IO[bytes]]', file)
-        if file is None:
-            raise _nothing_to_parse(RIP)
-        version = kwargs.get('version')
-        if version is None:
-            size = 2 if length is None else min(length, 2)
-            offset = file.tell()
-            head = file.read(size)
-            file.seek(offset)
-            if len(head) < 2:
-                raise ProtocolError('RIP: no version in a packet shorter than 2 octets')
-            version = head[1]
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
-
     ##########################################################################
     # Utilities.
     ##########################################################################
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[RIP]':
+    @classmethod
+    def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':  # pylint: disable=unused-argument
+        """The Version octet, the second of ``head``.
+
+        Args:
+            head: The Command and Version octets.
+            context: The ``context`` of the parse, which RIP does not read.
+
+        Returns:
+            The version, which :meth:`_member_of_version` then checks.
+
+        """
+        return head[1]
+
+    @classmethod
+    def _member_of_version(cls, version: 'Any') -> 'Type[VersionedBase]':
         """The member that reads a ``version`` of the Version octet.
 
         Args:
             version: Version of RIP.
 
         Returns:
+            As :meth:`VersionedBase._member_of_version
+            <pcapkit.protocols.family.VersionedBase._member_of_version>` gives it,
             :class:`~pcapkit.protocols.application.ripv1.protocol.RIPv1` for ``1``
-            and for one of
+            and :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` for
+            ``2``; RIPv1 too for one of
             :data:`~pcapkit.protocols.application.rip.const.RIP_LATER_VERSIONS`,
             which :rfc:`1058#section-3.4` has read as version 1, the must-be-zero
-            fields of :rfc:`1058` ignored (:rfc:`2453#section-5`), and
-            :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` for ``2``.
+            fields of :rfc:`1058` ignored (:rfc:`2453#section-5`).
 
         Raises:
             ProtocolError: For ``0``, which :rfc:`1058#section-3.4` has ignored, its
@@ -370,56 +316,9 @@ class RIP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 where it equals one.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            own = 1 if version in RIP_LATER_VERSIONS else version
-            for number, member in _MEMBERS:
-                if own == number:
-                    return member.klass
-        raise ProtocolError(f'RIP: invalid version: {version!r}')
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member the ``version`` field names, which stays in
-        ``fields``; on another, the class itself, whose :meth:`make` checks it.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing or no member
-                reads it.
-
-        """
-        if cls is not RIP:
-            return cls
-        version = fields.get('version')
-        if version is None:
-            raise ProtocolError('RIP: no version to build with; pass version=1 or version=2')
-        return cast('Type[Self]', cls._member_of_version(version))
-
-    @classmethod
-    def _check_version(cls, version: 'Any') -> 'None':
-        """Check that a parse's ``version`` keyword is this class's own.
-
-        Args:
-            version: The ``version`` keyword.
-
-        Raises:
-            ProtocolError: If no member reads ``version``; if it names another
-                member; or if this class is outside the members, and so has no
-                version of its own.
-
-        """
-        if issubclass(cls, cls._member_of_version(version)):
-            return
-        if not issubclass(cls, tuple(member.klass for _, member in _MEMBERS)):
-            raise ProtocolError(f'{cls.__name__}: no version of its own to match version={version!r}')
-        raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')
+        if isinstance(version, int) and not isinstance(version, bool) and version in RIP_LATER_VERSIONS:
+            version = 1
+        return super()._member_of_version(version)
 
     def _make_version(self, version: 'Any') -> 'int':
         """Check that ``version`` is one this class reads, for :meth:`make` to write.

@@ -62,8 +62,8 @@ per-VLAN variants, which no public specification defines, are not dissected.
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -73,10 +73,9 @@ per-VLAN variants, which no public specification defines, are not dissected.
 
    .. rubric:: Utilities
 
-   .. automethod:: _member_of_version
+   .. automethod:: _member_of_octets
    .. automethod:: _classify
    .. automethod:: _is_mst
-   .. automethod:: _construction_member
    .. automethod:: _rebuilt_version
    .. automethod:: _check_bpdu
    .. automethod:: _read_bridge_id
@@ -89,6 +88,8 @@ per-VLAN variants, which no public specification defines, are not dissected.
    .. automethod:: _read_timer
    .. automethod:: _make_timer
    .. automethod:: _make_protocol_version
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
 
 Data Models
 -----------
