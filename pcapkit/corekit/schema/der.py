@@ -14,7 +14,7 @@ anchor names, and checks such a key's shape (:issue:`4156`). It is one of the
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -66,17 +66,35 @@ def der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
             return offset, barred
 
 
+def _tag_size(octets: 'bytes') -> 'Optional[int]':
+    """Identifier octets the encoding ``octets`` open with takes, of a multi-octet tag too (ITU-T X.690 8.1.2.4)."""
+    if octets[0] & 0x1F != 0x1F:
+        return 1
+    return next((index + 1 for index in range(1, len(octets)) if not octets[index] & 0x80), None)
+
+
+def _sized(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
+    """:func:`der_size` of ``octets``, read past a multi-octet tag; two :data:`None` where no length follows it."""
+    tag = _tag_size(octets)
+    if tag is None or len(octets) <= tag:
+        return None, None
+    # NOTE: der_size reads no identifier octet at the top level, so the tag's last stands in for it.
+    size, barred = der_size(octets[tag - 1:])
+    return None if size is None else size + tag - 1, barred
+
+
 def _contents(octets: 'bytes') -> 'bytes':
-    """The contents octets of the one encoding ``octets`` hold, as :func:`der_size` sizes it."""
-    first = octets[1]
-    return octets[2 + (first & 0x7F if first > 0x80 else 0):len(octets) - (2 if first == 0x80 else 0)]
+    """The contents octets of the one encoding ``octets`` hold, as :func:`_sized` sizes it."""
+    tag = cast('int', _tag_size(octets))
+    first = octets[tag]
+    return octets[tag + 1 + (first & 0x7F if first > 0x80 else 0):len(octets) - (2 if first == 0x80 else 0)]
 
 
 def _items(octets: 'bytes') -> 'Optional[list[bytes]]':
-    """The encodings ``octets`` hold one after another, or :data:`None` where one runs past them."""
+    """The encodings ``octets`` hold one after another, or :data:`None` where they hold no whole ones."""
     offset, items = 0, []  # type: int, list[bytes]
     while offset < len(octets):
-        size = der_size(octets[offset:])[0] if len(octets) - offset > 1 else None
+        size = _sized(octets[offset:])[0] if len(octets) - offset > 1 else None
         if size is None:
             return None
         items.append(octets[offset:offset + size])
@@ -91,10 +109,21 @@ def _oid_shaped(contents: 'bytes') -> 'bool':
                                                           for index, octet in enumerate(contents))
 
 
-def _lengths_minimal(octets: 'bytes') -> 'bool':
-    """Whether each encoding ``octets`` hold, and each a constructed one holds, takes a DER length (X.690 10.1)."""
-    for each in _items(octets) or ():
-        if der_size(each)[1] is not None or each[0] & 0x20 and not _lengths_minimal(_contents(each)):
+def _der_encodings(octets: 'bytes') -> 'bool':
+    """Whether ``octets`` are whole encodings of DER tags and lengths, as those a constructed one holds are.
+
+    A tag takes the multi-octet form for a number of 31 or more only, its first
+    subsequent octet not ``0x80`` (ITU-T X.690 8.1.2.2 and 8.1.2.4.2), and a
+    length takes the definite form of the fewest octets (10.1).
+
+    """
+    items = _items(octets)
+    if items is None:
+        return False
+    for each in items:
+        if each[0] & 0x1F == 0x1F and not 0x1F <= each[1] != 0x80:
+            return False
+        if _sized(each)[1] is not None or each[0] & 0x20 and not _der_encodings(_contents(each)):
             return False
     return True
 
@@ -107,7 +136,8 @@ def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
         wireshark: Whether to take what tshark 5.0.1 reads silently: an
             ``AlgorithmIdentifier`` of no element, unused bits of no octet, an
             OBJECT IDENTIFIER of no whole subidentifier or one led by ``0x80``,
-            and a length DER bars inside the key.
+            a tag or length DER bars inside the key, and parameters of a
+            constructed encoding holding no whole encodings.
 
     Returns:
         Whether one SEQUENCE takes all of ``octets``, and holds an
@@ -117,8 +147,10 @@ def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
         subidentifiers, one or more, none led by ``0x80`` (ITU-T X.690 8.19.2 and
         8.19.4), then at most its parameters (:rfc:`5280#section-4.1.1.2`); the
         BIT STRING holds an initial octet of 0 to 7 unused bits, 0 where no octet
-        follows it (8.6.2.2 and 8.6.2.3); and each length inside the key, in a
-        constructed encoding too, is definite and of the fewest octets (10.1).
+        follows it (8.6.2.2 and 8.6.2.3); and each constructed encoding inside
+        the key holds whole encodings (8.1), each tag and length inside it, in
+        a constructed encoding too, of the form DER takes (8.1.2 and 10.1).
+        Tags inside the key are read in their multi-octet form too (8.1.2.4).
 
     """
     if len(octets) < 2 or octets[0] != 0x30 or der_size(octets)[0] != len(octets):
@@ -129,6 +161,6 @@ def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
     algorithm, bits = _items(_contents(fields[0])), _contents(fields[1])
     if algorithm is None or len(algorithm) > 2 or (algorithm[0][0] != 0x06 if algorithm else not wireshark):
         return False
-    if not wireshark and (not _oid_shaped(_contents(algorithm[0])) or not _lengths_minimal(_contents(octets))):
+    if not wireshark and (not _oid_shaped(_contents(algorithm[0])) or not _der_encodings(_contents(octets))):
         return False
     return bool(bits) and bits[0] <= 7 and (len(bits) > 1 or not bits[0] or wireshark)

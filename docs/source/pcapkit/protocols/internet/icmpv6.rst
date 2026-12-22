@@ -442,10 +442,15 @@ Data there.
        of the fewest octets, which tshark reads silently, as
        ``dissect_ber_any_oid`` checks no subidentifier and
        ``dissect_ber_length`` no length's form (:file:`dissectors/packet-ber.c`,
-       :issue:`4163`); so are fixed fields or
-       a Public Key running past the CGA Parameters but not the option, and an
-       Extension Field running past them, as tshark reads on into the Padding
-       and the octets after the option, silently or ending the message
+       :issue:`4163`), and parameters of a constructed encoding holding no
+       whole encodings, or of a tag DER bars, read silently for every
+       algorithm, as tshark reads rsaEncryption's and those of an algorithm it
+       decodes no parameters of, though it flags them or ends "Malformed
+       Packet" on those of one it does, as id-dsa's, since :mod:`pcapkit`
+       keeps no table of those algorithms (:issue:`4174`); so are fixed fields
+       or a Public Key running past the CGA Parameters but not the option, and
+       an Extension Field running past them, as tshark reads on into the
+       Padding and the octets after the option, silently or ending the message
        "Malformed Packet" by what those octets hold, which the option's reader
        does not see (:file:`dissectors/packet-icmpv6.c`)
    * -
