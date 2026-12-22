@@ -11,8 +11,6 @@ Length, all zeros meaning none was sent. The expected checksums come from a sum
 written out here, not from :mod:`pcapkit.corekit.checksum.internet`; the
 pseudo-headers, from
 :class:`~pcapkit.protocols.misc.checksum.ip_pseudo.protocol.IP_Pseudo`.
-:file:`tests/corekit/test_checksum_spec_parity_3945_runtime.py` checks that
-declarations of each family's shape give what the hand-written code gives.
 
 This module is unit-tier and reads no capture.
 

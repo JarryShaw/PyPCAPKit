@@ -35,6 +35,9 @@ from pcapkit.const.ipv6.seed_id import SeedID as Enum_SeedID
 from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.const.ipv6.tagger_id import TaggerID as Enum_TaggerID
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.crc import calipso_checksum, verify_calipso
+from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Cover, compute_declared,
+                                           verify_declared)
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
@@ -114,6 +117,8 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
 
+    from pcapkit.corekit.checksum.internet import ChecksumStatus
+    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.hopopt.data import Option as Data_Option
     from pcapkit.protocols.internet.hopopt.schema import Option as Schema_Option
@@ -127,6 +132,45 @@ if TYPE_CHECKING:
                                   DefaultArg(Optional[Data_Option]), KwArg(Any)], Schema_Option]
 
 __all__ = ['HOPOPT']
+
+
+def _verify_calipso(alias: 'str', data: 'bytes', field: 'bytes') -> 'ChecksumStatus':  # pylint: disable=unused-argument
+    """Verify the Checksum of a CALIPSO option.
+
+    Args:
+        alias: Protocol alias, to name in the warning.
+        data: Octets of the option as captured, from its Option Type on.
+        field: The Checksum field, which ``data`` holds too.
+
+    Returns:
+        What :func:`~pcapkit.corekit.checksum.crc.verify_calipso` gives.
+
+    """
+    return verify_calipso(alias, data)
+
+
+def _calipso_cover(layer: 'HOPOPT', octets: 'bytes', schema: 'Schema_CALIPSOOption', context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+    """Give the octets a parse verifies the checksum of a CALIPSO option over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema of the option.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The option as its schema packs it back, which holds only what was
+        captured of it.
+
+    """
+    return Cover(bytes(schema))
+
+
+#: Checksum of a CALIPSO option, a structure inside the header, which
+#: :meth:`HOPOPT._read_opt_calipso` verifies and :meth:`HOPOPT._make_opt_calipso`
+#: computes: the CRC-16 of :rfc:`5570#section-5.1.7`.
+_CALIPSO_CHECKSUM = Checksum(field='checksum', algorithm=Algorithm(verify=_verify_calipso, compute=calipso_checksum),
+                             read=_calipso_cover)
 
 
 class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
@@ -1007,11 +1051,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             opt.__update__([
                 ('cmpt_bitmap', tuple(schema.bitmap)),
             ])
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.crc import verify_calipso  # isort: skip # pylint: disable=import-outside-toplevel
-            opt.__update__([
-                ('checksum_status', verify_calipso(self.alias, bytes(schema))),
-            ])
+        verify_declared(self, opt, spec=_CALIPSO_CHECKSUM, schema=schema)
         return opt
 
     def _read_opt_smf_dpd(self, schema: 'Schema_SMFDPDOption', *, options: 'Option') -> 'Data_SMFDPDOption':  # pylint: disable=unused-argument,line-too-long
@@ -1822,9 +1862,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             bitmap=bitmap_bytes if bitmap_bytes else None,
             pad=pad,
         )
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.crc import calipso_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            schema.checksum = calipso_checksum(schema.pack())
+        compute_declared(self, schema, checksum, spec=_CALIPSO_CHECKSUM)
         return schema
 
     @_layout(lambda opt: Data_SMFHashBasedDPDOption if opt.get('mode', opt.get('dpd_type')) == Enum_SMFDPDMode.H_DPD
