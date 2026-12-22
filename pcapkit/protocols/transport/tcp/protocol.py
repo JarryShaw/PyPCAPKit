@@ -60,6 +60,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.tcp.data import CC as Data_CC
@@ -1206,6 +1207,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                     meth = name[1]
 
                 self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+                # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+                fields = (option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data)
+                          else None)
                 option = self._fill_item(meth, option)
                 # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
                 # which a construction reads again (#3519).
@@ -1216,7 +1220,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                     total_length += len(declared)
                     continue
 
-                data = meth(code, option)
+                data = meth(code, option) if fields is None else meth(code, **fields)
                 data_len = len(data.pack())
 
                 options_list.append(data)

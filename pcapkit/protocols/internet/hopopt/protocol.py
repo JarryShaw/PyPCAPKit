@@ -22,6 +22,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import collections.abc
 import datetime
 import ipaddress
 import math
@@ -44,6 +45,7 @@ from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.padding import check_padding, make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.hopopt.data import HOPOPT as Data_HOPOPT
 from pcapkit.protocols.internet.hopopt.data import CALIPSOOption as Data_CALIPSOOption
 from pcapkit.protocols.internet.hopopt.data import DFFFlags as Data_DFFFlags
@@ -838,6 +840,8 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
             option = self._fill_item(meth, option)
             # one whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again (#3519)
@@ -848,7 +852,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                 total_length += len(declared)
                 continue
 
-            opt = meth(code, option)
+            opt = meth(code, option) if fields is None else meth(code, **fields)
             opt_len = len(opt.pack())
 
             options_list.append(opt)

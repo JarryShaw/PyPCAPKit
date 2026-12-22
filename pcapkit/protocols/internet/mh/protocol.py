@@ -158,6 +158,7 @@ from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import check_padding, make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.mh.data import MH as Data_MH
@@ -622,7 +623,9 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
 
     The maker reads the fields of its sub-option's type out of a mapping, which
     the decorated maker takes as ``**kwargs``, so a field it never asks for is
-    refused rather than dropped (:issue:`3572`).
+    refused rather than dropped (:issue:`3572`). The type and the data model are
+    positional only, so a field named as either is refused so too, rather than
+    filling it (:issue:`4196`).
 
     Args:
         where: The sub-option, for the error message, as ``FID SubOpt``.
@@ -634,7 +637,7 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
     """
     def decorator(func: 'Callable[..., _T]') -> 'Callable[..., _T]':
         @functools.wraps(func)
-        def maker(self: 'MH', code: 'Any', option: 'Any' = None, **kwargs: 'Any') -> '_T':
+        def maker(self: 'MH', code: 'Any', option: 'Any' = None, /, **kwargs: 'Any') -> '_T':
             with self._read_fields(kwargs, types.MethodType(func, self),  # pylint: disable=protected-access
                                    name=f'[{where} {code}]') as fields:
                 return func(self, code, option, fields)
@@ -642,8 +645,8 @@ def _reads_fields(where: 'str') -> 'Callable[[Callable[..., _T]], Callable[..., 
         signature = inspect.signature(func)
         *head, fields = signature.parameters.values()
         maker.__signature__ = signature.replace(parameters=[  # type: ignore[attr-defined]
-            *head, fields.replace(kind=inspect.Parameter.VAR_KEYWORD, default=inspect.Parameter.empty,
-                                  annotation='Any')])
+            *(param.replace(kind=inspect.Parameter.POSITIONAL_ONLY) for param in head),
+            fields.replace(kind=inspect.Parameter.VAR_KEYWORD, default=inspect.Parameter.empty, annotation='Any')])
         return maker
     return decorator
 
@@ -11968,12 +11971,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[OptNo {code}]', whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
             option = self._fill_item(meth, option)
             # NOTE: One whose length disagreed with its fields is the octets that length declared (#3259),
             # which a construction reads again (#3519).
             declared = check_declared(option, f'{self.alias}: [OptNo {code}]', self._reread_option,
                                       lambda read, meth=meth, code=code: meth(code, read).pack())
-            options_list.append(meth(code, option) if declared is None else declared)
+            if declared is not None:
+                options_list.append(declared)
+            elif fields is None:
+                options_list.append(meth(code, option))
+            else:
+                options_list.append(meth(code, **fields))
         return options_list
 
     def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
@@ -12082,13 +12092,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_FlowIDSuboption, bits=8, name='sub-option type')
-            self._check_builder(self._make_fid_suboption, option, name=f'[FID SubOpt {code}]', positional=2, whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does,
+            # and is checked as the pair is, by the maker's ``_reads_fields`` (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
+            if fields is None:
+                self._check_builder(self._make_fid_suboption, option, name=f'[FID SubOpt {code}]', positional=2,
+                                    whole=True)
             option = self._fill_item(self._make_fid_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [FID SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Flow_Identification_Mobility_Option, 'suboptions'),
                 lambda read, code=code: self._make_fid_suboption(code, read).pack())
-            entries.append(self._make_fid_suboption(code, option) if declared is None else declared)
+            if declared is not None:
+                entries.append(declared)
+            elif fields is None:
+                entries.append(self._make_fid_suboption(code, option))
+            else:
+                entries.append(self._make_fid_suboption(code, **fields))
         return entries
 
     @_reads_fields('FID SubOpt')
@@ -12256,13 +12276,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_ANISuboption, bits=8, name='sub-option type')
-            self._check_builder(self._make_ani_suboption, option, name=f'[ANI SubOpt {code}]', positional=2, whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does,
+            # and is checked as the pair is, by the maker's ``_reads_fields`` (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
+            if fields is None:
+                self._check_builder(self._make_ani_suboption, option, name=f'[ANI SubOpt {code}]', positional=2,
+                                    whole=True)
             option = self._fill_item(self._make_ani_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [ANI SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.Access_Network_Identifier, 'suboptions'),
                 lambda read, code=code: self._make_ani_suboption(code, read).pack())
-            entries.append(self._make_ani_suboption(code, option) if declared is None else declared)
+            if declared is not None:
+                entries.append(declared)
+            elif fields is None:
+                entries.append(self._make_ani_suboption(code, option))
+            else:
+                entries.append(self._make_ani_suboption(code, **fields))
         return entries
 
     @_reads_fields('ANI SubOpt')
@@ -12438,13 +12468,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in attributes.items(multi=True):
             code = self._make_index(key, Enum_QoSAttribute, bits=8, name='attribute type')
-            self._check_builder(self._make_qos_attribute, option, name=f'[QoS Attr {code}]', positional=2, whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does,
+            # and is checked as the pair is, by the maker's ``_reads_fields`` (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
+            if fields is None:
+                self._check_builder(self._make_qos_attribute, option, name=f'[QoS Attr {code}]', positional=2,
+                                    whole=True)
             option = self._fill_item(self._make_qos_attribute, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [QoS Attr {code}]',
                 functools.partial(self._reread_item, Enum_Option.Quality_of_Service, 'attributes'),
                 lambda read, code=code: self._make_qos_attribute(code, read).pack())
-            entries.append(self._make_qos_attribute(code, option) if declared is None else declared)
+            if declared is not None:
+                entries.append(declared)
+            elif fields is None:
+                entries.append(self._make_qos_attribute(code, option))
+            else:
+                entries.append(self._make_qos_attribute(code, **fields))
         return entries
 
     @_reads_fields('QoS Attr')
@@ -12629,14 +12669,23 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         entries = []
         for key, option in suboptions.items(multi=True):
             code = self._make_index(key, Enum_LMAControlledMAGSuboption, bits=8, name='sub-option type')
-            self._check_builder(self._make_lcmp_suboption, option, name=f'[LCMP SubOpt {code}]', positional=2,
-                                whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does,
+            # and is checked as the pair is, by the maker's ``_reads_fields`` (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
+            if fields is None:
+                self._check_builder(self._make_lcmp_suboption, option, name=f'[LCMP SubOpt {code}]', positional=2,
+                                    whole=True)
             option = self._fill_item(self._make_lcmp_suboption, option, positional=2)
             declared = check_declared(
                 option, f'{self.alias}: [LCMP SubOpt {code}]',
                 functools.partial(self._reread_item, Enum_Option.LMA_Controlled_MAG_Parameters, 'suboptions'),
                 lambda read, code=code: self._make_lcmp_suboption(code, read).pack())
-            entries.append(self._make_lcmp_suboption(code, option) if declared is None else declared)
+            if declared is not None:
+                entries.append(declared)
+            elif fields is None:
+                entries.append(self._make_lcmp_suboption(code, option))
+            else:
+                entries.append(self._make_lcmp_suboption(code, **fields))
         return entries
 
     @staticmethod

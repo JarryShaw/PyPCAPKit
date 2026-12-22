@@ -31,6 +31,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import collections.abc
 import functools
 import struct
 from typing import TYPE_CHECKING, cast
@@ -50,6 +51,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.short_read import record_cut, record_frame_cut
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.sctp.data import SCTP as Data_SCTP
@@ -211,7 +213,6 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType as Enum_AppType
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry
-    from pcapkit.protocols.data import Data
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.transport.sctp.schema import Chunk as Schema_Chunk
     from pcapkit.protocols.transport.sctp.schema import ErrorCause as Schema_ErrorCause
@@ -4729,6 +4730,10 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                         getattr(self, meth_name, self._make_chunk_donone))
         else:
             meth = name[1]
+        # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+        if isinstance(chunk, collections.abc.Mapping) and not isinstance(chunk, Data):
+            # NOTE: An explicit keyword would override the mapping's key of its name, but no caller passes both.
+            chunk, kwargs = None, {**chunk, **kwargs}
         self._check_builder(meth, kwargs, name=f'[Chunk {code}]', positional=2)
         self._check_builder(meth, chunk, name=f'[Chunk {code}]', positional=2, whole=True)
         chunk = self._fill_item(meth, chunk, positional=2)

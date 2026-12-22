@@ -25,6 +25,7 @@ Octets      Bits        Name                    Description
 
 """
 import collections
+import collections.abc
 import enum
 import functools
 import hmac
@@ -44,6 +45,7 @@ from pcapkit.corekit.schema.ext_len import octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, keep_cut, record_cut
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_route.data import CRH as Data_CRH
 from pcapkit.protocols.internet.ipv6_route.data import HMACTLV as Data_HMACTLV
@@ -2495,7 +2497,9 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             given as a mapping, such as the
             :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` of parsed data,
             are emitted in order with their own padding TLVs kept, and padding
-            is added only at the end if the header is not aligned.
+            is added only at the end if the header is not aligned. An item of
+            the mapping that is no data model, as a plain :obj:`dict`, builds as
+            the same fields given as a pair (:issue:`4196`).
 
         .. versionadded:: 1.13.0
 
@@ -2558,6 +2562,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 meth = name[1]
 
             self._check_builder(meth, value, name=f'[TLVNo {code}]', whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+            fields = value if isinstance(value, collections.abc.Mapping) and not isinstance(value, Data) else None
             value = self._fill_item(meth, value)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared, which a
             # construction reads again, its HMAC's verification outcome aside (#3519, #3748).
@@ -2569,7 +2575,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 total_length += len(declared)
                 continue
 
-            tlv = meth(code, value)
+            tlv = meth(code, value) if fields is None else meth(code, **fields)
             tlvs_list.append(tlv)
             total_length += len(tlv.pack())
 
