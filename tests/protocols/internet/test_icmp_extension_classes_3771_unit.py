@@ -371,9 +371,9 @@ class CARDSignatureTests(unittest.TestCase):
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.utilities.exceptions import ProtocolError
 
-        # Not even one short of the fields of an IPv4 option is warned of.
+        # Not even one short of the fields of an IPv4 option is warned of; ND option 12 signs the reply (#3810).
         for option in (SIGNATURE, bytes([137, 1]) + bytes(6)):
-            packet = card(150, REPLY + option)
+            packet = card(150, REPLY + option + bytes([12]) + SIGNATURE[1:])
             with self.subTest(length=option[1]):
                 with collect_protocol_warnings() as messages:
                     layer = parse(packet)

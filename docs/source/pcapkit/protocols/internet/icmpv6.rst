@@ -261,6 +261,8 @@ its Code Suffix, see
    .. automethod:: _make_mobility_hack
    .. automethod:: _read_fmipv6_body
    .. automethod:: _make_fmipv6_body
+   .. automethod:: _read_card_nd_option
+   .. automethod:: _make_card_nd_option
 
 .. _mimic-mode-icmpv6:
 

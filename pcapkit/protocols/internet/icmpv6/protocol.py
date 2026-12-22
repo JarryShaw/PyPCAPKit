@@ -59,6 +59,7 @@ from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, field_cut, hoist_short_read
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
@@ -9596,6 +9597,73 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             subtype=int(code), s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id, options=options,
         )
         return schema.pack()[1:]
+
+    def _read_card_nd_option(self, octets: 'bytes', *, message: 'int') -> 'Optional[Data_SignatureOption]':
+        """Read SEND's RSA Signature option, Neighbor Discovery option 12, where a CARD message carries it.
+
+        An access router signs a CARD Reply with it (:rfc:`4066#section-6.3`), and
+        :meth:`_read_opt_signature` reads it, as in a Neighbor Discovery message.
+        One whose Length ends inside its fields is read as a CARD option not
+        decoded, as :meth:`_read_card_options` reads such a CARD option.
+
+        Args:
+            octets: octets of the option
+            message: type of the message
+
+        Returns:
+            The option; :data:`None`, to read it as a CARD option, for one of
+            another type or short of its fields.
+
+        Warns:
+            ProtocolWarning: If the option's Length ends inside its fields, on a
+                parse or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if octets[0] != Enum_NDOption.RSA_Signature_option:
+            return None
+        # NOTE: Type, Length, Reserved and the Key Hash take 20 octets (RFC 3971 section 5.2).
+        if len(octets) < 20:
+            nonconforming(f'{self.alias}: [OptNo {octets[0]}] invalid option length: {len(octets)} octet(s), short '
+                          'of the fields of its type')
+            return None
+        schema = cast('Schema_SignatureOption', Schema_SignatureOption.unpack(  # type: ignore[call-arg,misc]
+            octets, len(octets), {}))
+        return self._read_opt_signature(schema, options=OrderedMultiDict())
+
+    def _make_card_nd_option(self, item: 'Any') -> 'Optional[bytes]':
+        """Make SEND's RSA Signature option, Neighbor Discovery option 12, among the options of a CARD message.
+
+        Args:
+            item: an item of the options, see :meth:`_make_card_options`: the
+                option's data model, or a mapping of ``type`` ``12`` and the
+                keywords of :meth:`_make_opt_signature`
+
+        Returns:
+            Octets of the option; :data:`None`, to make ``item`` as a CARD
+            option, for any other item.
+
+        Raises:
+            ProtocolError: If :meth:`_make_opt_signature` refuses the option.
+            UnexpectedKeyword: If a mapping holds a key
+                :meth:`_make_opt_signature` does not take.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(item, Data_SignatureOption):
+            return self._make_opt_signature(item.type, item).pack()
+        if isinstance(item, Data) or not isinstance(item, collections.abc.Mapping):
+            return None
+        kind = item.get('type')
+        if isinstance(kind, bool) or not isinstance(kind, int) or kind != Enum_NDOption.RSA_Signature_option:
+            return None
+        fields = dict(item)
+        code = self._make_index(fields.pop('type'), Enum_NDOption, bits=8, name='option type')
+        self._check_builder(self._make_opt_signature, fields, name=f'[CARD {code}]')
+        return self._make_opt_signature(code, **fields).pack()
 
     def _make_cga_extension(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin
                             extension: 'Data_CGAExtension | Mapping[str, Any]') -> 'bytes':
