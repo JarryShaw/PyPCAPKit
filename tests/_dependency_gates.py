@@ -29,9 +29,14 @@ rather than remembered:
    (:func:`flag_alternatives`).
 2. **What the flag requires**, from :func:`flag_requirements` -- the module
    names its defining expression probes, read out of the source rather than
-   listed here. A flag defined in one module and imported by another
-   (``HAS_EMOJI`` lives in :file:`tests/integration/_helpers.py`) resolves
-   through the import.
+   listed here. A probe under a ``not``, or compared ``is None`` or ``== None``,
+   asks for the module's absence and requires nothing; ``is not None`` and
+   ``!= None`` are the plain probe, and a ``not`` over a comparison negates it
+   again. An early-out guard, ``if T: return False``, reads as ``not T``, so a
+   helper opening with ``if find_spec('cryptography') is None: return False``
+   requires ``cryptography``. A flag defined in one module and imported by
+   another (``HAS_EMOJI`` lives in :file:`tests/integration/_helpers.py`)
+   resolves through the import.
 3. **Which jobs reach it and what they install**, from :func:`pytest_jobs` --
    the jobs of :file:`.github/workflows/unit-tests.yml` that run
    :program:`pytest`, each with the extras of its ``pip install -e '.[...]'``
@@ -904,6 +909,39 @@ def _string_sequence(node: 'ast.expr', names: 'dict[str, tuple[str, ...]]') -> '
     return ()
 
 
+def _compared_with_none(node: 'ast.AST') -> 'Optional[tuple[ast.expr, bool]]':
+    """The operand ``node`` compares with :data:`None`, and whether the comparison negates it.
+
+    ``x is None`` and ``x == None`` negate ``x``, as ``not x`` does; ``x is not None``
+    and ``x != None`` do not. The :data:`None` may stand on either side. Any other
+    comparison, or a chain of them, gives :data:`None`.
+
+    """
+    if not (isinstance(node, ast.Compare) and len(node.ops) == 1):
+        return None
+    left, right = node.left, node.comparators[0]
+    if isinstance(right, ast.Constant) and right.value is None:
+        operand = left
+    elif isinstance(left, ast.Constant) and left.value is None:
+        operand = right
+    else:
+        return None
+    if isinstance(node.ops[0], (ast.Is, ast.Eq)):
+        return operand, True
+    if isinstance(node.ops[0], (ast.IsNot, ast.NotEq)):
+        return operand, False
+    return None
+
+
+def _early_out(node: 'ast.If') -> 'bool':
+    """Whether ``node`` is an early-out guard, ``if T: return False``: a body of one
+    ``return`` of a falsy constant, past which a helper runs only where ``T`` does not hold."""
+    if not (len(node.body) == 1 and isinstance(node.body[0], ast.Return)):
+        return False
+    value = node.body[0].value
+    return isinstance(value, ast.Constant) and not value.value
+
+
 def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
                     helpers: 'dict[str, ast.FunctionDef]',
                     negated: 'bool' = False,
@@ -915,7 +953,12 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     ``HAS_PYPCAP = _importable('pcap') and not _importable('pcap._pcap')``
     requires the first and requires the *absence* of the second, and a flat walk
     cannot tell them apart -- it would report ``HAS_PYPCAP`` as needing a module
-    whose presence makes it false.
+    whose presence makes it false. A ``not``, and a comparison ``is None`` or
+    ``== None``, negates what it holds; ``is not None`` and ``!= None`` leave it
+    as it is, so ``not (find_spec('b') is None)`` needs ``b``. A comparison with
+    anything else is walked as any other node, its probes read as needed. An
+    early-out guard, ``if T: return False``, negates ``T``, its ``else`` read as
+    it stands.
 
     ``want_negated`` picks which side this call collects: :data:`False`, the
     default, yields the positively-required modules. :data:`True` yields the
@@ -936,6 +979,21 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
         yield from _probed_modules(node.operand, names, helpers, not negated, seen,
                                    want_negated=want_negated)
+        return
+
+    compared = _compared_with_none(node)
+    if compared is not None:
+        operand, negates = compared
+        yield from _probed_modules(operand, names, helpers, negated != negates, seen,
+                                   want_negated=want_negated)
+        return
+
+    if isinstance(node, ast.If) and _early_out(node):
+        yield from _probed_modules(node.test, names, helpers, not negated, seen,
+                                   want_negated=want_negated)
+        for statement in node.orelse:
+            yield from _probed_modules(statement, names, helpers, negated, seen,
+                                       want_negated=want_negated)
         return
 
     if isinstance(node, ast.Call):

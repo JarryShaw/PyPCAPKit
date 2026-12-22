@@ -306,8 +306,9 @@ class NewestEntryTests(ChangelogTreeMixin, unittest.TestCase):
     def test_missing_toctree_is_an_error(self) -> None:
         index = self.make_tree(index='=========\nChangelog\n=========\n')
 
-        with self.assertRaises(ValueError):
+        with self.assertRaises(ValueError) as caught:
             changelog_md.read_toctree(index)
+        self.assertEqual(str(caught.exception), f'no toctree directive in {index}')
 
     def test_empty_toctree_is_an_error(self) -> None:
         index = self.make_tree(index='.. toctree::\n   :maxdepth: 1\n')

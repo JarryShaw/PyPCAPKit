@@ -501,6 +501,17 @@ class TestTheFileAndTheScript(unittest.TestCase):
         with self.subTest(case='not TOML'), self.assertRaises(ValueError):
             script().load(invalid)
 
+    def test_a_version_that_is_not_a_python_version_is_refused_a_key(self) -> None:
+        """:func:`python_versions.load` checks each spelling before it orders the versions; a direct call
+        with any other is refused. A free-threaded build and a GraalPy line each have a key."""
+        module = script()
+        self.assertEqual([module.key(version) for version in ('3.9', '3.14t', 'pypy3.12', 'graalpy-25.4')],
+                         [(3, 9), (3, 14), (3, 12), (25, 4)])
+        for version in ('2.7', 'pypy-3.12', 'graalpy3.12', '3.x'):
+            with self.subTest(version=version), self.assertRaisesRegex(
+                    ValueError, f'^{re.escape(f"not a Python version: {version!r}")}$'):
+                module.key(version)
+
     def test_a_supported_version_on_an_older_runner_is_refused(self) -> None:
         """A job pinned to ``ubuntu-latest`` would otherwise stop testing it without a word."""
         pinned = {'3.11': {'tier': 'supported', 'runner': 'ubuntu-24.04'}}

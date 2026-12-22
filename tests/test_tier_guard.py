@@ -37,6 +37,7 @@ modules it needs are written into a temporary directory and audited by path.
 from __future__ import annotations
 
 import ast
+import os
 import pathlib
 import re
 import shutil
@@ -45,9 +46,13 @@ import tempfile
 import textwrap
 import unittest
 import unittest.mock
+from typing import TYPE_CHECKING
 
 from tests import _tiers, conftest as _conftest
 from tests._support import scale_timeout, write_module
+
+if TYPE_CHECKING:
+    from typing import Optional
 
 #: Test tier (#1958): tests/conftest.py runs this guard at collection on every leg,
 #: with that leg's own ast module.
@@ -114,6 +119,10 @@ class ProjectPinRuleTests(unittest.TestCase):
             '-m in a child': 'import subprocess, sys\nsubprocess.run([sys.executable, "-m", "pcapkit"])\n',
             '-c in a child': 'import subprocess, sys\nSCRIPT = "import pcapkit"\n'
                              'subprocess.run([sys.executable, "-c", SCRIPT])\n',
+            '-c in an f-string of names': 'import subprocess, sys\nSCRIPT = "import pcapkit"\n'
+                                          'subprocess.run(f"{sys.executable} -c \'{SCRIPT}\'", shell=True)\n',
+            '-c beside an f-string of literals': 'import subprocess, sys\n'
+                                                 'subprocess.run([sys.executable, "-c", "import pcapkit", f"x"])\n',
             'version branch': 'import sys, unittest\n@unittest.skipIf(sys.version_info < (3, 12), "")\n'
                               'def test():\n    pass\n',
             'implementation branch': 'import sys\nGRAAL = sys.implementation.name == "graalpy"\n',
@@ -172,15 +181,25 @@ class ProjectPinRuleTests(unittest.TestCase):
                 self.assertIs(self.varies(source), True)
 
     def test_a_relative_import_resolves_against_its_package(self) -> None:
-        """``from .. import _relative_probe`` in :file:`tests/project` runs :file:`tests/_relative_probe.py`."""
+        """In :file:`tests/project`, ``from .. import _parent_probe`` and ``from .._from_probe import VALUE`` run
+        a helper in :file:`tests/`, and ``from . import _sibling_probe`` one in :file:`tests/project`."""
+        cases = {
+            '_parent_probe': ('tests', 'from .. import _parent_probe\n'),
+            '_sibling_probe': ('tests/project', 'from . import _sibling_probe\n'),
+            '_from_probe': ('tests', 'from .._from_probe import VALUE\n'),
+        }
         with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
             root = pathlib.Path(temp).resolve()
             (root / 'tests' / 'project').mkdir(parents=True)
-            (root / 'tests' / '_relative_probe.py').write_text('import pcapkit\n', encoding='utf-8')
-            probe = root / 'tests' / 'project' / 'test_probe.py'
-            probe.write_text('from .. import _relative_probe\n', encoding='utf-8')
-            with unittest.mock.patch.object(_tiers, 'ROOT', root):
-                self.assertIs(_tiers.varies_by_interpreter(probe), True)
+            probes = {}  # type: dict[str, pathlib.Path]
+            for name, (directory, source) in cases.items():
+                (root / directory / f'{name}.py').write_text('VALUE = 1\nimport pcapkit\n', encoding='utf-8')
+                probes[name] = root / 'tests' / 'project' / f'test_probe{name}.py'
+                probes[name].write_text(source, encoding='utf-8')
+            self.classify_in(root)
+            for name, probe in probes.items():
+                with self.subTest(case=name):
+                    self.assertIs(_tiers.varies_by_interpreter(probe), True)
 
     def classify_in(self, root: 'pathlib.Path') -> None:
         """Classify ``root`` in place of the repository until the test ends, the caches of what a path
@@ -198,10 +217,70 @@ class ProjectPinRuleTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_a_relative_path_is_read_from_the_root(self) -> None:
+        """A path relative to :data:`~tests._tiers.ROOT` names the file there, not under the working directory,
+        here an empty one."""
+        temp = tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-')  # pylint: disable=consider-using-with
+        self.addCleanup(temp.cleanup)
+        elsewhere = tempfile.TemporaryDirectory(prefix='pcapkit-pin-cwd-')  # pylint: disable=consider-using-with
+        self.addCleanup(elsewhere.cleanup)
+        root = pathlib.Path(temp.name).resolve()
+        (root / 'tests' / 'project').mkdir(parents=True)
+        probe = 'tests/project/test_probe.py'
+        (root / probe).write_text('VALUE = 1\n', encoding='utf-8')
+        self.classify_in(root)
+        patcher = unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests')
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # Left before the directories are removed, as cleanups run last first.
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(elsewhere.name)
+        with self.subTest(call='varies_by_interpreter'):
+            self.assertIs(_tiers.varies_by_interpreter(probe), False)
+        with self.subTest(call='is_project_pin'):
+            self.assertIs(_tiers.is_project_pin(probe), True)
+
+    def test_helpers_that_import_each_other_are_each_read_once(self) -> None:
+        """The walk reads each region once, so helpers importing each other end it, and it passes over one it has
+        read rather than stopping there: helpers that each import such a pair are each read, whichever the walk
+        takes first. Each read is checked as it happens, so a walk that loops fails at its first repeat rather than
+        hanging."""
+        pair = {'_ping_holder': '_pong_holder', '_pong_holder': '_ping_holder'}
+        cases = {
+            'a pair': ('_ping_holder', pair),
+            'two importers of a pair': ('_left_holder, _right_holder',
+                                        {**pair, '_left_holder': '_ping_holder, _pong_holder',
+                                         '_right_holder': '_ping_holder, _pong_holder'}),
+        }
+        reach = _tiers._region_reach
+        read = []  # type: list[tuple[pathlib.Path, Optional[frozenset[str]]]]
+
+        def read_once(path: 'pathlib.Path', names: 'Optional[frozenset[str]]'
+                      ) -> 'tuple[bool, frozenset[tuple[pathlib.Path, Optional[frozenset[str]]]]]':
+            self.assertNotIn((path, names), read)
+            read.append((path, names))
+            return reach(path, names)
+
+        for label, (imported, helpers) in cases.items():
+            with self.subTest(case=label), tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+                root = pathlib.Path(temp).resolve()
+                (root / 'tests' / 'project').mkdir(parents=True)
+                for name, imports in helpers.items():
+                    (root / 'tests' / f'{name}.py').write_text(f'from tests import {imports}\n', encoding='utf-8')
+                probe = root / 'tests' / 'project' / 'test_probe.py'
+                probe.write_text(f'from tests import {imported}\n', encoding='utf-8')
+                # Classified first, so the caches it empties are the classifier's own, not the stand-in's.
+                self.classify_in(root)
+                read.clear()
+                with unittest.mock.patch.object(_tiers, '_region_reach', side_effect=read_once):
+                    self.assertIs(_tiers.varies_by_interpreter(probe), False)
+                self.assertEqual(sorted(path.stem for path, _ in read), sorted([*helpers, probe.stem]))
+
     def test_what_another_file_holds_is_followed_as_far_as_it_runs(self) -> None:
-        """A script string a helper binds, a helper bound to a name of its own and a definition calling another reach
-        what the helper runs; a comparison that merely runs on import does not. Each helper is named for its case
-        alone, as the classifier caches what a module name resolves to."""
+        """A script string a helper binds, a helper bound to a name of its own, a definition calling another and a
+        comparison in the block that binds a name reach what the helper runs; a comparison that merely runs on import
+        does not, nor does what a helper bound to a name holds beyond the attributes read off it. Each helper is named
+        for its case alone, as the classifier caches what a module name resolves to."""
         cases = {
             '_script_holder': ('SCRIPT = "import pcapkit"\n', 'import subprocess, sys\n'
                                'from tests._script_holder import SCRIPT\n'
@@ -213,6 +292,20 @@ class ProjectPinRuleTests(unittest.TestCase):
             '_skip_holder': ('import sys, unittest\n@unittest.skipIf(sys.version_info < (3, 13), "")\n'
                              'class Old(unittest.TestCase):\n    pass\nVALUE = 1\n',
                              'from tests._skip_holder import VALUE\n', False),
+            '_block_holder': ('import sys\nif sys.version_info >= (3, 13):\n    import json as VALUE\n'
+                              'else:\n    import pickle as VALUE\n', 'from tests._block_holder import VALUE\n', True),
+            '_attribute_holder': ('VALUE = 1\ndef check():\n    import pcapkit\n',
+                                  'from tests import _attribute_holder as helper\nVALUE = helper.VALUE\n', False),
+            # A statement that binds no name is passed over, not the end of the definitions read.
+            '_docstring_holder': ('"""A docstring binds no name."""\nimport sys\nVALUE = sys.version_info >= (3, 13)\n',
+                                  'from tests._docstring_holder import VALUE\n', True),
+            # A name read twice is passed over, not the end of the names a definition reads.
+            '_reread_holder': ('import sys\nWIDTH = 40\nNEW = sys.version_info >= (3, 13)\n'
+                               'VALUE = {"new": NEW, "width": WIDTH, "height": WIDTH}\n',
+                               'from tests._reread_holder import VALUE\n', True),
+            # CPython's names share one context node: one already read is passed over, not the end of the walk.
+            '_shared_context_holder': ('import sys\nNEW = bool(sys.version_info >= (3, 13))\nVALUE = NEW\n',
+                                       'from tests._shared_context_holder import VALUE\n', True),
         }
         for name, (helper, source, varies) in cases.items():
             with self.subTest(case=name), tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
@@ -256,6 +349,9 @@ class ProjectPinRuleTests(unittest.TestCase):
             '_fstring_helper': ('import importlib.util\ndef load(name):\n'
                                 '    importlib.util.spec_from_file_location(name, f"util/{name}.py")\n'
                                 'VALUE = 1\nload("plain")\n', False),
+            '_varying_fstring_helper': ('import importlib.util\ndef load(name):\n'
+                                        '    importlib.util.spec_from_file_location(name, f"util/{name}.py")\n'
+                                        'VALUE = 1\nload("varying")\n', True),
             '_directory_helper': (launch.replace('script', 'name') + '    from tests._tiers import ROOT\n'
                                   '    subprocess.run([sys.executable, "-m", "pytest", ROOT / "util" / name])\n'
                                   'VALUE = 1\nlaunch("deep")\n', True),
@@ -263,6 +359,11 @@ class ProjectPinRuleTests(unittest.TestCase):
                                 'VALUE = 1\ncheck()\n', True),
             '_keyword_helper': (launch + '    subprocess.run([sys.executable, "-m", script])\n'
                                 'VALUE = 1\nlaunch(script="pcapkit")\n', True),
+            # Each call is followed into every definition of its name, past one it already followed.
+            '_redefined_helper': ('import subprocess, sys\nif sys.platform == "win32":\n    def launch(script):\n'
+                                  '        subprocess.run([sys.executable, "-m", script])\nelse:\n'
+                                  '    def launch():\n        pass\nVALUE = 1\nlaunch("pcapkit")\n'
+                                  'launch("pytest")\n', True),
             # No position is known past ``*args``, and ``!r`` quotes the text.
             '_starred_helper': (load.replace('load(name)', 'load(first, name)') + 'load(*["a"], "plain")\n', True),
             '_repr_helper': ('import importlib.util\ndef load(name):\n'

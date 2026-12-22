@@ -55,7 +55,8 @@ MARKER = re.compile(r'<!-- report-status: (\w+) -->')
 STATUSES = ('success', 'warning', 'failure', 'cancelled', 'skipped')
 
 #: The stand-in ``gh``: ``gh api graphql --input -`` only, answered from
-#: ``$FAKE_GH_STATE`` and logged, one JSON line a call, to ``$FAKE_GH_LOG``.
+#: ``$FAKE_GH_STATE`` and logged, one JSON line a call, to ``$FAKE_GH_LOG``. A
+#: ``partial`` fail answers the data beside its errors, as GraphQL may.
 FAKE_GH = textwrap.dedent('''\
     import json, os, sys
 
@@ -75,7 +76,8 @@ FAKE_GH = textwrap.dedent('''\
         file.write(json.dumps({'op': op, 'variables': variables}) + '\\n')
 
     fail = state.get('fail') or {}
-    if fail.get('op') in (op, '*'):
+    partial = fail.get('op') in (op, '*') and fail.get('kind') == 'partial'
+    if fail.get('op') in (op, '*') and not partial:
         if fail.get('kind') == 'garbage':
             print('<html>not json</html>')
             sys.exit(0)
@@ -124,7 +126,10 @@ FAKE_GH = textwrap.dedent('''\
         save()
         url = '%s#discussioncomment-%d' % (found[0]['url'], len(found[0]['comments']))
         data = {'addDiscussionComment': {'comment': {'url': url}}}
-    print(json.dumps({'data': data}))
+    answer = {'data': data}
+    if partial:
+        answer['errors'] = [{'type': 'FORBIDDEN', 'message': fail['message']}]
+    print(json.dumps(answer))
 ''')
 
 #: A report as ci-timing's ``report.md`` might read.
@@ -397,6 +402,23 @@ class TestTheFailuresWarn(_FakeGitHub):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(WARNING, result.stdout)
         self.assertIn('was submitted too quickly', result.stdout)
+
+    def test_errors_beside_the_data_warn(self) -> None:
+        """An answer holding what GraphQL could read beside its errors is refused, not read as the whole: here
+        it would be an empty thread list, and the report would open a second thread."""
+        self.update(fail={'op': 'discussions(', 'kind': 'partial', 'message': 'was rate limited'})
+        self.assert_one_warning(self.script(), 'gh api graphql returned errors: [{"type": "FORBIDDEN", '
+                                               '"message": "was rate limited"}]. The report was not posted.')
+        self.assertEqual(self.calls(), ['discussionCategories', 'discussions('])
+
+    def test_threads_still_paging_at_the_last_page_warn(self) -> None:
+        """The report's thread may be past the pages read, so none is opened beside it."""
+        self.update(page=1, discussions=[
+            {'id': f'D_{number}', 'number': number, 'title': f'other {number}', 'category': 'DIC_reports',
+             'url': f'https://github.com/{REPO}/discussions/{number}', 'comments': []} for number in range(1, 52)])
+        self.assert_one_warning(self.script(), 'read 50 pages of threads without reaching the end. '
+                                               'The report was not posted.')
+        self.assertEqual(self.calls(), ['discussionCategories'] + ['discussions('] * 50)
 
     def test_an_answer_that_is_not_json_warns(self) -> None:
         self.update(fail={'op': '*', 'kind': 'garbage', 'message': ''})

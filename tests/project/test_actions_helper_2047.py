@@ -242,8 +242,8 @@ class TestFiles(unittest.TestCase):
         """A ``required`` write raises :exc:`KeyError`, as ``os.environ[...]`` does; any other writes nothing."""
         for env in ({}, {'GITHUB_OUTPUT': '', 'GITHUB_STEP_SUMMARY': ''}):
             with self.subTest(env=env):
-                self.assertFalse(_actions.set_output('code', 'true', required=False, environ=env))
-                self.assertFalse(_actions.summary('line', required=False, environ=env))
+                self.assertIs(_actions.set_output('code', 'true', required=False, environ=env), False)
+                self.assertIs(_actions.summary('line', required=False, environ=env), False)
         with self.assertRaises(KeyError):
             _actions.set_output('code', 'true', environ={})
         with self.assertRaises(KeyError):

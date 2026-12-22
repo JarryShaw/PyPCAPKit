@@ -428,6 +428,55 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual(_dependency_gates.module_flag_exclusions(module),
                          {'HAS_PYPCAP': frozenset({'pcap._pcap'})})
 
+    def test_a_probe_compared_with_none_is_negated_as_not_negates_it(self) -> None:
+        """``find_spec('_yaml') is None`` or ``== None``, the ``None`` on either side, asks for ``_yaml``'s absence as
+        ``not find_spec('_yaml')`` does, and a ``not`` over the comparison negates it again
+        (JarryShaw/DictDumper#319); compared with it any other way, the probe is read as needed. An early-out
+        guard reads as its negation and its ``else`` as it stands, so ``HAS_CRYPTO``'s helper, which returns
+        :data:`False` where ``find_spec('cryptography') is None``, requires ``cryptography``."""
+        module = write_module(self.tmp_path, 'test_compared_unit.py', """
+            import importlib.util
+
+
+            def _guarded():
+                if importlib.util.find_spec('cryptography') is None:
+                    return False
+                try:
+                    import cryptography.hazmat
+                except ImportError:
+                    return False
+                return True
+
+
+            def _otherwise():
+                if importlib.util.find_spec('lxml') is None:
+                    return False
+                else:
+                    return importlib.util.find_spec('_yaml') is None
+
+
+            HAS_PURE = importlib.util.find_spec('yaml') is not None and not importlib.util.find_spec('_yaml')
+            HAS_IS = importlib.util.find_spec('yaml') is not None and importlib.util.find_spec('_yaml') is None
+            HAS_EQ = importlib.util.find_spec('yaml') != None and importlib.util.find_spec('_yaml') == None
+            HAS_LEFT = None is not importlib.util.find_spec('yaml') and None is importlib.util.find_spec('_yaml')
+            HAS_NOT_IS = not (importlib.util.find_spec('yaml') is None) and not (
+                importlib.util.find_spec('_yaml') is not None)
+            HAS_NOT_EQ = not (importlib.util.find_spec('yaml') == None) and not (
+                importlib.util.find_spec('_yaml') != None)
+            HAS_ORDERED = importlib.util.find_spec('lxml') > None
+            HAS_GUARDED = _guarded()
+            HAS_OTHERWISE = _otherwise()
+            """)
+        compared = ('HAS_PURE', 'HAS_IS', 'HAS_EQ', 'HAS_LEFT', 'HAS_NOT_IS', 'HAS_NOT_EQ')
+        self.assertEqual(_dependency_gates.module_flag_requirements(module), {
+            **dict.fromkeys(compared, frozenset({'yaml'})), 'HAS_ORDERED': frozenset({'lxml'}),
+            'HAS_GUARDED': frozenset({'cryptography'}), 'HAS_OTHERWISE': frozenset({'lxml'}),
+        })
+        # A helper's body adds exclusions under a negated call alone, so the helpers' flags have none.
+        exclusions = _dependency_gates.module_flag_exclusions(module)
+        self.assertEqual({flag: exclusions[flag] for flag in (*compared, 'HAS_ORDERED')},
+                         {**dict.fromkeys(compared, frozenset({'_yaml'})), 'HAS_ORDERED': frozenset()})
+
     def test_a_flag_that_asks_about_something_pip_cannot_install_requires_nothing(self) -> None:
         """``HAS_PROC_FD``'s shape: no probe, so no requirement, so no gap.
 
@@ -480,19 +529,26 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual(wide - narrow, frozenset({'dpkt', 'scapy', 'pyshark'}))
 
     def test_a_flag_read_through_its_module_resolves_through_the_import(self) -> None:
-        """``edge.HAS_RUNTIME`` is a gate on ``HAS_RUNTIME``, read from the module ``edge`` names."""
-        module = write_module(self.tmp_path, 'test_attribute_unit.py', """
-            import unittest
+        """``edge.HAS_RUNTIME`` is a gate on ``HAS_RUNTIME``, read from the module ``edge`` names, which
+        ``import tests.protocols._edge_roundtrip as edge`` binds as the ``from`` import does
+        (JarryShaw/DictDumper#319)."""
+        for spelling in ('from tests.protocols import _edge_roundtrip as edge',
+                         'import tests.protocols._edge_roundtrip as edge'):
+            with self.subTest(spelling=spelling):
+                module = write_module(self.tmp_path, 'test_attribute_unit.py', f"""
+                    import unittest
 
-            from tests.protocols import _edge_roundtrip as edge
+                    {spelling}
 
 
-            @unittest.skipUnless(edge.HAS_RUNTIME, 'runtime dependencies not installed')
-            class Tests(unittest.TestCase):
-                pass
-            """)
-        gates = _dependency_gates.module_gates(module, 'test_attribute_unit.py')
-        self.assertEqual([(gate.flag, gate.via) for gate in gates], [('HAS_RUNTIME', 'edge')])
+                    @unittest.skipUnless(edge.HAS_RUNTIME, 'runtime dependencies not installed')
+                    class Tests(unittest.TestCase):
+                        pass
+                    """)
+                gates = _dependency_gates.module_gates(module, 'test_attribute_unit.py')
+                self.assertEqual([(gate.flag, gate.via) for gate in gates], [('HAS_RUNTIME', 'edge')])
+                self.assertEqual(_dependency_gates._module_imports(module),
+                                 {'edge': 'tests/protocols/_edge_roundtrip.py'})
 
         requirements = _dependency_gates.flag_requirements()
         self.assertEqual(requirements[('tests/test_windows_posix_gates_2102_unit.py', 'HAS_VENDOR_DEPS')],

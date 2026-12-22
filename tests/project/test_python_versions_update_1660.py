@@ -581,6 +581,70 @@ class TestTheTiers(unittest.TestCase):
         self.assertNotIn('3.7', result.entries)
         self.assertIn('3.8', result.entries)
 
+    def test_what_the_rules_cannot_read_is_refused_by_name(self) -> None:
+        module, current = updater(), frozen()['versions']
+        cases = {
+            'an unknown status': (lambda sources: set_status(sources, '3.16', 'retired'), module.compute_cpython,
+                                  'cpython', "CPython 3.16: unknown status 'retired'"),
+            'a listed version python.org does not know': (lambda sources: sources['release-cycle'].pop('3.11'),
+                                                          module.compute_cpython, 'cpython',
+                                                          "CPython 3.11 is not in python.org's release cycle"),
+            'no stable PyPy': (lambda sources: sources.update(pypy=[]), module.compute_pypy, 'pypy',
+                               'PyPy lists no stable Linux x64 release'),
+        }
+        for label, (change, compute, implementation, reason) in cases.items():
+            with self.subTest(case=label):
+                sources = as_of_the_file(snapshot())
+                change(sources)
+                rules = context(sources)
+                with self.assertRaisesRegex(ValueError, f'^{re.escape(reason)}$'):
+                    compute(current[implementation], rules)
+
+    def test_a_stable_pypy_for_macos_alone_is_no_release_to_follow(self) -> None:
+        """Beside a Linux pre-release, too: neither is a stable Linux x64 build to follow."""
+        sources = as_of_the_file(snapshot())
+        sources['pypy'] = [{'pypy_version': '8.1.1', 'python_version': '3.12.12', 'stable': True,
+                            'files': [{'platform': 'darwin', 'arch': 'arm64'}]},
+                           {'pypy_version': '8.2.0rc1', 'python_version': '3.13.0', 'stable': False,
+                            'files': [{'platform': 'linux', 'arch': 'x64'}]}]
+        rules = context(sources)
+        with self.assertRaisesRegex(ValueError, '^PyPy lists no stable Linux x64 release$'):
+            updater().compute_pypy(frozen()['versions']['pypy'], rules)
+
+    def test_a_runner_the_labels_cannot_be_read_from_is_refused_by_name(self) -> None:
+        """Each ``runs-on`` no label is read from, and a tree with no job installing the tiers.
+
+        A job whose ``os`` axis lists an input runs where its dispatcher chooses and
+        is skipped (#2125), so alone it leaves no job installing the tiers, as jobs
+        installing pins alone do.
+
+        """
+        setup = [{'uses': 'actions/setup-python@x', 'with': {'python-version': '${{ matrix.python-version }}'}}]
+        none = 'found no job installing the tiers, or none installing latest'
+        cases = {
+            'an expression': ({'runs-on': '${{ inputs.runner }}', 'steps': setup},
+                              "w.yml j runs on '${{ inputs.runner }}', which this cannot read"),
+            'an os axis from an input': ({'runs-on': '${{ matrix.os }}', 'steps': setup,
+                                          'strategy': {'matrix': {'os': '${{ fromJSON(inputs.os) }}'}}},
+                                         'w.yml j runs on matrix.os, which is not a literal list'),
+            'an os axis listing an input': ({'runs-on': '${{ matrix.os }}', 'steps': setup, 'strategy': {
+                'matrix': {'os': ['ubuntu-latest', '${{ inputs.os }}']}}}, none),
+            'no job installs from the file': ({'runs-on': 'ubuntu-latest', 'steps': [
+                {'uses': 'actions/setup-python@x', 'with': {'python-version': '3.13'}}]}, none),
+        }
+        for label, (job, reason) in cases.items():
+            with self.subTest(case=label), self.assertRaisesRegex(ValueError, f'^{re.escape(reason)}$'):
+                updater().workflow_labels({'w.yml': {'jobs': {'j': job}}})
+
+    def test_a_runs_on_expression_is_refused_beside_a_job_it_can_read(self) -> None:
+        """Left out, its runner's builds would go unchecked."""
+        setup = [{'uses': 'actions/setup-python@x', 'with': {'python-version': '${{ matrix.python-version }}'}}]
+        jobs = {'tests': {'runs-on': 'ubuntu-latest', 'steps': setup},
+                'other': {'runs-on': '${{ inputs.runner }}', 'steps': setup}}
+        with self.assertRaisesRegex(ValueError, '^' + re.escape("w.yml other runs on '${{ inputs.runner }}', "
+                                                                'which this cannot read') + '$'):
+            updater().workflow_labels({'w.yml': {'jobs': jobs}})
+
     def test_each_implementation_is_one_entry(self) -> None:
         """Another implementation is one more source and entry here, and its spelling in python_versions.py.
 
@@ -724,6 +788,37 @@ class TestTheRewrite(unittest.TestCase):
         versions['cpython']['3.11'] = {'tier': 'ktlo'}
         self.assertIn('"3.11" = { tier = "ktlo" }  # until 2027-10\n',
                       module.render_tier_file(text, data['latest'], versions))
+
+    def test_a_kept_stray_entry_is_a_duplicate_key_and_a_missing_table_is_refused(self) -> None:
+        """An entry below a comment in its table is outside the block rewritten.
+
+        One the rewrite keeps is written twice, which :mod:`tomllib` refuses before
+        the line-block check; one it drops reaches that check, as the next test shows.
+
+        """
+        module, data = updater(), frozen()
+        text = FROZEN.read_text(encoding='utf-8')
+        self.assertEqual(text.count('[versions.pypy]\n'), 1)
+        stray = text.replace('[versions.pypy]\n', '[versions.pypy]\n# a comment in the block\n')
+        tables = f"{module.TIER_FILE} has tables for ['cpython', 'pypy'], not ['cpython', 'graalpy', 'pypy']"
+        cases = {
+            'a kept stray entry': (stray, data['versions'], tomllib.TOMLDecodeError, '^Cannot overwrite a value '),
+            'a missing table': (text, dict(data['versions'], graalpy={}), ValueError, f'^{re.escape(tables)}$'),
+        }
+        for label, (body, versions, error, reason) in cases.items():
+            with self.subTest(case=label), self.assertRaisesRegex(error, reason):
+                module.render_tier_file(body, data['latest'], versions)
+
+    def test_an_entry_left_outside_its_block_is_refused_by_name(self) -> None:
+        """pypy3.13 replaces the PyPy entries, whose lines below a comment are outside the
+        block rewritten: the file written would list them beside it."""
+        module, data = updater(), frozen()
+        stray = FROZEN.read_text(encoding='utf-8').replace('[versions.pypy]\n',
+                                                           '[versions.pypy]\n# a comment in the block\n')
+        versions = dict(data['versions'], pypy={'pypy3.13': {'tier': 'supported'}})
+        with self.assertRaisesRegex(ValueError, f'^{re.escape(module.TIER_FILE)}: a version entry sits outside the '
+                                                'line block below its table$'):
+            module.render_tier_file(stray, data['latest'], versions)
 
     def test_the_regenerated_tree_passes_the_audit(self) -> None:
         """The prose the audit pins, against the scratch tree, before and after the prose is rewritten.
