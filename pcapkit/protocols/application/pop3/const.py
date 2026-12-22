@@ -5,8 +5,12 @@
 
 """
 import re
+from typing import TYPE_CHECKING
 
 from pcapkit.const.pop3.command import Command
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
 
 __all__ = [
     'POP3_COMMAND', 'POP3_COMMAND_MAX', 'POP3_UTF8_COMMANDS',
@@ -43,3 +47,10 @@ POP3_CHALLENGE = re.compile(rb'\+ (?P<challenge>[^\r\n]*)\Z')
 #: (:rfc:`5034#section-4`), as the ``base64`` grammar of :rfc:`5034#section-5`
 #: has it.
 POP3_BASE64 = re.compile(rb'(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\Z')
+
+#: What each engine does with a line breaking a rule, keyed by the protocol:
+#: Wireshark's ``dissect_pop`` (:file:`dissectors/packet-pop.c`) checks none of
+#: the rules, and neither DPKT nor Scapy dissects POP3 (:ref:`mimic-mode-pop3`).
+_MIMIC_RULES = {
+    'pop3': {'wireshark': 'accept'},
+}  # type: dict[str, dict[str, Literal['accept']]]

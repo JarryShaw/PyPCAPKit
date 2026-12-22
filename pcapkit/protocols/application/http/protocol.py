@@ -43,8 +43,7 @@ from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -763,7 +762,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         .. versionadded:: 1.10.0
 
         """
-        mimic = cls._mimic[rule].get(cast('str', config.MIMIC))
+        mimic = engine_verdict(cls._mimic, rule)
         if callable(mimic):
             mimic = mimic(*args)
         nonconforming(message, mimic=mimic)

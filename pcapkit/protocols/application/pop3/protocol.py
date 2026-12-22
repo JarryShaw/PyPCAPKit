@@ -19,18 +19,18 @@ from pcapkit.const.pop3.response_code import ResponseCode as Enum_ResponseCode
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.pop3.const import (POP3_BASE64, POP3_CHALLENGE, POP3_COMMAND,
-                                                      POP3_COMMAND_MAX, POP3_RESP_CODE, POP3_STATUS,
-                                                      POP3_STATUS_MAX, POP3_UTF8_COMMANDS)
+from pcapkit.protocols.application.pop3.const import (_MIMIC_RULES, POP3_BASE64, POP3_CHALLENGE,
+                                                      POP3_COMMAND, POP3_COMMAND_MAX,
+                                                      POP3_RESP_CODE, POP3_STATUS, POP3_STATUS_MAX,
+                                                      POP3_UTF8_COMMANDS)
 from pcapkit.protocols.application.pop3.data import POP3 as Data_POP3
 from pcapkit.protocols.application.pop3.data import Challenge as Data_Challenge
 from pcapkit.protocols.application.pop3.data import Command as Data_Command
 from pcapkit.protocols.application.pop3.data import Response as Data_Response
 from pcapkit.protocols.application.pop3.data import Tail as Data_Tail
 from pcapkit.protocols.application.pop3.schema import POP3 as Schema_POP3
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, auto
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff
 
@@ -344,9 +344,10 @@ class POP3(Application[Data_POP3, Schema_POP3],
         raw = match.group('text')
         text = None if raw is None else self._decode_text(raw, 'utf-8')
         if report and len(first) + 2 > POP3_STATUS_MAX:
-            nonconforming(f'POP3: invalid status line length: {len(first) + 2}', mimic=self._mimic())
+            nonconforming(f'POP3: invalid status line length: {len(first) + 2}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
         if report and isinstance(text, bytes):
-            nonconforming('POP3: invalid status text: not UTF-8', mimic=self._mimic())
+            nonconforming('POP3: invalid status text: not UTF-8', mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
         # NOTE: A response code is ASCII, so Latin-1 matches it in text that is not UTF-8 too.
         code = None if raw is None else POP3_RESP_CODE.match(raw.decode('latin-1'))
         return Data_Response(
@@ -402,7 +403,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             return None
         challenge = match.group('challenge')
         if report and POP3_BASE64.match(challenge) is None:
-            nonconforming('POP3: invalid challenge: not Base64', mimic=self._mimic())
+            nonconforming('POP3: invalid challenge: not Base64', mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
         return Data_Challenge(
             type=Type.CHALLENGE,
             challenge=self._decode_text(challenge, 'ascii'),
@@ -445,9 +446,11 @@ class POP3(Application[Data_POP3, Schema_POP3],
         encoding = 'utf-8' if cmmd in POP3_UTF8_COMMANDS else 'ascii'
         args = tuple(self._decode_text(arg, encoding) for arg in match.group('args').split(b' ')[1:])
         if report and len(lines[0]) + 2 > POP3_COMMAND_MAX:
-            nonconforming(f'POP3: invalid command line length: {len(lines[0]) + 2}', mimic=self._mimic())
+            nonconforming(f'POP3: invalid command line length: {len(lines[0]) + 2}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
         if report and any(isinstance(arg, bytes) for arg in args):
-            nonconforming(f'POP3: invalid parameter: not {encoding.upper()}', mimic=self._mimic())
+            nonconforming(f'POP3: invalid parameter: not {encoding.upper()}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
         return Data_Command(
             type=Type.COMMAND,
             cmmd=cmmd,
@@ -602,15 +605,3 @@ class POP3(Application[Data_POP3, Schema_POP3],
                 or block_end(sent) is not None:
             raise ProtocolError(f'POP3: invalid lines: {sent!r}')
         return sent
-
-    @staticmethod
-    def _mimic() -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a line breaking a rule.
-
-        Returns:
-            ``'accept'`` under ``'wireshark'``, as ``dissect_pop`` in
-            :file:`epan/dissectors/packet-pop.c` checks none of the rules;
-            :obj:`None` otherwise, since neither DPKT nor Scapy dissects POP3.
-
-        """
-        return 'accept' if config.MIMIC == 'wireshark' else None

@@ -21,21 +21,20 @@ from pcapkit.const.nntp.response_code import ResponseCode as Enum_ResponseCode
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.nntp.const import (NNTP_ARGUMENT, NNTP_ARGUMENT_MAX,
-                                                      NNTP_ARGUMENTS, NNTP_BASE_COMMANDS,
-                                                      NNTP_COMMAND, NNTP_COMMAND_MAX,
-                                                      NNTP_DATASTREAM_COMMANDS, NNTP_LONG_RESPONSES,
-                                                      NNTP_MULTILINE, NNTP_OCTET_COMMANDS,
-                                                      NNTP_RESPONSE, NNTP_RESPONSE_MAX, NNTP_TEXT,
-                                                      NNTP_TOKEN)
+from pcapkit.protocols.application.nntp.const import (_MIMIC_RULES, NNTP_ARGUMENT,
+                                                      NNTP_ARGUMENT_MAX, NNTP_ARGUMENTS,
+                                                      NNTP_BASE_COMMANDS, NNTP_COMMAND,
+                                                      NNTP_COMMAND_MAX, NNTP_DATASTREAM_COMMANDS,
+                                                      NNTP_LONG_RESPONSES, NNTP_MULTILINE,
+                                                      NNTP_OCTET_COMMANDS, NNTP_RESPONSE,
+                                                      NNTP_RESPONSE_MAX, NNTP_TEXT, NNTP_TOKEN)
 from pcapkit.protocols.application.nntp.data import NNTP as Data_NNTP
 from pcapkit.protocols.application.nntp.data import Block as Data_Block
 from pcapkit.protocols.application.nntp.data import Command as Data_Command
 from pcapkit.protocols.application.nntp.data import Response as Data_Response
 from pcapkit.protocols.application.nntp.schema import NNTP as Schema_NNTP
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, auto
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff
 
@@ -332,11 +331,14 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         text = None if raw is None else self._decode_text(raw)
         args = self._decode_args(code, raw)
         if report and len(first) + 2 > NNTP_RESPONSE_MAX and code not in NNTP_LONG_RESPONSES:
-            nonconforming(f'NNTP: invalid initial response line length: {len(first) + 2}', mimic=self._mimic())
+            nonconforming(f'NNTP: invalid initial response line length: {len(first) + 2}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and raw is not None and (isinstance(text, bytes) or NNTP_TEXT.match(raw) is None):
-            nonconforming('NNTP: invalid response text: not UTF-8, or holds a NUL or DEL', mimic=self._mimic())
+            nonconforming('NNTP: invalid response text: not UTF-8, or holds a NUL or DEL',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and args is None:
-            nonconforming(f'NNTP: invalid response arguments for code {code:03d}', mimic=self._mimic())
+            nonconforming(f'NNTP: invalid response arguments for code {code:03d}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and sent is not None:
             self._report_block(sent)
         return Data_Response(
@@ -404,12 +406,14 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         pairs = NNTP_ARGUMENT.findall(match.group('args'))  # type: list[tuple[bytes, bytes]]
         args = tuple(self._decode_text(arg) for _, arg in pairs)
         if report and cmmd in NNTP_BASE_COMMANDS and len(first) + 2 > NNTP_COMMAND_MAX:
-            nonconforming(f'NNTP: invalid command line length: {len(first) + 2}', mimic=self._mimic())
+            nonconforming(f'NNTP: invalid command line length: {len(first) + 2}',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and cmmd in NNTP_BASE_COMMANDS and any(len(arg) > NNTP_ARGUMENT_MAX for _, arg in pairs):
-            nonconforming('NNTP: invalid argument length: more than 497 octets', mimic=self._mimic())
+            nonconforming('NNTP: invalid argument length: more than 497 octets',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and cmmd not in NNTP_OCTET_COMMANDS and any(
                 isinstance(text, bytes) or NNTP_TOKEN.match(arg) is None for (_, arg), text in zip(pairs, args)):
-            nonconforming('NNTP: invalid argument: not a token of UTF-8', mimic=self._mimic())
+            nonconforming('NNTP: invalid argument: not a token of UTF-8', mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
         if report and sent is not None:
             self._report_block(sent)
         return Data_Command(
@@ -548,7 +552,8 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
 
         """
         if any(b'\x00' in line or b'\r' in line or b'\n' in line for line in lines):
-            nonconforming('NNTP: invalid multi-line data block: a line holds a NUL, CR or LF', mimic=self._mimic())
+            nonconforming('NNTP: invalid multi-line data block: a line holds a NUL, CR or LF',
+                          mimic=engine_verdict(_MIMIC_RULES, 'nntp'))
 
     @staticmethod
     def _decode_text(text: 'bytes') -> 'str | bytes':
@@ -640,15 +645,3 @@ class NNTP(Application[Data_NNTP, Schema_NNTP],
         if len(runs) != count or not all(isinstance(run, bytes) for run in runs):
             raise ProtocolError(f'NNTP: invalid separators: {runs!r} for {count} arguments')
         return runs
-
-    @staticmethod
-    def _mimic() -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a line breaking a rule.
-
-        Returns:
-            ``'accept'`` under ``'wireshark'``, as ``dissect_nntp`` in
-            :file:`epan/dissectors/packet-nntp.c` checks none of the rules;
-            :obj:`None` otherwise, since neither DPKT nor Scapy dissects NNTP.
-
-        """
-        return 'accept' if config.MIMIC == 'wireshark' else None
