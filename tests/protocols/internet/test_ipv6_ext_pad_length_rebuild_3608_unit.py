@@ -6,7 +6,9 @@ the whole option: the ``N`` of a PadN of ``N`` octets, whose ``Opt Data Len`` is
 ``N - 2``, and ``1`` for a Pad1, which has no ``Opt Data Len``
 (:rfc:`8200#section-4.2`). A rebuild from a parsed option's data model, or from its
 ``to_dict()``, gives the octets parsed, and a ``length`` that forms no pad option is
-refused. Every octet string is built here.
+refused. A rebuild of the header warns of the PadN's contents, which are not zeros,
+and keeps them, and a fresh construction from the parsed options refuses them
+(#3945). Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -107,6 +109,8 @@ class PadRebuildTests(unittest.TestCase):
 
     def test_each_form_rebuilds_the_octets_parsed(self) -> None:
         from pcapkit.const.ipv6.option import Option
+        from pcapkit.utilities.exceptions import ProtocolError
+        from pcapkit.utilities.warnings import ProtocolWarning
 
         raw = bytes.fromhex(HEADER)
         for cls, alias in protocols():
@@ -122,7 +126,10 @@ class PadRebuildTests(unittest.TestCase):
                         warnings.simplefilter('error')
                         self.assertEqual([bytes(rebuild(code, option)).hex() for code, option in pads], PADS)
             with self.subTest(protocol=alias, form='header'):
-                self.assertEqual(bytes(cls.from_fields(next=59, options=info.options)).hex(), HEADER)
+                with self.assertWarnsRegex(ProtocolWarning, r'\[OptNo 1\]: invalid padding'):
+                    self.assertEqual(bytes(cls.from_data(info).data).hex(), HEADER)
+                with self.assertRaisesRegex(ProtocolError, r'\[OptNo 1\]: invalid padding'):
+                    cls.from_fields(next=59, options=info.options)
 
 
 if __name__ == '__main__':

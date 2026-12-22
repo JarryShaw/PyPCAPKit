@@ -18,9 +18,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from typing import Any
 
-#: A Binding Refresh Request whose options are a Pad1 and a PadN of seven octets with
-#: contents, which align its six fixed octets and two reserved ones to 16.
-BRR = '3b01000000000000' + '00' + '0105aabbccddee'
+#: A Binding Refresh Request whose options are a Pad1 and a PadN of seven octets, which
+#: align its six fixed octets and two reserved ones to 16. Its padding is zeros, since a
+#: construction refuses other octets (#3945).
+BRR = '3b01000000000000' + '00' + '01050000000000'
 
 
 class PadLengthTests(unittest.TestCase):

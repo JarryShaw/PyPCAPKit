@@ -156,8 +156,9 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.padding import make_pad_options, pad_option_length
+from pcapkit.corekit.schema.padding import check_padding, make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
+from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.mh.data import MH as Data_MH
 from pcapkit.protocols.internet.mh.data import \
@@ -561,7 +562,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
@@ -3377,6 +3378,17 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Returns:
             Constructed option data.
 
+        Raises:
+            ProtocolError: If ``code`` is **NOT** ``0`` or ``1``, or on a
+                construction, as :func:`~pcapkit.corekit.schema.padding.check_padding`
+                refuses a ``PadN`` whose padding is not zeros.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, which keep them, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` reports the
+                octets of a ``PadN`` that are not zeros [:rfc:`6275#section-6.2.3`].
+                A ``Pad1`` is a lone type octet and carries none.
+
         Note:
             A ``Pad1`` option occupies a single octet and carries no
             ``Option Length`` field, so its
@@ -3390,6 +3402,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ``Option Length`` is ``0`` is a valid two-octet padding option
             [:rfc:`6275#section-6.2.3`].
 
+        .. versionchanged:: 1.13.0
+
+           A ``PadN`` whose padding is not zeros is reported, as
+           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`).
+
         """
         code, clen = schema.type, schema.length
 
@@ -3402,6 +3419,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             size = 1
         else:
             size = self._mh_option_length(clen)
+            # NOTE: A schema built without its padding holds the field, not octets, so is silent.
+            if isinstance(schema.data, bytes):
+                check_padding(schema.data, name=f'{self.alias}: [OptNo {code}]',
+                              verdict=engine_verdict(_MIMIC_PADN, 'mh'))
 
         data = Data_PadOption(
             type=schema.type,
@@ -11397,7 +11418,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If a target care-of address is neither IPv4 nor IPv6
                 [:rfc:`7109#section-6.2.2`], as the binding identifier option's
-                is refused.
+                is refused, or on a construction, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` refuses a
+                ``PadN`` whose padding is not zeros.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, which keep them, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` reports the
+                octets of a ``PadN`` that are not zeros [:rfc:`6089#section-4.2.1.2`].
+                A ``Pad`` is a lone type octet and carries none.
 
         .. versionchanged:: 1.6.0
 
@@ -11412,6 +11441,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            [:rfc:`6089#section-4.2.1`] is read from them, as a mobility option is
            by :meth:`_read_mh_options`, rather than refused (:issue:`3259`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``PadN`` whose padding is not zeros is reported, as
+           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`).
+
         """
         suboptions = OrderedMultiDict()  # type: FlowIDSuboption
 
@@ -11421,6 +11455,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             if code in (Enum_FlowIDSuboption.Pad, Enum_FlowIDSuboption.PadN):
                 pad = cast('Schema_PadFlowIdentificationSuboption', schema)
                 size = 1 if code == Enum_FlowIDSuboption.Pad else self._mh_option_length(pad.length)
+                # NOTE: A schema built without its padding holds the field, not octets, so is silent.
+                if code == Enum_FlowIDSuboption.PadN and isinstance(pad.data, bytes):
+                    check_padding(pad.data, name=f'{self.alias}: [FID SubOpt {code}]',
+                                  verdict=engine_verdict(_MIMIC_PADN, 'fid'))
                 data = Data_PadFlowIdentificationSuboption(
                     type=code,
                     length=size,

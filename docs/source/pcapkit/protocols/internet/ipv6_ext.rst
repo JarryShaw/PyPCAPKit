@@ -291,6 +291,16 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.ipv6_ext.const
+
+:mod:`pcapkit.protocols.internet.ipv6_ext.const` holds what HOPOPT, IPv6-Opts and MH,
+which subclass :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, share:
+the engines' verdicts on a ``PadN`` whose padding is not zeros
+(:ref:`mimic-mode-ipv6-option`, :ref:`mimic-mode-mh`).
+
 .. rubric:: Footnotes
 
 .. [*] :rfc:`6564`

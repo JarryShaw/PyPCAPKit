@@ -151,6 +151,27 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        one whose fields run past the options, of which ``_OptionsField`` keeps
        the rest as ``Raw``, by its Length, silently, as ``HBHOptUnknown``
        reads it (:file:`scapy/layers/inet6.py`)
+   * - HOPOPT and IPv6-Opts, the padding of a ``PadN``,
+       :meth:`HOPOPT._read_opt_pad
+       <pcapkit.protocols.internet.hopopt.protocol.HOPOPT._read_opt_pad>` and
+       :meth:`IPv6_Opts._read_opt_pad
+       <pcapkit.protocols.internet.ipv6_opts.protocol.IPv6_Opts._read_opt_pad>`
+     - unset
+     - octets that are not zeros (:rfc:`8200#section-4.2`) are kept and warned
+       of on a parse and a rebuild, and a construction refuses them, through
+       :func:`~pcapkit.corekit.schema.padding.check_padding` (:issue:`3945`)
+   * -
+     - ``wireshark``
+     - they are read silently and built, as ``dissect_opts`` shows a ``PadN``'s
+       octets with no expert info (:file:`dissectors/packet-ipv6.c`)
+   * -
+     - ``dpkt``
+     - they are read silently and built, as ``IP6OptsHeader.unpack`` steps over
+       a ``PadN`` by its Length (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - they are read silently and built, as ``PadN`` reads them through a
+       ``StrLenField`` and checks none (:file:`scapy/layers/inet6.py`)
 
 Auxiliary Functions
 -------------------
