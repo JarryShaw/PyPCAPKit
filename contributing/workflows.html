@@ -2529,9 +2529,9 @@ level, fails the tier guard.</p></li>
 <li><p><strong>The default.</strong> A module that states no tier is <code class="docutils literal notranslate"><span class="pre">LATEST</span></code>, so a new module runs
 on <code class="docutils literal notranslate"><span class="pre">latest</span></code> until it says why every leg needs it. <code class="docutils literal notranslate"><span class="pre">__tier__</span> <span class="pre">=</span> <span class="pre">'LATEST'</span></code> is
 optional, and records why a module someone might expect on every leg is not; a
-module that compares <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code>, <code class="docutils literal notranslate"><span class="pre">sys.implementation</span></code> or
-<code class="docutils literal notranslate"><span class="pre">sys.maxsize</span></code>, reads
-<code class="docutils literal notranslate"><span class="pre">sys.flags</span></code>, calls <code class="docutils literal notranslate"><span class="pre">sysconfig.get_config_var()</span></code> or probes <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> with
+module that compares <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code>, <code class="docutils literal notranslate"><span class="pre">sys.implementation</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sys.maxsize</span></code> or the like, reads <code class="docutils literal notranslate"><span class="pre">sys.flags</span></code> or <code class="docutils literal notranslate"><span class="pre">sys._is_gil_enabled</span></code>,
+calls <code class="docutils literal notranslate"><span class="pre">sysconfig.get_config_var()</span></code> or probes <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> with
 <code class="docutils literal notranslate"><span class="pre">hasattr</span></code>/<code class="docutils literal notranslate"><span class="pre">getattr</span></code> has to state its tier either way, so a version gate never
 lands on <code class="docutils literal notranslate"><span class="pre">latest</span></code> alone by omission. The check is syntactic and best-effort: an
 alias, a flag imported from <code class="docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code> or a gate in a helper is
@@ -2648,13 +2648,13 @@ closes.</p>
 repository’s text or drive a <code class="docutils literal notranslate"><span class="pre">util/</span></code> script. <code class="docutils literal notranslate"><span class="pre">is_project_pin()</span></code> in
 <code class="file docutils literal notranslate"><span class="pre">tests/_tiers.py</span></code> decides, by the AST of each module and of the repository
 code it runs: a module is a pin unless it, a module it takes names from, or a file
-it runs by path imports <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code>, or compares <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code> or
-<code class="docutils literal notranslate"><span class="pre">sys.implementation</span></code>. A computed import, or a <code class="docutils literal notranslate"><span class="pre">.py</span></code> name computed for a
-loader or a child process, counts as importing it, and so does a file that does
-not parse. Every pin is in the <code class="docutils literal notranslate"><span class="pre">LATEST</span></code> test tier (see <a class="reference internal" href="#test-tiers">Test Tiers</a> above),
-and a <code class="docutils literal notranslate"><span class="pre">tests/project</span></code> module marked <code class="docutils literal notranslate"><span class="pre">__tier__</span> <span class="pre">=</span> <span class="pre">'ALL'</span></code> is no pin. The modules
-that import <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code> are no pins either; those the tiers send to <code class="docutils literal notranslate"><span class="pre">latest</span></code> run
-in a half of <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, under coverage.</p>
+it runs by path imports <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code>, or compares <code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sys.implementation</span></code> or the like. A computed import, or a <code class="docutils literal notranslate"><span class="pre">.py</span></code> name computed
+for a loader or a child process, counts as importing it, and so does a file that
+does not parse. Every pin is in the <code class="docutils literal notranslate"><span class="pre">LATEST</span></code> test tier (see <a class="reference internal" href="#test-tiers">Test Tiers</a>
+above), and a <code class="docutils literal notranslate"><span class="pre">tests/project</span></code> module marked <code class="docutils literal notranslate"><span class="pre">__tier__</span> <span class="pre">=</span> <span class="pre">'ALL'</span></code> is no pin. The
+modules that import <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code> are no pins either; those the tiers send to
+<code class="docutils literal notranslate"><span class="pre">latest</span></code> run in a half of <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, under coverage.</p>
 <p><code class="docutils literal notranslate"><span class="pre">project-tests</span></code> runs the pins under pytest, with <code class="docutils literal notranslate"><span class="pre">test</span></code>’s flags, on <code class="docutils literal notranslate"><span class="pre">latest</span></code>,
 on every push and every pull request but a docs-only one, which runs
 <code class="file docutils literal notranslate"><span class="pre">tests/project</span></code> under plain unittest instead (see <a class="reference internal" href="#light-pull-requests-2243">Light Pull Requests

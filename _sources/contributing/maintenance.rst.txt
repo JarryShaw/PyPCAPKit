@@ -85,8 +85,9 @@ Actors and Roles
        pull request opened, and a report; a direct change stops at its local commits.
      - Pushes anywhere but its own branch, labels, requests reviewers, posts beyond
        its pull request, writes to the notes store, edits the changelog outside the
-       release's central changelog pull request or a single-change patch release's
-       own pull request, or spawns agents of its own.
+       release's central changelog pull request, a single-change patch release's own
+       pull request or :ref:`a direct change <maintenance-direct-changes>` fixing a
+       nit in an existing entry, or spawns agents of its own.
    * - Reviewer
      - A cross-review of one head on a model other than the author's, read-only,
        inside a time budget, returning a verdict.
@@ -274,8 +275,9 @@ Board Sweep
    an answer; query again until it settles.
 #. **Keep the changelog central**: a pull request whose file list touches the
    changelog gets a strip commit, and the text moves to the central changelog pull
-   request. A single-change patch release's own pull request keeps its entry
-   (:ref:`release-lines`).
+   request, or, for a nit in an existing entry, to
+   :ref:`a direct change <maintenance-direct-changes>`. A single-change patch
+   release's own pull request keeps its entry (:ref:`release-lines`).
 #. **Read the CI reports** (:ref:`CI Reports`): each warning or failure there is a
    possible defect, root-caused and filed like a red check.
 #. **File each new issue as a sub-issue of its line's** ``release: X.Y.0 scope``
@@ -703,10 +705,14 @@ owner's review, as a rule the owner has not ruled on does. A change counts as co
 alone where only comment lines change and the file parses the same, with a workflow's
 ``run:`` script compared without its comment lines. It is pushed straight to the
 branch it targets: ``main`` for the released line, ``develop`` for the next minor. A
-pull request is for a change to code or behaviour under :file:`pcapkit/`, in a
-workflow under :file:`.github/` or in a packaging or configuration file, and for any
-change to the changelog (:ref:`release-lines`). A fix for a red ``main`` goes
-direct, whatever it touches, freeze or not. Every other direct push to ``main`` waits
+direct change touches the changelog only to fix a nit in an existing entry -- the
+entry's wording, or a claim it gets wrong -- with ``python util/changelog_md.py``
+regenerating :file:`CHANGELOG.md` from the newest entry (:issue:`4188`). A pull
+request is for a change to code or behaviour under :file:`pcapkit/`, in a workflow
+under :file:`.github/` or in a packaging or configuration file, and for any other
+change to the changelog, such as an entry added or moved between kinds or sections
+(:ref:`release-lines`). A fix for a red ``main`` goes direct, whatever it touches,
+freeze or not. Every other direct push to ``main`` waits
 out the release freeze below, which does not hold for ``develop``. Every direct push, to
 either branch, first checks that no open pull request edits the same hunk.
 It lands as one commit per logical change, never a stack of worker or fix commits, its
@@ -864,9 +870,10 @@ Briefs
    round's commits go on top of the pushed commit, so a delta review reads them alone,
    and are squashed into it just before the ``--force-with-lease`` push under the
    fix-round threshold; no other push or post, no label, reviewer request or notes store
-   edit, and no changelog edit outside the release's central changelog pull request or a
-   single-change patch release's own pull request; no sub-agents; no kill by pattern;
-   labels are set by hand, and one login posts everything;
+   edit, and no changelog edit outside the release's central changelog pull request, a
+   single-change patch release's own pull request or a direct change fixing a nit in an
+   existing entry; no sub-agents; no kill by pattern; labels are set by hand, and one
+   login posts everything;
 *  the parallel streams and the files each owns, which are off limits;
 *  the prose budget -- the documentation rules apply to code comments too;
 *  what to report: each commit's sha as soon as it exists, so the cross-review starts
