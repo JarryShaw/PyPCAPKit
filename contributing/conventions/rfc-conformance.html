@@ -817,6 +817,12 @@ not (<a class="extlink-issue reference external" href="https://github.com/JarryS
 on the pages <a class="reference internal" href="../../pcapkit/foundation/engines/index.html#mimic-mode"><span class="std std-ref">Mimic Mode</span></a> indexes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3234">#3234</a>). Where that engine
 reads silently, <a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> reads on without a warning; where it refuses,
 <a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> refuses.</p></li>
+<li><p><strong>A site that departs from its engine on purpose gives the reason</strong>, in its
+Mimic Mode cell or on its protocol’s page, not only that <a class="reference internal" href="../../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> does not
+follow it, ruled by the owner in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3298">#3298</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3283">#3283</a>). A PCAP-NG
+Section Header Block whose Major Version is not 1 is refused under every value,
+and its page says why: following dpkt would read a later section in the wrong
+byte order, and following Scapy would end the read with only a warning.</p></li>
 <li><p><strong>Where that engine reads a value on but flags it, the value is as unset</strong>,
 ruled by the owner on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3316">#3316</a>, since the engine only tolerates it: one
 its RFC refuses warns on a parse and reads on, rebuilds byte-exactly, and is

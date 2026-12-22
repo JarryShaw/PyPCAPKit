@@ -1350,7 +1350,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :rfc:`4366#section-3.3`'s ``hash_present``, a count of hashes
        (:file:`scapy/layers/tls/handshake.py`); a DTLS record's as unset.
        Scapy reads one under SSL 3.0 too, which :mod:`pcapkit` does not
-       follow
+       follow, as SSL 3.0 does not define it (:rfc:`6101#section-5.6`)
    * - TLS and DTLS ``CertificateStatus``, :meth:`SSL._read_hnd_certificate_status
        <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_certificate_status>`
      - unset
@@ -1369,7 +1369,10 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``OCSPResponseList`` (:rfc:`6961#section-2.2`), whose empty list is as
        unset too, as ``tls_dissect_hnd_certificate_status`` bounds it by 1
        (:file:`dissectors/packet-tls-utils.c`). Wireshark reads one under SSL
-       3.0 and TLS 1.3 too, which :mod:`pcapkit` does not follow
+       3.0 and TLS 1.3 too, which :mod:`pcapkit` does not follow, as SSL 3.0
+       does not define it (:rfc:`6101#section-5.6`) and TLS 1.3 carries the
+       status in a ``status_request`` extension of the ``Certificate``
+       (:rfc:`9846#section-4.5.1.1`)
    * -
      - ``dpkt``
      - in a TLS record, read and built silently, as DPKT reads no
@@ -1402,7 +1405,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - in a TLS record, read and built silently, as ``TLSSupplementalData``
        checks no bound (:file:`scapy/layers/tls/handshake.py`); a DTLS
        record's as unset. Scapy reads one under SSL 3.0 too, which
-       :mod:`pcapkit` does not follow
+       :mod:`pcapkit` does not follow, as SSL 3.0 does not define it
+       (:rfc:`6101#section-5.6`)
    * - TLS 1.3 and DTLS 1.3 ``KeyUpdate``, :meth:`SSL._read_hnd_key_update
        <pcapkit.protocols.application.ssl.protocol.SSL._read_hnd_key_update>`
      - unset
