@@ -67,10 +67,10 @@ from pcapkit.const.mqtt.retain_handling import RetainHandling as Enum_RetainHand
 from pcapkit.protocols.application.mqtt.const import MQTT_PROTOCOL_NAME
 from pcapkit.protocols.application.mqtt.protocol import MQTT
 from pcapkit.protocols.application.mqtt.schema import MQTT as Schema_MQTT
-from pcapkit.protocols.application.mqttv5.const import (MQTTV5_BINARY, MQTTV5_BYTE, MQTTV5_EMPTY,
-                                                        MQTTV5_FOUR_BYTE, MQTTV5_LEVEL,
-                                                        MQTTV5_MIMIC_ACCEPT, MQTTV5_NON_ZERO,
-                                                        MQTTV5_PAIR, MQTTV5_PROPERTIES_AUTH,
+from pcapkit.protocols.application.mqttv5.const import (_MQTTV5_MIMIC, MQTTV5_BINARY, MQTTV5_BYTE,
+                                                        MQTTV5_EMPTY, MQTTV5_FOUR_BYTE,
+                                                        MQTTV5_LEVEL, MQTTV5_NON_ZERO, MQTTV5_PAIR,
+                                                        MQTTV5_PROPERTIES_AUTH,
                                                         MQTTV5_PROPERTIES_CONNACK,
                                                         MQTTV5_PROPERTIES_CONNECT,
                                                         MQTTV5_PROPERTIES_DISCONNECT,
@@ -102,9 +102,8 @@ from pcapkit.protocols.application.mqttv5.data import Subscribe as Data_Subscrib
 from pcapkit.protocols.application.mqttv5.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv5.data import UnsubAck as Data_UnsubAck
 from pcapkit.protocols.application.mqttv5.data import Unsubscribe as Data_Unsubscribe
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import Mapping
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -867,7 +866,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = self._mimic('value')
+        mimic = engine_verdict(self._mimic, 'value')
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, options in entries:
             self._check_topic_filter(topic_filter)
@@ -1138,7 +1137,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         auth = type_ == Enum_PacketType.AUTH
         if auth and len(body) == 1:
             nonconforming('MQTT v5.0: invalid AUTH: a Reason Code with no Property Length',
-                          mimic=self._mimic('value'))
+                          mimic=engine_verdict(self._mimic, 'value'))
         if code is not None:
             self._check_reason(type_, code, MQTTV5_REASONS_AUTH if auth else MQTTV5_REASONS_DISCONNECT)
         model = Data_Auth if auth else Data_Disconnect
@@ -1303,7 +1302,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             Their data models.
 
         """
-        mimic = self._mimic('value')
+        mimic = engine_verdict(self._mimic, 'value')
         seen = set()  # type: set[int]
         properties = []  # type: list[Data_Property]
         for code, value, identifier_width, value_width in found:
@@ -1361,29 +1360,11 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if code not in allowed:
-            nonconforming(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}', mimic=self._mimic('value'))
+            nonconforming(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}',
+                          mimic=engine_verdict(self._mimic, 'value'))
 
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken: ``'value'``, ``'empty'`` for an empty Topic Name
-                or Topic Filter, ``'publish_qos'`` for a PUBLISH packet of QoS 3,
-                ``'property_identifier'`` for a Property Identifier of more octets
-                than its value takes, or ``'variable_integer'`` for another
-                Variable Byte Integer of more.
-
-        Returns:
-            ``'accept'`` where the engine reads and builds the value silently, as
-            :data:`~pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT`
-            lists them: ``dissect_mqtt`` in
-            :file:`epan/dissectors/packet-mqtt.c` checks none of the rules but an
-            empty topic, which ``ei_illegal_length`` flags, and reads a Property
-            Identifier as one octet; :obj:`None` where it flags the value or has
-            no layout for it, as Scapy reads MQTT 3.1.1's layouts alone and DPKT
-            has no MQTT layer.
-
-        """
-        return 'accept' if config.MIMIC in MQTTV5_MIMIC_ACCEPT[site] else None
+    #: Each site's verdicts, ``{site: {engine: verdict}}``, here and at the sites
+    #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
+    #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
+    #: engines of :data:`~pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT`.
+    _mimic = _MQTTV5_MIMIC

@@ -71,7 +71,8 @@ it no format.
    .. automethod:: _read_control_packet
    .. automethod:: _make_control_packet
    .. automethod:: _maker_of
-   .. automethod:: _mimic
+   .. autoattribute:: _mimic
+      :no-value:
 
 .. _mimic-mode-mqttv311:
 

@@ -89,7 +89,8 @@ octets, as its Payload Format Indicator is a property rather than a format.
    .. automethod:: _check_properties
    .. automethod:: _make_reason
    .. automethod:: _check_reason
-   .. automethod:: _mimic
+   .. autoattribute:: _mimic
+      :no-value:
 
 .. _mimic-mode-mqttv5:
 

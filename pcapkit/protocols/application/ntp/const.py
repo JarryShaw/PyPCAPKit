@@ -4,8 +4,12 @@
 .. versionadded:: 1.11.0
 
 """
+from typing import TYPE_CHECKING
 
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
+
+if TYPE_CHECKING:
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = [
     'NTP_VERSIONS', 'NTP_CONTROL_MODE', 'NTP_PRIVATE_MODE',
@@ -73,3 +77,10 @@ NTP_MIMIC_ACCEPT = {
     'extension_unaligned': frozenset({'scapy'}),
     'control': frozenset({'wireshark', 'scapy'}),
 }
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: ``'accept'``
+#: for the engines of :data:`NTP_MIMIC_ACCEPT` (:issue:`4198`).
+_NTP_MIMIC = {
+    site: dict.fromkeys(engines, 'accept') for site, engines in NTP_MIMIC_ACCEPT.items()
+}  # type: dict[str, dict[str, Verdict]]

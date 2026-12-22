@@ -126,7 +126,7 @@ FAMILIES = {
     'pcapkit.protocols.application.http.const': ('application.httpv1', 'application.httpv2'),
     # MQTT 3.1.1 and MQTT 5.0 subclass MQTT, whose Protocol Name they share.
     'pcapkit.protocols.application.mqtt.const': ('application.mqttv311', 'application.mqttv5'),
-    # NTPMessage and NTPControl subclass NTP, whose Modes and lengths they share.
+    # NTPMessage and NTPControl subclass NTP, whose Modes, lengths and mimic table they share (#4198).
     'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
     # RIPv1, RIPv2 and RIPng subclass RIP, whose header, entry length and commands
     # they share, and the first two its entry and extension-header schema helpers (#2982).

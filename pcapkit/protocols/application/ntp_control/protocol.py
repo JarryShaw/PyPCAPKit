@@ -50,7 +50,8 @@ from pcapkit.const.ntp.leap_indicator import LeapIndicator as Enum_LeapIndicator
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
 from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.corekit.schema.short_read import cut_on_its_own
-from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_ALIGN, NTP_CONTROL_DATA_MAX,
+from pcapkit.protocols.application.ntp.const import (_NTP_MIMIC, NTP_CONTROL_ALIGN,
+                                                     NTP_CONTROL_DATA_MAX,
                                                      NTP_CONTROL_HEADER_LENGTH, NTP_CONTROL_MODE,
                                                      NTP_CONTROL_RESERVED_OPCODES,
                                                      NTP_WIRESHARK_AUTH_OPCODES,
@@ -59,7 +60,7 @@ from pcapkit.protocols.application.ntp.protocol import NTP
 from pcapkit.protocols.application.ntp_control.data import NTPControl as Data_NTPControl
 from pcapkit.protocols.application.ntp_control.schema import NTPControl as Schema_NTPControl
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -189,11 +190,11 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         leap = Enum_LeapIndicator.get(schema.flags['li'])
         if leap != Enum_LeapIndicator.No_Warning:
             nonconforming(f'{self.alias}: invalid leap indicator: {int(leap)}, not 0 in a control message',
-                          mimic=self._mimic('control'))
+                          mimic=engine_verdict(_NTP_MIMIC, 'control'))
         control = schema.control
         if control['opcode'] in NTP_CONTROL_RESERVED_OPCODES and not cut_on_its_own(schema, 'control'):
             nonconforming(f'{self.alias}: invalid opcode: {control["opcode"]}, which is reserved',
-                          mimic=self._mimic('control'))
+                          mimic=engine_verdict(_NTP_MIMIC, 'control'))
 
         count = schema.count
         trailer = schema.trailer
@@ -202,10 +203,10 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
                                 f'{len(trailer)} octets after the header')
         if count > NTP_CONTROL_DATA_MAX:
             nonconforming(f'{self.alias}: invalid count: {count}, more than {NTP_CONTROL_DATA_MAX} octets',
-                          mimic=self._mimic('control'))
+                          mimic=engine_verdict(_NTP_MIMIC, 'control'))
         rest = trailer[count:]
         padding = rest[:self._pad_length(count, response=bool(control['response']), opcode=control['opcode'])]
-        check_padding(padding, name=self.alias, verdict=self._mimic('control'))
+        check_padding(padding, name=self.alias, verdict=engine_verdict(_NTP_MIMIC, 'control'))
 
         ntp = Data_NTPControl(
             leap=leap,

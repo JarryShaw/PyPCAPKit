@@ -37,11 +37,9 @@ from typing import TYPE_CHECKING, Generic
 from pcapkit.const.ntp.mode import Mode as Enum_Mode
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_MODE, NTP_MIMIC_ACCEPT,
-                                                     NTP_PRIVATE_MODE, NTP_VERSIONS)
+from pcapkit.protocols.application.ntp.const import NTP_CONTROL_MODE, NTP_PRIVATE_MODE, NTP_VERSIONS
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -238,23 +236,6 @@ class NTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
 
         """
         return int(self._make_index(mode, Enum_Mode, bits=3, name='mode', alias=self.alias))
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value breaking a rule.
-
-        Args:
-            site: The rule broken: ``'mode'``, ``'reference_id'``,
-                ``'extension_short'``, ``'extension_unaligned'`` or
-                ``'control'``, as :data:`~pcapkit.protocols.application.ntp.const.NTP_MIMIC_ACCEPT`
-                keys them.
-
-        Returns:
-            ``'accept'`` where the engine reads and builds the value silently;
-            :obj:`None` where it flags the value, or has no layout for it.
-
-        """
-        return 'accept' if config.MIMIC in NTP_MIMIC_ACCEPT[site] else None
 
     def _read_mac(self, trailer: 'bytes') -> 'tuple[tuple[str, Any], ...]':
         """Read a MAC or an authenticator, a Key Identifier and a Message Digest.
