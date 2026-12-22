@@ -55,14 +55,14 @@ holds the data models of the UPDATE and the NOTIFICATION.
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
    .. automethod:: __init__
-   .. automethod:: __new__
    .. automethod:: __length_hint__
+   .. automethod:: __new__
 
    .. rubric:: Utilities
 
@@ -71,9 +71,8 @@ holds the data models of the UPDATE and the NOTIFICATION.
    .. automethod:: _mimic
    .. automethod:: _check_bgp_header
    .. automethod:: _check_bgp_version
+   .. automethod:: _peek
    .. automethod:: _version_of
-   .. automethod:: _member_of_version
-   .. automethod:: _construction_member
    .. automethod:: _import_next_layer
    .. automethod:: _import_next_message
    .. automethod:: _check_classful_header
@@ -100,6 +99,8 @@ holds the data models of the UPDATE and the NOTIFICATION.
    .. automethod:: _check_classful_address
    .. automethod:: _make_classful_octets
    .. automethod:: _classful_items
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
 
 Version Dispatch
 ----------------
@@ -685,9 +686,6 @@ Auxiliary Data
 --------------
 
 .. autodata:: pcapkit.protocols.application.bgp.protocol._MEMBERS
-   :no-value:
-
-.. autodata:: pcapkit.protocols.application.bgp.protocol._MODELS
    :no-value:
 
 .. rubric:: Footnotes

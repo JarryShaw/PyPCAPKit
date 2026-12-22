@@ -84,7 +84,8 @@ from pcapkit.protocols.application.bgp.data import Notification as Data_Notifica
 from pcapkit.protocols.application.bgp.data import Origin as Data_Origin
 from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAttribute
 from pcapkit.protocols.application.bgp.data import Update as Data_Update
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
+from pcapkit.protocols.family import VersionedBase
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -118,27 +119,13 @@ __all__ = ['BGP', 'BGPContext']
 #: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _TCP: 'ModuleDescriptor[AppType_TCP]' = ModuleDescriptor('pcapkit.const.reg.apptype.tcp', 'TCP')
 
-#: Each member's own version and the member, resolved in
-#: :meth:`BGP._member_of_version` rather than imported, so its first import holds
-#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
+#: Each member's own version and the member, resolved on first use rather than imported,
+#: so its first import holds :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[BGP]], ...]' = (
     (1, ModuleDescriptor('pcapkit.protocols.application.bgpv1.protocol', 'BGPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.application.bgpv2.protocol', 'BGPv2')),
     (3, ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3')),
     (4, ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4')),
-)
-
-#: Each member's data model and the member, by which :meth:`BGP.from_data` picks
-#: it, as no data model carries the version.
-_MODELS: 'tuple[tuple[ModuleDescriptor[Any], ModuleDescriptor[BGP]], ...]' = (
-    (ModuleDescriptor('pcapkit.protocols.application.bgpv1.data', 'BGPv1'),
-     ModuleDescriptor('pcapkit.protocols.application.bgpv1.protocol', 'BGPv1')),
-    (ModuleDescriptor('pcapkit.protocols.application.bgpv2.data', 'BGPv2'),
-     ModuleDescriptor('pcapkit.protocols.application.bgpv2.protocol', 'BGPv2')),
-    (ModuleDescriptor('pcapkit.protocols.application.bgpv3.data', 'BGPv3'),
-     ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3')),
-    (ModuleDescriptor('pcapkit.protocols.application.bgpv4.data', 'BGPv4'),
-     ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4')),
 )
 
 
@@ -243,7 +230,7 @@ class BGPContext(ProtocolContext):
                 f'extended_message={self.__extended_message__!r}, add_path={sorted(self.__add_path__)!r})')
 
 
-class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
+class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
     """This class implements all protocols in the BGP family.
 
     - Border Gateway Protocol, BGP-1
@@ -273,6 +260,9 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
     #: ``version``, which names the member and which :meth:`make` does not take, as
     #: a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
 
     ##########################################################################
     # Properties.
@@ -308,31 +298,6 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return ('BGP', 'BGP-3', 'BGP-4')
-
-    @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the member whose data
-            model ``data`` is.
-
-        Raises:
-            ProtocolError: If ``data`` is no member's data model, on this class. A
-                :obj:`dict` is refused, as no key picks a member.
-
-        """
-        if cls is not BGP:
-            return super().from_data(data, **kwargs)
-        for model, member in _MODELS:
-            if isinstance(data, model.klass):
-                return cast('Self', member.klass.from_data(data, **kwargs))
-        raise ProtocolError('BGP: invalid data: must be a BGPv1, BGPv2, BGPv3 or BGPv4 data model')
 
     @classmethod
     def index_member(cls) -> 'AppType_TCP':
@@ -411,54 +376,6 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         keywords = self._start_parse(file, layer, protocol, context, {}, fields)
         self.__post_init__(file, length, **keywords)
         self._info.__update__(packet=self.packet.payload)
-
-    @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'BGP':
-        """Create the member a parse or a construction of this class describes.
-
-        The ``version`` keyword names the member. Without it, octets give the
-        member :meth:`_version_of` finds, and fields are refused. That member's
-        ``__init__`` then runs with the same arguments. A subclass of this class
-        is created as itself.
-
-        Args:
-            file: Source packet stream; omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the member.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names no member, or if
-                fields come without it, or octets within ``length`` are empty,
-                whatever the :class:`BGPContext` names (:issue:`3948`).
-
-        """
-        if cls is not BGP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
-        file = cast('Optional[IO[bytes]]', file)
-        if file is None:
-            raise _nothing_to_parse(BGP)
-        version = kwargs.get('version')
-        if version is None:
-            size = BGP_HEADER_LENGTH + 1 if length is None else min(length, BGP_HEADER_LENGTH + 1)
-            offset = file.tell()
-            head = file.read(size)
-            file.seek(offset)
-            if not head:
-                # NOTE: As the shared VersionedBase refuses it, the context aside, since no
-                # message of any version is empty (#3948).
-                raise ProtocolError('BGP: an empty packet names no member')
-            version = cls._version_of(head, kwargs.get('context'))
-        member = cls._member_of_version(version)
-        return member.__new__(member, file, length, **kwargs)
 
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the header's."""
@@ -585,6 +502,22 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: [Type 1] unsupported version: {octets[0]}')
 
     @classmethod
+    def _peek(cls, file: 'IO[bytes]', length: 'Optional[int]') -> 'bytes':
+        """Read the octets :meth:`_version_of` reads, leaving ``file`` where it was.
+
+        Args:
+            file: Source packet stream.
+            length: Length of packet data, which bounds the octets read.
+
+        Returns:
+            Up to the header and the octet past it, an OPEN's Version, as a
+            shorter message, such as a KEEPALIVE, still names its member.
+
+        """
+        size = BGP_HEADER_LENGTH + 1
+        return super()._peek(file, size if length is None else min(length, size))
+
+    @classmethod
     def _version_of(cls, head: 'bytes', context: 'Any') -> 'int':
         """The version of the message ``head`` opens.
 
@@ -619,65 +552,6 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 raise ProtocolError('BGP: invalid version: 1')
             return head[BGP_HEADER_LENGTH]
         return 4 if named is None else named
-
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[BGP]':
-        """The member that reads a ``version`` of BGP.
-
-        Args:
-            version: Version of BGP.
-
-        Returns:
-            :class:`~pcapkit.protocols.application.bgpv1.protocol.BGPv1`,
-            :class:`~pcapkit.protocols.application.bgpv2.protocol.BGPv2`,
-            :class:`~pcapkit.protocols.application.bgpv3.protocol.BGPv3` and
-            :class:`~pcapkit.protocols.application.bgpv4.protocol.BGPv4` for ``1``,
-            ``2``, ``3`` and ``4``.
-
-        Raises:
-            ProtocolError: For any other ``version``, or one that is no :obj:`int`, as
-                a :obj:`bool` or a :obj:`float` is even where it equals one.
-
-        """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'BGP: invalid version: {version!r}')
-
-    @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The member :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
-
-        On this class, the member ``version`` names; on another, the class itself,
-        of which ``version`` must name the member it is or derives from.
-        ``version`` is taken out of ``fields``, as the member's :meth:`make` does
-        not read it.
-
-        Args:
-            fields: Construction keywords.
-
-        Returns:
-            The member, or the class itself.
-
-        Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                no member; or if it is not the class's own version, which a
-                subclass outside the members does not have.
-
-        """
-        version = fields.pop('version', None)
-        klass = cls  # type: Type[BGP]
-        if cls is BGP:
-            if version is None:
-                versions = ' or '.join(f'version={number}' for number, _ in _MEMBERS)
-                raise ProtocolError(f'BGP: no version to build with; pass {versions}')
-            klass = cls._member_of_version(version)
-        if version is not None and not issubclass(klass, cls._member_of_version(version)):
-            inside = issubclass(klass, tuple(member.klass for _, member in _MEMBERS))
-            raise ProtocolError(f'{klass.__name__}: version={version!r} names another member' if inside
-                                else f'{klass.__name__}: no version of its own to match version={version!r}')
-        return cast('Type[Self]', klass)
 
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
                            packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
@@ -823,8 +697,8 @@ class BGP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         if config.MIMIC not in ('wireshark', 'scapy'):
             return None
-        # NOTE: Uninitialised, as BGP.__new__ returns a member, since neither verdict reads its state.
-        reader = cast(BGPv4, BGPv4.__new__(BGPv4))
+        # NOTE: Uninitialised, since neither verdict reads its state.
+        reader = BGPv4.__new__(BGPv4)
         if config.MIMIC == 'wireshark':
             return reader._mimic_bgp_message(type_, length, data)  # pylint: disable=protected-access
         return reader._scapy_bgp_message(type_, data)  # pylint: disable=protected-access
