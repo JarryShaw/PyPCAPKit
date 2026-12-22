@@ -41,6 +41,7 @@ from pcapkit.const.radius.code import Code as Enum_Code
 from pcapkit.const.radius.extended_attribute import ExtendedAttribute as Enum_ExtendedAttribute
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LENGTH, RADIUS_FIXED,
@@ -80,6 +81,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+    from pcapkit.corekit.schema.option_length import Rule
     from pcapkit.protocols.link.eap.protocol import EAP
 
     #: Code of an attribute, its Type, or the ``Type.Extended-Type`` of one in
@@ -1051,8 +1053,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
 
         """
         name = self._radius_name(code)
-        if not RADIUS_MINIMUM['ipv6prefix'] <= len(data) <= 18:
-            raise ProtocolError(f'{self.alias}: {name} invalid ipv6prefix: {len(data)} octet(s)')
+        self._check_radius_size(code, 'ipv6prefix', data, (range(RADIUS_MINIMUM['ipv6prefix'], 18 + 1),))
         reserved, prefix_length, prefix = data[0], data[1], data[2:]
         if prefix_length > 128 or prefix_length > 8 * len(prefix):
             raise ProtocolError(f'{self.alias}: {name} invalid prefix length: {prefix_length}')
@@ -1747,22 +1748,33 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: no attribute methods named {name!r}')
         return parser, constructor
 
-    def _check_radius_size(self, code: 'AttributeCode', dtype: 'str', data: 'bytes') -> 'None':
+    def _check_radius_size(self, code: 'AttributeCode', dtype: 'str', data: 'bytes',
+                           rule: 'Optional[Rule]' = None) -> 'None':
         """Check a value's octets against those its data type takes (:rfc:`8044#section-3`).
 
         Args:
             code: Attribute code.
             dtype: Data type, as :attr:`__attribute__` names it.
             data: Value.
+            rule: The octets it takes, the fields of a
+                :class:`~pcapkit.corekit.schema.option_length.Length`;
+                :data:`None` for those of
+                :data:`~pcapkit.protocols.application.radius.const.RADIUS_FIXED`,
+                or else at least those of
+                :data:`~pcapkit.protocols.application.radius.const.RADIUS_MINIMUM`.
 
         Raises:
-            ProtocolError: If ``data`` is not of the octets of a fixed-size data
-                type, or short of those of another.
+            ProtocolError: If ``data`` breaks ``rule``, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`).
 
         """
-        fixed = RADIUS_FIXED.get(dtype)
-        if (len(data) != fixed) if fixed is not None else (len(data) < RADIUS_MINIMUM[dtype]):
-            raise ProtocolError(f'{self.alias}: {self._radius_name(code)} invalid {dtype}: {len(data)} octet(s)')
+        if rule is None:
+            fixed = RADIUS_FIXED.get(dtype)
+            rule = (fixed, True) if fixed is not None else (RADIUS_MINIMUM[dtype], False)
+        check_length(len(data), rule, {}, dtype, name=self.alias, structural=True,
+                     message=lambda name, length, wants: f'{name}: {self._radius_name(code)} invalid {dtype}: '
+                                                         f'{length} octet(s)')
 
     def _read_extended_type(self, code: 'AttributeCode', octet: 'int') -> 'Enum_ExtendedAttribute | int':
         """Read an Extended-Type as its ``Type.Extended-Type``.

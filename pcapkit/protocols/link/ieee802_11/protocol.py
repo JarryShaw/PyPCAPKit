@@ -88,6 +88,7 @@ from pcapkit.const.ieee802_11.type import Type as Enum_Type
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.io import _read_stream
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.link.ieee802_11.const import (AUTHENTICATION_WITH_ELEMENTS, DATA_WITH_BODY,
                                                      SUBTYPE)
 from pcapkit.protocols.link.ieee802_11.data import ATIM as Data_ATIM
@@ -137,6 +138,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
+    from pcapkit.corekit.schema.option_length import Rule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -1440,8 +1442,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 other than ``1``, or ends inside a field or past the last.
 
         """
-        if len(data) < 2:
-            raise ProtocolError(f'{self.alias}: [Element {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Element {code}]', data, (2, False))
         version = int.from_bytes(data[0:2], 'little')
         if version != 1:
             raise ProtocolError(f'{self.alias}: [Element {code}] unsupported version: {version}')
@@ -1453,13 +1454,11 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 break
             if kind in ('suites', 'pmkids'):
                 start = offset + 2
-                if start > len(data):
-                    raise ProtocolError(f'{self.alias}: [Element {code}] invalid length: {len(data)}')
+                self._check_ieee802_11_size(f'[Element {code}]', data, (start, False))
                 offset = start + int.from_bytes(data[offset:start], 'little') * (4 if kind == 'suites' else 16)
             else:
                 start, offset = offset, offset + (4 if kind == 'suite' else 2)
-            if offset > len(data):
-                raise ProtocolError(f'{self.alias}: [Element {code}] invalid length: {len(data)}')
+            self._check_ieee802_11_size(f'[Element {code}]', data, (offset, False))
             chunk = data[start:offset]
             if kind == 'suite':
                 value = Data_Suite(oui=chunk[:3], type=chunk[3])  # type: Any
@@ -1471,8 +1470,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             else:
                 value = int.from_bytes(chunk, 'little')
             values.append(value)
-        if offset != len(data):
-            raise ProtocolError(f'{self.alias}: [Element {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Element {code}]', data, (offset, True))
         values += [None] * (6 - len(values))
         return Data_RSN(
             version=version,
@@ -1592,16 +1590,15 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 Information says the element is.
 
         """
-        if len(data) < 17:
-            raise ProtocolError(f'{self.alias}: [Extension {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Extension {code}]', data, (17, False))
         phy = int.from_bytes(data[6:17], 'little')
         end = 17 + 4 + 4 * (phy >> 3 & 1) + 4 * (phy >> 4 & 1)
         rest = data[end:]
         if phy >> 55 & 1:
-            if len(data) < end + 1 or len(rest) != _ppe_thresholds_length(rest[0]):
-                raise ProtocolError(f'{self.alias}: [Extension {code}] invalid length: {len(data)}')
-        elif len(data) != end:
-            raise ProtocolError(f'{self.alias}: [Extension {code}] invalid length: {len(data)}')
+            self._check_ieee802_11_size(f'[Extension {code}]', data, (end + 1, False))
+            self._check_ieee802_11_size(f'[Extension {code}]', data, (end + _ppe_thresholds_length(rest[0]), True))
+        else:
+            self._check_ieee802_11_size(f'[Extension {code}]', data, (end, True))
         return Data_HECapabilities(
             mac_capabilities=int.from_bytes(data[0:6], 'little'),
             phy_capabilities=phy,
@@ -1624,12 +1621,10 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 Parameters says the element is.
 
         """
-        if len(data) < 6:
-            raise ProtocolError(f'{self.alias}: [Extension {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Extension {code}]', data, (6, False))
         parameters = int.from_bytes(data[0:3], 'little')
         sizes = (3 * (parameters >> 14 & 1), parameters >> 15 & 1, 5 * (parameters >> 17 & 1))
-        if len(data) != 6 + sum(sizes):
-            raise ProtocolError(f'{self.alias}: [Extension {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Extension {code}]', data, (6 + sum(sizes), True))
         vht = data[6:6 + sizes[0]]
         cohosted = data[6 + sizes[0]:6 + sizes[0] + sizes[1]]
         six_ghz = data[6 + sizes[0] + sizes[1]:]
@@ -2417,12 +2412,13 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             size: Octets of the fixed fields.
 
         Raises:
-            ProtocolError: If ``data`` is shorter than ``size``.
+            ProtocolError: If ``data`` is shorter than ``size``, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`).
 
         """
-        if len(data) < size:
-            raise ProtocolError(f'{self.alias}: [Subtype {code}] invalid body: {len(data)} octets, '
-                                f'short of its {size} octets of fixed fields')
+        check_length(len(data), (size, False), {}, code, name=f'{self.alias}: [Subtype {code}]', structural=True,
+                     message=f'{{name}} invalid body: {{length}} octets, short of its {size} octets of fixed fields')
 
     def _check_ieee802_11_length(self, code: 'Enum_ElementID', data: 'bytes', low: 'int', high: 'int') -> 'None':
         """Check that an element's data is of a length it allows.
@@ -2434,11 +2430,29 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             high: Most octets it allows.
 
         Raises:
-            ProtocolError: If ``data`` is shorter than ``low`` or longer than ``high``.
+            ProtocolError: If ``data`` is shorter than ``low`` or longer than
+                ``high``, as :meth:`_check_ieee802_11_size` refuses it.
 
         """
-        if not low <= len(data) <= high:
-            raise ProtocolError(f'{self.alias}: [Element {code}] invalid length: {len(data)}')
+        self._check_ieee802_11_size(f'[Element {code}]', data, (range(low, high + 1),))
+
+    def _check_ieee802_11_size(self, label: 'str', data: 'bytes', rule: 'Rule') -> 'None':
+        """Refuse an element's data of a Length its reader does not decode.
+
+        Args:
+            label: The element, as ``'[Element 48]'`` or ``'[Extension 35]'``.
+            data: Element data.
+            rule: The Lengths the reader decodes, the fields of a
+                :class:`~pcapkit.corekit.schema.option_length.Length`.
+
+        Raises:
+            ProtocolError: If ``data`` breaks ``rule``, under every engine, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`).
+
+        """
+        check_length(len(data), rule, {}, label, name=f'{self.alias}: {label}', structural=True,
+                     message='{name} invalid length: {length}')
 
     def _get_payload(self) -> 'bytes':
         """Get the octets after the frame body :meth:`read` decodes.

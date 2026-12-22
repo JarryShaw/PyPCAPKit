@@ -71,6 +71,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.application.dhcp.data import ArchitectureTypes as Data_ArchitectureTypes
 from pcapkit.protocols.application.dhcp.data import ClientNDI as Data_ClientNDI
 from pcapkit.protocols.application.dhcp.data import Number as Data_Number
@@ -216,6 +217,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
+    from pcapkit.corekit.schema.option_length import Rule
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
 
     #: Parser of an option's data, given its code and octets.
@@ -1686,8 +1688,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If ``data`` is not a multiple of 16 octets.
 
         """
-        if len(data) % 16:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcpv6_length(code, data, (range(0, 0x10000, 16),))
         return Data_Addresses(addresses=tuple(ipaddress.IPv6Address(data[index:index + 16])
                                               for index in range(0, len(data), 16)))
 
@@ -2190,8 +2191,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If ``data`` is not 2 to 17 octets.
 
         """
-        if not 1 < len(data) <= 1 + 16:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcpv6_length(code, data, (range(2, 1 + 16 + 1),))
         if not 0 < data[0] <= 128:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid prefix length: {data[0]}, not 1 to 128',
                                    'pd_exclude_len')
@@ -2702,8 +2702,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If ``data`` is neither 16 nor 32 octets.
 
         """
-        if len(data) not in (16, 16 + 16):
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcpv6_length(code, data, ((16, 16 + 16),))
         if data[0] & 0x7F:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid Z bits: {data[0] & 0x7F:#04x}, which '
                                    'must be zero', 'mpl_reserved')
@@ -2773,8 +2772,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If ``data`` is not a MAC address.
 
         """
-        if len(data) != len(self._make_mac_addr('00:00:00:00:00:00')):
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._read_dhcpv6_size(code, data, len(self._make_mac_addr('00:00:00:00:00:00')), exact=True)
         return Data_AccessPointBSSID(bssid=self._read_mac_addr(data))
 
     def _read_opt_mud_url(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
@@ -3110,8 +3108,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If ``data`` is not a multiple of two octets.
 
         """
-        if len(data) % 2:
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcpv6_length(code, data, (range(0, 0x10000, 2),))
         quadrants = tuple(Data_SLAPQuadrant(quadrant=data[pos], preference=data[pos + 1])
                           for pos in range(0, len(data), 2))
         for quadrant, count in collections.Counter(item.quadrant for item in quadrants).items():
@@ -4940,11 +4937,30 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             exact: Whether ``data`` is ``size`` octets exactly.
 
         Raises:
-            ProtocolError: If ``data`` is shorter, or with ``exact`` longer.
+            ProtocolError: If ``data`` is shorter, or with ``exact`` longer, as
+                :meth:`_check_dhcpv6_length` refuses it.
 
         """
-        if len(data) < size or (exact and len(data) != size):
-            raise ProtocolError(f'{self.alias}: [Option {code}] invalid length: {len(data)}')
+        self._check_dhcpv6_length(code, data, (size, exact))
+
+    def _check_dhcpv6_length(self, code: 'Enum_Option', data: 'bytes', rule: 'Rule') -> 'None':
+        """Refuse an option's data of a Length its reader does not decode.
+
+        Args:
+            code: Option code.
+            data: The octets.
+            rule: The Lengths the reader decodes, the fields of a
+                :class:`~pcapkit.corekit.schema.option_length.Length`; a multiple
+                is bounded by the 16-bit Option Length.
+
+        Raises:
+            ProtocolError: If ``data`` breaks ``rule``, under every engine, as
+                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                refuses a structural Length (:issue:`3945`).
+
+        """
+        check_length(len(data), rule, {}, code, name=f'{self.alias}: [Option {code}]', structural=True,
+                     message='{name} invalid length: {length}')
 
     def _read_dhcpv6_hwaddr(self, hardware: 'Enum_Hardware', data: 'bytes') -> 'Union[str, bytes]':
         """Read a link-layer address.
