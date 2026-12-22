@@ -46,7 +46,6 @@ message, and may be one its sender could not read or found invalid.
 
    .. rubric:: Utilities
 
-   .. automethod:: _mimic
    .. automethod:: _read_header
    .. automethod:: _read_flags
    .. automethod:: _read_message_padding

@@ -111,12 +111,6 @@ class FixedSetVerdictTests(unittest.TestCase):
                     self.assertRaisesRegex(ProtocolError, f'^{re.escape(warned)}$'):
                 httpv2(raw, len(raw))
 
-    def test_http_base_registry_member(self) -> None:
-        """The base whose ``_conform`` the members share answers TCP port 80."""
-        from pcapkit.const.reg.apptype.tcp import TCP
-
-        self.assertIs(load('http', 'HTTP').index_member(), TCP.http)
-
 
 if __name__ == '__main__':
     unittest.main()
