@@ -1813,9 +1813,9 @@ suite as the gate.
 * **The default.** A module that states no tier is ``LATEST``, so a new module runs
   on ``latest`` until it says why every leg needs it. ``__tier__ = 'LATEST'`` is
   optional, and records why a module someone might expect on every leg is not; a
-  module that compares ``sys.version_info``, ``sys.implementation`` or
-  ``sys.maxsize``, reads
-  ``sys.flags``, calls ``sysconfig.get_config_var()`` or probes :mod:`sys` with
+  module that compares ``sys.version_info``, ``sys.implementation``,
+  ``sys.maxsize`` or the like, reads ``sys.flags`` or ``sys._is_gil_enabled``,
+  calls ``sysconfig.get_config_var()`` or probes :mod:`sys` with
   ``hasattr``/``getattr`` has to state its tier either way, so a version gate never
   lands on ``latest`` alone by omission. The check is syntactic and best-effort: an
   alias, a flag imported from ``pcapkit.utilities.compat`` or a gate in a helper is
@@ -1928,13 +1928,13 @@ The *project pins* run once per push (`#1954
 repository's text or drive a ``util/`` script. ``is_project_pin()`` in
 :file:`tests/_tiers.py` decides, by the AST of each module and of the repository
 code it runs: a module is a pin unless it, a module it takes names from, or a file
-it runs by path imports ``pcapkit``, or compares ``sys.version_info`` or
-``sys.implementation``. A computed import, or a ``.py`` name computed for a
-loader or a child process, counts as importing it, and so does a file that does
-not parse. Every pin is in the ``LATEST`` test tier (see `Test Tiers`_ above),
-and a ``tests/project`` module marked ``__tier__ = 'ALL'`` is no pin. The modules
-that import ``pcapkit`` are no pins either; those the tiers send to ``latest`` run
-in a half of ``test-latest-tier``, under coverage.
+it runs by path imports ``pcapkit``, or compares ``sys.version_info``,
+``sys.implementation`` or the like. A computed import, or a ``.py`` name computed
+for a loader or a child process, counts as importing it, and so does a file that
+does not parse. Every pin is in the ``LATEST`` test tier (see `Test Tiers`_
+above), and a ``tests/project`` module marked ``__tier__ = 'ALL'`` is no pin. The
+modules that import ``pcapkit`` are no pins either; those the tiers send to
+``latest`` run in a half of ``test-latest-tier``, under coverage.
 
 ``project-tests`` runs the pins under pytest, with ``test``'s flags, on ``latest``,
 on every push and every pull request but a docs-only one, which runs

@@ -475,7 +475,7 @@ _PATH_TEXT = re.compile(r'[\w.-]+(?:/[\w.-]+)*/?\Z')
 _DOTTED_NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+\Z')
 
 #: What a module asks of the running interpreter when it branches on it:
-#: ``sys.version_info``, ``sys.implementation``, ``platform.python_version()``.
+#: ``sys.version_info``, ``sys.implementation``, ``platform.python_version()`` or the like.
 _INTERPRETER_FACTS = frozenset({'version_info', 'hexversion', 'implementation', 'python_implementation',
                                 'python_version', 'python_version_tuple'})
 #: The same, imported bare: ``from sys import version_info``.
