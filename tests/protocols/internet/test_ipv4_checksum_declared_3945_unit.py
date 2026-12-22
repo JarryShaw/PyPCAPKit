@@ -7,7 +7,8 @@ Internet checksum of the header alone, options and padding included
 (:rfc:`791#section-3.1`), a zero one read as header checksum offload's. The captured
 cases are in ``test_ipv4_checksum_2472_unit``; this module pins the declaration under
 each flag, with and without options, in a fragment, under each Total Length shape, and
-cut at every octet of the header. Its checksums are summed here, not by :mod:`pcapkit`.
+cut at every octet of the header, which reads ``TRUNCATED`` short of its IHL (GitHub
+issue #4177). Its checksums are summed here, not by :mod:`pcapkit`.
 
 """
 from __future__ import annotations
@@ -90,7 +91,7 @@ class DeclaredChecksumTests(unittest.TestCase):
         self.assertIsInstance(spec, self.Checksum)
         self.assertEqual((spec.field, spec.algorithm, spec.pseudo, spec.absent, spec.offload),
                          ('chksum', self.INTERNET, False, False, (self.Offload.ZERO,)))
-        self.assertIs(spec.read, spec.make)
+        self.assertEqual((spec.read.__name__, spec.make.__name__), ('_read_cover', '_make_cover'))
 
     def test_reads_each_checksum(self) -> None:
         for name, options in (('plain', b''), ('options', OPTIONS)):
@@ -123,25 +124,19 @@ class DeclaredChecksumTests(unittest.TestCase):
                     self.assertEqual(self.outcome(ipv4(options=options, **shape))[0], self.Status.VALID)
                     self.assertEqual(self.outcome(ipv4(0x1234, options=options, **shape))[0], self.Status.INVALID)
 
-    def test_reads_a_cut_at_every_octet(self) -> None:
-        # NOTE: Over the octets captured, the field zero-filled where the cut takes it.
+    def test_reads_a_cut_as_truncated_at_every_octet(self) -> None:
+        # NOTE: #4177: short of the IHL, before, inside or after the field, under each mimic value.
         for options in (b'', OPTIONS):
-            for checksum in ('good', 0x1234, 0):
+            for checksum, status in (('good', self.Status.VALID), (0x1234, self.Status.INVALID),
+                                     (0, self.Status.NOT_COMPUTED)):
                 octets = ipv4(checksum, options=options)
-                for size in range(1, 21 + len(options)):
-                    cut = octets[:size]
-                    field = (cut[10:12] + bytes(2))[:2]
-                    if internet(cut) == 0:
-                        expected = (self.Status.VALID, [])
-                    elif field == bytes(2):
-                        expected = (self.Status.NOT_COMPUTED, [])
-                    else:
-                        value = int.from_bytes(field, 'big')
-                        right = internet(cut[:10] + bytes(2) + cut[12:])
-                        message = f'IPv4: checksum {value:#06x} is wrong; {right:#06x} expected'
-                        expected = (self.Status.INVALID, [message])
-                    with self.subTest(options=bool(options), checksum=checksum, size=size):
-                        self.assertEqual(self.outcome(cut), expected)
+                size = 20 + len(options)
+                for mimic in (None, 'wireshark', 'dpkt', 'scapy'):
+                    with self.subTest(options=bool(options), checksum=checksum, mimic=mimic), \
+                            mock.patch.object(self.config, 'MIMIC', mimic):
+                        for cut in range(1, size):
+                            self.assertEqual((cut, *self.outcome(octets[:cut])), (cut, self.Status.TRUNCATED, []))
+                        self.assertEqual(self.outcome(octets[:size])[0], status)
 
     def test_reads_no_checksum_of_another_version(self) -> None:
         from pcapkit.utilities.exceptions import ProtocolError

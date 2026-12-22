@@ -187,6 +187,35 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, as Scapy 2.8.0's ``IP.extract_padding`` reads what the frame
        holds up to the Total Length silently, and ``IP.post_build`` writes a
        ``len`` as given (:file:`scapy/layers/inet.py`)
+   * - IPv4, the header checksum of a header cut short of its IHL,
+       :attr:`IPv4.__checksum__
+       <pcapkit.protocols.internet.ipv4.protocol.IPv4.__checksum__>`
+     - unset
+     - read as
+       :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.TRUNCATED`,
+       with no warning, as the checksum covers the whole header
+       (:rfc:`791#section-3.1`), whether the field was captured or not
+       (:issue:`4177`)
+   * -
+     - ``wireshark``
+     - as unset, as tshark 5.0.1 verifies no checksum of a header cut short,
+       whether the packet or the capture cuts it: it reads one cut after the
+       field as ``ip.checksum.status`` unverified, with no bad-checksum flag,
+       and one cut before it with no field (:file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT verifies no IPv4 checksum on a parse: dpkt 1.9.8's
+       ``IP.unpack`` reads a header cut inside its options silently, and raises
+       ``NeedData`` on fewer than 20 octets, which :mod:`pcapkit` does not
+       follow, as a header parsed on its own reads short (:issue:`2880`)
+       (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy verifies no IPv4 checksum on a parse: Scapy 2.8.0's
+       ``IP`` reads a header cut inside its options silently, and raises
+       :exc:`struct.error` on fewer than 20 octets, which :mod:`pcapkit` does not
+       follow, as a header parsed on its own reads short (:issue:`2880`)
+       (:file:`scapy/layers/inet.py`)
    * - IPv4, an option pointer, :meth:`IPv4._read_opt_rr
        <pcapkit.protocols.internet.ipv4.protocol.IPv4._read_opt_rr>` and the LSR,
        SSR and TS readers
