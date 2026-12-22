@@ -219,6 +219,12 @@ class TestTheVersions(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertTrue(self.module.RELEASE.fullmatch(tag))
 
+    def test_a_tag_that_is_no_release_is_refused_a_place(self) -> None:
+        """:func:`versions` hands :func:`key` release tags alone; a direct call with any other is refused."""
+        for tag in NOT_RELEASES:
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, f'^{re.escape(tag)} is no release tag$'):
+                self.module.key(tag)
+
 
 class TestTheScript(unittest.TestCase):
     """``python util/pages_versions.py BUILD --remote REPO``, against a scratch repository's tags."""

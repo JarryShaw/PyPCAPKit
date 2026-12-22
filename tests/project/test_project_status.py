@@ -751,9 +751,27 @@ class TestScannerFailsClosed(unittest.TestCase):
                 self.assertTrue(guard_trips(_STEPS + step), 'the expression in run: went unseen')
 
     def test_each_bypass_is_refused(self) -> None:
+        """Each by the check written for it: with one gone, its form would still fail, on another."""
+        # A refusal that ends in the value refused is anchored up to that value.
+        scalar, neither, header = map(re.escape, ('not a scalar scan() can read: ',
+                                                  'neither a key nor a sequence item: ', 'block scalar header '))
+        above = re.escape('continues the scalar on the line above') + '$'
+        refusals = {
+            'flow-mapping step': scalar,
+            'space before the colon': neither,
+            'indentation indicator': header,
+            'alias': scalar,
+            'block header with a comment': header,
+            'multi-line plain scalar': above,
+            'continuation that looks like an item': above,
+            'multi-line quoted scalar': scalar,
+            'escaped dollar': scalar,
+            'escaped key': neither,
+        }
+        self.assertEqual(sorted(refusals), sorted(BYPASSES))
         for form, step in BYPASSES.items():
             with self.subTest(form=form):
-                self.assertRaises(UnsupportedYAML, scan, _STEPS + step)
+                self.assertRaisesRegex(UnsupportedYAML, rf'^line \d+: {refusals[form]}', scan, _STEPS + step)
 
     def test_the_safe_form_is_read(self) -> None:
         # Without this, a scanner that refused everything would pass the two above.
@@ -761,6 +779,10 @@ class TestScannerFailsClosed(unittest.TestCase):
         self.assertFalse(guard_trips(_STEPS + SAFE))
         self.assertIn((('jobs', 'j', 'steps', 'env', 'T'), _TITLE), pairs)
         self.assertIn((('jobs', 'j', 'steps', 'run'), 'echo "$T"'), pairs)
+
+    def test_a_tab_in_indentation_is_refused(self) -> None:
+        with self.assertRaisesRegex(UnsupportedYAML, '^line 5: tab in indentation$'):
+            scan(_STEPS + '      - name: x\n\t        run: echo\n')
 
     def test_an_expression_in_shell_trips_the_guard(self) -> None:
         pairs = scan(_STEPS + SHELL_BYPASS)
@@ -1120,6 +1142,21 @@ class TestBoardSync(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'WIP'):
             self.run_main(['--item', '1'], fake)
         self.assertEqual(fake.mutations, [])
+
+    def test_a_status_field_that_is_not_single_select_is_refused(self) -> None:
+        """No field of the name, or one of another type, which the query's fragment answers with no fields."""
+        for label, field in (('no field', None), ('a text field', {})):
+            with self.subTest(case=label):
+                fake = FakeGraphQL([item(1)])
+
+                def graphql(query, variables, fake=fake, field=field):
+                    if 'node(id: $project)' in query:
+                        return {'node': {'field': field}}
+                    return fake(query, variables)
+
+                with self.assertRaisesRegex(RuntimeError, f"^no single-select 'Status' field on {PROJECT}$"):
+                    self.run_main(['--item', '1'], graphql)
+                self.assertEqual(fake.mutations, [])
 
     def test_option_ids_come_from_the_api(self) -> None:
         options = {name: f'live-{name}' for name in project_status.STATUSES}

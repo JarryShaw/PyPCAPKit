@@ -25,6 +25,7 @@ import io
 import os
 import pathlib
 import subprocess  # nosec B404
+import sys
 import tempfile
 import unittest
 from typing import TYPE_CHECKING
@@ -310,6 +311,18 @@ class TestPublishing(unittest.TestCase):
         text = issue_pr_kinds.body(TEXT, 'https://run')
         self.assertIn(f'{boxes[0]} — N/A — centralised in #657\n', text)
         self.assertEqual(text.count('N/A — centralised in #657'), 1)
+
+
+class TestRun(unittest.TestCase):
+    """:func:`util.issue_pr_kinds.run` itself, which :class:`FakeRun` stands in for everywhere else."""
+
+    def test_a_failure_raises_unless_check_is_false(self) -> None:
+        fail = (sys.executable, '-c', 'import sys; print("why", file=sys.stderr); sys.exit(3)')
+        with self.assertRaises(RuntimeError) as caught:
+            issue_pr_kinds.run(*fail)
+        self.assertEqual(str(caught.exception), f'{sys.executable} -c failed (3): why')
+        self.assertEqual(issue_pr_kinds.run(*fail, check=False).returncode, 3)
+        self.assertEqual(issue_pr_kinds.run(sys.executable, '-c', 'print("out")').stdout, 'out\n')
 
 
 if __name__ == '__main__':

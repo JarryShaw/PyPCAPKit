@@ -64,6 +64,12 @@ not (:issue:`3214`).
    on the pages :ref:`mimic-mode` indexes (:issue:`3234`). Where that engine
    reads silently, :mod:`pcapkit` reads on without a warning; where it refuses,
    :mod:`pcapkit` refuses.
+*  **A site that departs from its engine on purpose gives the reason**, in its
+   Mimic Mode cell or on its protocol's page, not only that :mod:`pcapkit` does not
+   follow it, ruled by the owner in review of :pr:`3298` (:issue:`3283`). A PCAP-NG
+   Section Header Block whose Major Version is not 1 is refused under every value,
+   and its page says why: following dpkt would read a later section in the wrong
+   byte order, and following Scapy would end the read with only a warning.
 *  **Where that engine reads a value on but flags it, the value is as unset**,
    ruled by the owner on :issue:`3316`, since the engine only tolerates it: one
    its RFC refuses warns on a parse and reads on, rebuilds byte-exactly, and is

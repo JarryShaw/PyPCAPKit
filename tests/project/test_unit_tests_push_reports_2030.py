@@ -787,6 +787,20 @@ class TestTheDownload(unittest.TestCase):
             self.assertEqual(run.call_args[0][0][-2:], ['--dir', str(root)])
             self.assertEqual(check_suite_report.download('o/r', '1; rm', root), ([], "the run id '1; rm' is not a number"))
 
+    def test_gh_that_cannot_run_is_the_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as directory, unittest.mock.patch.object(
+                check_suite_report.subprocess, 'run', side_effect=OSError('no gh on PATH')):
+            self.assertEqual(check_suite_report.download('o/r', RUN_ID, pathlib.Path(directory)),
+                             ([], 'gh could not run: no gh on PATH'))
+
+    def test_a_failed_download_gives_ghs_last_line_as_the_reason(self) -> None:
+        """gh ends a failure with its reason; one that writes nothing is ``gh failed``."""
+        for stderr, why in (('downloading job-summary-coverage-0-1\nHTTP 403: Forbidden\n', 'HTTP 403: Forbidden'),
+                            ('', 'gh failed')):
+            with self.subTest(why=why), tempfile.TemporaryDirectory() as directory, unittest.mock.patch.object(
+                    check_suite_report.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', stderr)):
+                self.assertEqual(check_suite_report.download('o/r', RUN_ID, pathlib.Path(directory)), ([], why))
+
 
 class TestTheFit(unittest.TestCase):
     """:func:`check_suite_report.fit` shares the room smallest first."""
@@ -817,13 +831,25 @@ class TestTheFit(unittest.TestCase):
         body = block.split('</summary>\n\n', 1)[1].split('\n\n*Trimmed', 1)[0]
         self.assertEqual(body.count('```') % 2, 0)
 
+    def test_a_cut_closes_only_a_fence_it_leaves_open(self) -> None:
+        """A text the room holds is whole, a fence closed before the cut is not closed again, and one closed at
+        the cut stays within the room."""
+        self.assertEqual(check_suite_report.cut('x' * 60, 60), 'x' * 60)
+        closed = check_suite_report.cut('```\ncode\n```\n' + 'line\n' * 100, 60)
+        self.assertEqual(closed.count('```'), 2, closed)
+        unbroken = check_suite_report.cut('```' + 'x' * 100, 60)
+        self.assertEqual((len(unbroken), unbroken.count('```')), (60, 2), unbroken)
+
     def test_no_room_leaves_a_summary_out_and_says_so(self) -> None:
         self.assertEqual(check_suite_report.fit([('job', 'x' * 1000)], 50, self.URL), [])
         found = check_suite_report.Assessment('success', [], [], False)
-        text = check_suite_report.render('Unit Tests', 'push', 'success', SHA, RUN_URL, found, [], False,
-                                         [('job', 'x' * 1000)] * 400, '')
+        blocks = [('job', 'x' * 1000)] * 400
+        text = check_suite_report.render('Unit Tests', 'push', 'success', SHA, RUN_URL, found, [], False, blocks, '')
         self.assertLessEqual(len(text), check_suite_report.LIMIT - check_suite_report.FOOTER)
-        self.assertRegex(text, r'\*\d+ job summaries did not fit; the run holds them\.\*$')
+        shown = text.count('<details>')
+        self.assertTrue(0 < shown < len(blocks), shown)
+        self.assertTrue(text.endswith(f'\n\n*{len(blocks) - shown} job summaries did not fit; the run holds them.*'),
+                        text[-200:])
 
 
 #: A stand-in ``python3`` for the post step, recording its arguments and environment.
@@ -970,6 +996,19 @@ class TestTheHelperCopies(unittest.TestCase):
             teed.flush()
         self.assertEqual(self.page.read_text(encoding='utf-8'), 'one\ntwo\n')
         copy.write.assert_called_once_with('one\n')
+        copy.close.assert_called_once_with()
+
+    def test_a_copy_whose_flush_fails_is_dropped_and_the_summary_flushed(self) -> None:
+        """As a failed write drops the copy, a failed flush does; a write gives the characters the summary took."""
+        copy = unittest.mock.Mock(flush=unittest.mock.Mock(side_effect=OSError('disk full')))
+        with self.page.open('a', encoding='utf-8') as file:
+            teed = _actions._Teed(file, copy)  # pylint: disable=protected-access
+            self.assertEqual(teed.write('one\n'), 4)
+            teed.flush()
+            self.assertEqual(self.page.read_text(encoding='utf-8'), 'one\n')
+            teed.write('two\n')
+        copy.write.assert_called_once_with('one\n')
+        copy.flush.assert_called_once_with()
         copy.close.assert_called_once_with()
 
     def test_a_copy_that_cannot_open_is_left_out(self) -> None:
