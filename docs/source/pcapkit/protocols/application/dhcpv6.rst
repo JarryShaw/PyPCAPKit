@@ -108,7 +108,6 @@ KDC option, whose realm name alone does, and a
    .. automethod:: _read_dhcpv6_flags
    .. automethod:: _make_dhcpv6_flags
    .. automethod:: _read_dhcpv6_rule
-   .. automethod:: _mimic
    .. automethod:: _read_dhcpv6_auth
    .. automethod:: _make_dhcpv6_remainder
    .. automethod:: _read_opt_unknown
