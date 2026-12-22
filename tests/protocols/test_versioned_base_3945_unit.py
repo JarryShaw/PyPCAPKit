@@ -22,6 +22,8 @@ HAS_PYCRATE = importlib.util.find_spec('pycrate_asn1dir') is not None
 
 #: Each family base on the shared base, as ``module:Class``, and a member.
 BASES = {
+    'ICMP': ('pcapkit.protocols.internet.icmp.protocol:ICMP', 'pcapkit.protocols.internet.icmpv4.protocol:ICMPv4'),
+    'IGMP': ('pcapkit.protocols.internet.igmp.protocol:IGMP', 'pcapkit.protocols.internet.igmpv2.protocol:IGMPv2'),
     'IP': ('pcapkit.protocols.internet.ip.protocol:IP', 'pcapkit.protocols.internet.ipv4.protocol:IPv4'),
     'L2TP': ('pcapkit.protocols.link.l2tp.protocol:L2TP', 'pcapkit.protocols.link.l2tpv2.protocol:L2TPv2'),
     'LinuxSLL': ('pcapkit.protocols.link.linux_sll.protocol:LinuxSLL',
@@ -31,7 +33,7 @@ BASES = {
 }
 
 #: The bases whose octets carry the version, which parse octets without ``version``.
-OCTETS_CARRY_THE_VERSION = ('IP', 'L2TP', 'SNMP')
+OCTETS_CARRY_THE_VERSION = ('IGMP', 'IP', 'L2TP', 'SNMP')
 
 #: An IPv4 header (DF clear, protocol UDP) and an 8-octet UDP header.
 IPV4 = bytes.fromhex('4500001c00010000401100000a0000010a000002') + bytes.fromhex('3039003500080000')
@@ -106,6 +108,48 @@ class VersionedBaseTests(unittest.TestCase):
         for octets, version in ((b'\x00\x01', 1), (b'\x80\x09', 1), (b'\x00\x02', 2), (b'\x00\x03', 3)):
             with self.subTest(octets=octets.hex()):
                 self.assertEqual(L2TP._version_of(octets, None), version)  # pylint: disable=protected-access
+
+    def test_igmp_s_octets_and_version_check_stay_its_own(self) -> None:
+        """IGMP classifies the message whole, and checks ``version`` against the one a class states.
+
+        So a subclass outside the version classes takes the ``version`` it states.
+
+        """
+        from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
+        from pcapkit.protocols.internet.igmp.protocol import IGMP
+        from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
+        from pcapkit.protocols.internet.igmpv2.protocol import IGMPv2
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        class Custom(IGMP, schema=Schema_IGMP, data=Data_IGMP):  # type: ignore[type-arg]
+            """An IGMPv2-shaped subclass of the base, outside the version classes."""
+
+            @property
+            def version(self) -> 'int':
+                return 2
+
+        def outcome(call: 'object') -> 'str':
+            try:
+                return type(call()).__name__  # type: ignore[operator]
+            except ProtocolError as error:
+                return str(error)
+
+        report = bytes.fromhex('1600f8faef010203')
+        query = bytes.fromhex('116400000000000000')
+        cases = {
+            'v2 report': (lambda: IGMP(report), 'IGMPv2'),
+            'one octet': (lambda: IGMP(report[:1]), 'IGMP: unknown version'),
+            'query of 9 octets': (lambda: IGMP(query), 'IGMP: unknown version'),
+            'v2 report from data': (lambda: IGMP.from_data(IGMPv2(report).info), 'IGMPv2'),
+            'its own version': (lambda: Custom.from_fields(type=0x16, version=2), 'Custom'),
+            'its own version, parsed': (lambda: Custom(report, version=2), 'Custom'),
+            'another version': (lambda: Custom.from_fields(type=0x16, version=1),
+                                'Custom: version=1 names another member'),
+            'no version class': (lambda: IGMPv2(report, version=4), 'IGMP: invalid version: 4'),
+        }
+        for label, (call, expected) in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(outcome(call), expected)
 
     @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
     def test_snmp_names_the_fault_not_the_codec(self) -> None:

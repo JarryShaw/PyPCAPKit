@@ -117,8 +117,8 @@ Octets      Bits        Name                    Description
 
    .. automethod:: read
    .. automethod:: make
-   .. automethod:: from_data
    .. automethod:: index_member
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -130,6 +130,8 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_data
    .. automethod:: _classify
    .. automethod:: _dispatch
+   .. automethod:: _member_of_octets
+   .. automethod:: _check_version
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
 

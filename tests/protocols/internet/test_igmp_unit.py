@@ -1459,11 +1459,11 @@ class IGMPDispatchTests(unittest.TestCase):
         from pcapkit.protocols.internet.igmp.protocol import IGMP
         from pcapkit.utilities.exceptions import ProtocolError
 
-        for label, octets in (('10-octet-query', IGMP_QUERY_10_OCTETS),
-                              ('unknown type', igmp_packet(0x30, 0, '0.0.0.0')),
-                              ('empty', b'')):
+        for label, octets, message in (('10-octet-query', IGMP_QUERY_10_OCTETS, 'unknown version'),
+                                       ('unknown type', igmp_packet(0x30, 0, '0.0.0.0'), 'unknown version'),
+                                       ('empty', b'', 'an empty packet names no member')):
             with self.subTest(octets=label):
-                with self.assertRaisesRegex(ProtocolError, '^IGMP: unknown version$'):
+                with self.assertRaisesRegex(ProtocolError, f'^IGMP: {message}$'):
                     IGMP(octets)
 
     def test_version_picks_the_class_from_octets(self) -> None:
@@ -1530,7 +1530,8 @@ class IGMPDispatchTests(unittest.TestCase):
         for label, fields in cases.items():
             with self.subTest(fields=label):
                 with self.assertRaisesRegex(ProtocolError,
-                                            r'^IGMP: no version to build with; pass version=1, 2 or 3$'):
+                                            '^IGMP: no version to build with; pass version=1 or version=2 '
+                                            'or version=3$'):
                     IGMP.from_fields(**fields)
 
     def test_version_is_the_only_check(self) -> None:
@@ -1613,8 +1614,7 @@ class IGMPDispatchTests(unittest.TestCase):
             IGMP.from_data({**report, 'version': 1})
         for data in ({'type': 0x30}, {key: val for key, val in report.items() if key != 'version'}):
             with self.subTest(data=sorted(data)):
-                with self.assertRaisesRegex(ProtocolError,
-                                            '^IGMP: invalid data: must carry a version of 1, 2 or 3$'):
+                with self.assertRaisesRegex(ProtocolError, '^IGMP: invalid version: None$'):
                     IGMP.from_data(data)
         with self.assertRaisesRegex(ProtocolError, '^IGMP: invalid version: 4$'):
             IGMP.from_data({**report, 'version': 4})

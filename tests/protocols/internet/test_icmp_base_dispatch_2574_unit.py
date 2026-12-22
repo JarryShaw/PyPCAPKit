@@ -46,7 +46,7 @@ class ICMPBaseDispatchTests(OctetsCarryNoVersion, FromDataByModel, unittest.Test
     BAD_VERSIONS = (1, True, '6', 4.0, 6.0)
     CUSTOM = (4, 'pcapkit.protocols.internet.icmpv4.schema:ICMPv4', 'pcapkit.protocols.internet.icmpv4.data:ICMPv4',
               {'type': 8})
-    NOT_A_DATA_MODEL = '^ICMP: invalid data: must be an ICMPv4 or ICMPv6 data model$'
+    NOT_A_DATA_MODEL = '^ICMP: invalid data: must be a data model of ICMPv4 or ICMPv6$'
 
     def cases_from_fields(self) -> 'dict[str, tuple[dict[str, object], int, object]]':
         return {
