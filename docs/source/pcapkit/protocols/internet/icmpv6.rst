@@ -289,6 +289,36 @@ Data there.
    * - Site
      - Value
      - Behaviour
+   * - ICMPv6 behind IPv4, the checksum,
+       :attr:`ICMPv6.__checksum__
+       <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.__checksum__>`
+       and :meth:`ICMPv6.make <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.make>`
+     - unset
+     - :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+       on a parse, a rebuild writing it as parsed, and computed none where it is
+       not given, directly behind IPv4 or past an Authentication Header, as
+       :rfc:`4443#section-2.3` defines it over the IPv6 pseudo-header alone
+       (:issue:`4160`); one given, zeros too, is built as given
+   * -
+     - ``wireshark``
+     - verified, and computed where it is not given, over the IPv4
+       pseudo-header, as ``dissect_icmpv6`` sums the IPv4 source and
+       destination addresses in its place, a source route's final destination
+       as ``dissect_ip_v4`` sets it, and flags a wrong one with
+       ``icmpv6.checksum_bad.expert``, reading on (:file:`dissectors/packet-icmpv6.c`,
+       :file:`dissectors/packet-ip.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT verifies no ICMPv6 checksum, and ``IP.__bytes__``
+       computes a TCP or UDP one alone, so a message left as zeros is built as
+       zeros (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy reads no ICMPv6 message behind IPv4: ``IP`` binds no
+       class to protocol number 58, so its payload reads as ``Raw``
+       (:file:`scapy/packet.py`), and ``in6_chksum`` finds no IPv6 layer under one
+       built there, logs a warning and leaves the checksum as zeros
+       (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, :meth:`ICMPv6._read_opt_dnssl
        <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_dnssl>`
      - unset

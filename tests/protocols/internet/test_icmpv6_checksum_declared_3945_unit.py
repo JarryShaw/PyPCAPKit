@@ -71,6 +71,7 @@ class DeclaredChecksumTests(unittest.TestCase):
         from pcapkit.corekit.checksum.internet import ChecksumStatus
         from pcapkit.corekit.checksum.spec import INTERNET, Checksum
         from pcapkit.protocols.internet.ah.protocol import AH
+        from pcapkit.protocols.internet.icmpv6 import protocol
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv4.protocol import IPv4
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
@@ -83,6 +84,7 @@ class DeclaredChecksumTests(unittest.TestCase):
         from pcapkit.utilities.warnings import ChecksumWarning
 
         self.Checksum, self.INTERNET, self.Status, self.config = Checksum, INTERNET, ChecksumStatus, config
+        self.protocol = protocol
         self.ProtocolError = ProtocolError
         self.AH, self.ICMPv6, self.IPv4, self.IPv6, self.IPv6_Route = AH, ICMPv6, IPv4, IPv6, IPv6_Route
         self.MH, self.Ethernet, self.IP_Pseudo, self.ChecksumWarning = MH, Ethernet, IP_Pseudo, ChecksumWarning
@@ -110,7 +112,8 @@ class DeclaredChecksumTests(unittest.TestCase):
         spec = vars(self.ICMPv6).get('__checksum__')
         self.assertIsInstance(spec, self.Checksum)
         self.assertEqual((spec.field, spec.algorithm, spec.pseudo, spec.absent, spec.offload, spec.read, spec.make),
-                         ('checksum', self.INTERNET, True, False, (), None, None))
+                         ('checksum', self.INTERNET, True, False, (), self.protocol._read_cover,
+                          self.protocol._make_cover))
 
     def test_verified_under_its_flag(self) -> None:
         good = summed(pseudo6(DST6, len(ECHO)))
@@ -172,22 +175,24 @@ class DeclaredChecksumTests(unittest.TestCase):
             (self.IPv6, ipv6(51, ah(summed(pseudo6(DST6, len(ECHO))))), 64,
              lambda echo: self.IPv6.from_fields(src=SRC6, dst=DST6, next=51, payload=self.AH.from_fields(
                  next=58, spi=0x1234, seq=1, icv=bytes(12), payload=echo))),
-            (self.IPv4, ipv4(51, ah(summed(pseudo4(len(ECHO))))), 44,
+            # NOTE: Behind IPv4 there is no pseudo-header to verify or compute over (#4160).
+            (self.IPv4, ipv4(51, ah(ECHO)), 44,
              lambda echo: self.IPv4.from_fields(src=SRC4, dst=DST4, protocol=51, payload=self.AH.from_fields(
                  next=58, spi=0x1234, seq=1, icv=bytes(12), payload=echo))),
         )
         for klass, octets, start, outer in cases:
             with self.subTest(klass.__name__):
-                self.assertEqual(self.parse(klass, octets)[1:], (self.Status.VALID, []))
+                status = self.Status.VALID if klass is self.IPv6 else self.Status.NO_PSEUDO_HEADER
+                self.assertEqual(self.parse(klass, octets)[1:], (status, []))
                 self.assertEqual(self.build(outer)[start:], octets[start:])
 
-    def test_ipv4_gives_its_own_pseudo_header(self) -> None:
-        # NOTE: RFC 4443 defines none over IPv4; the IPv4 layer's own is what it verifies and computes over.
-        octets = ipv4(58, summed(pseudo4(len(ECHO))))
-        self.assertEqual(self.parse(self.IPv4, octets)[1:], (self.Status.VALID, []))
-        self.assertEqual(self.parse(self.IPv4, ipv4(58, summed(pseudo6(DST6, len(ECHO)))))[1], self.Status.INVALID)
+    def test_ipv4_gives_no_pseudo_header(self) -> None:
+        # NOTE: RFC 4443 section 2.3 defines none over IPv4, so nothing is verified or computed (#4160).
+        for message in (summed(pseudo4(len(ECHO))), summed(pseudo6(DST6, len(ECHO))), ECHO):
+            with self.subTest(message=message.hex()):
+                self.assertEqual(self.parse(self.IPv4, ipv4(58, message))[1:], (self.Status.NO_PSEUDO_HEADER, []))
         built = self.build(lambda echo: self.IPv4.from_fields(src=SRC4, dst=DST4, protocol=58, payload=echo))
-        self.assertEqual(built[20:], octets[20:])
+        self.assertEqual(built[20:], ECHO)
 
     def test_a_cut_message_is_truncated_and_rebuilds(self) -> None:
         packet = ipv6(58, summed(pseudo6(DST6, len(ECHO))))

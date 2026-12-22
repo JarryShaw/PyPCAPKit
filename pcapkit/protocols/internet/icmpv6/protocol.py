@@ -48,7 +48,8 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.cga.data import CGAExtension as Data_CGAExtension
 from pcapkit.corekit.cga.reader import read_extension_fields
 from pcapkit.corekit.cga.schema import MultiPrefixExtension as Schema_MultiPrefixExtension
-from pcapkit.corekit.checksum.spec import Checksum, Context, compute_declared
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
@@ -308,6 +309,63 @@ if TYPE_CHECKING:
 __all__ = ['ICMPv6']
 
 
+def _over_ipv4(context: 'Context') -> 'bool':
+    """Whether a checksum handed ``context`` is one over no pseudo-header.
+
+    Args:
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        Whether the pseudo-header is IPv4's, over which :rfc:`4443#section-2.3`
+        defines none, unless :data:`~pcapkit.utilities.config.MIMIC` is
+        ``'wireshark'``, as ``dissect_icmpv6`` sums the IPv4 addresses
+        instead (:issue:`4160`).
+
+    """
+    return context.pseudo.version != 6 and config.MIMIC != 'wireshark'
+
+
+def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The message, behind the pseudo-header; or
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+        where :func:`_over_ipv4` has it.
+
+    """
+    if _over_ipv4(context):
+        return ChecksumStatus.NO_PSEUDO_HEADER
+    return Cover(octets)
+
+
+def _make_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the message built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The message, behind the pseudo-header; or :data:`None` where
+        :func:`_over_ipv4` has it.
+
+    """
+    if _over_ipv4(context):
+        return None
+    return Cover(octets)
+
+
 class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
              schema=Schema_ICMPv6, data=Data_ICMPv6):
     """This class implements Internet Control Message Protocol for IPv6.
@@ -563,15 +621,22 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
        :rfc:`6496`
        (:issue:`3545`).
 
+       Behind IPv4, records ``checksum_status`` as
+       :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+       and :meth:`make` computes no checksum, as :rfc:`4443#section-2.3`
+       defines it over the IPv6 pseudo-header alone, unless
+       :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``
+       (:issue:`4160`).
+
     """
 
     ##########################################################################
     # Defaults.
     ##########################################################################
 
-    #: Checksum the message declares, over all of it behind the pseudo-header
-    #: (:rfc:`4443#section-2.3`).
-    __checksum__ = Checksum(field='checksum', pseudo=True)
+    #: Checksum the message declares, over all of it behind the IPv6
+    #: pseudo-header (:rfc:`4443#section-2.3`), and none behind IPv4.
+    __checksum__ = Checksum(field='checksum', pseudo=True, read=_read_cover, make=_make_cover)
 
     #: Type code to method mapping. A :obj:`str` value names the methods
     #: ``_read_data_type_${name}`` and ``_make_data_type_${name}``, falling
@@ -962,7 +1027,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             checksum: Checksum; if :data:`None` and
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on,
                 computed over ``pseudo`` (:rfc:`4443#section-2.3`), or left to
-                an IPv6 layer this message is the payload of; zero otherwise.
+                an IPv6 layer this message is the payload of; zero otherwise,
+                and behind IPv4 unless :data:`~pcapkit.utilities.config.MIMIC`
+                is ``'wireshark'``.
             body: Message body. :obj:`bytes` is parsed against ``type``'s own
                 schema; a :obj:`dict` or a
                 :class:`~pcapkit.protocols.internet.icmpv6.data.ICMPv6` data
@@ -1022,6 +1089,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            ``code`` resolves against the type's Code registry, where
            :data:`~pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES`
            names one (:issue:`3755`).
+
+           Behind IPv4, a checksum not given is left as zeros rather than
+           computed over the IPv4 pseudo-header, unless
+           :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``
+           (:issue:`4160`).
 
         """
         type_val = self._make_index(type, Enum_Type, bits=8, name='type')
