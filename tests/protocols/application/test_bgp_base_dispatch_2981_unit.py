@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The BGP family base dispatches on both paths. C.f. #2981, #3749 and #3948.
+"""The BGP family base dispatches on both paths. C.f. #2981, #3749, #3945 and #3948.
 
 A versioned family's base never yields an instance of itself: parsing octets
 through :class:`~pcapkit.protocols.application.bgp.protocol.BGP`, constructing it
@@ -98,7 +98,7 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
     BAD_VERSIONS = (0, 5, True, '4', 4.0)
     CUSTOM = (4, 'pcapkit.protocols.application.bgpv4.schema:BGPv4',
               'pcapkit.protocols.application.bgpv4.data:BGPv4', {})
-    NOT_A_DATA_MODEL = '^BGP: invalid data: must be a BGPv1, BGPv2, BGPv3 or BGPv4 data model$'
+    NOT_A_DATA_MODEL = '^BGP: invalid data: must be a data model of BGPv1, BGPv2, BGPv3 or BGPv4$'
 
     def cases_from_fields(self) -> 'dict[str, tuple[dict[str, object], int, object]]':
         update_2 = {'path_attributes': [{'type': 1, 'value': {'origin': 0}}, {'type': 2, 'value': {'asns': [65001]}},
@@ -213,6 +213,27 @@ class BGPBaseDispatchTests(FromDataByModel, unittest.TestCase):
                 with self.subTest(context=version, octets=label), self.assertRaisesRegex(
                         ProtocolError, '^BGP: an empty packet names no member$'):
                     base(*args, **kwargs)
+
+    def test_the_base_reads_its_version_from_the_head_alone(self) -> None:
+        """On the shared base, up to an OPEN's Version within ``length``, the stream left in place (#3945).
+
+        A shorter message, a KEEPALIVE or a BGP-1 one, still names its member.
+
+        """
+        from pcapkit.protocols.application.bgp.protocol import BGP
+        from pcapkit.protocols.family import VersionedBase
+
+        self.assertTrue(issubclass(BGP, VersionedBase))
+        self.assertIs(BGP._family_base(), BGP)  # pylint: disable=protected-access
+        octets = OPEN_2 + KEEPALIVE
+        stream = io.BytesIO(octets)
+        self.assertEqual(BGP._peek(stream, None), octets[:20])  # pylint: disable=protected-access
+        self.assertEqual(BGP._peek(stream, len(octets)), octets[:20])  # pylint: disable=protected-access
+        self.assertEqual(BGP._peek(stream, 3), octets[:3])  # pylint: disable=protected-access
+        self.assertEqual(stream.tell(), 0)
+        for raw, member in ((KEEPALIVE, 4), (KEEPALIVE_1, 1)):
+            with self.subTest(octets=raw.hex()):
+                self.assertIs(type(BGP(io.BytesIO(raw + bytes(20)), len(raw))), self.member(member))
 
     def test_tcp_port_179_gives_the_member(self) -> None:
         """As the receiver's port or the sender's (RFC 4271, section 8.2.1), through the base TCP binds."""

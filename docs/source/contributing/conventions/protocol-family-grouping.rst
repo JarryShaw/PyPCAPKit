@@ -154,10 +154,10 @@ next-layer channel, so the check never meets it (:issue:`2840`).
 
 **A versioned family's base derives** :class:`~pcapkit.protocols.family.VersionedBase`
 **and declares its members, rather than writing the dispatch out** (:issue:`3945`).
-DHCP, HTTP, IP, L2TP, LinuxSLL, MQTT, NTP, OSPF, RIP, SNMP and STP do: each lists its
-members in :attr:`~pcapkit.protocols.family.VersionedBase.__members__` and any
+BGP, DHCP, HTTP, IP, L2TP, LinuxSLL, MQTT, NTP, OSPF, RIP, SNMP and STP do: each lists
+its members in :attr:`~pcapkit.protocols.family.VersionedBase.__members__` and any
 ``version`` it takes in :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`.
-IP, L2TP, MQTT, OSPF, RIP and SNMP override
+BGP, IP, L2TP, MQTT, OSPF, RIP and SNMP override
 :meth:`~pcapkit.protocols.family.VersionedBase._version_of` to read the version, and
 DHCP, HTTP, NTP and STP override
 :meth:`~pcapkit.protocols.family.VersionedBase._member_of_octets` to pick the member by
