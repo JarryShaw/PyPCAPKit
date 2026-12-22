@@ -41,7 +41,7 @@ from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Cover, compute_d
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
-from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.padding import make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.hopopt.data import HOPOPT as Data_HOPOPT
@@ -1681,21 +1681,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             code = opt.type
             length = 1 if opt.type == Enum_Option.Pad1 else getattr(opt, 'length', None)
             pad = getattr(opt, 'pad', b'')
-        if length is None:
-            length = 1 if code == Enum_Option.Pad1 else len(pad) + 2
-
-        if code == Enum_Option.Pad1 and length == 1 and not isinstance(length, bool):
+        length = pad_option_length(code, length, pad, pad1=Enum_Option.Pad1, name=self.alias, field='Opt Data Len')
+        if length == 1:
             return Schema_PadOption(type=code, len=0, pad=b'')
-        # Refused before a Pad1 warns of being made a PadN, which no such length forms.
-        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
-            raise ProtocolError(f'{self.alias}: invalid Opt Data Len: {length!r}')
-
-        if code == Enum_Option.Pad1:
-            warn(f'{self.alias}: [OptNo {code}] invalid length: must be 1 for a Pad1 option, '
-                 f'not {length!r}; making a PadN', ProtocolWarning)
-            code = Enum_Option.PadN  # type: ignore[assignment]
         return Schema_PadOption(
-            type=code,
+            type=Enum_Option.PadN if code == Enum_Option.Pad1 else code,  # type: ignore[arg-type]
             len=length - 2,
             pad=pad,
         )
@@ -2572,43 +2562,22 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
         return schema_len + 2
 
     def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
-        """Make the padding options needed to align the header to 8 octets.
+        """Make the padding options that align the header to 8 octets.
 
         Args:
-            offset: Number of octets emitted so far, **counting the two octets
-                of the fixed header** (``Next Header`` and ``Hdr Ext Len``) as
-                well as every option already in the list.
+            offset: Octets emitted so far, **counting the two octets of the fixed
+                header** (``Next Header`` and ``Hdr Ext Len``) as well as every
+                option already in the list, since it is the whole header that is
+                a multiple of 8 octets [:rfc:`8200#section-4.3`].
 
         Returns:
-            Tuple of the padding option schemas and the number of octets they
-            occupy.
-
-        Note:
-            It is the *whole* extension header, fixed part included, that has to
-            be a multiple of 8 octets [:rfc:`8200#section-4.3`], which is why
-            the alignment is computed from ``offset`` rather than from the
-            length of the option just emitted. Aligning each option to 8 octets
-            on its own leaves the options area a multiple of 8, whereas
-            :meth:`read` sizes it as ``hdr_ext_len * 8 + 6``, two short of a
-            multiple of 8; the header would declare 2 octets fewer than it
-            carried.
-
-            A ``PadN`` option spends two octets on its own type and
-            ``Opt Data Len`` fields before any padding data, so occupying
-            ``pad_len`` octets means an ``Opt Data Len`` of ``pad_len - 2``.
-            One octet is padded with a ``Pad1`` option instead, that being the
-            only form which can occupy a single octet. Two octets are one
-            ``PadN`` with an ``Opt Data Len`` of ``0``, not two ``Pad1``:
-            :rfc:`8200#section-4.2` says a ``PadN`` should be used rather than
-            multiple ``Pad1`` options.
+            The padding options, as
+            :func:`~pcapkit.corekit.schema.padding.make_pad_options` makes them,
+            and the octets they occupy.
 
         """
-        pad_len = pad_length(offset, 8)
-        if pad_len == 0:
-            return [], 0
-        if pad_len == 1:
-            return [self._make_opt_pad(Enum_Option.Pad1)], pad_len  # type: ignore[arg-type]
-        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len)], pad_len  # type: ignore[arg-type]
+        return make_pad_options(offset, 8, lambda: self._make_opt_pad(Enum_Option.Pad1),  # type: ignore[arg-type]
+                                lambda n: self._make_opt_pad(Enum_Option.PadN, length=n))  # type: ignore[arg-type]
 
     def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
         """Read the octets of one option as a header holding them alone reads them.

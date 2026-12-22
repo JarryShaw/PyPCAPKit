@@ -44,6 +44,14 @@ OPTION_LENGTHS = {
     194: (6,),                                      # Receive Rate, RFC 4342, section 8.3
 }
 
+#: The engines' rules for :data:`OPTION_LENGTHS`, ``{type: {engine: rule}}``, as
+#: :func:`~pcapkit.corekit.schema.option_length.check_length` reads them. Wireshark's
+#: ``dissect_options`` flags another Length and reads on, but on a protocol tree an NDP
+#: Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.
+_MIMIC_OPTION_LENGTHS = {
+    Enum_Option.NDP_Count: {'wireshark': (OPTION_LENGTHS[Enum_Option.NDP_Count], True, (), (2,))},
+}
+
 #: Packet types carrying an Acknowledgement Number Subheader -- every one
 #: :rfc:`4340#section-5` defines but DCCP-Request and DCCP-Data. DCCP-Listen
 #: (:rfc:`5596#section-2.2.1`) carries none either.

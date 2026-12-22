@@ -50,11 +50,12 @@ from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_decl
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
+from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
-from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MAX_HEADER_LEN,
-                                                    DCCP_MIN_HEADER_LEN,
+from pcapkit.protocols.transport.dccp.const import (_MIMIC_OPTION_LENGTHS, ACK_TYPES,
+                                                    DCCP_MAX_HEADER_LEN, DCCP_MIN_HEADER_LEN,
                                                     DCCP_SINGLE_OCTET_OPTION_MAX, OPTION_LENGTHS,
                                                     RESET_TYPE, SERVICE_TYPES)
 from pcapkit.protocols.transport.dccp.data import DCCP as Data_DCCP
@@ -91,8 +92,6 @@ from pcapkit.protocols.transport.dccp.schema import TimestampEcho as Schema_Time
 from pcapkit.protocols.transport.dccp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.dccp.schema import header_length
 from pcapkit.protocols.transport.transport import Transport
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
@@ -1743,17 +1742,7 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         """
         lengths = OPTION_LENGTHS.get(schema.type)
         # NOTE: A Length the cut left as zero declares nothing to check (#3832).
-        if lengths is None or schema.length in lengths or cut_on_its_own(schema, 'length'):
+        if lengths is None or cut_on_its_own(schema, 'length'):
             return
-        *head, last = lengths
-        if len(head) > 1 and last - head[0] == len(head):
-            allowed = f'{head[0]} to {last}'
-        elif head:
-            allowed = f'{", ".join(map(str, head))} or {last}'
-        else:
-            allowed = str(last)
-        # NOTE: Wireshark's ``dissect_options`` flags the others and reads on, but on a protocol tree
-        # an NDP Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.
-        refused = config.MIMIC == 'wireshark' and schema.type == Enum_Option.NDP_Count and schema.length == 2
-        nonconforming(f'{self.alias}: [Opt {schema.type}] invalid length: {schema.length}, not {allowed}',
-                      mimic='refuse' if refused else None)
+        check_length(schema.length, (lengths,), _MIMIC_OPTION_LENGTHS, schema.type,
+                     name=f'{self.alias}: [Opt {schema.type}]', message='{name} invalid length: {length}, {wants}')

@@ -19,7 +19,8 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.conformance import report
-from pcapkit.utilities.exceptions import FieldValueError, IntError
+from pcapkit.utilities.exceptions import FieldValueError, IntError, ProtocolError
+from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
     from typing import Callable, Optional, TypeVar, Union
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
 
     _T = TypeVar('_T')
 
-__all__ = ['pad_length', 'make_pad_options', 'check_padding']
+__all__ = ['pad_length', 'make_pad_options', 'pad_option_length', 'check_padding']
 
 
 def pad_length(length: 'int', align: 'int') -> 'int':
@@ -90,6 +91,49 @@ def make_pad_options(offset: 'int', align: 'int', pad1: 'Callable[[], _T]',
     if not pad_len:
         return [], 0
     return [pad1() if pad_len == 1 else padn(pad_len)], pad_len
+
+
+def pad_option_length(code: '_T', length: 'Optional[int]', data: 'bytes', *, pad1: '_T', name: 'str',
+                      field: 'str') -> 'int':
+    """The octets of the ``Pad1`` or ``PadN`` option to make, for its protocol's maker.
+
+    A ``Pad1`` is one octet, and a ``PadN`` of ``N`` octets carries ``N - 2`` in its
+    one-octet length field (:rfc:`8200#section-4.2`), so a ``PadN`` is ``2`` to
+    ``257`` octets, and a ``Pad1`` asked for one of those is made a ``PadN``.
+
+    Args:
+        code: The option type asked for.
+        length: Octets of the whole option, as its data model's ``length`` counts
+            them; :data:`None` for a ``Pad1``'s, or for a ``PadN`` holding ``data``.
+        data: The ``PadN`` option data.
+        pad1: The protocol's ``Pad1`` option type.
+        name: The protocol's alias, which leads the reports.
+        field: What the protocol calls the option's length field.
+
+    Returns:
+        ``1`` where the option is made a ``Pad1``; otherwise the ``PadN``'s octets.
+
+    Raises:
+        ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor ``2`` to
+            ``257``.
+
+    Warns:
+        ProtocolWarning: If a ``Pad1``'s ``length`` is one a ``PadN`` takes.
+
+    .. versionadded:: 1.13.0
+
+    """
+    if length is None:
+        length = 1 if code == pad1 else len(data) + 2
+    if code == pad1 and length == 1 and not isinstance(length, bool):
+        return 1
+    # Refused before a Pad1 warns of being made a PadN, which no such length forms.
+    if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
+        raise ProtocolError(f'{name}: invalid {field}: {length!r}')
+    if code == pad1:
+        warn(f'{name}: [OptNo {code}] invalid length: must be 1 for a Pad1 option, '
+             f'not {length!r}; making a PadN', ProtocolWarning)
+    return length
 
 
 def check_padding(padding: 'bytes', *, name: 'str', verdict: 'Optional[Verdict]' = None,

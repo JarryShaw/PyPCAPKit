@@ -12,4 +12,5 @@ protocol aligns its options with (:issue:`3945`).
 
 .. autofunction:: pcapkit.corekit.schema.padding.pad_length
 .. autofunction:: pcapkit.corekit.schema.padding.make_pad_options
+.. autofunction:: pcapkit.corekit.schema.padding.pad_option_length
 .. autofunction:: pcapkit.corekit.schema.padding.check_padding
