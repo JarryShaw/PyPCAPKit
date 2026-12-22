@@ -478,9 +478,12 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(fake.mirror, 'b' * 40)
 
     def test_a_develop_that_lacks_commits_of_main_is_behind(self) -> None:
-        code, output, stdout, _ = self.run_script('--check', ahead=3)
-        self.assertEqual((code, output), (0, 'behind=true\n'))
-        self.assertIn('develop lacks 3 commit(s) of main', stdout)
+        """One commit is enough."""
+        for ahead in (1, 3):
+            with self.subTest(ahead=ahead):
+                code, output, stdout, _ = self.run_script('--check', ahead=ahead)
+                self.assertEqual((code, output), (0, 'behind=true\n'))
+                self.assertIn(f'develop lacks {ahead} commit(s) of main', stdout)
 
     def test_a_failed_comparison_warns_and_proposes_nothing(self) -> None:
         code, output, stdout, _ = self.run_script('--check', fail='compare')

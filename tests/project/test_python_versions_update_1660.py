@@ -529,6 +529,23 @@ class TestTheTiers(unittest.TestCase):
         # #3133: no supported leg runs on macOS, where the conda jobs' legs did.
         self.assertFalse(any('supported 3.16' in text for text in notes(plan, 'warning')), plan['notes'])
 
+    def test_latest_waits_for_each_bugfix_branch_above_it(self) -> None:
+        """Each newer bugfix branch without a ``latest`` build is passed over, newest first, with a warning; with
+        none to fall back to, the plan is refused."""
+        sources = set_status(set_status(as_of_the_file(snapshot()), '3.16', 'bugfix'), '3.17', 'bugfix')
+        add_build(sources, '3.16.0', True, EVERYWHERE[:3])
+        result = updater().compute_cpython(frozen()['versions']['cpython'], context(sources))
+        self.assertEqual(result.latest, '3.15')
+        self.assertEqual([note.text.split(' ')[0] for note in result.notes if '`latest` stays older' in note.text],
+                         ['3.17', '3.16'])
+        for info in sources['release-cycle'].values():
+            if info.get('status') == 'bugfix':
+                info['status'] = 'security'
+        set_status(sources, '3.17', 'bugfix')
+        with self.assertRaisesRegex(ValueError, 'no bugfix branch has a stable build on every label that installs '
+                                                'latest'):
+            updater().compute_cpython(frozen()['versions']['cpython'], context(sources))
+
     def test_pypy_follows_its_newest_stable_release(self) -> None:
         """A line the newest release drops is KTLO; one only in a numbered pre-release is held; a nightly is not."""
         sources = snapshot()
@@ -967,6 +984,84 @@ class TestThePullRequestBody(unittest.TestCase):
         self.assertTrue(message.startswith('ci(python): pypy3.12 joins the supported tier (#1660)\n\n'))
         self.assertEqual(module.proposal_of(message), plan['fingerprint'])
         self.assertTrue(message.rstrip('\n').endswith(f'{module.TRAILER}: {plan["fingerprint"]}'))
+
+
+class TestTheDescription(unittest.TestCase):
+    """The pull request body and the commit message say each part of a plan, and only the parts it holds."""
+
+    URL = 'https://example.invalid/run'
+    INTRO = ("The weekly [Python Versions run](https://example.invalid/run) recomputed `.github/python-versions.toml` "
+             "from python.org's release cycle, PyPy's releases, setup-python's builds and the hosted runner images "
+             '(#1660), and regenerated the prose that restates it.')
+    LEAVES = {'version': '3.11', 'before': {'tier': 'supported'}, 'after': None,
+              'reason': 'python.org status `end-of-life`'}
+    JOINS = {'version': '3.16', 'before': None, 'after': {'tier': 'supported'}, 'reason': 'python.org status `bugfix`'}
+    MOVES = {'version': '3.10', 'before': {'tier': 'ktlo'}, 'after': {'tier': 'ktlo', 'runner': 'ubuntu-22.04'},
+             'reason': 'end-of-life'}
+
+    @staticmethod
+    def plan(changes: 'list[dict[str, Any]]', latest: 'list[str]', **parts: 'Any') -> 'dict[str, Any]':
+        return dict({'title': 'a title', 'changes': changes, 'latest': latest, 'required': {'remove': [], 'add': []},
+                     'retire': [], 'renamed': [], 'added': [], 'removed': [], 'notes': [],
+                     'changed_files': ['README.md'], 'fingerprint': 'abc'}, **parts)
+
+    def audit(self) -> 'str':
+        return 'Audit (' + ', '.join(f'`{name.rsplit(".", 1)[-1]}`' for name in updater().AUDIT) + ')'
+
+    def test_each_part_of_a_plan_is_said(self) -> None:
+        module = updater()
+        plan = self.plan([self.LEAVES, self.JOINS, self.MOVES], ['3.15', '3.16'],
+                         changed_files=['README.md', 'SECURITY.md'], retire=['retire `ktlo_311`'],
+                         required={'remove': ['Compat Python 3.11'], 'add': ['Compat Python 3.16']},
+                         renamed=[('a', 'b')], added=['c'], removed=['d'],
+                         notes=[{'kind': 'warning', 'text': 'retire `ktlo_311`'},
+                                {'kind': 'held', 'text': '3.17 waits for a stable build'}])
+        self.assertEqual(module.describe_plan(plan, ('success', []), self.URL), '\n'.join([
+            self.INTRO, '', '| Version | Before | After | Why |', '|---|---|---|---|',
+            '| `3.11` | supported | -- | python.org status `end-of-life` |',
+            '| `3.16` | -- | supported | python.org status `bugfix` |',
+            '| `3.10` | KTLO | KTLO on `ubuntu-22.04` | end-of-life |',
+            '| `latest` | 3.15 | 3.16 | the newest bugfix branch |', '',
+            '**Before merging, retire or remove these jobs by hand** -- the workflow retires nothing and never edits '
+            'a workflow file, and these tiers leave their matrices empty (#1747):', '- retire `ktlo_311`', '',
+            '**Before merging, edit rulesets 23497679 (`main`) and 28079111 (`develop`)** -- the workflow never edits '
+            'them:', '- remove `Compat Python 3.11`', '- add `Compat Python 3.16`', '',
+            'Renamed check runs: `a` -> `b`.', 'New check runs: `c`.', 'Removed check runs: `d`.', '',
+            'Not done here:', '- 3.17 waits for a stable build', '', f'{self.audit()}: passed on this tree.', '',
+            'Regenerated: `README.md`, `SECURITY.md`.']))
+        self.assertEqual(module.commit_message(plan), '\n'.join([
+            'a title', '', '- 3.11 leaves CI (python.org status `end-of-life`)',
+            '- 3.16 joins the supported tier (python.org status `bugfix`)',
+            '- 3.10 runs on ubuntu-22.04 (end-of-life)', '- latest: 3.15 -> 3.16', '',
+            'Recomputed by .github/workflows/cron-python-versions.yml.', '', f'{module.TRAILER}: abc', '']))
+
+    def test_only_what_moved_is_said_and_the_audit_names_15_failures(self) -> None:
+        module = updater()
+        for changes, latest, row in (
+                ([], ['3.15', '3.16'], '| `latest` | 3.15 | 3.16 | the newest bugfix branch |'),
+                ([self.JOINS], ['3.15', '3.15'], '| `3.16` | -- | supported | python.org status `bugfix` |')):
+            with self.subTest(row=row):
+                body = module.describe_plan(self.plan(changes, latest), ('success', []), self.URL)
+                self.assertIn(f'\n\n| Version | Before | After | Why |\n|---|---|---|---|\n{row}\n\nRulesets ', body)
+        self.assertNotIn('latest', module.commit_message(self.plan([self.JOINS], ['3.15', '3.15'])))
+        removed = self.plan([], ['3.15', '3.15'], required={'remove': ['Compat Python 3.11'], 'add': []})
+        body = module.describe_plan(removed, ('success', []), self.URL)
+        self.assertIn('the workflow never edits them:\n- remove `Compat Python 3.11`\n\n', body)
+        self.assertNotIn('- add', body)
+        failures = [f'tests.t{number}' for number in range(16)]
+        for count, rest in ((15, []), (16, ["- and 1 more; see the run's log"])):
+            with self.subTest(count=count):
+                body = module.describe_plan(self.plan([], ['3.15', '3.15']), ('failure', failures[:count]), self.URL)
+                self.assertTrue(body.startswith(f'{self.INTRO}\n\nRulesets 23497679 (`main`) and 28079111 '
+                                                '(`develop`) need no edit: their required contexts are unchanged.\n'))
+                self.assertTrue(body.endswith('\n'.join([
+                    f'\n{self.audit()}: **failure** on this tree; finish the hand edits on this branch -- the next run '
+                    'keeps commits that are not its own.',
+                    *(f'- `tests.t{number}`' for number in range(15)), *rest, '', 'Regenerated: `README.md`.'])))
+
+    def test_a_template_without_the_placeholder_ends_with_the_description(self) -> None:
+        self.assertEqual(updater().fill_template('- [ ] `ci`\n\n\n', 'A description.', 'success'),
+                         '- [x] `ci`\n\nA description.\n')
 
 
 ###############################################################################

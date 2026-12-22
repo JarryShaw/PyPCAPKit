@@ -282,6 +282,12 @@ class NewestEntryTests(ChangelogTreeMixin, unittest.TestCase):
 
         self.assertEqual(changelog_md.read_toctree(index), ['changelog/9.9.9'])
 
+    def test_a_dedented_line_ends_the_toctree(self) -> None:
+        index = self.make_tree(index=INDEX + '\nchangelog/9.9.8 is prose here, not an entry.\n\n.. note::\n\n'
+                               '   changelog/9.9.7 is in the body of another directive.\n')
+
+        self.assertEqual(changelog_md.read_toctree(index), ['changelog/9.9.9'])
+
     def test_explicit_title_form_is_reduced_to_the_docname(self) -> None:
         index = self.make_tree(index=INDEX.replace(
             '   changelog/9.9.9', '   The 9.9.9 release <changelog/9.9.9>'))
@@ -739,6 +745,14 @@ class ComplaintLocationTests(ChangelogTreeMixin, unittest.TestCase):
         for number, role in zip(numbers, (':term:', ':envvar:', ':ref:')):
             self.assertIn(role, entry.split('\n')[number - 1],
                           f'line {number} does not hold {role}')
+
+    def test_a_construct_opening_a_paragraph_cites_its_own_line(self) -> None:
+        # Its offset is the start of its own line, not past the end of the one before.
+        entry = ENTRY + '\n:term:`sys.modules` opens a paragraph.\n'
+
+        number, = self.cited(self.complaints(entry))
+
+        self.assertEqual(entry.split('\n')[number - 1], ':term:`sys.modules` opens a paragraph.')
 
     def test_complaints_arrive_in_the_entrys_order(self) -> None:
         # Separate paragraphs, so the two are on different lines in either frame.

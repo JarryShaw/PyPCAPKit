@@ -220,6 +220,8 @@ class TestStartedMilestones(unittest.TestCase):
 
     def test_a_closed_untagged_line_with_nothing_open_above_is_quiet(self) -> None:
         self.assertEqual(self.started([line('1.9', 'CLOSED'), line('1.10', 'CLOSED')], set()), (set(), ''))
+        # A line open below it is not above it.
+        self.assertEqual(self.started([line('1.9'), line('1.10', 'CLOSED')], set()), ({'PyPCAPKit v1.9'}, ''))
 
     def test_versions_compare_as_numbers(self) -> None:
         # A string sort puts v1.10 below v1.9, and v2.0 below v1.19.

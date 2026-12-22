@@ -140,6 +140,31 @@ class ProjectPinRuleTests(unittest.TestCase):
             # #2899: a gate in a decorator, a call that also runs on import, still counts.
             'a class taken whose decorator branches': 'from tests.project.test_release_tags_the_run_sha_1634 '
                                                        'import TestTheCountsAreOfTheReleasedTiers\n',
+            # A script string bound each way _bindings follows, then run with -c.
+            'an annotated assignment': 'import subprocess, sys\nSCRIPT: str = "import pcapkit"\n'
+                                       'subprocess.run([sys.executable, "-c", SCRIPT])\n',
+            'an assignment expression': 'import subprocess, sys\nif (script := "import pcapkit"):\n'
+                                        '    subprocess.run([sys.executable, "-c", script])\n',
+            'a loop variable': 'import subprocess, sys\nfor script in ("import pcapkit",):\n'
+                               '    subprocess.run([sys.executable, "-c", script])\n',
+            'a comprehension variable': 'import subprocess, sys\n[subprocess.run([sys.executable, "-c", script])'
+                                        ' for script in ["import pcapkit"]]\n',
+            'a default': 'import subprocess, sys\ndef launch(script="import pcapkit"):\n'
+                         '    subprocess.run([sys.executable, "-c", script])\n',
+            'a keyword argument': 'import subprocess, sys\ndef launch(script):\n'
+                                  '    subprocess.run([sys.executable, "-c", script])\n'
+                                  'launch(script="import pcapkit")\n',
+            'a *args argument': 'import subprocess, sys\ndef launch(*scripts):\n'
+                                '    subprocess.run([sys.executable, "-c", *scripts])\nlaunch("import pcapkit")\n',
+            'an attribute of self': 'import subprocess, sys\nclass Test:\n    def setUp(self):\n'
+                                    '        self.script = "import pcapkit"\n    def test(self):\n'
+                                    '        subprocess.run([sys.executable, "-c", self.script])\n',
+            'a method argument': 'import subprocess, sys\nclass Test:\n    def launch(self, script):\n'
+                                 '        subprocess.run([sys.executable, "-c", script])\n    def test(self):\n'
+                                 '        self.launch("import pcapkit")\n',
+            'a path a call builds': 'import importlib.util, os\nfrom tests._tiers import ROOT\n'
+                                    'importlib.util.spec_from_file_location("s", os.path.join(ROOT, "util", '
+                                    '"pyshark_encap_map.py"))\n',
             'unparsable': 'def broken(:\n',
         }
         for label, source in cases.items():
@@ -157,6 +182,111 @@ class ProjectPinRuleTests(unittest.TestCase):
             with unittest.mock.patch.object(_tiers, 'ROOT', root):
                 self.assertIs(_tiers.varies_by_interpreter(probe), True)
 
+    def classify_in(self, root: 'pathlib.Path') -> None:
+        """Classify ``root`` in place of the repository until the test ends, the caches of what a path
+        or module resolves to emptied on the way in and out, so neither tree's files answer for the other's."""
+        caches = (_tiers._loadable_files, _tiers._loadable_names, _tiers._paths_named,
+                  _tiers._module_file, _tiers._region_reach, _tiers.varies_by_interpreter)
+
+        def clear() -> None:
+            for cache in caches:
+                cache.cache_clear()
+
+        clear()
+        self.addCleanup(clear)
+        patcher = unittest.mock.patch.object(_tiers, 'ROOT', root)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_what_another_file_holds_is_followed_as_far_as_it_runs(self) -> None:
+        """A script string a helper binds, a helper bound to a name of its own and a definition calling another reach
+        what the helper runs; a comparison that merely runs on import does not. Each helper is named for its case
+        alone, as the classifier caches what a module name resolves to."""
+        cases = {
+            '_script_holder': ('SCRIPT = "import pcapkit"\n', 'import subprocess, sys\n'
+                               'from tests._script_holder import SCRIPT\n'
+                               'subprocess.run([sys.executable, "-c", SCRIPT])\n', True),
+            '_bound_holder': ('def check():\n    import pcapkit\n',
+                              'from tests import _bound_holder as helper\nhelper.check()\n', True),
+            '_chain_holder': ('def check():\n    load()\n\n\ndef load():\n    import pcapkit\n',
+                              'from tests._chain_holder import check\ncheck()\n', True),
+            '_skip_holder': ('import sys, unittest\n@unittest.skipIf(sys.version_info < (3, 13), "")\n'
+                             'class Old(unittest.TestCase):\n    pass\nVALUE = 1\n',
+                             'from tests._skip_holder import VALUE\n', False),
+        }
+        for name, (helper, source, varies) in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+                root = pathlib.Path(temp).resolve()
+                (root / 'tests' / 'project').mkdir(parents=True)
+                (root / 'tests' / f'{name}.py').write_text(helper, encoding='utf-8')
+                probe = root / 'tests' / 'project' / 'test_probe.py'
+                probe.write_text(source, encoding='utf-8')
+                with unittest.mock.patch.object(_tiers, 'ROOT', root):
+                    self.assertIs(_tiers.varies_by_interpreter(probe), varies)
+
+    def test_a_function_a_module_calls_on_import_runs_with_the_literals_the_call_passes(self) -> None:
+        """A function a helper calls by name on import runs, onwards from call to call and as a bare
+        decorator, each string literal the call passes bound to its parameter; one it only defines does
+        not run, and a parameter it assigns is not bound."""
+        load = ('import importlib.util, pathlib\nROOT = pathlib.Path(__file__).resolve().parents[1]\n'
+                'def load(name):\n'
+                '    return importlib.util.spec_from_file_location(name, ROOT / "util" / f"{name}.py")\nVALUE = 1\n')
+        launch = 'import subprocess, sys\ndef launch(script):\n'
+        cases = {
+            '_call_helper': ('def check():\n    import pcapkit\nVALUE = 1\ncheck()\n', True),
+            '_uncalled_helper': ('def check():\n    import pcapkit\nVALUE = 1\n', False),
+            '_onward_helper': ('def check():\n    load()\ndef load():\n    import pcapkit\n'
+                               'VALUE = 1\ncheck()\n', True),
+            '_recursive_helper': ('def check(name):\n    check(name)\n    import pcapkit\n'
+                                  'VALUE = 1\ncheck("a")\n', True),
+            '_decorator_helper': ('def register(function):\n    import pcapkit\n    return function\n'
+                                  '@register\ndef test():\n    pass\nVALUE = 1\n', True),
+            '_plain_script_helper': (load + 'load("plain")\n', False),
+            '_varying_script_helper': (load + 'load("varying")\n', True),
+            '_import_helper': ('import importlib\ndef load(name):\n    importlib.import_module(name)\n'
+                               'VALUE = 1\nload("plain")\n', False),
+            '_module_helper': (launch + '    subprocess.run([sys.executable, "-m", script])\n'
+                               'VALUE = 1\nlaunch("pcapkit")\n', True),
+            '_assigned_helper': (launch + '    script = "import pcapkit"\n'
+                                 '    subprocess.run([sys.executable, "-c", script])\n'
+                                 'VALUE = 1\nlaunch("pass")\n', True),
+            # Bound to what this call passes, not to every argument the module passes it.
+            '_rebound_helper': (launch + '    subprocess.run([sys.executable, "-c", script])\n'
+                                'def later():\n    launch("import pcapkit")\nVALUE = 1\nlaunch("pass")\n', False),
+            '_fstring_helper': ('import importlib.util\ndef load(name):\n'
+                                '    importlib.util.spec_from_file_location(name, f"util/{name}.py")\n'
+                                'VALUE = 1\nload("plain")\n', False),
+            '_directory_helper': (launch.replace('script', 'name') + '    from tests._tiers import ROOT\n'
+                                  '    subprocess.run([sys.executable, "-m", "pytest", ROOT / "util" / name])\n'
+                                  'VALUE = 1\nlaunch("deep")\n', True),
+            '_guarded_helper': ('try:\n    def check():\n        import pcapkit\nexcept ImportError:\n    pass\n'
+                                'VALUE = 1\ncheck()\n', True),
+            '_keyword_helper': (launch + '    subprocess.run([sys.executable, "-m", script])\n'
+                                'VALUE = 1\nlaunch(script="pcapkit")\n', True),
+            # No position is known past ``*args``, and ``!r`` quotes the text.
+            '_starred_helper': (load.replace('load(name)', 'load(first, name)') + 'load(*["a"], "plain")\n', True),
+            '_repr_helper': ('import importlib.util\ndef load(name):\n'
+                             '    importlib.util.spec_from_file_location(name, f"util/{name!r}.py")\n'
+                             'VALUE = 1\nload("plain")\n', True),
+        }
+        with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+            root = pathlib.Path(temp).resolve()
+            (root / 'tests' / 'project').mkdir(parents=True)
+            (root / 'util').mkdir()
+            (root / 'util' / 'plain.py').write_text('VALUE = 1\n', encoding='utf-8')
+            (root / 'util' / 'varying.py').write_text('import pcapkit\n', encoding='utf-8')
+            (root / 'util' / 'deep').mkdir()
+            (root / 'util' / 'deep' / 'varying.py').write_text('import pcapkit\n', encoding='utf-8')
+            probes = {}  # type: dict[str, pathlib.Path]
+            for name, (helper, _) in cases.items():
+                (root / 'tests' / f'{name}.py').write_text(helper, encoding='utf-8')
+                probes[name] = root / 'tests' / 'project' / f'test_probe{name}.py'
+                probes[name].write_text(f'from tests.{name} import VALUE\n', encoding='utf-8')
+            self.classify_in(root)
+            for name, (_, varies) in cases.items():
+                with self.subTest(case=name):
+                    self.assertIs(_tiers.varies_by_interpreter(probes[name]), varies)
+
     def test_text_and_scripts_that_import_nothing_are_independent(self) -> None:
         cases = {
             'reads text': 'from tests._tiers import ROOT\nTEXT = (ROOT / "pcapkit" / "__init__.py").read_text()\n',
@@ -173,6 +303,7 @@ class ProjectPinRuleTests(unittest.TestCase):
             'an attribute of a helper module': 'from tests import _support as support\n'
                                                'ARGV = support.bash_argv("-c", "true")\n',
             'a version only assigned': 'import types\nFAKE = types.SimpleNamespace()\nFAKE.version_info = (3, 5)\n',
+            'a single word, no directory': 'import subprocess\nsubprocess.run(["make", "docs"])\n',
         }
         for label, source in cases.items():
             with self.subTest(case=label):
