@@ -51,7 +51,9 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    :file:`docs/source/changelog/`: feature pull requests carry no changelog edits
    (:issue:`2449`), and each one's entry, or each issue's for a pair, is folded into
    it once it merges (:doc:`maintenance`). A patch release of a single change may
-   carry its entry in that change's own pull request instead.
+   carry its entry in that change's own pull request instead, and
+   :ref:`a direct change <maintenance-direct-changes>` may fix a nit in an existing
+   entry (:issue:`4188`).
 #. **The release's other issues and pull requests close.**
 #. **A docs sweep** runs once they have closed and before the bump: the documentation
    re-checked against the code and the rules on :ref:`documentation`. It also brings
