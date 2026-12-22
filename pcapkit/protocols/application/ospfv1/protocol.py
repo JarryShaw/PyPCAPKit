@@ -44,11 +44,11 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ospfv1.authentication import Authentication as Enum_Authentication
 from pcapkit.const.ospfv1.packet import Packet as Enum_Packet
+from pcapkit.corekit.checksum.spec import compute_declared, verify_declared
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv1.data import OSPFv1 as Data_OSPFv1
 from pcapkit.protocols.application.ospfv1.schema import OSPFv1 as Schema_OSPFv1
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -154,8 +154,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
                 ('trailer', schema.trailer),
             ])
 
-        # NOTE: Over the packet but the Authentication field, as for OSPFv2 (RFC 1131 A.2).
-        self._verify_checksum(ospf)
+        verify_declared(self, ospf)
 
         # NOTE: No next-protocol field, so the -1 sentinel is dispatched, as for OSPFv2.
         return self._decode_next_layer(ospf, -1, length - self.length)
@@ -226,8 +225,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
             payload=payload,
             trailer=trailer,
         )
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            self._compute_checksum(schema, packet_length)
+        compute_declared(self, schema, checksum)
         return schema
 
     ##########################################################################

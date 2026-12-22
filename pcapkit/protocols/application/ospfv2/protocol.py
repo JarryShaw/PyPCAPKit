@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ospf.authentication import Authentication as Enum_Authentication
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.corekit.checksum.spec import compute_declared, verify_declared
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
@@ -53,7 +54,6 @@ from pcapkit.protocols.application.ospfv2.schema import \
     CryptographicAuthentication as Schema_CryptographicAuthentication
 from pcapkit.protocols.application.ospfv2.schema import OSPFv2 as Schema_OSPFv2
 from pcapkit.protocols.protocol import ProtocolBase
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -171,10 +171,9 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 ('trailer', schema.trailer),
             ])
 
-        # NOTE: Cryptographic authentication leaves it unused (RFC 2328 D.4.3), and a cut
-        # before the Version octet leaves nothing to verify.
+        # NOTE: A cut before the Version octet leaves nothing to verify.
         if ospf.version == 2:
-            self._verify_checksum(ospf, ospf.autype == Enum_Authentication.Cryptographic_authentication)
+            verify_declared(self, ospf)
 
         # OSPF carries no next-protocol field -- the body is LSAs and packet-type
         # specific fields, which pcapkit does not dissect -- so dispatch on the
@@ -268,9 +267,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             trailer=trailer,
         )
 
-        if (checksum is None and config.CHECKSUM_COMPUTE and version == 2
-                and auth_type_ != Enum_Authentication.Cryptographic_authentication):
-            self._compute_checksum(schema, packet_length)
+        compute_declared(self, schema, checksum)
         return schema
 
     ##########################################################################

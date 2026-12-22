@@ -101,13 +101,15 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
 """
 from typing import TYPE_CHECKING, Generic, cast, overload
 
+from pcapkit.const.ospf.authentication import Authentication as Enum_Authentication
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.checksum.internet import ChecksumStatus
+from pcapkit.corekit.checksum.spec import Checksum, Cover
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -116,6 +118,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.ospf.packet import Packet as Enum_Packet
+    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.misc.raw.protocol import Raw
@@ -131,6 +134,52 @@ _MEMBERS = (
     (2, ModuleDescriptor('pcapkit.protocols.application.ospfv2.protocol', 'OSPFv2')),
     (3, ModuleDescriptor('pcapkit.protocols.application.ospfv3.protocol', 'OSPFv3')),
 )  # type: tuple[tuple[int, ModuleDescriptor[OSPF]], ...]
+
+
+def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
+    """Give the octets a parse verifies a 24-octet header's checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
+        under OSPFv2's cryptographic authentication, which leaves the checksum
+        unused (:rfc:`2328#appendix-D.4.3`); otherwise the packet, to its Packet
+        Length, but the 8-octet Authentication field at octet 16, which
+        :func:`~pcapkit.corekit.checksum.internet.verify_checksum` reports
+        truncated where fewer were read.
+
+    """
+    if schema.version == 2 and schema.auth_type == Enum_Authentication.Cryptographic_authentication:
+        return ChecksumStatus.NOT_COMPUTED
+    end = max(schema.length, 24)
+    return Cover(octets[:16] + octets[24:end], {'length': end - 8})
+
+
+def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
+    """Give the octets a construction computes a 24-octet header's checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the packet built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        :data:`None` under OSPFv2's cryptographic authentication, which leaves the
+        checksum zero (:rfc:`2328#appendix-D.4.3`); otherwise the packet, as
+        :func:`_read_cover` gives it.
+
+    """
+    if schema.version == 2 and schema.auth_type == Enum_Authentication.Cryptographic_authentication:
+        return None
+    return Cover(octets[:16] + octets[24:max(schema.length, 24)])
 
 
 class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -205,6 +254,16 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
     #: :class:`~pcapkit.protocols.link.arp.protocol.ARP`, which has the same constraint.
     #: Each member's :meth:`read` sets it.
     _version: 'int'
+
+    ##########################################################################
+    # Defaults.
+    ##########################################################################
+
+    #: Checksum OSPFv1 and OSPFv2 declare, over the packet but the 8-octet
+    #: Authentication field, with no pseudo-header (:rfc:`1131` Section A.2,
+    #: :rfc:`2328#appendix-A.3.1`). OSPFv3 declares its own, over an IPv6
+    #: pseudo-header (:rfc:`5340#appendix-A.3.1`).
+    __checksum__ = Checksum(field='checksum', read=_read_cover, make=_make_cover)
 
     ##########################################################################
     # Properties.
@@ -553,50 +612,3 @@ class OSPF(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstrac
         if cut_at(data) == ('version', 0):
             return own
         return data.version
-
-    def _verify_checksum(self, ospf: '_PT', exempt: 'bool' = False) -> 'None':
-        """Record on ``ospf`` the outcome of verifying a 24-octet header's checksum.
-
-        Only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, as
-        ``checksum_status``. OSPFv1 and OSPFv2 define it alike, over the packet
-        but the 8-octet Authentication field at octet 16, with no pseudo-header
-        (:rfc:`1131` Section A.2, :rfc:`2328#appendix-A.3.1`). OSPFv3's covers an
-        IPv6 pseudo-header instead (:rfc:`5340#appendix-A.3.1`), see
-        :attr:`OSPFv3.__checksum__ <pcapkit.protocols.application.ospfv3.protocol.OSPFv3.__checksum__>`.
-
-        Args:
-            ospf: Parsed packet data, with ``len`` and ``chksum``.
-            exempt: Whether the packet leaves its checksum unused, as OSPFv2's
-                cryptographic authentication does (:rfc:`2328#appendix-D.4.3`).
-
-        .. versionadded:: 1.8.1
-
-        """
-        if not config.CHECKSUM_VERIFY:
-            return
-        from pcapkit.corekit.checksum.internet import ChecksumStatus, verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-        if exempt:
-            status = ChecksumStatus.NOT_COMPUTED
-        else:
-            end = max(ospf.len, 24)  # type: ignore[attr-defined]
-            status = verify_checksum(self.alias, self._data[:16] + self._data[24:end],
-                                     ospf.chksum, length=end - 8)  # type: ignore[attr-defined]
-        ospf.__update__([
-            ('checksum_status', status),
-        ])
-
-    @staticmethod
-    def _compute_checksum(schema: '_ST', packet_length: 'int') -> 'None':
-        """Fill in a made 24-octet header's checksum, as :meth:`_verify_checksum` checks it.
-
-        Args:
-            schema: The header :meth:`make` built, its checksum zero.
-            packet_length: Its Packet Length.
-
-        .. versionadded:: 1.8.1
-
-        """
-        from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-        # NOTE: Over the packet but the Authentication field, as read() checks it (#2475).
-        octets = schema.pack()
-        schema.checksum = compute_checksum(octets[:16] + octets[24:max(packet_length, 24)])
