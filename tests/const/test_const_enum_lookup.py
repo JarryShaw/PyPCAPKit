@@ -183,6 +183,8 @@ class ConstEnumZeroLookupTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
+        # NOTE: Restored after the class, so under plain unittest a later module imports the classes it bound.
+        cls.addClassCleanup(restore_modules, snapshot_modules(ISOLATED_PREFIXES), ISOLATED_PREFIXES)
         purge_modules(['pcapkit'])
         cls.enums = _iter_const_int_enums()
 

@@ -25,7 +25,8 @@ import types
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import load_source, purge_modules, time_limit
+from tests._support import (ISOLATED_PREFIXES, load_source, purge_modules, restore_modules,
+                            snapshot_modules, time_limit)
 from tests._tiers import ROOT
 
 if TYPE_CHECKING:
@@ -241,6 +242,8 @@ class RebuildFromParsedTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
+        # NOTE: Restored after the class, so under plain unittest a later module imports the classes it bound.
+        cls.addClassCleanup(restore_modules, snapshot_modules(ISOLATED_PREFIXES), ISOLATED_PREFIXES)
         purge_modules(['pcapkit'])
         cls.options = load_source(ROOT / 'examples' / 'generators' / 'options.py', 'pcapkit_samples_options',
                                   register=True)
