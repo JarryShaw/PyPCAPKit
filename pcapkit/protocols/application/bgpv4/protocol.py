@@ -143,7 +143,7 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -596,6 +596,29 @@ def _scapy_orfs(data: 'bytes') -> 'Verdict':
             return 'refuse'
         remain = remain[8 + (remain[6] + 7) // 8:]
     return 'accept'
+
+
+def _wireshark_error_code(code: 'int') -> 'Optional[Literal["flag"]]':
+    """What Wireshark does with an Error Code the RFCs allow: ``'flag'`` where
+    :data:`BGP_WIRESHARK_ERROR_CODES` does not list it, as
+    ``dissect_bgp_notification`` knows no subcodes of it."""
+    return None if code in BGP_WIRESHARK_ERROR_CODES else 'flag'
+
+
+def _wireshark_helper_mode(extended: 'bool') -> 'Optional[Literal["flag"]]':
+    """What Wireshark does with a Graceful Restart capability of no address family,
+    which the RFC allows and pcapkit warns of and builds (:issue:`3354`): ``'flag'``,
+    but not in an OPEN of the extended format, whose parameters it misreads."""
+    return None if extended else 'flag'
+
+
+#: Each site's verdicts on a value the RFCs allow, by engine. Only Wireshark's
+#: ``dissect_bgp`` (:file:`dissectors/packet-bgp.c`) flags any, and the value
+#: is warned of and built (:ref:`mimic-mode-bgpv4`).
+_MIMIC_RULES = {
+    'error_code': {'wireshark': _wireshark_error_code},
+    'helper_mode': {'wireshark': _wireshark_helper_mode},
+}  # type: dict[str, dict[str, Callable[..., Optional[Literal['flag']]]]]
 
 
 class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
@@ -1295,10 +1318,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         subcode = data[1] if registry is None else registry.klass.get(data[1])  # type: int
         if code.name == 'Unassigned' or code.name.startswith('Reserved'):
             nonconforming(f'{self.alias}: [Type 3] invalid error code: {int(code)}', mimic=self._mimic(wireshark=None))
-        elif config.MIMIC == 'wireshark' and int(code) not in BGP_WIRESHARK_ERROR_CODES:
+        else:
             # NOTE: The RFCs allow the Error Code; Wireshark knows no subcodes of it and flags
             # it, which the mimic owes as a warning (#3359).
-            anomalous(f'{self.alias}: [Type 3] unknown error code: {int(code)}, which Wireshark flags')
+            report(f'{self.alias}: [Type 3] unknown error code: {int(code)}, which Wireshark flags', refused=None,
+                   verdict=engine_verdict(_MIMIC_RULES, 'error_code', int(code)))
         if registry is not None and (subcode.name == 'Unassigned'  # type: ignore[attr-defined]
                                      or subcode.name.startswith('Deprecated')):  # type: ignore[attr-defined]
             nonconforming(f'{self.alias}: [Type 3] invalid error subcode: {int(subcode)}',
@@ -2846,10 +2870,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 if entry.flags & 0x7F:
                     nonconforming(f'{self.alias}: {name} invalid flags for address family: {entry.flags:#04x}',
                                   mimic=mimic)
-            if not value.families and not extended and config.MIMIC == 'wireshark':
+            if not value.families:
                 # NOTE: The RFC allows a capability of no address family; Wireshark flags it,
                 # which the mimic owes as a warning (#3359).
-                anomalous(f'{self.alias}: {name} supported in Helper mode only, which Wireshark flags')
+                report(f'{self.alias}: {name} supported in Helper mode only, which Wireshark flags', refused=None,
+                       verdict=engine_verdict(_MIMIC_RULES, 'helper_mode', extended))
 
     def _read_bgp_attributes(self, data: 'bytes', after: 'bytes') -> 'tuple[Data_PathAttribute, ...]':
         """Read the path attributes of an UPDATE message.

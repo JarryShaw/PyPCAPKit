@@ -68,8 +68,7 @@ from pcapkit.protocols.application.radius.data import Time as Data_Time
 from pcapkit.protocols.application.radius.data import TLVs as Data_TLVs
 from pcapkit.protocols.application.radius.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.radius.schema import RADIUS as Schema_RADIUS
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -83,6 +82,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.schema.option_length import Rule
     from pcapkit.protocols.link.eap.protocol import EAP
+    from pcapkit.utilities.conformance import Verdict
 
     #: Code of an attribute, its Type, or the ``Type.Extended-Type`` of one in
     #: an extended space.
@@ -137,6 +137,59 @@ _VALUES = {
     Enum_Attribute.Management_Transport_Protection: ModuleDescriptor(
         'pcapkit.const.radius.management_transport_protection', 'ManagementTransportProtection'),
 }  # type: dict[Enum_Attribute, ModuleDescriptor[IntEnum]]
+
+
+def _wireshark_code(code: 'int') -> 'Literal["accept", "refuse"]':
+    """What Wireshark does with a packet of ``code``: ``'accept'`` where
+    :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES`
+    lists it, and ``'refuse'`` otherwise, as ``is_radius`` takes it for no
+    RADIUS packet."""
+    return 'accept' if code in RADIUS_WIRESHARK_CODES else 'refuse'
+
+
+def _wireshark_value(name: 'object', data: 'bytes') -> 'Optional[Literal["accept"]]':
+    """What Wireshark does with a value breaking its data type's format.
+
+    Args:
+        name: The value's data type, by its method name in
+            :attr:`RADIUS.__attribute__ <pcapkit.protocols.application.radius.protocol.RADIUS.__attribute__>`.
+        data: Value.
+
+    Returns:
+        :obj:`None` where ``dissect_attribute_value_pairs`` or ``radius_tlv``
+        flags it with ``ei_radius_invalid_length``: a value short of the octets
+        :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM`
+        gives its data type, or a TLV short of its TLV-Type and TLV-Length, or
+        whose TLV-Length is below 2 or runs past the value; ``'accept'``
+        otherwise, as Wireshark only names the value wrong in its item.
+
+    """
+    if name == 'tlv':
+        offset = 0
+        while offset < len(data):
+            if len(data) - offset < 2 or not 2 <= data[offset + 1] <= len(data) - offset:
+                return None
+            offset += data[offset + 1]
+        return 'accept'
+    if isinstance(name, str) and len(data) < RADIUS_WIRESHARK_MINIMUM.get(name, 0):
+        return None
+    return 'accept'
+
+
+#: What each engine does with a packet breaking a rule, keyed by the rule:
+#: Wireshark's ``dissect_radius`` (:file:`dissectors/packet-radius.c`) refuses
+#: a Length outside 20 to 4096 and a Code it does not list, and reads every
+#: other rule silently but a value it flags; Scapy 2.8.0's ``Radius``
+#: (:file:`scapy/layers/radius.py`) checks none, and reads a packet short of its
+#: Length on the wire; DPKT's ``UDP`` dispatches no port to its ``RADIUS``
+#: (:ref:`mimic-mode-radius`).
+_MIMIC_RULES = {
+    'wire': {'scapy': 'accept'},
+    'length': {'wireshark': 'refuse', 'scapy': 'accept'},
+    'code': {'wireshark': _wireshark_code, 'scapy': 'accept'},
+    'value': {'wireshark': _wireshark_value, 'scapy': 'accept'},
+    'rule': {'wireshark': 'accept', 'scapy': 'accept'},
+}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
 
 
 class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
@@ -512,21 +565,23 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             # NOTE: Inside a frame the octets on the wire are ``length``, so a packet short of its Length
             # there is malformed (RFC 2865 section 3), as ``is_radius`` has it; Scapy reads what there is.
             if (cut.field == 'attributes' and length is not None and length < schema.length and frame_depth.get()
-                    and not constructing.get() and config.MIMIC != 'scapy'):
-                raise ProtocolError(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire')
+                    and not constructing.get()):
+                report(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire',
+                       structural=True, verdict=engine_verdict(_MIMIC_RULES, 'wire'))
             octets = octets[:cut.count] if cut.field == 'attributes' else b''
         # NOTE: A cut at or before the Length leaves it zeros, so its check is the short read's; past
         # it the Length was read, as ``is_radius`` reads it (#3890).
         if not (field_cut(schema, 'length') or RADIUS_HEADER_LENGTH <= schema.length <= RADIUS_MAX_LENGTH):
-            nonconforming(f'{self.alias}: invalid length: {schema.length}', mimic=self._mimic(wireshark='refuse'))
+            report(f'{self.alias}: invalid length: {schema.length}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'length'))
         if not cut_on_its_own(schema, 'code'):
             # NOTE: A Code IANA leaves unassigned or reserves is invalid (RFC 2865 section 3); Wireshark
             # refuses any its table does not list, IANA's or not.
-            wireshark = 'accept' if schema.code in RADIUS_WIRESHARK_CODES else 'refuse'
+            verdict = engine_verdict(_MIMIC_RULES, 'code', schema.code)  # type: Optional[Verdict]
             if schema.code.name == 'Unassigned' or schema.code.name.startswith('Reserved'):
-                nonconforming(f'{self.alias}: invalid code: {int(schema.code)}', mimic=self._mimic(wireshark=wireshark))
-            elif config.MIMIC == 'wireshark' and wireshark == 'refuse':
-                nonconforming(f'{self.alias}: unknown code: {int(schema.code)}', mimic='refuse')
+                report(f'{self.alias}: invalid code: {int(schema.code)}', verdict=verdict)
+            else:
+                report(f'{self.alias}: unknown code: {int(schema.code)}', refused=None, verdict=verdict)
 
         attributes, remainder = self._read_radius_attributes(octets, len(schema.attributes))
         radius = Data_RADIUS(
@@ -712,27 +767,6 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             'remainder': data.get('remainder', b''),
             'trailer': data.get('trailer', b''),
         }
-
-    @staticmethod
-    def _mimic(*, wireshark: 'Optional[Literal["accept", "refuse"]]') -> 'Optional[Literal["accept", "refuse"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a packet breaking a rule.
-
-        Args:
-            wireshark: What ``dissect_radius`` in :file:`epan/dissectors/packet-radius.c`
-                does with it, as the reader works out.
-
-        Returns:
-            ``wireshark`` under ``'wireshark'``; ``'accept'`` under ``'scapy'``,
-            as Scapy 2.8.0's ``Radius`` in :file:`scapy/layers/radius.py` checks
-            none of the rules; :obj:`None` under ``'dpkt'``, whose ``UDP``
-            dispatches no port to its ``RADIUS``, and unset.
-
-        """
-        if config.MIMIC == 'wireshark':
-            return wireshark
-        if config.MIMIC == 'scapy':
-            return 'accept'
-        return None
 
     def _read_radius_attributes(self, data: 'bytes', end: 'int') -> 'tuple[tuple[Data_Attribute, ...], bytes]':
         """Read attributes.
@@ -1062,8 +1096,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         except ValueError as exc:
             raise ProtocolError(f'{self.alias}: {name} invalid prefix: {prefix!r}') from exc
         if reserved:
-            nonconforming(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
-                          mimic=self._mimic(wireshark='accept'))
+            report(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
         return Data_IPv6Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network,
                                prefix_size=len(prefix))
 
@@ -1109,11 +1143,11 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         except ValueError as exc:
             raise ProtocolError(f'{self.alias}: {name} invalid prefix: {data[2:]!r}') from exc
         if reserved:
-            nonconforming(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
-                          mimic=self._mimic(wireshark='accept'))
+            report(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
         if not int(network.network_address) and prefix_length != 32:
-            nonconforming(f'{self.alias}: {name} prefix length {prefix_length} of 0.0.0.0, not 32',
-                          mimic=self._mimic(wireshark='accept'))
+            report(f'{self.alias}: {name} prefix length {prefix_length} of 0.0.0.0, not 32',
+                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
         return Data_IPv4Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network)
 
     def _read_attr_tlv(self, code: 'AttributeCode', data: 'bytes') -> 'Data_TLVs':
@@ -1592,7 +1626,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, for an invalid attribute,
-                as :func:`~pcapkit.utilities.conformance.nonconforming` warns.
+                as :func:`~pcapkit.utilities.conformance.report` warns.
 
         """
         parser, _ = self._lookup_radius_attribute(code)
@@ -1600,36 +1634,9 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             with CaughtByCaller(ProtocolError):
                 return parser(code, data)
         except ProtocolError as exc:
-            nonconforming(str(exc), mimic=self._mimic(wireshark=self._mimic_radius_value(code, data)))
+            report(str(exc), verdict=engine_verdict(_MIMIC_RULES, 'value',
+                                                    self._lookup_registry(self.__attribute__, code), data))
         return data
-
-    def _mimic_radius_value(self, code: 'AttributeCode', data: 'bytes') -> 'Optional[Literal["accept"]]':
-        """What Wireshark does with a value breaking its data type's format.
-
-        Args:
-            code: Attribute code.
-            data: Value.
-
-        Returns:
-            :obj:`None` where ``dissect_attribute_value_pairs`` or ``radius_tlv``
-            flags it with ``ei_radius_invalid_length``: a value short of the
-            octets :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM`
-            gives its data type, or a TLV short of its TLV-Type and TLV-Length,
-            or whose TLV-Length is below 2 or runs past the value; ``'accept'``
-            otherwise, as Wireshark only names the value wrong in its item.
-
-        """
-        name = self._lookup_registry(self.__attribute__, code)
-        if name == 'tlv':
-            offset = 0
-            while offset < len(data):
-                if len(data) - offset < 2 or not 2 <= data[offset + 1] <= len(data) - offset:
-                    return None
-                offset += data[offset + 1]
-            return 'accept'
-        if isinstance(name, str) and len(data) < RADIUS_WIRESHARK_MINIMUM.get(name, 0):
-            return None
-        return 'accept'
 
     def _make_radius_value(self, code: 'AttributeCode', value: 'Any') -> 'bytes':
         """Make a value by the data type :attr:`__attribute__` registers for its code.
@@ -1682,13 +1689,13 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         name = self._radius_name(value.extended_type)
         if value.more:
             if length != RADIUS_FRAGMENT_LENGTH:
-                nonconforming(f'{self.alias}: {name} M flag set on a {length}-octet attribute',
-                              mimic=self._mimic(wireshark='accept'))
+                report(f'{self.alias}: {name} M flag set on a {length}-octet attribute',
+                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
             following = entries[index + 1] if index + 1 < len(entries) else None
             if not value.truncation and (following is None or following[0] != type_
                                          or following[2][:1] != octets[:1]):
-                nonconforming(f'{self.alias}: {name} M flag set, with no fragment following',
-                              mimic=self._mimic(wireshark='accept'))
+                report(f'{self.alias}: {name} M flag set, with no fragment following',
+                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
             return value
         previous = entries[index - 1] if index else None
         if previous is not None and previous[0] == type_ and previous[2][:1] == octets[:1] \
@@ -1720,8 +1727,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             if (code != previous and code in seen and code not in warned
                     and self._lookup_registry(self.__attribute__, code) == 'concat'):
                 warned.add(code)
-                nonconforming(f'{self.alias}: {self._radius_name(code)} attributes not consecutive',
-                              mimic=self._mimic(wireshark='accept'))
+                report(f'{self.alias}: {self._radius_name(code)} attributes not consecutive',
+                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
             seen.add(code)
             previous = code
 
@@ -1794,8 +1801,8 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         """
         value = int(code) << 8 | octet
         if octet in RADIUS_RESERVED_EXTENDED_TYPES:
-            nonconforming(f'{self.alias}: {self._radius_name(value)} reserved Extended-Type',
-                          mimic=self._mimic(wireshark='accept'))
+            report(f'{self.alias}: {self._radius_name(value)} reserved Extended-Type',
+                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
         try:
             return Enum_ExtendedAttribute.get(value)
         except ValueError:
