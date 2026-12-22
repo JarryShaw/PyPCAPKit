@@ -5,6 +5,10 @@
 
 """
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
 
 __all__ = [
     'IMAP_TAG', 'IMAP_CONTINUE_REQ', 'IMAP_STATUS', 'IMAP_DATA', 'IMAP_NZ_NUMBER_NAMES', 'IMAP_COMMAND',
@@ -72,3 +76,10 @@ IMAP_NUMBER_MAX = 2 ** 32 - 1
 #: The largest ``number64``, which counts a literal's octets, an unsigned
 #: 63-bit integer (:rfc:`9051#section-9`).
 IMAP_NUMBER64_MAX = 2 ** 63 - 1
+
+#: What each engine does with a message breaking a rule, keyed by the protocol:
+#: Wireshark's ``dissect_imap`` (:file:`dissectors/packet-imap.c`) checks none of
+#: the rules, and neither DPKT nor Scapy dissects IMAP (:ref:`mimic-mode-imap`).
+_MIMIC_RULES = {
+    'imap': {'wireshark': 'accept'},
+}  # type: dict[str, dict[str, Literal['accept']]]

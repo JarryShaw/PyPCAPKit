@@ -5,6 +5,10 @@
 
 """
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
 
 __all__ = [
     'SSH_IDENTIFICATION', 'SSH_IDENTIFICATION_MAX', 'SSH_PROTOVERSIONS', 'SSH_COMPAT_VERSION',
@@ -42,3 +46,12 @@ SSH_PADDING_MIN = 4
 #: The least packet length Wireshark's ``ssh_dissect_key_exchange`` flags as
 #: overly large, ``SSH_MAX_PACKET_LEN`` in :file:`epan/dissectors/packet-ssh.c`.
 _WIRESHARK_PACKET_LENGTH_MAX = 32768
+
+#: What each engine does with a layer breaking a rule, keyed by the protocol:
+#: Wireshark's ``ssh_dissect_protocol`` and ``ssh_dissect_key_exchange``
+#: (:file:`dissectors/packet-ssh.c`) and Scapy's ``SSHVersionExchange`` and
+#: ``SSH`` (:file:`scapy/layers/ssh.py`) check none of the rules, and DPKT does
+#: not dissect SSH (:ref:`mimic-mode-ssh`).
+_MIMIC_RULES = {
+    'ssh': {'wireshark': 'accept', 'scapy': 'accept'},
+}  # type: dict[str, dict[str, Literal['accept']]]

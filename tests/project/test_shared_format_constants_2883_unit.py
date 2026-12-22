@@ -133,6 +133,8 @@ FAMILIES = {
     'pcapkit.protocols.application.rip.const': ('application.ripv1', 'application.ripv2',
                                                 'application.ripng'),
     'pcapkit.protocols.application.rip.schema': ('application.ripv1', 'application.ripv2'),
+    # ASAP and ENRP subclass RSerPool, whose mimic table they share (#4198).
+    'pcapkit.protocols.application.rserpool.const': ('application.asap', 'application.enrp'),
     # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
     # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
     'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),

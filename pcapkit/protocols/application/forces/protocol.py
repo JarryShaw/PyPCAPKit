@@ -26,8 +26,8 @@ from pcapkit.const.forces.oper_tlv_type import OperTLVType as Enum_OperTLVType
 from pcapkit.const.forces.tlv_type import TLVType as Enum_TLVType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.forces.const import (_WIRESHARK_OPER_TLVS, _WIRESHARK_TLVS,
-                                                        FORCES_ALIGN, FORCES_FLAGS,
+from pcapkit.protocols.application.forces.const import (_MIMIC_RULES, _WIRESHARK_OPER_TLVS,
+                                                        _WIRESHARK_TLVS, FORCES_ALIGN, FORCES_FLAGS,
                                                         FORCES_HEADER_LENGTH, FORCES_LFBSELECT,
                                                         FORCES_TEARDOWN, FORCES_TLV_LENGTH,
                                                         FORCES_TYPES, FORCES_VERSION)
@@ -38,7 +38,7 @@ from pcapkit.protocols.application.forces.data import LFBSelectTLV as Data_LFBSe
 from pcapkit.protocols.application.forces.data import OperTLV as Data_OperTLV
 from pcapkit.protocols.application.forces.schema import ForCES as Schema_ForCES
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -150,13 +150,14 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
         if size < FORCES_HEADER_LENGTH or size != len(data):
             raise ProtocolError(f'ForCES: invalid length: {words} word(s) of {len(data)} octet(s)')
         if rsvd:
-            nonconforming(f'ForCES: invalid rsvd field: {rsvd:#x}, not zero', mimic=self._mimic())
+            nonconforming(f'ForCES: invalid rsvd field: {rsvd:#x}, not zero',
+                          mimic=engine_verdict(_MIMIC_RULES, 'forces'))
 
         kind = Enum_MessageType.get(data[1])
         correlator = int.from_bytes(data[12:20], 'big')
         if correlator and data[1] == FORCES_TEARDOWN:
             nonconforming(f'ForCES: invalid correlator: {correlator:#018x} of {kind.name}, not zero',
-                          mimic=self._mimic())
+                          mimic=engine_verdict(_MIMIC_RULES, 'forces'))
         bits = int.from_bytes(data[20:24], 'big')
         flags = Data_Flags(**{name: (bits >> shift) & ((1 << width) - 1)
                               for name, (shift, width) in FORCES_FLAGS.items()})
@@ -300,18 +301,6 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             'tlvs': data.tlvs,
         }
 
-    @staticmethod
-    def _mimic() -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a message breaking a rule.
-
-        Returns:
-            ``'accept'`` under ``'wireshark'``, as ``dissect_forces`` in
-            :file:`epan/dissectors/packet-forces.c` checks none of the rules;
-            :obj:`None` otherwise, since neither DPKT nor Scapy dissects ForCES.
-
-        """
-        return 'accept' if config.MIMIC == 'wireshark' else None
-
     def _read_tlvs(self, data: 'bytes') -> 'list[tuple[int, int, bytes, bytes]]':
         """Split ``data`` into the TLVs it holds, each padded to a 32-bit word.
 
@@ -339,7 +328,8 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             end = min(pos + -(-size // FORCES_ALIGN) * FORCES_ALIGN, len(data))
             padding = data[pos + size:end]
             if any(padding):
-                nonconforming(f'ForCES: invalid padding: {padding!r} is not zeros', mimic=self._mimic())
+                nonconforming(f'ForCES: invalid padding: {padding!r} is not zeros',
+                              mimic=engine_verdict(_MIMIC_RULES, 'forces'))
             tlvs.append((code, size, data[pos + FORCES_TLV_LENGTH:pos + size], padding))
             pos = end
         return tlvs

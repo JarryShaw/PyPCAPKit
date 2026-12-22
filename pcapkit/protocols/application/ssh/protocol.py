@@ -19,10 +19,10 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssh.const import (_WIRESHARK_PACKET_LENGTH_MAX, SSH_BLOCK_SIZE,
-                                                     SSH_COMPAT_VERSION, SSH_IDENTIFICATION,
-                                                     SSH_IDENTIFICATION_MAX, SSH_PADDING_MIN,
-                                                     SSH_SOFTWARE_VERSION)
+from pcapkit.protocols.application.ssh.const import (_MIMIC_RULES, _WIRESHARK_PACKET_LENGTH_MAX,
+                                                     SSH_BLOCK_SIZE, SSH_COMPAT_VERSION,
+                                                     SSH_IDENTIFICATION, SSH_IDENTIFICATION_MAX,
+                                                     SSH_PADDING_MIN, SSH_SOFTWARE_VERSION)
 from pcapkit.protocols.application.ssh.data import SSH as Data_SSH
 from pcapkit.protocols.application.ssh.data import BinaryPacket as Data_BinaryPacket
 from pcapkit.protocols.application.ssh.data import VersionExchange as Data_VersionExchange
@@ -30,7 +30,7 @@ from pcapkit.protocols.application.ssh.schema import SSH as Schema_SSH
 from pcapkit.protocols.application.ssh.schema import ssh_exchange_length, ssh_packet_length
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, auto
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -300,7 +300,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         end = len(data) - padding_length
 
         if report and padding_length < SSH_PADDING_MIN:
-            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=self._mimic())
+            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(_MIMIC_RULES, 'ssh'))
         if report and config.MIMIC == 'wireshark' and packet_length >= _WIRESHARK_PACKET_LENGTH_MAX:
             # NOTE: RFC 4253 allows the length, so it is reported but built (#3354).
             anomalous(f'SSH: overly large packet length: {packet_length}')
@@ -375,7 +375,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         comments = match.group('comments')
 
         if report:
-            mimic = self._mimic()
+            mimic = engine_verdict(_MIMIC_RULES, 'ssh')
             if len(string) > SSH_IDENTIFICATION_MAX:
                 nonconforming(f'SSH: invalid identification string length: {len(string)}', mimic=mimic)
             if b'\x00' in string:
@@ -554,18 +554,3 @@ class SSH(Application[Data_SSH, Schema_SSH],
         if isinstance(value, (bytes, bytearray)):
             return bytes(value)
         raise ProtocolError(f'SSH: invalid {name}: must be bytes or bytearray, not {value!r}')
-
-    @staticmethod
-    def _mimic() -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a layer breaking a rule.
-
-        Returns:
-            ``'accept'`` under ``'wireshark'``, as ``ssh_dissect_protocol`` and
-            ``ssh_dissect_key_exchange`` in
-            :file:`epan/dissectors/packet-ssh.c` check none of the rules, and
-            under ``'scapy'``, as ``SSHVersionExchange`` and ``SSH`` in
-            :file:`scapy/layers/ssh.py` check none either; :obj:`None`
-            otherwise, since DPKT does not dissect SSH.
-
-        """
-        return 'accept' if config.MIMIC in ('wireshark', 'scapy') else None

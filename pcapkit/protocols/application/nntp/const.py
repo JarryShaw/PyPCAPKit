@@ -5,9 +5,13 @@
 
 """
 import re
+from typing import TYPE_CHECKING
 
 from pcapkit.const.nntp.command import Command
 from pcapkit.const.nntp.response_code import ResponseCode
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
 
 __all__ = [
     'NNTP_COMMAND', 'NNTP_ARGUMENT', 'NNTP_TOKEN', 'NNTP_COMMAND_MAX', 'NNTP_ARGUMENT_MAX',
@@ -100,3 +104,10 @@ NNTP_ARGUMENTS = {
     ResponseCode.CODE_438: re.compile(_MESSAGE_ID + _COMMENT),
     ResponseCode.CODE_439: re.compile(_MESSAGE_ID + _COMMENT),
 }
+
+#: What each engine does with a line breaking a rule, keyed by the protocol:
+#: Wireshark's ``dissect_nntp`` (:file:`dissectors/packet-nntp.c`) checks none of
+#: the rules, and neither DPKT nor Scapy dissects NNTP (:ref:`mimic-mode-nntp`).
+_MIMIC_RULES = {
+    'nntp': {'wireshark': 'accept'},
+}  # type: dict[str, dict[str, Literal['accept']]]

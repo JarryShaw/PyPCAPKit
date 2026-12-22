@@ -5,7 +5,8 @@
 alone, ``('HTTP/1', 'HTTP/2')``, as ``IP.id()`` does, and each versioned class
 narrows to its own name: ``HTTP/2`` is RFC 9113's, and ``HTTP/1`` covers RFC 9112's
 HTTP/1.1 with the versions before it. No ``id()`` carries ``'HTTP'``, ``'HTTPv1'``
-or ``'HTTPv2'``, so those select through their registry keys alone.
+or ``'HTTPv2'``, so those select through their registry keys alone. The family's
+``index_member()`` is TCP port 80's ``http``.
 
 A dispatched layer is its version's class, as an IGMP message's is, so each
 version's name and key select only its own layer, and the family's key or class
@@ -82,6 +83,13 @@ class HTTPIdTests(unittest.TestCase):
         for klass in (HTTP, HTTPv1, HTTPv2):
             with self.subTest(klass=klass.__module__):
                 self.assertFalse({'HTTP', 'HTTPv1', 'HTTPv2'} & set(klass.id()))
+
+    def test_index_member_is_tcp_port_80(self) -> None:
+        """The family's registry member, which each version inherits."""
+        from pcapkit.const.reg.apptype.tcp import TCP
+
+        HTTP, _, _ = self.classes()
+        self.assertIs(HTTP.index_member(), TCP.http)
 
     def test_in_and_getitem_select_the_family_and_the_layers_own_version(self) -> None:
         """``in``, ``[]`` and the protochain reach a layer by the family's key or

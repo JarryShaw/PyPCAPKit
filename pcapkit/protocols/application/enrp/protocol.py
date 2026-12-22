@@ -25,8 +25,9 @@ from pcapkit.protocols.application.enrp.const import (ENRP_FLAGS, ENRP_LENGTHS, 
                                                       ENRP_UPDATE_ACTIONS)
 from pcapkit.protocols.application.enrp.data import ENRP as Data_ENRP
 from pcapkit.protocols.application.enrp.schema import ENRP as Schema_ENRP
+from pcapkit.protocols.application.rserpool.const import _MIMIC_RULES
 from pcapkit.protocols.application.rserpool.protocol import RSerPool
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -129,16 +130,18 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
         self._read_flags(flags, ENRP_FLAGS.get(code, 0))
         if code in ENRP_LENGTHS and size != ENRP_LENGTHS[code]:
             nonconforming(f'ENRP: invalid message length: {size} for {kind.name}, not {ENRP_LENGTHS[code]}',
-                          mimic=self._mimic())
+                          mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
 
         extra = []  # type: list[tuple[str, Any]]
         if code == ENRP_UPDATE:
             action = int.from_bytes(data[12:14], 'big')
             reserved = int.from_bytes(data[14:16], 'big')
             if action not in ENRP_UPDATE_ACTIONS:
-                nonconforming(f'ENRP: invalid update action: {action:#06x}', mimic=self._mimic())
+                nonconforming(f'ENRP: invalid update action: {action:#06x}',
+                              mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
             if reserved:
-                nonconforming(f'ENRP: invalid reserved field: {reserved:#06x}, not zero', mimic=self._mimic())
+                nonconforming(f'ENRP: invalid reserved field: {reserved:#06x}, not zero',
+                              mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
             extra = [('update_action', Enum_UpdateAction.get(action)), ('reserved', reserved)]
         elif code in ENRP_TARGET:
             extra = [('target', int.from_bytes(data[12:16], 'big'))]
@@ -146,7 +149,7 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
         parameters = self._read_parameters(data[start:size])
         if parameters and flags & ENRP_REJECT.get(code, 0):
             nonconforming(f'ENRP: invalid {kind.name}: R flag set, but {len(parameters)} parameter(s) held',
-                          mimic=self._mimic())
+                          mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
         enrp = Data_ENRP(type=kind, flags=flags, length=size,
                          sender=int.from_bytes(data[4:8], 'big'), receiver=int.from_bytes(data[8:12], 'big'),
                          parameters=parameters, padding=self._read_message_padding(data, size))

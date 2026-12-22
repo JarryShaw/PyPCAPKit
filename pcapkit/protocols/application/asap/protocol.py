@@ -23,8 +23,9 @@ from pcapkit.protocols.application.asap.const import (ASAP_ANNOUNCE_TRANSPORTS, 
                                                       ASAP_SERVER_ID, ASAP_TYPES)
 from pcapkit.protocols.application.asap.data import ASAP as Data_ASAP
 from pcapkit.protocols.application.asap.schema import ASAP as Schema_ASAP
+from pcapkit.protocols.application.rserpool.const import _MIMIC_RULES
 from pcapkit.protocols.application.rserpool.protocol import RSerPool
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -124,7 +125,7 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
         if code == Enum_ASAPMessageType.ASAP_SERVER_ANNOUNCE and any(
                 int(item.type) not in ASAP_ANNOUNCE_TRANSPORTS for item in parameters):
             nonconforming(f'ASAP: invalid {kind.name} message: holds {self._names(parameters)}, '
-                          'not SCTP and TCP transports', mimic=self._mimic())
+                          'not SCTP and TCP transports', mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
 
         asap = Data_ASAP(type=kind, flags=flags, length=size, parameters=parameters,
                          padding=self._read_message_padding(data, size))
