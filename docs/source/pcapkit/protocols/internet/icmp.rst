@@ -142,12 +142,12 @@ by its subtype:
    .. rubric:: Methods
 
    .. automethod:: id
-   .. automethod:: from_data
    .. automethod:: register_object
    .. automethod:: register_mobility
    .. automethod:: register_card_option
    .. automethod:: register_cxtp_message
    .. automethod:: register_fmipv4_option
+   .. automethod:: from_data
 
    .. rubric:: Data Models
 
@@ -208,8 +208,6 @@ by its subtype:
    .. automethod:: _make_fmipv4_lla
    .. automethod:: _make_fmipv4_address
    .. automethod:: _make_fmipv4_prefix
-   .. automethod:: _member_of_version
-   .. automethod:: _construction_member
    .. automethod:: _cut_short
    .. automethod:: _read_original_datagram
    .. automethod:: _make_original_datagram
@@ -238,6 +236,8 @@ by its subtype:
    .. automethod:: _make_fmipv4_options
    .. automethod:: _mimic
    .. automethod:: _check_reserved
+   .. automethod:: _member_of_version
+   .. automethod:: _construction_member
 
 .. _mimic-mode-icmp:
 

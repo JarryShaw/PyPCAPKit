@@ -34,21 +34,19 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Context, Cover, compute_declared,
                                            verify_declared)
-from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.internet.igmp.data import IGMP as Data_IGMP
 from pcapkit.protocols.internet.igmp.schema import IGMP as Schema_IGMP
 from pcapkit.protocols.internet.internet import Internet
-from pcapkit.protocols.protocol import _PT, _ST, _nothing_to_parse, _read_ahead
+from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
     from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
-
-    from typing_extensions import Self
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType
@@ -58,10 +56,9 @@ if TYPE_CHECKING:
 
 __all__ = ['IGMP']
 
-#: tuple[tuple[int, ModuleDescriptor[IGMP]], ...]: Each version and the class
-#: :meth:`IGMP._member_of_version` picks for it, resolved there rather than imported,
-#: so a version's first import holds :data:`~pcapkit.utilities.importlib.import_lock`
-#: (:issue:`2771`).
+#: tuple[tuple[int, ModuleDescriptor[IGMP]], ...]: Each version and its class,
+#: resolved on first use rather than imported, so a version's first import holds
+#: :data:`~pcapkit.utilities.importlib.import_lock` (:issue:`2771`).
 _MEMBERS = (
     (1, ModuleDescriptor('pcapkit.protocols.internet.igmpv1.protocol', 'IGMPv1')),
     (2, ModuleDescriptor('pcapkit.protocols.internet.igmpv2.protocol', 'IGMPv2')),
@@ -95,7 +92,7 @@ def _read_cover(layer: 'IGMP', octets: 'bytes', schema: 'Schema', context: 'Cont
     return Cover(octets, {'length': context.length})
 
 
-class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
+class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
            schema=Schema_IGMP, data=Data_IGMP):
     """This class implements Internet Group Management Protocol.
 
@@ -119,6 +116,11 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
     #: ``version``, which names the member and which :meth:`make` does not
     #: take, as a construction keyword (:issue:`2840`).
     __keywords__ = frozenset({'version'})
+
+    __members__ = tuple(member for _, member in _MEMBERS)
+    __versions__ = _MEMBERS
+    #: The data models carry ``version``, though no octet does (:issue:`2574`).
+    __from_data__ = 'version'
 
     ##########################################################################
     # Defaults.
@@ -266,33 +268,6 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         return schema  # type: ignore[return-value]
 
     @classmethod
-    def from_data(cls, data: '_PT | dict[str, Any]', /, **kwargs: 'Any') -> 'Self':
-        """Create protocol instance from data.
-
-        Args:
-            data: Protocol data.
-            **kwargs: As :meth:`Protocol.from_data
-                <pcapkit.protocols.protocol.Protocol.from_data>`.
-
-        Returns:
-            Protocol instance; on this class, an instance of the version class
-            the ``version`` of ``data`` names, which every IGMP data model
-            carries (:issue:`2574`).
-
-        Raises:
-            ProtocolError: If ``data`` carries no ``version``, or one that names
-                no version class, on this class.
-
-        """
-        if cls is not IGMP:
-            return super().from_data(data, **kwargs)
-        version = data.get('version')
-        if version is None:
-            raise ProtocolError('IGMP: invalid data: must carry a version of 1, 2 or 3')
-        member = cls._member_of_version(version)
-        return cast('Self', member.from_data(data, **kwargs))
-
-    @classmethod
     def index_member(cls) -> 'Enum_TransType':
         """Registry member of the protocol.
 
@@ -368,70 +343,9 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
             return
         file = cast('IO[bytes] | bytes', file)
         if version is not None:
-            type(self)._construction_member({'version': version})
+            type(self)._check_version(version)
         # NOTE: ``_parse``, as the base's ``__init__`` takes no ``version`` (#2840).
         self._parse(file, length, fields, layer=layer, protocol=protocol, context=context)
-
-    @_read_ahead
-    def __new__(cls, file: 'Optional[IO[bytes] | bytes] | NoValueType' = NO_VALUE,
-                length: 'Optional[int]' = None, /, **kwargs: 'Any') -> 'IGMP':
-        """Create the version class a parse or a construction of this class describes.
-
-        The ``version`` keyword names the class. Without it, the octets give the
-        class :meth:`_dispatch` picks, and fields are refused. That class's
-        ``__init__`` then runs with the same arguments. A subclass of this class
-        is created as itself.
-
-        Args:
-            file: Source packet stream, read here without being consumed where
-                it can seek, else read once (:issue:`4072`); omitted to construct.
-            length: Length of packet data.
-            **kwargs: Arbitrary keyword arguments.
-
-        Returns:
-            An uninitialised instance of the version class.
-
-        Raises:
-            TypeError: If ``file`` is :obj:`None`, on this class.
-            ProtocolError: On this class, if ``version`` names no version class;
-                if, without it, the octets are no version's message; or if fields
-                come without it.
-
-        .. versionchanged:: 1.13.0
-
-           A stream that cannot seek is read once to pick the member, which parses
-           those octets, rather than raising :exc:`OSError` (:issue:`4072`).
-           :obj:`bytes` given a negative ``length`` pick it from all their octets,
-           as a stream holding them does, rather than from all but the last
-           ``-length`` (:issue:`4076`).
-           A stream given a ``length`` past what one read can take parses its
-           octets, rather than raising :exc:`OverflowError` or
-           :exc:`MemoryError` (:issue:`4092`).
-
-        """
-        if cls is not IGMP:
-            return super().__new__(cls, file, length, **kwargs)
-        if file is NO_VALUE:
-            member = cls._construction_member(kwargs)
-            return member.__new__(member)
-        # NOTE: ``_read_ahead`` hands on ``bytes`` as a stream holding them (#4076).
-        file = cast('Optional[IO[bytes]]', file)
-        if file is None:
-            raise _nothing_to_parse(IGMP)
-        version = kwargs.get('version')
-        if version is not None:
-            member = cls._member_of_version(version)
-        else:
-            offset = file.tell()
-            data = _read_stream(file, length)
-            file.seek(offset)
-            from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
-
-            picked = cls._dispatch(data, len(data))
-            if picked is Raw:
-                raise ProtocolError('IGMP: unknown version')
-            member = cast('Type[IGMP]', picked)
-        return member.__new__(member, file, length, **kwargs)
 
     ##########################################################################
     # Utilities.
@@ -520,62 +434,44 @@ class IGMP(Internet[_PT, _ST], Generic[_PT, _ST],
         version = cls._classify(data[0], data[1], length)
         return cls._member_of_version(version) if version else Raw
 
-    @staticmethod
-    def _member_of_version(version: 'Any') -> 'Type[IGMP]':
-        """The version class a ``version`` of ``1``, ``2`` or ``3`` names.
+    @classmethod
+    def _member_of_octets(cls, head: 'bytes', context: 'Any') -> 'Type[IGMP]':  # pylint: disable=unused-argument
+        """The version class :meth:`_dispatch` picks for the message ``head`` holds.
 
         Args:
-            version: Version of IGMP, as :meth:`_classify` returns it or the
-                ``version`` keyword gives it.
+            head: The whole message, as far as ``length`` reaches.
+            context: The ``context`` of the parse, which IGMP does not read.
 
         Returns:
-            :class:`~pcapkit.protocols.internet.igmpv1.protocol.IGMPv1`,
-            :class:`~pcapkit.protocols.internet.igmpv2.protocol.IGMPv2` or
-            :class:`~pcapkit.protocols.internet.igmpv3.protocol.IGMPv3`.
+            The version class the message classifies as.
 
         Raises:
-            ProtocolError: If ``version`` names none of them, or is no
-                :obj:`int`: a :obj:`bool` or a :obj:`float` is refused even
-                where it equals one.
+            ProtocolError: If it classifies as none.
 
         """
-        if isinstance(version, int) and not isinstance(version, bool):
-            for number, member in _MEMBERS:
-                if version == number:
-                    return member.klass
-        raise ProtocolError(f'IGMP: invalid version: {version!r}')
+        from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
+
+        member = cls._dispatch(head, len(head))
+        if member is Raw:
+            raise ProtocolError('IGMP: unknown version')
+        return cast('Type[IGMP]', member)
 
     @classmethod
-    def _construction_member(cls, fields: 'dict[str, Any]') -> 'Type[Self]':
-        """The version class :meth:`from_fields`, :meth:`from_data` and a call given no file construct.
+    def _check_version(cls, version: 'Any') -> 'None':
+        """Check that a ``version`` given to a class beneath this one is its :attr:`version`.
 
-        On this class, the version class ``version`` names; on another, the class
-        itself, whose :attr:`version` ``version`` must be. ``version`` is taken out
-        of ``fields``, as :meth:`make` does not read it.
+        Every IGMP class states its :attr:`version`, a subclass outside the version
+        classes included, so ``version`` is checked against that.
 
         Args:
-            fields: Construction keywords.
-
-        Returns:
-            The version class, or the class itself.
+            version: The ``version`` keyword.
 
         Raises:
-            ProtocolError: If, on this class, ``version`` is missing; if it names
-                no version class; or if it is not the class's own
-                :attr:`version`.
-
-        .. versionadded:: 1.8.0
+            ProtocolError: If ``version`` names no version class, or is not this
+                class's own :attr:`version`.
 
         """
-        version = fields.pop('version', None)
-        if cls is IGMP:
-            if version is None:
-                raise ProtocolError('IGMP: no version to build with; pass version=1, 2 or 3')
-            return cast('Type[Self]', cls._member_of_version(version))
-        if version is not None:
-            cls._member_of_version(version)
-            # NOTE: ``version`` is a property, read as ``__init__`` reads it, off a bare instance.
-            if version != cls.__new__(cls).version:
-                raise ProtocolError(f'{cls.__name__}: version={version!r} '
-                                    'names another member')
-        return cls
+        cls._member_of_version(version)
+        # NOTE: ``version`` is a property, read as ``__init__`` reads it, off a bare instance.
+        if version != cls.__new__(cls).version:
+            raise ProtocolError(f'{cls.__name__}: version={version!r} names another member')

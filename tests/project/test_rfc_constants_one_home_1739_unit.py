@@ -325,8 +325,6 @@ NOT_A_COPY = {
         "the default length of an SSLv2 CLIENT-HELLO challenge or SERVER-HELLO "
         "connection ID (the draft's own 16-32 octet minimum), not the PCAP classic "
         'record header length',
-    ('pcapkit/protocols/internet/icmp/protocol.py', 'version == 6'):
-        'ICMPv6, the ICMP of IP version 6 (:rfc:`4443`), not the Next Header offset',
     ('pcapkit/protocols/internet/icmpv6/const.py', 'MLDV2_QUERY_SOURCES_OFFSET = 28'):
         "the octets ahead of an MLDv2 Query's Source Addresses (:rfc:`9777#section-5.1`), not a "
         'PCAP-NG block length',

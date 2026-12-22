@@ -154,15 +154,18 @@ next-layer channel, so the check never meets it (:issue:`2840`).
 
 **A versioned family's base derives** :class:`~pcapkit.protocols.family.VersionedBase`
 **and declares its members, rather than writing the dispatch out** (:issue:`3945`).
-BGP, DHCP, HTTP, IP, L2TP, LinuxSLL, MQTT, NTP, OSPF, RIP, SNMP and STP do: each lists
-its members in :attr:`~pcapkit.protocols.family.VersionedBase.__members__` and any
-``version`` it takes in :attr:`~pcapkit.protocols.family.VersionedBase.__versions__`.
-BGP, IP, L2TP, MQTT, OSPF, RIP and SNMP override
-:meth:`~pcapkit.protocols.family.VersionedBase._version_of` to read the version, and
-DHCP, HTTP, NTP and STP override
+BGP, DHCP, HTTP, ICMP, IGMP, IP, L2TP, LinuxSLL, MQTT, NTP, OSPF, RIP, SNMP and STP do:
+each lists its members in :attr:`~pcapkit.protocols.family.VersionedBase.__members__`
+and any ``version`` it takes in
+:attr:`~pcapkit.protocols.family.VersionedBase.__versions__`. BGP, IP, L2TP, MQTT, OSPF,
+RIP and SNMP override :meth:`~pcapkit.protocols.family.VersionedBase._version_of` to
+read the version, and DHCP, HTTP, IGMP, NTP and STP override
 :meth:`~pcapkit.protocols.family.VersionedBase._member_of_octets` to pick the member by
-other means. The base keeps the rules above for them and words their refusals alike, as
-``IP: an empty packet names no member`` and ``SNMP: an empty packet names no member``.
+other means. IGMP overrides
+:meth:`~pcapkit.protocols.family.VersionedBase._check_version` as well, to check
+``version`` against the one its class states. The base keeps the rules above for them
+and words their refusals alike, as ``IP: an empty packet names no member`` and
+``SNMP: an empty packet names no member``.
 
 **A base that peeks at the octets to pick its member wraps its** ``__new__`` **in**
 :func:`~pcapkit.protocols.protocol._read_ahead`, which reads a stream that cannot seek
