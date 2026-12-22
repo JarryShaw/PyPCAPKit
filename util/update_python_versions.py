@@ -1303,7 +1303,8 @@ def describe_plan(plan: 'dict[str, Any]', audit: 'tuple[str, list[str]]', run_ur
         out += [f'- add `{name}`' for name in required['add']]
     else:
         out.append(f'Rulesets {rulesets} need no edit: their required contexts are unchanged.')
-    out.append('')
+    if plan['renamed'] or plan['added'] or plan['removed']:
+        out.append('')
     if plan['renamed']:
         out.append('Renamed check runs: ' + ', '.join(f'`{a}` -> `{b}`' for a, b in plan['renamed']) + '.')
     if plan['added']:

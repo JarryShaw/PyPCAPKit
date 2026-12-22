@@ -183,6 +183,12 @@ class DependencyRequirementTests(unittest.TestCase):
         self.assertEqual({requirement.name for requirement in declared['vendor']},
                          {'requests', 'beautifulsoup4', 'pycrate'})
 
+    def test_a_hash_inside_a_requirement_is_no_comment(self) -> None:
+        text = 'extra = [\n    "pkg @ https://example.com/pkg.zip#sha256=0",  # a comment\n]\n'
+        array = _dependency_gates._toml_array(text, 'extra')
+        self.assertEqual([requirement.text for requirement in array or ()],
+                         ['pkg @ https://example.com/pkg.zip#sha256=0'])
+
     def test_all_is_narrowed_to_core_addons_by_910(self) -> None:
         """#910: ``all`` means core addons only, not every engine an end user might want.
 
@@ -537,6 +543,38 @@ class DependencyGateScanTests(unittest.TestCase):
             "importlib.util.find_spec('dpkt') or importlib.util.find_spec('scapy')":
                 (frozenset({'dpkt'}), frozenset({'scapy'})),
         })
+
+    def test_each_spelling_of_a_find_spec_probe_resolves(self) -> None:
+        """A bare ``find_spec``, one off a module imported under an alias, and an ``and`` needing both sides;
+        :func:`~tests._dependency_gates.describe_gap` locates a gate by its class or its function alone."""
+        module = write_module(self.tmp_path, 'test_spellings_unit.py', """
+            import importlib.util as util
+            import unittest
+            from importlib.util import find_spec
+
+            HAS_BARE = find_spec('dpkt') is not None
+            HAS_ALIAS = util.find_spec('dpkt') is not None
+            HAS_BOTH = find_spec('dpkt') is not None and find_spec('scapy') is not None
+
+
+            @unittest.skipUnless(HAS_BARE, 'dpkt not installed')
+            class Bare(unittest.TestCase):
+                pass
+
+
+            @unittest.skipUnless(HAS_BARE, 'dpkt not installed')
+            def test_bare():
+                pass
+            """)
+        self.assertEqual(_dependency_gates.module_flag_requirements(module), {
+            'HAS_BARE': frozenset({'dpkt'}),
+            'HAS_ALIAS': frozenset({'dpkt'}),
+            'HAS_BOTH': frozenset({'dpkt', 'scapy'}),
+        })
+        gates = _dependency_gates.module_gates(module, 'test_spellings_unit.py')
+        gap = _dependency_gates.Gap('HAS_BARE', 'test', ('dpkt',), gates)
+        self.assertTrue(_dependency_gates.describe_gap(gap).endswith(
+            '\n    test_spellings_unit.py:11 Bare\n    test_spellings_unit.py:16 test_bare'))
 
     def test_the_suite_scan_only_looks_at_modules_pytest_collects(self) -> None:
         """A gate in a helper module gates nothing, because nothing collects it."""

@@ -229,8 +229,9 @@ class TestHandBack(_Events):
                                             '2 of 2 item(s) changed'])
 
     def test_only_an_open_issue_on_the_line_from_one_that_moved_it(self) -> None:
-        # On the line, set by hand to a later one, with none, and closed as completed.
-        closes = (3630, 3631, 3632, 3633)
+        # Set by hand to a later line, with none, closed as completed, and, after them so that none ends the
+        # loop, on the line.
+        closes = (3631, 3632, 3633, 3630)
         for case, read, want in (
                 ('a branch here', branches('main', closes=closes), [(3637, None), (3630, 22)]),
                 ("a fork's", branches('main', repo='someone/PyPCAPKit', closes=closes), [(3637, None)]),

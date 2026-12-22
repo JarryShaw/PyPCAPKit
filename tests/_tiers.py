@@ -367,6 +367,10 @@ HANDLES_MISSING_FILE = frozenset({
 #: ``try`` statement node types. :class:`ast.TryStar` is 3.11+, and CI runs
 #: older interpreters as well (#1633), so it is looked up rather than named.
 _TRY_NODES = (ast.Try,) + ((ast.TryStar,) if hasattr(ast, 'TryStar') else ())  # type: ignore[attr-defined]
+#: The nodes a block holds statements under: :class:`ast.match_case` is 3.10+, so it
+#: is looked up as :class:`ast.TryStar` is.
+_BLOCK_NODES = ((ast.stmt, ast.excepthandler)
+                + ((ast.match_case,) if hasattr(ast, 'match_case') else ()))  # type: ignore[attr-defined]
 
 
 class GeneratedFixtureInUnitTierError(FileNotFoundError):
@@ -481,6 +485,11 @@ _INTERPRETER_NAMES = frozenset({'version_info', 'hexversion'})
 #: that run -- :data:`None` for the whole file, as when it is the test module itself,
 #: is loaded by path, or is imported as a module object.
 _Region = 'tuple[pathlib.Path, Optional[frozenset[str]]]'
+#: What a followed call binds: each parameter, by its function's scope and its name, to
+#: the string literal the call passes it. See :func:`_executed_nodes`.
+_Binding = 'frozenset[tuple[tuple[int, str], ast.Constant]]'
+#: The binding of code no call runs: the module's own, or a definition's.
+_UNBOUND = frozenset()  # type: _Binding
 
 
 def _is_package(name: 'str') -> 'bool':
@@ -600,16 +609,20 @@ def _definitions(tree: 'ast.Module') -> 'dict[str, tuple[tuple[ast.stmt, tuple[s
 
 
 @functools.lru_cache(maxsize=None)
-def _import_time_nodes(tree: 'ast.Module') -> 'tuple[ast.AST, ...]':
-    """Every import and call of ``tree`` outside a function body, which run on import."""
+def _import_time_nodes(scope: 'ast.Module | ast.FunctionDef | ast.AsyncFunctionDef') -> 'tuple[ast.AST, ...]':
+    """Every import and call that runs when ``scope`` runs, on import for a module: those
+    outside the bodies of the functions it holds, and each decorator named bare, a call too."""
     # One walk, in ast.walk()'s order, that knows when it enters a function's
     # body: walking each body on its own walked every nested one again.
     found = []  # type: list[ast.AST]
-    todo = collections.deque([(tree, False)])  # type: collections.deque[tuple[ast.AST, bool]]
+    start = scope.body if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)) else [scope]
+    todo = collections.deque((node, False) for node in start)  # type: collections.deque[tuple[ast.AST, bool]]
     while todo:
         node, inside = todo.popleft()
         if not inside and isinstance(node, (ast.Import, ast.ImportFrom, ast.Call)):
             found.append(node)
+        elif not inside and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            found.extend(decorator for decorator in node.decorator_list if isinstance(decorator, ast.Name))
         function = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
         for field, value in ast.iter_fields(node):
             within = inside or (function and field == 'body')
@@ -620,18 +633,90 @@ def _import_time_nodes(tree: 'ast.Module') -> 'tuple[ast.AST, ...]':
     return tuple(found)
 
 
-def _executed_nodes(tree: 'ast.Module',
-                    names: 'Optional[frozenset[str]]') -> 'tuple[list[ast.AST], list[ast.AST]]':
+@functools.lru_cache(maxsize=None)
+def _functions(tree: 'ast.Module') -> 'dict[str, tuple[ast.FunctionDef | ast.AsyncFunctionDef, ...]]':
+    """Each function ``tree`` defines outside a function or class, in a block such as
+    ``if`` or ``try`` too, by name."""
+    found = {}  # type: dict[str, list[ast.FunctionDef | ast.AsyncFunctionDef]]
+    todo = list(tree.body)  # type: list[ast.AST]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            found.setdefault(node.name, []).append(node)
+        elif not isinstance(node, ast.ClassDef):
+            todo.extend(child for child in ast.iter_child_nodes(node)
+                        if isinstance(child, _BLOCK_NODES))
+    return {name: tuple(functions) for name, functions in found.items()}
+
+
+@functools.lru_cache(maxsize=None)
+def _assigned(tree: 'ast.Module', function: 'ast.FunctionDef | ast.AsyncFunctionDef') -> 'frozenset[str]':
+    """The names ``function`` of ``tree`` assigns or deletes in its own scope."""
+    scope_of = _scopes(tree)[0]
+    return frozenset(node.id for node in ast.walk(function)
+                     if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del))
+                     and scope_of.get(id(node)) == id(function))
+
+
+def _call_binding(tree: 'ast.Module', call: 'ast.Call', function: 'ast.FunctionDef | ast.AsyncFunctionDef',
+                  binding: '_Binding') -> '_Binding':
+    """What ``call``, run under ``binding``, binds ``function``'s parameters to: each it
+    passes a string literal, or a parameter ``binding`` binds, that ``function`` does
+    not assign."""
+    arguments = function.args
+    passed = []  # type: list[tuple[str, ast.expr]]
+    for arg, value in zip(arguments.posonlyargs + arguments.args, call.args):
+        if isinstance(value, ast.Starred):  # ``f(*names)``: no position is known past it
+            break
+        passed.append((arg.arg, value))
+    named = {arg.arg for arg in arguments.args + arguments.kwonlyargs}
+    passed.extend((keyword.arg, keyword.value) for keyword in call.keywords if keyword.arg in named)
+    assigned = _assigned(tree, function)
+    found = set()  # type: set[tuple[tuple[int, str], ast.Constant]]
+    for param, value in passed:
+        constant = _bound_constant(tree, value, binding)
+        if constant is not None and param not in assigned:
+            found.add(((id(function), param), constant))
+    return frozenset(found)
+
+
+def _executed_nodes(tree: 'ast.Module', names: 'Optional[frozenset[str]]'
+                    ) -> 'tuple[list[tuple[ast.AST, _Binding]], list[ast.AST]]':
     """The nodes of ``tree`` that run when ``names`` of it are used, as two lists.
 
-    The first is what runs on import -- every import and every call outside a
-    function -- and the second the definitions of ``names``, with the other
-    top-level names those use. For :data:`None`, the whole module is the second.
+    The first is what runs on import, each node with its :data:`_Binding`: every
+    import and every call outside a function, and those of each function of
+    ``tree`` such a call names bare, a decorator included, followed from call to
+    call. A parameter the call passes a string literal holds that string alone,
+    unless the function assigns it. A method, ``__init__`` included, and a function
+    passed as a value are not followed. The second is the definitions of ``names``,
+    with the other top-level names those use. For :data:`None`, the whole module is
+    the second.
 
     """
     if names is None:
         return [], [tree]
-    on_import = list(_import_time_nodes(tree))
+    on_import = [(node, _UNBOUND) for node in _import_time_nodes(tree)]  # type: list[tuple[ast.AST, _Binding]]
+    functions = _functions(tree)
+    followed = set()  # type: set[tuple[int, _Binding]]
+    pending = list(on_import)
+    while pending:
+        node, binding = pending.pop()
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id
+        elif isinstance(node, ast.Name):  # a decorator, called with the function alone
+            name = node.id
+        else:
+            continue
+        for function in functions.get(name, ()):
+            bound = _call_binding(tree, node, function, binding) if isinstance(node, ast.Call) else _UNBOUND
+            # Once per binding: one holds only literals ``tree`` spells, so a recursive call ends.
+            if (id(function), bound) in followed:
+                continue
+            followed.add((id(function), bound))
+            runs = [(child, bound) for child in _import_time_nodes(function)]
+            on_import.extend(runs)
+            pending.extend(runs)
     nodes = []  # type: list[ast.AST]
     wanted, todo = set(), list(names)  # type: set[str], list[str]
     index = _definitions(tree)
@@ -740,12 +825,31 @@ def _bindings(tree: 'ast.Module') -> 'dict[tuple[int, str], tuple[ast.AST, ...]]
     return {key: tuple(values) for key, values in found.items()}
 
 
-def _bound_values(tree: 'ast.Module', node: 'ast.AST') -> 'tuple[ast.AST, ...]':
-    """What the name or ``self.`` attribute ``node`` may hold, from its own scope outwards."""
+def _bound_parameter(tree: 'ast.Module', node: 'ast.Name', binding: '_Binding') -> 'Optional[ast.Constant]':
+    """The literal ``binding`` binds the parameter the name ``node`` reads, if it reads one."""
+    if not binding:
+        return None
+    bound = dict(binding)
+    bindings = _bindings(tree)
+    scope_of, parent = _scopes(tree)
+    scope = scope_of.get(id(node), id(tree))
+    while (scope, node.id) not in bound:
+        if (scope, node.id) in bindings or scope == id(tree):
+            return None
+        scope = parent[scope]
+    return bound[(scope, node.id)]
+
+
+def _bound_values(tree: 'ast.Module', node: 'ast.AST', binding: '_Binding' = _UNBOUND) -> 'tuple[ast.AST, ...]':
+    """What the name or ``self.`` attribute ``node`` may hold, from its own scope outwards:
+    for a parameter ``binding`` binds, its literal alone."""
     bindings = _bindings(tree)
     if isinstance(node, ast.Attribute):
         return bindings.get((_SELF, node.attr), ())
     assert isinstance(node, ast.Name)
+    constant = _bound_parameter(tree, node, binding)
+    if constant is not None:
+        return (constant,)
     scope_of, parent = _scopes(tree)
     scope = scope_of.get(id(node), id(tree))
     while True:
@@ -753,6 +857,34 @@ def _bound_values(tree: 'ast.Module', node: 'ast.AST') -> 'tuple[ast.AST, ...]':
         if values is not None or scope == id(tree):
             return values or ()
         scope = parent[scope]
+
+
+def _bound_constant(tree: 'Optional[ast.Module]', node: 'ast.AST', binding: '_Binding') -> 'Optional[ast.Constant]':
+    """The string literal ``node`` is: itself, or the one ``binding`` binds the parameter it names to."""
+    if isinstance(node, ast.Constant):
+        return node if isinstance(node.value, str) else None
+    if tree is None or not isinstance(node, ast.Name):
+        return None
+    return _bound_parameter(tree, node, binding)
+
+
+def _literal(tree: 'Optional[ast.Module]', node: 'ast.AST', binding: '_Binding') -> 'Optional[str]':
+    """The text ``node`` holds where it is fixed: a string literal, a parameter ``binding``
+    binds to one, or an f-string of those."""
+    if not isinstance(node, ast.JoinedStr):
+        constant = _bound_constant(tree, node, binding)
+        return None if constant is None else constant.value
+    texts = []  # type: list[str]
+    for value in node.values:
+        if isinstance(value, ast.FormattedValue):
+            if value.conversion not in (-1, ord('s')) or value.format_spec is not None:
+                return None  # ``f'{name!r}'`` or ``f'{name:>8}'``: not the text itself
+            value = value.value
+        text = _literal(tree, value, binding)
+        if text is None:
+            return None
+        texts.append(text)
+    return ''.join(texts)
 
 
 def _imported_from(tree: 'ast.Module', path: 'pathlib.Path', name: 'str') -> 'Optional[tuple[pathlib.Path, str]]':
@@ -768,11 +900,13 @@ def _imported_from(tree: 'ast.Module', path: 'pathlib.Path', name: 'str') -> 'Op
     return None
 
 
-def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path') -> 'tuple[set[str], bool]':
+def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path',
+                     binding: '_Binding' = _UNBOUND) -> 'tuple[set[str], bool]':
     """The strings that may flow into ``expressions``, and whether a ``.py`` name is computed.
 
-    Followed through :func:`_bindings`, and through a name imported from another
-    repository module to its bindings there.
+    Followed through :func:`_bindings`, a parameter ``binding`` binds holding its
+    literal alone, and through a name imported from another repository module to its
+    bindings there. An f-string of literals is no computed name.
 
     """
     strings = set()  # type: set[str]
@@ -784,10 +918,15 @@ def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path') -> 'tup
         if (where, id(node)) in seen:
             continue
         seen.add((where, id(node)))
+        bound = binding if where == path else _UNBOUND
         if isinstance(node, ast.Constant):
             if isinstance(node.value, str):
                 strings.add(node.value)
         elif isinstance(node, ast.JoinedStr):
+            text = _literal(_parse_module(where), node, bound)
+            if text is not None:
+                strings.add(text)
+                continue
             for before, after in zip(node.values, node.values[1:]):
                 # ``f'{name}.py'``: a file whose name is computed.
                 if (isinstance(before, ast.FormattedValue) and isinstance(after, ast.Constant)
@@ -802,7 +941,7 @@ def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path') -> 'tup
             tree = _parse_module(where)
             if tree is None:
                 continue
-            values = _bound_values(tree, node)
+            values = _bound_values(tree, node, bound)
             todo.extend((value, where) for value in values)
             origin = _imported_from(tree, where, node.id) if isinstance(node, ast.Name) and not values else None
             if origin is not None and origin not in origins:
@@ -817,8 +956,9 @@ def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path') -> 'tup
             parts.append(node)
             joined = []  # type: list[str]
             for part in reversed([None] + parts):  # type: ignore[list-item]
-                if isinstance(part, ast.Constant) and isinstance(part.value, str):
-                    joined.append(part.value)
+                text = None if part is None else _literal(_parse_module(where), part, bound)
+                if text is not None:
+                    joined.append(text)
                     continue
                 if joined:
                     strings.add('/'.join(joined))
@@ -910,28 +1050,29 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
     files = set()  # type: set[pathlib.Path]
     on_import, definitions = _executed_nodes(tree, names)
     # The roots nest -- a call inside a call that runs on import -- and overlap,
-    # so each node is read once, a definition's first, the one place where a
-    # comparison counts.
-    seen = set()  # type: set[int]
-    for root, defined in [(root, True) for root in definitions] + [(root, False) for root in on_import]:
+    # so each node is read once per binding, a definition's first, the one place
+    # where a comparison counts.
+    seen = set()  # type: set[tuple[int, _Binding]]
+    for root, binding, defined in ([(root, _UNBOUND, True) for root in definitions]
+                                   + [(root, binding, False) for root, binding in on_import]):
         todo = collections.deque([root])  # type: collections.deque[ast.AST]
         while todo:
             node = todo.popleft()
-            if id(node) in seen:
+            if (id(node), binding) in seen:
                 continue
-            seen.add(id(node))
+            seen.add((id(node), binding))
             todo.extend(ast.iter_child_nodes(node))
             if isinstance(node, (ast.Import, ast.ImportFrom)):
                 modules.extend(_imports(node, path, tree))
             elif isinstance(node, ast.Call) and _called(node) in _IMPORTING_CALLS:
-                target = node.args[0] if node.args else None
-                if isinstance(target, ast.Constant) and isinstance(target.value, str):
-                    modules.append((target.value, None))
+                target = _literal(tree, node.args[0], binding) if node.args else None
+                if target is not None:
+                    modules.append((target, None))
                 elif _called(node) in _COMPUTED_IMPORTS:
                     return True, frozenset()
             elif isinstance(node, ast.Call) and _called(node) in _RUNNING_CALLS:
                 strings, computed = _flowing_strings(list(node.args) + [keyword.value for keyword in node.keywords],
-                                                     path)
+                                                     path, binding)
                 if computed or any(_IMPORT_TEXT.search(text) for text in strings):
                     return True, frozenset()
                 for text in strings:
@@ -943,8 +1084,8 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
                 return True, frozenset()
             elif isinstance(node, (ast.List, ast.Tuple)):
                 # ``[sys.executable, '-m', 'pcapkit']``
-                values = [element.value if isinstance(element, ast.Constant) else None for element in node.elts]
-                if any(first == '-m' and isinstance(second, str) and _is_package(second)
+                values = [_literal(tree, element, binding) for element in node.elts]
+                if any(first == '-m' and second is not None and _is_package(second)
                        for first, second in zip(values, values[1:])):
                     return True, frozenset()
 
@@ -971,9 +1112,12 @@ def varies_by_interpreter(path: 'pathlib.Path | str') -> 'bool':
     ``sys.implementation`` or the like. The module runs whole, and so does a module
     it imports as an object, unless it only reads attributes off it, which run as
     names taken from it do: the module's imports and the calls it makes on import,
-    and the definitions of those names. A file or directory runs whole when a
-    string naming it flows into a call that runs one, e.g.
-    ``spec_from_file_location`` or ``subprocess.run``: a ``util/`` script, a
+    and the definitions of those names. On import, each function of its own the
+    module calls by name runs too, a parameter the call passes a string literal
+    holding that string; a function it imports runs as a name taken, and a method
+    it calls is not followed. A file or directory runs whole when a string naming
+    it flows into a call that runs one, e.g. ``spec_from_file_location`` or
+    ``subprocess.run``: a ``util/`` script, a
     generator, :file:`docs/source/conf.py`, a test directory a child ``pytest``
     collects. A computed import, a computed ``.py`` name, or a file that cannot be
     parsed counts as importing the package.
