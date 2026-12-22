@@ -108,7 +108,7 @@ def _verify(alias: 'str', data: 'bytes', field: 'int') -> 'ChecksumStatus':
 
 
 def _read_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Cover | ChecksumStatus':
+                context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
     """Give the octets a parse verifies the checksum over.
 
     Args:
@@ -133,7 +133,7 @@ def _read_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: 
 
 
 def _make_cover(layer: 'L2F', octets: 'bytes', schema: 'Schema_L2F',  # pylint: disable=unused-argument
-                context: 'Context') -> 'Optional[Cover]':
+                context: 'Context') -> 'Optional[Cover]':  # pylint: disable=unused-argument
     """Give the octets a construction computes the checksum over.
 
     Args:

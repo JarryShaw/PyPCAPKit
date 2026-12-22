@@ -43,6 +43,7 @@ from pcapkit.const.rsvp.intserv_parameter import IntServParameter as Enum_IntSer
 from pcapkit.const.rsvp.intserv_service import IntServService as Enum_IntServService
 from pcapkit.const.rsvp.message_type import MessageType as Enum_MessageType
 from pcapkit.const.rsvp.p_type import PType as Enum_PType
+from pcapkit.corekit.checksum.spec import Checksum, Cover, compute_declared, verify_declared
 from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
@@ -111,6 +112,7 @@ if TYPE_CHECKING:
     from aenum import IntEnum
     from typing_extensions import Literal
 
+    from pcapkit.corekit.checksum.spec import Context
     from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
@@ -188,6 +190,43 @@ _ERROR_VALUES = {
     Enum_ErrorCode.FRR_Bypass_Assignment_Error: ModuleDescriptor(
         'pcapkit.const.rsvp.frr_bypass_assignment_error_sub_code', 'FRRBypassAssignmentErrorSubCode'),
 }  # type: dict[Enum_ErrorCode, ModuleDescriptor[IntEnum]]
+
+
+def _read_cover(layer: 'RSVP', octets: 'bytes', schema: 'Schema_RSVP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+    """Give the octets a parse verifies the checksum over.
+
+    Args:
+        layer: Layer being parsed.
+        octets: Octets of the layer.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The message to its RSVP Length, the header at least, which
+        :func:`~pcapkit.corekit.checksum.internet.verify_checksum` finds
+        truncated where the octets end short of it.
+
+    """
+    return Cover(octets, {'length': max(schema.length, RSVP_HEADER_LENGTH)})
+
+
+def _make_cover(layer: 'RSVP', octets: 'bytes', schema: 'Schema_RSVP',  # pylint: disable=unused-argument
+                context: 'Context') -> 'Cover':  # pylint: disable=unused-argument
+    """Give the octets a construction computes the checksum over.
+
+    Args:
+        layer: Layer being constructed.
+        octets: Octets of the header built.
+        schema: Schema holding the checksum.
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        The message built to its RSVP Length, the header at least, without the
+        payload after it.
+
+    """
+    return Cover(octets[:max(schema.length, RSVP_HEADER_LENGTH)])
 
 
 class RSVP(Application[Data_RSVP, Schema_RSVP],
@@ -303,6 +342,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     ##########################################################################
     # Defaults.
     ##########################################################################
+
+    #: Checksum the message declares, the Internet checksum of the message to its
+    #: RSVP Length with no pseudo-header, all zeros meaning none was sent, so a
+    #: computed zero goes as all ones (:rfc:`2205#section-3.1.1`).
+    __checksum__ = Checksum(field='checksum', absent=True, read=_read_cover, make=_make_cover)
 
     #: Message Type to body method mapping, see :meth:`read` and :meth:`make`.
     #: A :obj:`str` value names the methods ``_read_msg_${name}`` and
@@ -452,12 +496,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             body=self._lookup_rsvp('message', schema.type)[0](schema.type, body),
         )
         size = max(schema.length, RSVP_HEADER_LENGTH)
-        if config.CHECKSUM_VERIFY:
-            from pcapkit.corekit.checksum.internet import verify_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            rsvp.__update__([
-                ('checksum_status', verify_checksum(self.alias, self._data, schema.checksum,
-                                                    length=size, absent=b'\x00\x00')),
-            ])
+        verify_declared(self, rsvp)
         return self._decode_next_layer(rsvp, -1, length - size)
 
     def make(self, *,
@@ -550,10 +589,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             body=octets,
             payload=payload,
         )
-        if checksum is None and config.CHECKSUM_COMPUTE:
-            from pcapkit.corekit.checksum.internet import compute_checksum  # isort: skip # pylint: disable=import-outside-toplevel
-            # NOTE: All zeros means no checksum was sent (RFC 2205 s3.1.1), so a zero sum goes as ones.
-            schema.checksum = compute_checksum(schema.pack()[:max(total_length, RSVP_HEADER_LENGTH)], nonzero=True)
+        compute_declared(self, schema, checksum)
         return schema
 
     @classmethod
