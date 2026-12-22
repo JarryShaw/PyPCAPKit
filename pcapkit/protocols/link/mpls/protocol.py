@@ -36,6 +36,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.mpls.const import _MIMIC_RULES
 from pcapkit.protocols.link.mpls.data import MPLS as Data_MPLS
 from pcapkit.protocols.link.mpls.data import AdditionalData as Data_AdditionalData
 from pcapkit.protocols.link.mpls.data import InitialOpcode as Data_InitialOpcode
@@ -43,8 +44,7 @@ from pcapkit.protocols.link.mpls.data import LabelEntry as Data_LabelEntry
 from pcapkit.protocols.link.mpls.data import SubsequentOpcode as Data_SubsequentOpcode
 from pcapkit.protocols.link.mpls.schema import MPLS as Schema_MPLS
 from pcapkit.protocols.link.mpls.schema import LabelEntry as Schema_LabelEntry
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MPLS']
 
@@ -276,13 +277,13 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
             raise ProtocolError(f'{self.alias}: the label stack runs past the end of the data '
                                 f'({len(self)} octets)')
 
-        accept = 'accept' if config.MIMIC else None  # type: Optional[Literal["accept"]]
+        accept = engine_verdict(_MIMIC_RULES, 'stack')  # type: Optional[Verdict]
         # NOTE: Wireshark flags label 13 wherever S is clear, so a value there is as unset (#3316).
-        flagged = None if config.MIMIC == 'wireshark' else accept  # type: Optional[Literal["accept"]]
+        flagged = engine_verdict(_MIMIC_RULES, 'label_13')  # type: Optional[Verdict]
         gal = i2e = False
         # NOTE: A sub-stack takes its Format B entry's scope at its first opcode but 2, the no-op whose
         # scope RFC 9994 s6.3 ignores; held here until then, with that entry's mimic.
-        scope = None  # type: Optional[tuple[int, Optional[Literal["accept"]]]]
+        scope = None  # type: Optional[tuple[int, Optional[Verdict]]]
         for index, entry in enumerate(stack):
             # NOTE: On its own, a label or S bit the data ends before is a zero the cut left (#2880),
             # and so is a TTL octet.
@@ -297,55 +298,56 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                 if isinstance(entry, Data_InitialOpcode):
                     name, room = 'B', entry.nasl
                     if entry.reserved:
-                        nonconforming(f'{self.alias}: a Format B entry has its R bit set', mimic=mimic)
+                        report(f'{self.alias}: a Format B entry has its R bit set', verdict=mimic)
                     scope = (entry.ihs, mimic)
                 else:
                     name, room = 'C', left - 1
                 if scope is not None and entry.opcode != 2:
                     ihs, owner = scope
                     if ihs in (1, 2) and i2e:
-                        nonconforming(f'{self.alias}: a network action sub-stack of ingress-to-egress scope '
-                                      'is before one of hop-by-hop or select scope', mimic=owner)
+                        report(f'{self.alias}: a network action sub-stack of ingress-to-egress scope '
+                               'is before one of hop-by-hop or select scope', verdict=owner)
                     i2e, scope = i2e or not ihs, None
                 if not entry.opcode:
-                    nonconforming(f'{self.alias}: a Format {name} entry has opcode 0, which is reserved', mimic=mimic)
+                    report(f'{self.alias}: a Format {name} entry has opcode 0, which is reserved', verdict=mimic)
                 if whole and entry.nal > room:
-                    nonconforming(f'{self.alias}: a Format {name} entry has a NAL of {entry.nal}, '
-                                  'past the end of its network action sub-stack', mimic=mimic)
+                    report(f'{self.alias}: a Format {name} entry has a NAL of {entry.nal}, '
+                           'past the end of its network action sub-stack', verdict=mimic)
             elif isinstance(entry, Data_AdditionalData):
                 if not entry.msb:
-                    nonconforming(f'{self.alias}: a Format D entry has its most significant bit clear', mimic=mimic)
+                    report(f'{self.alias}: a Format D entry has its most significant bit clear', verdict=mimic)
             elif kind == 'extended':
                 if entry.label <= 15:
-                    nonconforming(f'{self.alias}: label {int(entry.label)} follows an Extension Label', mimic=mimic)
+                    report(f'{self.alias}: label {int(entry.label)} follows an Extension Label', verdict=mimic)
             elif kind == 'entropy':
                 if entry.label <= 15:
-                    nonconforming(f'{self.alias}: Entropy Label {int(entry.label)} is in the special-purpose range',
-                                  mimic=mimic)
+                    report(f'{self.alias}: Entropy Label {int(entry.label)} is in the special-purpose range',
+                           verdict=mimic)
                 if whole and entry.ttl:
-                    nonconforming(f'{self.alias}: an Entropy Label has a TTL of {entry.ttl}, not 0', mimic=mimic)
+                    report(f'{self.alias}: an Entropy Label has a TTL of {entry.ttl}, not 0', verdict=mimic)
             elif entry.label == Enum_Label.Implicit_NULL_Label:
-                nonconforming(f'{self.alias}: an Implicit NULL Label is in the stack', mimic=mimic)
+                report(f'{self.alias}: an Implicit NULL Label is in the stack', verdict=mimic)
             elif entry.s and entry.label == Enum_Label.Router_Alert_Label:
-                nonconforming(f'{self.alias}: a Router Alert Label is at the bottom of the stack', mimic=mimic)
+                report(f'{self.alias}: a Router Alert Label is at the bottom of the stack', verdict=mimic)
             elif entry.s and entry.label == Enum_Label.Extension_Label:
-                nonconforming(f'{self.alias}: an Extension Label is at the bottom of the stack', mimic=mimic)
+                report(f'{self.alias}: an Extension Label is at the bottom of the stack', verdict=mimic)
             elif entry.s and entry.label == Enum_Label.Entropy_Label_Indicator:
-                nonconforming(f'{self.alias}: an Entropy Label Indicator is at the bottom of the stack', mimic=mimic)
+                report(f'{self.alias}: an Entropy Label Indicator is at the bottom of the stack', verdict=mimic)
             elif entry.label == Enum_Label.Generic_Associated_Channel_Label:
                 # NOTE: Of two GALs one is off the bottom, which Wireshark flags, so the second is as unset too.
                 if gal:
-                    nonconforming(f'{self.alias}: a Generic Associated Channel Label is in the stack more than once',
-                                  mimic=flagged)
+                    report(f'{self.alias}: a Generic Associated Channel Label is in the stack more than once',
+                           verdict=flagged)
                 if whole and not entry.ttl:
-                    nonconforming(f'{self.alias}: a Generic Associated Channel Label has a TTL of 0', mimic=mimic)
+                    report(f'{self.alias}: a Generic Associated Channel Label has a TTL of 0', verdict=mimic)
                 # NOTE: RFC 6423 s3 lifts the bottom-only rule; Wireshark still flags it, so it warns (#3359).
-                if not entry.s and config.MIMIC == 'wireshark':
-                    anomalous(f'{self.alias}: a Generic Associated Channel Label is off the bottom of the stack, '
-                              'which Wireshark flags')
+                if not entry.s:
+                    report(f'{self.alias}: a Generic Associated Channel Label is off the bottom of the stack, '
+                           'which Wireshark flags', refused=None,
+                           verdict=engine_verdict(_MIMIC_RULES, 'gal_off_bottom'))
                 gal = True
             if entry.s and following in ('initial', 'subsequent', 'additional'):
-                nonconforming(f'{self.alias}: the stack ends inside a network action sub-stack', mimic=mimic)
+                report(f'{self.alias}: the stack ends inside a network action sub-stack', verdict=mimic)
         bottom = self._read_bottom(stack)
         return self._decode_next_layer(mpls, bottom, length - 4 * len(stack))  # type: ignore[arg-type]
 

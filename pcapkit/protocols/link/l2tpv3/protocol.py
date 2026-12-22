@@ -47,14 +47,14 @@ from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.l2tp.protocol import L2TP
-from pcapkit.protocols.link.l2tpv3.const import (CONTROL_HEADER_LENGTH, CONTROL_RESERVED,
-                                                 DATA_RESERVED, LENGTH_BIT, SEQUENCE_BIT)
+from pcapkit.protocols.link.l2tpv3.const import (_MIMIC_RULES, CONTROL_HEADER_LENGTH,
+                                                 CONTROL_RESERVED, DATA_RESERVED, LENGTH_BIT,
+                                                 SEQUENCE_BIT)
 from pcapkit.protocols.link.l2tpv3.data import Flags as Data_Flags
 from pcapkit.protocols.link.l2tpv3.data import L2TPv3 as Data_L2TPv3
 from pcapkit.protocols.link.l2tpv3.data import Sublayer as Data_Sublayer
 from pcapkit.protocols.link.l2tpv3.schema import L2TPv3 as Schema_L2TPv3
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -339,11 +339,11 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             if not cut_on_its_own(schema, 'flags'):
                 for name, bit in (('T', flags.type == Enum_Type.Control), ('L', flags.len), ('S', flags.seq)):
                     if not bit:
-                        nonconforming(f'{self.alias}: invalid {name} bit: 0, which a control message sets',
-                                      mimic='accept' if config.MIMIC == 'wireshark' else None)
+                        report(f'{self.alias}: invalid {name} bit: 0, which a control message sets',
+                               verdict=engine_verdict(_MIMIC_RULES, 'control_bits'))
         if udp and not control and not cut_on_its_own(schema, 'session_id') and schema.session_id == 0:
-            nonconforming(f'{self.alias}: invalid Session ID: 0, which is reserved for control messages',
-                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+            report(f'{self.alias}: invalid Session ID: 0, which is reserved for control messages',
+                   verdict=engine_verdict(_MIMIC_RULES, 'session_id'))
 
         if _flag is None:
             reserved_bits = None

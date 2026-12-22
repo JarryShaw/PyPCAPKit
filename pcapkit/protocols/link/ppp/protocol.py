@@ -58,10 +58,10 @@ from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_CBCP_CALLBACK_ADDRESS,
-                                              _MIMIC_OPTION_LENGTH, _OPTION_LENGTH,
-                                              _SILENT_SHORT_LENGTH, PPP_BAP_RESPONSES,
-                                              PPP_CBCP_CODES, PPP_CONFIGURE_CODES,
-                                              PPP_VSNCP_FIXED_LENGTH)
+                                              _MIMIC_OPTION_LENGTH, _MIMIC_RULES,
+                                              _MIMIC_SHORT_LENGTH, _OPTION_LENGTH,
+                                              PPP_BAP_RESPONSES, PPP_CBCP_CODES,
+                                              PPP_CONFIGURE_CODES, PPP_VSNCP_FIXED_LENGTH)
 from pcapkit.protocols.link.ppp.data import PPP as Data_PPP
 from pcapkit.protocols.link.ppp.data import BAPPacket as Data_BAPPacket
 from pcapkit.protocols.link.ppp.data import CBCPPacket as Data_CBCPPacket
@@ -79,8 +79,7 @@ from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPForma
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -96,6 +95,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.link.ppp.schema import ControlTest, MultilinkFields
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of a control packet registered as a callable -- the protocol
     #: number and the packet in its layout, to the data model.
@@ -466,9 +466,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if packet is not None:
             if (type(packet).__fixed__ is None and packet.length < 4
                     and cut_at(schema) is None):
-                silent = schema.protocol in _SILENT_SHORT_LENGTH.get(config.MIMIC or '', frozenset())
-                nonconforming(f'{self.alias}: invalid control packet length: {packet.length}',
-                              mimic='accept' if silent else None)
+                report(f'{self.alias}: invalid control packet length: {packet.length}',
+                       verdict=engine_verdict(_MIMIC_SHORT_LENGTH, schema.protocol))
             parser, _ = self._lookup_control(schema.protocol)
             control_packet = parser(schema.protocol, packet)
         multilink = self._read_multilink(schema)
@@ -810,8 +809,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         if fields is None:
             return None
         if fields['reserved']:
-            nonconforming(f'{self.alias}: invalid Multilink reserved bits: {fields["reserved"]:#x}, not zero',
-                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+            report(f'{self.alias}: invalid Multilink reserved bits: {fields["reserved"]:#x}, not zero',
+                   verdict=engine_verdict(_MIMIC_RULES, 'multilink_reserved'))
         return Data_MultilinkHeader(
             begin=bool(fields['begin']),
             end=bool(fields['end']),
@@ -1159,8 +1158,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
         short = cut_at(self.__header__) is not None
         # NOTE: A receiver drops any other Code ([MS-CBCP] sections 3.1.5.1 and 3.2.5.1).
         if packet.code not in PPP_CBCP_CODES and not short:
-            nonconforming(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
-                          mimic='accept' if config.MIMIC == 'wireshark' else None)
+            report(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
+                   verdict=engine_verdict(_MIMIC_RULES, 'cbcp_code'))
         options = (None if packet.options is None
                    else self._read_options(packet.options, Enum_CBCPOption, max(packet.length - 4, 0)))
         # NOTE: A Length below 5 is the Length check's to report, and a cut reads the octets it leaves
@@ -1758,7 +1757,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
                              (protocol, item.type), name=f'{self.alias}: {item.type!r} option', refused=not rejected)
             # NOTE: A Length of 4 or below is the Length check's to report, and a cut reads the octets it
             # leaves out as zeros, so its Addresses are not those sent (#3972).
-            verdict = engine_verdict(_MIMIC_CBCP_ADDRESS, (protocol, item.type))
+            verdict = engine_verdict(_MIMIC_CBCP_ADDRESS, (protocol, item.type))  # type: Optional[Verdict]
             if verdict is not None and item.length > 4 and cut_at(self.__header__) is None \
                     and self._cbcp_address_runs_past(item.data):
                 report(f'{self.alias}: {item.type!r} option Address has no terminating zero', verdict=verdict)
@@ -1805,7 +1804,8 @@ class PPP(Link[Data_PPP, Schema_PPP],
             ProtocolWarning: Likewise, on a parse or a rebuild.
 
         """
-        verdict = engine_verdict(_MIMIC_CBCP_CALLBACK_ADDRESS, (self.__header__.protocol, option.type))
+        verdict = engine_verdict(_MIMIC_CBCP_CALLBACK_ADDRESS,
+                                 (self.__header__.protocol, option.type))  # type: Optional[Verdict]
         name = f'{self.alias}: {option.type!r} option'
         data = option.data
         if data[1] != 0x01:

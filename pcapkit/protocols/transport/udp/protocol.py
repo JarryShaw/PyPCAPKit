@@ -35,10 +35,11 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.transport.transport import Transport
+from pcapkit.protocols.transport.udp.const import _MIMIC_RULES
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -433,9 +434,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         # NOTE: Wireshark flags such a Length as ``ei_udp_length_bad`` and dissects no payload,
         # and DPKT and Scapy read it silently (#3947). One the cut left as zero is the short read's.
         if udp.len < 8 and not jumbogram and not cut_on_its_own(schema, 'len'):
-            nonconforming(f'{self.alias}: Length {udp.len} is below its header length 8, so the rest of the data '
-                          'is its payload, kept raw as no Length bounds it',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+            report(f'{self.alias}: Length {udp.len} is below its header length 8, so the rest of the data '
+                   'is its payload, kept raw as no Length bounds it', verdict=engine_verdict(_MIMIC_RULES, 'length'))
 
         return self._decode_next_layer(udp, (udp.srcport.port, udp.dstport.port), udp.len - 8)
 

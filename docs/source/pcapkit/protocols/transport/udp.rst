@@ -185,6 +185,14 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.transport.udp.const
+
+:mod:`pcapkit.protocols.transport.udp.const` holds the engines' verdicts on a Length
+below the header's (:ref:`mimic-mode-udp`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/User_Datagram_Protocol

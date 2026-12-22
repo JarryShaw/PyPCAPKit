@@ -845,6 +845,14 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.transport.tcp.const
+
+:mod:`pcapkit.protocols.transport.tcp.const` holds the engines' verdicts on an option
+breaking a rule, and on an ExID wider than an engine reads (:ref:`mimic-mode-tcp`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Transmission_Control_Protocol

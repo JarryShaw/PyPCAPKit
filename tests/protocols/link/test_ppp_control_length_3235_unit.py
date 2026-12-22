@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """A PPP control packet's Length below its fixed fields warns on a parse and refuses a construction.
 
-GitHub issue #3235: PPP's control Length check, read through
-:func:`pcapkit.utilities.conformance.nonconforming`. A control packet's Length counts its
+GitHub issue #3235: PPP's control Length check, reported through
+:func:`pcapkit.utilities.conformance.report`. A control packet's Length counts its
 Code, Identifier, Length and Data fields, so is at least 4. RFC 1661, section 5, discards
 an LCP packet with an invalid one, as IPCP and IPv6CP do, sharing LCP's format (RFC 1332,
 section 2; RFC 5072, section 3), and PAP and CHAP count the same fields (RFC 1334,
@@ -13,9 +13,9 @@ section 2.2; RFC 1994, section 4). As ruled on #3234:
 * a rebuild from the data model or its dict gives the octets back and reports what the
   parse did;
 * a construction from fields, or a call of the class with none, is refused;
-* a mimic setting the caller declares at the site accepts the value silently, a
-  construction included, or refuses it, quietly inside a frame (#2588), but for a
-  rebuild, which still warns (#3234 Q3 and Q4).
+* an engine's verdict at the site accepts the value silently, a construction
+  included, or refuses it, quietly inside a frame (#2588), but for a rebuild, which
+  still warns (#3234 Q3 and Q4).
 
 :class:`~pcapkit.protocols.protocol.Protocol` tells the reader how the layer was built
 through :data:`pcapkit.utilities.contextvars.constructing`, which a layer parsed inside
@@ -29,10 +29,11 @@ import unittest
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from tests._support import mimic
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -64,12 +65,13 @@ class TestPPPControlLength(unittest.TestCase):
         return klass._from_parent(data, len(data))  # type: ignore[attr-defined] # pylint: disable=protected-access
 
     @contextlib.contextmanager
-    def mimic(self, value: 'Optional[str]') -> 'Iterator[None]':
-        """PPP's site declaring ``mimic=value``, over what the engine named would give it (#3761)."""
-        from pcapkit.utilities.conformance import nonconforming
+    def verdict(self, value: 'str') -> 'Iterator[None]':
+        """Under ``wireshark``, whose verdict on LCP's Length is set to ``value`` (#3761)."""
+        from pcapkit.const.ppp.protocol import Protocol
+        from pcapkit.protocols.link.ppp.const import _MIMIC_SHORT_LENGTH
 
-        with mock.patch('pcapkit.protocols.link.ppp.protocol.nonconforming',
-                        lambda message, **_: nonconforming(message, mimic=value)):
+        with mimic('wireshark'), mock.patch.dict(_MIMIC_SHORT_LENGTH,
+                                                 {Protocol.Link_Control_Protocol: {'wireshark': value}}):
             yield
 
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name
@@ -128,31 +130,37 @@ class TestPPPControlLength(unittest.TestCase):
                     build(**fields)
 
     def test_the_layer_is_read_as_it_was_built(self) -> None:
+        """A parse and a rebuild warn and give the octets, a construction is refused, and a layer
+        parsed inside a construction or a rebuild reads as a parse."""
         from pcapkit.const.ppp.protocol import Protocol
         from pcapkit.protocols.link.ppp.protocol import PPP
         from pcapkit.protocols.link.pppoe.protocol import PPPoE
         from pcapkit.utilities.contextvars import constructing
+        from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
-        seen = []  # type: list[Optional[str]]
         with reported():
             ppp, pppoe = self.parse(FRAME), self.parse(session(FRAME[2:]), 'PPPoE')
+        refused = 'PPP: invalid control packet length: 3'
         cases = (
-            ('parse', lambda: self.parse(FRAME), [None]),
-            ('from_data', lambda: PPP.from_data(ppp.info), ['data']),
+            ('parse', lambda: self.parse(FRAME), FRAME),
+            ('from_data', lambda: PPP.from_data(ppp.info), FRAME),
             ('from_fields', lambda: PPP.from_fields(protocol=Protocol.Link_Control_Protocol,
-                                                    control_packet={'length': 3}), ['fields']),
-            ('class', lambda: PPP(protocol=Protocol.Link_Control_Protocol, control_packet={'length': 3}), ['fields']),
-            ('payload of a construction', lambda: PPPoE.from_fields(payload=FRAME[2:]), [None]),
-            # The payload is rebuilt first, then parsed again by the layer carrying it.
-            ('payload of a rebuild', lambda: PPPoE.from_data(pppoe.info), ['data', None]),
+                                                    control_packet={'length': 3}), None),
+            ('class', lambda: PPP(protocol=Protocol.Link_Control_Protocol, control_packet={'length': 3}), None),
+            ('payload of a construction', lambda: PPPoE.from_fields(payload=FRAME[2:]),
+             bytes.fromhex('110000000008') + FRAME[2:]),
+            ('payload of a rebuild', lambda: PPPoE.from_data(pppoe.info), session(FRAME[2:])),
         )
-        with mock.patch('pcapkit.protocols.link.ppp.protocol.nonconforming',
-                        lambda message, **_: seen.append(constructing.get())):
-            for label, call, expected in cases:
-                with self.subTest(call=label):
-                    seen.clear()
-                    call()
-                    self.assertEqual(seen, expected)
+        for label, call, octets in cases:
+            with self.subTest(call=label):
+                if octets is None:
+                    with CaughtByCaller(ProtocolError), self.assertRaises(ProtocolError) as context:
+                        call()
+                    self.assertEqual(str(context.exception), refused)
+                else:
+                    with reported() as messages:
+                        made = call()
+                    self.assertEqual((made.data, messages), (octets, WARNED))
         self.assertIsNone(constructing.get())
 
     def test_a_declared_mimic(self) -> None:
@@ -164,7 +172,7 @@ class TestPPPControlLength(unittest.TestCase):
             ppp = self.parse(FRAME)
         fields = {'protocol': Protocol.Link_Control_Protocol, 'control_packet': {'length': 3}}
 
-        with self.subTest(mimic='refuse'), self.mimic('refuse'):
+        with self.subTest(verdict='refuse'), self.verdict('refuse'):
             with self.assertRaisesRegex(ProtocolError, r'^PPP: invalid control packet length: 3$'):
                 self.parse(FRAME)
             with reported() as messages:
@@ -175,7 +183,7 @@ class TestPPPControlLength(unittest.TestCase):
             with self.assertRaises(ProtocolError):
                 PPP.from_fields(**fields)
 
-        with self.subTest(mimic='accept'), self.mimic('accept'):
+        with self.subTest(verdict='accept'), self.verdict('accept'):
             with reported() as messages:
                 self.assertEqual(self.parse(FRAME).info, ppp.info)
                 made = PPP.from_fields(**fields)
