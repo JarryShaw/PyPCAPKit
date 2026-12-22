@@ -233,7 +233,8 @@ class ClickTargetTests(unittest.TestCase):
         module, a class or an exception clicked by any ``id`` but the one the build writes, and an entry the check
         derives none for; a ``mermaid`` directive in another case is read too, and an autodoc one is not. A label
         or heading the page does not hold is named, and so is a link to any other site, while one into the
-        DictDumper build passes."""
+        DictDumper build passes. A click on a node whose id is no bare word, or spaced wider, is read too, and one
+        Mermaid takes for a callback, its ``href`` unspaced or in another case, is named."""
         # Each other kind DOMAIN names, hand-written on 'odd' with an autodoc directive in it, whose entry the build
         # writes under the class the hand-written one names or is: the id it would take at the top level is dead.
         hands = ('exception', 'function', 'decorator', 'data', 'method', 'classmethod', 'attribute', 'property')
@@ -328,6 +329,10 @@ class ClickTargetTests(unittest.TestCase):
                                                    'dictdumper.dumper.html#dictdumper.dumper.Dumper"\n'
                                                    '       click Q href "https://dictdumper.jarryshaw.me/'
                                                    'dictdumper.dumper.html#dictdumper.dumper.Dumper"\n'
+                                                   '       click R-1 href "../api.html#pkg.mod.Gone"\n'
+                                                   '       click  S href "../api.html#pkg.mod.Gone"\n'
+                                                   '       click T href"../api.html#pkg.mod.Cls"\n'
+                                                   '       click U HREF "../api.html#pkg.mod.Cls"\n'
                                                    + ''.join(f'       click {kind}{index} href "../{target}"\n'
                                                              for kind, targets in (('L', live), ('D', dead))
                                                              for index, target in enumerate(targets)) +
@@ -353,6 +358,10 @@ class ClickTargetTests(unittest.TestCase):
                 ' names no indexed entry, section or label on api.rst',
                 'sub/page: click Q: https://dictdumper.jarryshaw.me/dictdumper.dumper.html#dictdumper.dumper.Dumper'
                 ' is not <page>.html#<anchor> relative to its page',
+                'sub/page: click R-1: ../api.html#pkg.mod.Gone names no indexed entry, section or label on api.rst',
+                'sub/page: click S: ../api.html#pkg.mod.Gone names no indexed entry, section or label on api.rst',
+                "sub/page: click T: not a link, and securityLevel 'strict' drops a callback",
+                "sub/page: click U: not a link, and securityLevel 'strict' drops a callback",
                 *(f'sub/page: click D{index}: ../{target} names no indexed entry, section or label on '
                   f'{target.split(".")[0]}.rst'
                   for index, target in enumerate(dead)),

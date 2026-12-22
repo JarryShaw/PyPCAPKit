@@ -133,6 +133,10 @@ class ProjectPinRuleTests(unittest.TestCase):
             # #2899: a directory a child collects runs every file under it.
             'a test directory a child collects': 'import subprocess, sys\n'
                                                  'subprocess.run([sys.executable, "-m", "pytest", "tests/cli"])\n',
+            'a module a child runs by name': 'import subprocess, sys\n'
+                                             'subprocess.run([sys.executable, "-m", "unittest", "tests._support"])\n',
+            'a file a child runs by a ./ path': 'import subprocess, sys\n'
+                                                'subprocess.run([sys.executable, "./tests/_support.py"])\n',
             # #2899: a gate in a decorator, a call that also runs on import, still counts.
             'a class taken whose decorator branches': 'from tests.project.test_release_tags_the_run_sha_1634 '
                                                        'import TestTheCountsAreOfTheReleasedTiers\n',
@@ -141,6 +145,17 @@ class ProjectPinRuleTests(unittest.TestCase):
         for label, source in cases.items():
             with self.subTest(case=label):
                 self.assertIs(self.varies(source), True)
+
+    def test_a_relative_import_resolves_against_its_package(self) -> None:
+        """``from .. import _relative_probe`` in :file:`tests/project` runs :file:`tests/_relative_probe.py`."""
+        with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+            root = pathlib.Path(temp).resolve()
+            (root / 'tests' / 'project').mkdir(parents=True)
+            (root / 'tests' / '_relative_probe.py').write_text('import pcapkit\n', encoding='utf-8')
+            probe = root / 'tests' / 'project' / 'test_probe.py'
+            probe.write_text('from .. import _relative_probe\n', encoding='utf-8')
+            with unittest.mock.patch.object(_tiers, 'ROOT', root):
+                self.assertIs(_tiers.varies_by_interpreter(probe), True)
 
     def test_text_and_scripts_that_import_nothing_are_independent(self) -> None:
         cases = {

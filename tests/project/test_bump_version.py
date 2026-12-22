@@ -319,6 +319,14 @@ class CitationFormattingTests(CitationTreeMixin, unittest.TestCase):
 
         self.assertIn('\ndate-released: "2026-09-22"\n', rewritten)
 
+    def test_a_bare_value_starting_and_ending_alike_stays_bare(self) -> None:
+        # Only a quote character opens a quoted value, so ``1.5.0b1``'s two ``1``s are none.
+        bare = FIXTURE.replace('version: 1.5.0b4', 'version: 1.5.0b1')
+
+        rewritten = bump_version.plan_citation(bare, '1.5.0b5', '2026-09-22')
+
+        self.assertIn('\nversion: 1.5.0b5\n', rewritten)
+
     def test_a_value_with_a_trailing_comment_loses_the_comment(self) -> None:
         # An acknowledged limit rather than a defect. Telling an inline ``#``
         # comment from a ``#`` inside a quoted scalar needs the YAML round trip this

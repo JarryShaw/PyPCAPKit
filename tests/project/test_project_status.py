@@ -914,8 +914,11 @@ class FakeGraphQL:
 
     def __init__(self, items, project_id=PROJECT, field_id=FIELD, options=None, issue_count=None, *,
                  statuses=None, planning=PLANNING, can_set=True, live_state=None, closed_meanwhile=None,
-                 milestones=TODAY_LINES, tags=TODAY_TAGS, more_milestones=False, default_branch='main', fail=()):
+                 milestones=TODAY_LINES, tags=TODAY_TAGS, more_milestones=False, default_branch='main', fail=(),
+                 search_page=None):
         self.issue_count = issue_count
+        #: Search's page size, all on one page where None.
+        self.search_page = search_page
         self.items = {it['number']: it for it in items}
         self.by_id = {it['id']: it for it in items}
         self.project_id = project_id
@@ -984,8 +987,11 @@ class FakeGraphQL:
             want_open = 'is:open' in variables['q']
             nodes = [it for it in self.items.values() if (it['state'] == 'OPEN') == want_open]
             count = len(nodes) if self.issue_count is None else self.issue_count
-            return {'search': {'issueCount': count, 'nodes': nodes,
-                               'pageInfo': {'hasNextPage': False, 'endCursor': None}}}
+            assert self.searches.count(variables['q']) <= len(nodes) + 1, 'the search reads a page again'
+            start = int(variables['after'] or 0)
+            end = len(nodes) if self.search_page is None else start + self.search_page
+            return {'search': {'issueCount': count, 'nodes': nodes[start:end],
+                               'pageInfo': {'hasNextPage': end < len(nodes), 'endCursor': str(end)}}}
         if 'addProjectV2ItemById' in query:
             self.mutations.append(('add', variables['content']))
             return {'addProjectV2ItemById': {'item': {'id': 'PVTI_new'}}}
@@ -1079,6 +1085,15 @@ class TestBoardSync(unittest.TestCase):
     def test_a_complete_reconcile_does_not_warn(self) -> None:
         _, out = self.run_main(['--reconcile'], FakeGraphQL([item(1, on_board='Pending')]))
         self.assertNotIn('::warning', out)
+
+    def test_a_reconcile_reads_every_page(self) -> None:
+        """Search answers a page at a time; each is read after the last one's cursor, and every item synced."""
+        fake = FakeGraphQL([item(number, 'wip', on_board='Pending') for number in range(1, 6)], search_page=2)
+        code, out = self.run_main(['--reconcile'], fake)
+        self.assertEqual(code, 0)
+        self.assertNotIn('::warning', out)
+        self.assertEqual([mutation for mutation in fake.mutations if mutation[0] == 'set'],
+                         [('set', f'PVTI_{number}', OPTIONS['WIP']) for number in range(1, 6)])
 
     def test_a_truncated_reconcile_warns(self) -> None:
         # Search returns at most 1000 results; issueCount still says how many matched.

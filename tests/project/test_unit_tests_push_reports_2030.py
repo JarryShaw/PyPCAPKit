@@ -960,6 +960,18 @@ class TestTheHelperCopies(unittest.TestCase):
         self.assertEqual(self.page.read_text(encoding='utf-8'), '- one\ntwo\n')
         self.assertEqual(self.copy.read_text(encoding='utf-8'), 'earlier step\n')
 
+    def test_a_copy_whose_write_fails_is_dropped_and_the_summary_kept(self) -> None:
+        """Closed and left behind after the write that failed, and the summary written all the same."""
+        copy = unittest.mock.Mock(write=unittest.mock.Mock(side_effect=OSError('disk full')))
+        with self.page.open('a', encoding='utf-8') as file:
+            teed = _actions._Teed(file, copy)  # pylint: disable=protected-access
+            teed.write('one\n')
+            teed.write('two\n')
+            teed.flush()
+        self.assertEqual(self.page.read_text(encoding='utf-8'), 'one\ntwo\n')
+        copy.write.assert_called_once_with('one\n')
+        copy.close.assert_called_once_with()
+
     def test_a_copy_that_cannot_open_is_left_out(self) -> None:
         env = {'GITHUB_STEP_SUMMARY': str(self.page), _actions.SUMMARY_COPY: str(self.copy.parent / 'no' / 'file')}
         self.assertTrue(_actions.summary('- one', environ=env))

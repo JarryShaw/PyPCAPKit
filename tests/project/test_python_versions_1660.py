@@ -455,6 +455,21 @@ class TestTheFileAndTheScript(unittest.TestCase):
 
     def test_a_malformed_file_is_refused_with_its_reason(self) -> None:
         cpython = TIERS_AT_MAIN['versions']['cpython']
+        # Each case's reason: the first problem, which load() names.
+        reasons = {
+            'unknown tier': "cpython 3.15: tier 'blocking' is not one of",
+            'pre-release': 'cpython 3.16: no workflow runs pre-release legs',
+            'misspelt version': 'cpython 3.16.0: not spelt as',
+            'runner typo': "cpython 3.10: runner 'ubuntu-latest' is not an ubuntu-YY.04 image",
+            'unknown key': 'cpython 3.10: an entry is {"tier": ...}, with an optional "runner"',
+            'out of order': 'cpython: list the versions oldest first',
+            'latest is not supported': "latest '3.10' is not a supported CPython version",
+            'an exemption has no value': 'exemption 0: give each of',
+            'a reason is a comment, not a field': 'exemption 0: give each of',
+            'an unknown top-level key': 'the top level holds only',
+            'no PyPy': '"versions" maps',
+            'PyPy lists nothing': 'pypy lists no versions',
+        }
         cases = {
             'unknown tier': dict(cpython, **{'3.15': {'tier': 'blocking'}}),
             'pre-release': dict(cpython, **{'3.16': {'tier': 'pre-release'}}),
@@ -466,7 +481,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
         for label, versions in cases.items():
             with self.subTest(case=label):
                 data = dict(TIERS_AT_MAIN, versions=dict(TIERS_AT_MAIN['versions'], cpython=versions))
-                with self.assertRaises(ValueError):
+                with self.assertRaisesRegex(ValueError, re.escape(reasons[label])):
                     script().load(write_tiers(self.tmp, data))
         exemption = {'workflow': 'lint.yml', 'job': 'lint', 'where': 'x', 'value': '3.14'}
         self.assertEqual(script().load(write_tiers(self.tmp, dict(TIERS_AT_MAIN, exemptions=[exemption])))[
@@ -479,7 +494,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
                             ('an unknown top-level key', dict(TIERS_AT_MAIN, matrices={})),
                             ('no PyPy', dict(TIERS_AT_MAIN, versions={'cpython': cpython})),
                             ('PyPy lists nothing', dict(TIERS_AT_MAIN, versions={'cpython': cpython, 'pypy': {}}))):
-            with self.subTest(case=label), self.assertRaises(ValueError):
+            with self.subTest(case=label), self.assertRaisesRegex(ValueError, re.escape(reasons[label])):
                 script().load(write_tiers(self.tmp, data))
         invalid = self.tmp / 'invalid.toml'
         invalid.write_text('latest = 3.15\nlatest = "3.15"\n', encoding='utf-8')
