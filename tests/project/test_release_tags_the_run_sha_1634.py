@@ -385,11 +385,12 @@ class TestTheReleaseAppToken(WorkflowMixin, unittest.TestCase):
     under .github/workflows/ relative to the repository's default branch",
     "GitHub App installation tokens also need the "Workflows" repository
     permission (write). The GITHUB_TOKEN available to GitHub Actions cannot be
-    authorized for this". ``actions/create-github-app-token`` v3.4.0, which
+    authorized for this". ``actions/create-github-app-token`` v3.5.0, which
     ``v3`` names: ``client-id`` "GitHub App Client ID", ``private-key``
-    required, one ``permission-<name>`` input each, ``permission-workflows``
-    "Can be set to 'write'" (the ``client-id``, ``private-key``,
-    ``permission-contents`` and ``permission-workflows`` inputs of
+    required unless GitHub Actions OIDC is used (``id-token: write`` and a private
+    App owned by the repository's organization), one ``permission-<name>`` input
+    each, ``permission-workflows`` "Can be set to 'write'" (the ``client-id``,
+    ``private-key``, ``permission-contents`` and ``permission-workflows`` inputs of
     ``action.yml``), and output
     ``token``. With no ``owner`` or ``repositories``, "access will be scoped to
     only the current repository", and the token "is revoked in the ``post``

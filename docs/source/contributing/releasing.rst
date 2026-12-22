@@ -427,10 +427,10 @@ The owner's choice on :issue:`1634`:
 the release with a GitHub App installation token, which Create a release
 accepts for a target that changes a workflow file when it has the "Workflows"
 repository permission (write). "Mint the release App's token" runs
-``actions/create-github-app-token`` v3.4.0, pinned to its commit, with
+``actions/create-github-app-token`` v3.5.0, pinned to its commit, with
 ``permission-contents: write`` and ``permission-workflows: write`` and no
 ``owner`` or ``repositories``, so the token is "scoped to only the current
-repository" and revoked in the action's ``post`` step (v3.4.0's README). Only
+repository" and revoked in the action's ``post`` step (v3.5.0's README). Only
 Create Release spends it.
 While ``vars.RELEASE_APP_CLIENT_ID`` is unset, which reads as "an empty
 string", the step skips and Create Release spends ``GITHUB_TOKEN``, so the
