@@ -80,14 +80,14 @@ from pcapkit.protocols.application.dhcp.data import OptionData as Data_OptionDat
 from pcapkit.protocols.application.dhcp.data import UserClass as Data_UserClass
 from pcapkit.protocols.application.dhcp.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcp.protocol import DHCP
-from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
-                                                        DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG,
-                                                        DNR_HINTS, DOMTLS_TRANSPORT,
-                                                        FAILOVER_LENGTH, GEOLOC_DATUMS,
-                                                        GEOLOC_LENGTH, GEOLOC_VERSION,
-                                                        KRB_KDC_LENGTH, KRB_TRANSPORT_RESERVED,
-                                                        LQ_QUERY_LENGTH, MIN_DOMAIN_PMTU,
-                                                        MPL_PARAMETERS, OPTION_HEADER_LENGTH,
+from pcapkit.protocols.application.dhcpv6.const import (_DHCPV6_MIMIC, CLIENT_SERVER_LENGTH,
+                                                        DHCPV4_TYPES, DHCPV6_MIMIC_FLAG, DNR_HINTS,
+                                                        DOMTLS_TRANSPORT, FAILOVER_LENGTH,
+                                                        GEOLOC_DATUMS, GEOLOC_LENGTH,
+                                                        GEOLOC_VERSION, KRB_KDC_LENGTH,
+                                                        KRB_TRANSPORT_RESERVED, LQ_QUERY_LENGTH,
+                                                        MIN_DOMAIN_PMTU, MPL_PARAMETERS,
+                                                        OPTION_HEADER_LENGTH,
                                                         PREFIX64_MULTICAST_LENGTHS,
                                                         PREFIX64_UNICAST_LENGTHS, RECONFIGURE_TYPES,
                                                         RELAY_LENGTH, RELAY_TYPES, RKAP_ALGORITHM,
@@ -203,7 +203,7 @@ from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import beholding, frame_depth
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
                                           UnexpectedKeyword)
@@ -855,10 +855,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             )
         self._length = header + len(schema.options)
         for message, site in self._rules:
-            if site not in DHCPV6_MIMIC_FLAG:
-                nonconforming(message, mimic=self._mimic(site))
-            elif config.MIMIC in DHCPV6_MIMIC_FLAG[site]:
-                anomalous(message)
+            report(message, refused=None if site in DHCPV6_MIMIC_FLAG else True,
+                   verdict=engine_verdict(_DHCPV6_MIMIC, site))
         self._read_dhcpv6_auth(dhcpv6, header, entries)
         return dhcpv6
 
@@ -1149,22 +1147,6 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         """
         self._rules.append((message, site))
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value breaking a rule.
-
-        Args:
-            site: The rule broken, as
-                :data:`~pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT`
-                keys it.
-
-        Returns:
-            ``'accept'`` where the engine reads and builds the value silently;
-            :obj:`None` where it flags the value, or has no layout for it.
-
-        """
-        return 'accept' if config.MIMIC in DHCPV6_MIMIC_ACCEPT[site] else None
 
     def _read_dhcpv6_auth(self, dhcpv6: 'Data_DHCPv6', header: 'int', entries: 'tuple[RawOption, ...]') -> 'None':
         """Act on the message's Authentication option under a :class:`DHCPv6Context`.
