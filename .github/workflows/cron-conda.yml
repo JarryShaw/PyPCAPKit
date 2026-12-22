@@ -1087,7 +1087,7 @@ jobs:
       # src/Action.ts), so a bump while Create Release awaits approval would tag the
       # pending version at main's tip and fail its tag check. It also retargets a
       # draft (``updateRelease``), which Create Release's ``workflow_run`` run resets
-      # to its sha (action-gh-release 3.0.5's ``release``, ``findTagFromReleases``
+      # to its sha (action-gh-release 3.0.6's ``release``, ``findTagFromReleases``
       # and ``updateRelease`` in src/github.ts), so skipping a draft is a precaution.
       - name: Check the GitHub release exists
         id: release
