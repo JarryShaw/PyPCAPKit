@@ -35,7 +35,7 @@ if TYPE_CHECKING:
 __all__ = [
     'Algorithm', 'INTERNET', 'MESSAGE',
     'Context', 'Cover', 'Offload', 'Checksum',
-    'verify_declared', 'compute_declared',
+    'verify_declared', 'compute_declared', 'no_ipv6_pseudo',
 ]
 
 
@@ -275,3 +275,24 @@ def compute_declared(layer: 'Any', schema: 'Any', checksum: 'Optional[bytes]',
         if spec.absent:
             options.setdefault('nonzero', True)
         setattr(schema, spec.field, spec.algorithm.compute(cover.data, **options))
+
+
+def no_ipv6_pseudo(context: 'Context') -> 'bool':
+    """Whether ``context`` lacks the pseudo-header of a checksum defined over IPv6's alone.
+
+    As ICMPv6's (:rfc:`4443#section-2.3`) and OSPFv3's
+    (:rfc:`5340#appendix-A.3.1`) are, so that its :attr:`Checksum.read` hook
+    records :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
+    and its :attr:`Checksum.make` hook computes none.
+
+    Args:
+        context: What the enclosing layer handed the layer.
+
+    Returns:
+        Whether the pseudo-header is IPv4's, unless
+        :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, whose
+        dissectors sum the IPv4 addresses in its place (:issue:`4160`,
+        :issue:`4175`).
+
+    """
+    return context.pseudo.version != 6 and config.MIMIC != 'wireshark'
