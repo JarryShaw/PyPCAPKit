@@ -762,7 +762,4 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         .. versionadded:: 1.10.0
 
         """
-        mimic = engine_verdict(cls._mimic, rule)
-        if callable(mimic):
-            mimic = mimic(*args)
-        nonconforming(message, mimic=mimic)
+        nonconforming(message, mimic=engine_verdict(cls._mimic, rule, *args))

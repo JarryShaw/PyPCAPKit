@@ -13,7 +13,9 @@ construction is refused the first and a parse warns of it, while both only warn 
 the second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the
 value. A failure that leaves nothing more to decode is neither, and its parse still
 refuses. :func:`report` is the one path both take from a site's verdicts, the
-specification's and, through :func:`engine_verdict`, the engine's (:issue:`3945`).
+specification's and, through :func:`engine_verdict`, the engine's (:issue:`3945`),
+and it reports a value the specification allows, or a structural refusal, too
+(:issue:`4198`).
 
 .. versionadded:: 1.10.0
 
@@ -26,7 +28,7 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Hashable, Mapping, Optional, TypeVar
+    from typing import Any, Callable, Hashable, Mapping, Optional, TypeVar, Union
 
     from typing_extensions import Literal
 
@@ -131,29 +133,36 @@ def anomalous(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' 
     _report(message, mimic, refused=False)
 
 
-def engine_verdict(table: 'Mapping[Any, Mapping[str, _V]]', site: 'Hashable') -> 'Optional[_V]':
+def engine_verdict(table: 'Mapping[Any, Mapping[str, Union[_V, Callable[..., Optional[_V]]]]]', site: 'Hashable',
+                   *args: 'Any') -> 'Optional[_V]':
     """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
 
     Args:
         table: Each site's verdicts, ``{site: {engine: verdict}}``, an engine
-            keyed by its :envvar:`PCAPKIT_MIMIC` value.
+            keyed by its :envvar:`PCAPKIT_MIMIC` value. A verdict worked out
+            from the octets is a callable, called only for the engine set
+            (:issue:`4198`).
         site: The site.
+        *args: What a callable verdict at ``site`` is called with, as the
+            octets it decides on.
 
     Returns:
         The engine's verdict at ``site``, as :func:`report` takes it, or
-        whatever else ``table`` holds, as a Length rule. :data:`None` with no
-        engine set, or none the table gives a verdict there, where the site
-        follows its specification, as if unset.
+        whatever else ``table`` holds, as a Length rule; for a callable, what
+        it returns. :data:`None` with no engine set, or none the table gives a
+        verdict there, where the site follows its specification, as if unset.
 
     .. versionadded:: 1.13.0
 
     """
     if config.MIMIC is None:
         return None
-    return table.get(site, {}).get(config.MIMIC)
+    verdict = table.get(site, {}).get(config.MIMIC)
+    return verdict(*args) if callable(verdict) else verdict
 
 
-def report(message: 'str', *, refused: 'bool' = True, verdict: 'Optional[Verdict]' = None) -> 'None':
+def report(message: 'str', *, refused: 'Optional[bool]' = True, verdict: 'Optional[Verdict]' = None,
+           structural: 'bool' = False) -> 'None':
     """Report a value at a site, as its specification and the engine mimicked judge it.
 
     ``refused`` is the specification's judgement and ``verdict`` the engine's, as
@@ -172,29 +181,40 @@ def report(message: 'str', *, refused: 'bool' = True, verdict: 'Optional[Verdict
        * - :data:`None`
          - :data:`False`
          - :func:`anomalous`
+       * - :data:`None`
+         - :data:`None`
+         - nothing, as the value is allowed
        * - ``'accept'``
-         - either
+         - any
          - nothing
        * - ``'flag'``
          - :data:`True`
          - :func:`nonconforming`, as unset (:issue:`3316`)
        * - ``'flag'``
-         - :data:`False`
+         - :data:`False` or :data:`None`
          - :func:`anomalous`, so the value is built (:issue:`3354`)
        * - ``'refuse'``
-         - either
+         - any
          - refuses it, as ``mimic='refuse'`` does
+
+    Where ``structural``, a value refused with no ``verdict``, or by ``'refuse'``,
+    is refused on a parse and a rebuild too (:issue:`4198`).
 
     Args:
         message: What is wrong, led by the protocol's alias.
-        refused: Whether the value's specification refuses it, rather than
-            only finds it odd.
+        refused: Whether the value's specification refuses it (:data:`True`),
+            only finds it odd (:data:`False`), or allows it (:data:`None`), where
+            only the engine's ``'flag'`` or ``'refuse'`` reports it.
         verdict: What the engine mimicked does with the value: reads and builds
             it silently (``'accept'``), reads it on but flags it (``'flag'``), or
             refuses it (``'refuse'``); :data:`None` where no engine covers the site.
+        structural: Whether the refusal leaves nothing more to decode, a
+            structural failure (:ref:`rfc-conformance`), for the caller to keep
+            the layer or option raw.
 
     Raises:
-        ProtocolError: As :func:`nonconforming` and :func:`anomalous` raise.
+        ProtocolError: As :func:`nonconforming` and :func:`anomalous` raise,
+            and on every path for a ``structural`` refusal.
 
     Warns:
         ProtocolWarning: As :func:`nonconforming` and :func:`anomalous` warn.
@@ -202,9 +222,11 @@ def report(message: 'str', *, refused: 'bool' = True, verdict: 'Optional[Verdict
     .. versionadded:: 1.13.0
 
     """
-    if verdict == 'accept':
+    if verdict == 'accept' or (verdict is None and refused is None):
         return
-    _report(message, 'refuse' if verdict == 'refuse' else None, refused=refused)
+    if structural and (verdict == 'refuse' or (verdict is None and refused)):
+        raise ProtocolError(message)
+    _report(message, 'refuse' if verdict == 'refuse' else None, refused=bool(refused))
 
 
 def _report(message: 'str', mimic: 'Optional[Literal["accept", "refuse"]]', *, refused: 'bool') -> 'None':

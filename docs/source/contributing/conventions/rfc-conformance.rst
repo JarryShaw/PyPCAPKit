@@ -94,6 +94,13 @@ not (:issue:`3214`).
    checked through :func:`~pcapkit.corekit.schema.option_length.check_length`,
    which reads the engines' rules from such a table, refuses a Length that leaves
    nothing to decode as a structural failure, and keeps its protocol's wording.
+*  **That path covers every verdict a site gives**, ruled by the owner on
+   :issue:`4198`. An entry worked out from the octets is a callable, which
+   ``engine_verdict`` calls with the octets its caller passes. A value its
+   specification allows, ``report``'s ``refused=None``, reads silently unless its
+   engine flags it, when it is warned of and built, or refuses it. A ``structural``
+   refusal, the specification's or the engine's, is refused on a parse and a
+   rebuild too, as such a Length is.
 *  **The** ``scapy`` **rows follow Scapy 2.8.0**, the release CI installs: every
    workflow job that installs Scapy reads the ``scapy==2.8.*`` pin in
    :file:`.github/constraints.txt` through ``PIP_CONSTRAINT`` (:issue:`3404`). A
