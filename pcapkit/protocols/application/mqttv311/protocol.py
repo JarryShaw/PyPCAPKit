@@ -55,9 +55,9 @@ from pcapkit.const.mqtt.subscribe_return_code import SubscribeReturnCode as Enum
 from pcapkit.protocols.application.mqtt.const import MQTT_PROTOCOL_NAME
 from pcapkit.protocols.application.mqtt.protocol import MQTT
 from pcapkit.protocols.application.mqtt.schema import MQTT as Schema_MQTT
-from pcapkit.protocols.application.mqttv311.const import (MQTTV311_ACKNOWLEDGEMENTS, MQTTV311_EMPTY,
-                                                          MQTTV311_LEVEL, MQTTV311_MIMIC_ACCEPT,
-                                                          MQTTV311_SUBACK_CODES)
+from pcapkit.protocols.application.mqttv311.const import (_MQTTV311_MIMIC,
+                                                          MQTTV311_ACKNOWLEDGEMENTS, MQTTV311_EMPTY,
+                                                          MQTTV311_LEVEL, MQTTV311_SUBACK_CODES)
 from pcapkit.protocols.application.mqttv311.data import Acknowledgement as Data_Acknowledgement
 from pcapkit.protocols.application.mqttv311.data import ConnAck as Data_ConnAck
 from pcapkit.protocols.application.mqttv311.data import Connect as Data_Connect
@@ -68,9 +68,8 @@ from pcapkit.protocols.application.mqttv311.data import SubAck as Data_SubAck
 from pcapkit.protocols.application.mqttv311.data import Subscribe as Data_Subscribe
 from pcapkit.protocols.application.mqttv311.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv311.data import Unsubscribe as Data_Unsubscribe
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import Mapping
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -464,7 +463,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
 
         self._check_flags(type_, flags)
         self._check_connect_flags(connect)
-        mimic = self._mimic('value')
+        mimic = engine_verdict(self._mimic, 'value')
         if connect & 0x40 and not connect & 0x80:
             nonconforming('MQTT v3.1.1: invalid CONNECT: Password Flag set without the User Name Flag', mimic=mimic)
         if not client_id and not connect & 0x02:
@@ -738,7 +737,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = self._mimic('value')
+        mimic = engine_verdict(self._mimic, 'value')
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, requested in entries:
             self._check_topic_filter(topic_filter)
@@ -815,7 +814,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         for code in body[offset:]:
             if code not in MQTTV311_SUBACK_CODES:
                 nonconforming(f'MQTT v3.1.1: invalid SUBACK return code: {code:#04x}, reserved',
-                              mimic=self._mimic('value'))
+                              mimic=engine_verdict(self._mimic, 'value'))
         return Data_SubAck(
             version=MQTTV311_LEVEL,
             type=type_,
@@ -942,26 +941,8 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         """
         return self._make_flags(type_, flags), b''
 
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken: ``'value'``, ``'empty'`` for an empty Topic Name
-                or Topic Filter, ``'publish_qos'`` for a PUBLISH packet of QoS 3, or
-                ``'variable_integer'`` for a Remaining Length of more octets than
-                its value takes.
-
-        Returns:
-            ``'accept'`` where the engine reads and builds the value silently, as
-            :data:`~pcapkit.protocols.application.mqttv311.const.MQTTV311_MIMIC_ACCEPT`
-            lists them: ``dissect_mqtt`` in
-            :file:`epan/dissectors/packet-mqtt.c` checks none of the rules but an
-            empty topic, which ``ei_illegal_length`` flags, and the ``MQTT`` layers
-            of :file:`scapy/contrib/mqtt.py` check none and read a PUBLISH packet of
-            QoS 3 with no Packet Identifier; :obj:`None` where it flags the value,
-            as DPKT has no MQTT layer.
-
-        """
-        return 'accept' if config.MIMIC in MQTTV311_MIMIC_ACCEPT[site] else None
+    #: Each site's verdicts, ``{site: {engine: verdict}}``, here and at the sites
+    #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
+    #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
+    #: engines of :data:`~pcapkit.protocols.application.mqttv311.const.MQTTV311_MIMIC_ACCEPT`.
+    _mimic = _MQTTV311_MIMIC
