@@ -45,11 +45,15 @@ from pcapkit.const.igmp.record_type import RecordType as Enum_RecordType
 from pcapkit.const.ipv6.seed_id import SeedID as Enum_SeedID
 from pcapkit.const.mh.cga_extension import CGAExtension as Enum_CGAExtension
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.corekit.cga.data import CGAExtension as Data_CGAExtension
+from pcapkit.corekit.cga.reader import read_extension_fields
+from pcapkit.corekit.cga.schema import MultiPrefixExtension as Schema_MultiPrefixExtension
 from pcapkit.corekit.checksum.spec import Checksum, Context, compute_declared
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
+from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text, read_name,
                                                 text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
@@ -82,7 +86,6 @@ from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathSolicitation as Data_CertificationPathSolicitation
-from pcapkit.protocols.internet.icmpv6.data import CGAExtension as Data_CGAExtension
 from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
 from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName
@@ -303,45 +306,6 @@ if TYPE_CHECKING:
                                  Schema_NDOption]
 
 __all__ = ['ICMPv6']
-
-
-def _der_size(octets: 'bytes') -> 'tuple[Optional[int], Optional[str]]':
-    """Octets the BER encoding ``octets`` open with takes (ITU-T X.690 sections 8.1.3, 8.1.5 and 10.1).
-
-    Args:
-        octets: the encoding, then what follows it, two octets or more.
-
-    Returns:
-        Its identifier, length and contents octets, from one-octet tags, and
-        of an indefinite length its end-of-contents octets too; :data:`None`
-        where they run past ``octets``. Then ``'indefinite'``, or
-        ``'non-minimal'`` for a definite length of more octets than it takes,
-        where DER bars its own length, and :data:`None` otherwise.
-
-    """
-    first = octets[1]
-    count = first & 0x7F if first > 0x80 else 0
-    barred = ('indefinite' if first == 0x80 else 'non-minimal'
-              if count and len(octets) > 2 and (not octets[2] or count == 1 and octets[2] < 0x80) else None)
-    offset, depth = 0, 0
-    while True:
-        if depth and octets[offset:offset + 2] == b'\x00\x00':
-            offset, depth = offset + 2, depth - 1
-        elif offset + 2 > len(octets):
-            return None, barred
-        elif octets[offset + 1] == 0x80:
-            offset, depth = offset + 2, depth + 1
-            continue
-        else:
-            first = octets[offset + 1]
-            count = first & 0x7F if first > 0x80 else 0
-            if offset + 2 + count > len(octets):
-                return None, barred
-            offset += 2 + count + (int.from_bytes(octets[offset + 2:offset + 2 + count], 'big') if count else first)
-            if offset > len(octets):
-                return None, barred
-        if not depth:
-            return offset, barred
 
 
 class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
@@ -3832,26 +3796,32 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         The CGA Parameters (:rfc:`3972#section-4`) hold a Modifier, a Subnet
         Prefix, a Collision Count, a DER encoded Public Key and Extension Fields
-        (:rfc:`4581#section-3`), each Type a member of
-        :class:`~pcapkit.const.mh.cga_extension.CGAExtension`, up to the
-        Padding, the last Pad Length octets of the option, as
-        ``dissect_icmpv6_nd_opt`` reads them (:file:`dissectors/packet-icmpv6.c`).
+        (:rfc:`4581#section-3`), up to the Padding, the last Pad Length octets
+        of the option, as ``dissect_icmpv6_nd_opt`` reads them
+        (:file:`dissectors/packet-icmpv6.c`). The Extension Fields are read by
+        :func:`~pcapkit.corekit.cga.reader.read_extension_fields`, as the
+        Mobility Header reads them, the Multi-Prefix extension
+        (:rfc:`5535#section-5`) into its prefixes.
 
         Args:
             schema: parsed option schema
             options: options parsed so far
 
         Returns:
-            Parsed option data. One whose Pad Length runs past the option, or
-            whose CGA Parameters do not hold those fields whole, keeps them as
-            captured, and one whose Collision Count is not 0, 1 or 2, or whose
-            Public Key is not one DER SEQUENCE, is read so, each through
+            Parsed option data. One whose Pad Length runs past the option,
+            whose CGA Parameters do not hold those fields whole, or whose
+            Extension Fields the Mobility Header's reader refuses, keeps them
+            as captured, and one whose Collision Count is not 0, 1 or 2, or
+            whose Public Key is not one DER SEQUENCE or not shaped as a
+            ``SubjectPublicKeyInfo`` (:issue:`4156`), is read so, each through
             :func:`~pcapkit.utilities.conformance.nonconforming`. Under
             :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``, that Pad
             Length, and fixed fields or a Public Key running past the option,
             are refused, as tshark 5.0.1 ends such a message "Malformed
-            Packet", and a Collision Count, or a Public Key's BER length DER
-            bars, is read silently, as tshark reads them.
+            Packet", and a Collision Count, a Public Key's BER length DER bars,
+            or Extension Fields that reader refuses, are read silently, as
+            tshark reads them; that shape is checked all the same, as tshark
+            flags it.
 
         .. versionadded:: 1.13.0
 
@@ -3866,18 +3836,27 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: Octets a capture cut off read as zeros, so CGA Parameters it cuts are kept as captured (#2880).
         record = cut_at(schema)
         held = record is None or record[0] == 'parameters' and record[1] >= len(octets)
-        size, barred = _der_size(octets[25:]) if len(octets) > 26 else (None, None)
-        offset, extensions = 25 + (size or len(octets)), []  # type: int, list[Data_CGAExtension]
+        size, barred = der_size(octets[25:]) if len(octets) > 26 else (None, None)
+        start = offset = 25 + (size or len(octets))
         while offset + 4 <= len(octets):
             end = offset + 4 + int.from_bytes(octets[offset + 2:offset + 4], 'big')
             if end > len(octets):
                 break
-            code = Enum_CGAExtension.get(int.from_bytes(octets[offset:offset + 2], 'big'))
-            extensions.append(Data_CGAExtension(type=code, length=end - offset - 4, data=octets[offset + 4:end]))
             offset = end
-        if past or not held or offset != len(octets):
-            if not past and held:
-                refuse = wireshark and (len(field) < 27 or _der_size(field[25:])[0] is None)
+        whole = not past and held and offset == len(octets)
+        extensions = None  # type: Optional[OrderedMultiDict[Enum_CGAExtension, Data_CGAExtension]]
+        if whole:
+            # NOTE: tshark reads the Extension Fields as Type, Length and Data, no Multi-Prefix decoded and no
+            # length checked, so under it what their reader reports is dropped (#4111).
+            with hold_warnings(hand_on=True) as holder:
+                holder.discard = wireshark
+                try:
+                    extensions = read_extension_fields(octets[start:], self.alias)
+                except ProtocolError as error:
+                    nonconforming(str(error), mimic='accept' if wireshark else None)
+        if extensions is None:
+            if not whole and not past and held:
+                refuse = wireshark and (len(field) < 27 or der_size(field[25:])[0] is None)
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid CGA parameters: {len(octets)} octet(s) '
                               'hold no whole fields', mimic='refuse' if refuse else None)
             parameters = octets  # type: Data_CGAParameters | bytes
@@ -3888,9 +3867,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if octets[25] != 0x30 or barred is not None:
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid public key: not one DER SEQUENCE',
                               mimic='accept' if wireshark and octets[25] == 0x30 else None)
+            # NOTE: tshark reads on past a length DER bars, then flags the key's shape, which so is as unset under
+            # wireshark (#3316), save the shapes it reads silently, as it is under scapy, whose ICMPv6NDOptUnknown
+            # reads none of the option (#3234).
+            if octets[25] == 0x30 and (barred is None or wireshark) \
+                    and not spki_shaped(octets[25:25 + cast('int', size)], wireshark=wireshark):
+                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid public key: not a SubjectPublicKeyInfo')
             parameters = Data_CGAParameters(modifier=octets[:16], subnet_prefix=octets[16:24],
                                             collision_count=octets[24], public_key=octets[25:25 + cast('int', size)],
-                                            extensions=tuple(extensions))
+                                            extensions=tuple(data for _, data in extensions.items(multi=True)))
         return Data_CGAOption(
             type=schema.type,
             length=schema.length * 8,
@@ -4080,7 +4065,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if record is not None and not (record[0] == 'name' and record[1] >= len(name)):
                 kind = None
             if kind == 1:
-                size, barred = _der_size(field)
+                size, barred = der_size(field)
                 if size is None:
                     nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: no DER encoding fits its '
                                   f'{len(field)} octet(s)', mimic='refuse' if wireshark else None)
@@ -4171,7 +4156,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         certificate, padding = schema.certificate, b''
         if schema.cert_type == 1:
-            size, barred = _der_size(certificate)
+            size, barred = der_size(certificate)
             wireshark = config.MIMIC == 'wireshark'
             # NOTE: A tag or length the capture cut off reads as zero, which warns of nothing (#2880).
             record = cut_at(schema)
@@ -7116,10 +7101,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :data:`None`.
             reserved: the reserved octet.
             parameters: the CGA Parameters, as a data model or a mapping of its
-                fields, which default to zeros, an empty DER SEQUENCE as the
-                Public Key and no Extension Fields, each Type a member of
-                :class:`~pcapkit.const.mh.cga_extension.CGAExtension` or an
-                :class:`int`, or as :obj:`bytes`, written as given.
+                fields, which default to zeros,
+                :data:`~pcapkit.corekit.schema.der.EMPTY_SPKI` as the Public
+                Key and no Extension Fields, each as
+                :meth:`_make_cga_extension` makes it, or as :obj:`bytes`,
+                written as given.
             padding: the Padding; zeros up to the next 8-octet boundary if
                 :data:`None`.
             **kwargs: arbitrary keyword arguments.
@@ -7129,11 +7115,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         Raises:
             ProtocolError: If ``parameters`` is none of those, or a field of
-                it, an Extension Field's Type or Data included, does not fit its
-                size, an Extension Field's Type is a name or a :obj:`bool`,
-                ``pad_length`` does not fit one octet, ``reserved`` is not
-                one octet, ``padding`` is not :obj:`bytes`, or the option they
-                make is no whole number of 8-octet units up to 255.
+                it does not fit its size, an Extension Field is one
+                :meth:`_make_cga_extension` refuses, ``pad_length`` does not
+                fit one octet, ``reserved`` is not one octet, ``padding`` is
+                not :obj:`bytes`, or the option they make is no whole number of
+                8-octet units up to 255.
+            UnexpectedKeyword: If ``parameters`` holds a key that is none of
+                ``modifier``, ``subnet_prefix``, ``collision_count``,
+                ``public_key`` and ``extensions``, or an Extension Field one
+                that :meth:`_make_cga_extension` does not take (:issue:`3572`).
 
         .. versionadded:: 1.13.0
 
@@ -7147,7 +7137,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             octets = bytes(parameters)
         elif parameters is None or isinstance(parameters, collections.abc.Mapping):
             fields = parameters or {}  # type: Mapping[str, Any]
-            key = fields.get('public_key', bytes.fromhex('3000'))
+            self._check_keywords(fields, ('modifier', 'subnet_prefix', 'collision_count', 'public_key', 'extensions'),
+                                 name=f'[OptNo {type}] [parameters]')
+            key = fields.get('public_key', EMPTY_SPKI)
             if not isinstance(key, (bytes, bytearray)):
                 raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid public key: {key!r}')
             octets = (self._make_octets(fields.get('modifier', bytes(16)), size=16, name='modifier')
@@ -7155,12 +7147,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                       + bytes([self._make_uint(fields.get('collision_count', 0), bits=8, name='collision_count')])
                       + bytes(key))
             for extension in fields.get('extensions', ()):
-                data = extension.get('data', b'') if isinstance(extension, collections.abc.Mapping) else None
-                if not isinstance(data, (bytes, bytearray)):
-                    raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid extension: {extension!r}')
-                size = self._make_uint(len(data), bits=16, name='extension data length')
-                code = self._make_index(extension.get('type', 0), Enum_CGAExtension, bits=16, name='extension type')
-                octets += int(code).to_bytes(2, 'big') + size.to_bytes(2, 'big') + bytes(data)
+                octets += self._make_cga_extension(type, extension)
         else:
             raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid CGA parameters: {parameters!r}')
         if padding is None:
@@ -9553,3 +9540,92 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             subtype=int(code), s_flag=s_flag, u_flag=u_flag, reserved=reserved, id=id, options=options,
         )
         return schema.pack()[1:]
+
+    def _make_cga_extension(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin
+                            extension: 'Data_CGAExtension | Mapping[str, Any]') -> 'bytes':
+        """Make an Extension Field of the CGA Parameters of a CGA option.
+
+        Args:
+            type: option type.
+            extension: the Extension Field, as a data model or a mapping of its
+                fields: its Type, a member of
+                :class:`~pcapkit.const.mh.cga_extension.CGAExtension` or an
+                :class:`int`, 0 if absent; its ``length``, taken but not read;
+                and its Extension Data as ``data``, written as given, or, for a
+                Multi-Prefix extension given no ``data``, its ``flag``,
+                ``reserved`` bits and ``prefixes`` (:rfc:`5535#section-5`). The
+                octets a parse recorded as ``__declared__`` are written in place
+                of the fields.
+
+        Returns:
+            The octets of the Extension Field.
+
+        Raises:
+            ProtocolError: If ``extension`` is no mapping, its Type is a name
+                or a :obj:`bool`, or does not fit 16 bits, its ``data`` is not
+                :obj:`bytes` or does not fit an Extension Data Length, a
+                ``reserved`` or prefix does not fit its field, or, on a
+                construction, its ``__declared__`` octets read as other fields.
+            UnexpectedKeyword: If ``extension`` holds any other key, as
+                ``prefixes`` beside ``data`` (:issue:`3572`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not isinstance(extension, collections.abc.Mapping):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid extension: {extension!r}')
+        code = self._make_index(extension.get('type', 0), Enum_CGAExtension, bits=16, name='extension type')
+        # NOTE: A Multi-Prefix extension given no data is built from its fields, so each form takes its own (#3572).
+        if code == Enum_CGAExtension.Multi_Prefix and 'data' not in extension:
+            fields = ('flag', 'reserved', 'prefixes')  # type: tuple[str, ...]
+        else:
+            fields = ('data',)
+        self._check_keywords(extension, ('type', 'length', *fields, '__declared__'),
+                             name=f'[OptNo {type}] [CGA Ext {code}]')
+
+        def reread(octets: 'bytes') -> 'Optional[Data_CGAExtension]':
+            return next((data for _, data in read_extension_fields(octets, self.alias).items(multi=True)), None)
+
+        declared = check_declared(extension, f'{self.alias}: [OptNo {type}] [CGA Ext {code}]', reread,
+                                  lambda read: self._make_cga_extension_fields(type, code, read))
+        return self._make_cga_extension_fields(type, code, extension) if declared is None else declared
+
+    def _make_cga_extension_fields(self, type: 'Enum_NDOption',  # pylint: disable=redefined-builtin
+                                   code: 'Enum_CGAExtension',
+                                   extension: 'Data_CGAExtension | Mapping[str, Any]') -> 'bytes':
+        """Make an Extension Field of the CGA Parameters of a CGA option from its fields.
+
+        Args:
+            type: option type.
+            code: the Extension Type.
+            extension: the Extension Field, as :meth:`_make_cga_extension`
+                takes it.
+
+        Returns:
+            The octets of the Extension Field.
+
+        Raises:
+            ProtocolError: As :meth:`_make_cga_extension` raises it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if code == Enum_CGAExtension.Multi_Prefix and 'data' not in extension:
+            prefixes = list(extension.get('prefixes', ()))
+            for prefix in prefixes:
+                self._make_uint(prefix, bits=64, name='extension prefix')
+            return Schema_MultiPrefixExtension(
+                type=code,
+                # NOTE: A 4-octet flags word, then 8 octets per prefix (RFC 5535 Section 5).
+                length=4 + len(prefixes) * 8,
+                flags={
+                    'P': int(bool(extension.get('flag', False))),
+                    'reserved': self._make_uint(extension.get('reserved', 0), bits=31, name='extension reserved'),
+                },
+                prefixes=prefixes,
+            ).pack()
+        data = extension.get('data', b'')
+        if not isinstance(data, (bytes, bytearray)):
+            raise ProtocolError(f'{self.alias}: [OptNo {type}] invalid extension: {extension!r}')
+        size = self._make_uint(len(data), bits=16, name='extension data length')
+        return int(code).to_bytes(2, 'big') + size.to_bytes(2, 'big') + bytes(data)

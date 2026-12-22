@@ -128,7 +128,6 @@ from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathAdvertisement as Data_CertificationPathAdvertisement
 from pcapkit.protocols.internet.icmpv6.data import \
     CertificationPathSolicitation as Data_CertificationPathSolicitation
-from pcapkit.protocols.internet.icmpv6.data import CGAExtension as Data_CGAExtension
 from pcapkit.protocols.internet.icmpv6.data import CGAOption as Data_CGAOption
 from pcapkit.protocols.internet.icmpv6.data import CGAParameters as Data_CGAParameters
 from pcapkit.protocols.internet.icmpv6.data import CompressedName as Data_CompressedName

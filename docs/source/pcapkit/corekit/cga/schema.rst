@@ -16,6 +16,10 @@ Parameters data structure [:rfc:`3972#section-3`] and of its extension fields
    :members:
    :show-inheritance:
 
+.. autoclass:: pcapkit.corekit.cga.schema.ExtensionFields
+   :members:
+   :show-inheritance:
+
 .. autoclass:: pcapkit.corekit.cga.schema.CGAExtension
    :members:
    :show-inheritance:

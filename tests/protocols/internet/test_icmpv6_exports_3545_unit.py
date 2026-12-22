@@ -39,8 +39,7 @@ class ExportTests(unittest.TestCase):
 
         options = ['CGAOption', 'TrustAnchorOption', 'CertificateOption', 'AddressRegistrationOption',
                    'SixLoWPANContextOption', 'AuthoritativeBorderRouterOption', 'SixLoWPANCapabilityIndicationOption']
-        self.assertEqual([name for name in ['CGAExtension', 'CGAParameters', *options] if name not in data.__all__],
-                         [])
+        self.assertEqual([name for name in ['CGAParameters', *options] if name not in data.__all__], [])
         self.assertEqual([name for name in [*options, 'NDOptionField', 'MLDv2RecordField']
                           if name not in schema.__all__], [])
         self.assertNotIn('_ScapyListAhead', schema.__all__)

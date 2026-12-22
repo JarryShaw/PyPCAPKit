@@ -22,7 +22,7 @@ import struct
 import unittest
 from typing import TYPE_CHECKING, NamedTuple
 
-from tests._support import VALUES, mimic, reimport_once_per_class
+from tests._support import VALUES, mimic, reimport_once_per_class, spki_key
 from tests.protocols._rebuild import reported
 
 if TYPE_CHECKING:
@@ -179,7 +179,7 @@ def mh_items() -> 'Iterator[Item]':
         'attributes': [(Enum_QoSAttribute.Per_MN_Agg_Max_DL_Bit_Rate, {'rate': 1000})],
     }), '01060000000003e8', '01060000000003e9', lambda info: first(first(info.options).attributes))
     # A Multi-Prefix extension (RFC 5648 Section 3) of a CGA Parameters option (RFC 4866 Section 5.6).
-    parameter = Schema_CGAParameter(modifier=0, prefix=0, collision_count=0, public_key=b'\x30\x00',
+    parameter = Schema_CGAParameter(modifier=0, prefix=0, collision_count=0, public_key=spki_key(),
                                     extensions=[bytes.fromhex('0012000c800000000000000000000007')])
     yield item('MH CGA extension', (Enum_Option.CGA_Parameters, {'parameters': [parameter]}),
                '0012000c800000000000000000000007', '0012000c800000000000000000000006',

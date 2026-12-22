@@ -394,21 +394,49 @@ Data there.
        Count, DER encoded Public Key and whole Extension Fields up to the
        Padding (:rfc:`4581#section-3`), keep the octets as captured, and a
        Collision Count other than 0, 1 or 2, or a Public Key that is not one
-       DER SEQUENCE, is read so (:rfc:`3972#section-4`); each is warned of on
-       a parse and a rebuild and refused on a construction
+       DER SEQUENCE or not shaped as a ``SubjectPublicKeyInfo``
+       (:rfc:`5280#section-4.1`), is read so (:rfc:`3972#section-4`); each is
+       warned of on a parse and a rebuild and refused on a construction
    * -
      - ``wireshark``
      - that Pad Length, and fixed fields or a Public Key running past the
        option, are refused, as ``dissect_icmpv6_nd_opt`` reads them past it,
        which tshark 5.0.1 ends "Malformed Packet"; a Collision Count other
        than 0, 1 or 2, and a Public Key's BER length DER bars, are read
-       silently, as tshark reads them. A Public Key that is no SEQUENCE is as
-       unset, as tshark flags a BER error and reads on; so are fixed fields or
+       silently, as tshark reads them. A Public Key that is no SEQUENCE, or not
+       shaped as a ``SubjectPublicKeyInfo``, is as unset, as tshark flags the
+       shape or stops on it, which :ref:`rfc-conformance` has as unset
+       (:issue:`3316`), save an ``AlgorithmIdentifier`` of no element and unused
+       bits of no octet, which tshark reads silently; so are fixed fields or
        a Public Key running past the CGA Parameters but not the option, and an
        Extension Field running past them, as tshark reads on into the Padding
        and the octets after the option, silently or ending the message
        "Malformed Packet" by what those octets hold, which the option's reader
        does not see (:file:`dissectors/packet-icmpv6.c`)
+   * -
+     - ``dpkt``
+     - as unset: ``ICMP6`` reads no Neighbor Discovery option
+       (:file:`dpkt/icmp6.py`)
+   * -
+     - ``scapy``
+     - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
+       of its fields (:file:`scapy/layers/inet6.py`), so with no reading to
+       mimic it follows its RFC (:ref:`rfc-conformance`)
+   * - ICMPv6, a CGA option's Extension Fields,
+       :func:`~pcapkit.corekit.cga.reader.read_extension_fields`
+     - unset
+     - a Multi-Prefix extension whose Ext Len leaves part of a prefix
+       (:rfc:`5535#section-5`) keeps the CGA Parameters as captured, and an
+       extension whose Extension Data Length is short of its fields is read
+       from them and rebuilt from the octets it declares, as the Mobility
+       Header reads them (:issue:`3259`); each is warned of on a parse and a
+       rebuild and refused on a construction
+   * -
+     - ``wireshark``
+     - neither is warned of nor refused, as tshark 5.0.1 reads every
+       Extension Field as Ext Type, Ext Length and Ext Data, with no
+       Multi-Prefix extension decoded and no length checked
+       (:file:`dissectors/packet-icmpv6.c`)
    * -
      - ``dpkt``
      - as unset: ``ICMP6`` reads no Neighbor Discovery option
@@ -2494,10 +2522,6 @@ Neighbor Discovery Models
    :show-inheritance:
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.data.CGAParameters
-   :members:
-   :show-inheritance:
-
-.. autoclass:: pcapkit.protocols.internet.icmpv6.data.CGAExtension
    :members:
    :show-inheritance:
 

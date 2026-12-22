@@ -34,6 +34,7 @@ import io
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import spki_key
 from tests.protocols._make_codes import Case, MakeCodeChecks, RefusalChecks, removed_keywords
 
 if TYPE_CHECKING:
@@ -330,7 +331,7 @@ class MHListTypeTests(RefusalChecks, unittest.TestCase):
             options = items
         elif carrier[0] == 'CGA_Parameters':
             param = CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08, prefix=1, collision_count=1,
-                                 public_key=b'\x30\x00', extensions=items)  # type: ignore[arg-type]
+                                 public_key=spki_key(), extensions=items)  # type: ignore[arg-type]
             options = [(Option.CGA_Parameters, {'parameters': [param]})]
         else:
             options = [(getattr(Option, carrier[0]), {carrier[1]: items})]

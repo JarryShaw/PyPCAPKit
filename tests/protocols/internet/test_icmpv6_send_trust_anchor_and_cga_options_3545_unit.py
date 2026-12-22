@@ -318,7 +318,8 @@ class CGAOptionTests(unittest.TestCase):
 
     def test_fields_against_the_rfc(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
-        from pcapkit.protocols.internet.icmpv6.data import CGAExtension, CGAOption, CGAParameters
+        from pcapkit.corekit.cga.data import UnknownExtension
+        from pcapkit.protocols.internet.icmpv6.data import CGAOption, CGAParameters
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         self.assertEqual(ICMPv6.__option__.get(NDOption.CGA_option), 'cga')
@@ -334,7 +335,7 @@ class CGAOptionTests(unittest.TestCase):
         self.assertIsInstance(parameters, CGAParameters)
         self.assertEqual((parameters.modifier, parameters.subnet_prefix, parameters.collision_count,
                           parameters.public_key), (FIXED[:16], FIXED[16:24], 0, SPKI))
-        self.assertEqual(parameters.extensions, (CGAExtension(type=1, length=4, data=EXTENSION[4:]),))
+        self.assertEqual(parameters.extensions, (UnknownExtension(type=1, length=8, data=EXTENSION[4:]),))
 
     def test_rebuilds_and_constructs(self) -> None:
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
@@ -355,6 +356,7 @@ class CGAOptionTests(unittest.TestCase):
     def test_maker_pads_to_the_next_unit(self) -> None:
         from pcapkit.const.icmpv6.nd_option import NDOption
         from pcapkit.const.icmpv6.type import Type
+        from pcapkit.corekit.schema.der import EMPTY_SPKI
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
         fields = {'modifier': FIXED[:16], 'subnet_prefix': FIXED[16:24], 'public_key': SPKI,
@@ -367,7 +369,8 @@ class CGAOptionTests(unittest.TestCase):
                 self.assertEqual(made.data.hex(), (HEAD + CGA + MTU).hex())
         made = ICMPv6.from_fields(type=Type.Router_Solicitation, code=0, checksum=b'\xab\xcd',
                                   body={'options': [(11, {})]})
-        self.assertEqual(made.data.hex(), cga(1, bytes(25) + bytes.fromhex('3000') + bytes(1)).hex())
+        pad = -(4 + 25 + len(EMPTY_SPKI)) % 8
+        self.assertEqual(made.data.hex(), cga(pad, bytes(25) + EMPTY_SPKI + bytes(pad)).hex())
 
     def test_maker_refuses_what_does_not_fit(self) -> None:
         """Each field to its size (RFC 3971 section 5.1, RFC 3972 section 4, RFC 4581 section 3)."""

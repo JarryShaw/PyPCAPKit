@@ -21,6 +21,8 @@ from __future__ import annotations
 import inspect
 import unittest
 
+from tests._support import spki_key
+
 
 def _fields() -> 'dict[str, object]':
     """Return the fields of one CGA parameter, as its data model takes them."""
@@ -28,7 +30,7 @@ def _fields() -> 'dict[str, object]':
         'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
         'prefix': 0x20010db800000000,
         'collision_count': 0,
-        'public_key': b'\x30\x02\xaa\xbb',
+        'public_key': spki_key(),
         'extensions': [],
     }
 
@@ -66,7 +68,7 @@ class TestMHCGAParamDict(unittest.TestCase):
         parsed = MH(built.data)
         (option,) = parsed.info.options.getlist(Option.CGA_Parameters)
         # 25 octets of modifier, prefix and collision count, then the key.
-        self.assertEqual(option.length, 2 + 25 + 4)
+        self.assertEqual(option.length, 2 + 25 + len(_fields()['public_key']))
         self.assertIsInstance(option.to_dict()['parameters'][0], CGAParameter)
         self.assertEqual(MH.from_data(parsed.info).data, built.data)
 

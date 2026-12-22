@@ -139,12 +139,13 @@ from pcapkit.corekit.cga.data import CGAParameter as Data_CGAParameter
 from pcapkit.corekit.cga.data import ExperimentalExtension as Data_ExperimentalExtension
 from pcapkit.corekit.cga.data import MultiPrefixExtension as Data_MultiPrefixExtension
 from pcapkit.corekit.cga.data import UnknownExtension as Data_UnknownExtension
+from pcapkit.corekit.cga.reader import (read_experimental_extension, read_extensions,
+                                        read_multiprefix_extension, read_unknown_extension)
 from pcapkit.corekit.cga.schema import CGAExtension as Schema_CGAExtension
 from pcapkit.corekit.cga.schema import CGAParameter as Schema_CGAParameter
 from pcapkit.corekit.cga.schema import ExperimentalExtension as Schema_ExperimentalExtension
 from pcapkit.corekit.cga.schema import MultiPrefixExtension as Schema_MultiPrefixExtension
 from pcapkit.corekit.cga.schema import UnknownExtension as Schema_UnknownExtension
-from pcapkit.corekit.cga.schema import extension_length
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.enum import EnumLookup
@@ -152,6 +153,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.ntp_timestamp import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
+from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
@@ -3820,10 +3822,14 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: On a construction, if a Collision Count is not ``0``,
-                ``1`` or ``2`` (:rfc:`3972#section-3`); see :meth:`_report_rule`.
+                ``1`` or ``2`` (:rfc:`3972#section-3`), or a Public Key is not one
+                DER SEQUENCE (:issue:`4153`) or not shaped as a
+                ``SubjectPublicKeyInfo`` (:issue:`4156`), as ICMPv6 refuses it;
+                see :meth:`_report_rule`.
 
         Warns:
-            ProtocolWarning: On a parse or a rebuild, once for each such count.
+            ProtocolWarning: On a parse or a rebuild, once for each such count
+                or key.
 
         """
         for param in schema.parameters:
@@ -3831,6 +3837,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 self._report_rule(param, 'collision_count',
                                   f'[Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 or 2',
                                   accepted=('wireshark', 'scapy'))
+            key = param.public_key
+            # NOTE: The cut is the option's, on its parameters, so the key's own check cannot see it (#2727).
+            cut = field_cut(schema, 'parameters', 25 + len(key))
+            if not cut and (key[:1] != b'\x30' or len(key) < 2 or der_size(key)[1] is not None):
+                self._report_rule(param, 'public_key', f'[Opt {schema.type}] invalid public key: not one DER SEQUENCE',
+                                  accepted=('wireshark', 'scapy'))
+            elif not cut and not spki_shaped(key):
+                # NOTE: dissect_mip6_opt_cgar and MIP6OptCGAParams read the parameters as octets, silently (#3234).
+                self._report_rule(param, 'public_key', f'[Opt {schema.type}] invalid public key: not a '
+                                  'SubjectPublicKeyInfo', accepted=('wireshark', 'scapy'))
 
         data = Data_CGAParametersOption(
             type=schema.type,
@@ -6356,12 +6372,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed extension data.
 
         """
-        data = Data_UnknownExtension(
-            type=schema.type,
-            length=self._mh_extension_length(schema.length),
-            data=schema.data,
-        )
-        return data
+        return read_unknown_extension(schema)
 
     def _read_ext_multiprefix(self, schema: 'Schema_MultiPrefixExtension', *,
                                 extensions: 'Extension') -> 'Data_MultiPrefixExtension':
@@ -6403,14 +6414,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed extension data.
 
         """
-        data = Data_MultiPrefixExtension(
-            type=schema.type,
-            length=self._mh_extension_length(schema.length),
-            flag=bool(schema.flags['P']),
-            reserved=schema.flags['reserved'],
-            prefixes=tuple(schema.prefixes),
-        )
-        return data
+        return read_multiprefix_extension(schema)
 
     def _read_ext_exp(self, schema: 'Schema_ExperimentalExtension', *,
                       extensions: 'Extension') -> 'Data_ExperimentalExtension':
@@ -6449,12 +6453,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Constructed extension data.
 
         """
-        data = Data_ExperimentalExtension(
-            type=schema.type,
-            length=self._mh_extension_length(schema.length),
-            data=schema.data,
-        )
-        return data
+        return read_experimental_extension(schema)
 
     def _make_msg_unknown(self, message: 'Optional[Data_UnknownMessage]' = None, *,
                           data: 'bytes' = b'',
@@ -11195,8 +11194,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         :meth:`_read_opt_mcast`). Do NOT drop the ``+ 2``.
 
         A CGA extension's type and length fields are two octets each
-        [:rfc:`4581#section-2`], so its readers use :meth:`_mh_extension_length`
-        instead; this helper would report each one two octets short.
+        [:rfc:`4581#section-2`], so its readers, in :mod:`pcapkit.corekit.cga.reader`,
+        measure it with :func:`~pcapkit.corekit.cga.schema.extension_length`, as
+        :meth:`_mh_extension_length` does; this helper would report each one two
+        octets short.
 
         Only the read side's stored lengths go through it; most ``_make_opt_*``
         methods recompute ``Option Length`` from the value instead.
@@ -11862,24 +11863,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            (:issue:`3259`).
 
         """
-        extensions = OrderedMultiDict()  # type: Extension
-
-        for schema in extensions_schema:
-            type = schema.type
-            name = self._lookup_registry(self.__extension__, type)
-
+        def read(schema: 'Schema_CGAExtension', extensions: 'Extension') -> 'Data_CGAExtension':
+            name = self._lookup_registry(self.__extension__, schema.type)
             if isinstance(name, str):
-                meth_name = f'_read_ext_{name}'
-                meth = cast('ExtensionParser',
-                            getattr(self, meth_name, self._read_ext_none))
+                meth = cast('ExtensionParser', getattr(self, f'_read_ext_{name}', self._read_ext_none))
             else:
                 meth = name[0]
-            data = meth(schema, extensions=extensions)
+            return meth(schema, extensions=extensions)
 
-            # record extension data
-            extensions.add(type, keep_declared(data, declared_octets(schema, extension_length)))
-
-        return extensions
+        return read_extensions(extensions_schema, read)
 
     def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
         """Make the padding options needed to align the header to 8 octets.
@@ -12825,9 +12817,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         .. versionadded:: 1.10.0
 
         """
-        # NOTE: Written out: a parameter of zeros, its key an empty DER SEQUENCE (RFC 3972 Section 3).
+        # NOTE: Written out: a parameter of zeros, its key the shortest SubjectPublicKeyInfo (RFC 3972 Section 3).
         option = self._reread_option(bytes(self._make_opt_cga_param(
-            cast('Enum_Option', Enum_Option.CGA_Parameters), parameters=[bytes(25) + b'\x30\x00' + octets])))
+            cast('Enum_Option', Enum_Option.CGA_Parameters), parameters=[bytes(25) + EMPTY_SPKI + octets])))
         parameters = getattr(option, 'parameters', ())
         return next((extension for read in parameters for _, extension in read.extensions.items(multi=True)),
                     None)

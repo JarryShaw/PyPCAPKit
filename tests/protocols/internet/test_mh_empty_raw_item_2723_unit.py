@@ -28,6 +28,8 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import spki_key
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -68,7 +70,7 @@ def _cga_fields() -> 'dict[str, Any]':
         'modifier': 0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
         'prefix': 0x20010db800000000,
         'collision_count': 0,
-        'public_key': b'\x30\x02\xaa\xbb',
+        'public_key': spki_key(),
     }
 
 
@@ -76,7 +78,8 @@ def _cga_schema(extensions: 'list[Any]') -> 'Any':
     """A CGA parameter schema carrying ``extensions``."""
     from pcapkit.corekit.cga.schema import CGAParameter
 
-    return CGAParameter(extensions=extensions, public_key_test={'len': 2}, **_cga_fields())
+    return CGAParameter(extensions=extensions, public_key_test={'len': len(_cga_fields()['public_key']) - 2},
+                        **_cga_fields())
 
 
 class TestMHEmptyRawItem(unittest.TestCase):

@@ -24,13 +24,14 @@ from pcapkit.corekit.fields.misc import ForwardMatchField
 from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, UInt16Field,
                                             UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField
+from pcapkit.corekit.schema.der import der_size
 from pcapkit.corekit.schema.entries import item_list_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
-    'CGAParameter',
+    'CGAParameter', 'ExtensionFields',
 
     'CGAExtension',
     'UnknownExtension', 'MultiPrefixExtension', 'ExperimentalExtension',
@@ -75,41 +76,48 @@ def cga_public_key_length(pkt: 'dict[str, Any]') -> 'int':
         pkt: Packet data.
 
     Returns:
-        The octets of the key's ASN.1 type, length and value. The key is a DER
-        ``SubjectPublicKeyInfo`` [:rfc:`3972#section-3`], whose length octet is
-        either the length or, from ``0x80``, the count of length octets after it
-        [ITU-T X.690 section 8.1.3]; a key of more than 127 octets takes the
-        latter.
+        The octets of the key's ASN.1 type, length and value, as
+        :func:`~pcapkit.corekit.schema.der.der_size` sizes them from
+        :attr:`CGAParameter.public_key_ahead`. The key is a DER
+        ``SubjectPublicKeyInfo`` [:rfc:`3972#section-3`], but one of a BER
+        length DER bars, non-minimal or indefinite, is read whole too, as
+        ICMPv6 reads it; the protocol reading it warns of it
+        (:issue:`4153`). Parameters packed but never read have no octets
+        ahead, and their key test's length octets size the key.
 
     Raises:
         ProtocolError: If the key runs past the CGA Parameters option it is read
-            from, or its length is indefinite or wider than an option can hold.
-            :rfc:`4866#section-5.1` lets the parameters span several options,
-            which are not joined here, so such a key is refused rather than read
-            from the octets after the option (:issue:`2684`).
+            from. :rfc:`4866#section-5.1` lets the parameters span several
+            options, which are not joined here, so such a key is refused rather
+            than read from the octets after the option (:issue:`2684`). Or if
+            parameters packed but never read have a key test of an indefinite
+            length, or a length of more than two octets.
 
     Note:
-        The check is skipped when ``__length__`` is absent or negative, which is
-        what :meth:`Schema.pack <pcapkit.protocols.schema.Schema.pack>`
-        leaves it as. A key test set by
+        A key test set by
         :meth:`MH._make_opt_cga_param <pcapkit.protocols.internet.mh.protocol.MH._make_opt_cga_param>`
-        carries no ``long``, and its ``len`` is the key's length less two.
+        carries no ``long``, and its ``len`` is the key's length less two, which
+        sizes the key a pack writes, with no check.
 
     """
     test = pkt['public_key_test']
-    size = test['len']
-    if 'long' not in test or size < 0x80:
-        length = size + 2
-    elif size in (0x81, 0x82):
-        length = 2 + (size & 0x7F) + (test['long'] >> 8 if size == 0x81 else test['long'])
-    else:
-        raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] invalid CGA public key '
-                            f'length octet: {size:#04x}')
-    remaining = pkt.get('__length__')
-    if isinstance(remaining, int) and 0 <= remaining < length:
-        raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] CGA public key of '
-                            f'{length} octet(s) runs past the option, with {remaining} left')
-    return length
+    if 'long' not in test:
+        return test['len'] + 2
+    ahead = pkt.get('public_key_ahead', b'')
+    length = der_size(ahead)[0] if len(ahead) > 1 else None
+    if length is not None:
+        return length
+    remaining, size = pkt.get('__length__'), test['len']
+    if isinstance(remaining, int) and remaining >= 0:
+        raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] CGA public key runs past '
+                            f'the option, with {len(ahead)} octet(s) left')
+    # NOTE: Parameters packed but never read have no octets ahead, so the key test sizes the key (#4153).
+    if size < 0x80:
+        return size + 2
+    if size in (0x81, 0x82):
+        return 2 + (size & 0x7F) + (test['long'] >> 8 if size == 0x81 else test['long'])
+    raise ProtocolError(f'MH: [OptNo {Enum_Option.CGA_Parameters}] invalid CGA public key length octet: '
+                        f'{size:#04x}')
 
 
 def extension_length(extension: 'Schema') -> 'int':
@@ -210,7 +218,8 @@ class CGAParameter(Schema):
 
        ``modifier`` is read as the 128-bit unsigned integer of :rfc:`3972#section-3`,
        rather than as a :class:`~pcapkit.const.mh.cga_type.CGAType` message type tag
-       (:issue:`4112`).
+       (:issue:`4112`). A public key of a BER length DER bars is read whole
+       through :attr:`public_key_ahead`, rather than refused (:issue:`4153`).
 
     """
 
@@ -225,6 +234,8 @@ class CGAParameter(Schema):
         'len': (8, 8),
         'long': (16, 16),
     }))
+    #: The octets left, which size a public key of any BER length.
+    public_key_ahead: 'bytes' = ForwardMatchField(BytesField(length=lambda pkt: max(pkt['__length__'], 0)))
     #: Public key (ASN.1 encoded).
     public_key: 'bytes' = BytesField(length=cga_public_key_length)
     #: Extension fields.
@@ -258,3 +269,27 @@ class CGAParameter(Schema):
     if TYPE_CHECKING:
         def __init__(self, modifier: 'int', prefix: 'int', collision_count: 'int', public_key: 'bytes',
                      extensions: 'list[CGAExtension | bytes]') -> 'None': ...
+
+
+@schema_final
+class ExtensionFields(Schema):
+    """Header schema for the Extension Fields of CGA Parameters standing alone
+    [:rfc:`4581#section-3`], read as :class:`CGAParameter` reads them, for a
+    protocol reading the fields before them itself.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Extension fields.
+    extensions: 'list[CGAExtension]' = OptionField(
+        length=lambda pkt: pkt['__length__'],
+        base_schema=CGAExtension,
+        type_name='type',
+        registry=CGAExtension.registry,
+        eool=None,
+        option_length=extension_length,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, extensions: 'list[CGAExtension | bytes]') -> 'None': ...

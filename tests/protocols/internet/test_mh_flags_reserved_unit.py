@@ -17,6 +17,19 @@ imported inside each test.
 
 import unittest
 
+from tests._support import spki_key
+
+
+def _cga_frame(extension: str) -> str:
+    """A Binding Refresh Request of one CGA parameter, of key ``spki_key()`` and ``extension``, padded to 8."""
+    key = spki_key().hex()
+    size = 2 + 25 + len(key) // 2 + len(extension) // 2
+    pad = -(8 + size) % 8
+    padding = '00' if pad == 1 else f'01{pad - 2:02x}' + '00' * (pad - 2) if pad else ''
+    return (f'3b{(8 + size + pad) // 8 - 1:02x}' '000000000000' f'0c{size - 2:02x}' '086fca5e10b200c99c8ce00164277c08'
+            '0000000000000001' '01' + key + extension + padding)
+
+
 #: ``site -> (Mobility Header octets, width of the reserved sub-field)``. The
 #: options ride in a Binding Refresh Request; next header is 59 throughout.
 FRAMES = {
@@ -43,9 +56,7 @@ FRAMES = {
     'RedirectOption': ('3b010000000000002f067fffc0000201', 14),
     'TransientBindingOption': ('3b010000000000002b02fe0001020000', 7),
     # CGA Parameters option carrying one CGA parameter with a Multi-Prefix extension
-    'MultiPrefixExtension': ('3b060000000000000c2b086fca5e10b200c99c8ce00164277c08'
-                             '0000000000000001013000' '0012000c7fffffff0000000000000001'
-                             '010100', 31),
+    'MultiPrefixExtension': (_cga_frame('0012000c7fffffff0000000000000001'), 31),
     # Quality-of-Service option carrying one per-session bit-rate attribute
     'PerSessionBitRateAttribute': ('3b020000000000003a0e00000000000003063fff000003e8', 14),
 }
@@ -137,7 +148,7 @@ class TestMHFlagsReserved(unittest.TestCase):
             option = (Option[name], dict(extra, **args))
         elif site == 'MultiPrefixExtension':
             param = CGAParameter(modifier=0x086F_CA5E_10B2_00C9_9C8C_E001_6427_7C08,
-                                 prefix=1, collision_count=1, public_key=b'\x30\x00',
+                                 prefix=1, collision_count=1, public_key=spki_key(),
                                  extensions=[(CGAExtension.Multi_Prefix, dict(args, prefixes=[1]))])
             option = (Option.CGA_Parameters, {'parameters': [param]})
         else:

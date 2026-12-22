@@ -5,6 +5,8 @@ import sys
 import unittest
 from unittest import mock
 
+from tests._support import spki_key
+
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
 HAS_RUNTIME = all(importlib.util.find_spec(name) is not None for name in RUNTIME_DEPS)
 
@@ -240,15 +242,15 @@ class CGAParametersRegressionTests(unittest.TestCase):
         from pcapkit.const.mh.option import Option as Enum_Option
         from pcapkit.protocols.internet.mh.protocol import MH
 
-        # The exact 40-octet reproduction from issue #445.
-        raw = bytes.fromhex(
-            '11040000123400000c1e'
-            '0000000000000000000000000000086f'
-            '0000000020010db8'
-            '00'
-            '3003010203'
-        )
-        self.assertEqual(len(raw), 40)
+        # The layout of the reproduction from issue #445, of a SubjectPublicKeyInfo key (#4156),
+        # padded to 8 octets.
+        key = spki_key()
+        size = 10 + 25 + len(key)
+        pad = -size % 8
+        raw = bytes.fromhex(f'11{(size + pad) // 8 - 1:02x}0000123400000c{25 + len(key):02x}'
+                            '0000000000000000000000000000086f' '0000000020010db8' '00') + key \
+            + (bytes([1, pad - 2]) + bytes(pad - 2) if pad > 1 else bytes(pad))
+        self.assertEqual(len(raw), size + pad)
 
         # Parsing end to end also needs #446's fix (ForwardMatchField
         # counted into Schema.__len__, #456): with #445's alone, this
@@ -259,5 +261,5 @@ class CGAParametersRegressionTests(unittest.TestCase):
         parameter = option.parameters[0]
         self.assertEqual(parameter.prefix, 0x20010db8)
         self.assertEqual(parameter.collision_count, 0)
-        self.assertEqual(parameter.public_key, b'\x30\x03\x01\x02\x03')
+        self.assertEqual(parameter.public_key, key)
         self.assertEqual(len(parameter.extensions), 0)

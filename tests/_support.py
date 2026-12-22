@@ -388,6 +388,27 @@ HAS_DPKT = importlib.util.find_spec('dpkt') is not None
 #: Every value of ``PCAPKIT_MIMIC``, unset first.
 VALUES = (None, 'wireshark', 'dpkt', 'scapy')
 
+#: An RSA ``AlgorithmIdentifier`` (RFC 3279 section 2.3.1), the first field of :func:`spki_key`.
+RSA_ALGORITHM = bytes.fromhex('300d06092a864886f70d0101010500')
+
+
+def spki_key(size: int = 20, length: 'Optional[bytes]' = None) -> bytes:
+    """A ``SubjectPublicKeyInfo`` (RFC 5280 section 4.1) whose contents take ``size`` octets.
+
+    The CGA Parameters public key of RFC 3972 section 3, shaped as both readers check it (#4156):
+    :data:`RSA_ALGORITHM`, then a BIT STRING whose octets count up from zero to fill the rest, each
+    of a DER length, so a test that changes each octet sees varied ones (#2684). The SEQUENCE's own
+    length octets are ``length``, or the DER ones.
+
+    """
+    rest = size - len(RSA_ALGORITHM)
+    head = b'\x03' + (bytes([rest - 2]) if rest - 2 < 0x80 else b'\x81' + bytes([rest - 3]))
+    contents = RSA_ALGORITHM + head + bytes(index % 0x100 for index in range(rest - len(head)))
+    assert len(contents) == size and rest - 2 != 0x80, size
+    if length is None:
+        length = bytes([size]) if size < 0x80 else b'\x81' + bytes([size])
+    return b'\x30' + length + contents
+
 #: Every value of ``PCAPKIT_MIMIC`` but ``scapy``.
 OTHERS = (None, 'wireshark', 'dpkt')
 
