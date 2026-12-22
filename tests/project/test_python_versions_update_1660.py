@@ -1244,6 +1244,21 @@ class TestPublishing(ScratchOrigin):
         # Deleting the branch closed #99, so a new pull request opens.
         self.assertEqual(self.calls()[-1][:2], ['pr', 'create'])
 
+    def test_any_other_refused_push_fails_the_run(self) -> None:
+        """A push refused for anything but the workflows permission fails the run, and no pull request is
+        edited or opened."""
+        self.assertEqual(self.publish(self.checkout(), self.proposal('3.16'))[0], 0)
+        hook = self.origin / 'hooks' / 'pre-receive'
+        hook.write_text("#!/bin/sh\necho 'rejected: stale info' >&2\nexit 1\n", encoding='utf-8')
+        hook.chmod(0o755)
+        before, calls = self.refs(), len(self.calls())
+        status, printed = self.publish(self.checkout(), self.proposal('3.17'))
+        self.assertEqual(status, 1, printed)
+        self.assertIn('RuntimeError: git push exited 1', printed)
+        self.assertEqual(self.refs(), before)
+        # It read whether #99 is open before the push, and nothing after.
+        self.assertEqual([call[:2] for call in self.calls()[calls:]], [['pr', 'list']])
+
     def test_it_refuses_a_file_it_does_not_write(self) -> None:
         before = self.refs()
         status, printed = self.publish(self.checkout(), self.proposal('3.16', changed=['.github/workflows/ci.yml']))

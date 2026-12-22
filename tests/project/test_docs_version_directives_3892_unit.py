@@ -3975,6 +3975,18 @@ class DirectiveTests(unittest.TestCase):
                          'a directive names a release a reader can install, which the changelog records or '
                          '__version__ leads up to')
 
+    def test_a_directive_is_named_by_its_path_from_the_root(self) -> 'None':
+        """Pages and modules share names, as each ``index.rst`` does, so a directive is named by its file's path
+        from the root."""
+        with tempfile.TemporaryDirectory() as scratch:
+            root = pathlib.Path(scratch)
+            paths = [root / 'a' / 'index.rst', root / 'b' / 'index.rst']
+            for path in paths:
+                path.parent.mkdir()
+                path.write_text('.. versionadded:: 9.9.9\n', encoding='utf-8')
+            self.assertEqual(directives(paths, root), [('a/index.rst:1: versionadded', '9.9.9'),
+                                                       ('b/index.rst:1: versionadded', '9.9.9')])
+
     def test_each_other_version_is_named(self) -> 'None':
         """A pre-release, a development release, a version that never shipped, a malformed and an empty
         version are refused; a released final and post release pass, after any whitespace reST allows,

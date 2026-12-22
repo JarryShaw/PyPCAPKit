@@ -34,8 +34,9 @@ __tier__ = 'LATEST'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 README = ROOT / 'README.md'
 
-#: An ``accTitle`` or ``accDescr`` statement: a one-line text, or a ``{`` block and what it holds.
-ACC = re.compile(r'^\s*(?P<name>accTitle|accDescr)\s*(?::(?P<text>.*)|\{(?P<rest>[^}]*)(?P<end>\})?\s*)$')
+#: An ``accTitle`` or ``accDescr`` statement: a one-line text, or for ``accDescr`` alone, as Mermaid's grammar
+#: has it, a ``{`` block and what it holds.
+ACC = re.compile(r'^\s*(?P<name>accTitle(?=\s*:)|accDescr)\s*(?::(?P<text>.*)|\{(?P<rest>[^}]*)(?P<end>\})?\s*)$')
 #: A Markdown image, capturing its alt text and its URL ahead of any title, or the label of a reference to a
 #: definition (:data:`DEFINITION`): full, ``![alt][label]``, collapsed, ``![alt][]``, or shortcut, ``![alt]``.
 IMAGE = re.compile(r'!\[(?P<alt>[^\]]*)\](?:\((?P<url>[^)\s]+)(?:\s[^)]*)?\)|\[(?P<label>[^\]]*)\]|(?![(\[]))')
@@ -179,7 +180,8 @@ class MermaidTextTests(unittest.TestCase):
                          'the raw HTML output drops :alt:, so a diagram is described by its accTitle and accDescr')
 
     def test_a_missing_or_empty_one_is_named(self) -> 'None':
-        """A one-line and a block ``accDescr`` both count; a missing or empty one is named."""
+        """A one-line and a block ``accDescr`` both count; a missing or empty one is named, and so is a title
+        written as a block, which Mermaid's grammar has for ``accDescr`` alone."""
         def block(*lines: 'str') -> 'list[tuple[int, str]]':
             return [(number, f'       {text}') for number, text in enumerate(('flowchart TD',) + lines, 2)]
 
@@ -190,10 +192,11 @@ class MermaidTextTests(unittest.TestCase):
             ('d.rst:1', 'flowchart', block('accTitle: D', 'accDescr:', 'D --> E')),
             ('e.rst:1', 'flowchart', block('accTitle:', 'accDescr {', '}')),
             ('f.rst:1', 'flowchart', block('F --> G')),
+            ('g.rst:1', 'flowchart', block('accTitle { G }', 'accDescr: Flowchart: G to H.', 'G --> H')),
         ]
         self.assertEqual(text_alternative_faults(blocks), [
             'c.rst:1: no accTitle', 'd.rst:1: no accDescr', 'e.rst:1: no accTitle', 'e.rst:1: no accDescr',
-            'f.rst:1: no accTitle', 'f.rst:1: no accDescr',
+            'f.rst:1: no accTitle', 'f.rst:1: no accDescr', 'g.rst:1: no accTitle',
         ])
 
 
@@ -215,22 +218,26 @@ class ReadmeLinkTests(unittest.TestCase):
         matched in any case and its URL in angle brackets or not, and in a tag whose attributes are single-quoted,
         unquoted or in upper case, as the tag is, or a quoted value holds a ``>``. A reference to no definition is
         text, an inline link after one is still read, a reference image gives its URL once, and an attribute
-        holding no URL gives none."""
+        holding no URL gives none. A link to a release tag is named as one to ``develop`` is, and so is an ``href``
+        spaced around its ``=``."""
         blob = 'https://github.com/JarryShaw/PyPCAPKit/blob/main/'
         develop = 'https://github.com/JarryShaw/PyPCAPKit/blob/develop/'
+        tag = 'https://github.com/JarryShaw/PyPCAPKit/blob/v1.0.0/'
         raw = 'https://raw.githubusercontent.com/JarryShaw/PyPCAPKit/main/'
         with tempfile.TemporaryDirectory() as scratch:
             root = pathlib.Path(scratch)
             (root / 'HERE.md').write_text('', encoding='utf-8')
             (root / 'docs').mkdir()
             text = (f'[Here]({blob}HERE.md#a) [Relative](HERE.md "Title") [Develop]({develop}HERE.md) '
-                    f'[Gone]({blob}GONE.md) [Page](#usage) [Site](https://example.com/a.md) ![Image](a.svg) '
+                    f'[Gone]({blob}GONE.md) [Tag]({tag}HERE.md) [Page](#usage) [Site](https://example.com/a.md) '
+                    '![Image](a.svg) '
                     f'[![Raw]({raw}HERE.md)](badge.md) [Tree](https://github.com/JarryShaw/PyPCAPKit/tree/main/docs) '
                     f'<a href="docs/">Docs</a> <img src="{raw}GONE.svg"> <source srcset="b.svg 2x"> '
                     '[Guide][guide] [Manual][] [Index] [Undefined] [Text][undefined](after/) '
                     '![Titled](docs/titled.svg "Title") ![Full][full] ![Collapsed][] ![Shortcut] ![Undefined] '
                     "<a name='top'></a> <a href='single/'>Single</a> <a href=bare/>Bare</a> "
                     '<A HREF="upper/">Upper</A> <a title="a>b" href="quoted/">Quoted</a> '
+                    '<a href = "spaced/">Spaced</a> '
                     '<img data-src="docs/data.svg" alt="Data"> '
                     "<img src='docs/single.svg' alt='Single'> <img src=docs/bare.svg alt=Bare> "
                     '<IMG SRC="docs/upper.svg" ALT="Upper"> <SOURCE SRCSET="docs/upper-source.svg 2x"> '
@@ -241,6 +248,7 @@ class ReadmeLinkTests(unittest.TestCase):
                 'HERE.md: not an absolute URL',
                 f'{develop}HERE.md: not on main',
                 f'{blob}GONE.md: names nothing in the tree',
+                f'{tag}HERE.md: not on main',
                 'a.svg: not an absolute URL',
                 'badge.md: not an absolute URL',
                 'docs/: not an absolute URL',
@@ -248,8 +256,9 @@ class ReadmeLinkTests(unittest.TestCase):
                 'b.svg: not an absolute URL',
                 *[f'{url}: not an absolute URL' for url in (
                     'guide/', 'manual/', 'index/', 'after/', 'docs/titled.svg', 'docs/full.svg', 'docs/collapsed.svg',
-                    'docs/shortcut.svg', 'single/', 'bare/', 'upper/', 'quoted/', 'docs/single.svg', 'docs/bare.svg',
-                    'docs/upper.svg', 'docs/upper-source.svg', 'docs/quoted.svg', 'docs/quoted-source.svg')],
+                    'docs/shortcut.svg', 'single/', 'bare/', 'upper/', 'quoted/', 'spaced/', 'docs/single.svg',
+                    'docs/bare.svg', 'docs/upper.svg', 'docs/upper-source.svg', 'docs/quoted.svg',
+                    'docs/quoted-source.svg')],
             ])
 
     def test_a_url_read_where_none_renders_fails_safe(self) -> 'None':

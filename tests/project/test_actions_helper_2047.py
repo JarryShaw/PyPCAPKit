@@ -312,6 +312,9 @@ class TestScriptsImportIt(unittest.TestCase):
                 modules = IMPORT_TIME.findall(result.stderr)
                 self.assertIn('_actions', modules)
                 self.assertNotIn('util._actions', modules)
+                if args == ['--help']:
+                    # And past them, into main.
+                    self.assertTrue(result.stdout.startswith('usage: '), result.stdout[:200])
                 if name == 'classify_changes':
                     self.assertEqual(output.read_text(encoding='utf-8'), 'code=true\ntest-only=false\n')
 

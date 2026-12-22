@@ -156,14 +156,18 @@ class TestDeciding(unittest.TestCase):
             return issue_pr_kinds.should_publish('o/r', TEXT), fake
 
     def test_each_case(self) -> None:
+        # A branch still holding the text, its pull request closed, is proposed again.
         for changed, open_pr, held, expected in ((False, True, 'other', False), (True, False, '', True),
-                                                 (True, True, TEXT, False), (True, True, 'other', True)):
+                                                 (True, False, TEXT, True), (True, True, TEXT, False),
+                                                 (True, True, 'other', True)):
             with self.subTest(changed=changed, open_pr=open_pr, held=held[:5]):
                 decided, fake = self.decide(changed, open_pr, held)
                 self.assertIs(decided, expected)
                 if open_pr and changed:
                     self.assertEqual(fake.calls[-1][-1], f'repos/o/r/contents/{issue_pr_kinds.PATH}'
                                                          f'?ref={issue_pr_kinds.BRANCH}')
+                elif changed:
+                    self.assertEqual(fake.made('gh', 'api'), [])
 
     def test_the_open_pull_request_is_this_repositorys_into_main(self) -> None:
         """A fork's branch of that name, or another branch into ``main``, is not the bot's."""
@@ -191,7 +195,7 @@ class TestPublishing(unittest.TestCase):
     """``--publish`` moves only :data:`util.issue_pr_kinds.BRANCH` and opens its pull request once."""
 
     def publish(self, staged: 'bool' = True, remote: 'str' = '', pushes: 'tuple[str, ...]' = ('',),
-                open_pr: 'bool' = False) -> 'FakeRun':
+                open_pr: 'bool' = False, bot_id: 'str' = '7') -> 'FakeRun':
         results = list(pushes)
 
         def reply(argv: 'tuple[str, ...]') -> 'subprocess.CompletedProcess[str]':
@@ -214,7 +218,7 @@ class TestPublishing(unittest.TestCase):
             source.write_text(TEXT, encoding='utf-8')
             with mock.patch.object(issue_pr_kinds, 'run', fake), \
                     mock.patch.object(issue_pr_kinds, 'OUTPUT', pathlib.Path(tmp, 'out.json')), \
-                    mock.patch.dict(os.environ, {'APP_SLUG': 'pcapkit-release', 'APP_BOT_ID': '7'}), \
+                    mock.patch.dict(os.environ, {'APP_SLUG': 'pcapkit-release', 'APP_BOT_ID': bot_id}), \
                     mock.patch('sys.stdout', new_callable=io.StringIO) as out:
                 self.assertEqual(issue_pr_kinds.publish('o/r', source, 'https://run'), 0)
                 self.assertEqual(pathlib.Path(tmp, 'out.json').read_text('utf-8'), TEXT)
@@ -228,6 +232,8 @@ class TestPublishing(unittest.TestCase):
 
     def test_a_new_branch_is_pushed_and_its_pull_request_opened(self) -> None:
         fake = self.publish()
+        staged = fake.calls.index(('git', 'add', '--', issue_pr_kinds.PATH))
+        self.assertLess(staged, fake.calls.index(('git', 'diff', '--cached', '--quiet')))
         commit = fake.made('git', '-c')
         self.assertEqual(commit[0][:4], ('git', '-c', 'user.name=pcapkit-release[bot]',
                                          '-c'))
@@ -262,6 +268,28 @@ class TestPublishing(unittest.TestCase):
         self.assertEqual(created[0][created[0].index('--base') + 1], 'main')
         # The branch exists here with no pull request open, so the log promises none closing.
         self.assertIn('its open pull request, if any, closes and a new one opens', fake.printed)
+
+    def test_the_commit_is_the_apps(self) -> None:
+        """Made as the App's bot, its id in the address where the id is a number; a slug naming no App is
+        refused before anything runs."""
+        for bot_id, email in (('7', '7+pcapkit-release[bot]'), ('', 'pcapkit-release[bot]'),
+                              ('id', 'pcapkit-release[bot]')):
+            with self.subTest(bot_id=bot_id):
+                commit, = self.publish(bot_id=bot_id).made('git', '-c')
+                self.assertIn(f'user.email={email}@users.noreply.github.com', commit)
+        for slug in ('', 'not a slug'):
+            fake = FakeRun(lambda argv: done())
+            with self.subTest(slug=slug), mock.patch.object(issue_pr_kinds, 'run', fake), \
+                    mock.patch.dict(os.environ, {'APP_SLUG': slug}), self.assertRaises(ValueError):
+                issue_pr_kinds.publish('o/r', pathlib.Path('unread.json'), 'https://run')
+            self.assertEqual(fake.calls, [])
+
+    def test_main_publishes_and_fetches_nothing(self) -> None:
+        argv = ['--repo', 'o/r', '--publish', 'kinds.json', '--run-url', 'https://run']
+        with mock.patch.object(issue_pr_kinds, 'fetch', side_effect=AssertionError('fetched')), \
+                mock.patch.object(issue_pr_kinds, 'publish', return_value=0) as publish:
+            self.assertEqual(issue_pr_kinds.main(argv), 0)
+        publish.assert_called_once_with('o/r', pathlib.Path('kinds.json'), 'https://run')
 
     def test_another_push_failure_raises(self) -> None:
         with self.assertRaises(RuntimeError):

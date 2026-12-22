@@ -440,7 +440,7 @@ class TestBackfill(_Runs):
         self.run_main(['--backfill', '--dry-run'], fake)
         listed = [path for path in fake.gets if 'milestone=none' in path]
         # 499 down to 400 is the first page; the second reaches #336.
-        self.assertEqual(len(listed), 2)
+        self.assertEqual([path.rpartition('&page=')[2] for path in listed], ['1', '2'])
         self.assertEqual(fake.patches, [])
 
     def test_a_dry_run_changes_nothing(self) -> None:
