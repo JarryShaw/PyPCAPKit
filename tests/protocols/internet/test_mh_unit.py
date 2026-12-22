@@ -490,7 +490,7 @@ class MHUnitTests(unittest.TestCase):
                                               data.UnassignedOption(type=Option.get(250),
                                                                     length=4,
                                                                     data=b'yy')).data, b'yy')
-        with mock.patch('pcapkit.protocols.internet.mh.protocol.warn') as warn:
+        with mock.patch('pcapkit.corekit.schema.padding.warn') as warn:
             self.assertEqual(proto._make_opt_pad(Option.Pad1, length=2).type, Option.PadN)
             self.assertEqual(proto._make_opt_pad(Option.PadN, length=2).type, Option.PadN)
         self.assertEqual(warn.call_count, 1)

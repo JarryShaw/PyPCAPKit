@@ -156,7 +156,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.corekit.schema.padding import make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.mh.data import MH as Data_MH
@@ -7761,21 +7761,11 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         if option is not None:
             length = 1 if option.type == Enum_Option.Pad1 else getattr(option, 'length', None)
             data = getattr(option, 'data', b'')
-        if length is None:
-            length = 1 if type == Enum_Option.Pad1 else len(data) + 2
-
-        if type == Enum_Option.Pad1 and length == 1 and not isinstance(length, bool):
+        length = pad_option_length(type, length, data, pad1=Enum_Option.Pad1, name=self.alias, field='Option Length')
+        if length == 1:
             return Schema_PadOption(type=type, length=0, data=b'')
-        # Refused before a Pad1 warns of being made a PadN, which no such length forms.
-        if isinstance(length, bool) or not isinstance(length, int) or not 2 <= length <= 257:
-            raise ProtocolError(f'{self.alias}: invalid Option Length: {length!r}')
-
-        if type == Enum_Option.Pad1:
-            warn(f'{self.alias}: [OptNo {type}] invalid length: must be 1 for a Pad1 option, '
-                 f'not {length!r}; making a PadN', ProtocolWarning)
-            type = Enum_Option.PadN  # type: ignore[assignment]
         return Schema_PadOption(
-            type=type,
+            type=Enum_Option.PadN if type == Enum_Option.Pad1 else type,  # type: ignore[arg-type]
             length=length - 2,
             data=data,
         )
@@ -11873,45 +11863,6 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         return read_extensions(extensions_schema, read)
 
-    def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
-        """Make the padding options needed to align the header to 8 octets.
-
-        Args:
-            offset: Number of octets emitted so far, **counting the six octets
-                of the fixed header** (``Payload Proto``, ``Header Len``,
-                ``MH Type``, ``Reserved`` and ``Checksum``) as well as the whole
-                message data.
-
-        Returns:
-            Tuple of the padding option schemas and the number of octets they
-            occupy.
-
-        Note:
-            The Mobility Header is a multiple of 8 octets and
-            :attr:`~pcapkit.protocols.internet.mh.schema.MH.length` counts those
-            units less one [:rfc:`6275#section-6.1.1`]. Its fixed part is
-            **six** octets, not the two of an IPv6 options header, so it is
-            ``len(data) + 6`` that has to be aligned -- which means the message
-            data is well formed only when it is 2 octets past a multiple of 8,
-            a different modulus from the one the extension headers use.
-
-            A ``PadN`` option spends two octets on its own type and
-            ``Option Length`` fields before any padding data, so occupying
-            ``pad_len`` octets means an ``Option Length`` of ``pad_len - 2``.
-            One octet is padded with a ``Pad1`` option instead, that being the
-            only form which can occupy a single octet. Two octets are one
-            ``PadN`` with an ``Option Length`` of ``0``, not two ``Pad1``:
-            :rfc:`6275#section-6.2.2` says a ``PadN`` should be used rather than
-            multiple ``Pad1`` options.
-
-        """
-        pad_len = pad_length(offset, 8)
-        if pad_len == 0:
-            return [], 0
-        if pad_len == 1:
-            return [self._make_opt_pad(Enum_Option.Pad1)], pad_len  # type: ignore[arg-type]
-        return [self._make_opt_pad(Enum_Option.PadN, length=pad_len)], pad_len  # type: ignore[arg-type]
-
     def _make_mh_options(self, options: 'Option | list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes]') -> 'list[Schema_Option | bytes]':  # pylint: disable=line-too-long
         """Make options for MH.
 
@@ -11986,6 +11937,25 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                                       lambda read, meth=meth, code=code: meth(code, read).pack())
             options_list.append(meth(code, option) if declared is None else declared)
         return options_list
+
+    def _make_pad_options(self, offset: 'int') -> 'tuple[list[Schema_PadOption], int]':
+        """Make the padding options that align the header to 8 octets.
+
+        Args:
+            offset: Octets emitted so far, **counting the six octets of the fixed
+                header** (``Payload Proto``, ``Header Len``, ``MH Type``,
+                ``Reserved`` and ``Checksum``) as well as the whole message data,
+                since it is the whole header that is a multiple of 8 octets
+                [:rfc:`6275#section-6.1.1`].
+
+        Returns:
+            The padding options, as
+            :func:`~pcapkit.corekit.schema.padding.make_pad_options` makes them,
+            and the octets they occupy.
+
+        """
+        return make_pad_options(offset, 8, lambda: self._make_opt_pad(Enum_Option.Pad1),  # type: ignore[arg-type]
+                                lambda n: self._make_opt_pad(Enum_Option.PadN, length=n))  # type: ignore[arg-type]
 
     def _reread_option(self, octets: 'bytes') -> 'Optional[Data_Option]':
         """Read the octets of one option as a Binding Refresh Request holding them alone reads them.

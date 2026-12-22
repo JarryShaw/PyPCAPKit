@@ -2,7 +2,9 @@
 """GitHub issue #3945: the padding options a protocol aligns with, and padding that is not zeros.
 
 :func:`pcapkit.corekit.schema.padding.make_pad_options` pads one octet with a ``Pad1``
-and more with one ``PadN`` (RFC 8200, Section 4.2), and
+and more with one ``PadN`` (RFC 8200, Section 4.2),
+:func:`~pcapkit.corekit.schema.padding.pad_option_length` sizes the one option a
+HOPOPT, IPv6-Opts or MH maker makes, and
 :func:`~pcapkit.corekit.schema.padding.check_padding` reports padding that is not
 zeros as the owner ruled on #3945: a parse and a rebuild warn and keep it, and a fresh
 construction is refused it, worded as the protocol words it. The tests set
@@ -11,6 +13,7 @@ construction is refused it, worded as the protocol words it. The tests set
 """
 
 import unittest
+import warnings
 
 from tests._support import collect_protocol_warnings
 from tests.utilities.test_conformance_verdict_3945_unit import built
@@ -76,6 +79,47 @@ class MakePadOptionsTests(unittest.TestCase):
             make(3, 0)
         with self.assertRaises(IntError):
             make(3, True)
+
+
+def size(code, length, data=b''):  # type: ignore[no-untyped-def]
+    """``pad_option_length`` of ``code``, ``0`` the ``Pad1``, and what it warned or raised."""
+    from pcapkit.corekit.schema.padding import pad_option_length
+    from pcapkit.utilities.exceptions import ProtocolError
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        try:
+            result = pad_option_length(code, length, data, pad1=0, name='Proto', field='Opt Data Len')
+        except ProtocolError as error:
+            result = str(error)
+    return result, [str(item.message) for item in caught]
+
+
+class PadOptionLengthTests(unittest.TestCase):
+    """A ``Pad1`` is one octet, a ``PadN`` two to 257, and a ``Pad1`` of a ``PadN``'s length a ``PadN``."""
+
+    def test_a_pad1_is_one_octet(self) -> None:
+        for length in (None, 1):
+            with self.subTest(length=length):
+                self.assertEqual(size(0, length, b'\xaa'), (1, []))
+
+    def test_a_padn_is_sized_from_its_data_or_its_length(self) -> None:
+        for length, data, expected in ((None, b'', 2), (None, bytes(255), 257), (2, b'', 2), (257, b'\xaa', 257)):
+            with self.subTest(length=length, data=len(data)):
+                self.assertEqual(size(1, length, data), (expected, []))
+
+    def test_a_length_no_pad_option_forms_is_refused_without_a_warning(self) -> None:
+        for code, length, data in ((1, 1, b''), (1, 0, b''), (1, 258, b''), (1, None, bytes(256)),
+                                   (0, 0, b''), (0, 258, b''), (0, True, b''), (1, True, b''), (1, 2.0, b'')):
+            with self.subTest(code=code, length=length, data=len(data)):
+                shown = 258 if length is None else length
+                self.assertEqual(size(code, length, data), (f'Proto: invalid Opt Data Len: {shown!r}', []))
+
+    def test_a_pad1_of_a_padn_length_warns_and_is_made_a_padn(self) -> None:
+        for length in (2, 3, 257):
+            with self.subTest(length=length):
+                self.assertEqual(size(0, length), (length, [
+                    f'Proto: [OptNo 0] invalid length: must be 1 for a Pad1 option, not {length}; making a PadN']))
 
 
 class CheckPaddingTests(unittest.TestCase):

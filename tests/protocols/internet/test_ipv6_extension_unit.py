@@ -948,7 +948,7 @@ class IPv6ExtensionUnitTests(unittest.TestCase):
         with self.assertRaises(ProtocolError):
             proto._make_opt_calipso(Option.CALIPSO, bitmap=b'\xaa\xbb')
 
-        with mock.patch(f'{protocol_cls.__module__}.warn') as warn:
+        with mock.patch('pcapkit.corekit.schema.padding.warn') as warn:
             self.assertEqual(proto._make_opt_pad(Option.Pad1, length=3).to_dict()['type'], Option.PadN)
             self.assertEqual(proto._make_opt_pad(Option.PadN, length=2).to_dict()['type'], Option.PadN)
         self.assertEqual(warn.call_count, 1)

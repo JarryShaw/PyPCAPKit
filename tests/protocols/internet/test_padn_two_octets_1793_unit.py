@@ -70,6 +70,16 @@ class TestTwoOctetPadding(unittest.TestCase):
                 self.assertEqual([(pad.type, pad.pack()) for pad in pads],
                                  [(option.PadN, b'\x01\x01\x00')])
 
+    def test_a_reread_option_is_padded_to_eight_octets(self) -> None:
+        # each width needs no padding, a Pad1 or a PadN through _make_pad_options
+        for cls, _ in self._protocols():
+            code = 0xfe if cls.__name__ == 'MH' else 0x1e
+            for width in range(8):
+                data = bytes(range(1, width + 1))
+                with self.subTest(protocol=cls.__name__, width=width):
+                    read = object.__new__(cls)._reread_option(bytes([code, width]) + data)
+                    self.assertEqual((int(read.type), read.length, read.data), (code, width + 2, data))
+
     def test_constructed_header_ends_in_one_zero_length_padn(self) -> None:
         from pcapkit.const.ipv6.option import Option as IPv6_Option
         from pcapkit.const.mh.option import Option as MH_Option
