@@ -59,6 +59,9 @@ def make(subtype: int, body: 'Any') -> bytes:
 #: A CARD Request asking for capabilities, sequence number 1, with a sub-option of
 #: type 1 and six octets of data (RFC 4066 sections 5.1.2.1 and 5.1.3).
 REQUEST = bytes.fromhex('8a02' '2800' '00000001' '0101') + b'abcdef'
+#: A CARD MN-AR signature option of zeros, which signs a CARD Reply (RFC 4066 section
+#: 6.3, #3810): Type 137, Length 3, then Reserved, a Key Hash and four octets.
+SIGNATURE = bytes([137, 3]) + bytes(22)
 #: A CTAR from 10.0.0.1 to 10.0.0.2, its V flag set, sequence number 5 and token
 #: ``abcd``, requesting three blocks: a bare FPT, one with a presence vector, and one
 #: of 12 octets of data (RFC 4067 sections 2.4 and 2.5.1).
@@ -84,9 +87,11 @@ class ICMPMobilityTests(unittest.TestCase):
                     type=138, length=2, version=1, p=False, c=True, a=False, t=False, reserved=0, sequence=1,
                     sub_options=(data.CARDSubOption(type=1, length=1, data=b'abcdef'),)),))),
                 # The L flag of the last message of a reply.
-                ('CARD Reply', mobility(0, bytes.fromhex('8b01' '2400' '00000002')), data.CARDMessage(options=(
-                    data.CARDReplyOption(type=139, length=1, version=1, p=False, u=False, l=True, reserved=0,
-                                         sequence=2, sub_options=()),))),
+                ('CARD Reply', mobility(0, bytes.fromhex('8b01' '2400' '00000002') + SIGNATURE), data.CARDMessage(
+                    options=(data.CARDReplyOption(type=139, length=1, version=1, p=False, u=False, l=True, reserved=0,
+                                                  sequence=2, sub_options=()),
+                             data.CARDSignatureOption(type=137, length=3, reserved=0, key_hash=bytes(16),
+                                                      signature=bytes(4))))),
                 ('an option not decoded', mobility(0, bytes.fromhex('8001' '010203040506')), data.CARDMessage(
                     options=(data.UnknownCARDOption(type=128, length=1, data=bytes.fromhex('010203040506')),))),
                 # A length of zero is the four octets a request typically holds alone.
@@ -128,7 +133,7 @@ class ICMPMobilityTests(unittest.TestCase):
                 ('A without C', '8a01' '2400', f'{prefix} [CARD 138] invalid flags: A set without C'),
                 ('U set', '8b01' '2800', f'{prefix} [CARD 139] invalid flags: U set on a reply to a mobile node'),
         ):
-            packet = mobility(0, bytes.fromhex(option + '00000001'))
+            packet = mobility(0, bytes.fromhex(option + '00000001') + SIGNATURE)
             for value in VALUES:
                 with self.subTest(case=case, mimic=value), mimic(value):
                     with collect_protocol_warnings() as messages:
@@ -183,8 +188,9 @@ class ICMPMobilityTests(unittest.TestCase):
                     {'type': 138, 'p': True, 'sequence': 1, 'sub_options': [{'type': 1, 'data': b'abc'}]},
                     {'type': 139, 'l': True, 'sequence': 2},
                     {'type': 128, 'data': bytes(6)},
+                    {'type': 137},
                 ]}, bytes.fromhex('8a02' '3000' '00000001' '0101' '616263000000' '8b01' '2400' '00000002' '8001')
-                 + bytes(6)),
+                 + bytes(6) + SIGNATURE),
                 # A block's data is padded likewise, unless a length of zero is given for none.
                 ('CTAR', 1, {'type': 1, 'previous_address': '10.0.0.1', 'ar_address': '10.0.0.2', 'sequence': 5,
                              'token': b'abcd', 'blocks': [{'fpt': 1, 'length': 0}, {'fpt': 2, 'presence_vector': 15},

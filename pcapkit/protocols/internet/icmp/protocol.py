@@ -31,6 +31,7 @@ from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionC
 from pcapkit.const.icmp.fmipv4_address_code import FMIPv4AddressCode as Enum_FMIPv4AddressCode
 from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
+from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
 from pcapkit.corekit.checksum.spec import Checksum, Cover, compute_declared, verify_declared
 from pcapkit.corekit.multidict import OrderedMultiDict
@@ -978,10 +979,24 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Raises:
             ProtocolError: If an option length is zero or runs past ``data``.
 
+        Warns:
+            ProtocolWarning: If a CARD Reply option comes without the SEND
+                Signature option an access router signs it with
+                (:rfc:`4066#section-6.3`), CARD option 137 of ICMPv4 or Neighbor
+                Discovery option 12 of ICMPv6, on a parse or a rebuild; refused on
+                a construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
+
         .. versionadded:: 1.13.0
 
         """
-        return Data_CARDMessage(options=self._read_card_options(data, message=message)), b''
+        options = self._read_card_options(data, message=message)
+        # NOTE: No engine reads a CARD body, so the rule holds under every PCAPKIT_MIMIC value (#3810).
+        signature = (Enum_CARDOptionType.CARD_MN_AR_signature_option if self.alias == 'ICMPv4'
+                     else Enum_NDOption.RSA_Signature_option)
+        if (any(isinstance(option, Data_CARDReplyOption) for option in options)
+                and all(option.type != signature for option in options)):
+            nonconforming(f'{self.alias}: [TypeNo {message}] invalid CARD Reply: no SEND Signature option')
+        return Data_CARDMessage(options=options), b''
 
     def _read_mobility_cxtp(self, data: 'bytes', *, message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':
         """Read the body of a CXTP message.
@@ -2121,7 +2136,7 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         raise ProtocolError(f'{self.alias}: [Subtype {code}] no layout to make a body by; give its octets as data')
 
     def _make_mobility_card(self, code: 'Enum_MobilitySubtype', message: 'Optional[Data_CARDMessage]' = None, /, *,  # pylint: disable=unused-argument
-                            options: 'Iterable[Data_CARDOption | Mapping[str, Any]]' = (),
+                            options: 'Iterable[Data | Mapping[str, Any]]' = (),
                             **kwargs: 'Any') -> 'bytes':
         """Make the body of a CARD message.
 
@@ -3681,14 +3696,47 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         return code != Enum_CARDOptionType.CARD_MN_AR_signature_option or self.alias == 'ICMPv4'
 
-    def _read_card_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data_CARDOption, ...]':
+    def _read_card_nd_option(self, octets: 'bytes', *, message: 'int') -> 'Optional[Data]':  # pylint: disable=unused-argument
+        """Read a Neighbor Discovery option a CARD message carries among its CARD options.
+
+        Args:
+            octets: octets of the option
+            message: type of the message
+
+        Returns:
+            :data:`None`, to read the option as a CARD option, as ICMPv4
+            carries no Neighbor Discovery option.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return None
+
+    def _make_card_nd_option(self, item: 'Any') -> 'Optional[bytes]':  # pylint: disable=unused-argument
+        """Make a Neighbor Discovery option among the options of a CARD message.
+
+        Args:
+            item: an item of the options, see :meth:`_make_card_options`
+
+        Returns:
+            :data:`None`, to make ``item`` as a CARD option, as ICMPv4 carries
+            no Neighbor Discovery option.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return None
+
+    def _read_card_options(self, data: 'bytes', *, message: 'int') -> 'tuple[Data, ...]':
         """Read the options of a CARD message, each by the method :attr:`__card_option__` registers for its type.
 
         An option whose length ends inside the fields of its type is read as not
         decoded, as is one of a type without a row of :rfc:`4065`, which
         :class:`~pcapkit.const.icmp.card_option_type.CARDOptionType` has no
         member for, or one it does not allocate for this member, see
-        :meth:`_card_option_in_scope`.
+        :meth:`_card_option_in_scope`. A Neighbor Discovery option the member
+        reads among them, as ICMPv6 does SEND's RSA Signature option, is read
+        by :meth:`_read_card_nd_option`.
 
         Args:
             data: octets of the options
@@ -3708,16 +3756,21 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         .. versionadded:: 1.13.0
 
         """
-        options = []  # type: list[Data_CARDOption]
+        options = []  # type: list[Data]
         offset = 0
         while offset < len(data):
             size = 8 * data[offset + 1] if offset + 1 < len(data) else 0
             if not size or offset + size > len(data):
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: CARD option of '
                                     f'{size} octet(s), none or past the {len(data) - offset} octet(s) left')
-            # NOTE: get() refuses a type without a row of RFC 4065, as the RSA Signature option an IPv6 CARD
-            # Reply carries (RFC 4066 section 6.3), which is read as not decoded; an int keys a member's entry.
+            # NOTE: get() refuses a type without a row of RFC 4065, so an int keys a member's entry; the RSA
+            # Signature option an IPv6 CARD Reply carries (RFC 4066 section 6.3) goes to _read_card_nd_option.
             octets, code = data[offset:offset + size], cast('Enum_CARDOptionType', data[offset])
+            nd_option = self._read_card_nd_option(octets, message=message)
+            if nd_option is not None:
+                options.append(nd_option)
+                offset += size
+                continue
             name = self._lookup_registry(self.__card_option__, code) if self._card_option_in_scope(code) else 'none'
             if isinstance(name, str):
                 meth = cast('CARDOptionParser', getattr(self, f'_read_card_{name}', self._read_card_none))
@@ -3742,14 +3795,16 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
             offset += size
         return tuple(options)
 
-    def _make_card_options(self, items: 'Iterable[Data_CARDOption | Mapping[str, Any]]') -> 'bytes':
+    def _make_card_options(self, items: 'Iterable[Data | Mapping[str, Any]]') -> 'bytes':
         """Make the options of a CARD message.
 
         Args:
             items: each a data model, an
                 :class:`~pcapkit.protocols.internet.icmp.data.UnknownCARDOption`
                 made as its octets; or a mapping of ``type`` and the keywords of
-                the constructor :attr:`__card_option__` registers for it
+                the constructor :attr:`__card_option__` registers for it; or a
+                Neighbor Discovery option the member makes among them, as ICMPv6
+                does SEND's RSA Signature option, see :meth:`_make_card_nd_option`
 
         Returns:
             Octets of the options.
@@ -3757,7 +3812,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         Raises:
             ProtocolError: If an item is neither, has no ``type``, or is not an
                 :class:`~pcapkit.protocols.internet.icmp.data.UnknownCARDOption`
-                of a type :meth:`_card_option_in_scope` refuses.
+                of a type :meth:`_card_option_in_scope` refuses; or if it holds
+                the fields of SEND's RSA Signature option, Neighbor Discovery
+                option 12, which a member making no Neighbor Discovery option,
+                as ICMPv4, does not take for a CARD option.
             UnexpectedKeyword: If a mapping holds a key the constructor does not take.
 
         .. versionadded:: 1.13.0
@@ -3765,6 +3823,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
         """
         octets = b''
         for item in items:
+            nd_option = self._make_card_nd_option(item)
+            if nd_option is not None:
+                octets += nd_option
+                continue
             if isinstance(item, Data_CARDOption):
                 code, fields = item.type, None  # type: Enum_CARDOptionType, Optional[dict[str, Any]]
                 unknown = isinstance(item, Data_UnknownCARDOption)
@@ -3774,6 +3836,10 @@ class ICMP(Internet[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-m
                     raise ProtocolError(f'{self.alias}: CARD option has no type')
                 code = self._make_index(fields.pop('type'), Enum_CARDOptionType, bits=8, name='CARD option type')
                 unknown = False
+                # NOTE: ICMPv6 makes ND option 12 in _make_card_nd_option, so one reaching here is not a CARD option.
+                if code == Enum_NDOption.RSA_Signature_option and fields.keys() & {'reserved', 'key_hash', 'signature'}:
+                    raise ProtocolError(f'{self.alias}: [CARD {code}] invalid CARD option: ND option 12 is not a CARD '
+                                        f'option in {self.alias}')
             else:
                 raise ProtocolError(f'{self.alias}: invalid CARD option: {item!r}')
             if not unknown and not self._card_option_in_scope(code):

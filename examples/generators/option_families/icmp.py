@@ -506,7 +506,12 @@ def _card_option_overrides() -> 'dict[Any, dict[str, Any]]':
 
 
 def _card_option_build(code: 'Any', kwargs: 'dict[str, Any]') -> 'Any':
-    return _card_option_message([dict(kwargs, type=code)])
+    from pcapkit.const.icmp.card_option_type import CARDOptionType as Enum_CARDOptionType
+    options = [dict(kwargs, type=code)]
+    # An access router signs its CARD Reply [RFC 4066 section 6.3].
+    if code == Enum_CARDOptionType.CARD_Reply_option:
+        options.append(dict(_card_option_overrides()[Enum_CARDOptionType.CARD_MN_AR_signature_option], type=137))
+    return _card_option_message(options)
 
 
 def _card_option_message(options: 'Any') -> 'Any':

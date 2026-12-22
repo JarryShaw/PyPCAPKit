@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from pcapkit.const.icmp.fmipv4_option_type import FMIPv4OptionType as Enum_FMIPv4OptionType
     from pcapkit.const.mh.lla_code import LLACode as Enum_LLACode
     from pcapkit.corekit.checksum.internet import ChecksumStatus
+    from pcapkit.protocols.internet.icmpv6.data import NDOption as Data_NDOption
 
 __all__ = [
     'Extension',
@@ -371,11 +372,12 @@ class CARDMessage(MobilityMessage):
 
     """
 
-    #: Options, in the order read.
-    options: 'tuple[CARDOption, ...]'
+    #: Options, in the order read, with SEND's RSA Signature option of ICMPv6
+    #: (:rfc:`4066#section-6.3`) among them as a Neighbor Discovery option.
+    options: 'tuple[CARDOption | Data_NDOption, ...]'
 
     if TYPE_CHECKING:
-        def __init__(self, options: 'tuple[CARDOption, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
+        def __init__(self, options: 'tuple[CARDOption | Data_NDOption, ...]') -> 'None': ...  # pylint: disable=unused-argument,multiple-statements,super-init-not-called,line-too-long
 
 
 class CARDOption(Data):

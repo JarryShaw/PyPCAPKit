@@ -5,8 +5,9 @@
 Mobile IP router discovery extensions and the Neighbor Discovery options, and raises
 for any other value, though those registries give many to other options: an IPv6
 CARD Reply carries the RSA Signature option, Neighbor Discovery option 12 (RFC 4066
-section 6.3). ICMPv4 type 41 and ICMPv6 type 150 each keep such an option as its
-octets, rebuild it as captured, and make it from an int.
+section 6.3), which ICMPv6 decodes (#3810). ICMPv4 type 41 and ICMPv6 type 150 each
+keep any other such option as its octets, rebuild it as captured, and make it from an
+int.
 
 """
 from __future__ import annotations
@@ -54,6 +55,8 @@ class UnknownTypeTests(unittest.TestCase):
 
         # Each value is another option's in one of those registries, as 12 is the RSA Signature option's.
         for kind, value in itertools.product((41, 150), (0, 12, 16, 136, 140, 255)):
+            if (kind, value) == (150, 12):
+                continue
             with self.subTest(type=kind, value=value):
                 packet = card(kind, CARD_REQUEST + bytes([value, 1]) + DATA)
                 with collect_protocol_warnings() as messages:
@@ -67,13 +70,14 @@ class UnknownTypeTests(unittest.TestCase):
                 self.assertEqual(protocol(kind).from_data(info).data.hex(), packet.hex())
 
     def test_make_takes_it_as_an_int(self) -> None:
-        for kind in (41, 150):
+        # ICMPv6 makes option 12 as the RSA Signature option (#3810).
+        for kind, value in ((41, 12), (150, 16)):
             with self.subTest(type=kind):
                 for options, packet in (
-                        ([{'type': 138, 'c': True, 'sequence': 1}, {'type': 12, 'data': DATA}],
-                         card(kind, CARD_REQUEST + bytes([12, 1]) + DATA)),
+                        ([{'type': 138, 'c': True, 'sequence': 1}, {'type': value, 'data': DATA}],
+                         card(kind, CARD_REQUEST + bytes([value, 1]) + DATA)),
                         # By default, the zeros filling one 8-octet unit.
-                        ([{'type': 12}], card(kind, bytes([12, 1]) + bytes(6))),
+                        ([{'type': value}], card(kind, bytes([value, 1]) + bytes(6))),
                 ):
                     made = protocol(kind).from_fields(type=kind, code=0, checksum=b'\x00\x00',
                                                       body={'subtype': 0, 'body': {'options': options}})

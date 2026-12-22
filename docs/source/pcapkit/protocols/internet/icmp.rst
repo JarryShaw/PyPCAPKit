@@ -79,7 +79,9 @@ by its subtype:
            Flowchart: _read_mobility reads the body by its subtype through __mobility__.
            Subtype 0, CARD, goes to _read_card_options, which reads each option by type
            through __card_option__: 137, of ICMPv4, as CARDSignatureOption, 138 and 139
-           as CARDRequestOption and CARDReplyOption, and any other as UnknownCARDOption.
+           as CARDRequestOption and CARDReplyOption, and any other as UnknownCARDOption,
+           but Neighbor Discovery option 12, of ICMPv6, read by _read_card_nd_option as
+           SignatureOption.
            Subtype 1, CXTP, goes to _read_mobility_cxtp, which reads by type through
            __cxtp_message__ at version 1: 1 and 2 as CTARMessage and CTAAMessage, and
            any other as UnknownCXTPMessage. 2 to 5, FMIPv6, of ICMPv6 alone, are
@@ -102,6 +104,7 @@ by its subtype:
        CARD -->|"137, of ICMPv4"| SIGNATURE["CARDSignatureOption"]
        CARD -->|"138, 139"| OPTION["CARDRequestOption<br/>CARDReplyOption"]
        CARD -->|"any other"| UOPTION["UnknownCARDOption"]
+       CARD -->|"ND option 12,<br/>of ICMPv6"| NDSIG["_read_card_nd_option<br/>SignatureOption"]
        CXTP -->|"1, 2"| MESSAGE["CTARMessage<br/>CTAAMessage"]
        CXTP -->|"any other"| UMESSAGE["UnknownCXTPMessage"]
        FMIP6 --> NDOPT["_read_nd_options<br/>Neighbor Discovery options"]
@@ -111,6 +114,7 @@ by its subtype:
 
        click MOB "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility"
        click CARD "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_card_options"
+       click NDSIG "icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_card_nd_option"
        click CXTP "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_cxtp"
        click NONE "icmp.html#pcapkit.protocols.internet.icmp.protocol.ICMP._read_mobility_none"
        click FMIP6 "icmpv6.html#pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_fmipv6_body"
@@ -221,6 +225,8 @@ by its subtype:
    .. automethod:: _read_mobility
    .. automethod:: _make_mobility
    .. automethod:: _card_option_in_scope
+   .. automethod:: _read_card_nd_option
+   .. automethod:: _make_card_nd_option
    .. automethod:: _read_card_options
    .. automethod:: _make_card_options
    .. automethod:: _read_card_sub_options
