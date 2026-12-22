@@ -310,10 +310,13 @@ class TestOSPFv3(unittest.TestCase):
                               ChecksumStatus.TRUNCATED)
 
     def test_ipv4_gives_no_pseudo_header(self) -> None:
-        data = self.build(carrier=IPv4)
-        self.assertEqual(data[32:34], bytes(2))
-        layer = self.assert_rebuilds(IPv4, data)
-        self.assertIs(layer.payload.info.checksum_status, ChecksumStatus.NO_PSEUDO_HEADER)
+        # NOTE: Under wireshark, dissect_ospf's IPv4-address sum is followed instead (#4175).
+        for mimic in (None, 'dpkt', 'scapy'):
+            with self.subTest(mimic=mimic), mock.patch.object(config, 'MIMIC', mimic):
+                data = self.build(carrier=IPv4)
+                self.assertEqual(data[32:34], bytes(2))
+                layer = self.assert_rebuilds(IPv4, data)
+                self.assertIs(layer.payload.info.checksum_status, ChecksumStatus.NO_PSEUDO_HEADER)
 
 
 if __name__ == '__main__':

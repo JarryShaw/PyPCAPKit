@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared, no_ipv6_pseudo
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv3.data import OSPFv3 as Data_OSPFv3
@@ -73,10 +73,10 @@ def _read_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # py
         The packet, to its Packet Length, behind the IPv6 pseudo-header
         carrying that length (:rfc:`5340#appendix-A.3.1`); or
         :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
-        under IPv4, over which the RFC defines none.
+        where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if context.pseudo.version != 6:
+    if no_ipv6_pseudo(context):
         return ChecksumStatus.NO_PSEUDO_HEADER
     end = max(schema.length, 16)
     return Cover(octets, {'length': end, 'prefix': context.prefix(end)})
@@ -93,10 +93,11 @@ def _make_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # py
         context: What the enclosing layer handed the layer.
 
     Returns:
-        The packet, as :func:`_read_cover` gives it, or :data:`None` under IPv4.
+        The packet, as :func:`_read_cover` gives it, or :data:`None` where
+        :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if context.pseudo.version != 6:
+    if no_ipv6_pseudo(context):
         return None
     end = max(schema.length, 16)
     return Cover(octets[:end], {'prefix': context.prefix(end)})
@@ -108,7 +109,8 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
 
     Its checksum covers the packet, to its Packet Length, behind the IPv6
     pseudo-header carrying that length (:rfc:`5340#appendix-A.3.1`), so the
-    IPv6 layer carrying it verifies and computes it; under IPv4 it is neither.
+    IPv6 layer carrying it verifies and computes it; under IPv4 it is neither,
+    unless :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``.
 
     .. versionadded:: 1.8.1
 
@@ -118,6 +120,11 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
        :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY` as ``checksum_status``
        and computed under :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`,
        where it was neither (:issue:`3950`).
+
+       Behind IPv4, under :data:`~pcapkit.utilities.config.MIMIC`
+       ``'wireshark'``, the checksum is verified and computed over the IPv4
+       pseudo-header, where it was neither, as ``dissect_ospf`` sums the IPv4
+       addresses in place of IPv6's (:issue:`4175`).
 
     """
 
@@ -239,7 +246,9 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             checksum: Checksum, two octets, kept as given, zeros too; computed
                 where omitted, under ``PCAPKIT_CHECKSUM_COMPUTE``, over an IPv6
                 ``pseudo``, or left to an IPv6 layer this packet is the payload
-                of; zeros otherwise.
+                of, and over an IPv4 one under
+                :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``; zeros
+                otherwise.
             instance_id: Instance ID.
             reserved: The reserved octet after the Instance ID.
             payload: Payload data.

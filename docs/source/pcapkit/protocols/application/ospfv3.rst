@@ -90,15 +90,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        and computed none
    * -
      - ``wireshark``
-     - as unset, as ``dissect_ospf`` verifies it, but for three departures
-       (:file:`dissectors/packet-ospf.c`). It verifies no zero checksum, which
-       :mod:`pcapkit` does not follow, as a one's-complement sum gives zero as
-       a correct checksum and :rfc:`5340` gives zero no other meaning. It covers
-       the octets past the Packet Length too, which :mod:`pcapkit` does not
-       follow, as the RFC covers what that length counts, and
-       ``dissect_ospf`` marks its own coverage ``XXX``. Under IPv4 it puts the
-       IPv4 addresses in an IPv6-style pseudo-header, which :mod:`pcapkit` does
-       not follow, as the RFC defines the checksum over IPv6 alone
+     - as unset, as ``dissect_ospf`` verifies it, but under IPv4 and for two
+       departures (:file:`dissectors/packet-ospf.c`). Under IPv4 it is verified,
+       and computed where it is not given, over the IPv4 pseudo-header carrying
+       the Packet Length, as ``dissect_ospf`` puts the IPv4 addresses in an
+       IPv6-style pseudo-header, which sums the same (:issue:`4175`). It
+       verifies no zero checksum, which :mod:`pcapkit` does not follow, as a
+       one's-complement sum gives zero as a correct checksum and :rfc:`5340`
+       gives zero no other meaning. It covers the octets past the Packet Length
+       too, which :mod:`pcapkit` does not follow, as the RFC covers what that
+       length counts, and ``dissect_ospf`` marks its own coverage ``XXX``
    * -
      - ``dpkt``
      - as unset, since DPKT verifies no OSPFv3 checksum: ``IP6`` hands next

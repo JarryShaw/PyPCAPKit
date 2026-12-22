@@ -46,3 +46,4 @@ one, so every such protocol honours both flags alike. It imports nothing from
 
 .. autofunction:: pcapkit.corekit.checksum.spec.verify_declared
 .. autofunction:: pcapkit.corekit.checksum.spec.compute_declared
+.. autofunction:: pcapkit.corekit.checksum.spec.no_ipv6_pseudo

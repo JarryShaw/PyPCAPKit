@@ -49,7 +49,7 @@ from pcapkit.corekit.cga.data import CGAExtension as Data_CGAExtension
 from pcapkit.corekit.cga.reader import read_extension_fields
 from pcapkit.corekit.cga.schema import MultiPrefixExtension as Schema_MultiPrefixExtension
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
+from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared, no_ipv6_pseudo
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
@@ -309,22 +309,6 @@ if TYPE_CHECKING:
 __all__ = ['ICMPv6']
 
 
-def _over_ipv4(context: 'Context') -> 'bool':
-    """Whether a checksum handed ``context`` is one over no pseudo-header.
-
-    Args:
-        context: What the enclosing layer handed the layer.
-
-    Returns:
-        Whether the pseudo-header is IPv4's, over which :rfc:`4443#section-2.3`
-        defines none, unless :data:`~pcapkit.utilities.config.MIMIC` is
-        ``'wireshark'``, as ``dissect_icmpv6`` sums the IPv4 addresses
-        instead (:issue:`4160`).
-
-    """
-    return context.pseudo.version != 6 and config.MIMIC != 'wireshark'
-
-
 def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # pylint: disable=unused-argument
                 context: 'Context') -> 'Cover | ChecksumStatus':
     """Give the octets a parse verifies the checksum over.
@@ -338,10 +322,10 @@ def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
     Returns:
         The message, behind the pseudo-header; or
         :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NO_PSEUDO_HEADER`
-        where :func:`_over_ipv4` has it.
+        where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if _over_ipv4(context):
+    if no_ipv6_pseudo(context):
         return ChecksumStatus.NO_PSEUDO_HEADER
     return Cover(octets)
 
@@ -358,10 +342,10 @@ def _make_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
 
     Returns:
         The message, behind the pseudo-header; or :data:`None` where
-        :func:`_over_ipv4` has it.
+        :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if _over_ipv4(context):
+    if no_ipv6_pseudo(context):
         return None
     return Cover(octets)
 
