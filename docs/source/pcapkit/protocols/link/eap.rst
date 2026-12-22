@@ -64,7 +64,6 @@ padding.
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _mimic
    .. automethod:: _check_type_data
    .. automethod:: _lookup_type
    .. automethod:: _read_type_unknown

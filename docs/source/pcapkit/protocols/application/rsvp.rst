@@ -145,7 +145,6 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _make_obj_hello
    .. automethod:: _make_obj_challenge
    .. automethod:: _make_obj_session_attribute
-   .. automethod:: _mimic
    .. automethod:: _mimic_rsvp_contents
    .. automethod:: _read_rsvp_object
    .. automethod:: _make_rsvp_object
