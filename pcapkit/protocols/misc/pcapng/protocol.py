@@ -77,6 +77,7 @@ from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.corekit.version import VersionInfo
+from pcapkit.protocols.data import Data
 from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.misc.pcapng.data import PCAPNG as Data_PCAPNG
 from pcapkit.protocols.misc.pcapng.data import CommentOption as Data_CommentOption
@@ -7515,6 +7516,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             self._check_builder(meth, option, name=f'[Option {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+            fields = option if isinstance(option, collections.abc.Mapping) and not isinstance(option, Data) else None
             option = self._fill_item(meth, option)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
@@ -7531,7 +7534,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 self._opt[code] += 1
                 continue
 
-            data = self._make_padding(meth(code, option), option)
+            if fields is None:
+                data = self._make_padding(meth(code, option), option)
+            else:
+                data = self._make_padding(meth(code, **fields), fields)
             data_len = len(data.pack())
 
             options_list.append(data)
@@ -7648,6 +7654,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 meth = name[1]
 
             self._check_builder(meth, record, name=f'[Record {code}]', extra=('padding',), alias='PCAP-NG', whole=True)
+            # NOTE: A generic mapping builds by its fields as keywords, as the list form's pair does (#4196).
+            fields = record if isinstance(record, collections.abc.Mapping) and not isinstance(record, Data) else None
             record = self._fill_item(meth, record)
             # NOTE: One whose Length disagreed with its fields is the octets that Length declared (#3258),
             # which a construction reads again (#3519).
@@ -7663,7 +7671,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 total_length += len(declared)
                 continue
 
-            data = self._make_padding(meth(code, record), record)
+            if fields is None:
+                data = self._make_padding(meth(code, record), record)
+            else:
+                data = self._make_padding(meth(code, **fields), fields)
             data_len = len(data.pack())
 
             records_list.append(data)
