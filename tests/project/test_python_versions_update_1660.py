@@ -1045,19 +1045,20 @@ class TestTheDescription(unittest.TestCase):
                 self.assertIn(f'\n\n| Version | Before | After | Why |\n|---|---|---|---|\n{row}\n\nRulesets ', body)
         self.assertNotIn('latest', module.commit_message(self.plan([self.JOINS], ['3.15', '3.15'])))
         removed = self.plan([], ['3.15', '3.15'], required={'remove': ['Compat Python 3.11'], 'add': []})
-        body = module.describe_plan(removed, ('success', []), self.URL)
-        self.assertIn('the workflow never edits them:\n- remove `Compat Python 3.11`\n\n', body)
-        self.assertNotIn('- add', body)
+        self.assertIn('the workflow never edits them:\n- remove `Compat Python 3.11`\n\nAudit ',
+                      module.describe_plan(removed, ('success', []), self.URL))
+        noted = self.plan([], ['3.15', '3.15'], notes=[{'kind': 'held', 'text': '3.17 waits'}])
+        self.assertIn('are unchanged.\n\nNot done here:\n- 3.17 waits\n\nAudit ',
+                      module.describe_plan(noted, ('success', []), self.URL))
         failures = [f'tests.t{number}' for number in range(16)]
         for count, rest in ((15, []), (16, ["- and 1 more; see the run's log"])):
             with self.subTest(count=count):
                 body = module.describe_plan(self.plan([], ['3.15', '3.15']), ('failure', failures[:count]), self.URL)
-                self.assertTrue(body.startswith(f'{self.INTRO}\n\nRulesets 23497679 (`main`) and 28079111 '
-                                                '(`develop`) need no edit: their required contexts are unchanged.\n'))
-                self.assertTrue(body.endswith('\n'.join([
-                    f'\n{self.audit()}: **failure** on this tree; finish the hand edits on this branch -- the next run '
-                    'keeps commits that are not its own.',
-                    *(f'- `tests.t{number}`' for number in range(15)), *rest, '', 'Regenerated: `README.md`.'])))
+                self.assertEqual(body, '\n'.join([
+                    self.INTRO, '', 'Rulesets 23497679 (`main`) and 28079111 (`develop`) need no edit: their required '
+                    'contexts are unchanged.', '', f'{self.audit()}: **failure** on this tree; finish the hand edits on '
+                    'this branch -- the next run keeps commits that are not its own.',
+                    *(f'- `tests.t{number}`' for number in range(15)), *rest, '', 'Regenerated: `README.md`.']))
 
     def test_a_template_without_the_placeholder_ends_with_the_description(self) -> None:
         self.assertEqual(updater().fill_template('- [ ] `ci`\n\n\n', 'A description.', 'success'),
