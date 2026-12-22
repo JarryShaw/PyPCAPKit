@@ -95,6 +95,11 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
    :no-members:
    :show-inheritance:
 
+   .. rubric:: Defaults
+
+   .. autoattribute:: __checksum__
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -121,8 +126,6 @@ own version there (:rfc:`1131` Section 8.2, :rfc:`2328#section-8.2`,
    .. automethod:: _construction_member
    .. automethod:: _make_version
    .. automethod:: _rebuilt_version
-   .. automethod:: _verify_checksum
-   .. automethod:: _compute_checksum
 
 .. rubric:: Footnotes
 

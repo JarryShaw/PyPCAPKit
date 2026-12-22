@@ -38,8 +38,6 @@ CHECKSUM = frozenset({'pcapkit.corekit.checksum.spec.Checksum', 'pcapkit.corekit
 NAMES = {
     'application/cdp': 'CDP',
     'application/ospf': 'OSPF',
-    'application/ospfv1': 'OSPF',
-    'application/ospfv2': 'OSPF',
     'application/ospfv3': 'OSPF',
     'application/rsvp': 'RSVP',
     'internet/hip': 'HIP',

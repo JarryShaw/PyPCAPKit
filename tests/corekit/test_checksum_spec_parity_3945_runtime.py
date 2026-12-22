@@ -14,14 +14,11 @@ it:
 ======= ========================================== =============================================
 Shape   Hand-written site                          What the declaration carries
 ======= ========================================== =============================================
-OSPF    ``OSPF._verify_checksum``, ``OSPFv2.make`` octets excised, and where exempt a status
-                                                   of its own and no computation
 CALIPSO ``HOPOPT``'s CALIPSO option                a structure inside the layer, a CRC-16
 ======= ========================================== =============================================
 
 Each site is wrapped, so the declaration is read where the hand-written code ran,
-handed what it was handed. No sample capture carries OSPF, so its packets are the
-Hello packets scapy builds.
+handed what it was handed.
 
 Fixture tier, hence ``*_runtime.py``: it reads generated captures and skips, rather
 than fails, where they have not been made.
@@ -41,14 +38,11 @@ from unittest import mock
 import pcapkit
 import pcapkit.corekit.checksum
 from pcapkit.const.ipv6.option import Option as Enum_Option
-from pcapkit.const.ospf.authentication import Authentication
 from pcapkit.corekit.checksum.crc import calipso_checksum, verify_calipso
 from pcapkit.corekit.checksum.internet import ChecksumStatus
-from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Context, Cover, compute_declared,
+from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Context, compute_declared,
                                            verify_declared)
 from pcapkit.corekit.infoclass import Info
-from pcapkit.protocols.application.ospf.protocol import OSPF
-from pcapkit.protocols.application.ospfv2.protocol import OSPFv2
 from pcapkit.protocols.internet.hopopt.protocol import HOPOPT
 from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
@@ -66,39 +60,15 @@ MODULES = tuple(module for name, module in sorted(sys.modules.items())
                 if name == 'pcapkit.corekit.checksum' or name.startswith('pcapkit.corekit.checksum.'))
 
 
-def ospf_read(layer: Any, octets: bytes, schema: Any, context: Context) -> Cover | ChecksumStatus:
-    if schema.auth_type == Authentication.Cryptographic_authentication:
-        return ChecksumStatus.NOT_COMPUTED
-    end = max(schema.length, 24)
-    return Cover(octets[:16] + octets[24:end], {'length': end - 8})
-
-
-def ospf_make(layer: Any, octets: bytes, schema: Any, context: Context) -> Optional[Cover]:
-    if schema.version != 2 or schema.auth_type == Authentication.Cryptographic_authentication:
-        return None
-    return Cover(octets[:16] + octets[24:max(schema.length, 24)])
-
-
 SPECS = {
-    'OSPF': Checksum('checksum', read=ospf_read, make=ospf_make),
     'CALIPSO': Checksum('checksum', Algorithm(verify=lambda alias, data, field: verify_calipso(alias, data),
                                               compute=calipso_checksum)),
 }
 
 #: The captures each shape is checked over, and its checksum's offset and size.
 CAPTURES = {
-    'OSPF': ((), 12, 2),
     'CALIPSO': (('options-ipv6.pcap',), 8, 2),
 }
-
-#: OSPFv2 Hello packets as scapy builds them, with null, simple and cryptographic authentication.
-HELLO = bytes.fromhex('ffffff00000a020100000028c000020100000000c0000202')
-OSPF_PACKETS = (
-    bytes.fromhex('02010030c000020100000000b69400000000000000000000') + HELLO,
-    bytes.fromhex('02010030c000020100000000b69300017365637265742121') + HELLO,
-    bytes.fromhex('02010030c000020100000000000000020001100000000001') + HELLO + bytes(16),
-)
-
 
 class Run:
     """What the wrapped sites record over one parse or construction."""
@@ -178,11 +148,8 @@ def wrapped(run: Run) -> Iterator[None]:
         return result.get('checksum_status')
 
     sites = (
-        verifying(run, 'OSPF', OSPF, '_verify_checksum', None,
-                  lambda self, args, result: args[0].get('checksum_status')),
         verifying(run, 'CALIPSO', HOPOPT, '_read_opt_calipso', None, recorded,
                   octets=lambda self, args, result: bytes(args[0]), schema=lambda self, args, result: args[0]),
-        making(run, 'OSPF', OSPFv2, 'make'),
         making(run, 'CALIPSO', HOPOPT, '_make_opt_calipso'),
     )
     with contextlib.ExitStack() as stack:
@@ -193,9 +160,6 @@ def wrapped(run: Run) -> Iterator[None]:
 
 def frames(shape: str) -> Iterator[tuple[type, bytes]]:
     """The frames of the captures ``shape`` is checked over, with the class each is parsed as."""
-    if shape == 'OSPF':
-        yield from ((OSPF, packet) for packet in OSPF_PACKETS)
-        return
     for name in CAPTURES[shape][0]:
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
@@ -276,9 +240,6 @@ class ParityTests(unittest.TestCase):
                 statuses.update(base[0] for base, _ in pairs if isinstance(base[0], ChecksumStatus))
         # NOTE: The copies corrupted are what make a checksum wrong; the declaration must see one.
         self.assertIn(ChecksumStatus.INVALID, statuses)
-
-    def test_ospf(self) -> None:
-        self.check('OSPF')
 
     def test_calipso(self) -> None:
         self.check('CALIPSO')
