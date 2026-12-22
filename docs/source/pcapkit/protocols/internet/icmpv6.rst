@@ -406,8 +406,13 @@ Data there.
        silently, as tshark reads them. A Public Key that is no SEQUENCE, or not
        shaped as a ``SubjectPublicKeyInfo``, is as unset, as tshark flags the
        shape or stops on it, which :ref:`rfc-conformance` has as unset
-       (:issue:`3316`), save an ``AlgorithmIdentifier`` of no element and unused
-       bits of no octet, which tshark reads silently; so are fixed fields or
+       (:issue:`3316`), save an ``AlgorithmIdentifier`` of no element, unused
+       bits of no octet, an OBJECT IDENTIFIER of no whole subidentifier or one
+       led by ``0x80``, and a length DER bars inside the key, indefinite or not
+       of the fewest octets, which tshark reads silently, as
+       ``dissect_ber_any_oid`` checks no subidentifier and
+       ``dissect_ber_length`` no length's form (:file:`dissectors/packet-ber.c`,
+       :issue:`4163`); so are fixed fields or
        a Public Key running past the CGA Parameters but not the option, and an
        Extension Field running past them, as tshark reads on into the Padding
        and the octets after the option, silently or ending the message

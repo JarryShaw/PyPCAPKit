@@ -84,22 +84,41 @@ def _items(octets: 'bytes') -> 'Optional[list[bytes]]':
     return items
 
 
+def _oid_shaped(contents: 'bytes') -> 'bool':
+    """Whether OBJECT IDENTIFIER ``contents`` hold whole subidentifiers, none led by ``0x80`` (ITU-T X.690 8.19.2)."""
+    # NOTE: A subidentifier opens the contents, or follows an octet of bit 8 clear, its predecessor's last.
+    return bool(contents) and contents[-1] < 0x80 and all(octet != 0x80 or index and contents[index - 1] & 0x80
+                                                          for index, octet in enumerate(contents))
+
+
+def _lengths_minimal(octets: 'bytes') -> 'bool':
+    """Whether each encoding ``octets`` hold, and each a constructed one holds, takes a DER length (X.690 10.1)."""
+    for each in _items(octets) or ():
+        if der_size(each)[1] is not None or each[0] & 0x20 and not _lengths_minimal(_contents(each)):
+            return False
+    return True
+
+
 def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
     """Whether ``octets`` are shaped as one ``SubjectPublicKeyInfo`` (:rfc:`5280#section-4.1`).
 
     Args:
         octets: The encoding.
         wireshark: Whether to take what tshark 5.0.1 reads silently: an
-            ``AlgorithmIdentifier`` of no element, and unused bits of no octet.
+            ``AlgorithmIdentifier`` of no element, unused bits of no octet, an
+            OBJECT IDENTIFIER of no whole subidentifier or one led by ``0x80``,
+            and a length DER bars inside the key.
 
     Returns:
         Whether one SEQUENCE takes all of ``octets``, and holds an
         ``AlgorithmIdentifier`` SEQUENCE, then a BIT STRING, and nothing more;
         each length is read as :func:`der_size` reads it. The
-        ``AlgorithmIdentifier`` holds an OBJECT IDENTIFIER, then at most its
-        parameters (:rfc:`5280#section-4.1.1.2`); the BIT STRING holds an initial
-        octet of 0 to 7 unused bits, 0 where no octet follows it (ITU-T X.690
-        8.6.2.2 and 8.6.2.3).
+        ``AlgorithmIdentifier`` holds an OBJECT IDENTIFIER of whole
+        subidentifiers, one or more, none led by ``0x80`` (ITU-T X.690 8.19.2 and
+        8.19.4), then at most its parameters (:rfc:`5280#section-4.1.1.2`); the
+        BIT STRING holds an initial octet of 0 to 7 unused bits, 0 where no octet
+        follows it (8.6.2.2 and 8.6.2.3); and each length inside the key, in a
+        constructed encoding too, is definite and of the fewest octets (10.1).
 
     """
     if len(octets) < 2 or octets[0] != 0x30 or der_size(octets)[0] != len(octets):
@@ -109,5 +128,7 @@ def spki_shaped(octets: 'bytes', wireshark: 'bool' = False) -> 'bool':
         return False
     algorithm, bits = _items(_contents(fields[0])), _contents(fields[1])
     if algorithm is None or len(algorithm) > 2 or (algorithm[0][0] != 0x06 if algorithm else not wireshark):
+        return False
+    if not wireshark and (not _oid_shaped(_contents(algorithm[0])) or not _lengths_minimal(_contents(octets))):
         return False
     return bool(bits) and bits[0] <= 7 and (len(bits) > 1 or not bits[0] or wireshark)
