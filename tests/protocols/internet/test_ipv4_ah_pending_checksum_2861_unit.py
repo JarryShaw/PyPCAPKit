@@ -7,7 +7,8 @@ as well as when it follows the IPv4 header. AH sits between the two in transport
 mode (RFC 4302 section 3.1.1) and moves no address, so the pseudo-header is
 IPv4's own (RFC 793 section 3.1, RFC 768), with a source route's final
 destination (RFC 791). A fragment's checksum covers the reassembled datagram, so
-it stays pending, as does one the packet gives no pseudo-header for, quietly.
+it stays pending, as does one the packet gives no pseudo-header for, quietly, unless
+the engine :envvar:`PCAPKIT_MIMIC` names sums IPv4's in its place (#4160).
 
 The upper layers are every class ``Internet.__proto__`` dispatches that verifies
 over a pseudo-header, so one registered later gets its cases with no edit here.
@@ -24,7 +25,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import install_hook_sentinels, mimic
+from tests._support import VALUES, install_hook_sentinels, mimic
 from tests.foundation import _roundtrip as wire
 from tests.utilities._harness import capture
 
@@ -44,7 +45,13 @@ AH_LEN = 24
 #: Upper layers whose checksum the RFC defines over the IPv6 pseudo-header alone, so an
 #: IPv4 pseudo-header gives none: their checksum is left as given, directly or behind AH.
 IPV6_ONLY = {
+    'ICMPv6': 'RFC 4443 section 2.3 defines the checksum over the IPv6 pseudo-header',
     'MH': 'RFC 6275 section 6.1.1 defines the checksum over the IPv6 pseudo-header',
+}
+#: The ``PCAPKIT_MIMIC`` values under which an ``IPV6_ONLY`` layer is computed over IPv4's
+#: pseudo-header after all, as its engine sums the IPv4 addresses in its place (#4160).
+OVER_IPV4 = {
+    'ICMPv6': {'wireshark': 'dissect_icmpv6 (dissectors/packet-icmpv6.c)'},
 }
 
 #: Arguments giving an upper layer octets of its own to cover; the defaults otherwise.
@@ -52,6 +59,11 @@ ARGS = {
     'TCP': {'srcport': 40000, 'dstport': 80, 'payload': b'signed'},
     'UDP': {'srcport': 40000, 'dstport': 40001, 'payload': b'signed'},
 }
+
+
+def ipv6_only(klass: type, value: 'str | None') -> bool:
+    """Whether an IPv4 pseudo-header gives ``klass`` no checksum under ``PCAPKIT_MIMIC`` ``value``."""
+    return klass.__name__ in IPV6_ONLY and value not in OVER_IPV4.get(klass.__name__, {})
 
 
 def pseudo4(src: object, dst: object, protocol: int, length: int) -> bytes:
@@ -134,59 +146,68 @@ class ComputedTests(PendingChecksumTestCase):
     def test_behind_authentication_headers(self) -> None:
         names = {klass.__name__ for klass in self.uppers.values()}
         self.assertLessEqual({'TCP', 'UDP'}, names)
-        # The tables name only upper layers the registry gives.
+        # The tables name only upper layers the registry gives, and Mimic values that exist.
         self.assertLessEqual(set(IPV6_ONLY) | set(ARGS), names)
+        self.assertLessEqual(set(OVER_IPV4), set(IPV6_ONLY))
+        for values in OVER_IPV4.values():
+            self.assertLessEqual(set(values), set(VALUES))
 
-        for code, klass in self.uppers.items():
-            direct = self.ipv4(code, self.upper(klass))
-            for depth in (1, 2):
-                with self.subTest(klass.__name__, depth=depth):
-                    made = self.ipv4(AH_PROTO, self.behind(code, self.upper(klass), depth))
-                    octets = made[20 + depth * AH_LEN:]
-                    # AH moves no address, so the upper layer reads as it does directly.
-                    self.assertEqual(octets, direct[20:])
-                    if klass.__name__ in IPV6_ONLY:
-                        self.assertEqual(octets, self.upper(klass).data)
-                        self.assertVerifies(made, klass, self.Status.NO_PSEUDO_HEADER)
-                    else:
-                        self.assertComputed(octets, code)
-                        self.assertVerifies(made, klass, self.Status.VALID)
+        for value in VALUES:
+            for code, klass in self.uppers.items():
+                with mimic(value):
+                    direct = self.ipv4(code, self.upper(klass))
+                for depth in (1, 2):
+                    with self.subTest(klass.__name__, depth=depth, mimic=value), mimic(value):
+                        made = self.ipv4(AH_PROTO, self.behind(code, self.upper(klass), depth))
+                        octets = made[20 + depth * AH_LEN:]
+                        # AH moves no address, so the upper layer reads as it does directly.
+                        self.assertEqual(octets, direct[20:])
+                        if ipv6_only(klass, value):
+                            self.assertEqual(octets, self.upper(klass).data)
+                            self.assertVerifies(made, klass, self.Status.NO_PSEUDO_HEADER)
+                        else:
+                            self.assertComputed(octets, code)
+                            self.assertVerifies(made, klass, self.Status.VALID)
 
     def test_behind_a_source_route(self) -> None:
         # RFC 791: while the route has addresses left, the destination is its last one.
         route = [(self.OptionNumber.LSR, {'counts': 2, 'route': ['198.51.100.7'], 'remaining': [str(FINAL)]})]
-        for code, klass in self.uppers.items():
-            if klass.__name__ in IPV6_ONLY:
-                continue
-            with self.subTest(klass.__name__):
-                made = self.ipv4(AH_PROTO, self.behind(code, self.upper(klass), 1), options=route)
-                header = (made[0] & 0x0F) * 4
-                self.assertComputed(made[header + AH_LEN:], code, dst=FINAL)
-                self.assertVerifies(made, klass, self.Status.VALID)
+        for value in VALUES:
+            for code, klass in self.uppers.items():
+                if ipv6_only(klass, value):
+                    continue
+                with self.subTest(klass.__name__, mimic=value), mimic(value):
+                    made = self.ipv4(AH_PROTO, self.behind(code, self.upper(klass), 1), options=route)
+                    header = (made[0] & 0x0F) * 4
+                    self.assertComputed(made[header + AH_LEN:], code, dst=FINAL)
+                    self.assertVerifies(made, klass, self.Status.VALID)
 
 
 class LeftPendingTests(PendingChecksumTestCase):
     """What is written as given: an explicit checksum, and one no pseudo-header covers."""
 
     def test_an_explicit_checksum_is_kept(self) -> None:
-        for code, klass in self.uppers.items():
-            for depth in (1, 2):
-                with self.subTest(klass.__name__, depth=depth):
-                    explicit = self.upper(klass, checksum=b'\xbe\xef')
-                    made = self.ipv4(AH_PROTO, self.behind(code, explicit, depth))
-                    self.assertEqual(made[20 + depth * AH_LEN:], explicit.data)
-                    self.assertRoundTrips(made)
+        for value in VALUES:
+            for code, klass in self.uppers.items():
+                for depth in (1, 2):
+                    with self.subTest(klass.__name__, depth=depth, mimic=value), mimic(value):
+                        explicit = self.upper(klass, checksum=b'\xbe\xef')
+                        made = self.ipv4(AH_PROTO, self.behind(code, explicit, depth))
+                        self.assertEqual(made[20 + depth * AH_LEN:], explicit.data)
+                        self.assertRoundTrips(made)
 
-                    with mock.patch.object(self.config, 'CHECKSUM_COMPUTE', False):
-                        pending = self.upper(klass)
-                        made = self.ipv4(AH_PROTO, self.behind(code, pending, depth))
-                    self.assertEqual(made[20 + depth * AH_LEN:], pending.data)
-                    self.assertRoundTrips(made)
+                        with mock.patch.object(self.config, 'CHECKSUM_COMPUTE', False):
+                            pending = self.upper(klass)
+                            made = self.ipv4(AH_PROTO, self.behind(code, pending, depth))
+                        self.assertEqual(made[20 + depth * AH_LEN:], pending.data)
+                        self.assertRoundTrips(made)
 
-                    # Left out, it is computed.
-                    if klass.__name__ not in IPV6_ONLY:
+                        # Left out, it is computed where a pseudo-header gives one.
                         made = self.ipv4(AH_PROTO, self.behind(code, self.upper(klass), depth))
-                        self.assertComputed(made[20 + depth * AH_LEN:], code)
+                        if ipv6_only(klass, value):
+                            self.assertEqual(made[20 + depth * AH_LEN:], pending.data)
+                        else:
+                            self.assertComputed(made[20 + depth * AH_LEN:], code)
 
     def test_a_fragment_waits_for_reassembly(self) -> None:
         # The checksum covers the whole datagram, which a fragment holds only part of (#2471).
