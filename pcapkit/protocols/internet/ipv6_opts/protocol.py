@@ -41,9 +41,10 @@ from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Cover, compute_d
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
-from pcapkit.corekit.schema.padding import make_pad_options, pad_option_length
+from pcapkit.corekit.schema.padding import check_padding, make_pad_options, pad_option_length
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.internet.ipv6_opts.data import CALIPSOOption as Data_CALIPSOOption
@@ -106,7 +107,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
@@ -709,7 +710,10 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 given as raw octets is empty (:issue:`2723`); or, on a
                 construction, if an option's ``__declared__`` octets read as
                 other fields than its own, through
-                :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+                :func:`~pcapkit.corekit.schema.declared_length.check_declared`, or
+                if a listed ``PadN``, as a pair, its ``opt`` included, raw octets
+                or a schema, has a ``pad`` that is not zeros, through
+                :func:`~pcapkit.corekit.schema.padding.check_padding`.
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`), or one only the other layout
                 of a Quick-Start or SMF DPD option has (:issue:`3883`).
@@ -739,6 +743,10 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses, on a construction, a listed ``PadN`` whose ``pad`` is not zeros,
+           in any form, though the list drops it, as :ref:`rfc-conformance` has
+           padding its RFC calls zero (:issue:`3945`).
+
         """
         total_length = 0
         if isinstance(options, list):
@@ -749,6 +757,9 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                         raise ProtocolError(f'{self.alias}: invalid option: {schema!r} holds no type octet')
                     code = Enum_Option.get(schema[0])
                     if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
+                        if code == Enum_Option.PadN:  # yet report a pad that is not zeros (#3945)
+                            check_padding(schema[2:], name=f'{self.alias}: [OptNo {code}]',
+                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
                         continue
 
                     opt = schema  # type: bytes | Schema_Option
@@ -756,6 +767,12 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                 elif isinstance(schema, Schema):
                     code = schema.type
                     if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
+                        pad = getattr(schema, 'pad', None)
+                        # NOTE: Yet report a pad that is not zeros (#3945). A schema built
+                        # without a pad holds its field, not octets, so it is silent.
+                        if code == Enum_Option.PadN and isinstance(pad, bytes):
+                            check_padding(pad, name=f'{self.alias}: [OptNo {code}]',
+                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
                         continue
 
                     opt = schema
@@ -775,6 +792,13 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                     self._check_builder(meth, args, name=f'[OptNo {code}]')
                     # NOTE: Checked before it is skipped, so that it refuses a misspelt keyword too (#3572).
                     if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
+                        if code == Enum_Option.PadN:  # yet report a pad that is not zeros (#3945)
+                            check_padding(args.get('pad', b''), name=f'{self.alias}: [OptNo {code}]',
+                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                            model = getattr(args.get('opt'), 'pad', None)  # the data model's, which it builds
+                            if isinstance(model, bytes):
+                                check_padding(model, name=f'{self.alias}: [OptNo {code}]',
+                                              verdict=engine_verdict(_MIMIC_PADN, 'options'))
                         continue
 
                     opt = meth(code, **args)
@@ -887,7 +911,15 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             Parsed option data.
 
         Raises:
-            ProtocolError: If ``code`` is **NOT** ``0`` or ``1``.
+            ProtocolError: If ``code`` is **NOT** ``0`` or ``1``, or on a
+                construction, as :func:`~pcapkit.corekit.schema.padding.check_padding`
+                refuses a ``PadN`` whose padding is not zeros.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, which keep them, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` reports the
+                octets of a ``PadN`` that are not zeros [:rfc:`8200#section-4.2`]. A
+                ``Pad1`` is a lone type octet and carries none.
 
         Note:
             A ``Pad1`` option occupies a single octet and carries no
@@ -901,6 +933,11 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             a schema built by hand. A ``PadN`` whose ``Opt Data Len`` is ``0``
             is a valid two-octet padding option [:rfc:`8200#section-4.2`].
 
+        .. versionchanged:: 1.13.0
+
+           A ``PadN`` whose padding is not zeros is reported, as
+           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`).
+
         """
         code, clen = schema.type, schema.len
 
@@ -913,6 +950,10 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             _size = 1
         else:
             _size = self._ipv6_opts_option_length(schema.len)
+            # NOTE: A schema built without its padding holds the field, not octets, so is silent.
+            if isinstance(schema.pad, bytes):
+                check_padding(schema.pad, name=f'{self.alias}: [OptNo {code}]',
+                              verdict=engine_verdict(_MIMIC_PADN, 'options'))
 
         opt = Data_PadOption(
             type=schema.type,

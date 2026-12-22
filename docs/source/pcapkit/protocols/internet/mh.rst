@@ -497,6 +497,41 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        hands the rest on; another, or one whose fields run past the options,
        by its Length, silently. The sub-option lists, which Scapy reads none
        of, are as unset (:file:`scapy/layers/inet6.py`)
+   * - Mobility Header, the padding of a ``PadN`` option,
+       :meth:`MH._read_opt_pad <pcapkit.protocols.internet.mh.protocol.MH._read_opt_pad>`
+     - unset
+     - octets that are not zeros (:rfc:`6275#section-6.2.3`) are kept and warned
+       of on a parse and a rebuild, and a construction refuses them, through
+       :func:`~pcapkit.corekit.schema.padding.check_padding` (:issue:`3945`)
+   * -
+     - ``wireshark``
+     - they are read silently and built, as a ``PadN`` mobility option's octets
+       are shown with no expert info (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - they are read silently and built, as ``moboptcls`` maps a ``PadN`` to
+       ``PadN``, which reads them through a ``StrLenField`` and checks none
+       (:file:`scapy/layers/inet6.py`)
+   * - Mobility Header, the padding of a Flow Identification ``PadN``
+       sub-option, :meth:`MH._read_fid_suboptions
+       <pcapkit.protocols.internet.mh.protocol.MH._read_fid_suboptions>`
+     - unset
+     - as for the ``PadN`` option above (:rfc:`6089#section-4.2.1.2`)
+   * -
+     - ``wireshark``
+     - as unset, since Wireshark decodes no Flow Identification sub-option: it
+       notes the option's data as not dissected whatever it holds, which flags
+       none (:file:`dissectors/packet-mip6.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no Mobility Header (:file:`dpkt/ip6.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no class for the Flow Identification option,
+       which ``MIP6OptUnknown`` reads as octets (:file:`scapy/layers/inet6.py`)
 
 Auxiliary Data
 --------------

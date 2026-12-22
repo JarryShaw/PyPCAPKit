@@ -6,7 +6,8 @@ mobility option, and of a Flow Identification ``PadN`` sub-option, were held by
 a :class:`~pcapkit.corekit.fields.strings.PaddingField` that packed zeros, so
 ``0106aabbccddeeff`` came back as ``0106000000000000``. The contents are
 kept on the data model (``data``) and written back; a fresh build writes
-zeros. The root cause is #1223.
+zeros. The root cause is #1223. Contents that are not zeros warn on a parse
+and a rebuild, and a fresh construction refuses them (#3945).
 
 Every case builds its own octets in memory and reads no capture. :class:`MH` is
 imported inside each test.
@@ -15,6 +16,9 @@ imported inside each test.
 
 import io
 import unittest
+
+from pcapkit.utilities.exceptions import ProtocolError
+from pcapkit.utilities.warnings import ProtocolWarning
 
 
 class TestMHPadNContents(unittest.TestCase):
@@ -25,10 +29,12 @@ class TestMHPadNContents(unittest.TestCase):
 
         # BRR, then a PadN of Option Length 6 with non-zero contents
         raw = bytes.fromhex('3b01000000000000' '0106aabbccddeeff')
-        parsed = MH(io.BytesIO(raw), len(raw), extension=True)
+        with self.assertWarnsRegex(ProtocolWarning, 'invalid padding'):
+            parsed = MH(io.BytesIO(raw), len(raw), extension=True)
         option = next(iter(parsed.info.options.values()))
         self.assertEqual(option.data, bytes.fromhex('aabbccddeeff'))
-        self.assertEqual(bytes(MH.from_data(parsed.info).data).hex(), raw.hex())
+        with self.assertWarnsRegex(ProtocolWarning, 'invalid padding'):
+            self.assertEqual(bytes(MH.from_data(parsed.info).data).hex(), raw.hex())
 
     def test_padn_option_make_writes_zeros_unless_given(self) -> None:
         from pcapkit.const.mh.option import Option
@@ -54,13 +60,16 @@ class TestMHPadNContents(unittest.TestCase):
                                         data={'options': [(Option.Flow_Identification_Mobility_Option, args)]}))
 
         zeros = build({'length': 2})
-        raw = build({'length': 2, 'data': b'\xaa\xbb'})
-        self.assertEqual(raw.replace(b'\x01\x02\xaa\xbb', b'\x01\x02\x00\x00'), zeros)
-        self.assertNotEqual(raw, zeros)
+        with self.assertRaisesRegex(ProtocolError, r'\[FID SubOpt 1\]: invalid padding'):
+            build({'length': 2, 'data': b'\xaa\xbb'})
 
-        parsed = MH(io.BytesIO(raw), len(raw), extension=True).info
-        rebuilt = bytes(MH.from_fields(next=parsed.next, type=parsed.type, checksum=parsed.chksum, data=parsed))
-        self.assertEqual(rebuilt.hex(), raw.hex())
+        # the sub-option's PadN comes first; the option list's own PadN follows it
+        raw = zeros.replace(b'\x01\x02\x00\x00', b'\x01\x02\xaa\xbb', 1)
+        self.assertNotEqual(raw, zeros)
+        with self.assertWarnsRegex(ProtocolWarning, r'\[FID SubOpt 1\]: invalid padding'):
+            parsed = MH(io.BytesIO(raw), len(raw), extension=True).info
+        with self.assertWarnsRegex(ProtocolWarning, r'\[FID SubOpt 1\]: invalid padding'):
+            self.assertEqual(bytes(MH.from_data(parsed).data).hex(), raw.hex())
 
 
 if __name__ == '__main__':

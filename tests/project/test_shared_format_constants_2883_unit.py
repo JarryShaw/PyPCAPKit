@@ -145,6 +145,8 @@ FAMILIES = {
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
     # length callbacks they share.
     'pcapkit.protocols.internet.ipv6_ext.schema': ('internet.hopopt', 'internet.ipv6_opts'),
+    # HOPOPT, IPv6-Opts and MH subclass IPv6_Ext, whose PadN mimic table they share (#3945).
+    'pcapkit.protocols.internet.ipv6_ext.const': ('internet.hopopt', 'internet.ipv6_opts', 'internet.mh'),
     # LinuxSLL1 and LinuxSLL2 subclass LinuxSLL, whose next-layer and link-address
     # checks they share.
     'pcapkit.protocols.link.linux_sll.protocol': ('link.linux_sll1', 'link.linux_sll2'),
