@@ -69,7 +69,7 @@ from pcapkit.protocols.application.mqttv311.data import Subscribe as Data_Subscr
 from pcapkit.protocols.application.mqttv311.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv311.data import Unsubscribe as Data_Unsubscribe
 from pcapkit.utilities.compat import Mapping
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -79,6 +79,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MQTTv311']
 
@@ -463,12 +464,12 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
 
         self._check_flags(type_, flags)
         self._check_connect_flags(connect)
-        mimic = engine_verdict(self._mimic, 'value')
+        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
         if connect & 0x40 and not connect & 0x80:
-            nonconforming('MQTT v3.1.1: invalid CONNECT: Password Flag set without the User Name Flag', mimic=mimic)
+            report('MQTT v3.1.1: invalid CONNECT: Password Flag set without the User Name Flag', verdict=mimic)
         if not client_id and not connect & 0x02:
-            nonconforming('MQTT v3.1.1: invalid CONNECT: empty Client Identifier without Clean Session',
-                          mimic=mimic)
+            report('MQTT v3.1.1: invalid CONNECT: empty Client Identifier without Clean Session',
+                   verdict=mimic)
         if will_topic is not None:
             self._check_topic_name(will_topic, 'Will Topic')
         return Data_Connect(
@@ -737,14 +738,14 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = engine_verdict(self._mimic, 'value')
+        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, requested in entries:
             self._check_topic_filter(topic_filter)
             if requested & 0xFC:
-                nonconforming(f'MQTT v3.1.1: invalid Requested QoS: reserved bits {requested >> 2:#x} set', mimic=mimic)
+                report(f'MQTT v3.1.1: invalid Requested QoS: reserved bits {requested >> 2:#x} set', verdict=mimic)
             if requested & 0x03 == 3:
-                nonconforming('MQTT v3.1.1: invalid Requested QoS: 3, reserved', mimic=mimic)
+                report('MQTT v3.1.1: invalid Requested QoS: 3, reserved', verdict=mimic)
             subscriptions.append(Data_Subscription(
                 topic_filter=self._decode_utf8(topic_filter, 'Topic Filter'),
                 qos=Enum_QoS.get(requested & 0x03),
@@ -813,8 +814,8 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_flags(type_, flags)
         for code in body[offset:]:
             if code not in MQTTV311_SUBACK_CODES:
-                nonconforming(f'MQTT v3.1.1: invalid SUBACK return code: {code:#04x}, reserved',
-                              mimic=engine_verdict(self._mimic, 'value'))
+                report(f'MQTT v3.1.1: invalid SUBACK return code: {code:#04x}, reserved',
+                       verdict=engine_verdict(self._mimic, 'value'))
         return Data_SubAck(
             version=MQTTV311_LEVEL,
             type=type_,
