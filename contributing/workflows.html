@@ -914,7 +914,15 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p><strong>Experimental Tests</strong>, <strong>Python Compatibility</strong></p></td>
 <td><p>–</p></td>
 </tr>
-<tr class="row-even"><td><p>CI Timing</p></td>
+<tr class="row-even"><td><p>Experimental Re-run</p></td>
+<td><p><code class="file docutils literal notranslate"><span class="pre">experimental-rerun.yml</span></code></p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p><strong>Experimental Tests</strong></p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-odd"><td><p>CI Timing</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">ci-timing.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -922,7 +930,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Python Versions</p></td>
+<tr class="row-even"><td><p>Python Versions</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -930,7 +938,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Issue and PR Kinds</p></td>
+<tr class="row-odd"><td><p>Issue and PR Kinds</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">cron-issue-pr-kinds.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -938,7 +946,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Sync Develop</p></td>
+<tr class="row-even"><td><p>Sync Develop</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">sync-develop.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -946,7 +954,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Stable Branch</p></td>
+<tr class="row-odd"><td><p>Stable Branch</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">stable-branch.yml</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">main</span></code></p></td>
 <td><p>–</p></td>
@@ -954,7 +962,7 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 <td><p>–</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Engine Benchmark</p></td>
+<tr class="row-even"><td><p>Engine Benchmark</p></td>
 <td><p><code class="file docutils literal notranslate"><span class="pre">benchmark.yml</span></code></p></td>
 <td><p>–</p></td>
 <td><p>–</p></td>
@@ -967,8 +975,9 @@ page is the repository-wide graph; the release pipeline, job by job, is on
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Only Coverage Comment and CI Reports fire <em>exclusively</em> on <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code>,
-having nothing to do without a completed run to report. Every other workflow
+<p>Only Coverage Comment, CI Reports and Experimental Re-run fire <em>exclusively</em> on
+<code class="docutils literal notranslate"><span class="pre">workflow_run</span></code>, having nothing to do without a completed run to report or re-run.
+Every other workflow
 with one pairs it with a direct trigger – a Saturday <code class="docutils literal notranslate"><span class="pre">schedule</span></code> for Vendor
 Update, Conda Update and GitHub Pages, a <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag push for Create Release –
 for when no upstream run exists to chain from.</p>
@@ -1032,6 +1041,9 @@ re-derives the list:</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">.github/workflows/ci-reports.yml</span></code>, its <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> trigger –
 <strong>CI Reports</strong> fires on completion of <strong>Experimental Tests</strong> and of <strong>Python
 Compatibility</strong>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.github/workflows/experimental-rerun.yml</span></code>, its <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> trigger –
+<strong>Experimental Re-run</strong> fires on completion of <strong>Experimental Tests</strong> on <code class="docutils literal notranslate"><span class="pre">main</span></code>
+and <code class="docutils literal notranslate"><span class="pre">develop</span></code>.</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> fires for <em>every</em> completion of the named workflow –
 success, failure, or skipped – and regardless of what triggered it,
@@ -1039,8 +1051,9 @@ including a pull request’s own run of Unit Tests. Every
 downstream workflow therefore re-checks <code class="docutils literal notranslate"><span class="pre">github.event.workflow_run.event</span></code>
 and <code class="docutils literal notranslate"><span class="pre">.head_branch</span></code> (or, for Create Release and Coverage Comment,
 <code class="docutils literal notranslate"><span class="pre">.conclusion</span></code>; for CI Reports, the event alone) itself before doing anything
-with an outward effect; none of
-the filtering happens in the <code class="docutils literal notranslate"><span class="pre">on:</span></code> block.</p>
+with an outward effect. Only Experimental Re-run filters in its <code class="docutils literal notranslate"><span class="pre">on:</span></code> block too,
+by <code class="docutils literal notranslate"><span class="pre">branches:</span></code>, which a fork’s branch of the same name passes, so its job checks
+the event and the branch again.</p>
 <p>Those checks say nothing about <em>which</em> commit was verified. A <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code>
 checks out <code class="docutils literal notranslate"><span class="pre">github.sha</span></code>, <code class="docutils literal notranslate"><span class="pre">main</span></code>’s tip when the event is raised, not
 <code class="docutils literal notranslate"><span class="pre">github.event.workflow_run.head_sha</span></code>, the commit the completed run tested, and
@@ -2506,6 +2519,26 @@ one Windows lacks skips by <code class="docutils literal notranslate"><span clas
 since macOS’s <code class="docutils literal notranslate"><span class="pre">RLIMIT_AS</span></code> is its <code class="docutils literal notranslate"><span class="pre">RLIMIT_RSS</span></code>. Python Versions’ weekly job
 counts neither leg, as neither gates anything.
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_macos_test_leg_3995.py</span></code> pins the job.</p>
+<p><strong>A leg that gets no runner</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4203">#4203</a>). GitHub cancels a job it cannot give
+a runner, with no step run and the check-run annotation “The job was not acquired by
+Runner of type hosted even after multiple attempts”, and the job’s
+<code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code> cannot help a job that never starts: run 51154029077 failed on
+three attempts with no test failing, as the macOS leg got no runner on each. By the
+owner’s ruling on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4203">#4203</a>, <strong>Experimental Re-run</strong> (<code class="file docutils literal notranslate"><span class="pre">experimental-rerun.yml</span></code>)
+re-runs the failed jobs of a push run to <code class="docutils literal notranslate"><span class="pre">main</span></code> or <code class="docutils literal notranslate"><span class="pre">develop</span></code> that did not pass,
+while its attempt is below <code class="docutils literal notranslate"><span class="pre">MAX_ATTEMPTS</span></code>, three, and only where every job that did
+not pass ran no step and carries an annotation holding <code class="docutils literal notranslate"><span class="pre">NO_RUNNER</span></code>, “not acquired by
+Runner”. It passes over a run re-run since, or one whose commit a newer push superseded,
+as <code class="docutils literal notranslate"><span class="pre">current</span></code> skips a superseded run’s legs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1903">#1903</a>). Its job holds
+<code class="docutils literal notranslate"><span class="pre">actions:</span> <span class="pre">write</span></code> and <code class="docutils literal notranslate"><span class="pre">checks:</span> <span class="pre">read</span></code>, checks nothing out, and reads the run and its
+annotations through <strong class="program">gh</strong>; a failed call passes the run over with a warning.
+Whether a re-run that <code class="docutils literal notranslate"><span class="pre">GITHUB_TOKEN</span></code> requests raises <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> again once it
+completes is unmeasured; where it does not, a run gets one re-run.
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_experimental_rerun_4203.py</span></code> pins the workflow and runs its
+step. GitHub Pages’ <code class="docutils literal notranslate"><span class="pre">deploy-pages</span></code> and Vendor Update’s <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code>, which lost
+runners the same way, run on <code class="docutils literal notranslate"><span class="pre">ubuntu-latest</span></code> instead, as none of their steps needs
+macOS, so no job that gates a run installs <code class="docutils literal notranslate"><span class="pre">latest</span></code> on macOS, and a missing macOS
+build holds it back nowhere.</p>
 </section>
 <section id="test-tiers">
 <h2>Test Tiers<a class="headerlink" href="#test-tiers" title="Link to this heading">¶</a></h2>
@@ -2640,6 +2673,26 @@ markers resolve to nothing on <code class="docutils literal notranslate"><span c
 <code class="docutils literal notranslate"><span class="pre">latest</span></code> step as that leg’s extras, and
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_whole_suite_on_latest_1958.py</span></code> pins the set and the gates it
 closes.</p>
+<p>A gate the scan cannot read still gates, on nothing it can name, so
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745.py</span></code> refuses it rather than read it as
+requiring nothing:</p>
+<ul class="simple">
+<li><p>a probe of a module it cannot name, needed or asked to be absent, alone or beside
+probes it can;</p></li>
+<li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
+a helper, under a negation too;</p></li>
+<li><p>a flag or name bound more than once, or one, or the module a flag is read through,
+that a scope around the gate binds;</p></li>
+<li><p>in a module that may rebind its own names, as through <code class="docutils literal notranslate"><span class="pre">globals()</span></code>, <code class="docutils literal notranslate"><span class="pre">setattr</span></code>,
+<code class="docutils literal notranslate"><span class="pre">exec</span></code> or a <a class="reference external" href="https://docs.python.org/3/library/unittest.mock.html#module-unittest.mock" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">unittest.mock</span></code></a> patch of the module, every flag and name a gate
+reads (a patch naming its attribute, only that name);</p></li>
+<li><p>an inline gate whose source text another gate of the module reads differently;</p></li>
+<li><p>a flag read through its module that the gating module also defines, whose
+<code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">flag)</span></code> key would hold both; and</p></li>
+<li><p>a <code class="docutils literal notranslate"><span class="pre">skipUnless</span></code> whose condition is hidden behind <code class="docutils literal notranslate"><span class="pre">*</span></code> or <code class="docutils literal notranslate"><span class="pre">**</span></code>.</p></li>
+</ul>
+<p>A flag whose condition is not a distribution, as a <code class="docutils literal notranslate"><span class="pre">shutil.which</span></code> or <code class="docutils literal notranslate"><span class="pre">os.name</span></code> one,
+is named in <code class="docutils literal notranslate"><span class="pre">NON_DISTRIBUTION_FLAGS</span></code> instead (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4224">#4224</a>).</p>
 </section>
 <section id="project-pins">
 <h2>Project Pins<a class="headerlink" href="#project-pins" title="Link to this heading">¶</a></h2>
