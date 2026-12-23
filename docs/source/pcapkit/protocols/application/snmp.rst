@@ -46,6 +46,9 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
    :no-members:
    :show-inheritance:
 
+   .. autoattribute:: _mimic
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: alias
@@ -67,7 +70,6 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
 
    .. automethod:: _version_of
    .. automethod:: _make_version
-   .. automethod:: _mimic
    .. automethod:: _make_string
    .. automethod:: _read_enum
    .. automethod:: _make_enum

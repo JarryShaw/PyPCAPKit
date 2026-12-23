@@ -7,6 +7,10 @@ read.
 .. versionadded:: 1.12.0
 
 """
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = [
     'SNMP_INT32_MIN', 'SNMP_INT32_MAX', 'SNMP_UINT32_MAX', 'SNMP_UINT64_MAX', 'SNMP_MAX_BINDINGS',
@@ -80,7 +84,7 @@ SNMP_MIMIC = {
     'address': {'wireshark': 'accept', 'scapy': 'refuse'},
     'oid': {'wireshark': 'accept', 'scapy': 'accept'},
     'oid_name': {'scapy': 'accept'},
-}
+}  # type: dict[str, dict[str, Verdict]]
 #: The octets of a 64-bit integer, which Wireshark reads an INTEGER into, an
 #: unsigned one with a ninth, leading zero; the ``_long`` sites of
 #: :data:`SNMP_MIMIC` are those past it.

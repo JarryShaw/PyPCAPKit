@@ -72,7 +72,7 @@ from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -359,23 +359,6 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         return data.version
 
     @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':  # pylint: disable=unused-argument
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken, as the members' Mimic Mode tables name it.
-
-        Returns:
-            As :data:`~pcapkit.protocols.application.rip.const.RIP_MIMIC` lists
-            them: Wireshark and Scapy read every value these rules check
-            silently; :obj:`None` for DPKT, whose ``UDP`` dispatches no port to its
-            ``RIP``.
-
-        """
-        return RIP_MIMIC.get(config.MIMIC or '')  # type: ignore[return-value]
-
-    @staticmethod
     def _held(schema: 'Schema', name: 'str') -> 'Optional[int]':
         """Octets of the field ``name`` of ``schema`` the data holds.
 
@@ -447,15 +430,15 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             request = schema.update_request
             self._check_update_version(schema, 'update_request', request.version)
             if request.reserved and self._held(schema, 'update_request') is None:
-                nonconforming(f'{self.alias}: Update Request: must-be-zero octets: {request.reserved:#08x}',
-                              mimic=self._mimic('update_reserved'))
+                report(f'{self.alias}: Update Request: must-be-zero octets: {request.reserved:#08x}',
+                       verdict=engine_verdict(RIP_MIMIC, 'update_reserved'))
             return [('update_request', Data_UpdateRequest(version=request.version, reserved=request.reserved))]
         if schema.command in RIP_UPDATE_COMMANDS:
             update = schema.update
             self._check_update_version(schema, 'update', update.version)
             held = self._held(schema, 'update')
             if update.flush not in (0, 1) and (held is None or held > 1):
-                nonconforming(f'{self.alias}: invalid flush: {update.flush}', mimic=self._mimic('flush'))
+                report(f'{self.alias}: invalid flush: {update.flush}', verdict=engine_verdict(RIP_MIMIC, 'flush'))
             return [('update', Data_Update(version=update.version, flush=update.flush, sequence=update.sequence))]
         return []
 
@@ -542,7 +525,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
 
         """
         if command in RIP_ENTRY_COMMANDS and count > limit:
-            nonconforming(f'{self.alias}: {count} entries, over {limit}', mimic=self._mimic('entries'))
+            report(f'{self.alias}: {count} entries, over {limit}', verdict=engine_verdict(RIP_MIMIC, 'entries'))
 
     def _flag_wireshark(self, length: 'Optional[int]') -> 'None':
         """Warn of what Wireshark flags in the message, where :data:`~pcapkit.utilities.config.MIMIC` is it.
@@ -600,7 +583,8 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                 if self._wireshark_throws(offset + 16, offset + RIP_ENTRY_LENGTH, total):
                     return
             elif not (family == RIP_AUTHENTICATION and authenticated and total - offset == RIP_ENTRY_LENGTH):
-                anomalous(f'{self.alias}: octet {offset}: unknown address family {family}, which Wireshark flags')
+                report(f'{self.alias}: octet {offset}: unknown address family {family}, which Wireshark flags',
+                       refused=None, verdict=engine_verdict(RIP_MIMIC, 'family'))
                 if self._wireshark_throws(offset, offset + RIP_ENTRY_LENGTH, total):
                     return
             offset += RIP_ENTRY_LENGTH
@@ -631,8 +615,9 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if bound <= held:
             return False
         if bound > total:
-            anomalous(f'{self.alias}: a read of octets {start} to {end - 1} runs past the {total}-octet '
-                      'message, which Wireshark marks malformed')
+            report(f'{self.alias}: a read of octets {start} to {end - 1} runs past the {total}-octet '
+                   'message, which Wireshark marks malformed', refused=None,
+                   verdict=engine_verdict(RIP_MIMIC, 'malformed'))
         return True
 
     def _make_mapping(self, value: 'Any', name: 'str', defaults: 'dict[str, Any]') -> 'dict[str, Any]':

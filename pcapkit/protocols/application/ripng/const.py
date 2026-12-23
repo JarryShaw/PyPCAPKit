@@ -4,6 +4,10 @@
 .. versionadded:: 1.13.0
 
 """
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['RIPNG_VERSION', 'RIPNG_COMMANDS', 'RIPNG_RESPONSE', 'RIPNG_NEXT_HOP', 'RIPNG_PREFIX_LENGTH',
            'RIPNG_MIMIC']
@@ -21,8 +25,14 @@ RIPNG_NEXT_HOP = 0xFF
 #: The longest prefix, in bits, an IPv6 prefix has (:rfc:`2080#section-2.1`).
 RIPNG_PREFIX_LENGTH = 128
 
-#: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
-#: breaking a rule :class:`~pcapkit.protocols.application.ripng.protocol.RIPng`
-#: checks: Wireshark reads every one silently. DPKT and Scapy, left out, are as
-#: unset, as its Mimic Mode table says.
-RIPNG_MIMIC = {'wireshark': 'accept'}
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark
+#: reads silently a value breaking a rule
+#: :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` checks. DPKT and
+#: Scapy, left out, are as unset, as its Mimic Mode table says.
+RIPNG_MIMIC = {
+    'reserved': {'wireshark': 'accept'},
+    'prefix_len': {'wireshark': 'accept'},
+    'metric': {'wireshark': 'accept'},
+    'next_hop': {'wireshark': 'accept'},
+}  # type: dict[str, dict[str, Verdict]]

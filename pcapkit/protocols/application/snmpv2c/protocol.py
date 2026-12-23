@@ -44,7 +44,6 @@ from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_p
 from pcapkit.protocols.application.snmpv2c.const import SNMPV2C_VERSION
 from pcapkit.protocols.application.snmpv2c.data import SNMPv2c as Data_SNMPv2c
 from pcapkit.protocols.application.snmpv2c.schema import SNMPv2c as Schema_SNMPv2c
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -135,6 +134,9 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
     as ``raw``, which :meth:`make` writes back, so that it rebuilds byte for byte.
 
     """
+
+    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` has them.
+    _mimic = SNMP_MIMIC
 
     ##########################################################################
     # Properties.
@@ -335,20 +337,3 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
         for name in data['pdu']:
             fields[name] = data['pdu'][name]
         return fields
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken, a key of
-                :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC`.
-
-        Returns:
-            As :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` lists
-            them; :obj:`None` where the engine flags the value, and for DPKT, which
-            has no SNMP layer. The SNMPv2c page's Mimic Mode table cites the code.
-
-        """
-        return SNMP_MIMIC[site].get(config.MIMIC or '')  # type: ignore[return-value]

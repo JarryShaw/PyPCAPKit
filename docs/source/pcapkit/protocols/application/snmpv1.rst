@@ -39,6 +39,9 @@ message behind UDP stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, with
    :no-members:
    :show-inheritance:
 
+   .. autoattribute:: _mimic
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -55,7 +58,6 @@ message behind UDP stays :class:`~pcapkit.protocols.misc.raw.protocol.Raw`, with
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _mimic
 
 .. _mimic-mode-snmpv1:
 

@@ -55,7 +55,6 @@ port 521 binds it, as the base's Version octet cannot give it (:doc:`rip`).
    .. automethod:: _make_data
    .. automethod:: _read_entry
    .. automethod:: _make_entry
-   .. automethod:: _mimic
    .. automethod:: _flag_wireshark
    .. automethod:: _make_version
    .. automethod:: _check_version

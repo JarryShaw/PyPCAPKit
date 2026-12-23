@@ -46,7 +46,7 @@ from pcapkit.protocols.application.ripng.data import RIPng as Data_RIPng
 from pcapkit.protocols.application.ripng.schema import RTE as Schema_RTE
 from pcapkit.protocols.application.ripng.schema import RIPng as Schema_RIPng
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -192,7 +192,8 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             entries=entries,
         )
         if schema.reserved and self._held(schema, 'reserved') is None:
-            nonconforming(f'RIPng: must-be-zero field: {schema.reserved:#06x}', mimic=self._mimic('reserved'))
+            report(f'RIPng: must-be-zero field: {schema.reserved:#06x}',
+                   verdict=engine_verdict(RIPNG_MIMIC, 'reserved'))
 
         self._flag_wireshark(length)
 
@@ -302,13 +303,14 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         """
         if whole:
             if entry.prefix_len > RIPNG_PREFIX_LENGTH:
-                nonconforming(f'RIPng: entry {index}: invalid prefix length: {entry.prefix_len}',
-                              mimic=self._mimic('prefix_len'))
+                report(f'RIPng: entry {index}: invalid prefix length: {entry.prefix_len}',
+                       verdict=engine_verdict(RIPNG_MIMIC, 'prefix_len'))
             if command == RIPNG_RESPONSE and entry.metric != RIPNG_NEXT_HOP and not 1 <= entry.metric <= RIP_INFINITY:
-                nonconforming(f'RIPng: entry {index}: invalid metric: {entry.metric}', mimic=self._mimic('metric'))
+                report(f'RIPng: entry {index}: invalid metric: {entry.metric}',
+                       verdict=engine_verdict(RIPNG_MIMIC, 'metric'))
             if entry.metric == RIPNG_NEXT_HOP and (entry.route_tag or entry.prefix_len):
-                nonconforming(f'RIPng: entry {index}: next hop with route tag {entry.route_tag} and prefix '
-                              f'length {entry.prefix_len}', mimic=self._mimic('next_hop'))
+                report(f'RIPng: entry {index}: next hop with route tag {entry.route_tag} and prefix '
+                       f'length {entry.prefix_len}', verdict=engine_verdict(RIPNG_MIMIC, 'next_hop'))
         return Data_RTE(
             prefix=entry.prefix,
             route_tag=entry.route_tag,
@@ -340,24 +342,6 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             prefix_len=self._make_uint(given['prefix_len'], bits=8, name=f'{name} prefix length'),
             metric=self._make_uint(given['metric'], bits=8, name=f'{name} metric'),
         )
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':  # pylint: disable=unused-argument
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken, as the Mimic Mode table names it.
-
-        Returns:
-            As :data:`~pcapkit.protocols.application.ripng.const.RIPNG_MIMIC`
-            lists them: Wireshark reads every value these rules check silently;
-            :obj:`None` for DPKT, whose ``UDP`` dispatches no port, and for Scapy,
-            whose ``RIPng`` is in :file:`scapy/contrib/ripng.py`, which ``scapy.all``
-            does not load.
-
-        """
-        return RIPNG_MIMIC.get(config.MIMIC or '')  # type: ignore[return-value]
 
     def _flag_wireshark(self, length: 'Optional[int]') -> 'None':
         """Warn where Wireshark marks the message malformed, where :data:`~pcapkit.utilities.config.MIMIC` is it.

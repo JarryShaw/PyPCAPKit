@@ -51,11 +51,11 @@ import threading
 from typing import TYPE_CHECKING
 
 from pcapkit.const.snmpv2.pdu_type import PDUType as Enum_PDUType
-from pcapkit.protocols.application.snmp.const import SNMP_INT32_MAX, SNMP_MIMIC
+from pcapkit.protocols.application.snmp.const import SNMP_INT32_MAX
 from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
-from pcapkit.protocols.application.snmpv3.const import (SNMPV3_AUTH_FLAG, SNMPV3_CONFIRMED,
-                                                        SNMPV3_FLAGS_LENGTH, SNMPV3_MAX_SIZE_MIN,
-                                                        SNMPV3_MIMIC, SNMPV3_PRIV_FLAG,
+from pcapkit.protocols.application.snmpv3.const import (_SNMPV3_MIMIC, SNMPV3_AUTH_FLAG,
+                                                        SNMPV3_CONFIRMED, SNMPV3_FLAGS_LENGTH,
+                                                        SNMPV3_MAX_SIZE_MIN, SNMPV3_PRIV_FLAG,
                                                         SNMPV3_REPORTABLE_FLAG, SNMPV3_RESERVED_MAX,
                                                         SNMPV3_RESERVED_SHIFT, SNMPV3_USER_NAME_MAX,
                                                         SNMPV3_USM, SNMPV3_VERSION)
@@ -64,8 +64,7 @@ from pcapkit.protocols.application.snmpv3.data import Flags as Data_Flags
 from pcapkit.protocols.application.snmpv3.data import ScopedPDU as Data_ScopedPDU
 from pcapkit.protocols.application.snmpv3.data import SNMPv3 as Data_SNMPv3
 from pcapkit.protocols.application.snmpv3.schema import SNMPv3 as Schema_SNMPv3
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -163,6 +162,12 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
     which :meth:`make` writes back, so that it rebuilds byte for byte.
 
     """
+
+    #: Each site's verdicts, those of
+    #: :data:`~pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC` and the PDU's
+    #: of :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` but Scapy's,
+    #: with Wireshark flagging an empty msgUserName.
+    _mimic = _SNMPV3_MIMIC
 
     ##########################################################################
     # Properties.
@@ -567,24 +572,24 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         self._check_range(header['msgMaxSize'], 'msgMaxSize', SNMPV3_MAX_SIZE_MIN, SNMP_INT32_MAX, 'bound')
         size = len(header['msgFlags'])
         if size != SNMPV3_FLAGS_LENGTH:
-            nonconforming(f'SNMPv3: invalid msgFlags: {size} octet(s), not {SNMPV3_FLAGS_LENGTH}',
-                          mimic=self._mimic('flags_size'))
+            report(f'SNMPv3: invalid msgFlags: {size} octet(s), not {SNMPV3_FLAGS_LENGTH}',
+                   verdict=engine_verdict(self._mimic, 'flags_size'))
         if flags.reserved:
-            nonconforming(f'SNMPv3: invalid msgFlags: reserved bits {flags.reserved:#x} set',
-                          mimic=self._mimic('reserved'))
+            report(f'SNMPv3: invalid msgFlags: reserved bits {flags.reserved:#x} set',
+                   verdict=engine_verdict(self._mimic, 'reserved'))
         if flags.priv and not flags.auth:
-            nonconforming('SNMPv3: invalid msgFlags: the privFlag without the authFlag',
-                          mimic=self._mimic('level'))
+            report('SNMPv3: invalid msgFlags: the privFlag without the authFlag',
+                   verdict=engine_verdict(self._mimic, 'level'))
         if flags.priv == isinstance(scoped, Data_ScopedPDU):
             form = 'a plaintext ScopedPDU' if flags.priv else 'an encryptedPDU'
             state = 'set' if flags.priv else 'clear'
-            nonconforming(f'SNMPv3: invalid msgData: {form} with the privFlag {state}',
-                          mimic=self._mimic('privacy'))
+            report(f'SNMPv3: invalid msgData: {form} with the privFlag {state}',
+                   verdict=engine_verdict(self._mimic, 'privacy'))
         if isinstance(scoped, Data_ScopedPDU):
             confirmed = int(scoped.pdu.type) in SNMPV3_CONFIRMED
             if flags.reportable != confirmed:
-                nonconforming(f'SNMPv3: invalid msgFlags: the reportableFlag {int(flags.reportable)} '
-                              f'for a {scoped.pdu.type.name}', mimic=self._mimic('reportable'))
+                report(f'SNMPv3: invalid msgFlags: the reportableFlag {int(flags.reportable)} '
+                       f'for a {scoped.pdu.type.name}', verdict=engine_verdict(self._mimic, 'reportable'))
         self._check_range(header['msgSecurityModel'], 'msgSecurityModel', 1, SNMP_INT32_MAX, 'bound')
 
     def _check_usm(self, usm: 'Data_USM') -> 'None':
@@ -598,12 +603,13 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         self._check_range(usm.engine_boots, 'msgAuthoritativeEngineBoots', 0, SNMP_INT32_MAX, 'bound')
         self._check_range(usm.engine_time, 'msgAuthoritativeEngineTime', 0, SNMP_INT32_MAX, 'bound')
         if len(usm.user_name) > SNMPV3_USER_NAME_MAX:
-            nonconforming(f'SNMPv3: invalid msgUserName: {len(usm.user_name)} octets, past '
-                          f'{SNMPV3_USER_NAME_MAX}', mimic=self._mimic('user_name'))
-        elif not usm.user_name and config.MIMIC == 'wireshark':
+            report(f'SNMPv3: invalid msgUserName: {len(usm.user_name)} octets, past '
+                   f'{SNMPV3_USER_NAME_MAX}', verdict=engine_verdict(self._mimic, 'user_name'))
+        elif not usm.user_name:
             # NOTE: RFC 3414 allows it, as discovery sends it; Wireshark's SIZE(1..32) flags
             # it, which the mimic owes as a warning, never a refusal (#3359).
-            anomalous('SNMPv3: msgUserName: empty, which Wireshark flags')
+            report('SNMPv3: msgUserName: empty, which Wireshark flags', refused=None,
+                   verdict=engine_verdict(self._mimic, 'user_name_empty'))
 
     def _make_flag(self, value: 'Any', name: 'str') -> 'bool':
         """Check a msgFlags bit given to :meth:`make`.
@@ -671,25 +677,3 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
         except Exception as error:
             # NOTE: As in ``read``, pycrate's encoder raises from its own hierarchies.
             raise ProtocolError(f'SNMPv3: cannot encode UsmSecurityParameters: {error}') from error
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken, a key of
-                :data:`~pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC` or
-                of :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC`.
-
-        Returns:
-            As those tables list them, but :obj:`None` for Scapy, which has no
-            SNMPv3 dissector, and for DPKT, which has no SNMP layer. The SNMPv3
-            page's Mimic Mode table cites the code.
-
-        """
-        engine = config.MIMIC or ''
-        if engine == 'scapy':
-            return None
-        table = SNMPV3_MIMIC[site] if site in SNMPV3_MIMIC else SNMP_MIMIC[site]
-        return table.get(engine)  # type: ignore[return-value]
