@@ -164,6 +164,8 @@ def move_latest(sources: 'dict[str, Any]', image: 'str') -> 'dict[str, Any]':
 #: Stable builds of a new CPython for every image ``ubuntu-latest`` may mean, and macOS.
 EVERYWHERE = (('linux', '22.04', 'x64'), ('linux', '24.04', 'x64'), ('linux', '26.04', 'x64'),
               ('darwin', None, 'arm64'), ('darwin', None, 'x64'))
+#: Every build but Ubuntu 26.04's, one of the images ``ubuntu-latest`` may mean.
+NO_26_04 = tuple(target for target in EVERYWHERE if target[1] != '26.04')
 
 
 def three_eleven_ends_and_three_sixteen_ships(sources: 'dict[str, Any]') -> 'dict[str, Any]':
@@ -392,13 +394,14 @@ class TestTheTiers(unittest.TestCase):
     def test_the_labels_come_from_the_workflows(self) -> None:
         """``matrix.os || 'ubuntu-latest'``; a literal ``os`` axis; where ``latest`` is installed.
 
-        No job has a literal ``os`` axis since the conda jobs build one noarch package (#3133).
+        No job has a literal ``os`` axis since the conda jobs build one noarch package (#3133), and
+        none installs ``latest`` on macOS since ``deploy-pages`` and ``vendor-update`` moved off it (#4203).
 
         """
         found = context(snapshot()).labels
         self.assertEqual(found, {'default': ['ubuntu-latest'],
                                  'supported': ['ubuntu-latest'],
-                                 'latest': ['macos-latest', 'ubuntu-latest']})
+                                 'latest': ['ubuntu-latest']})
 
     def test_ubuntu_latest_counts_as_its_image_and_every_newer_one(self) -> None:
         module = updater()
@@ -525,13 +528,21 @@ class TestTheTiers(unittest.TestCase):
         self.assertIn('latest moves to 3.16', plan['title'])
         self.assertIn('latest = "3.16"\n', texts['.github/python-versions.toml'])
 
-    def test_latest_stays_while_the_newest_bugfix_branch_lacks_a_macos_build(self) -> None:
+    def test_latest_stays_while_the_newest_bugfix_branch_lacks_a_build_ubuntu_latest_may_mean(self) -> None:
         sources = set_status(as_of_the_file(snapshot()), '3.16', 'bugfix')
-        add_build(sources, '3.16.0', True, EVERYWHERE[:3])
+        add_build(sources, '3.16.0', True, NO_26_04)
         _, plan, _ = plan_for(self, sources)
         self.assertEqual(plan['latest'], ['3.15', '3.15'])
         self.assertEqual(changes(plan), {'3.16': (None, {'tier': 'supported'})})
         self.assertTrue(any('`latest` stays older' in text for text in notes(plan, 'warning')), plan['notes'])
+
+    def test_a_missing_macos_build_holds_latest_back_nowhere(self) -> None:
+        """#4203: no job that gates a run installs ``latest`` on macOS, so a build for Linux alone moves it."""
+        sources = set_status(as_of_the_file(snapshot()), '3.16', 'bugfix')
+        add_build(sources, '3.16.0', True, EVERYWHERE[:3])
+        _, plan, _ = plan_for(self, sources)
+        self.assertEqual(plan['latest'], ['3.15', '3.16'])
+        self.assertFalse(any('`latest` stays older' in text for text in notes(plan, 'warning')), plan['notes'])
         # #3133: no supported leg runs on macOS, where the conda jobs' legs did.
         self.assertFalse(any('supported 3.16' in text for text in notes(plan, 'warning')), plan['notes'])
 
@@ -539,7 +550,7 @@ class TestTheTiers(unittest.TestCase):
         """Each newer bugfix branch without a ``latest`` build is passed over, newest first, with a warning; with
         none to fall back to, the plan is refused."""
         sources = set_status(set_status(as_of_the_file(snapshot()), '3.16', 'bugfix'), '3.17', 'bugfix')
-        add_build(sources, '3.16.0', True, EVERYWHERE[:3])
+        add_build(sources, '3.16.0', True, NO_26_04)
         result = updater().compute_cpython(frozen()['versions']['cpython'], context(sources))
         self.assertEqual(result.latest, '3.15')
         self.assertEqual([note.text.split(' ')[0] for note in result.notes if '`latest` stays older' in note.text],

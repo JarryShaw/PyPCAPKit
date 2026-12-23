@@ -4,9 +4,10 @@ name: Experimental Tests
 # workflow of its own so that nothing waits on its legs (#1732): a
 # `workflow_run` consumer of "Unit Tests" fires only once that run completes,
 # and GraalPy's leg can take the job's whole cap. No `workflow_run` names this
-# workflow but ci-reports.yml's, which posts a finished run's report and holds
-# up nothing (#2030); it has no `workflow_call` trigger, and a job cannot
-# `needs:` one in another workflow.
+# workflow but ci-reports.yml's, which posts a finished run's report (#2030),
+# and experimental-rerun.yml's, which re-runs a leg that got no runner (#4203),
+# and neither holds up anything; it has no `workflow_call` trigger, and a job
+# cannot `needs:` one in another workflow.
 #
 # Its check names, `Python <version> (experimental)`, follow unit-tests.yml's
 # `Python <version>` form, a GraalPy part's `Python <version> (part <K>)
