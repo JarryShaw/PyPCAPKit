@@ -1289,6 +1289,7 @@ class DependencyGateScanTests(unittest.TestCase):
             'patch given an f-string of __name__': "mock.patch(f'{__name__}.N', 'scapy').start()",
             'patch given an f-string of __name__ as a str': "mock.patch(f'{__name__!s}.N', 'scapy').start()",
             'patch given __name__ added to': "mock.patch(__name__ + '.N', 'scapy').start()",
+            'patch given an f-string of __name__ with any width': "mock.patch(f'{__name__:>40}.N', 'scapy')",
             'its entry in sys.modules imported': "from sys import modules\nmock.patch.object(modules[__name__], 'N', 1)",
             'its entry got from sys.modules imported': ("from sys import modules\n"
                                                         "mock.patch.object(modules.get(__name__), 'N', 1)"),
@@ -1317,7 +1318,7 @@ class DependencyGateScanTests(unittest.TestCase):
             'another of its names, by attribute=': f"mock.patch.object({module}, attribute='OTHER', new=1)",
             'another of its names, by an f-string': "mock.patch(f'{__name__}.OTHER', 'scapy')",
             'another module by a converted f-string': "mock.patch(f'{__name__!r}.N', 'scapy')",
-            'another module by a padded f-string': "mock.patch(f'{__name__:>40}.N', 'scapy')",
+            'another module by a padded and cut f-string': "mock.patch(f'{__name__:>30.4}.N', 'scapy')",
             '__main__, which pytest never runs a module as': "mock.patch('__main__.N', 'scapy')",
             "another module's entry in sys.modules imported": ("from sys import modules\n"
                                                                "mock.patch.object(modules['os'], 'N', 1)"),
@@ -1426,6 +1427,177 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(case=label):
                 self.assertEqual(readings(self, self.tmp_path, probe + patched.format(arguments), condition),
                                  (frozenset(requires),) * 2)
+
+    def test_a_patch_that_may_reach_the_module_is_refused(self) -> None:
+        """A ``patch.object`` owner the scan cannot tell from the module patches the attribute it names, and any
+        name where that cannot be read: an attribute of a ``def`` or ``class``, what a helper returns that reaches
+        the module, an entry or import where ``sys.modules`` may be set to it, a decorated ``def``. So do a target
+        ``patch`` is given that cannot be spelt, ``patch.dict`` of what may be the module's namespace, and a private
+        patcher of :mod:`unittest.mock`. Another module, an attribute of one, a plain ``def`` or ``class``, what a
+        clean helper returns, a parameter, and an entry set to :data:`None` patch none (#4231)."""
+        probe = ('import importlib\nimport os\nimport sys\nimport types\nfrom unittest import mock\n'
+                 "from importlib.util import find_spec\nN = 'dpkt'\n")
+        klass = 'class C:\n    m = sys.modules[__name__]\n\n\n'
+        refused = {
+            'a class attribute': f"{klass}mock.patch.object(C.m, 'N', 1)",
+            'a function attribute': ("def f():\n    pass\n\n\nf.m = sys.modules[__name__]\n"
+                                     "mock.patch.object(f.m, 'N', 1)"),
+            'an attribute of it off its package': "import tests\nmock.patch.object(tests.test_read_unit.me, 'N', 1)",
+            'its attribute imported': "from tests.test_read_unit import me\nmock.patch.object(me, 'N', 1)",
+            'an imported module whose attribute is set': ("os.m = sys.modules[__name__]\n"
+                                                          "mock.patch.object(os.m, 'N', 1)"),
+            'an import after an entry is set': ("sys.modules['fake'] = sys.modules[__name__]\nimport fake\n"
+                                                "mock.patch.object(fake, 'N', 1)"),
+            'an entry set by patch.dict': ("mock.patch.dict(sys.modules, fake=sys.modules[__name__]).start()\n"
+                                           "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'what a helper spelling it returns': ("def me():\n"
+                                                  "    return importlib.import_module('tests.test_read_unit')\n\n\n"
+                                                  "X = me()\nmock.patch.object(X, 'N', 1)"),
+            'what a helper returning a class attribute returns': (f"{klass}def me():\n    return C.m\n\n\nX = me()\n"
+                                                                   "mock.patch.object(X, 'N', 1)"),
+            'a decorated def': ("def deco(f):\n    return sys.modules[__name__]\n\n\n@deco\ndef thing():\n"
+                                "    pass\n\n\nmock.patch.object(thing, 'N', 1)"),
+            'an attribute it cannot read': f"{klass}mock.patch.object(C.m, name, 1)",
+            'patch given a name it cannot read': "t = make()\nmock.patch(t, 1)",
+            'patch given the stem of __file__': ("import pathlib\n"
+                                                 "mock.patch('tests.' + pathlib.Path(__file__).stem + '.N', 1)"),
+            'patch given an f-string it cannot spell': "mock.patch(f'{x}.N', 1)",
+            'its namespace spelt to patch.dict': "mock.patch.dict('tests.test_read_unit.__dict__', {'N': 1})",
+            'its namespace built for patch.dict': "mock.patch.dict(__name__ + '.__dict__', N=1)",
+            "a class attribute's namespace given patch.dict": f"{klass}mock.patch.dict(C.m.__dict__, N=1)",
+            "a class attribute's vars given patch.dict": f"{klass}mock.patch.dict(vars(C.m), N=1)",
+            'mock._patch_object': "mock._patch_object(sys.modules[__name__], 'N', 1)",
+            "getattr's mock attribute it cannot spell": "getattr(mock, name)(sys.modules[__name__], 'N', 1)",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset(),) * 2)
+        # NOTE: Each goes red where _patched reads every mock.patch call as patching any name (#4231).
+        read = {
+            "another module's attribute": "mock.patch.object(os.path, 'N', 1)",
+            'another package entry, then its attribute': "mock.patch.object(sys.modules['os'].path, 'N', 1)",
+            'a class of its own': "class Helper:\n    pass\n\n\nmock.patch.object(Helper, 'N', 1)",
+            'what a clean helper returns': ("def me():\n    return getattr(types, 'SimpleNamespace')(a=1)\n\n\n"
+                                            "X = me()\nmock.patch.object(X, 'N', 1)"),
+            'an entry set to None': ("mock.patch.dict(sys.modules, {'pcap': None}).start()\n"
+                                     "mock.patch.object(os.path, 'N', 1)"),
+            'another of its names, by an attribute it cannot read': f"{klass}mock.patch.object(C.m, 'OTHER', 1)",
+            'an f-string naming another module': "mock.patch(f'pcapkit.{x}.protocol.N', 1)",
+            'another dict given patch.dict': "mock.patch.dict(os.environ, N='1')",
+            'patch.stopall': "mock.patch.stopall()",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset({'dpkt'}),) * 2)
+
+    def test_a_patch_through_a_binding_or_a_built_target_is_refused(self) -> None:
+        """A ``patch.object`` owner bound in a loop, a comprehension, a parameter, a ``with``, a local, or an
+        attribute stored on ``self`` or ``cls``, holds what each binding gives it, so one that may be the module
+        patches its attribute, as does a parameter no call passes; a call given ``sys.modules`` writes it unless it
+        is ``patch.dict`` or ``update``; and an f-string target with a field after its last literal dot patches any
+        name. A new object a method call gives other than constants, and a class attribute a patch sets, hold
+        what they are given. Each binding of another module, a clean helper's result and a loop over constants patch
+        none (#4231)."""
+        probe = ('import importlib\nimport os\nimport sys\nfrom unittest import mock\n'
+                 "from importlib.util import find_spec\nN = 'dpkt'\n")
+        me = 'sys.modules[__name__]'
+        helper = "def t(m):\n    mock.patch.object(m, 'N', 1)\n\n\nt(os)\n"
+        klass = "class T:\n    m = os\n\n    def test(self):\n        mock.patch.object(self.m, 'N', 1)\n\n\n"
+        refused = {
+            'a loop target': f"for m in (os, {me}):\n    mock.patch.object(m, 'N', 1)",
+            'a loop target in a function': f"def t():\n    for m in (os, {me}):\n        mock.patch.object(m, 'N', 1)",
+            'a comprehension target': f"[mock.patch.object(m, 'N', 1) for m in ({me},)]",
+            'a parameter a call passes it': f"def t(m):\n    mock.patch.object(m, 'N', 1)\n\n\nt({me})",
+            'a parameter defaulting to it': f"def t(m={me}):\n    mock.patch.object(m, 'N', 1)",
+            'a parameter no call passes': "def run(owner, name):\n    mock.patch.object(owner, name, 1)",
+            'an attribute stored on self': ("class T:\n    def setUp(self):\n        self.m = sys.modules[__name__]\n\n"
+                                            "    def test(self):\n        mock.patch.object(self.m, 'N', 1)"),
+            'an attribute stored on cls': ("class T:\n    @classmethod\n    def setUpClass(cls):\n"
+                                           "        cls.m = importlib.import_module('tests.test_read_unit')\n\n"
+                                           "    def test(self):\n        mock.patch.object(self.m, 'N', 1)"),
+            "a local of a helper's result": (f"def h():\n    return {me}\n\n\ndef t():\n    m = h()\n"
+                                             "    mock.patch.object(m, 'N', 1)"),
+            'a with target': "def t():\n    with ctx() as m:\n        mock.patch.object(m, 'N', 1)",
+            "a local of getattr's sys.modules": ("def t():\n    m = getattr(sys, 'modules')[__name__]\n"
+                                                 "    mock.patch.object(m, 'N', 1)"),
+            'sys.modules given a helper': (f"def mutate(t):\n    t['fake'] = {me}\n\n\nmutate(sys.modules)\n"
+                                           "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'sys.modules given a helper with None': (f"def mutate(t, v=None):\n    t['fake'] = {me}\n\n\n"
+                                                     "mutate(sys.modules, None)\n"
+                                                     "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'an f-string ending in a field': "mock.patch(f'tests.{k}', 1)",
+            'an f-string ending in a field, by keyword': "mock.patch(target=f'tests.{k}', new=1)",
+            'an f-string ending in a field, through a name': "t = f'tests.{k}'\nmock.patch(t, 1)",
+            'a dict stored into, then given update': (f"d = {{}}\nd['fake'] = {me}\nsys.modules.update(d)\n"
+                                                      "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'a dict stored into, then given patch.dict': (f"d = {{}}\nd['fake'] = {me}\n"
+                                                          "mock.patch.dict(sys.modules, d).start()\n"
+                                                          "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'a dict updated': (f"d = {{}}\nd.update(fake={me})\nsys.modules.update(d)\n"
+                               "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'a namespace whose attribute is set': (f"import types\nns = types.SimpleNamespace()\nns.mod = {me}\n"
+                                                   "sys.modules['fake'] = ns\n"
+                                                   "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a Mock of its own': (f"def Mock():\n    return {me}\n\n\nsys.modules['fake'] = Mock()\n"
+                                  "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'a function aliased': f"{helper}f = t\nf({me})",
+            'a function passed': f"{helper}\n\ndef run(fn):\n    fn({me})\n\n\nrun(t)",
+            'a function given to partial': f"import functools\n{helper}functools.partial(t, {me})()",
+            'a function mapped': f"{helper}list(map(t, [{me}]))",
+            'a decorated function': f"def deco(f):\n    f({me})\n    return f\n\n\n@deco\n{helper}",
+            'a list appended to': f"mods = [os]\nmods.append({me})\nfor m in mods:\n    mock.patch.object(m, 'N', 1)",
+            'a class attribute reassigned': f"{klass}T.m = {me}",
+            'an instance attribute set': f"{klass}t = T()\nt.m = {me}",
+            'an attribute as an f-string field': "mock.patch(f'tests.{o.k}', 1)",
+            'an attribute as an import key': ("class C:\n    K = 'os'\n\n\nC.K = 'tests.test_read_unit'\n"
+                                              "mock.patch.object(sys.modules[C.K], 'N', 1)"),
+            'a shadowed fresh callable': ("import types\nimport tests.test_read_unit as types\n"
+                                          "sys.modules['fake'] = types.SimpleNamespace()\n"
+                                          "mock.patch.object(sys.modules['fake'], 'N', 1)"),
+            'a fresh callable given a name': (f"import types\nsys.modules['fake'] = types.SimpleNamespace(mod={me})\n"
+                                              "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a Mock configured': (f"m = mock.Mock()\nm.configure_mock(mod={me})\nsys.modules['fake'] = m\n"
+                                  "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a Mock attached to': (f"m = mock.Mock()\nm.attach_mock({me}, 'mod')\nsys.modules['fake'] = m\n"
+                                   "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a namespace given __setattr__': (f"import types\nns = types.SimpleNamespace()\n"
+                                              f"ns.__setattr__('mod', {me})\nsys.modules['fake'] = ns\n"
+                                              "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a module given ModuleType.__setattr__': (f"import types\nns = types.ModuleType('fake')\n"
+                                                      f"types.ModuleType.__setattr__(ns, 'mod', {me})\n"
+                                                      "sys.modules['fake'] = ns\n"
+                                                      "mock.patch.object(sys.modules['fake'].mod, 'N', 1)"),
+            'a class attribute patched': f"{klass}mock.patch.object(T, 'm', {me}).start()",
+            'a class attribute patched by keyword': f"{klass}mock.patch.object(T, 'm', new={me})",
+            'a class attribute patched by multiple': f"{klass}mock.patch.multiple(T, m={me}).start()",
+            'a class attribute patched, then read on the class': (f"class T:\n    m = os\n\n\n"
+                                                                  f"mock.patch.object(T, 'm', {me}).start()\n"
+                                                                  "mock.patch.object(T.m, 'N', 1)"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset(),) * 2)
+        # NOTE: Each goes red where _patched reads every mock.patch call as patching any name (#4231).
+        read = {
+            'a loop over other modules': "for m in (os, sys):\n    mock.patch.object(m, 'N', 1)",
+            'a parameter a call passes another module': "def t(m):\n    mock.patch.object(m, 'N', 1)\n\n\nt(os)",
+            "a clean helper's result": "def h():\n    return os\n\n\nmock.patch.object(h(), 'N', 1)",
+            'an f-string over a loop of constants': "for k in ('a', 'b'):\n    mock.patch(f'tests.{k}.N', 1)",
+            'sys.modules updated with None': "sys.modules.update({'pcap': None})\nmock.patch.object(os.path, 'N', 1)",
+            'a context manager helper': ("import contextlib\n\n\n@contextlib.contextmanager\ndef spy(m):\n"
+                                         "    with mock.patch.object(m, name, 1):\n        yield\n\n\nspy(os)"),
+            'patch.dict setting nothing': ("class T:\n    def setUp(self):\n"
+                                           "        self.m = importlib.import_module(self.name)\n\n"
+                                           "    def test(self):\n        mock.patch.dict(vars(self.m))"),
+            'a class attribute patched with another module': f"{klass}mock.patch.object(T, 'm', sys).start()",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset({'dpkt'}),) * 2)
 
     def test_a_functions_globals_are_the_modules_own_unless_an_imported_module_holds_it(self) -> None:
         """A function's ``__globals__`` written is the module's own namespace written, whether the function is
