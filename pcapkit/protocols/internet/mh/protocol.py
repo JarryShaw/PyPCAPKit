@@ -150,7 +150,7 @@ from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
 from pcapkit.corekit.ntp_timestamp import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
@@ -693,6 +693,24 @@ def _make_cover(layer: 'MH', octets: 'bytes', schema: 'Schema_MH',  # pylint: di
         return None
     size = ext_len_to_octets(schema.length)
     return Cover(octets[:size], {'prefix': context.prefix(size)})
+
+
+def _octets(value: '_T') -> '_T | bytes':
+    """Give padding given as a :obj:`bytearray` or a :class:`memoryview` as :obj:`bytes`.
+
+    A padding field packs a :obj:`bytearray` as its octets and a :class:`memoryview`
+    as zeros, so either is turned into :obj:`bytes` to be checked and packed as
+    its octets are (:issue:`4201`). Any other value, such as the field a schema
+    built without its padding holds, is given back as it is.
+
+    Args:
+        value: The padding given.
+
+    Returns:
+        ``value`` as :obj:`bytes` where it is either, else ``value``.
+
+    """
+    return bytes(value) if isinstance(value, (bytearray, memoryview)) else value
 
 
 class FastBindingAcknowledgmentStatus(EnumLookup, IntEnum):
@@ -3408,7 +3426,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         .. versionchanged:: 1.13.0
 
            A ``PadN`` whose padding is not zeros is reported, as
-           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`).
+           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`),
+           and so is one a schema holds as a :obj:`bytearray` or a
+           :class:`memoryview` (:issue:`4201`).
 
         """
         code, clen = schema.type, schema.length
@@ -3418,19 +3438,20 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         if code == Enum_Option.Pad1 and clen != 0:
             raise ProtocolError(f'{self.alias}: [OptNo {code}] invalid format')
 
+        padding = _octets(schema.data)
         if code == Enum_Option.Pad1:
             size = 1
         else:
             size = self._mh_option_length(clen)
             # NOTE: A schema built without its padding holds the field, not octets, so is silent.
-            if isinstance(schema.data, bytes):
-                check_padding(schema.data, name=f'{self.alias}: [OptNo {code}]',
+            if isinstance(padding, bytes):
+                check_padding(padding, name=f'{self.alias}: [OptNo {code}]',
                               verdict=engine_verdict(_MIMIC_PADN, 'mh'))
 
         data = Data_PadOption(
             type=schema.type,
             length=size,
-            data=schema.data,
+            data=padding,
         )
         return data
 
@@ -7747,12 +7768,18 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: If ``length`` is neither a ``Pad1``'s ``1`` nor a
                 ``PadN``'s ``2`` to the ``257`` its one-octet ``Option Length``
-                carries.
+                carries; or, on a construction, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` refuses a
+                ``Pad1`` given ``data`` that is not zeros.
 
         Warns:
             ProtocolWarning: If a ``Pad1``'s ``length`` is not ``1`` but one a
                 ``PadN`` can have: a ``Pad1`` has no ``Option Length`` field to
-                carry it, so the option is made as a ``PadN`` instead.
+                carry it, so the option is made as a ``PadN`` instead; or, on a
+                rebuild, which drops them, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` reports the
+                ``data`` given a ``Pad1`` that is not zeros, since a ``Pad1`` is a
+                lone type octet [:rfc:`6275#section-6.2.2`].
 
         Note:
             :attr:`Schema_PadOption.length
@@ -7781,12 +7808,24 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            An ``option`` without ``length`` is sized from ``data``, as one made without
            ``length`` is, rather than raising :exc:`AttributeError` (:issue:`4078`).
 
+           A ``Pad1`` given ``data`` that is not zeros is reported under every
+           :envvar:`PCAPKIT_MIMIC` value, as :ref:`rfc-conformance` has padding its
+           RFC calls zero, rather than dropped silently; a ``PadN``'s
+           :obj:`bytearray` or :class:`memoryview` ``data`` is built as its octets,
+           so checked as :obj:`bytes` is, rather than unchecked or as zeros
+           (:issue:`4201`).
+
         """
         if option is not None:
             length = 1 if option.type == Enum_Option.Pad1 else getattr(option, 'length', None)
             data = getattr(option, 'data', b'')
+        data = _octets(data)
         length = pad_option_length(type, length, data, pad1=Enum_Option.Pad1, name=self.alias, field='Option Length')
         if length == 1:
+            # NOTE: A Pad1 carries no octets, which no engine reads, so octets given it are
+            # reported under every one, as with none set (#4201).
+            if isinstance(data, bytes):
+                check_padding(data, name=f'{self.alias}: [OptNo {type}]')
             return Schema_PadOption(type=type, length=0, data=b'')
         return Schema_PadOption(
             type=Enum_Option.PadN if type == Enum_Option.Pad1 else type,  # type: ignore[arg-type]
@@ -11447,7 +11486,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         .. versionchanged:: 1.13.0
 
            A ``PadN`` whose padding is not zeros is reported, as
-           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`).
+           :ref:`rfc-conformance` has padding its RFC calls zero (:issue:`3945`),
+           and so is one a schema holds as a :obj:`bytearray` or a
+           :class:`memoryview` (:issue:`4201`).
 
         """
         suboptions = OrderedMultiDict()  # type: FlowIDSuboption
@@ -11458,14 +11499,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             if code in (Enum_FlowIDSuboption.Pad, Enum_FlowIDSuboption.PadN):
                 pad = cast('Schema_PadFlowIdentificationSuboption', schema)
                 size = 1 if code == Enum_FlowIDSuboption.Pad else self._mh_option_length(pad.length)
+                padding = _octets(pad.data)
                 # NOTE: A schema built without its padding holds the field, not octets, so is silent.
-                if code == Enum_FlowIDSuboption.PadN and isinstance(pad.data, bytes):
-                    check_padding(pad.data, name=f'{self.alias}: [FID SubOpt {code}]',
+                if code == Enum_FlowIDSuboption.PadN and isinstance(padding, bytes):
+                    check_padding(padding, name=f'{self.alias}: [FID SubOpt {code}]',
                                   verdict=engine_verdict(_MIMIC_PADN, 'fid'))
                 data = Data_PadFlowIdentificationSuboption(
                     type=code,
                     length=size,
-                    data=pad.data,
+                    data=padding,
                 )  # type: Data_FlowIdentificationSuboption
             elif code == Enum_FlowIDSuboption.BID_Reference:
                 bid_ref = cast('Schema_BIDReferenceSuboption', schema)
@@ -12064,6 +12106,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 sub-option given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
+            TypeError: If ``suboptions`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -12074,6 +12118,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
+
+           Refuses ``suboptions`` given as another type, such as a :obj:`dict`,
+           with a :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4201`).
 
         """
         if isinstance(suboptions, list):
@@ -12088,6 +12136,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     code = self._make_index(kind, Enum_FlowIDSuboption, bits=8, name='sub-option type')
                     entries.append(self._make_fid_suboption(code, **args))
             return entries
+        if not isinstance(suboptions, MultiDict):  # a ``dict`` holds one item per type (#4201)
+            raise TypeError(f'{self.alias}: invalid sub-options: {type(suboptions).__name__}, '
+                            'not a list or an OrderedMultiDict')
 
         entries = []
         for key, option in suboptions.items(multi=True):
@@ -12135,7 +12186,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: If an entry of a ``BID_Reference`` sub-option's ``bid`` does
                 not fit its field, a ``ts_format`` or ``action`` is a name, a
                 :obj:`bool` or a code its field cannot carry, or a sub-option's
-                ``reserved`` is not as many octets as its field.
+                ``reserved`` is not as many octets as its field; or, on a
+                construction, as :func:`~pcapkit.corekit.schema.padding.check_padding`
+                refuses a ``Pad`` given ``data`` that is not zeros.
+
+        Warns:
+            ProtocolWarning: On a rebuild, which drops them, as
+                :func:`~pcapkit.corekit.schema.padding.check_padding` reports the
+                ``data`` given a ``Pad`` that is not zeros, since a ``Pad`` is a lone
+                type octet [:rfc:`6089#section-4.2.1.1`].
 
         Note:
             The data model parameter is named ``option`` rather than ``data``
@@ -12151,18 +12210,33 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             Dispatch is on ``code`` rather than on ``isinstance`` of the schema or
             data class, for the reason given in :meth:`_read_fid_suboptions`.
 
+        .. versionchanged:: 1.13.0
+
+           A ``Pad`` given ``data`` that is not zeros is reported under every
+           :envvar:`PCAPKIT_MIMIC` value, as :ref:`rfc-conformance` has padding its
+           RFC calls zero, and keeps none of
+           it, rather than a constructed one holding octets the wire lacks; a
+           ``PadN``'s :obj:`bytearray` or :class:`memoryview` padding is checked and
+           packed as its :obj:`bytes` is, rather than unchecked or as zeros
+           (:issue:`4201`).
+
         """
         if code in (Enum_FlowIDSuboption.Pad, Enum_FlowIDSuboption.PadN):
-            if code == Enum_FlowIDSuboption.Pad:
-                pad_len = 0
-            elif option is not None:
-                pad_len = option.length - 2
-            else:
-                pad_len = cast('int', kwargs.get('length', 0))
             if option is not None:
                 pad_data = getattr(option, 'data', b'')
             else:
                 pad_data = cast('bytes', kwargs.get('data', b''))
+            pad_data = _octets(pad_data)
+            if code == Enum_FlowIDSuboption.Pad:
+                # NOTE: A Pad carries no octets, which no engine reads, so octets given it are
+                # reported under every one, as with none set, and none are kept (#4201).
+                if isinstance(pad_data, bytes):
+                    check_padding(pad_data, name=f'{self.alias}: [FID SubOpt {code}]')
+                return Schema_PadFlowIdentificationSuboption(type=code, length=0, data=b'')
+            if option is not None:
+                pad_len = option.length - 2
+            else:
+                pad_len = cast('int', kwargs.get('length', 0))
             return Schema_PadFlowIdentificationSuboption(type=code, length=pad_len, data=pad_data)
 
         if code == Enum_FlowIDSuboption.BID_Reference:

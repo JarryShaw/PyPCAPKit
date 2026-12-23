@@ -502,11 +502,16 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - unset
      - octets that are not zeros (:rfc:`6275#section-6.2.3`) are kept and warned
        of on a parse and a rebuild, and a construction refuses them, through
-       :func:`~pcapkit.corekit.schema.padding.check_padding` (:issue:`3945`)
+       :func:`~pcapkit.corekit.schema.padding.check_padding` (:issue:`3945`);
+       ``data`` given a ``Pad1``, a lone type octet (:rfc:`6275#section-6.2.2`),
+       is dropped, warned of on a rebuild if not zeros, and refused by a
+       construction under every value, since no engine reads data from a lone
+       type octet to accept it (:issue:`4201`)
    * -
      - ``wireshark``
      - they are read silently and built, as a ``PadN`` mobility option's octets
-       are shown with no expert info (:file:`dissectors/packet-mip6.c`)
+       are shown with no expert info (:file:`dissectors/packet-mip6.c`);
+       ``data`` given a ``Pad1`` is as unset, for the reason above
    * -
      - ``dpkt``
      - as unset, since DPKT reads no Mobility Header (:file:`dpkt/ip6.py`)
@@ -514,12 +519,17 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - they are read silently and built, as ``moboptcls`` maps a ``PadN`` to
        ``PadN``, which reads them through a ``StrLenField`` and checks none
-       (:file:`scapy/layers/inet6.py`)
+       (:file:`scapy/layers/inet6.py`); ``data`` given a ``Pad1`` is as unset,
+       for the reason above
    * - Mobility Header, the padding of a Flow Identification ``PadN``
        sub-option, :meth:`MH._read_fid_suboptions
        <pcapkit.protocols.internet.mh.protocol.MH._read_fid_suboptions>`
      - unset
-     - as for the ``PadN`` option above (:rfc:`6089#section-4.2.1.2`)
+     - as for the ``PadN`` option above (:rfc:`6089#section-4.2.1.2`); ``data``
+       given a ``Pad``, a lone type octet (:rfc:`6089#section-4.2.1.1`), is
+       dropped, warned of on a rebuild if not zeros, and refused by a
+       construction under every value, since no engine reads data from a lone
+       type octet to accept it (:issue:`4201`)
    * -
      - ``wireshark``
      - as unset, since Wireshark decodes no Flow Identification sub-option: it
