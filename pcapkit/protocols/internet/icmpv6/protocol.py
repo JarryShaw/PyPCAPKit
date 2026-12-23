@@ -460,6 +460,10 @@ _MIMIC_RULES = {
     'node_addresses': {'wireshark': 'refuse', 'scapy': 'accept'},
     'subject_pointer': {'wireshark': 'accept', 'scapy': 'accept'},
     'node_name_limit': {'wireshark': 'accept', 'scapy': 'accept'},
+    # A Subject Address, given the octets held, and a TTL the Data holds no whole one of, structural
+    # refusals.
+    'subject_short': {'wireshark': lambda held: None if held else 'accept'},
+    'ttl_short': {'scapy': 'accept'},
     # Octets past a Home Agent Address Discovery Reply's whole addresses.
     'haad_addresses': {'wireshark': 'refuse', 'scapy': 'accept'},
     # A Certification Path Solicitation or Advertisement's code, and a Solicitation's Identifier.
@@ -482,6 +486,9 @@ _MIMIC_RULES = {
     # MLDv2 sources past the message.
     'mld_num_sources': {'wireshark': 'refuse', 'scapy': 'accept'},
     'mld_record_overrun': {'wireshark': _wireshark_record_overrun},
+    # MLDv2 records counted past the octets built, given where the first starts and their size, which
+    # Wireshark builds from their end on.
+    'mld_records_built': {'wireshark': lambda start, size: 'accept' if start == size else None},
     # A CGA option's Pad Length, Extension Fields, CGA Parameters, collision count and public key.
     'cga_pad': {'wireshark': 'refuse'},
     'cga_extensions': {'wireshark': 'accept'},
@@ -2190,7 +2197,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         data, offset, ordinals = schema.data, 0, set()  # type: bytes, int, set[int]
         operations, reports = [], []  # type: list[Data_PrefixControlOperation], list[Data_MatchReport]
         # NOTE: Bounds are warned of once the entries are all read, so a refused message stays quiet (#2588).
-        rules, anomalies = [], []  # type: list[tuple[str, Optional[Literal["accept", "refuse"]]]], list[str]
+        rules, anomalies = [], []  # type: list[tuple[str, Optional[Verdict]]], list[str]
         alias, wireshark = f'{self.alias}: [TypeNo {header.type}]', config.MIMIC == 'wireshark'
         cut = self._cut_short(schema)
         while not cut and header.code == 1 and offset < len(data):
@@ -2274,8 +2281,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 data=data[start:end],
             ))
             offset = end
-        for message, mimic in rules:
-            nonconforming(message, mimic=mimic)
+        for message, verdict in rules:
+            report(message, verdict=verdict)
         for message in anomalies:
             anomalous(message)
         return Data_RouterRenumbering(
@@ -2371,9 +2378,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             size = 4 if header.code == 2 else 16
             # NOTE: dissect_nodeinfo reads no Subject of a Query with no Data; and the header ``from_data`` makes from
             # a cut data model another value read keeps the Data as that parse kept it (#3753).
-            if held < size and (held or config.MIMIC != 'wireshark') and cut_at(self) is None:
-                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
-                                    f'hold no {size}-octet Subject Address')
+            if held < size and cut_at(self) is None:
+                report(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) hold no {size}-octet '
+                       'Subject Address', verdict=engine_verdict(_MIMIC_RULES, 'subject_short', held), structural=True)
             if held >= size:
                 subject, data = ipaddress.ip_address(data[:size]), data[size:]
         elif decoded and held and config.MIMIC != 'scapy':
@@ -2457,15 +2464,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         decoded = not header.code and (config.MIMIC == 'scapy' or not self._cut_short(schema))
         if decoded and schema.qtype == Enum_Qtype.Node_Name and held:
             # NOTE: Scapy 2.8.0 reads the octets ahead of a whole TTL as ``Raw``.
-            if held < 4 and config.MIMIC != 'scapy':
-                raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) '
-                                    'hold no TTL')
+            if held < 4:
+                report(f'{self.alias}: [TypeNo {header.type}] invalid format: {held} octet(s) hold no TTL',
+                       verdict=engine_verdict(_MIMIC_RULES, 'ttl_short'), structural=True)
             pos = 4 if held >= 4 else 0
             ttl = int.from_bytes(data[:4], 'big') if pos else None
             # NOTE: The TTL "MUST be zero" (RFC 4620 section 6.2); neither dissect_nodeinfo nor Scapy 2.8.0 checks it.
             if ttl:
-                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {ttl}, not 0',
-                              mimic=engine_verdict(_MIMIC_RULES, 'node_information_ttl'))
+                report(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {ttl}, not 0',
+                       verdict=engine_verdict(_MIMIC_RULES, 'node_information_ttl'))
             while pos and pos < held:
                 # NOTE: dissect_nodeinfo takes a zero octet where a name would start for padding.
                 if config.MIMIC == 'wireshark' and not data[pos]:
@@ -2489,13 +2496,13 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 addresses.append(Data_NodeAddress(ttl=int.from_bytes(data[pos:pos + 4], 'big'),
                                                   address=ipaddress.ip_address(data[pos + 4:pos + size])))
                 if addresses[-1].ttl:
-                    nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {addresses[-1].ttl}, not 0',
-                                  mimic=engine_verdict(_MIMIC_RULES, 'node_information_ttl'))
+                    report(f'{self.alias}: [TypeNo {header.type}] invalid TTL: {addresses[-1].ttl}, not 0',
+                           verdict=engine_verdict(_MIMIC_RULES, 'node_information_ttl'))
             if whole < held:
                 # NOTE: dissect_nodeinfo throws at an address the message ends inside; Scapy 2.8.0 reads its
                 # octets as ``Raw``.
-                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: {held - whole} octet(s) '
-                              'past the whole addresses', mimic=engine_verdict(_MIMIC_RULES, 'node_addresses'))
+                report(f'{self.alias}: [TypeNo {header.type}] invalid format: {held - whole} octet(s) '
+                       'past the whole addresses', verdict=engine_verdict(_MIMIC_RULES, 'node_addresses'))
             data = data[whole:]
         return Data_NodeInformationResponse(
             type=header.type,
@@ -2567,8 +2574,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             cut_at(part) is not None for part in (header, schema, *schema.options))
         for code in () if cut else IND_REQUIRED_OPTIONS.get(header.type, ()):
             if code not in options:
-                nonconforming(f'{self.alias}: [TypeNo {header.type}] missing required option: '
-                              f'{Enum_NDOption.get(code).name}', mimic=engine_verdict(_MIMIC_RULES, 'ind_options'))
+                report(f'{self.alias}: [TypeNo {header.type}] missing required option: '
+                       f'{Enum_NDOption.get(code).name}', verdict=engine_verdict(_MIMIC_RULES, 'ind_options'))
         return Data_InverseNeighborDiscovery(
             type=header.type,
             code=header.code,
@@ -2730,10 +2737,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                          f'{body[start + 1]} word(s) of Auxiliary Data')
                 message = (f'{self.alias}: [TypeNo {header.type}] invalid {field}: {count} run past the '
                            f'{length} octet(s) of the message')
-                verdict = engine_verdict(_MIMIC_RULES, 'mld_record_overrun', start, end, length)
-                if verdict is not None or cut is None and not any(cut_at(record) is not None
+                overrun = engine_verdict(_MIMIC_RULES, 'mld_record_overrun', start, end,
+                                         length)  # type: Optional[Verdict]
+                if overrun is not None or cut is None and not any(cut_at(record) is not None
                                                                   for record in schema.records):
-                    report(message, verdict=verdict)
+                    report(message, verdict=overrun)
             # NOTE: A sender includes no octets past the last record counted, which a receiver ignores (RFC 9777
             # section 5.2.12), so a parse and a rebuild keep them; ``data`` may hold records counted (#3453).
             elif (not field and end < len(body) and constructing.get() == 'fields'
@@ -2860,8 +2868,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: Wireshark reads addresses to the message's end, throwing at one the message ends inside; Scapy 2.8.0
         # reads the octets past the whole ones as ``Raw``.
         if schema.data and not self._cut_short(schema):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: {len(schema.data)} octet(s) past '
-                          'the whole Home Agent Addresses', mimic=engine_verdict(_MIMIC_RULES, 'haad_addresses'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid format: {len(schema.data)} octet(s) past '
+                   'the whole Home Agent Addresses', verdict=engine_verdict(_MIMIC_RULES, 'haad_addresses'))
         return Data_HomeAgentAddressDiscoveryReply(
             type=header.type,
             code=header.code,
@@ -3014,12 +3022,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: Wireshark reads the Code and the Identifier unchecked, dpkt the Code alone; Scapy 2.8.0 reads the
         # message as ``Raw``. An Identifier the data ends inside holds the zeros the cut left (#2880).
         if header.code:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'cp_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'cp_code'))
         cut = cut_at(schema)
         if not schema.id and (cut is None or cut[0] != 'id'):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid identifier: 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'cps_identifier'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid identifier: 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'cps_identifier'))
         return Data_CertificationPathSolicitation(
             type=header.type,
             code=header.code,
@@ -3079,8 +3087,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         # NOTE: Wireshark and dpkt read the Code unchecked; Scapy 2.8.0 reads the message as ``Raw``.
         if header.code:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'cp_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'cp_code'))
         return Data_CertificationPathAdvertisement(
             type=header.type,
             code=header.code,
@@ -3180,8 +3188,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         # NOTE: Octets past the fixed format "MUST be ignored" (RFC 4286 section 2), so they are kept as read.
         if not 4 <= header.code <= 180:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid advertisement interval: {header.code} '
-                          'seconds, not 4 to 180', mimic=engine_verdict(_MIMIC_RULES, 'mra_interval'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid advertisement interval: {header.code} '
+                   'seconds, not 4 to 180', verdict=engine_verdict(_MIMIC_RULES, 'mra_interval'))
         return Data_MulticastRouterAdvertisement(
             type=header.type,
             code=header.code,
@@ -3282,8 +3290,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         # NOTE: A receiver MAY read an HI or HAck as RFC 5268 lays it out, which Wireshark does silently; dpkt and
         # Scapy 2.8.0 read no FMIPv6 message (#3751).
         if schema.subtype in (Enum_FMIPv6MessageType.HI_Deprecated, Enum_FMIPv6MessageType.HAck_Deprecated):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] deprecated subtype: {int(schema.subtype)}',
-                          mimic=engine_verdict(_MIMIC_RULES, 'fmipv6_subtype'))
+            report(f'{self.alias}: [TypeNo {header.type}] deprecated subtype: {int(schema.subtype)}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'fmipv6_subtype'))
         flags = schema.flags
         return Data_FMIPv6(
             type=header.type,
@@ -3348,8 +3356,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         data, locators = schema.data, []  # type: bytes, list[Data_ILNPLocator]
         if not self._cut_short(schema):
             if not schema.num_locs:
-                nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid num_locs: 0, no locator',
-                              mimic=engine_verdict(_MIMIC_RULES, 'ilnp_locators'))
+                report(f'{self.alias}: [TypeNo {header.type}] invalid num_locs: 0, no locator',
+                       verdict=engine_verdict(_MIMIC_RULES, 'ilnp_locators'))
             if schema.num_locs * 12 > len(data):
                 raise ProtocolError(f'{self.alias}: [TypeNo {header.type}] invalid num_locs: {schema.num_locs} '
                                     f'locator(s) run past the {len(data)} octet(s) after the second word')
@@ -3446,25 +3454,25 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         cut = cut_at(schema)
         fields = list(schema.__fields__)
         held = fields[:fields.index(cut[0])] if cut else fields
-        mimic = engine_verdict(_MIMIC_RULES, 'duplicate_address')
+        mimic = engine_verdict(_MIMIC_RULES, 'duplicate_address')  # type: Optional[Verdict]
         suffix = header.code & 0x0F
         status, flags, last = schema.status, schema.flags, schema.prefix_length
         prefix = None if schema.prefix is None else ipaddress.IPv6Address(schema.prefix + b'\x00')
         if not suffix and header.type == Enum_Type.Duplicate_Address_Request and 'status' in held and \
                 cast('DuplicateAddressStatus', status)['status']:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Status: '
-                          f'{cast("DuplicateAddressStatus", status)["status"]}, not 0', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {header.type}] invalid Status: '
+                   f'{cast("DuplicateAddressStatus", status)["status"]}, not 0', verdict=mimic)
         if not suffix and 'address' in held and cast('IPv6Address', schema.address).is_multicast:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Registered Address: '
-                          f'{schema.address}, multicast', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {header.type}] invalid Registered Address: '
+                   f'{schema.address}, multicast', verdict=mimic)
         target = schema.address if prefix is None else prefix
         if flags is not None and ('address' if prefix is None else 'prefix') in held and \
                 cast('IPv6Address', target).is_multicast != (flags['p'] == 1):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid P-Field: {flags["p"]}, for {target}',
-                          mimic=mimic)
+            report(f'{self.alias}: [TypeNo {header.type}] invalid P-Field: {flags["p"]}, for {target}',
+                   verdict=mimic)
         if last is not None and 'prefix_length' in held and not 16 <= last['prefix_length'] <= 120:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid Prefix Length: '
-                          f'{last["prefix_length"]}, not 16 to 120', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {header.type}] invalid Prefix Length: '
+                   f'{last["prefix_length"]}, not 16 to 120', verdict=mimic)
         first = flags if status is None else status  # type: Optional[DuplicateAddressStatus | EDARFlags]
         wireshark = config.MIMIC == 'wireshark'
         # NOTE: ``wireshark`` reads the Status octet whole, so one with its high bits set is past the registry.
@@ -3968,8 +3976,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         if schema.length < 3:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Address List option length: '
-                          f'{schema.length}, below 3', mimic=engine_verdict(_MIMIC_RULES, 'address_list_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid Address List option length: '
+                   f'{schema.length}, below 3', verdict=engine_verdict(_MIMIC_RULES, 'address_list_length'))
         # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
         # whole ones scapy reads of a list the message ends inside are no cut (#3416).
         cut = cut_at(schema) is not None
@@ -4042,8 +4050,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         field, pad = schema.parameters, schema.pad_length
         past = pad > len(field)
         if past:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
-                          f'{len(field)} after it', mimic=engine_verdict(_MIMIC_RULES, 'cga_pad'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
+                   f'{len(field)} after it', verdict=engine_verdict(_MIMIC_RULES, 'cga_pad'))
         octets, padding = (field, b'') if past else (field[:len(field) - pad], field[len(field) - pad:])
         # NOTE: Octets a capture cut off read as zeros, so CGA Parameters it cuts are kept as captured (#2880).
         record = cut_at(schema)
@@ -4066,19 +4074,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 try:
                     extensions = read_extension_fields(octets[start:], self.alias)
                 except ProtocolError as error:
-                    nonconforming(str(error), mimic=mimic)
+                    report(str(error), verdict=mimic)
         if extensions is None:
             if not whole and not past and held:
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid CGA parameters: {len(octets)} octet(s) '
-                              'hold no whole fields', mimic=engine_verdict(_MIMIC_RULES, 'cga_parameters', field))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid CGA parameters: {len(octets)} octet(s) '
+                       'hold no whole fields', verdict=engine_verdict(_MIMIC_RULES, 'cga_parameters', field))
             parameters = octets  # type: Data_CGAParameters | bytes
         else:
             if octets[24] > 2:
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid collision count: {octets[24]}, not 0, 1 '
-                              'or 2', mimic=engine_verdict(_MIMIC_RULES, 'cga_collision_count'))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid collision count: {octets[24]}, not 0, 1 '
+                       'or 2', verdict=engine_verdict(_MIMIC_RULES, 'cga_collision_count'))
             if octets[25] != 0x30 or barred is not None:
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid public key: not one DER SEQUENCE',
-                              mimic=engine_verdict(_MIMIC_RULES, 'cga_public_key', octets[25]))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid public key: not one DER SEQUENCE',
+                       verdict=engine_verdict(_MIMIC_RULES, 'cga_public_key', octets[25]))
             # NOTE: tshark reads on past a length DER bars, then flags the key's shape, which so is as unset under
             # wireshark (#3316), save the shapes it reads silently, as it is under scapy, whose ICMPv6NDOptUnknown
             # reads none of the option (#3234).
@@ -4267,8 +4275,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         field, pad = schema.name, schema.pad_length
         if pad > len(field):
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
-                          f'{len(field)} after it', mimic=engine_verdict(_MIMIC_RULES, 'trust_anchor_pad'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid pad length: {pad} octet(s), past the '
+                   f'{len(field)} after it', verdict=engine_verdict(_MIMIC_RULES, 'trust_anchor_pad'))
             name, padding = field, b''
         else:
             name, padding = field[:len(field) - pad], field[len(field) - pad:]
@@ -4280,11 +4288,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             if kind == 1:
                 size, barred = der_size(field)
                 if size is None:
-                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: no DER encoding fits its '
-                                  f'{len(field)} octet(s)', mimic=engine_verdict(_MIMIC_RULES, 'trust_anchor_der'))
+                    report(f'{self.alias}: [OptNo {schema.type}] invalid name: no DER encoding fits its '
+                           f'{len(field)} octet(s)', verdict=engine_verdict(_MIMIC_RULES, 'trust_anchor_der'))
                 elif size != len(name) or field[0] != 0x30 or barred is not None:
-                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
-                                  'one DER SEQUENCE', mimic=engine_verdict(_MIMIC_RULES, 'trust_anchor_sequence'))
+                    report(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
+                           'one DER SEQUENCE', verdict=engine_verdict(_MIMIC_RULES, 'trust_anchor_sequence'))
             elif kind == 2:
                 try:
                     end = read_name(name, 0, compression=False, alias=self.alias)[3]  # type: Optional[int]
@@ -4303,12 +4311,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             elif kind in TRUST_ANCHOR_SKI_HASHES:
                 size = hashlib.new(TRUST_ANCHOR_SKI_HASHES[kind]).digest_size
                 if len(name) != size:
-                    nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
-                                  f'the {size} of its SKI', mimic=engine_verdict(_MIMIC_RULES, 'trust_anchor_ski'))
+                    report(f'{self.alias}: [OptNo {schema.type}] invalid name: {len(name)} octet(s), not '
+                           f'the {size} of its SKI', verdict=engine_verdict(_MIMIC_RULES, 'trust_anchor_ski'))
             elif kind is not None and kind not in TRUST_ANCHOR_EXPERIMENTAL:
                 why = 'reserved' if kind in (0, 255) else 'unassigned'
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid name type: {kind}, {why}',
-                              mimic=engine_verdict(_MIMIC_RULES, 'trust_anchor_name_type'))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid name type: {kind}, {why}',
+                       verdict=engine_verdict(_MIMIC_RULES, 'trust_anchor_name_type'))
         return Data_TrustAnchorOption(
             type=schema.type,
             length=schema.length * 8,
@@ -4371,15 +4379,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             record = cut_at(schema)
             held = len(certificate) if record is None else record[1] if record[0] == 'certificate' else 0
             if size is None:
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: no DER encoding '
-                              f'fits its {len(certificate)} octet(s)',
-                              mimic=engine_verdict(_MIMIC_RULES, 'certificate_der'))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid certificate: no DER encoding '
+                       f'fits its {len(certificate)} octet(s)',
+                       verdict=engine_verdict(_MIMIC_RULES, 'certificate_der'))
             elif certificate[0] != 0x30 and held > 0:
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: tag '
                               f'0x{certificate[0]:02x}, not a SEQUENCE (0x30)')
             elif barred is not None and held > (1 if barred == 'indefinite' else 2):
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid certificate: {barred} length, '
-                              'which DER bars', mimic=engine_verdict(_MIMIC_RULES, 'certificate_length'))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid certificate: {barred} length, '
+                       'which DER bars', verdict=engine_verdict(_MIMIC_RULES, 'certificate_length'))
             if size is not None and (wireshark or barred != 'indefinite'):
                 certificate, padding = certificate[:size], certificate[size:]
         return Data_CertificateOption(
@@ -4480,8 +4488,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         if schema.length == 1:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
-                          f'{schema.length}, below 3', mimic=engine_verdict(_MIMIC_RULES, 'rdnss_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid RDNSS option length: '
+                   f'{schema.length}, below 3', verdict=engine_verdict(_MIMIC_RULES, 'rdnss_length'))
         # NOTE: Addresses the capture cut off read as zeros, as the octets of any other field do; the
         # whole ones scapy reads of a list the message ends inside are no cut (#3417).
         cut = cut_at(schema) is not None
@@ -4659,9 +4667,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 break
             if end - pos > NAME_LIMIT:
                 # NOTE: Scapy's DomainNameListField reads and builds it silently.
-                nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
-                              f'{end - pos} octets, over {NAME_LIMIT}',
-                              mimic=engine_verdict(_MIMIC_RULES, 'dnssl_name_length'))
+                report(f'{self.alias}: [OptNo {schema.type}] invalid DNSSL domain name: '
+                       f'{end - pos} octets, over {NAME_LIMIT}',
+                       verdict=engine_verdict(_MIMIC_RULES, 'dnssl_name_length'))
             names.append(name_to_text(labels))
             pos = end
         # NOTE: dissect_icmpv6_nd_opt reads the octet past the names, which opens the padding; where the
@@ -4745,19 +4753,19 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         prefix = ns and (t_flag if wireshark else flags['p_field'] == 3)
         prefix_length = (first['reserved'] & 1) << 6 | first['status']
         if prefix and not 16 <= prefix_length <= 120:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid prefix length: {prefix_length}, not 16 to '
-                          '120', mimic=engine_verdict(_MIMIC_RULES, 'aro_prefix_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid prefix length: {prefix_length}, not 16 to '
+                   '120', verdict=engine_verdict(_MIMIC_RULES, 'aro_prefix_length'))
         elif ns and not prefix and value:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid status: {value}, not 0 in an NS',
-                          mimic=engine_verdict(_MIMIC_RULES, 'aro_status'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid status: {value}, not 0 in an NS',
+                   verdict=engine_verdict(_MIMIC_RULES, 'aro_status'))
         # NOTE: A cut ahead of the TID leaves the T flag unknown, so its Length is held to an EARO's (#2880).
         aro = not t_flag and (record is None or record[0] in ('tid', 'lifetime', 'rovr'))
         if flags['i_field']:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid I field: {flags["i_field"]}, not 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'aro_i_field'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid I field: {flags["i_field"]}, not 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'aro_i_field'))
         if aro and length != 2:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {length}, not 2',
-                          mimic=engine_verdict(_MIMIC_RULES, 'aro_length', self, schema))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid length: {length}, not 2',
+                   verdict=engine_verdict(_MIMIC_RULES, 'aro_length', self, schema))
         elif not aro and not 2 <= length <= 5:
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {length}, not 2 to 5')
         return Data_AddressRegistrationOption(
@@ -4820,14 +4828,14 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         context, carried = schema.context_length, 64 * (schema.length - 1)
         if context > 128:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, over 128',
-                          mimic=engine_verdict(_MIMIC_RULES, 'context_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, over 128',
+                   verdict=engine_verdict(_MIMIC_RULES, 'context_length'))
         elif context > carried:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, past the '
-                          f'{carried} bits of its Context Prefix', mimic=engine_verdict(_MIMIC_RULES, 'context_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid Context Length: {context}, past the '
+                   f'{carried} bits of its Context Prefix', verdict=engine_verdict(_MIMIC_RULES, 'context_length'))
         if schema.length < 2:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid length: {schema.length}, not 2 or 3',
-                          mimic=engine_verdict(_MIMIC_RULES, 'context_option_length'))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid length: {schema.length}, not 2 or 3',
+                   verdict=engine_verdict(_MIMIC_RULES, 'context_option_length'))
         flags = schema.flags
         return Data_SixLoWPANContextOption(
             type=schema.type,
@@ -4930,8 +4938,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         head = int.from_bytes(bits[:6].ljust(6, b'\x00'), 'big')
         unassigned = int.from_bytes(held, 'big') & ((1 << max(8 * len(held) - 17, 0)) - 1)
         if unassigned:
-            nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid bits: unassigned bits {unassigned:#x}, '
-                          'not 0', mimic=engine_verdict(_MIMIC_RULES, 'capability_bits', schema.length))
+            report(f'{self.alias}: [OptNo {schema.type}] invalid bits: unassigned bits {unassigned:#x}, '
+                   'not 0', verdict=engine_verdict(_MIMIC_RULES, 'capability_bits', schema.length))
         elif schema.length > 1 and record is None:
             # NOTE: RFC 7400 section 3.4 has a receiver accept a Length past 1, whose octets past the Capability Bits
             # dissect_icmpv6_nd_opt flags "Unknown Data" (dissectors/packet-icmpv6.c), so the mimic warns (#3354).
@@ -5483,9 +5491,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                                 f'for {len(source_list)} source(s)')
         # NOTE: A count past the message breaks its layout, which Scapy builds and a rebuild of a parsed
         # Query keeps (#3407, #3418).
-        elif message is None and config.MIMIC != 'scapy' and num_sources * 16 > 16 * len(source_list) + len(data):
-            raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_sources: {num_sources!r} '
-                                f'source(s) run past the {16 * len(source_list) + len(data)} octet(s) built')
+        elif message is None and num_sources * 16 > 16 * len(source_list) + len(data):
+            report(f'{self.alias}: [TypeNo {type}] invalid num_sources: {num_sources!r} source(s) run past the '
+                   f'{16 * len(source_list) + len(data)} octet(s) built',
+                   verdict=engine_verdict(_MIMIC_RULES, 'mld_num_sources'), structural=True)
         return Schema_MLDQuery(
             max_resp_code=self._make_uint(max_resp_code, bits=16, name='max_resp_code'),
             reserved=reserved,
@@ -6159,9 +6168,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             # from their end on, as dissect_mldrv2 reads no record there (#3444).
             octets = b''.join(map(bytes, record_list)) + data
             field, start, end = _mldv2_record_overrun(octets, num_records)
-            if field == 'num_records' and not (config.MIMIC == 'wireshark' and start == len(octets)):
-                raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid num_records: {num_records!r} '
-                                    f'record(s) run past the {len(octets)} octet(s) built')
+            if field == 'num_records':
+                report(f'{self.alias}: [TypeNo {type}] invalid num_records: {num_records!r} record(s) run past the '
+                       f'{len(octets)} octet(s) built',
+                       verdict=engine_verdict(_MIMIC_RULES, 'mld_records_built', start, len(octets)), structural=True)
             if field == 'aux_data_len':
                 words = octets[start + 1]
                 raise ProtocolError(f'{self.alias}: [TypeNo {type}] invalid aux_data_len: {words!r} word(s) of '
@@ -9029,8 +9039,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         if header.code:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'nd_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'nd_code'))
 
     def _read_dnssl_name(self, schema: 'Schema_DNSSLOption', pos: 'int', *,
                          options: 'NDOptions') -> 'tuple[str | Data_CompressedName | Data_RawName, int]':
@@ -9396,11 +9406,11 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         qualified = not (len(labels) == 1 and pointer is None and data[end:end + 1] == b'\x00'
                          and (query or not wireshark))
         if query and pointer is not None:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid Subject Name: compression pointer',
-                          mimic=engine_verdict(_MIMIC_RULES, 'subject_pointer'))
+            report(f'{self.alias}: [TypeNo {message}] invalid Subject Name: compression pointer',
+                   verdict=engine_verdict(_MIMIC_RULES, 'subject_pointer'))
         if name_length(labels) > NAME_LIMIT:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid name: {name_length(labels)} octets, over '
-                          f'{NAME_LIMIT}', mimic=engine_verdict(_MIMIC_RULES, 'node_name_limit'))
+            report(f'{self.alias}: [TypeNo {message}] invalid name: {name_length(labels)} octets, over '
+                   f'{NAME_LIMIT}', verdict=engine_verdict(_MIMIC_RULES, 'node_name_limit'))
         text = None if wireshark and (looped or name_length(labels) > NAME_LIMIT) else name_to_text(labels)
         return Data_NodeName(name=text if qualified or text is None else text[:-1], labels=labels, literal=literal,
                              pointer=pointer, qualified=qualified), end + (not qualified)

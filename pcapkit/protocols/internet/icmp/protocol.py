@@ -284,6 +284,8 @@ _MIMIC_RULES = {
     # header of a version or reserved bits breaking a rule.
     'extension_header_short': {'wireshark': 'accept'},
     'extension_header': {'wireshark': 'accept', 'scapy': _scapy_extension},
+    # Octets past the objects short of an object header, a structural refusal.
+    'extension_excess': {'wireshark': 'accept'},
     # An object whose pieces run past its length, and its sub-objects.
     'object_pieces': {'wireshark': _wireshark_pieces},
     'sub_object_afi': {'wireshark': _sub_object},
@@ -776,11 +778,11 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 name=cast('bytes', schema.name),
             )
         # NOTE: Wireshark reads the object checking neither rule (epan/dissectors/packet-icmp.c).
-        mimic = engine_verdict(_MIMIC_RULES, 'interface_identification')
+        mimic = engine_verdict(_MIMIC_RULES, 'interface_identification')  # type: Optional[Verdict]
         if schema.c_type == 2:
             if schema.length != 8:
-                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Interface Identification '
-                              f'Object length: {schema.length}, not 8 for an index', mimic=mimic)
+                report(f'{self.alias}: [ClassNum {schema.class_num}] invalid Interface Identification '
+                       f'Object length: {schema.length}, not 8 for an index', verdict=mimic)
                 return None
             return Data_InterfaceIdentificationByIndex(
                 length=schema.length,
@@ -791,8 +793,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         if schema.c_type == 3:
             address, size = cast('bytes', schema.address), cast('int', schema.address_length)
             if size > len(address):
-                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Address Length: '
-                              f'{size}, past the {len(address)} octet(s) of the address', mimic=mimic)
+                report(f'{self.alias}: [ClassNum {schema.class_num}] invalid Address Length: '
+                       f'{size}, past the {len(address)} octet(s) of the address', verdict=mimic)
             return Data_InterfaceIdentificationByAddress(
                 length=schema.length,
                 class_num=schema.class_num,
@@ -2896,9 +2898,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             return data, None
         if size < 128:
             # NOTE: Neither Wireshark nor Scapy 2.8.0 checks the attribute.
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, short of '
-                          'the 128 octets of original datagram an extension follows',
-                          mimic=engine_verdict(_MIMIC_RULES, 'original_datagram_short', self.alias, message))
+            report(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, short of '
+                   'the 128 octets of original datagram an extension follows',
+                   verdict=engine_verdict(_MIMIC_RULES, 'original_datagram_short', self.alias, message))
             return data, None
         extension = self._read_extension(data[size:], message=message)
         return (data, None) if extension is None else (data[:size], extension)
@@ -2960,7 +2962,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words before '
                                 'an extension, short of the 128 octets of original datagram it follows')
         if words and words * unit != len(data) and record is None:
-            mimic = None  # type: Optional[Literal['accept', 'refuse']]
+            mimic = None  # type: Optional[Verdict]
             if extension is None and words * unit < min(len(data), 128):
                 # NOTE: The attribute short of 128 octets that _read_original_datagram reads silently under
                 # Wireshark and Scapy 2.8.0 builds silently under them.
@@ -2969,8 +2971,8 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 # NOTE: Fewer octets than an extension header past the attribute, which _read_original_datagram
                 # keeps in the field under Wireshark.
                 mimic = engine_verdict(_MIMIC_RULES, 'original_datagram_tail')
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
-                          f'original datagram field of {len(data)} octet(s)', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
+                   f'original datagram field of {len(data)} octet(s)', verdict=mimic)
         return data + octets, words
 
     def _read_extension(self, data: 'bytes', *, message: 'int') -> 'Optional[Data_Extension]':
@@ -3043,14 +3045,14 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         version, reserved = schema.version['version'], schema.version['reserved']
         # NOTE: Wireshark checks none of these rules but reads nothing past a version other than 1 or 2;
         # Scapy 2.8.0 reads the structure only after the original datagram of an error, and checks none either.
-        mimic = engine_verdict(_MIMIC_RULES, 'extension_header', self.alias, message)
+        mimic = engine_verdict(_MIMIC_RULES, 'extension_header', self.alias, message)  # type: Optional[Verdict]
         if version != 2:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension version: {version}, not 2',
-                          mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid extension version: {version}, not 2',
+                   verdict=mimic)
         undecoded = version not in (1, 2) and config.MIMIC == 'wireshark'
         if reserved:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension reserved bits: {reserved:#05x}, not 0',
-                          mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid extension reserved bits: {reserved:#05x}, not 0',
+                   verdict=mimic)
 
         objects = []  # type: list[Data_ExtensionObject]
         octets, offset = schema.data, 0
@@ -3060,29 +3062,29 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: extension object length '
                                     f'{size}, short of its header or past the {len(octets) - offset} octet(s) left')
             if size % 4:
-                nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension object length: {size}, '
-                              'not a multiple of 4', mimic=mimic)
+                report(f'{self.alias}: [TypeNo {message}] invalid extension object length: {size}, '
+                       'not a multiple of 4', verdict=mimic)
             item = octets[offset:offset + size]  # pylint: disable=unsubscriptable-object
             objects.append(self._read_object(item, message=message))
             offset += size
         # NOTE: Wireshark reads objects while an object header fits, and flags none of the octets it
         # leaves (dissect_icmp_extension, dissectors/packet-icmp.c).
         excess = b'' if undecoded else octets[offset:]  # pylint: disable=unsubscriptable-object
-        if excess and config.MIMIC != 'wireshark':
-            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
-                                'short of an extension object header')
+        if excess:
+            report(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), short of an '
+                   'extension object header', verdict=engine_verdict(_MIMIC_RULES, 'extension_excess'), structural=True)
         if not objects:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: no object', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid extension structure: no object', verdict=mimic)
 
         # NOTE: Neither Wireshark nor Scapy 2.8.0 decodes an Extended Interface Information Object.
         roles = set()  # type: set[tuple[int, int]]
         for model in objects:
             if isinstance(model, (Data_InterfaceInformationObject, Data_ExtendedInterfaceInformationObject)):
                 if (model.class_num, model.role) in roles:
-                    nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {model.class_num}] two objects '
-                                  f'of role {model.role}',
-                                  mimic=mimic if model.class_num == Enum_ExtensionClass.Interface_Information_Object
-                                  else None)
+                    report(f'{self.alias}: [TypeNo {message}] [ClassNum {model.class_num}] two objects '
+                           f'of role {model.role}',
+                           verdict=mimic if model.class_num == Enum_ExtensionClass.Interface_Information_Object
+                           else None)
                 roles.add((model.class_num, model.role))
 
         extension = Data_Extension(
@@ -3142,9 +3144,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         if not isinstance(excess, (bytes, bytearray)) or len(excess) > 3:
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension excess: {excess!r}, not 3 octets '
                                 'or fewer')
-        if excess and config.MIMIC != 'wireshark':
-            raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), '
-                                'short of an extension object header')
+        if excess:
+            report(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), short of an '
+                   'extension object header', verdict=engine_verdict(_MIMIC_RULES, 'extension_excess'), structural=True)
         version = self._make_uint(version, bits=4, name='extension version')
         undecoded = version not in (1, 2) and config.MIMIC == 'wireshark'
         if not isinstance(data, (bytes, bytearray)):
@@ -3231,9 +3233,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if cut_at(schema) is not None:
                 # NOTE: Wireshark reads the pieces of an MPLS Label Stack or Interface Information Object
                 # that fit, unflagged (epan/dissectors/packet-icmp.c).
-                nonconforming(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
-                              f'its C-Type {schema.c_type:#04x} lays out run past its length of {len(octets)}',
-                              mimic=engine_verdict(_MIMIC_RULES, 'object_pieces', code))
+                report(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
+                       f'its C-Type {schema.c_type:#04x} lays out run past its length of {len(octets)}',
+                       verdict=engine_verdict(_MIMIC_RULES, 'object_pieces', code))
             else:
                 model = meth(schema, message=message)
         if model is None:
@@ -3339,14 +3341,14 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         # no AFI nor, but for Wireshark's flag on a zero, name length; Scapy misreads an AFI other than 1 and 2.
         if schema.afi is not None:
             if schema.afi not in (1, 2):
-                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
-                              f'{schema.afi}, not 1 or 2',
-                              mimic=engine_verdict(_MIMIC_RULES, 'sub_object_afi', schema.class_num))
+                report(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
+                       f'{schema.afi}, not 1 or 2',
+                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_afi', schema.class_num))
                 return None
             if schema.afi != (1 if self.alias == 'ICMPv4' else 2):
-                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
-                              f'{schema.afi}, not the family of the datagram the message answers',
-                              mimic=engine_verdict(_MIMIC_RULES, 'sub_object_family', schema.class_num))
+                report(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
+                       f'{schema.afi}, not the family of the datagram the message answers',
+                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_family', schema.class_num))
             address = Data_AddressSubObject(
                 afi=schema.afi,
                 reserved=cast('bytes', schema.afi_reserved),
@@ -3354,10 +3356,10 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             )
         if schema.name_length is not None:
             if not 4 <= schema.name_length <= 64 or schema.name_length % 4:
-                nonconforming(f'{self.alias}: [ClassNum {schema.class_num}] invalid Name Sub-Object length: '
-                              f'{schema.name_length}, not a multiple of 4 from 4 to 64',
-                              mimic=engine_verdict(_MIMIC_RULES, 'sub_object_name_length', schema.class_num,
-                                                   schema.name_length))
+                report(f'{self.alias}: [ClassNum {schema.class_num}] invalid Name Sub-Object length: '
+                       f'{schema.name_length}, not a multiple of 4 from 4 to 64',
+                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_name_length', schema.class_num,
+                                            schema.name_length))
             name = Data_NameSubObject(
                 length=schema.name_length,
                 name=cast('bytes', schema.name),
@@ -3495,10 +3497,10 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             return None, data
         # NOTE: Wireshark reads the request checking none of these rules (epan/dissectors/packet-icmp.c,
         # packet-icmpv6.c).
-        mimic = engine_verdict(_MIMIC_RULES, 'interface_probe')
+        mimic = engine_verdict(_MIMIC_RULES, 'interface_probe')  # type: Optional[Verdict]
         if not data:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid format: no extension structure identifies '
-                          'the probed interface', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid format: no extension structure identifies '
+                   'the probed interface', verdict=mimic)
             return None, b''
         extension = self._read_extension(data, message=message)
         if extension is None:
@@ -3517,11 +3519,11 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         objects = [item for item in extension.objects
                    if item.class_num == Enum_ExtensionClass.Interface_Identification_Object]
         if len(objects) != 1:
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: {len(objects)} Interface '
-                          'Identification Objects, not exactly one', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid extension structure: {len(objects)} Interface '
+                   'Identification Objects, not exactly one', verdict=mimic)
         elif not local and not isinstance(objects[0], Data_InterfaceIdentificationByAddress):
-            nonconforming(f'{self.alias}: [TypeNo {message}] invalid extension structure: L bit clear, but the '
-                          'Interface Identification Object identifies no interface by address', mimic=mimic)
+            report(f'{self.alias}: [TypeNo {message}] invalid extension structure: L bit clear, but the '
+                   'Interface Identification Object identifies no interface by address', verdict=mimic)
         return extension, b''
 
     def _mobility_in_scope(self, code: 'Enum_MobilitySubtype', message: 'int') -> 'bool':

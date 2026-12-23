@@ -120,7 +120,7 @@ from pcapkit.protocols.internet.icmpv4.schema import WhereAreYou as Schema_Where
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -859,15 +859,15 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         # NOTE: Wireshark reads the entries at an entry size of 2 alone and flags none of these;
         # dpkt and Scapy 2.8.0 read the code silently and no other field of the message.
         if header.code not in (0, 16):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0 or 16',
-                          mimic=engine_verdict(_MIMIC_RULES, 'router_advertisement_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0 or 16',
+                   verdict=engine_verdict(_MIMIC_RULES, 'router_advertisement_code'))
         if not schema.num_addrs and not self._cut_short(schema, 'num_addrs'):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid number of addresses: 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'router_advertisement_addresses'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid number of addresses: 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'router_advertisement_addresses'))
         if schema.entry_size < 2 and not self._cut_short(schema, 'entry_size'):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid address entry size: '
-                          f'{schema.entry_size}, short of 2 words',
-                          mimic=engine_verdict(_MIMIC_RULES, 'router_advertisement_entry_size'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid address entry size: '
+                   f'{schema.entry_size}, short of 2 words',
+                   verdict=engine_verdict(_MIMIC_RULES, 'router_advertisement_entry_size'))
 
         entries = ()  # type: tuple[Data_RouterAddress, ...]
         data = schema.data
@@ -930,8 +930,8 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         """
         # NOTE: Wireshark flags a nonzero code; dpkt and Scapy 2.8.0 read it silently.
         if header.code:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'router_solicitation_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
+                   verdict=engine_verdict(_MIMIC_RULES, 'router_solicitation_code'))
         return Data_RouterSolicitation(
             type=header.type,
             code=header.code,
@@ -1710,9 +1710,9 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         # NOTE: Wireshark, dpkt and Scapy 2.8.0 read the code of a type 41 message silently, and none its body.
         codes = FMIPV4_CODES.get(schema.subtype)
         if codes is not None and header.code not in codes[0]:
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid code: '
-                          f'{header.code}, not {codes[1]}',
-                          mimic=engine_verdict(_MIMIC_RULES, 'fmipv4_code'))
+            report(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid code: '
+                   f'{header.code}, not {codes[1]}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'fmipv4_code'))
         if isinstance(body, Data_HIMessage) and header.code == 1 and body.s:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid flags: '
                           'S set on code 1')

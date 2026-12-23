@@ -3,12 +3,13 @@
 
 Each member's ``_MIMIC_RULES`` maps its sites to their engines' verdicts, read through
 :func:`~pcapkit.utilities.conformance.engine_verdict`; a verdict worked out from the octets
-is a callable, and the RFC 4884 extension header the octets past an original datagram do
-not hold is a structural refusal, read silently under ``wireshark`` alone.
+is a callable, and a structural refusal, as of the RFC 4884 extension header the octets past
+an original datagram do not hold, refuses on every path but under the engine reading it.
 
 """
 import importlib
 import io
+import re
 import types
 import unittest
 from typing import TYPE_CHECKING
@@ -50,6 +51,7 @@ EXPECTED = {
             (('ICMPv4', 42), {'wireshark': 'accept'}),
             (('ICMPv6', 160), {'wireshark': 'accept'}),
         ],
+        'extension_excess': [((), {'wireshark': 'accept'})],
         'object_pieces': [((MPLS,), {'wireshark': 'accept'}), ((IIO,), {'wireshark': 'accept'}),
                           ((IDENT,), {})],
         'sub_object_afi': [((IIO,), {'wireshark': 'accept'}), ((IDENT,), {})],
@@ -75,6 +77,8 @@ EXPECTED = {
         'node_addresses': [((), {'wireshark': 'refuse', 'scapy': 'accept'})],
         'subject_pointer': [((), {'wireshark': 'accept', 'scapy': 'accept'})],
         'node_name_limit': [((), {'wireshark': 'accept', 'scapy': 'accept'})],
+        'subject_short': [((0,), {'wireshark': 'accept'}), ((8,), {})],
+        'ttl_short': [((), {'scapy': 'accept'})],
         'ind_options': [((), {'wireshark': 'accept', 'scapy': 'accept'})],
         'haad_addresses': [((), {'wireshark': 'refuse', 'scapy': 'accept'})],
         'cp_code': [((), {'wireshark': 'accept', 'dpkt': 'accept'})],
@@ -92,6 +96,7 @@ EXPECTED = {
         'mld_record_overrun': [((4, 6, 11), {'wireshark': 'accept'}), ((4, 6, 12), {'wireshark': 'accept'}),
                                ((4, 6, 13), {'wireshark': 'refuse'}), ((4, 6, 14), {'wireshark': 'accept'}),
                                ((4, 6, 20), {'wireshark': 'accept'})],
+        'mld_records_built': [((36, 36), {'wireshark': 'accept'}), ((36, 37), {})],
         'cga_pad': [((), {'wireshark': 'refuse'})],
         'cga_extensions': [((), {'wireshark': 'accept'})],
         'cga_parameters': [((bytes(26),), {'wireshark': 'refuse'}),
@@ -241,7 +246,6 @@ class TestSites(unittest.TestCase):
                              ['ICMPv6: [TypeNo 138] invalid OpCode: 0, not 1 to 3'])
 
 
-
 #: A Router Advertisement's fixed part, ahead of its options (RFC 4861 section 4.2).
 RA = bytes([134, 0, 0, 0, 0x40, 0, 7, 8]) + bytes(8)
 
@@ -318,6 +322,106 @@ class TestSitesICMPv6(unittest.TestCase):
                 self.assertEqual(outcome6(packet, value), (None, [
                     'ICMPv6: [OptNo 36] 8 octets past the Capability Bits, which Wireshark flags',
                 ] if value == 'wireshark' else []))
+
+
+
+
+def node(kind: int, qtype: int, data: bytes) -> bytes:
+    """A Node Information message of ``kind``, Code 0 and ``qtype``, then ``data`` (RFC 4620 section 4)."""
+    return bytes([kind, 0, 0, 0, 0, qtype, 0, 0]) + bytes(range(1, 9)) + data
+
+
+#: An RFC 4884 structure of one MPLS Label Stack Object, then 2 octets short of an object header
+#: (RFC 4884 section 7).
+EXCESS = b'\x20\x00\x00\x00' + bytes.fromhex('00080101' '00010101') + b'\x00\x00'
+
+#: ``(class, packet, engine, refusal)``: each structural site moved to a table, on a packet the
+#: engine alone reads, and what refuses it elsewhere.
+STRUCTURAL = (
+    ('ICMPv4', bytes([3, 0, 0, 0, 0, 32, 0, 0]) + bytes(128) + EXCESS, 'wireshark',
+     'ICMPv4: [TypeNo 3] invalid format: 2 trailing octet(s), short of an extension object header'),
+    ('ICMPv6', bytes([3, 0, 0, 0, 16, 0, 0, 0]) + bytes(128) + EXCESS, 'wireshark',
+     'ICMPv6: [TypeNo 3] invalid format: 2 trailing octet(s), short of an extension object header'),
+    ('ICMPv4', bytes([42, 0, 0, 0, 0x12, 0x34, 1, 1]) + EXCESS, 'wireshark',
+     'ICMPv4: [TypeNo 42] invalid format: 2 trailing octet(s), short of an extension object header'),
+    ('ICMPv6', node(139, 3, b''), 'wireshark',
+     'ICMPv6: [TypeNo 139] invalid format: 0 octet(s) hold no 16-octet Subject Address'),
+    ('ICMPv6', node(140, 2, b'\x00\x00'), 'scapy',
+     'ICMPv6: [TypeNo 140] invalid format: 2 octet(s) hold no TTL'),
+)
+
+#: An MLDv2 Query's and a Report's fields, and a Report's record of one source (RFC 9777 section 5).
+SOURCE = bytes.fromhex('20010db8000000000000000000000001')
+QUERY = {'version': 2, 'max_resp_code': 0x8123, 'multicast_address': 'ff02::1:3', 's_flag': True, 'qrv': 2,
+         'qqic': 125, 'num_sources': 3, 'sources': [SOURCE]}
+RECORD = {'multicast_address': 'ff02::1:3', 'sources': [SOURCE]}
+
+#: ``(type, body, engines, refusal)``: each structural site of a construction moved to a table,
+#: the engines that build it, and what refuses it elsewhere.
+BUILT = (
+    (130, QUERY, {'scapy'}, 'ICMPv6: [TypeNo 130] invalid num_sources: 3 source(s) run past the 16 octet(s) built'),
+    (143, {'num_records': 2, 'records': [RECORD]}, {'wireshark', 'scapy'},
+     'ICMPv6: [TypeNo 143] invalid num_records: 2 record(s) run past the 36 octet(s) built'),
+    (143, {'num_records': 2, 'records': [RECORD], 'data': b'\x01'}, {'scapy'},
+     'ICMPv6: [TypeNo 143] invalid num_records: 2 record(s) run past the 37 octet(s) built'),
+)
+
+
+def protocol(alias: str) -> 'Any':
+    """The class ``alias`` names."""
+    from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+
+    return {'ICMPv4': ICMPv4, 'ICMPv6': ICMPv6}[alias]
+
+
+class TestStructuralSites(unittest.TestCase):
+    """A structural site refuses under every value but the engine reading it, on every path."""
+
+    def test_read(self) -> 'None':
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for alias, packet, engine, refusal in STRUCTURAL:
+            cls = protocol(alias)
+            with mimic(engine), collect_protocol_warnings():
+                info = cls(io.BytesIO(packet), len(packet)).info
+            paths = {
+                'parse': lambda: cls(io.BytesIO(packet), len(packet)),
+                'rebuild': lambda: cls.from_data(info),
+                'construction': lambda: cls.from_fields(type=info.type, code=info.code, checksum=info.checksum,
+                                                        body=info),
+            }
+            for value in VALUES:
+                for path, call in paths.items():
+                    with self.subTest(packet=packet.hex(), value=value, path=path), mimic(value), \
+                            collect_protocol_warnings() as messages:
+                        if value == engine:
+                            self.assertEqual(call().data, packet)
+                        else:
+                            with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refusal)}$'):
+                                call()
+                    self.assertEqual(messages, [])
+
+    def test_subject_held(self) -> 'None':
+        # NOTE: Wireshark reads no Subject of a Query with no Data, and refuses one the Data runs short of.
+        packet = node(139, 3, bytes(8))
+        for value in VALUES:
+            with self.subTest(value=value):
+                self.assertEqual(outcome6(packet, value)[0], 'ICMPv6: [TypeNo 139] invalid format: 8 octet(s) '
+                                 'hold no 16-octet Subject Address')
+
+    def test_built(self) -> 'None':
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        for kind, body, engines, refusal in BUILT:
+            for value in VALUES:
+                with self.subTest(kind=kind, body=body, value=value), mimic(value), collect_protocol_warnings():
+                    if value in engines:
+                        ICMPv6.from_fields(type=kind, checksum=b'\xab\xcd', body=body)
+                    else:
+                        with self.assertRaisesRegex(ProtocolError, f'^{re.escape(refusal)}$'):
+                            ICMPv6.from_fields(type=kind, checksum=b'\xab\xcd', body=body)
 
 
 if __name__ == '__main__':
