@@ -5,6 +5,7 @@ import io
 from typing import TYPE_CHECKING, TypeVar, cast
 
 from pcapkit.corekit.fields.field import FieldBase
+from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_pending
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.compat import Mapping
@@ -387,7 +388,13 @@ class PayloadField(FieldBase[_TP]):
             packet: Packet data.
 
         Returns:
-            Packed field value.
+            Packed field value; a bytes-like ``value`` packs as its octets, as
+            :func:`~pcapkit.corekit.schema.octets.as_octets` reads them.
+
+        .. versionchanged:: 1.13.0
+
+           Any bytes-like ``value`` packs as its octets, where one other than
+           :obj:`bytes` raised :exc:`AttributeError` (:issue:`4215`).
 
         """
         if value is None:
@@ -396,8 +403,9 @@ class PayloadField(FieldBase[_TP]):
             value = cast('_TP', self._default)
 
         from pcapkit.protocols.schema import Schema  # pylint: disable=import-outside-toplevel
-        if isinstance(value, bytes):
-            return value
+        octets = as_octets(value)
+        if octets is not None:
+            return octets
         if isinstance(value, Schema):
             return value.pack()
         return value.data  # type: ignore[union-attr]
@@ -715,8 +723,9 @@ class SchemaField(FieldBase[_TS]):
             raise FieldError('Schema field must have a schema.')
         self._schema = schema
 
-        if isinstance(default, bytes):
-            default = cast('_TS', schema.unpack(default))  # type: ignore[call-arg,misc]
+        octets = as_octets(default)
+        if octets is not None:
+            default = cast('_TS', schema.unpack(octets))  # type: ignore[call-arg,misc]
         self._default = default
 
         self._length_callback = None
@@ -761,20 +770,29 @@ class SchemaField(FieldBase[_TS]):
             nested schema does not itself declare, directly -- see
             :func:`~pcapkit.corekit.fields.misc.nested_packet_context`.
 
+            A bytes-like ``value`` packs as its octets, as
+            :func:`~pcapkit.corekit.schema.octets.as_octets` reads them.
+
+        .. versionchanged:: 1.13.0
+
+           Any bytes-like ``value`` packs as its octets, where one other than
+           :obj:`bytes` raised :exc:`AttributeError` (:issue:`4215`).
+
         """
         if value is None:
             if self._default is NO_VALUE:
                 raise NoDefaultValue(f'Field {self.name} has no default value.')
             value = cast('_TS', self._default)
 
-        if isinstance(value, bytes):
-            return value
-
         # NOTE: ``Schema.to_dict`` flattens a nested schema to a mapping, so one rebuilt through
         # ``from_dict`` hands it back here to become the declared schema before packing.
         from pcapkit.protocols.schema import Schema  # pylint: disable=import-outside-toplevel
-        if isinstance(value, Mapping) and not isinstance(value, Schema):
-            value = self._schema.from_dict(value)
+        if not isinstance(value, Schema):
+            octets = as_octets(value)
+            if octets is not None:
+                return octets
+            if isinstance(value, Mapping):
+                value = self._schema.from_dict(value)
 
         _merge_packet(packet, self._packet)
         return value.pack(nested_packet_context(packet))
