@@ -942,7 +942,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         """
         return self._make_flags(type_, flags), b''
 
-    #: Each site's verdicts, ``{site: {engine: verdict}}``, here and at the sites
+    #: Each site's verdicts, here and at the sites
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
     #: engines of :data:`~pcapkit.protocols.application.mqttv311.const.MQTTV311_MIMIC_ACCEPT`.

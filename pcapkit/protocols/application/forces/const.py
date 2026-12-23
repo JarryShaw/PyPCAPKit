@@ -4,10 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing_extensions import Literal
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = [
     'FORCES_VERSION', 'FORCES_HEADER_LENGTH', 'FORCES_TLV_LENGTH', 'FORCES_ALIGN', 'FORCES_TYPES',
@@ -67,6 +64,6 @@ _WIRESHARK_OPER_TLVS = range(0x0000, 0x000F)
 #: What each engine does with a message breaking a rule, keyed by the protocol:
 #: Wireshark's ``dissect_forces`` (:file:`dissectors/packet-forces.c`) checks
 #: none of the rules, and neither DPKT nor Scapy dissects ForCES (:ref:`mimic-mode-forces`).
-_MIMIC_RULES = {
-    'forces': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Literal['accept']]]
+_MIMIC_RULES = Rules(
+    Rule('forces', 'wireshark', 'accept'),
+)

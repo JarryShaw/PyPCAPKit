@@ -4,10 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing_extensions import Literal
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = []  # type: list[str]
 
@@ -17,11 +14,11 @@ __all__ = []  # type: list[str]
 #: or inside an address (``'route_boundary'``); and a Timestamp pointer below 5
 #: (``'ts_pointer'``), or inside an entry (``'ts_boundary'``)
 #: (:ref:`mimic-mode-ipv4`).
-_MIMIC_RULES = {
-    'trailer': {'dpkt': 'accept', 'scapy': 'accept'},
-    'tso': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'route_pointer': {'dpkt': 'accept', 'scapy': 'accept'},
-    'route_boundary': {'dpkt': 'accept', 'scapy': 'accept'},
-    'ts_pointer': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'ts_boundary': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Literal['accept']]]
+_MIMIC_RULES = Rules(
+    Rule('trailer', ('dpkt', 'scapy'), 'accept'),
+    Rule('tso', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('route_pointer', ('dpkt', 'scapy'), 'accept'),
+    Rule('route_boundary', ('dpkt', 'scapy'), 'accept'),
+    Rule('ts_pointer', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('ts_boundary', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+)

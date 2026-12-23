@@ -4,10 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = ['CONTROL_HEADER_LENGTH', 'LENGTH_BIT', 'SEQUENCE_BIT', 'CONTROL_RESERVED', 'DATA_RESERVED']
 
@@ -31,13 +28,13 @@ CONTROL_RESERVED = 0x37F0
 #: Reserved bits of a UDP data message's first word, in their on-wire positions.
 DATA_RESERVED = 0x7FF0
 
-#: Each site's verdicts on a message breaking a rule, ``{site: {engine: verdict}}``.
+#: Each site's verdicts on a message breaking a rule.
 #: The sites are a control message's ``T``, ``L`` or ``S`` bit clear
 #: (``'control_bits'``), and a data message's zero Session ID over UDP
 #: (``'session_id'``). Wireshark reads each unchecked
 #: (:file:`dissectors/packet-l2tp.c`), and DPKT and Scapy are as unset
 #: (:ref:`mimic-mode-l2tpv3`).
-_MIMIC_RULES = {
-    'control_bits': {'wireshark': 'accept'},
-    'session_id': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_RULES = Rules(
+    Rule('control_bits', 'wireshark', 'accept'),
+    Rule('session_id', 'wireshark', 'accept'),
+)

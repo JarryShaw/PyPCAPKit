@@ -4,10 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = []  # type: list[str]
 
@@ -21,13 +18,14 @@ __all__ = []  # type: list[str]
 #: an ExID in 16 bits, so refuses to build one of 32 (``'exp_wide_exid'``), and
 #: builds a 16-bit one whose data would read back as a 32-bit one
 #: (``'exp_wide_data'``), which DPKT, Scapy and unset refuse.
-_MIMIC_RULES = {
-    'scps': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'eno': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'mptcp_tcprst': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'accecn_length': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'},
-    'snack_bitvector': {'wireshark': 'flag'},
-    'exp_length': {'wireshark': 'flag'},
-    'exp_wide_exid': {'wireshark': 'refuse'},
-    'exp_wide_data': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_RULES = Rules(
+    Rule('scps', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('eno', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('mptcp_tcprst', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('accecn_length', 'wireshark', 'flag'),
+    Rule('accecn_length', ('dpkt', 'scapy'), 'accept'),
+    Rule('snack_bitvector', 'wireshark', 'flag'),
+    Rule('exp_length', 'wireshark', 'flag'),
+    Rule('exp_wide_exid', 'wireshark', 'refuse'),
+    Rule('exp_wide_data', 'wireshark', 'accept'),
+)

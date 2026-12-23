@@ -12,11 +12,18 @@ construction is refused the first and a parse warns of it, while both only warn 
 second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the value.
 A failure that leaves nothing more to decode is neither, and its parse still refuses.
 :func:`report` is the one path both take from a site's verdicts, the specification's
-and, through :func:`engine_verdict`, the engine's (:issue:`3945`). The protocols share
-these, and they import :mod:`pcapkit` only from :mod:`pcapkit.utilities`, so they live
-there (:ref:`utilities-or-corekit`).
+and, through :func:`engine_verdict`, the engine's (:issue:`3945`), which a site's
+:class:`Rule` records of a :class:`Rules` table give (:issue:`4225`). The protocols
+share these, and they import :mod:`pcapkit` only from :mod:`pcapkit.utilities`, so
+they live there (:ref:`utilities-or-corekit`).
 
 .. versionadded:: 1.10.0
+
+.. autoclass:: pcapkit.utilities.conformance.Rule
+   :members:
+
+.. autoclass:: pcapkit.utilities.conformance.Rules
+   :members: verdict
 
 .. autofunction:: pcapkit.utilities.conformance.nonconforming
 .. autofunction:: pcapkit.utilities.conformance.anomalous

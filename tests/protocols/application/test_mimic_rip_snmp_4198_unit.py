@@ -85,11 +85,13 @@ class TableTests(unittest.TestCase):
     """Each site's verdict, under each engine and unset."""
 
     def test_each_site_under_each_engine(self) -> None:
-        from pcapkit.utilities.conformance import engine_verdict
+        from pcapkit.utilities.conformance import Rules, engine_verdict
 
         for (module, name), sites in TABLES.items():
             table = load(module, name)
-            self.assertEqual(sorted(table), sorted(sites), name)
+            held = {rule.site for rule in table} if isinstance(table, Rules) else set(table)
+            self.assertEqual(sorted(held), sorted(site for site, verdicts in sites.items()
+                                                  if verdicts or not isinstance(table, Rules)), name)
             for site, verdicts in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=name, site=site, mimic=value), mimic(value):

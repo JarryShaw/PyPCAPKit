@@ -68,10 +68,13 @@ class TestPPPControlLength(unittest.TestCase):
     def verdict(self, value: 'str') -> 'Iterator[None]':
         """Under ``wireshark``, whose verdict on LCP's Length is set to ``value`` (#3761)."""
         from pcapkit.const.ppp.protocol import Protocol
-        from pcapkit.protocols.link.ppp.const import _MIMIC_SHORT_LENGTH
+        from pcapkit.protocols.link.ppp import protocol
+        from pcapkit.utilities.conformance import Rule, Rules
 
-        with mimic('wireshark'), mock.patch.dict(_MIMIC_SHORT_LENGTH,
-                                                 {Protocol.Link_Control_Protocol: {'wireshark': value}}):
+        lcp = Protocol.Link_Control_Protocol
+        table = Rules(Rule(lcp, 'wireshark', value),
+                      *(rule for rule in protocol._MIMIC_SHORT_LENGTH if rule.site != lcp))
+        with mimic('wireshark'), mock.patch.object(protocol, '_MIMIC_SHORT_LENGTH', table):
             yield
 
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name

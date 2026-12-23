@@ -1,3 +1,6 @@
+
+from pcapkit.utilities.conformance import Rule, Rules
+
 # -*- coding: utf-8 -*-
 """constants for SNAP protocol
 
@@ -10,6 +13,6 @@ __all__ = []  # type: list[str]
 #: The OUIs other than ``00-00-00`` under which each engine reads the PID as an
 #: EtherType: Cisco's ``00-00-F8`` under ``wireshark``, as ``dissect_snap``
 #: reads it (:ref:`mimic-mode-snap`).
-_MIMIC_ETHERTYPE_OUIS = {
-    'pid': {'wireshark': frozenset({0x0000F8})},
-}  # type: dict[str, dict[str, frozenset[int]]]
+_MIMIC_ETHERTYPE_OUIS = Rules(
+    Rule('pid', 'wireshark', frozenset({0x0000F8})),
+)

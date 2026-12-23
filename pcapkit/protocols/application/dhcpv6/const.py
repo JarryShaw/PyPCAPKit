@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING
 from pcapkit.const.dhcpv6.message_type import MessageType as Enum_MessageType
 from pcapkit.const.dhcpv6.ntp_suboption import NTPSuboption as Enum_NTPSuboption
 from pcapkit.const.dhcpv6.option import Option as Enum_Option
+from pcapkit.utilities.conformance import Rule, Rules
 
 if TYPE_CHECKING:
     from typing import Optional
 
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['CLIENT_SERVER_LENGTH', 'RELAY_LENGTH', 'FAILOVER_LENGTH', 'OPTION_HEADER_LENGTH', 'RELAY_TYPES',
            'DHCPV4_TYPES', 'FAILOVER_TYPES', 'UNICAST_FLAG', 'RKAP_ALGORITHM', 'RKAP_RDM', 'RKAP_INFO_LENGTH',
@@ -219,11 +219,11 @@ DHCPV6_MIMIC_FLAG = {
     'dnr_svc_params': frozenset({'wireshark'}),
 }  # type: dict[str, frozenset[str]]
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them:
 #: ``'accept'`` for the engines of :data:`DHCPV6_MIMIC_ACCEPT`, and ``'flag'``
 #: for those of :data:`DHCPV6_MIMIC_FLAG` (:issue:`4198`).
-_DHCPV6_MIMIC = {
-    **{site: dict.fromkeys(engines, 'accept') for site, engines in DHCPV6_MIMIC_ACCEPT.items()},
-    **{site: dict.fromkeys(engines, 'flag') for site, engines in DHCPV6_MIMIC_FLAG.items()},
-}  # type: dict[str, dict[str, Verdict]]
+_DHCPV6_MIMIC = Rules(
+    *(Rule(site, engines, 'accept') for site, engines in DHCPV6_MIMIC_ACCEPT.items() if engines),
+    *(Rule(site, engines, 'flag') for site, engines in DHCPV6_MIMIC_FLAG.items() if engines),
+)

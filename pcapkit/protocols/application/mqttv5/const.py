@@ -4,13 +4,9 @@
 .. versionadded:: 1.12.0
 
 """
-from typing import TYPE_CHECKING
-
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
 from pcapkit.const.mqtt.property_identifier import PropertyIdentifier as Enum_PropertyIdentifier
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = [
     'MQTTV5_LEVEL', 'MQTTV5_PUBLISH_RESPONSES', 'MQTTV5_EMPTY', 'MQTTV5_REASON_PACKETS',
@@ -157,7 +153,7 @@ MQTTV5_MIMIC_ACCEPT = {
     'property_identifier': frozenset(),
 }  # type: dict[str, frozenset[str]]
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: ``'accept'``
 #: for the engines of :data:`MQTTV5_MIMIC_ACCEPT` (:issue:`4198`). A site is
 #: ``'empty'``, an empty Topic Name or Topic Filter; ``'publish_qos'``, a PUBLISH
@@ -167,6 +163,4 @@ MQTTV5_MIMIC_ACCEPT = {
 #: (:file:`dissectors/packet-mqtt.c`) checks none but an empty topic, which
 #: ``ei_illegal_length`` flags, and reads a Property Identifier as one octet;
 #: Scapy reads MQTT 3.1.1's layouts alone, and DPKT has no MQTT layer.
-_MQTTV5_MIMIC = {
-    site: dict.fromkeys(engines, 'accept') for site, engines in MQTTV5_MIMIC_ACCEPT.items()
-}  # type: dict[str, dict[str, Verdict]]
+_MQTTV5_MIMIC = Rules(*(Rule(site, engines, 'accept') for site, engines in MQTTV5_MIMIC_ACCEPT.items() if engines))

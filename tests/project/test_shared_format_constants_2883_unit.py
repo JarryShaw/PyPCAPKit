@@ -257,10 +257,13 @@ def const_module(module: 'str') -> 'bool':
 
 def constant_source(name: 'str') -> 'bool':
     """Whether a constant may be built from the module or name ``name`` imports: one
-    outside :mod:`pcapkit`, a registry, a shared constant or a protocol's constant."""
+    outside :mod:`pcapkit`, a registry, a shared constant, a protocol's constant, or
+    :mod:`pcapkit.utilities.conformance`, whose ``Rule`` records a Mimic Mode table
+    holds (#4225)."""
     parts = name.split('.')
     return parts[0] != 'pcapkit' or parts[:2] == ['pcapkit', 'const'] \
         or parts[:3] == ['pcapkit', 'corekit', 'const'] \
+        or parts[:3] == ['pcapkit', 'utilities', 'conformance'] \
         or any(const_module('.'.join(parts[:end])) for end in range(4, len(parts) + 1))
 
 

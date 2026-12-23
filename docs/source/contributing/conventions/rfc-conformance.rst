@@ -86,17 +86,26 @@ not (:issue:`3214`).
    and its engine accepts that value**; otherwise construction refuses
    (:issue:`3234`).
 *  **A site's verdicts are one table, read through one path**, ruled by the owner on
-   :issue:`3945`: a table maps each site to its engines' verdicts,
-   ``{site: {engine: verdict}}``, which
+   :issue:`3945`: a table gives each site its engines' verdicts, which
    :func:`~pcapkit.utilities.conformance.engine_verdict` reads, and
    :func:`~pcapkit.utilities.conformance.report` reports a value from that verdict
    and the specification's, the two cases above included. An option's Length is
    checked through :func:`~pcapkit.corekit.schema.option_length.check_length`,
    which reads the engines' rules from such a table, refuses a Length that leaves
    nothing to decode as a structural failure, and keeps its protocol's wording.
+*  **A table is** :class:`~pcapkit.utilities.conformance.Rule` **records of a**
+   :class:`~pcapkit.utilities.conformance.Rules` **table**, ruled by the owner on
+   :issue:`4225`: ``Rule(site, engines, verdict, when=None)``, where the first record
+   for a site and the engine set whose ``when`` holds gives the verdict. ``Rules``
+   refuses, as its module is imported, an engine :envvar:`PCAPKIT_MIMIC` does not
+   name and a record an earlier one that always holds would hide. A verdict worked
+   out from the octets is a literal verdict under a ``when`` predicate, and only a
+   named decider choosing among several verdicts stands as the ``verdict`` itself.
+   A ``when`` is a lambda in a ``const`` module, which defines no function, and a
+   named function anywhere else.
 *  **That path covers every verdict a site gives**, ruled by the owner on
-   :issue:`4198`. An entry worked out from the octets is a callable, which
-   ``engine_verdict`` calls with the octets its caller passes. A value its
+   :issue:`4198`. ``engine_verdict`` calls a ``when`` and a decider with the
+   octets its caller passes. A value its
    specification allows, ``report``'s ``refused=None``, reads silently unless its
    engine flags it, when it is warned of and built, or refuses it. A ``structural``
    refusal, the specification's or the engine's, is refused on a parse and a

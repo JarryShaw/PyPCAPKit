@@ -4,10 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from typing import Any
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = []  # type: list[str]
 
@@ -16,6 +13,7 @@ __all__ = []  # type: list[str]
 #: (:file:`dissectors/packet-igmp.c`) refuses one where the field the data does
 #: not hold whole ends past the message, and Scapy 2.8.0's ``IGMPv3_MR`` reads
 #: and builds it silently.
-_MIMIC_RULES = {
-    'past': {'wireshark': lambda beyond: 'refuse' if beyond else None, 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Any]]
+_MIMIC_RULES = Rules(
+    Rule('past', 'wireshark', 'refuse', when=lambda beyond: beyond),
+    Rule('past', 'scapy', 'accept'),
+)

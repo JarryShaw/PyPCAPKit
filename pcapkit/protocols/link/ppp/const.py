@@ -24,10 +24,10 @@ from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
 from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as Enum_PPPMuxCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
+from pcapkit.utilities.conformance import Rule, Rules
 
 if TYPE_CHECKING:
     from pcapkit.corekit.schema.option_length import EngineRule
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH',
            'PPP_CBCP_CODES']
@@ -67,35 +67,35 @@ PPP_CBCP_CODES = (Enum_CBCPCode.Callback_Request, Enum_CBCPCode.Callback_Respons
 #: 2.8.0 reads it unflagged in those it binds to ``PPP``. Any other is as unset,
 #: and a BAP Response short of its Response Code, or a VSNCP packet short of its
 #: OUI, is refused under every value.
-_MIMIC_SHORT_LENGTH = {
-    Enum_Protocol.Internet_Protocol_Control_Protocol: {'wireshark': 'accept', 'scapy': 'accept'},
-    Enum_Protocol.OSI_Network_Layer_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.Bridging_NCP: {'wireshark': 'accept'},
-    Enum_Protocol.IPv6_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.PPP_Muxing_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.Vendor_Specific_Network_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.Compression_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.MPLSCP: {'wireshark': 'accept'},
-    Enum_Protocol.Link_Control_Protocol: {'wireshark': 'accept', 'scapy': 'accept'},
-    Enum_Protocol.Password_Authentication_Protocol: {'wireshark': 'accept', 'scapy': 'accept'},
-    Enum_Protocol.CallBack_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol: {'wireshark': 'accept'},
-    Enum_Protocol.BAP: {'wireshark': 'accept'},
-    Enum_Protocol.Encryption_Control_Protocol: {'scapy': 'accept'},
-    Enum_Protocol.Challenge_Handshake_Authentication_Protocol: {'scapy': 'accept'},
-}  # type: dict[int, dict[str, Verdict]]
+_MIMIC_SHORT_LENGTH = Rules(
+    Rule(Enum_Protocol.Internet_Protocol_Control_Protocol, ('wireshark', 'scapy'), 'accept'),
+    Rule(Enum_Protocol.OSI_Network_Layer_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.Bridging_NCP, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.IPv6_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.PPP_Muxing_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.Vendor_Specific_Network_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.Compression_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.MPLSCP, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.Link_Control_Protocol, ('wireshark', 'scapy'), 'accept'),
+    Rule(Enum_Protocol.Password_Authentication_Protocol, ('wireshark', 'scapy'), 'accept'),
+    Rule(Enum_Protocol.CallBack_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.BACP_Bandwidth_Allocation_Control_Protocol, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.BAP, 'wireshark', 'accept'),
+    Rule(Enum_Protocol.Encryption_Control_Protocol, 'scapy', 'accept'),
+    Rule(Enum_Protocol.Challenge_Handshake_Authentication_Protocol, 'scapy', 'accept'),
+)
 
-#: Each site's verdicts on a frame breaking a rule, ``{site: {engine: verdict}}``.
+#: Each site's verdicts on a frame breaking a rule.
 #: The sites are a Multilink header's reserved bits not zero
 #: (``'multilink_reserved'``), which Wireshark's ``dissect_mp`` reads as the
 #: :rfc:`2686` Class and two reserved bits, and a CBCP Code other than 1 to 3
 #: (``'cbcp_code'``), which its ``dissect_cbcp`` reads through ``dissect_cp``,
 #: each unflagged (:file:`dissectors/packet-ppp.c`). DPKT and Scapy are as unset
 #: (:ref:`mimic-mode-ppp`).
-_MIMIC_RULES = {
-    'multilink_reserved': {'wireshark': 'accept'},
-    'cbcp_code': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_RULES = Rules(
+    Rule('multilink_reserved', 'wireshark', 'accept'),
+    Rule('cbcp_code', 'wireshark', 'accept'),
+)
 
 #: The option Lengths each option's specification gives, by option registry
 #: and type (:issue:`3885`): each ``(length, exact)``, the Length the option
@@ -312,10 +312,10 @@ _MIMIC_OPTION_LENGTH = {
 #: User-Specified Number's and a List of Numbers' Callback Delay, then each
 #: Address Type and its Address with ``tvb_strsize``, which throws there. Any
 #: other site is as unset, its data kept as octets.
-_MIMIC_CBCP_ADDRESS = {
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': 'refuse'},
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers): {'wireshark': 'refuse'},
-}  # type: dict[tuple[int, int], dict[str, Verdict]]
+_MIMIC_CBCP_ADDRESS = Rules(
+    Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number), 'wireshark', 'refuse'),
+    Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers), 'wireshark', 'refuse'),
+)
 
 #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does with a CBCP
 #: User-Specified Number whose Callback Address [MS-CBCP] does not allow, as
@@ -326,6 +326,6 @@ _MIMIC_CBCP_ADDRESS = {
 #: ``dissect_cbcp_callback_opt_common`` reads any Address Type, any Address as
 #: ``ENC_ASCII``, and each further Address unflagged, whatever the Code, refusing
 #: only an Address it reads past, as :data:`_MIMIC_CBCP_ADDRESS` has it.
-_MIMIC_CBCP_CALLBACK_ADDRESS = {
-    (Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number): {'wireshark': 'accept'},
-}  # type: dict[tuple[int, int], dict[str, Verdict]]
+_MIMIC_CBCP_CALLBACK_ADDRESS = Rules(
+    Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number), 'wireshark', 'accept'),
+)

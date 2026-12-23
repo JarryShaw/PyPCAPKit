@@ -87,7 +87,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import Rules, Verdict
 
 __all__ = ['MQTT', 'MQTTContext']
 
@@ -910,7 +910,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                                       protocol=self._exproto, context=self._exctx)
 
     if TYPE_CHECKING:
-        #: Each site's verdicts, ``{site: {engine: verdict}}``, as
+        #: Each site's verdicts, as
         #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them; each
         #: member defines it.
-        _mimic: 'dict[str, dict[str, Verdict]]'
+        _mimic: 'Rules'

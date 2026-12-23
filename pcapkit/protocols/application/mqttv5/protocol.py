@@ -1364,7 +1364,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             report(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}',
                    verdict=engine_verdict(self._mimic, 'value'))
 
-    #: Each site's verdicts, ``{site: {engine: verdict}}``, here and at the sites
+    #: Each site's verdicts, here and at the sites
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
     #: engines of :data:`~pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT`.

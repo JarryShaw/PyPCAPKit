@@ -32,7 +32,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -51,10 +51,10 @@ __all__ = ['Link']
 #: ``ETH_TYPE_CDP`` (:file:`dpkt/ethernet.py`), and Wireshark's at GRE's
 #: Protocol Type alone (``'gre'``), as ``proto_reg_handoff_cdp`` binds
 #: ``gre.proto`` (:file:`dissectors/packet-cdp.c`) (:issue:`4035`).
-_MIMIC_CDP = {
-    'ethertype': {'dpkt': frozenset({0x2000})},
-    'gre': {'wireshark': frozenset({0x2000}), 'dpkt': frozenset({0x2000})},
-}  # type: dict[str, dict[str, frozenset[int]]]
+_MIMIC_CDP = Rules(
+    Rule('ethertype', 'dpkt', frozenset({0x2000})),
+    Rule('gre', ('wireshark', 'dpkt'), frozenset({0x2000})),
+)
 
 
 class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
