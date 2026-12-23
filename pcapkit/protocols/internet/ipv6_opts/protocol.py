@@ -46,7 +46,7 @@ from pcapkit.corekit.schema.padding import check_padding, make_pad_options, pad_
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.data import Data
-from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
+from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_OPTIONS, _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.internet.ipv6_opts.data import CALIPSOOption as Data_CALIPSOOption
@@ -108,7 +108,6 @@ from pcapkit.protocols.internet.ipv6_opts.schema import UnassignedOption as Sche
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
@@ -1175,7 +1174,7 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
                     or (tid_type == Enum_TaggerID.IPv6 and tid_len != 15):
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid TaggerID length: '
                               f'{tid_len} for type {tid_type.name}',
-                              mimic='accept' if config.MIMIC == 'wireshark' else None)
+                              mimic=engine_verdict(_MIMIC_OPTIONS, 'tid_len'))
 
             opt = Data_SMFIdentificationBasedDPDOption(
                 type=schema.type,

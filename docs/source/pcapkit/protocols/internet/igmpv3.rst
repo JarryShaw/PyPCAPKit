@@ -284,3 +284,11 @@ Data Models
 .. autoclass:: pcapkit.protocols.internet.igmpv3.data.GroupRecord
    :members:
    :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.igmpv3.const
+
+:mod:`pcapkit.protocols.internet.igmpv3.const` holds the engines' verdicts on a Report
+whose group records run past its message (:ref:`mimic-mode-igmpv3`).

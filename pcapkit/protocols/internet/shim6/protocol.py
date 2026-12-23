@@ -50,15 +50,15 @@ from pcapkit.corekit.checksum.spec import (INTERNET, Checksum, Cover, compute_de
                                            verify_declared)
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
-from pcapkit.protocols.internet.shim6.const import (_MIMIC_PAYLOAD_LENGTH, SHIM6_CONTEXT_TAG_TYPES,
-                                                    SHIM6_FIXED_LENGTH, SHIM6_OPTION_HEADER_LENGTH)
+from pcapkit.protocols.internet.shim6.const import (_MIMIC_PAYLOAD_LENGTH, _MIMIC_VERSION,
+                                                    SHIM6_CONTEXT_TAG_TYPES, SHIM6_FIXED_LENGTH,
+                                                    SHIM6_OPTION_HEADER_LENGTH)
 from pcapkit.protocols.internet.shim6.data import Option as Data_Option
 from pcapkit.protocols.internet.shim6.data import Shim6 as Data_Shim6
 from pcapkit.protocols.internet.shim6.schema import Shim6 as Schema_Shim6
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import SchemaWarning, warn
@@ -430,8 +430,9 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
             For construction arguments, please refer to :meth:`make`.
 
         """
-        if version != 6 and config.MIMIC != 'wireshark':
-            raise ProtocolError(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}')
+        if version != 6:
+            report(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}',
+                   verdict=engine_verdict(_MIMIC_VERSION, 'shim6'), structural=True)
 
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension

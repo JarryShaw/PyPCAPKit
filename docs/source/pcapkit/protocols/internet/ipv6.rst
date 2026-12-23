@@ -306,6 +306,15 @@ Data Models
          This field's name conflicts with the :keyword:`class` keyword, so
          access it with :func:`getattr` instead.
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.ipv6.const
+
+:mod:`pcapkit.protocols.internet.ipv6.const` holds the engines' verdicts on an error
+:rfc:`2675#section-3` has a receiver detect and on a Payload Length of 0
+(:ref:`mimic-mode-ipv6`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet

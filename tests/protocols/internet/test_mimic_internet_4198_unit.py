@@ -1,0 +1,206 @@
+# -*- coding: utf-8 -*-
+"""Each Internet-layer Mimic Mode verdict moved onto ``engine_verdict``, under every engine and unset (#4198).
+
+IPv4, IPv6, IPv6-Route, HOPOPT, IPv6-Opts, IPv6-Ext, Shim6, HIP and IGMPv3 read their
+verdicts from a table in their ``const`` module. Each site's verdict is pinned under
+each engine and unset; a callable entry, worked out from the octets, is pinned for
+the octets it decides on; and a site of each new kind is pinned on a parse, a
+rebuild and a construction: a value its RFC allows that an engine flags or refuses,
+and a structural refusal an engine lifts.
+
+"""
+from __future__ import annotations
+
+import importlib
+import io
+import re
+import unittest
+from typing import TYPE_CHECKING
+
+from tests._support import collect_protocol_warnings, mimic
+from tests.foundation import _roundtrip as wire
+
+if TYPE_CHECKING:
+    from typing import Any, Optional
+
+#: Test tier (#1958): hand-picked cases, not a sweep.
+__tier__ = 'ALL'
+
+#: Each value of ``PCAPKIT_MIMIC``, unset first.
+ENGINES = (None, 'wireshark', 'dpkt', 'scapy')
+
+#: Engines reading a value silently, by verdict: every one, or DPKT and Scapy alone.
+EVERY = {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}
+DPKT_SCAPY = {'dpkt': 'accept', 'scapy': 'accept'}
+WIRESHARK = {'wireshark': 'accept'}
+
+#: Each fixed entry, by ``const`` module of :mod:`pcapkit.protocols.internet` and table.
+FIXED = {
+    ('ipv4', '_MIMIC_RULES'): {
+        'trailer': DPKT_SCAPY, 'tso': EVERY, 'route_pointer': DPKT_SCAPY, 'route_boundary': DPKT_SCAPY,
+        'ts_pointer': EVERY, 'ts_boundary': EVERY,
+    },
+    ('ipv6', '_MIMIC_RULES'): {'jumbogram': DPKT_SCAPY, 'empty': {'wireshark': 'flag'}},
+    ('ipv6_ext', '_MIMIC_OPTIONS'): {'tid_len': WIRESHARK, 'seed': WIRESHARK},
+    ('ipv6_ext', '_MIMIC_VERSION'): {'ipv6_ext': WIRESHARK},
+    ('shim6', '_MIMIC_VERSION'): {'shim6': WIRESHARK},
+    ('hip', '_MIMIC_RULES'): {'cipher': WIRESHARK, 'id_list': WIRESHARK},
+    ('ipv6_route', '_MIMIC_RULES'): {
+        'rt0_length': DPKT_SCAPY, 'rt0_seg_left': DPKT_SCAPY, 'rpl_pad': DPKT_SCAPY, 'srh_seg_left': DPKT_SCAPY,
+        'crh_seg_left': {'wireshark': 'refuse', **DPKT_SCAPY}, 'crh_seg_left_last': {'wireshark': 'refuse'},
+        'srh_flags': EVERY, 'pad_tlv': EVERY, 'hmac_tlv': EVERY, 'rpl_elided': WIRESHARK,
+        'rpl_pad_length': {'scapy': 'refuse'},
+    },
+}
+
+
+def table(package: str, name: str) -> Any:
+    """The table ``name`` of :mod:`pcapkit.protocols.internet` ``package``'s ``const`` module."""
+    return getattr(importlib.import_module(f'pcapkit.protocols.internet.{package}.const'), name)
+
+
+def verdict(package: str, name: str, site: str, value: Optional[str], *args: Any) -> Any:
+    """The verdict ``engine_verdict`` gives at ``site`` under ``value``."""
+    from pcapkit.utilities.conformance import engine_verdict
+
+    with mimic(value):
+        return engine_verdict(table(package, name), site, *args)
+
+
+class TableTests(unittest.TestCase):
+    """Each fixed entry, and each callable one for the octets it decides on."""
+
+    def test_fixed_entries(self) -> None:
+        for (package, name), sites in FIXED.items():
+            for site, verdicts in sites.items():
+                for value in ENGINES:
+                    with self.subTest(table=f'{package}.{name}', site=site, mimic=value):
+                        self.assertEqual(verdict(package, name, site, value), verdicts.get(value))
+
+    def test_type2_length(self) -> None:
+        for length, wireshark in ((0, 'refuse'), (1, 'refuse'), (3, None), (4, None)):
+            for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
+                with self.subTest(length=length, mimic=value):
+                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'type2_length', value, length), expected)
+
+    def test_rpl_length(self) -> None:
+        # Hdr Ext Len, the octets past Addresses[n-1], an address's octets, Pad.
+        for args, wireshark in (((1, -32, 16, 0), None), ((1, -8, 16, 0), 'refuse'), ((1, -8, 16, 8), 'accept'),
+                                ((0, -8, 16, 0), 'accept'), ((1, 3, 16, 0), 'accept')):
+            for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
+                with self.subTest(args=args, mimic=value):
+                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'rpl_length', value, *args), expected)
+
+    def test_rpl_seg_left(self) -> None:
+        # Hdr Ext Len, the octets past Addresses[n-1], an address's octets, Segments Left.
+        for args, wireshark in (((2, 0, 16, 5), None), ((2, 16, 16, 2), 'accept'), ((2, -40, 16, 1), 'accept'),
+                                ((0, 0, 16, 1), None), ((1, -8, 16, 1), 'accept'), ((1, -8, 16, 2), None)):
+            for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
+                with self.subTest(args=args, mimic=value):
+                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'rpl_seg_left', value, *args), expected)
+
+    def test_igmpv3_past(self) -> None:
+        for beyond, wireshark in ((True, 'refuse'), (False, None)):
+            for value, expected in zip(ENGINES, (None, wireshark, None, 'accept')):
+                with self.subTest(beyond=beyond, mimic=value):
+                    self.assertEqual(verdict('igmpv3', '_MIMIC_RULES', 'past', value, beyond), expected)
+
+
+class SiteTests(unittest.TestCase):
+    """A site of each kind, on a parse, a rebuild and a construction."""
+
+    def setUp(self) -> None:
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        self.ProtocolError = ProtocolError
+
+    def test_version_gates_are_structural(self) -> None:
+        from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+        from pcapkit.protocols.internet.shim6.protocol import Shim6
+
+        udp = wire.udp(b'4198')
+        for cls, octets in ((Shim6, bytes.fromhex('1100008000000000') + udp),
+                            (IPv6_Ext, bytes.fromhex('1100000000000000') + udp)):
+            refused = f'{cls.__name__}: invalid version: must be 6, not 4'
+            for value in ENGINES:
+                with self.subTest(protocol=cls.__name__, mimic=value), mimic(value):
+                    if value == 'wireshark':
+                        with collect_protocol_warnings() as caught:
+                            layer = cls._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)
+                        self.assertEqual((type(layer), caught), (cls, []))
+                    else:
+                        with self.assertRaisesRegex(self.ProtocolError, f'^{re.escape(refused)}$'):
+                            cls._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)
+
+    def test_an_empty_ipv6_payload_is_flagged_by_wireshark_alone(self) -> None:
+        from pcapkit.protocols.internet.ipv6.protocol import IPv6
+
+        raw = bytes.fromhex('60000000') + b'\x00\x00' + bytes([17, 64]) + bytes(range(32)) + wire.udp(b'4198')
+        warned = 'IPv6: Payload Length 0 leaves no payload for Next Header 17'
+        for value in ENGINES:
+            expected = [warned] if value == 'wireshark' else []
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as caught:
+                    layer = IPv6(raw, len(raw))
+                self.assertEqual(caught, expected)
+                with collect_protocol_warnings() as caught:
+                    IPv6.from_data(layer.info)
+                self.assertEqual(caught, expected)
+
+    def test_a_crh_segments_left_at_its_count_is_refused_by_wireshark_alone(self) -> None:
+        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+
+        raw = bytes([59, 1, 5, 6, 0, 0, 0, 0]) + bytes(range(8))
+        refused = 'IPv6-Route: [TypeNo 5] invalid format: Segments Left 6 indexes past 6 SID(s)'
+        for value in ENGINES:
+            with self.subTest(mimic=value), mimic(value):
+                if value == 'wireshark':
+                    with self.assertRaisesRegex(self.ProtocolError, f'^{re.escape(refused)}$'):
+                        IPv6_Route(raw, len(raw), extension=True)
+                    continue
+                with collect_protocol_warnings() as caught:
+                    IPv6_Route.from_data(IPv6_Route(raw, len(raw), extension=True).info)
+                self.assertEqual(caught, [])
+
+    def test_an_rpl_rebuild_without_its_length_is_refused_under_scapy_alone(self) -> None:
+        from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route
+
+        raw = bytes.fromhex('3b03030101900000') + bytes(range(1, 9))
+        for value in ENGINES:
+            with self.subTest(mimic=value), mimic(value), collect_protocol_warnings():
+                data = {key: item for key, item in IPv6_Route(raw, len(raw)).info.to_dict().items()
+                        if key != 'length'}
+                if value == 'scapy':
+                    with self.assertRaisesRegex(self.ProtocolError, 'needs its length'):
+                        IPv6_Route.from_data(data)
+                else:
+                    self.assertEqual(IPv6_Route.from_data(data).data[2:], raw[2:])
+
+    def test_an_ipv4_route_pointer_is_read_silently_by_dpkt_and_scapy(self) -> None:
+        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+
+        option = bytes([7, 11, 3, 10, 0, 0, 1, 10, 0, 0, 2])
+        payload = wire.udp(b'4198')
+        header = bytearray(bytes([0x48, 0, 0, 32 + len(payload)]) + b'\x41\x98\x00\x00' + bytes([64, 17, 0, 0])
+                           + bytes([192, 0, 2, 1, 192, 0, 2, 2]) + option + b'\x00')
+        header[10:12] = wire.checksum(bytes(header)).to_bytes(2, 'big')
+        raw = bytes(header) + payload
+        warned = 'IPv4: [OptNo 7] invalid format: pointer too small: 3'
+        for value in ENGINES:
+            accepted = value in ('dpkt', 'scapy')
+            with self.subTest(mimic=value), mimic(value):
+                with collect_protocol_warnings() as caught:
+                    layer = IPv4(raw, len(raw))
+                    self.assertEqual(IPv4.from_data(layer.info).data, raw)
+                self.assertEqual(caught, [] if accepted else [warned, warned])
+                if accepted:
+                    with collect_protocol_warnings() as caught:
+                        IPv4.from_fields(src='192.0.2.1', dst='192.0.2.2', options=[option])
+                    self.assertEqual(caught, [])
+                else:
+                    with self.assertRaisesRegex(self.ProtocolError, re.escape(warned)):
+                        IPv4.from_fields(src='192.0.2.1', dst='192.0.2.2', options=[option])
+
+
+if __name__ == '__main__':
+    unittest.main()

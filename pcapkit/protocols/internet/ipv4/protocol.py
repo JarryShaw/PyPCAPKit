@@ -70,6 +70,7 @@ from pcapkit.corekit.schema.short_read import (carry_framing, cut_at, cut_on_its
                                                fill_short_options, framing_length)
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.ip.protocol import IP
+from pcapkit.protocols.internet.ipv4.const import _MIMIC_RULES
 from pcapkit.protocols.internet.ipv4.data import EOOLOption as Data_EOOLOption
 from pcapkit.protocols.internet.ipv4.data import ESECOption as Data_ESECOption
 from pcapkit.protocols.internet.ipv4.data import Flags as Data_Flags
@@ -117,7 +118,7 @@ from pcapkit.protocols.internet.ipv4.schema import option_length, takes_rest
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
@@ -592,11 +593,10 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         if ipv4.len < ipv4.hdr_len and not cut_on_its_own(schema, 'length'):
             if ipv4.len:
                 anomalous(f'{self.alias}: Total Length {ipv4.len} is below its header length {ipv4.hdr_len}, '
-                          'so the rest of the data is its trailer',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                          'so the rest of the data is its trailer', mimic=engine_verdict(_MIMIC_RULES, 'trailer'))
             else:
                 anomalous(f"{self.alias}: Total Length 0 is read as TCP segmentation offload's, "
-                          'so the rest of the data is its payload', mimic='accept' if config.MIMIC else None)
+                          'so the rest of the data is its payload', mimic=engine_verdict(_MIMIC_RULES, 'tso'))
 
         # NOTE: Wireshark flags a Total Length, which counts the header (RFC 791 s3.1), past the octets on the wire,
         # counted as for IPv6's Payload Length, and bounds those of the layers inside by them (#3531, #3537).
@@ -1390,12 +1390,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'route_pointer'))
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
             anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
-                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                      mimic=engine_verdict(_MIMIC_RULES, 'route_boundary'))
         recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_RROption(
@@ -1600,7 +1600,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 5 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'ts_pointer'))
         elif schema.pointer >= 5:
             # RFC 791 is silent on a pointer inside an entry: a 32-bit slot, or an address
             # and timestamp pair under flags 1 and 3. Wireshark only labels it, with no
@@ -1609,7 +1609,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             entry = 8 if schema.ts_flag in paired else 4
             if (schema.pointer - 5) % entry:
                 anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an entry boundary: {schema.pointer}',
-                          mimic='accept' if config.MIMIC else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'ts_boundary'))
 
         opt = Data_TSOption(
             code=schema.type,
@@ -1770,12 +1770,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'route_pointer'))
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
             anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
-                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                      mimic=engine_verdict(_MIMIC_RULES, 'route_boundary'))
         recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_LSROption(
@@ -1893,12 +1893,12 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         # the cut left as zero is the short read's, as is one past a Length the option list reports (#3258).
         if schema.pointer < 4 and schema.length >= 3 and not cut_on_its_own(schema, 'pointer'):
             nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid format: pointer too small: {schema.pointer}',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'route_pointer'))
         elif schema.pointer >= 4 and (schema.pointer - 4) % 4:
             # RFC 791 is silent on a pointer inside an address. Wireshark flags it as
             # ei_ip_opt_ptr_middle_address, and DPKT and Scapy read it silently (#3280).
             anomalous(f'{self.alias}: [OptNo {schema.type}] pointer misses an address boundary: {schema.pointer}',
-                      mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                      mimic=engine_verdict(_MIMIC_RULES, 'route_boundary'))
         recorded = max(schema.pointer - 4, 0) // 4
 
         opt = Data_SSROption(

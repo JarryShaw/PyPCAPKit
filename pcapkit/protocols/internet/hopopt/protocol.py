@@ -99,13 +99,12 @@ from pcapkit.protocols.internet.hopopt.schema import \
 from pcapkit.protocols.internet.hopopt.schema import \
     TunnelEncapsulationLimitOption as Schema_TunnelEncapsulationLimitOption
 from pcapkit.protocols.internet.hopopt.schema import UnassignedOption as Schema_UnassignedOption
-from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
+from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_OPTIONS, _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.internet.ipv6_ext.schema import option_length
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
@@ -1181,7 +1180,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                     or (tid_type == Enum_TaggerID.IPv6 and tid_len != 15):
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid TaggerID length: '
                               f'{tid_len} for type {tid_type.name}',
-                              mimic='accept' if config.MIMIC == 'wireshark' else None)
+                              mimic=engine_verdict(_MIMIC_OPTIONS, 'tid_len'))
 
             opt = Data_SMFIdentificationBasedDPDOption(
                 type=schema.type,

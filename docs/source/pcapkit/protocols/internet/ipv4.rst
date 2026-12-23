@@ -557,6 +557,15 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.ipv4.const
+
+:mod:`pcapkit.protocols.internet.ipv4.const` holds the engines' verdicts on a Total
+Length below the header length and on a route or Timestamp option's pointer
+(:ref:`mimic-mode-ipv4`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv4

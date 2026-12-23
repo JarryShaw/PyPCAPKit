@@ -972,6 +972,15 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.ipv6_route.const
+
+:mod:`pcapkit.protocols.internet.ipv6_route.const` holds the engines' verdicts on a
+Routing header breaking a rule, some worked out from the header
+(:ref:`mimic-mode-ipv6-route`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Routing

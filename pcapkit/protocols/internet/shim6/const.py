@@ -33,3 +33,9 @@ SHIM6_OPTION_HEADER_LENGTH = 4
 _MIMIC_PAYLOAD_LENGTH = {
     'payload': {'wireshark': 'accept'},
 }
+
+#: Each site's verdicts, by engine, on a Shim6 header read behind a version other
+#: than 6, as IPv4, which Wireshark alone reads (:issue:`3968`).
+_MIMIC_VERSION = {
+    'shim6': {'wireshark': 'accept'},
+}
