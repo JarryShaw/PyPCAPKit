@@ -586,11 +586,13 @@ class RefreshScriptTests(unittest.TestCase):
         self.assertIn('repos/o/r/issues?state=all&per_page=100', command)
 
     def test_fetch_fails_on_an_error_or_an_empty_tracker(self) -> None:
-        for done in (subprocess.CompletedProcess([], 1, stdout='', stderr='HTTP 401'),
-                     subprocess.CompletedProcess([], 0, stdout='', stderr='')):
+        for done, reason in ((subprocess.CompletedProcess([], 1, stdout='', stderr='HTTP 401'),
+                              'gh api failed (1): HTTP 401'),
+                             (subprocess.CompletedProcess([], 0, stdout='', stderr=''),
+                              'gh api returned no issue or pull request of o/r')):
             with self.subTest(returncode=done.returncode), \
                     mock.patch.object(issue_pr_kinds.subprocess, 'run', return_value=done), \
-                    self.assertRaises(RuntimeError):
+                    self.assertRaisesRegex(RuntimeError, f'^{re.escape(reason)}$'):
                 issue_pr_kinds.fetch('o/r')
 
     def test_main_writes_the_output(self) -> None:

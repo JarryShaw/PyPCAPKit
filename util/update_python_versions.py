@@ -895,7 +895,10 @@ def render_tier_file(text: 'str', latest: 'str', versions: 'dict[str, dict[str, 
     if seen != set(versions):
         raise ValueError(f'{TIER_FILE} has tables for {sorted(seen)}, not {sorted(versions)}')
     rendered = ''.join(result)
-    parsed = tomllib.loads(rendered)
+    try:
+        parsed = tomllib.loads(rendered)
+    except tomllib.TOMLDecodeError as error:  # a kept entry outside its block, written twice
+        raise ValueError(f'{TIER_FILE}: a version entry sits outside the line block below its table') from error
     if parsed.get('latest') != latest or parsed.get('versions') != versions or \
             {k: v for k, v in parsed.items() if k not in ('latest', 'versions')} != \
             {k: v for k, v in old.items() if k not in ('latest', 'versions')}:
