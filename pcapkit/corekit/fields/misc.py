@@ -726,7 +726,7 @@ class SchemaField(FieldBase[_TS]):
         octets = as_octets(default)
         if octets is not None:
             default = cast('_TS', schema.unpack(octets))  # type: ignore[call-arg,misc]
-        self._default = default
+        self._default = cast('_TS | NoValueType', default)
 
         self._length_callback = None
         if not isinstance(length, int):
@@ -795,7 +795,7 @@ class SchemaField(FieldBase[_TS]):
                 value = self._schema.from_dict(value)
 
         _merge_packet(packet, self._packet)
-        return value.pack(nested_packet_context(packet))
+        return cast('_TS', value).pack(nested_packet_context(packet))
 
     def unpack(self, buffer: 'bytes | IO[bytes]', packet: 'dict[str, Any]') -> '_TS':
         """Unpack field value from :obj:`bytes`.
