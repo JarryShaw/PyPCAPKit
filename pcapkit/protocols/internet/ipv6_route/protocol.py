@@ -2479,21 +2479,24 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for a TLV is none its builder
                 declares.
+            TypeError: If ``tlvs`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         Note:
             TLVs given as a :obj:`list` are fresh input: padding TLVs in it are
             dropped, and padding is inserted after each TLV to align the next
             to 8 octets, as an HMAC TLV is [:rfc:`8754#section-2.1.2`]. TLVs
-            given as a mapping, such as the
+            given as a :class:`~pcapkit.corekit.multidict.MultiDict`, such as the
             :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` of parsed data,
             are emitted in order with their own padding TLVs kept, and padding
             is added only at the end if the header is not aligned. An item of
-            the mapping that is no data model, as a plain :obj:`dict`, builds as
-            the same fields given as a pair (:issue:`4196`).
+            it that is no data model, as a plain :obj:`dict`, builds as the same
+            fields given as a pair (:issue:`4196`).
 
         .. versionadded:: 1.13.0
 
         """
+        self._check_collection(tlvs, name='TLVs')
         total_length = 0
         tlvs_list = []  # type: list[Schema_TLV | bytes]
         if isinstance(tlvs, list):

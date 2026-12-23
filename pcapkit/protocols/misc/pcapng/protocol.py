@@ -7438,6 +7438,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``options`` is not :obj:`bytes`, a :obj:`list` or a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -7449,11 +7451,16 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``options`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
         # an option area kept as captured is written back verbatim
         if isinstance(options, bytes):
             return [options], len(options)
 
+        self._check_collection(options, name='options', also='bytes')
         has_endofopt = False
         total_length = 0
         if isinstance(options, list):

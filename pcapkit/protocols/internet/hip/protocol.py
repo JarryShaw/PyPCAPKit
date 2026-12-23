@@ -2123,6 +2123,8 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for a parameter is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``parameters`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -2134,7 +2136,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``parameters`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(parameters, name='parameters')
         total_length = 0
         if isinstance(parameters, list):
             parameters_list = []  # type: list[Schema_Parameter | bytes]

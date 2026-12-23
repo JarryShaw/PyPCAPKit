@@ -1289,6 +1289,8 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             ProtocolError: On a construction, if a chunk's ``__declared__``
                 octets read as other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            TypeError: If ``chunks`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         Note:
             No alignment fix-up happens here, unlike
@@ -1301,7 +1303,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
             parameter or error cause list folds its padding into that list, see
             :func:`~pcapkit.protocols.transport.sctp.schema.nested_length`.
 
+        .. versionchanged:: 1.13.0
+
+           Refuses ``chunks`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(chunks, name='chunks')
         chunks_list = []  # type: list[Schema_Chunk | bytes]
 
         if isinstance(chunks, list):
@@ -4789,11 +4798,20 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 construction, if a parameter's ``__declared__`` octets read as
                 other fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            TypeError: If ``parameters`` is not :obj:`bytes`, a :obj:`list` or a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
+
+        .. versionchanged:: 1.13.0
+
+           Refuses ``parameters`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
 
         """
         if isinstance(parameters, bytes):
             return [parameters] if parameters else []
 
+        self._check_collection(parameters, name='parameters', also='bytes')
         parameters_list = []  # type: list[Schema_Parameter | bytes]
 
         if isinstance(parameters, list):
@@ -4908,11 +4926,20 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 construction, if a cause's ``__declared__`` octets read as other
                 fields than its own, through
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
+            TypeError: If ``causes`` is not :obj:`bytes`, a :obj:`list` or a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
+
+        .. versionchanged:: 1.13.0
+
+           Refuses ``causes`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
 
         """
         if isinstance(causes, bytes):
             return [causes] if causes else []
 
+        self._check_collection(causes, name='causes', also='bytes')
         causes_list = []  # type: list[Schema_ErrorCause | bytes]
 
         if isinstance(causes, list):

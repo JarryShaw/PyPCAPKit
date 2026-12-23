@@ -718,11 +718,14 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`), or one only the other layout
                 of a Quick-Start or SMF DPD option has (:issue:`3883`).
+            TypeError: If ``options`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         Note:
             Options given as a :obj:`list` are fresh input: padding options in
             it are dropped, and padding is inserted after each option to align
-            the header. Options given as a mapping, such as the
+            the header. Options given as a
+            :class:`~pcapkit.corekit.multidict.MultiDict`, such as the
             :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo` of parsed
             data, are emitted in order with their own padding options kept, and
             padding is added only at the end if the header is not aligned.
@@ -748,7 +751,12 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
            in any form, though the list drops it, as :ref:`rfc-conformance` has
            padding its RFC calls zero (:issue:`3945`).
 
+           Refuses ``options`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(options, name='options')
         total_length = 0
         if isinstance(options, list):
             options_list = []  # type: list[Schema_Option | bytes]

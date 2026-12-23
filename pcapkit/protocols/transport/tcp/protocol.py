@@ -1142,6 +1142,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 valid IP address.
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``options`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         Note:
             The options are emitted in the given order, ``NOP`` and ``EOOL``
@@ -1162,7 +1164,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``options`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(options, name='options')
         total_length = 0
         options_list = []  # type: list[Schema_Option | bytes]
         code = None  # type: Optional[Enum_Option]
