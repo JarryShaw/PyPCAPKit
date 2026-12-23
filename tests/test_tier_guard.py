@@ -530,6 +530,16 @@ class ProjectPinRuleTests(unittest.TestCase):
         with unittest.mock.patch.object(_tiers, '_NAMED_BINDERS', (Param,)):
             self.assertEqual(_tiers.name_bindings(tree), {'T': (None,)})
 
+    @unittest.skipUnless(hasattr(ast, 'TypeVar'), 'type parameter syntax is from Python 3.12')
+    def test_name_bindings_reads_each_kind_of_type_parameter_as_binding_none(self) -> None:
+        """Parsed, so each kind :data:`tests._tiers._NAMED_BINDERS` lists is checked against the real syntax
+        (#4224)."""
+        tree = ast.parse('def generic[T, *Ts, **P](value: T) -> T:\n    return value\n'
+                         'class Box[U, *Us, **Q]:\n    pass\n'
+                         'type Alias[V, *Vs, **R] = list[V]\n')
+        names = ('generic', 'value', 'T', 'Ts', 'P', 'Box', 'U', 'Us', 'Q', 'Alias', 'V', 'Vs', 'R')
+        self.assertEqual(_tiers.name_bindings(tree), dict.fromkeys(names, (None,)))
+
     def test_text_and_scripts_that_import_nothing_are_independent(self) -> None:
         cases = {
             'reads text': 'from tests._tiers import ROOT\nTEXT = (ROOT / "pcapkit" / "__init__.py").read_text()\n',

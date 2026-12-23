@@ -1952,6 +1952,27 @@ markers resolve to nothing on ``latest``. :file:`tests/_dependency_gates.py` rea
 :file:`tests/project/test_whole_suite_on_latest_1958.py` pins the set and the gates it
 closes.
 
+A gate the scan cannot read still gates, on nothing it can name, so
+:file:`tests/project/test_dependency_gates_745.py` refuses it rather than read it as
+requiring nothing:
+
+* a probe of a module it cannot name, needed or asked to be absent, alone or beside
+  probes it can;
+* a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
+  a helper, under a negation too;
+* a flag or name bound more than once, or one, or the module a flag is read through,
+  that a scope around the gate binds;
+* in a module that may rebind its own names, as through ``globals()``, ``setattr``,
+  ``exec`` or a :mod:`unittest.mock` patch of the module, every flag and name a gate
+  reads (a patch naming its attribute, only that name);
+* an inline gate whose source text another gate of the module reads differently;
+* a flag read through its module that the gating module also defines, whose
+  ``(module, flag)`` key would hold both; and
+* a ``skipUnless`` whose condition is hidden behind ``*`` or ``**``.
+
+A flag whose condition is not a distribution, as a ``shutil.which`` or ``os.name`` one,
+is named in ``NON_DISTRIBUTION_FLAGS`` instead (:issue:`4224`).
+
 Project Pins
 ------------
 
