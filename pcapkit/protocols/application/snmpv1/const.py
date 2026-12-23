@@ -4,6 +4,10 @@
 .. versionadded:: 1.12.0
 
 """
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = [
     'SNMPV1_VERSION', 'SNMPV1_UINT32_MAX', 'SNMPV1_ADDRESS_LENGTH', 'SNMPV1_SIMPLE_SYNTAX',
@@ -53,7 +57,7 @@ SNMPV1_MIMIC = {
     'range_ts': {'wireshark': 'accept', 'scapy': 'accept'},
     'range_ts_sign': {'scapy': 'accept'},
     'address': {'scapy': 'refuse'},
-}
+}  # type: dict[str, dict[str, Verdict]]
 #: The octets of a 64-bit integer, which Wireshark reads a Counter, Gauge or
 #: TimeTicks into, an unsigned one with a ninth, leading zero; the ``range`` sites
 #: of :data:`SNMPV1_MIMIC` turn on it.

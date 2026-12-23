@@ -59,9 +59,8 @@ from pcapkit.protocols.application.snmpv1.data import Trap as Data_Trap
 from pcapkit.protocols.application.snmpv1.data import Value as Data_Value
 from pcapkit.protocols.application.snmpv1.data import VarBind as Data_VarBind
 from pcapkit.protocols.application.snmpv1.schema import SNMPv1 as Schema_SNMPv1
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -179,6 +178,9 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
     as ``raw``, which :meth:`make` writes back, so that it rebuilds byte for byte.
 
     """
+
+    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC` has them.
+    _mimic = SNMPV1_MIMIC
 
     ##########################################################################
     # Properties.
@@ -523,11 +525,11 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             if isinstance(node[4], list):
                 pending.extend(node[4])
         if indefinite:
-            nonconforming('SNMPv1: invalid encoding: an indefinite length, where only the definite '
-                          'form is used', mimic=self._mimic('definite'))
+            report('SNMPv1: invalid encoding: an indefinite length, where only the definite '
+                   'form is used', verdict=engine_verdict(self._mimic, 'definite'))
         if any(leaf[1] for leaf in leaves):
-            nonconforming('SNMPv1: invalid encoding: a constructed encoding of a simple type, where '
-                          'only the primitive form is used', mimic=self._mimic('primitive'))
+            report('SNMPv1: invalid encoding: a constructed encoding of a simple type, where '
+                   'only the primitive form is used', verdict=engine_verdict(self._mimic, 'primitive'))
 
     def _check_pdu(self, pdu: 'Data_PDU | Data_Trap', contents: 'list[bytes]') -> 'None':  # type: ignore[override]
         """Report a PDU field breaking its rule, as the class lists them.
@@ -547,8 +549,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
                           Enum_PDUType.SetRequest_PDU):
             for name, number in (('error-status', pdu.error_status), ('error-index', pdu.error_index)):
                 if number != 0:
-                    nonconforming(f'SNMPv1: invalid {name}: {int(number)}, where a {pdu.type.name} '
-                                  'always has 0', mimic=self._mimic('zero'))
+                    report(f'SNMPv1: invalid {name}: {int(number)}, where a {pdu.type.name} '
+                           'always has 0', verdict=engine_verdict(self._mimic, 'zero'))
         for binding, octets in zip(pdu.variable_bindings, contents[first + 1::2]):
             value = binding.value
             if value.syntax == Syntax.ADDRESS:
@@ -668,8 +670,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
 
         """
         if isinstance(value, bytes):
-            nonconforming(f'SNMPv1: invalid {name}: {len(value)} octet(s), not {SNMPV1_ADDRESS_LENGTH}',
-                          mimic=self._mimic('address'))
+            report(f'SNMPv1: invalid {name}: {len(value)} octet(s), not {SNMPV1_ADDRESS_LENGTH}',
+                   verdict=engine_verdict(self._mimic, 'address'))
 
     def _check_uint32(self, value: 'int', name: 'str', site: 'str') -> 'None':
         """Report a Counter, Gauge or TimeTicks outside ``0..4294967295`` (:rfc:`1155#section-6`).
@@ -681,8 +683,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
 
         """
         if not 0 <= value <= SNMPV1_UINT32_MAX:
-            nonconforming(f'SNMPv1: invalid {name}: {value}, past 0 to {SNMPV1_UINT32_MAX}',
-                          mimic=self._mimic(site))
+            report(f'SNMPv1: invalid {name}: {value}, past 0 to {SNMPV1_UINT32_MAX}',
+                   verdict=engine_verdict(self._mimic, site))
 
     @staticmethod
     def _range_site(octets: 'bytes', syntax: 'Optional[Syntax]' = None) -> 'str':  # type: ignore[override]  # pylint: disable=arguments-differ
@@ -709,23 +711,3 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         if len(octets) <= SNMPV1_MIMIC_INT64 or (fits and syntax != Syntax.GAUGE):
             return 'range'
         return 'range_long'
-
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names.
-
-        Args:
-            site: The rule broken: ``'definite'``, ``'primitive'``, ``'zero'``,
-                ``'address'``, or a range site :meth:`_range_site` gives.
-
-        Returns:
-            As :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC` lists
-            them: Scapy reads the error-status, error-index and range rules
-            silently, and so does Wireshark, but for a range value it flags or
-            leaves undecoded; Scapy refuses a message breaking another;
-            :obj:`None` where Wireshark flags one, and for DPKT, which has no SNMP
-            layer. The SNMPv1 page's Mimic Mode table cites the code.
-
-        """
-        return SNMPV1_MIMIC[site].get(config.MIMIC or '')  # type: ignore[return-value]

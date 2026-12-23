@@ -48,6 +48,9 @@ and constructing need the optional |pycrate|_ dependency
    :no-members:
    :show-inheritance:
 
+   .. autoattribute:: _mimic
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -70,7 +73,6 @@ and constructing need the optional |pycrate|_ dependency
    .. automethod:: _check_usm
    .. automethod:: _make_flag
    .. automethod:: _make_parameters
-   .. automethod:: _mimic
 
 .. _mimic-mode-snmpv3:
 

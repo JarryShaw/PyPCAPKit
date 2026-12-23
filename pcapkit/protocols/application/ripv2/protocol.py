@@ -51,7 +51,7 @@ from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_COM
                                                      RIP_ENTRY_COMMANDS, RIP_ENTRY_LENGTH,
                                                      RIP_EXTENSION_LENGTH, RIP_HEADER_LENGTH,
                                                      RIP_HEADER_ONLY_COMMANDS, RIP_INFINITY,
-                                                     RIP_IP_FAMILIES, RIP_MAX_ENTRIES,
+                                                     RIP_IP_FAMILIES, RIP_MAX_ENTRIES, RIP_MIMIC,
                                                      RIP_RESPONSE_COMMANDS, RIP_UPDATE_COMMANDS)
 from pcapkit.protocols.application.rip.protocol import RIP
 from pcapkit.protocols.application.ripv2.const import (RIPV2_AUTH_DATA_LENGTH,
@@ -73,7 +73,7 @@ from pcapkit.protocols.application.ripv2.schema import \
     AuthenticationTrailer as Schema_AuthenticationTrailer
 from pcapkit.protocols.application.ripv2.schema import Entry as Schema_Entry
 from pcapkit.protocols.application.ripv2.schema import RIPv2 as Schema_RIPv2
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -256,8 +256,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         self._check_entries(command, len(entries), RIP_MAX_ENTRIES - (auth is not None))
         payload = len(self._get_payload())
         if payload and command in RIP_HEADER_ONLY_COMMANDS:
-            nonconforming(f'RIPv2: {payload} octet(s) past a command {int(command)} message',
-                          mimic=self._mimic('payload'))
+            report(f'RIPv2: {payload} octet(s) past a command {int(command)} message',
+                   verdict=engine_verdict(RIP_MIMIC, 'payload'))
 
         self._flag_wireshark(length)
 
@@ -425,10 +425,11 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             return Data_OtherEntry(afi=entry.afi, value=entry.value)
         if whole and entry.afi == 2:
             if command in RIP_RESPONSE_COMMANDS and not 1 <= entry.metric <= RIP_INFINITY:
-                nonconforming(f'RIPv2: entry {index}: invalid metric: {entry.metric}', mimic=self._mimic('metric'))
+                report(f'RIPv2: entry {index}: invalid metric: {entry.metric}',
+                       verdict=engine_verdict(RIP_MIMIC, 'metric'))
             if command in RIP_UPDATE_COMMANDS and int(entry.next_hop):
-                nonconforming(f'RIPv2: entry {index}: Update Response next hop: {entry.next_hop}',
-                              mimic=self._mimic('next_hop'))
+                report(f'RIPv2: entry {index}: Update Response next hop: {entry.next_hop}',
+                       verdict=engine_verdict(RIP_MIMIC, 'next_hop'))
         return Data_Entry(
             afi=entry.afi,
             route_tag=entry.route_tag,
@@ -494,8 +495,8 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         if auth.type != RIPV2_CRYPTOGRAPHIC:
             return Data_OtherAuthentication(type=auth.type, value=auth.value)
         if whole and any(auth.reserved):
-            nonconforming(f'RIPv2: cryptographic authentication: must-be-zero octets: {auth.reserved.hex()}',
-                          mimic=self._mimic('auth_reserved'))
+            report(f'RIPv2: cryptographic authentication: must-be-zero octets: {auth.reserved.hex()}',
+                   verdict=engine_verdict(RIP_MIMIC, 'auth_reserved'))
         return Data_CryptographicAuthentication(
             type=auth.type,
             packet_length=auth.packet_length,
@@ -567,15 +568,15 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         """
         if whole:
             if trailer.afi != RIP_AUTHENTICATION or trailer.type != RIPV2_TRAILER:
-                nonconforming(f'RIPv2: authentication trailer: invalid header: {int(trailer.afi):#06x} '
-                              f'{int(trailer.type):#06x}', mimic=self._mimic('trailer'))
+                report(f'RIPv2: authentication trailer: invalid header: {int(trailer.afi):#06x} '
+                       f'{int(trailer.type):#06x}', verdict=engine_verdict(RIP_MIMIC, 'trailer'))
             # NOTE: On its own the end of the data is a cut (#2880), so Authentication Data short of
             # the Auth Data Len may be one; inside a frame, the octets on the wire end the trailer.
             size = len(trailer.data)
             if auth.auth_data_len != size and (size > auth.auth_data_len or frame_depth.get()
                                                 or constructing.get() == 'fields'):
-                nonconforming(f'RIPv2: auth data len {auth.auth_data_len}, not the {size} '
-                              f'octet(s) of the trailer', mimic=self._mimic('auth_data_len'))
+                report(f'RIPv2: auth data len {auth.auth_data_len}, not the {size} '
+                       f'octet(s) of the trailer', verdict=engine_verdict(RIP_MIMIC, 'auth_data_len'))
         return Data_AuthenticationTrailer(afi=trailer.afi, type=trailer.type, data=trailer.data)
 
     def _make_trailer(self, trailer: 'Any', auth: 'Schema_Authentication') -> 'Schema_AuthenticationTrailer':

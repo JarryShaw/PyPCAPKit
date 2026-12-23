@@ -69,7 +69,6 @@ discard.
    .. automethod:: _member_of_version
    .. automethod:: _make_version
    .. automethod:: _rebuilt_version
-   .. automethod:: _mimic
    .. automethod:: _held
    .. automethod:: _check_framing
    .. automethod:: _read_extension

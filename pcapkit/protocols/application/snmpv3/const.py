@@ -4,6 +4,12 @@
 .. versionadded:: 1.12.0
 
 """
+from typing import TYPE_CHECKING
+
+from pcapkit.protocols.application.snmp.const import SNMP_MIMIC
+
+if TYPE_CHECKING:
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = [
     'SNMPV3_VERSION', 'SNMPV3_MAX_SIZE_MIN', 'SNMPV3_FLAGS_LENGTH', 'SNMPV3_AUTH_FLAG', 'SNMPV3_PRIV_FLAG',
@@ -51,4 +57,17 @@ SNMPV3_MIMIC = {
     'privacy': {'wireshark': 'accept'},
     'reportable': {'wireshark': 'accept'},
     'user_name': {},
-}  # type: dict[str, dict[str, str]]
+}  # type: dict[str, dict[str, Verdict]]
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: those of
+#: :data:`SNMPV3_MIMIC`, and the PDU's of
+#: :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` but Scapy's,
+#: with Wireshark flagging an empty msgUserName, which :rfc:`3414#section-2.4`
+#: allows (:issue:`4198`).
+_SNMPV3_MIMIC = {
+    **{site: {engine: verdict for engine, verdict in engines.items() if engine != 'scapy'}
+       for site, engines in SNMP_MIMIC.items()},
+    **SNMPV3_MIMIC,
+    'user_name_empty': {'wireshark': 'flag'},
+}  # type: dict[str, dict[str, Verdict]]

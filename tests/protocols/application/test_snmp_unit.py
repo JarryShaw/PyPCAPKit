@@ -393,7 +393,7 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
                 self.assertRaisesRegex(ProtocolError, '^SNMPv1: cannot encode message: no encoding$'):
             snmpv1.SNMPv1(type=0)
         # the base's default, which each member's own table replaces
-        self.assertIsNone(SNMP._mimic('bound'))
+        self.assertEqual(SNMP._mimic, {})
 
 
 class FailingEncoder:

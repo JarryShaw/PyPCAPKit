@@ -76,7 +76,7 @@ from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.compat import StrEnum
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra
 
@@ -90,6 +90,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['SNMP', 'ValueType', 'load_pycrate']
 
@@ -266,6 +267,11 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     __versions__ = _MEMBERS
     __from_data__ = 'version'
     __version_field__ = True
+
+    #: Each site's verdicts, ``{site: {engine: verdict}}``, for
+    #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
+    #: checks a site has its own, so a site a member shares reads that member's.
+    _mimic = {}  # type: dict[str, dict[str, Verdict]]
 
     ##########################################################################
     # Properties.
@@ -448,20 +454,6 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             raise ProtocolError(f'{type(self).__name__}: version={version!r} names another member')
         return int(version)
 
-    @staticmethod
-    def _mimic(site: 'str') -> 'Optional[Literal["accept", "refuse"]]':  # pylint: disable=unused-argument
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a
-        value breaking the rule ``site`` names; each member that checks one has its own.
-
-        Args:
-            site: The rule broken.
-
-        Returns:
-            :obj:`None`, as unset.
-
-        """
-        return None
-
     def _make_string(self, value: 'Any', name: 'str') -> 'bytes':
         """Check an OCTET STRING given to :meth:`make`.
 
@@ -643,11 +635,11 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             if isinstance(node[4], list):
                 pending.extend(node[4])
         if indefinite:
-            nonconforming(f'{type(self).__name__}: invalid encoding: an indefinite length, where only '
-                          'the definite form is used', mimic=self._mimic('definite'))
+            report(f'{type(self).__name__}: invalid encoding: an indefinite length, where only '
+                   'the definite form is used', verdict=engine_verdict(self._mimic, 'definite'))
         if any(leaf[1] for leaf in leaves):
-            nonconforming(f'{type(self).__name__}: invalid encoding: a constructed encoding of a simple '
-                          'type, where only the primitive form is used', mimic=self._mimic('primitive'))
+            report(f'{type(self).__name__}: invalid encoding: a constructed encoding of a simple '
+                   'type, where only the primitive form is used', verdict=engine_verdict(self._mimic, 'primitive'))
 
     def _read_pdu(self, choice: 'tuple[str, dict[str, Any]]', tag: 'int') -> 'Data_PDU | Data_BulkPDU':
         """Read a ``PDUs`` alternative (:rfc:`3416#section-3`).
@@ -785,11 +777,11 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             self._check_range(cast('int', content), kind, 0, SNMP_UINT64_MAX,
                               self._range_site(octets, signed=False))
         elif syntax == ValueType.STRING and len(cast('bytes', content)) > SNMP_STRING_MAX:
-            nonconforming(f'{type(self).__name__}: invalid {kind}: {len(cast("bytes", content))} '
-                          f'octets, past {SNMP_STRING_MAX}', mimic=self._mimic('string'))
+            report(f'{type(self).__name__}: invalid {kind}: {len(cast("bytes", content))} '
+                   f'octets, past {SNMP_STRING_MAX}', verdict=engine_verdict(self._mimic, 'string'))
         elif syntax == ValueType.ADDRESS and isinstance(content, bytes):
-            nonconforming(f'{type(self).__name__}: invalid {kind}: {len(content)} octet(s), not '
-                          f'{SNMP_ADDRESS_LENGTH}', mimic=self._mimic('address'))
+            report(f'{type(self).__name__}: invalid {kind}: {len(content)} octet(s), not '
+                   f'{SNMP_ADDRESS_LENGTH}', verdict=engine_verdict(self._mimic, 'address'))
         elif syntax == ValueType.OBJECT:
             self._check_oid(cast('tuple[int, ...]', content), kind, named=False)
 
@@ -805,8 +797,8 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
 
         """
         if not low <= value <= high:
-            nonconforming(f'{type(self).__name__}: invalid {name}: {value}, past {low} to {high}',
-                          mimic=self._mimic(site))
+            report(f'{type(self).__name__}: invalid {name}: {value}, past {low} to {high}',
+                   verdict=engine_verdict(self._mimic, site))
 
     def _check_oid(self, arcs: 'tuple[int, ...]', name: 'str', *, named: 'bool') -> 'None':
         """Report an OBJECT IDENTIFIER of more than 128 sub-identifiers, or one past
@@ -821,11 +813,11 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         large = [arc for arc in arcs if arc > SNMP_UINT32_MAX]
         if large:
-            nonconforming(f'{type(self).__name__}: invalid {name}: sub-identifier {large[0]}, past '
-                          f'{SNMP_UINT32_MAX}', mimic=self._mimic('oid_name' if named else 'oid'))
+            report(f'{type(self).__name__}: invalid {name}: sub-identifier {large[0]}, past '
+                   f'{SNMP_UINT32_MAX}', verdict=engine_verdict(self._mimic, 'oid_name' if named else 'oid'))
         elif len(arcs) > SNMP_OID_ARCS:
-            nonconforming(f'{type(self).__name__}: invalid {name}: {len(arcs)} sub-identifiers, past '
-                          f'{SNMP_OID_ARCS}', mimic=self._mimic('oid'))
+            report(f'{type(self).__name__}: invalid {name}: {len(arcs)} sub-identifiers, past '
+                   f'{SNMP_OID_ARCS}', verdict=engine_verdict(self._mimic, 'oid'))
 
     @staticmethod
     def _integer_site(octets: 'bytes') -> 'str':

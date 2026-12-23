@@ -39,6 +39,9 @@ Decoding and constructing need the optional |pycrate|_ dependency
    :no-members:
    :show-inheritance:
 
+   .. autoattribute:: _mimic
+      :no-value:
+
    .. rubric:: Properties
 
    .. autoproperty:: name
@@ -54,7 +57,6 @@ Decoding and constructing need the optional |pycrate|_ dependency
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _mimic
 
 .. _mimic-mode-snmpv2c:
 
