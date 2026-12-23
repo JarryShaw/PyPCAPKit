@@ -94,7 +94,8 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(_DHCP_MIMIC[Option.Subnet_Selection_Option], {'wireshark': _wireshark_subnet_selection})
         self.assertEqual([_wireshark_client_ndi(data) for data in (b'', b'\x01\x00', b'\x00\x00', b'\x01\x00\x00\x00')],
                          ['refuse', 'refuse', 'accept', 'accept'])
-        self.assertEqual([_wireshark_subnet_selection(bytes(size)) for size in (0, 5, 8)], ['accept', None, 'accept'])
+        self.assertEqual([_wireshark_subnet_selection(bytes(size)) for size in (0, 2, 5, 6, 8)],
+                         ['accept', None, None, None, 'accept'])
 
     def test_a_dns_name_with_a_forward_pointer(self) -> None:
         from pcapkit.protocols.application.dns.protocol import DNS
