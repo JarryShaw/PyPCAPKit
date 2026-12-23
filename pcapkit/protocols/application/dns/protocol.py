@@ -81,8 +81,7 @@ from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepa
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -100,6 +99,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.dns.data import RData as Data_RData
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an RDATA, given its type and octets, and the message and offset
     #: they sit at for the names inside.
@@ -219,6 +219,31 @@ def _frames_message(octets: 'bytes') -> 'bool':
     rest = octets[2 + length:]
     nested = int.from_bytes(rest[:2], 'big')
     return _opens_whole_message(rest) and _sections_end(rest[2:2 + nested]) == nested
+
+
+def _dpkt_name_length(size: 'int') -> 'Verdict':
+    """What DPKT does with a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
+
+    Args:
+        size: The name's octets, as
+            :func:`~pcapkit.corekit.schema.domain_name.name_length` measures them.
+
+    Returns:
+        ``'accept'`` for 256 and ``'refuse'`` for more, as ``unpack_name`` refuses a
+        name once its labels and their length octets pass 255, the root's zero
+        octet uncounted.
+
+    """
+    return 'accept' if size == NAME_LIMIT + 1 else 'refuse'
+
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
+#: :ref:`mimic-mode-dns` lists (:issue:`4198`).
+_DNS_MIMIC = {
+    'name_pointer': {'wireshark': 'accept', 'dpkt': 'refuse', 'scapy': 'accept'},
+    'name_length': {'wireshark': 'accept', 'dpkt': _dpkt_name_length, 'scapy': 'accept'},
+}  # type: dict[str, dict[str, Verdict | Callable[[int], Verdict]]]
 
 
 class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
@@ -1740,20 +1765,14 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
         if forward is not None:
             # NOTE: unpack_name refuses a pointer at or past the start of the labels it ends;
             # expand_dns_name and dns_get_str follow it silently.
-            nonconforming(f'{self.alias}: invalid domain name: compression pointer at offset {forward[0]} '
-                          f'refers to offset {forward[1]}, not a prior one',
-                          mimic='refuse' if config.MIMIC == 'dpkt'
-                          else 'accept' if config.MIMIC in ('wireshark', 'scapy') else None)
+            report(f'{self.alias}: invalid domain name: compression pointer at offset {forward[0]} '
+                   f'refers to offset {forward[1]}, not a prior one',
+                   verdict=engine_verdict(_DNS_MIMIC, 'name_pointer'))
         size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return
-        if config.MIMIC == 'dpkt':
-            # NOTE: unpack_name refuses a name once its labels and their length octets pass 255,
-            # the root's zero octet uncounted.
-            mimic = 'accept' if size == NAME_LIMIT + 1 else 'refuse'  # type: Optional[Literal["accept", "refuse"]]
-        else:
-            mimic = 'accept' if config.MIMIC in ('wireshark', 'scapy') else None
-        nonconforming(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}', mimic=mimic)
+        report(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}',
+               verdict=engine_verdict(_DNS_MIMIC, 'name_length', size))
 
     def _read_dns_opt(self, name: 'Data_Name', udp_payload_size: 'int', ttl: 'int',
                       rdata: 'bytes') -> 'Data_OPT':

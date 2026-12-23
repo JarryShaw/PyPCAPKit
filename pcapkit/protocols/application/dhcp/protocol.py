@@ -138,8 +138,7 @@ from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_Vendo
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -178,6 +177,55 @@ _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 )  # type: tuple[ModuleDescriptor[DHCP], ...]
+
+
+def _wireshark_client_ndi(data: 'bytes') -> 'Verdict':
+    """What Wireshark does with a Client Network Interface Identifier option of a length other than its size.
+
+    Its handler reads the option by its type, so more than the length decides,
+    and throws where it reads past the option's data.
+
+    Args:
+        data: Option data.
+
+    Returns:
+        ``'refuse'`` where it reads past ``data``, as for no octets, or a type 1
+        short of its 3; ``'accept'`` otherwise, where it reads the option
+        without expert info.
+
+    """
+    return 'refuse' if not data or (data[0] == 1 and len(data) < 3) else 'accept'
+
+
+def _wireshark_subnet_selection(data: 'bytes') -> 'Optional[Verdict]':
+    """What Wireshark does with a Subnet Selection option of a length other than its size.
+
+    Its handler reads the option by its ``ipv4_list`` type, at any multiple of
+    4, which no bounded Length range holds, as concatenated instances take any
+    length (:rfc:`3396#section-7`).
+
+    Args:
+        data: Option data.
+
+    Returns:
+        ``'accept'`` at a multiple of 4, which it reads without expert info;
+        :obj:`None` where it flags the length, which
+        :func:`~pcapkit.corekit.schema.option_length.check_length` checks.
+
+    """
+    return None if len(data) % 4 else 'accept'
+
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
+#: :ref:`mimic-mode-dhcp` lists (:issue:`4198`): an option of a fixed size by
+#: its code, where no Length rule of ``_MIMIC_SIZES`` holds Wireshark's, and a
+#: Domain Search name as ``'domain_name'``.
+_DHCP_MIMIC = {
+    Enum_Option.Client_NDI: {'wireshark': _wireshark_client_ndi},
+    Enum_Option.Subnet_Selection_Option: {'wireshark': _wireshark_subnet_selection},
+    'domain_name': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+}  # type: dict[int | str, dict[str, Verdict | Callable[[bytes], Optional[Verdict]]]]
 
 
 class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -2488,8 +2536,8 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         ``'wireshark'`` it is where Wireshark reads the option with no expert
         info, the message refused where Wireshark reads past the option's data:
         as ``_MIMIC_SIZES`` of :mod:`pcapkit.protocols.application.dhcp.const`
-        has them, or, for the two options no Length rule holds,
-        :meth:`_wireshark_size` (:issue:`3945`).
+        has them, or, for the two options no Length rule holds, as
+        ``_DHCP_MIMIC`` has them (:issue:`3945`).
 
         Args:
             code: Option code.
@@ -2510,40 +2558,11 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         if size is None or len(data) == size:
             return
         name, message = f'{self.alias}: [Option {code}]', f'{{name}} invalid length: {{length}}, not {size}'
-        verdict = self._wireshark_size(code, data) if config.MIMIC == 'wireshark' else None
+        verdict = engine_verdict(_DHCP_MIMIC, code, data)  # type: Optional[Verdict]
         if verdict is None:
             check_length(len(data), (size, True), _MIMIC_SIZES, code, name=name, message=message)
         else:
             report(message.format(name=name, length=len(data)), verdict=verdict)
-
-    @staticmethod
-    def _wireshark_size(code: 'Enum_Option', data: 'bytes') -> 'Optional[Verdict]':
-        """What Wireshark does with an option of a fixed size, its length another,
-        where no Length rule tells it.
-
-        Its handlers read a Client Network Interface Identifier by its type, so
-        more than the length decides, and a Subnet Selection by its
-        ``ipv4_list`` type, at any multiple of 4, which no bounded Length range
-        holds, as concatenated instances take any length
-        (:rfc:`3396#section-7`). Each throws where it reads past the option's
-        data.
-
-        Args:
-            code: Option code.
-            data: Option data.
-
-        Returns:
-            ``'accept'`` where it reads the option without expert info;
-            ``'refuse'`` where it reads past ``data``, and throws; :obj:`None`
-            where it flags the length, or for any other option, which
-            :func:`~pcapkit.corekit.schema.option_length.check_length` checks.
-
-        """
-        if code == Enum_Option.Client_NDI:
-            return 'refuse' if not data or (data[0] == 1 and len(data) < 3) else 'accept'
-        if code == Enum_Option.Subnet_Selection_Option:
-            return None if len(data) % 4 else 'accept'
-        return None
 
     def _check_dhcp_name(self, code: 'Enum_Option', name: 'Data_DomainName') -> 'None':
         """Check a Domain Search name's pointers and its length.
@@ -2578,14 +2597,13 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         # NOTE: Wireshark follows such a pointer, or names the name <Name too long>, with no
         # expert info, and DPKT and Scapy keep the option's octets undecoded.
-        accepted = config.MIMIC in ('wireshark', 'dpkt', 'scapy')
-        mimic = 'accept' if accepted else None  # type: Optional[Literal['accept']]
+        verdict = engine_verdict(_DHCP_MIMIC, 'domain_name')  # type: Optional[Verdict]
         forward = name.get('__forward__')  # type: Optional[tuple[int, int]]
         if forward is not None:
-            nonconforming(f'{self.alias}: [Option {code}] invalid domain name: compression pointer at offset '
-                          f'{forward[0]} refers to offset {forward[1]}, not a prior one', mimic=mimic)
+            report(f'{self.alias}: [Option {code}] invalid domain name: compression pointer at offset '
+                   f'{forward[0]} refers to offset {forward[1]}, not a prior one', verdict=verdict)
         size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return
-        nonconforming(f'{self.alias}: [Option {code}] invalid domain name: {size} octets, over {NAME_LIMIT}',
-                      mimic=mimic)
+        report(f'{self.alias}: [Option {code}] invalid domain name: {size} octets, over {NAME_LIMIT}',
+               verdict=verdict)
