@@ -37,7 +37,7 @@ gaps (#765):
 
 :file:`.github/workflows/cron-vendor.yml` sorts the deep files the same way for the
 same reason (#765): it writes them, as ``pcapkit-vendor`` regenerates
-:mod:`pcapkit.const` from the :mod:`pcapkit.vendor` crawlers, on ``macos-latest``.
+:mod:`pcapkit.const` from the :mod:`pcapkit.vendor` crawlers.
 This module does not cover that job: its ``vendor-update`` job never runs
 ``make isort``, and runs only :file:`tests/const` and :file:`tests/vendor` before it
 commits (#1853).

@@ -74,8 +74,9 @@ PARITY = ('unit-tests.yml', 'pypcap-parity')
 INTEGRATION_STEP = 'Run full test suite'
 #: Every workflow that waits on "Unit Tests" completing, with ``workflow_run``.
 CONSUMERS = ('coverage-comment.yml', 'deploy-pages.yml', 'cron-vendor.yml', 'cron-conda.yml')
-#: The workflows that wait on "Experimental Tests" completing, to post its report alone (#2030).
-REPORTERS = ('ci-reports.yml',)
+#: The workflows that wait on "Experimental Tests" completing: to post its report alone (#2030), and to
+#: re-run a leg that got no runner (#4203).
+REPORTERS = ('ci-reports.yml', 'experimental-rerun.yml')
 #: Each job's ``timeout-minutes``, and its capped steps', by ``id``: ``test``'s are
 #: main's, with a KTLO leg's tests (#3479), setup and install (#3480) capped less, ``experimental``'s
 #: are sized for a part of GraalPy's leg (#3320: about 1.5 times its slowest part, in job 141973529065,
@@ -644,7 +645,8 @@ class TestTheExperimentalLegsAreAWorkflowOfTheirOwn(unittest.TestCase):
     def test_nothing_waits_on_it(self) -> None:
         """No ``workflow_run`` names it but a reporter's, nothing calls it, and no ``needs:`` anywhere names its job.
 
-        #2030: :data:`REPORTERS` take its finished runs to Discussions, which holds up nothing.
+        :data:`REPORTERS` take its finished runs to Discussions (#2030) or re-run them (#4203), which holds up
+        nothing.
 
         """
         self.assertNotIn('workflow_call', triggers(self.own))

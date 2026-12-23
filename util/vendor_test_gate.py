@@ -41,8 +41,7 @@ at ``--max-file-size-mib``. It is killed, and counts as failing, once its
 process group holds more than ``--max-memory-mib`` resident, sampled with
 :mod:`psutil` (#1894), or with ``ps`` where psutil is not installed (the test
 extra installs it on CPython only): ``RLIMIT_AS`` caps address space rather
-than resident memory, and the job runs on ``macos-latest``, which has no cgroup
-to cap it with.
+than resident memory, and the job runs in no cgroup of its own to cap it with.
 ``--budget-minutes`` bounds every run together; when it runs out before a
 decision, every change is discarded. Each run imports through a
 ``PYTHONPYCACHEPREFIX`` of its own, removed after it, since a module swapped

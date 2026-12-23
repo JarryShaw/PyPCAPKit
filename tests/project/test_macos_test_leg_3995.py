@@ -243,8 +243,8 @@ class TestTheTestsStep(unittest.TestCase):
 class TestItHoldsLatestBackNowhere(unittest.TestCase):
     """The weekly job moves ``latest`` without waiting on this job's runner (#2060).
 
-    Blocking jobs already install ``latest`` on ``macos-latest``, so the job runs on a
-    label of its own here, one no other job has.
+    The job runs on a label of its own here, one no other job has, so the check holds
+    whichever labels the blocking jobs install ``latest`` on.
 
     """
 

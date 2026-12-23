@@ -133,6 +133,13 @@ At a Glance
      - --
      - **Experimental Tests**, **Python Compatibility**
      - --
+   * - Experimental Re-run
+     - :file:`experimental-rerun.yml`
+     - --
+     - --
+     - --
+     - **Experimental Tests**
+     - --
    * - CI Timing
      - :file:`ci-timing.yml`
      - --
@@ -178,8 +185,9 @@ At a Glance
 
 .. note::
 
-   Only Coverage Comment and CI Reports fire *exclusively* on ``workflow_run``,
-   having nothing to do without a completed run to report. Every other workflow
+   Only Coverage Comment, CI Reports and Experimental Re-run fire *exclusively* on
+   ``workflow_run``, having nothing to do without a completed run to report or re-run.
+   Every other workflow
    with one pairs it with a direct trigger -- a Saturday ``schedule`` for Vendor
    Update, Conda Update and GitHub Pages, a ``v*`` tag push for Create Release --
    for when no upstream run exists to chain from.
@@ -268,6 +276,9 @@ re-derives the list:
 * ``.github/workflows/ci-reports.yml``, its ``workflow_run`` trigger --
   **CI Reports** fires on completion of **Experimental Tests** and of **Python
   Compatibility**.
+* ``.github/workflows/experimental-rerun.yml``, its ``workflow_run`` trigger --
+  **Experimental Re-run** fires on completion of **Experimental Tests** on ``main``
+  and ``develop``.
 
 ``workflow_run`` fires for *every* completion of the named workflow --
 success, failure, or skipped -- and regardless of what triggered it,
@@ -275,8 +286,9 @@ including a pull request's own run of Unit Tests. Every
 downstream workflow therefore re-checks ``github.event.workflow_run.event``
 and ``.head_branch`` (or, for Create Release and Coverage Comment,
 ``.conclusion``; for CI Reports, the event alone) itself before doing anything
-with an outward effect; none of
-the filtering happens in the ``on:`` block.
+with an outward effect. Only Experimental Re-run filters in its ``on:`` block too,
+by ``branches:``, which a fork's branch of the same name passes, so its job checks
+the event and the branch again.
 
 Those checks say nothing about *which* commit was verified. A ``workflow_run``
 checks out ``github.sha``, ``main``'s tip when the event is raised, not
@@ -1788,6 +1800,27 @@ one Windows lacks skips by ``os.name``: the ``RLIMIT_AS`` cap
 since macOS's ``RLIMIT_AS`` is its ``RLIMIT_RSS``. Python Versions' weekly job
 counts neither leg, as neither gates anything.
 :file:`tests/project/test_macos_test_leg_3995.py` pins the job.
+
+**A leg that gets no runner** (:issue:`4203`). GitHub cancels a job it cannot give
+a runner, with no step run and the check-run annotation "The job was not acquired by
+Runner of type hosted even after multiple attempts", and the job's
+``continue-on-error`` cannot help a job that never starts: run 51154029077 failed on
+three attempts with no test failing, as the macOS leg got no runner on each. By the
+owner's ruling on :issue:`4203`, **Experimental Re-run** (:file:`experimental-rerun.yml`)
+re-runs the failed jobs of a push run to ``main`` or ``develop`` that did not pass,
+while its attempt is below ``MAX_ATTEMPTS``, three, and only where every job that did
+not pass ran no step and carries an annotation holding ``NO_RUNNER``, "not acquired by
+Runner". It passes over a run re-run since, or one whose commit a newer push superseded,
+as ``current`` skips a superseded run's legs (:issue:`1903`). Its job holds
+``actions: write`` and ``checks: read``, checks nothing out, and reads the run and its
+annotations through :program:`gh`; a failed call passes the run over with a warning.
+Whether a re-run that ``GITHUB_TOKEN`` requests raises ``workflow_run`` again once it
+completes is unmeasured; where it does not, a run gets one re-run.
+:file:`tests/project/test_experimental_rerun_4203.py` pins the workflow and runs its
+step. GitHub Pages' ``deploy-pages`` and Vendor Update's ``vendor-update``, which lost
+runners the same way, run on ``ubuntu-latest`` instead, as none of their steps needs
+macOS, so no job that gates a run installs ``latest`` on macOS, and a missing macOS
+build holds it back nowhere.
 
 Test Tiers
 ----------

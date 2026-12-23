@@ -219,9 +219,11 @@ class TestTheWorkflowsPage(unittest.TestCase):
         node = r'<mxCell id="EX"[^>]*?(?:/>|>.*?</mxCell>)'
         self.assertTrue(all(re.search(node, text, re.S) for text in diagrams.values()))
         dropped = {name: re.sub(node, '', text, flags=re.S) for name, text in diagrams.items()}
-        # Each graph that draws it defines it, the second for CI Reports' edge (#2030), which then dangles too.
+        # Each graph that draws it defines it, the second for the edges of CI Reports (#2030) and Experimental
+        # Re-run (#4203), which then dangle too.
         self.assertEqual(problems(page, FILES, dropped),
                          ["ci-reports.yml: no graph edge 'None ==>|workflow_run: completed| RP'",
+                          "experimental-rerun.yml: no graph edge 'None ==>|workflow_run: completed| RR'",
                           'no graph node for experimental.yml'])
 
 

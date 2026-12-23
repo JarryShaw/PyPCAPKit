@@ -1,0 +1,159 @@
+name: Experimental Re-run
+
+# #4203, the owner's ruling (A): a leg GitHub never gives a runner fails a push
+# run of Experimental Tests with no test failing. Run 51154029077 lost
+# `Python 3.15 on macOS (experimental)` on three attempts, each cancelled with
+# no runner and no step, its check run's annotations reading "The job was not
+# acquired by Runner of type hosted even after multiple attempts" beside a
+# notice of macOS arm64 capacity. The job's `continue-on-error` cannot help a
+# job that never starts. So this re-runs the failed jobs of such a run, up to
+# MAX_ATTEMPTS attempts in all, and only when every job that did not pass is
+# one that never got a runner; a failure of any other kind is never re-run.
+#
+# `workflow_run` runs this file as it is on the default branch. It checks out
+# nothing: the run's fields reach the step through `env:`, and the run's jobs
+# and their annotations are data it reads through the API.
+on:
+  workflow_run:
+    workflows: ["Experimental Tests"]
+    types: [completed]
+    # A fork's pull request from a branch of the same name passes this too, so
+    # the job's `if:` checks the event as well.
+    branches: [main, develop]
+
+# #3861: no scopes by default. The job holds its own.
+permissions: {}
+
+# Each run's group is its own: a group cancels a pending run when a newer one
+# joins it, which would drop that run's re-run.
+concurrency:
+  group: experimental-rerun-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  # A push run's alone: a pull request's checks are its author's to re-run.
+  # Each attempt of run 51154029077 concluded `failure`, its lost job
+  # `cancelled` with no step run; a run cancelled by hand concludes
+  # `cancelled`, and its jobs carry no no-runner annotation.
+  rerun:
+    name: Re-run the jobs that got no runner
+    if: >-
+      ${{ github.event.workflow_run.event == 'push' &&
+      (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'develop') &&
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') }}
+    runs-on: ubuntu-latest
+    # #3861: a few API calls, and no checkout.
+    timeout-minutes: 5
+    # `actions: write` re-runs the run, and reads it and its jobs; `checks: read`
+    # reads each job's check-run annotations.
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      # The run is passed over, with a notice, when this attempt was its
+      # MAX_ATTEMPTS-th, when it has been re-run since, when a newer push
+      # supersedes it (#1903: a superseded commit's legs do not run), when no
+      # job failed, or when any job that did not pass ran a step or carries no
+      # NO_RUNNER annotation. An API call that fails passes it over with a
+      # warning, so this run is never red where the run it reads was not re-run.
+      - name: Re-run the failed jobs if each got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          MAX_ATTEMPTS: 3
+          NO_RUNNER: not acquired by Runner
+        run: |
+          set -uo pipefail
+
+          # Each reaches a query, so each is checked for its shape first.
+          for value in "$RUN_ID" "$RUN_ATTEMPT" "$WORKFLOW_ID" "$MAX_ATTEMPTS"; do
+            case "$value" in
+              ''|*[!0-9]*)
+                echo "::error::unexpected run id, run attempt or workflow id"
+                exit 1
+                ;;
+            esac
+          done
+          case "$HEAD_SHA" in
+            *[!0-9a-f]*|'')
+              echo "::error::unexpected head sha"
+              exit 1
+              ;;
+          esac
+          if [ "${#HEAD_SHA}" -ne 40 ]; then
+            echo "::error::unexpected head sha"
+            exit 1
+          fi
+
+          skip() {
+            echo "::notice title=Not re-run (#4203)::$1"
+            exit 0
+          }
+          unread() {
+            echo "::warning title=Not re-run (#4203)::$1"
+            exit 0
+          }
+
+          # The job's `if:` allows these alone; the branch reaches a query too.
+          case "$HEAD_BRANCH" in
+            main|develop) ;;
+            *) unread "run $RUN_ID is on '$HEAD_BRANCH', which is neither main nor develop" ;;
+          esac
+
+          if [ "$RUN_ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+            skip "attempt $RUN_ATTEMPT of run $RUN_ID is the last of $MAX_ATTEMPTS"
+          fi
+
+          if ! latest="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" \
+                           --jq '"\(.run_attempt) \(.status)"')"; then
+            unread "could not read run $RUN_ID"
+          fi
+          if [ "$latest" != "$RUN_ATTEMPT completed" ]; then
+            skip "run $RUN_ID has been re-run since attempt $RUN_ATTEMPT: its newest attempt reads '$latest'"
+          fi
+
+          if ! newest="$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs" \
+                           -f branch="$HEAD_BRANCH" -f event=push -F per_page=1 \
+                           --jq '.workflow_runs[0].head_sha')"; then
+            unread "could not read the newest push run on $HEAD_BRANCH"
+          fi
+          if [ "$newest" != "$HEAD_SHA" ]; then
+            skip "run $RUN_ID tested $HEAD_SHA, which $newest has superseded on $HEAD_BRANCH"
+          fi
+
+          # Each job that did not pass, as its check run's id, its step count and its name.
+          if ! jobs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" \
+                         --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")
+                               | "\(.check_run_url | split("/") | last) \(.steps | length) \(.name)"')"; then
+            unread "could not list the jobs of attempt $RUN_ATTEMPT of run $RUN_ID"
+          fi
+          if [ -z "$jobs" ]; then
+            skip "no job of attempt $RUN_ATTEMPT of run $RUN_ID failed"
+          fi
+
+          lost=0
+          while read -r check steps name; do
+            case "$check" in
+              ''|*[!0-9]*) unread "'$name' names no check run" ;;
+            esac
+            if [ "$steps" != 0 ]; then
+              skip "'$name' ran $steps step(s), so it did not fail for want of a runner"
+            fi
+            if ! messages="$(gh api --paginate "repos/$GITHUB_REPOSITORY/check-runs/$check/annotations?per_page=100" \
+                               --jq '.[].message')"; then
+              unread "could not read the annotations of '$name'"
+            fi
+            case "$messages" in
+              *"$NO_RUNNER"*) lost=$((lost + 1)) ;;
+              *) skip "'$name' carries no annotation saying it was $NO_RUNNER" ;;
+            esac
+          done <<< "$jobs"
+
+          echo "::notice title=Re-run (#4203)::$lost job(s) of attempt $RUN_ATTEMPT of run $RUN_ID got no runner, so its failed jobs run again as attempt $((RUN_ATTEMPT + 1)) of at most $MAX_ATTEMPTS"
+          if ! gh api -X POST --silent "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun-failed-jobs"; then
+            unread "GitHub refused to re-run the failed jobs of run $RUN_ID"
+          fi
