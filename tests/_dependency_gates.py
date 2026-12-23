@@ -25,26 +25,36 @@ rather than remembered:
    methods, for one, are gated by class decorators alone. A decorator names a
    flag bare or as ``<module>.HAS_*``, resolved through that import, or probes
    inline: ``find_spec('dpkt') is not None`` in the decorator is a gate named
-   by its source text, and an ``or`` of probes needs one side
-   (:func:`flag_alternatives`).
+   by its source text. Its condition is read first or as ``condition=``. An
+   ``or`` of probes needs one side (:func:`flag_alternatives`).
 2. **What the flag requires**, from :func:`flag_requirements` -- the module
    names its defining expression probes, read out of the source rather than
    listed here. A probe is ``find_spec`` or ``import_module`` called as an
    attribute, through ``getattr``, or by a name every binding of which binds
    one, as ``from importlib.util import find_spec as fs`` and
-   ``fs = importlib.util.find_spec`` do (:func:`~tests._tiers.call_aliases`). A
+   ``fs = importlib.util.find_spec`` do (:func:`~tests._tiers.call_aliases`),
+   with the module passed first or as ``name=``, or through a helper's
+   parameter, bound to the argument the call passes it, by position or keyword,
+   else to its default. A helper's free names resolve in its module, never in
+   its caller, and a name holds a string, or a tuple of them, only through its
+   one binding in its scope: bound twice, or rebound with no binding written, as
+   through ``globals()``, a frame or ``exec``, it holds nothing. A
    probe under a ``not``, compared ``is None`` or ``== None``, or tested ``in`` a
    one-element container of :data:`None`, as ``x in (None,)`` and ``None in [x]``
    are, asks for the module's absence and requires nothing; ``is not None``,
    ``!= None`` and ``not in`` are the plain probe, and a ``not`` over a
-   comparison negates it again. A helper is a module-level ``def``, or a
-   ``lambda`` bound once to a module-level name. An early-out guard in one,
+   comparison negates it again. A helper is an undecorated module-level
+   ``def``, or a ``lambda`` bound once to a module-level name; a call of any
+   other ``def``, ``class`` or ``lambda`` cannot be read. An early-out guard in one,
    ``if T:`` over a body every way through which ends in a falsy return, as
    ``return False`` or a bare ``return`` does, reads as ``not T``, so a
    helper opening with ``if find_spec('cryptography') is None: return False``
    requires ``cryptography``. A flag defined in one module and imported by
    another (``HAS_EMOJI`` lives in :file:`tests/integration/_helpers.py`)
-   resolves through the import.
+   resolves through the import. A gate holding a probe whose module this scan
+   cannot read, alone or beside probes it can, reads as requiring nothing, so
+   :meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
+   refuses it rather than reading it as requiring only the rest.
 3. **Which jobs reach it and what they install**, from :func:`pytest_jobs` --
    the jobs of :file:`.github/workflows/unit-tests.yml` that run
    :program:`pytest`, each with the extras of its ``pip install -e '.[...]'``
@@ -120,7 +130,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from tests import _tiers
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Mapping, Optional
+    from typing import Any, Iterable, Iterator, Mapping, Optional
 
 __all__ = [
     'WORKFLOW', 'PYPROJECT', 'LATEST_LEG_CONDITION', 'EDITABLE_INSTALL', 'CORE', 'MODULE_PROVIDERS',
@@ -891,8 +901,25 @@ def extras_providing(module: 'str') -> 'frozenset[str]':
 
 #: The functions asking whether a module is importable.
 _PROBES = frozenset({'find_spec', 'import_module'})
-#: A module-level helper, as :func:`_helpers` finds them.
-_Helper = 'ast.FunctionDef | ast.Lambda'
+#: What :func:`_probed_modules` yields for a probe whose module it cannot read, so that the probe still gates.
+_UNREAD = '<unread>'
+#: Functions reaching the namespace they are called in, with no binding of a name in it written: ``locals()`` at
+#: module level is the module's.
+_NAMESPACE_WRITERS = frozenset({'globals', 'locals'})
+#: Attributes holding a module's namespace: a function's ``__globals__``, a frame's ``f_globals`` and ``f_locals``.
+_NAMESPACES = frozenset({'__globals__', 'f_globals', 'f_locals'})
+#: Functions reaching the namespace of the object they are given first, ``vars()`` the caller's where it is given
+#: none, and attributes holding an object's: the module's only where that object is :func:`the module <_the_module>`,
+#: since the suite reads them on other objects.
+_OBJECT_WRITERS = frozenset({'vars', 'setattr', 'delattr'})
+_OBJECT_NAMESPACES = frozenset({'__dict__', '__setattr__', '__delattr__'})
+#: Functions running code in the namespace they are given as globals, the caller's where that is none or None.
+_RUNNERS = frozenset({'exec', 'eval'})
+#: What binds the name its ``name`` field holds, the ``match`` captures from 3.10.
+_NAMED_BINDERS = tuple(getattr(ast, kind) for kind in (
+    'FunctionDef', 'AsyncFunctionDef', 'ClassDef', 'ExceptHandler', 'MatchAs', 'MatchStar') if hasattr(ast, kind))
+#: A ``case {..., **rest}`` pattern, from 3.10; an empty tuple, which nothing is an instance of, before.
+_MATCH_MAPPING = getattr(ast, 'MatchMapping', ())
 
 
 class _Probes(collections.abc.Mapping):
@@ -918,44 +945,518 @@ class _Probes(collections.abc.Mapping):
         return len(self._read())
 
 
+class _Sequence(tuple):  # type: ignore[type-arg]
+    """What a name bound to a tuple of strings holds: its strings, any one of which an element of it is. A name
+    holding a string holds a plain tuple of it, since an element or a slice of a string, or a loop over one, reads
+    a part of it this scan does not name."""
+
+    __slots__ = ()
+
+
+class _Binding(NamedTuple):
+    """One binding of a name, as :func:`_bindings` finds them."""
+
+    #: Where it is, so that the bindings of a scope are read in the order Python runs them.
+    position: 'tuple[int, int]'
+    #: What binds the name: a ``Name`` target, a ``def`` or ``class``, an import, a capture, a ``global``.
+    node: 'ast.AST'
+    #: What a plain assignment binds the name to, or what a ``for`` loop runs it over; :data:`None` for any other.
+    value: 'Optional[ast.expr]'
+    #: Whether :attr:`value` is what a ``for`` loop runs the name over.
+    iterates: 'bool'
+
+
+class _Helper(NamedTuple):
+    """A module-level helper, as :func:`_scan` finds them."""
+
+    #: Its ``def``, or the ``lambda`` its name is bound to.
+    node: 'ast.FunctionDef | ast.Lambda'
+    #: What each defaulted parameter's default holds, read where Python evaluates it: in the module, never in a
+    #: caller.
+    defaults: 'dict[str, tuple[str, ...]]'
+
+
+class _Module(NamedTuple):
+    """One module, as :func:`_scan` reads it: what a helper's free names and the helpers it calls resolve to,
+    since Python resolves them in the module, never in the caller."""
+
+    #: What each name bound at module level holds, as :func:`_scope_strings` reads it.
+    names: 'dict[str, tuple[str, ...]]'
+    #: Each name bound at module level to a ``def``, a ``class`` or a ``lambda``, and its :class:`_Helper`;
+    #: :data:`None` for one this scan cannot follow, so that a call of it is :data:`_UNREAD`.
+    helpers: 'dict[str, Optional[_Helper]]'
+    #: Names bound only to a probe, the :func:`~tests._tiers.call_aliases` of :data:`_PROBES`.
+    probes: 'Mapping[str, frozenset[str]]'
+    #: The names :func:`_settled` finds bound once at module level and rebound nowhere.
+    settled: 'frozenset[str]'
+    #: Each ``def`` and ``class``, by ``id``, and the names bound in the scopes around it short of the module,
+    #: where its decorators are evaluated.
+    around: 'Mapping[int, frozenset[str]]'
+
+
 def _module_probes(node: 'ast.AST', probes: 'Mapping[str, frozenset[str]]') -> 'bool':
     """Whether ``node`` is a call that asks whether a module is importable: one of :data:`_PROBES` called as an
     attribute, through ``getattr``, or by a name of ``probes``, their :func:`~tests._tiers.call_aliases`."""
     return isinstance(node, ast.Call) and bool(_tiers.referenced(node.func, _PROBES, probes))
 
 
-def _helpers(tree: 'ast.Module') -> 'dict[str, _Helper]':
-    """The module-level helpers of ``tree``, by name: each ``def``, and each name bound once, and only, anywhere in
-    the module, to a ``lambda`` at module level, as ``fs = lambda name: find_spec(name) is not None`` binds ``fs``."""
-    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}  # type: dict[str, _Helper]
-    lambdas = [node for node in tree.body
-               if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Lambda)]
-    bindings = _tiers.name_bindings(tree) if lambdas else {}  # walked only where a lambda may be a helper
-    for node in lambdas:
-        for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
-            # Bound by this assignment, and nowhere else in the module.
-            if isinstance(target, ast.Name) and len(bindings[target.id]) == 1:
-                helpers.setdefault(target.id, node.value)  # type: ignore[arg-type]
-    return helpers
+def _scope_nodes(statements: 'Iterable[ast.AST]') -> 'Iterator[ast.AST]':
+    """Each node of the scope whose statements are ``statements``: none of the body of a ``def``, ``lambda`` or
+    ``class`` in it, nor a comprehension's target, which bind names of a scope of their own, but their name,
+    decorators, defaults and bases, and a ``:=`` in a comprehension, which bind names of this one."""
+    todo = list(statements)
+    while todo:
+        node = todo.pop()
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            todo.extend((*getattr(node, 'decorator_list', ()), *node.args.defaults,
+                         *(default for default in node.args.kw_defaults if default is not None)))
+        elif isinstance(node, ast.ClassDef):
+            todo.extend((*node.decorator_list, *node.bases, *(keyword.value for keyword in node.keywords)))
+        elif isinstance(node, ast.comprehension):
+            todo.extend((node.iter, *node.ifs))
+        else:
+            todo.extend(ast.iter_child_nodes(node))
 
 
-def _string_args(node: 'ast.Call', names: 'dict[str, tuple[str, ...]]') -> 'Iterator[str]':
-    """String arguments of ``node``, resolving a name through ``names``."""
-    for arg in node.args:
-        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-            yield arg.value
-        elif isinstance(arg, ast.Name):
-            yield from names.get(arg.id, ())
+def _bindings(statements: 'list[ast.stmt] | list[ast.expr]') -> 'dict[str, list[_Binding]]':
+    """Every binding of each name the scope of ``statements`` binds, in the order Python runs them.
+
+    A plain assignment, annotated or not, binds its value, and a ``for`` loop the iterable it runs a plain name
+    over. Any other binding binds nothing this scan reads: an import, a ``def`` or ``class``, an unpacking, an
+    augmented assignment, a ``:=``, a ``with``, ``except`` or ``case`` capture, or a ``del``; a ``from ... import
+    *`` binds ``*``. So does a ``global`` or ``nonlocal`` naming it anywhere within, in a nested scope too, since
+    the binding it lets in is written in a scope this one does not read.
+
+    """
+    targets = {}  # type: dict[int, tuple[ast.expr, bool]]
+    nodes = list(_scope_nodes(statements))
+    for node in nodes:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                if isinstance(target, ast.Name):
+                    targets[id(target)] = (node.value, False)
+        elif isinstance(node, (ast.For, ast.AsyncFor)) and isinstance(node.target, ast.Name):
+            targets[id(node.target)] = (node.iter, True)
+
+    found = {}  # type: dict[str, list[_Binding]]
+
+    def bind(name: 'str', node: 'ast.AST') -> 'None':
+        value, iterates = targets.get(id(node), (None, False))
+        position = (getattr(node, 'lineno', 0), getattr(node, 'col_offset', 0))
+        found.setdefault(name, []).append(_Binding(position, node, value, iterates))
+
+    for node in nodes:
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            bind(node.id, node)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                bind(alias.asname or alias.name.partition('.')[0], node)
+        elif isinstance(node, _NAMED_BINDERS):
+            if node.name is not None:  # type: ignore[attr-defined]
+                bind(node.name, node)  # type: ignore[attr-defined]
+        elif isinstance(node, _MATCH_MAPPING) and node.rest is not None:  # type: ignore[attr-defined]
+            bind(node.rest, node)  # type: ignore[attr-defined]
+    for statement in statements:
+        for node in ast.walk(statement):
+            if isinstance(node, (ast.Global, ast.Nonlocal)):
+                for name in node.names:
+                    bind(name, node)
+    for bound in found.values():
+        bound.sort(key=lambda binding: binding.position)
+    return found
+
+
+def _parameter_names(spec: 'ast.arguments') -> 'list[str]':
+    """Every parameter ``spec`` declares, its ``*args`` and ``**kwargs`` among them."""
+    return [parameter.arg for parameter in (*spec.posonlyargs, *spec.args, *spec.kwonlyargs, spec.vararg, spec.kwarg)
+            if parameter is not None]
+
+
+def _scope_strings(bindings: 'dict[str, list[_Binding]]', outer: 'dict[str, tuple[str, ...]]',
+                   parameters: 'Optional[dict[str, tuple[str, ...]]]' = None,
+                   unsettled: 'Iterable[str]' = ()) -> 'dict[str, tuple[str, ...]]':
+    """``outer``, with what each name of a scope's ``bindings``, and each of its ``parameters``, holds there.
+
+    A name bound there once holds what that binding binds it to: for a plain assignment, a string, a tuple of
+    them as a :class:`_Sequence`, or what a name holds; for a ``for`` loop, each string of the tuple or list it runs
+    over; for a parameter, what ``parameters`` says the call passes it. One binding holds wherever Python reads the
+    name, since a read before it raises. Any other name the scope binds, and each of ``unsettled``, holds nothing,
+    so that a probe of it is :data:`_UNREAD`: bound twice, it may hold one string at a probe and another after.
+
+    """
+    parameters = parameters or {}
+    scope = {**outer, **dict.fromkeys([*bindings, *parameters], ())}
+    unsettled = frozenset(unsettled)
+    for name, held in parameters.items():
+        if name not in bindings and name not in unsettled:
+            scope[name] = held
+    single = [(bound[0], name) for name, bound in bindings.items()
+              if len(bound) == 1 and name not in parameters and name not in unsettled and bound[0].value is not None]
+    for binding, name in sorted(single, key=lambda pair: pair[0].position):
+        assert binding.value is not None  # nosec: B101
+        scope[name] = (_string_sequence(binding.value, scope) if binding.iterates
+                       else _value(binding.value, scope))
+    return scope
+
+
+def _dotted(node: 'ast.expr') -> 'str':
+    """``node`` spelled as a name or a name's attribute, as ``compile`` or ``ast.parse``; empty for anything else."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+        return f'{node.value.id}.{node.attr}'
+    return ''
+
+
+def _compilers(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]]') -> 'frozenset[str]':
+    """How ``tree``, whose names ``bound`` binds as :func:`~tests._tiers.name_bindings` reads them, calls the
+    builtin ``compile`` and :func:`ast.parse`, whose mode names a runner and runs nothing: ``compile`` where no
+    binding of it is written, ``ast.parse`` where each binding of ``ast`` is an ``import ast``, and each where no
+    attribute of its name is stored on anything. One replaced from outside the module, or through a string, as
+    ``mock.patch('builtins.compile')`` does, is not followed."""
+    stored = {node.attr for node in ast.walk(tree)
+              if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
+    imports = [alias for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names
+               if (alias.asname or alias.name.partition('.')[0]) == 'ast']
+    found = set()  # type: set[str]
+    if 'compile' not in bound and 'compile' not in stored:
+        found.add('compile')
+    if (imports and len(imports) == len(bound.get('ast', ())) and 'parse' not in stored
+            and all(alias.name == 'ast' for alias in imports)):
+        found.add('ast.parse')
+    return frozenset(found)
+
+
+def _namespace_written(tree: 'ast.Module') -> 'bool':
+    """Whether ``tree`` may rebind a module-level name with no binding of it written.
+
+    The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, a function's ``__globals__``, a
+    frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or ``vars()`` of :func:`the module itself
+    <_the_module>`. It is written wherever one of those is used other than :func:`read <_read_only>`, as by a
+    subscript stored, ``update()``, a name aliasing it or a call it is passed to; wherever ``setattr``,
+    ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals`` or ``locals`` is named
+    other than called by name, or a runner, ``exec`` or ``eval``, is named other than called by name with globals
+    of its own, which are any but :data:`None` or a name a binding of which binds it; and wherever any of those
+    names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
+    ``__builtins__[...]`` take one, but for the mode the builtin ``compile`` or ``ast.parse`` is given, as
+    :func:`_compilers` finds them. The suite reads a frame's and another module's namespace, and runs
+    code in namespaces of its own, which writes none of its names. What only a computation reaches is not followed:
+    a string computed, or held in a name or a container, the module reached other than as :func:`_the_module` reads
+    it, what :mod:`gc` finds, or a module the code a runner runs imports.
+
+    """
+    walked = list(ast.walk(tree))
+    spelled = _NAMESPACE_WRITERS | _RUNNERS | _NAMESPACES | _OBJECT_WRITERS | _OBJECT_NAMESPACES
+    if not any(isinstance(node, ast.Name) and node.id in spelled or isinstance(node, ast.Attribute)
+               and node.attr in spelled or isinstance(node, (ast.Constant, ast.alias))
+               and getattr(node, 'value', getattr(node, 'name', None)) in spelled for node in walked):
+        return False  # most modules name none of them, and are not walked again
+
+    parents = {id(child): node for node in walked for child in ast.iter_child_nodes(node)}
+    bound = _tiers.name_bindings(tree)
+    compilers = _compilers(tree, bound)
+    tables = frozenset(name for name, values in bound.items()
+                       if any(isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values))
+    importers = _tiers.call_aliases(tree, _IMPORTERS)
+    modules = frozenset(name for name, values in bound.items()
+                        if any(_the_module(value, frozenset(), tables, importers) for value in values))
+    nothing = frozenset(name for name, values in bound.items()
+                        if any(isinstance(value, ast.Constant) and value.value is None for value in values))
+    named = _NAMESPACE_WRITERS | _RUNNERS
+
+    def naming(node: 'ast.AST') -> 'bool':
+        return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in spelled
+
+    def called(node: 'ast.AST') -> 'Optional[ast.Call]':
+        parent = parents.get(id(node))
+        return parent if isinstance(parent, ast.Call) and parent.func is node else None
+
+    for node in walked:
+        if (isinstance(node, ast.ImportFrom) and any(alias.name in spelled for alias in node.names)
+                or isinstance(node, ast.Attribute) and node.attr in named):
+            return True
+        if isinstance(node, ast.Subscript) and naming(_key(node)):
+            return True
+        if isinstance(node, ast.Name) and node.id in named:
+            call = called(node)
+            if call is None:
+                return True
+            if node.id in _RUNNERS:
+                namespace = call.args[1] if len(call.args) > 1 else next(
+                    (keyword.value for keyword in call.keywords if keyword.arg == 'globals'), None)
+                if (namespace is None or any(isinstance(arg, ast.Starred) for arg in call.args[:2])
+                        or isinstance(namespace, ast.Constant) and namespace.value is None
+                        or isinstance(namespace, ast.Name) and namespace.id in nothing):
+                    return True
+            elif not _read_only(call, parents):
+                return True
+        elif isinstance(node, ast.Name) and node.id in _OBJECT_WRITERS:
+            call = called(node)
+            if call is None:
+                continue
+            if not call.args and node.id == 'vars':
+                if not _read_only(call, parents):
+                    return True
+            elif any(_the_module(arg, modules, tables, importers) or isinstance(arg, ast.Starred)
+                     for arg in call.args[:1]):
+                if node.id != 'vars' or not _read_only(call, parents):
+                    return True
+        elif isinstance(node, ast.Attribute) and node.attr in _NAMESPACES:
+            if not _read_only(node, parents):
+                return True
+        elif (isinstance(node, ast.Attribute) and node.attr in _OBJECT_NAMESPACES
+              and _the_module(node.value, modules, tables, importers)):
+            if node.attr != '__dict__' or not _read_only(node, parents):
+                return True
+        if isinstance(node, ast.Call):
+            compiling = _dotted(node.func) in compilers
+            given = [arg for index, arg in enumerate(node.args) if not (compiling and index == 2)]
+            given += [keyword.value for keyword in node.keywords if not (compiling and keyword.arg == 'mode')]
+            if any(naming(value) for value in given):
+                return True
+    return False
+
+
+def _key(node: 'ast.Subscript') -> 'ast.AST':
+    """What ``node`` is subscripted with, unwrapped from the ``ast.Index`` Python 3.8 holds it in."""
+    key = node.slice
+    return key.value if isinstance(key, getattr(ast, 'Index', ())) else key  # type: ignore[attr-defined]
+
+
+#: The methods of a namespace that read it and leave it as it is.
+_READERS = frozenset({'get', 'keys', 'values', 'items', 'copy', '__contains__', '__getitem__'})
+
+
+def _read_only(node: 'ast.AST', parents: 'dict[int, ast.AST]') -> 'bool':
+    """Whether the namespace ``node`` evaluates to is only read where it is: subscripted to load, tested ``in``, or
+    one of :data:`_READERS` taken from it."""
+    parent = parents.get(id(node))
+    if isinstance(parent, ast.Subscript) and parent.value is node:
+        return isinstance(parent.ctx, ast.Load)
+    if isinstance(parent, ast.Compare) and node in parent.comparators:
+        return all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops)
+    return isinstance(parent, ast.Attribute) and parent.attr in _READERS
+
+
+#: The functions importing a module by its name, which ``import_module(__name__)`` asks of the module itself.
+_IMPORTERS = frozenset({'import_module'})
+
+
+def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset(),
+                tables: 'frozenset[str]' = frozenset(),
+                importers: 'Optional[Mapping[str, frozenset[str]]]' = None) -> 'bool':
+    """Whether ``node`` may be the module itself: its entry in ``sys.modules``, reached as an attribute or as a name
+    of ``tables``, those a binding of which binds it, or a call of :data:`_IMPORTERS` as an attribute or by a name of
+    ``importers``, their :func:`~tests._tiers.call_aliases`, given the module's name, ``__name__`` or
+    ``__spec__.name``; or a name of ``modules``, those a binding of which binds one."""
+    if isinstance(node, ast.Name):
+        return node.id in modules
+    if isinstance(node, ast.Subscript):
+        table, key = node.value, _key(node)  # type: ast.AST, Optional[ast.AST]
+        found = (isinstance(table, ast.Attribute) and table.attr == 'modules'
+                 or isinstance(table, ast.Name) and table.id in tables)
+    elif isinstance(node, ast.Call):
+        key = node.args[0] if node.args else next(
+            (keyword.value for keyword in node.keywords if keyword.arg == 'name'), None)
+        found = bool(_tiers.referenced(node.func, _IMPORTERS, importers or {}))
+    else:
+        return False
+    return found and (isinstance(key, ast.Name) and key.id == '__name__'
+                      or isinstance(key, ast.Attribute) and key.attr == 'name'
+                      and isinstance(key.value, ast.Name) and key.value.id == '__spec__')
+
+
+def _settled(tree: 'ast.Module', bindings: 'dict[str, list[_Binding]]') -> 'frozenset[str]':
+    """The names ``bindings`` binds once at module level and nothing rebinds: no ``global`` elsewhere, no attribute
+    of anything, and no namespace :func:`_namespace_written` finds reached or ``from ... import *``."""
+    rebound = {node.attr for node in ast.walk(tree)
+               if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
+    if '*' in bindings or _namespace_written(tree):
+        rebound.update(bindings)
+    return frozenset(name for name, bound in bindings.items() if len(bound) == 1 and name not in rebound)
+
+
+class _Around(collections.abc.Mapping):
+    """Each ``def`` and ``class`` of a module, by ``id``, and the names bound in the scopes around it short of the
+    module: a ``class`` body's, as its methods' decorators read them, and a function's, its parameters too. Each
+    scope's names are read the first time a gate inside it asks."""
+
+    def __init__(self, tree: 'ast.Module') -> None:
+        self._enclosing = {}  # type: dict[int, tuple[ast.AST, ...]]
+        self._own = {}  # type: dict[int, frozenset[str]]
+        todo = [(statement, ()) for statement in tree.body]  # type: list[tuple[ast.AST, tuple[ast.AST, ...]]]
+        while todo:
+            node, enclosing = todo.pop()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+                self._enclosing[id(node)] = enclosing
+                body = node.body if isinstance(node.body, list) else [node.body]
+                todo.extend((child, (*enclosing, node)) for child in body)
+            else:
+                todo.extend((child, enclosing) for child in ast.iter_child_nodes(node))
+
+    def _names(self, scope: 'ast.AST') -> 'frozenset[str]':
+        if id(scope) not in self._own:
+            body = scope.body if isinstance(scope.body, list) else [scope.body]  # type: ignore[attr-defined]
+            own = set(_bindings(body))
+            if not isinstance(scope, ast.ClassDef):
+                own.update(_parameter_names(scope.args))  # type: ignore[attr-defined]
+            self._own[id(scope)] = frozenset(own)
+        return self._own[id(scope)]
+
+    def __getitem__(self, key: 'int') -> 'frozenset[str]':
+        return frozenset().union(*(self._names(scope) for scope in self._enclosing[key]))
+
+    def __iter__(self) -> 'Iterator[int]':
+        return iter(self._enclosing)
+
+    def __len__(self) -> 'int':
+        return len(self._enclosing)
+
+
+def _scan(tree: 'ast.Module', source: 'str') -> '_Module':
+    """What the gates of ``tree`` are read through.
+
+    A module-level name holds what :func:`_scope_strings` reads of its one binding, where it is :attr:`settled
+    <_Module.settled>`. A helper is a ``def`` without decorators, or a ``lambda`` a plain assignment binds, at the
+    top of the module, where that is the name's one binding there and it is settled; any other ``def``, ``class``
+    or ``lambda`` a module-level name is bound to maps to :data:`None`.
+
+    """
+    bindings = _bindings(tree.body)
+    settled = _settled(tree, bindings)
+    names = _scope_strings(bindings, {}, unsettled=set(bindings) - settled)
+
+    top = {id(statement) for statement in tree.body if isinstance(statement, ast.FunctionDef)}
+    top.update(id(target) for statement in tree.body if isinstance(statement, (ast.Assign, ast.AnnAssign))
+               for target in (statement.targets if isinstance(statement, ast.Assign) else [statement.target]))
+    helpers = {}  # type: dict[str, Optional[_Helper]]
+    for name, bound in bindings.items():
+        defined = [binding for binding in bound
+                   if isinstance(binding.node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                   or isinstance(binding.value, ast.Lambda) and not binding.iterates]
+        if not defined:
+            continue
+        node = defined[0].value if isinstance(defined[0].value, ast.Lambda) else defined[0].node
+        followed = (name in settled and id(defined[0].node) in top
+                    and (isinstance(node, ast.Lambda) or isinstance(node, ast.FunctionDef) and not node.decorator_list))
+        helpers[name] = _Helper(node, _defaults(node.args, names)) if followed else None  # type: ignore[arg-type]
+    return _Module(names, helpers, _Probes(tree, source), settled, _Around(tree))
+
+
+def _defaults(spec: 'ast.arguments', names: 'dict[str, tuple[str, ...]]') -> 'dict[str, tuple[str, ...]]':
+    """Each defaulted parameter of ``spec``, and what its default holds, read through ``names``."""
+    positional = [*spec.posonlyargs, *spec.args]
+    pairs = [*zip(positional[len(positional) - len(spec.defaults):], spec.defaults),
+             *((parameter, default) for parameter, default in zip(spec.kwonlyargs, spec.kw_defaults)
+               if default is not None)]
+    return {parameter.arg: _value(default, names) for parameter, default in pairs}
+
+
+def _shadowed(helpers: 'dict[str, Optional[_Helper]]', names: 'Iterable[str]') -> 'dict[str, Optional[_Helper]]':
+    """``helpers``, each a scope binds a name of its own over mapped to :data:`None`, since a call of that name
+    calls what the scope binds, which this scan does not follow."""
+    names = frozenset(names)
+    return {name: None if name in names else helper for name, helper in helpers.items()}
+
+
+def _bound(target: 'ast.expr', iterable: 'ast.expr',
+           names: 'dict[str, tuple[str, ...]]') -> 'dict[str, tuple[str, ...]]':
+    """``names`` with a comprehension's variables bound: a plain name to each string of what it runs over, the
+    names of a target it unpacks into to nothing."""
+    scope = {**names, **{name.id: () for name in ast.walk(target) if isinstance(name, ast.Name)}}
+    if isinstance(target, ast.Name):
+        scope[target.id] = _string_sequence(iterable, names)
+    return scope
+
+
+def _strings(node: 'ast.expr', names: 'dict[str, tuple[str, ...]]') -> 'tuple[str, ...]':
+    """The string ``node`` is, or any one of several: a constant, what a name holding no tuple holds, or any string
+    of the tuple a name holds, for an element or a slice of it. Nothing for anything else: a part of a string, or a
+    tuple where a string is asked for."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return (node.value,)
+    if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name):
+        held = names.get(node.value.id, ())
+        return tuple(held) if isinstance(held, _Sequence) else ()
+    if isinstance(node, ast.Name):
+        held = names.get(node.id, ())
+        return () if isinstance(held, _Sequence) else held
+    return ()
+
+
+def _value(node: 'ast.expr', names: 'dict[str, tuple[str, ...]]') -> 'tuple[str, ...]':
+    """What binding a name to ``node`` makes it hold: a tuple of strings as a :class:`_Sequence`, what a name
+    holds, else the :func:`strings <_strings>` of it. A list holds nothing, since it may change after."""
+    if isinstance(node, ast.Tuple):
+        return _Sequence(_elements(node, names))
+    if isinstance(node, ast.Name):
+        return names.get(node.id, ())
+    return _strings(node, names)
+
+
+def _elements(node: 'ast.Tuple | ast.List', names: 'dict[str, tuple[str, ...]]') -> 'tuple[str, ...]':
+    """The strings of a tuple or list literal, an element it cannot read as :data:`_UNREAD`."""
+    return tuple(name for element in node.elts for name in _strings(element, names) or (_UNREAD,))
 
 
 def _string_sequence(node: 'ast.expr', names: 'dict[str, tuple[str, ...]]') -> 'tuple[str, ...]':
-    """The strings of a tuple/list literal, or of a name bound to one."""
+    """The strings a loop over ``node`` runs a name through: the :func:`elements <_elements>` of a tuple or list
+    literal, or of the tuple a name holds; nothing for anything else, a string among them."""
     if isinstance(node, (ast.Tuple, ast.List)):
-        return tuple(element.value for element in node.elts
-                     if isinstance(element, ast.Constant) and isinstance(element.value, str))
-    if isinstance(node, ast.Name):
-        return names.get(node.id, ())
-    return ()
+        return _elements(node, names)
+    held = names.get(node.id, ()) if isinstance(node, ast.Name) else ()
+    return tuple(held) if isinstance(held, _Sequence) else ()
+
+
+def _string_args(node: 'ast.Call', names: 'dict[str, tuple[str, ...]]') -> 'Iterator[str]':
+    """String arguments of ``node`` passed by position, a name resolved through ``names``."""
+    for arg in node.args:
+        yield from _strings(arg, names)
+
+
+def _probed_names(node: 'ast.Call', names: 'dict[str, tuple[str, ...]]') -> 'tuple[str, ...]':
+    """The modules a probe asks for, passed first or as ``name=``, never its ``package``; :data:`_UNREAD` where
+    that cannot be read, as through a ``*``."""
+    module = node.args[0] if node.args else next(
+        (keyword.value for keyword in node.keywords if keyword.arg == 'name'), None)
+    return (() if module is None else _strings(module, names)) or (_UNREAD,)
+
+
+def _parameters(helper: '_Helper', call: 'ast.Call',
+                names: 'dict[str, tuple[str, ...]]') -> 'dict[str, tuple[str, ...]]':
+    """What each parameter of ``helper`` holds where ``call`` calls it: the :func:`value <_value>` of the argument
+    passed to it by position or by keyword, read in the caller's ``names``, else its :attr:`~_Helper.defaults`
+    entry. A ``*args`` holds the arguments left over, as a :class:`_Sequence`, one it cannot read as
+    :data:`_UNREAD`. A parameter a ``*`` or ``**`` argument may fill, a ``*args`` then too, and a ``**kwargs``,
+    holds nothing, so a probe of it yields :data:`_UNREAD`."""
+    spec = helper.node.args
+    positional = [*spec.posonlyargs, *spec.args]
+    unpacked = (any(isinstance(arg, ast.Starred) for arg in call.args)
+                or any(keyword.arg is None for keyword in call.keywords))
+
+    passed = {}  # type: dict[str, ast.expr]
+    for parameter, arg in zip(positional, call.args):
+        if isinstance(arg, ast.Starred):
+            break
+        passed[parameter.arg] = arg
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    for parameter in [*spec.args, *spec.kwonlyargs]:
+        if parameter.arg in keywords:
+            passed.setdefault(parameter.arg, keywords[parameter.arg])
+
+    held = {}  # type: dict[str, tuple[str, ...]]
+    for parameter in [*positional, *spec.kwonlyargs]:
+        if parameter.arg in passed:
+            held[parameter.arg] = _value(passed[parameter.arg], names)
+        else:
+            held[parameter.arg] = () if unpacked else helper.defaults.get(parameter.arg, ())
+    if spec.vararg is not None:
+        held[spec.vararg.arg] = () if unpacked else _Sequence(
+            name for arg in call.args[len(positional):] for name in _strings(arg, names) or (_UNREAD,))
+    if spec.kwarg is not None:
+        held[spec.kwarg.arg] = ()
+    return held
 
 
 def _compared_with_none(node: 'ast.AST') -> 'Optional[tuple[ast.expr, bool]]':
@@ -1039,12 +1540,11 @@ def _early_out(node: 'ast.If') -> 'bool':
     return _ends_falsy(node.body)
 
 
-def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
-                    helpers: 'dict[str, _Helper]', probes: 'Mapping[str, frozenset[str]]',
-                    negated: 'bool' = False,
-                    seen: 'Optional[frozenset[str]]' = None,
+def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, Optional[_Helper]]',
+                    module: '_Module', negated: 'bool' = False, seen: 'frozenset[str]' = frozenset(),
                     *, want_negated: 'bool' = False) -> 'Iterator[str]':
-    """Module names ``node`` requires to be importable, or requires *absent*.
+    """Module names ``node`` requires to be importable, or requires *absent*, its names holding what ``names``
+    says and its calls reaching ``helpers``.
 
     Walked by hand rather than with :func:`ast.walk` for one reason: polarity.
     ``HAS_PYPCAP = _importable('pcap') and not _importable('pcap._pcap')``
@@ -1052,14 +1552,12 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     cannot tell them apart -- it would report ``HAS_PYPCAP`` as needing a module
     whose presence makes it false. A probe is a call of ``find_spec`` or
     ``import_module`` as an attribute, through ``getattr``, or by a name of
-    ``probes``, their :func:`~tests._tiers.call_aliases`. A ``not``, and a
-    comparison ``is None`` or ``== None``, negates what it holds, as a test ``in``
-    a container holding :data:`None` alone does; ``is not None``, ``!= None`` and
-    ``not in`` leave it as it is, so ``not (find_spec('b') is None)`` needs ``b``.
-    A comparison with anything else is walked as any other node, its probes read
-    as needed. An early-out guard, ``if T:`` over a body every way through which
-    ends in a falsy return, negates ``T``; that body, which ends the helper falsy,
-    is not read, and its ``else`` reads as it stands.
+    :attr:`~_Module.probes`, its module passed first or as ``name=``. A ``not``,
+    and a comparison ``is None`` or ``== None``, negates what it holds, as a test
+    ``in`` a container holding :data:`None` alone does; ``is not None``, ``!= None``
+    and ``not in`` leave it as it is, so ``not (find_spec('b') is None)`` needs
+    ``b``. A comparison with anything else is walked as any other node, its probes
+    read as needed.
 
     ``want_negated`` picks which side this call collects: :data:`False`, the
     default, yields the positively-required modules. :data:`True` yields the
@@ -1068,88 +1566,95 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     both calls on the same expression: exactly one of ``negated == want_negated``
     holds at the point a probe is reached.
 
-    A call to a module-level :func:`helper <_helpers>`, a ``def`` or a ``lambda``
-    bound once to a name, contributes both its own string arguments
-    (``_importable('pcap._pcap')``) and whatever its body probes
-    (``_has_pypcapfile()``, which names its modules inside), because the suite
-    uses both shapes. ``seen`` stops a recursive helper from looping.
+    A call to a :class:`_Helper` contributes its positional string arguments
+    (``_importable('pcap._pcap')``) and what its body probes, read in the module,
+    as Python reads it, never in the caller: each name it binds is its own,
+    holding what :func:`_scope_strings` reads of it, a :func:`parameter
+    <_parameters>` what the call passes it; one of a helper :data:`None` stands
+    for is :data:`_UNREAD`. In a helper an early-out guard, ``if T:`` over a body
+    every way through which ends in a falsy return, negates ``T``; that body, which
+    ends the helper falsy, is not read, and its ``else`` reads as it stands.
+    ``seen`` stops a recursive helper. A ``def``, ``lambda`` or ``class`` met on
+    the way is read as though it ran, every name it binds its own and holding
+    nothing, and a comprehension's variable holds each string of what it runs over.
+    A probe whose module cannot be read yields :data:`_UNREAD`.
 
     """
-    if seen is None:
-        seen = frozenset()
+    def walk(child: 'ast.AST', scope: 'dict[str, tuple[str, ...]]' = names,
+             inner: 'dict[str, Optional[_Helper]]' = helpers, flipped: 'bool' = negated,
+             reached: 'frozenset[str]' = seen) -> 'Iterator[str]':
+        return _probed_modules(child, scope, inner, module, flipped, reached, want_negated=want_negated)
 
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        yield from _probed_modules(node.operand, names, helpers, probes, not negated, seen,
-                                   want_negated=want_negated)
+        yield from walk(node.operand, flipped=not negated)
         return
 
     compared = _compared_with_none(node)
     if compared is not None:
         operand, negates = compared
-        yield from _probed_modules(operand, names, helpers, probes, negated != negates, seen,
-                                   want_negated=want_negated)
+        yield from walk(operand, flipped=negated != negates)
         return
 
     if isinstance(node, ast.If) and _early_out(node):
-        yield from _probed_modules(node.test, names, helpers, probes, not negated, seen,
-                                   want_negated=want_negated)
+        yield from walk(node.test, flipped=not negated)
         for statement in node.orelse:
-            yield from _probed_modules(statement, names, helpers, probes, negated, seen,
-                                       want_negated=want_negated)
+            yield from walk(statement)
+        return
+
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+        outside = ([*node.decorator_list, *node.bases, *(keyword.value for keyword in node.keywords)]
+                   if isinstance(node, ast.ClassDef) else
+                   [*getattr(node, 'decorator_list', ()), *node.args.defaults,
+                    *(default for default in node.args.kw_defaults if default is not None)])
+        for part in outside:
+            yield from walk(part)
+        body = node.body if isinstance(node.body, list) else [node.body]
+        own = [*_bindings(body), *([] if isinstance(node, ast.ClassDef) else _parameter_names(node.args))]
+        scope = {**names, **dict.fromkeys(own, ())}
+        for statement in body:
+            yield from walk(statement, scope, _shadowed(helpers, own))
+        return
+
+    if isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
+        scope, inner = names, helpers
+        for generator in node.generators:
+            yield from walk(generator.iter, scope, inner)
+            scope = _bound(generator.target, generator.iter, scope)
+            inner = _shadowed(inner, (name.id for name in ast.walk(generator.target) if isinstance(name, ast.Name)))
+            for test in generator.ifs:
+                yield from walk(test, scope, inner)
+        for part in (node.key, node.value) if isinstance(node, ast.DictComp) else (node.elt,):
+            yield from walk(part, scope, inner)
         return
 
     if isinstance(node, ast.Call):
-        helper = node.func.id if isinstance(node.func, ast.Name) else None
-        if _module_probes(node, probes):
+        if _module_probes(node, module.probes):
             if negated == want_negated:
-                yield from _string_args(node, names)
+                yield from _probed_names(node, names)
             return
-        if helper is not None and helper in helpers and helper not in seen:
+        callee = node.func.id if isinstance(node.func, ast.Name) else None
+        if callee is not None and callee in helpers and callee not in seen:
+            helper = helpers[callee]
             if negated == want_negated:
                 yield from _string_args(node, names)
-                body = helpers[helper].body  # a ``lambda``'s is one expression
-                for statement in body if isinstance(body, list) else [body]:
-                    yield from _probed_modules(statement, names, helpers, probes,
-                                               negated, seen | {helper},
-                                               want_negated=want_negated)
+                if helper is None:
+                    yield _UNREAD
+                    return
+                body = helper.node.body if isinstance(helper.node.body, list) else [helper.node.body]
+                bindings = _bindings(body)
+                parameters = _parameters(helper, node, names)
+                scope = _scope_strings(bindings, module.names, parameters)
+                inner = _shadowed(module.helpers, [*bindings, *parameters])
+                for statement in body:
+                    yield from walk(statement, scope, inner, reached=seen | {callee})
             return
 
     for child in ast.iter_child_nodes(node):
-        yield from _probed_modules(child, names, helpers, probes, negated, seen,
-                                   want_negated=want_negated)
+        yield from walk(child)
 
 
-def _string_bindings(tree: 'ast.Module', expression: 'ast.expr') -> 'dict[str, tuple[str, ...]]':
-    """Names bound to string sequences, module-level and comprehension alike.
-
-    Two shapes, both in use: ``RUNTIME_DEPS = ('tbtrim', ...)`` at module level,
-    and the loop variable of ``for name in ('requests', 'bs4')`` inside the
-    flag's own generator expression. Without the second, every flag written as
-    ``all(find_spec(name) ... for name in (...))`` would resolve to no modules
-    at all and read as though it gated on nothing.
-
-    """
-    bindings = {}  # type: dict[str, tuple[str, ...]]
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    sequence = _string_sequence(node.value, bindings)
-                    if sequence:
-                        bindings[target.id] = sequence
-
-    for node in ast.walk(expression):
-        if isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp)):
-            for generator in node.generators:
-                if isinstance(generator.target, ast.Name):
-                    sequence = _string_sequence(generator.iter, bindings)
-                    if sequence:
-                        bindings[generator.target.id] = sequence
-    return bindings
-
-
-def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, _Helper]',
-                  probes: 'Mapping[str, frozenset[str]]') -> 'Optional[tuple[frozenset[str], ...]]':
+def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
+                  helpers: 'dict[str, Optional[_Helper]]', module: '_Module') -> 'Optional[tuple[frozenset[str], ...]]':
     """The modules each side of a top-level ``or`` of probes requires, or :data:`None`.
 
     ``find_spec('dpkt') or find_spec('scapy')`` runs where either is importable,
@@ -1159,7 +1664,7 @@ def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]', h
     """
     if not (isinstance(expression, ast.BoolOp) and isinstance(expression.op, ast.Or)):
         return None
-    options = tuple(frozenset(_probed_modules(value, names, helpers, probes)) for value in expression.values)
+    options = tuple(frozenset(_probed_modules(value, names, helpers, module)) for value in expression.values)
     return options if all(options) else None
 
 
@@ -1174,37 +1679,77 @@ class _Reading(NamedTuple):
     alternatives: 'Optional[tuple[frozenset[str], ...]]'
 
 
-def _read(tree: 'ast.Module', expression: 'ast.expr', helpers: 'dict[str, _Helper]',
-          probes: 'Mapping[str, frozenset[str]]') -> '_Reading':
-    bindings = _string_bindings(tree, expression)
-    return _Reading(frozenset(_probed_modules(expression, bindings, helpers, probes)),
-                    frozenset(_probed_modules(expression, bindings, helpers, probes, want_negated=True)),
-                    _alternatives(expression, bindings, helpers, probes))
+#: What a gate this scan cannot read reads as: requiring nothing, so that the classification check refuses it.
+_UNREAD_READING = _Reading(frozenset(), frozenset(), None)
+
+
+def _read(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, Optional[_Helper]]',
+          module: '_Module') -> '_Reading':
+    """What ``expression`` probes; nothing at all where a probe it needs present or absent, on either side of an
+    ``and`` or an ``or``, cannot be read, as though it probed nothing else."""
+    requires = frozenset(_probed_modules(expression, names, helpers, module))
+    excludes = frozenset(_probed_modules(expression, names, helpers, module, want_negated=True))
+    if _UNREAD in requires or _UNREAD in excludes:
+        return _UNREAD_READING
+    return _Reading(requires, excludes, _alternatives(expression, names, helpers, module))
+
+
+def _gate_scope(module: '_Module',
+                node: 'ast.AST') -> 'tuple[dict[str, tuple[str, ...]], dict[str, Optional[_Helper]]]':
+    """What the names and helpers of a decorator of ``node`` resolve to: the module's, but those a scope around
+    ``node`` binds, which hold nothing, and a call of which cannot be read."""
+    around = module.around[id(node)]
+    return {**module.names, **dict.fromkeys(around, ())}, _shadowed(module.helpers, around)
+
+
+def _parse(path: 'pathlib.Path') -> 'Optional[tuple[str, ast.Module]]':
+    """The source of the module at ``path`` and its tree; :data:`None` where it is gone or does not parse."""
+    try:
+        source = path.read_text(encoding='utf-8')
+        return source, _tree(source)
+    except (OSError, SyntaxError):
+        return None
+
+
+@functools.lru_cache(maxsize=None)
+def _tree(source: 'str') -> 'ast.Module':
+    """The tree of ``source``, parsed once however many readers ask, keyed by the text rather than by a path."""
+    return ast.parse(source)
+
+
+@functools.lru_cache(maxsize=None)
+def _scanned(source: 'str') -> '_Module':
+    """:func:`_scan` of ``source``, read once for its flags, its gates and its imports."""
+    return _scan(_tree(source), source)
 
 
 def _module_readings(path: 'pathlib.Path') -> 'tuple[dict[str, _Reading], dict[str, _Reading]]':
-    """The ``HAS_*`` flags a module defines, and its inline gates, each read once."""
-    try:
-        source = path.read_text(encoding='utf-8')
-        tree = ast.parse(source)
-    except (OSError, SyntaxError):
+    """The ``HAS_*`` flags a module defines, and its inline gates, each read once. A flag bound more than once, or
+    rebound, and two inline gates of one source text reading differently, read as :data:`_UNREAD_READING`, since
+    which binding a gate sees is not followed."""
+    parsed = _parse(path)
+    if parsed is None:
+        return {}, {}
+    source, tree = parsed
+
+    flags = [(target.id, node.value) for node in tree.body if isinstance(node, ast.Assign)
+             for target in node.targets if isinstance(target, ast.Name) and target.id.startswith('HAS_')]
+    gated = [(node, conditions) for node, _ in _decorated(tree)
+             for conditions in [list(_skip_unless_conditions(node))] if conditions]
+    if not flags and not gated:  # most modules define and gate on none, and are never scanned
         return {}, {}
 
-    helpers = _helpers(tree)
-    probes = _Probes(tree, source)
-    definitions = {}  # type: dict[str, _Reading]
-    for node in tree.body:
-        if not isinstance(node, ast.Assign):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id.startswith('HAS_'):
-                definitions[target.id] = _read(tree, node.value, helpers, probes)
+    module = _scanned(source)
+    definitions = {flag: _read(value, module.names, module.helpers, module) if flag in module.settled
+                   else _UNREAD_READING for flag, value in flags}
 
     inline = {}  # type: dict[str, _Reading]
-    for node, _ in _decorated(tree):
-        for condition in _skip_unless_conditions(node):
-            if _probes(tree, condition, helpers, probes):
-                inline[_label(source, condition)] = _read(tree, condition, helpers, probes)
+    for node, conditions in gated:
+        names, helpers = _gate_scope(module, node)
+        for condition in conditions:
+            if _probes(condition, names, helpers, module):
+                label, reading = _label(source, condition), _read(condition, names, helpers, module)
+                inline[label] = reading if inline.get(label, reading) == reading else _UNREAD_READING
     return definitions, inline
 
 
@@ -1262,30 +1807,33 @@ def module_flag_alternatives(path: 'pathlib.Path') -> 'dict[str, tuple[frozenset
 
 
 def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
-    """``HAS_*`` flags this module imports, and the module path each came from."""
-    try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-    except (OSError, SyntaxError):
+    """``HAS_*`` flags this module imports by name at module level, and the module path each came from, where that
+    import is the flag's one binding there and nothing rebinds it."""
+    parsed = _parse(path)
+    if parsed is None:
         return {}
+    source, tree = parsed
 
+    settled = _scanned(source).settled
     imported = {}  # type: dict[str, str]
-    for node in ast.walk(tree):
+    for node in _scope_nodes(tree.body):
         if isinstance(node, ast.ImportFrom) and node.module is not None:
             for alias in node.names:
-                if alias.name.startswith('HAS_') and alias.asname is None:
+                if alias.name.startswith('HAS_') and alias.asname is None and alias.name in settled:
                     imported[alias.name] = node.module.replace('.', '/') + '.py'
     return imported
 
 
 def _module_imports(path: 'pathlib.Path') -> 'dict[str, str]':
-    """Names this module binds to another module of the tree, and that module's path."""
-    try:
-        tree = ast.parse(path.read_text(encoding='utf-8'))
-    except (OSError, SyntaxError):
+    """Names this module binds at module level to another module of the tree, and that module's path, where that
+    import is the name's one binding there and nothing rebinds it."""
+    parsed = _parse(path)
+    if parsed is None:
         return {}
+    source, tree = parsed
 
     bound = {}  # type: dict[str, str]
-    for node in ast.walk(tree):
+    for node in _scope_nodes(tree.body):
         if isinstance(node, ast.ImportFrom) and node.module is not None and not node.level:
             for alias in node.names:
                 bound[alias.asname or alias.name] = f'{node.module}.{alias.name}'
@@ -1293,8 +1841,11 @@ def _module_imports(path: 'pathlib.Path') -> 'dict[str, str]':
             # A plain `import a.b` binds `a`, which holds no flag.
             bound.update((alias.asname, alias.name) for alias in node.names if alias.asname)
 
+    settled = _scanned(source).settled if bound else frozenset()
     found = {}  # type: dict[str, str]
     for name, module in bound.items():
+        if name not in settled:
+            continue
         stem = module.replace('.', '/')
         for candidate in (f'{stem}.py', f'{stem}/__init__.py'):
             if (_tiers.ROOT / candidate).is_file():
@@ -1319,12 +1870,16 @@ def _resolved(field: 'str') -> 'dict[tuple[str, str], Any]':
     resolved = {(relative, name): getattr(reading, field)
                 for relative, names in readings.items() for name, reading in names.items()}
 
+    imports = {}  # type: dict[tuple[str, bool], dict[str, str]]
     for gate in gated_scopes():
         path = _tiers.ROOT / gate.module
-        if gate.via is None:
+        by_name = gate.via is None
+        if (gate.module, by_name) not in imports and not (by_name and (gate.module, gate.flag) in resolved):
+            imports[(gate.module, by_name)] = _flag_imports(path) if by_name else _module_imports(path)
+        if by_name:
             if (gate.module, gate.flag) in resolved:
                 continue
-            origin = _flag_imports(path).get(gate.flag)
+            origin = imports[(gate.module, by_name)].get(gate.flag)
         else:
             if gate.flag in readings.get(gate.module, {}):
                 raise AssertionError(
@@ -1332,7 +1887,7 @@ def _resolved(field: 'str') -> 'dict[tuple[str, str], Any]':
                     f'{gate.flag} of its own, which one (module, flag) key cannot hold both of. '
                     f'Rename one of them.'
                 )
-            origin = _module_imports(path).get(gate.via)
+            origin = imports[(gate.module, by_name)].get(gate.via)
         if origin is not None and gate.flag in readings.get(origin, {}):
             resolved[(gate.module, gate.flag)] = getattr(readings[origin][gate.flag], field)
     return resolved
@@ -1420,17 +1975,16 @@ def module_gates(path: 'pathlib.Path', relative: 'Optional[str]' = None) -> 'tup
 
     """
     relative = relative if relative is not None else path.as_posix()
-    try:
-        source = path.read_text(encoding='utf-8')
-        tree = ast.parse(source)
-    except (OSError, SyntaxError):
+    parsed = _parse(path)
+    if parsed is None:
         return ()
+    source, tree = parsed
 
-    helpers = _helpers(tree)
-    probes = _Probes(tree, source)
+    decorated = [(node, class_name) for node, class_name in _decorated(tree) if next(_skip_unless(node), None)]
+    module = _scanned(source) if decorated else None  # most modules gate on nothing, and are never scanned
     gates = []  # type: list[Gate]
-    for node, class_name in _decorated(tree):
-        gates.extend(_gates_of(node, relative, class_name, (source, tree), helpers, probes))
+    for node, class_name in decorated:
+        gates.extend(_gates_of(node, relative, class_name, source, module))  # type: ignore[arg-type]
     return tuple(sorted(gates, key=lambda gate: (gate.lineno, gate.flag)))
 
 
@@ -1461,11 +2015,20 @@ def _skip_unless(node: 'ast.AST') -> 'Iterator[ast.Call]':
             yield decorator
 
 
+def _condition(decorator: 'ast.Call') -> 'Optional[ast.expr]':
+    """The condition a ``skipUnless`` is given, first or as ``condition=``; :data:`None` where a ``*`` or ``**``
+    argument hides it."""
+    if decorator.args and not isinstance(decorator.args[0], ast.Starred):
+        return decorator.args[0]
+    return next((keyword.value for keyword in decorator.keywords if keyword.arg == 'condition'), None)
+
+
 def _skip_unless_conditions(node: 'ast.AST') -> 'Iterator[ast.expr]':
     """The condition of each ``skipUnless`` decorating one definition."""
     for decorator in _skip_unless(node):
-        if decorator.args:
-            yield decorator.args[0]
+        condition = _condition(decorator)
+        if condition is not None:
+            yield condition
 
 
 def _label(source: 'str', condition: 'ast.expr') -> 'str':
@@ -1473,35 +2036,48 @@ def _label(source: 'str', condition: 'ast.expr') -> 'str':
     return ' '.join((ast.get_source_segment(source, condition) or '').split())
 
 
-def _probes(tree: 'ast.Module', condition: 'ast.expr', helpers: 'dict[str, _Helper]',
-            probes: 'Mapping[str, frozenset[str]]') -> 'bool':
+def _probes(condition: 'ast.expr', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, Optional[_Helper]]',
+            module: '_Module') -> 'bool':
     """Whether ``condition`` itself asks for a module, rather than only naming a flag."""
-    bindings = _string_bindings(tree, condition)
-    return next(_probed_modules(condition, bindings, helpers, probes), None) is not None
+    return next(_probed_modules(condition, names, helpers, module), None) is not None
 
 
-def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]', parsed: 'tuple[str, ast.Module]',
-              helpers: 'dict[str, _Helper]', probes: 'Mapping[str, frozenset[str]]') -> 'Iterator[Gate]':
+def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]', source: 'str',
+              module: '_Module') -> 'Iterator[Gate]':
     """The gates decorating one class or function definition.
 
     A flag is read by name, ``HAS_DPKT``, or through the module it lives in,
-    ``edge.HAS_RUNTIME``. A condition that probes a module itself, as
+    ``edge.HAS_RUNTIME``; one, or the module it is read through, that a scope
+    around the decorator binds as well is refused, since this scan reads only the
+    module's. A condition that probes a module itself, as
     ``importlib.util.find_spec('dpkt') is not None`` does, is a gate of its own,
-    named by its source text.
+    named by its source text. It is read first or as ``condition=``, and one
+    hidden behind a ``*`` or ``**`` is refused.
 
     """
     func_name = None if isinstance(node, ast.ClassDef) else node.name  # type: ignore[attr-defined]
     lineno = node.lineno  # type: ignore[attr-defined]
-    source, tree = parsed
+    names, helpers = _gate_scope(module, node)
     for decorator in _skip_unless(node):
         for inner in ast.walk(decorator):
             if isinstance(inner, ast.Name) and inner.id.startswith('HAS_'):
-                yield Gate(inner.id, relative, lineno, class_name, func_name)
+                flag, via = inner.id, None  # type: str, Optional[str]
             elif (isinstance(inner, ast.Attribute) and inner.attr.startswith('HAS_')
                   and isinstance(inner.value, ast.Name)):
-                yield Gate(inner.attr, relative, lineno, class_name, func_name, inner.value.id)
-        if decorator.args and _probes(tree, decorator.args[0], helpers, probes):
-            yield Gate(_label(source, decorator.args[0]), relative, lineno, class_name, func_name)
+                flag, via = inner.attr, inner.value.id
+            else:
+                continue
+            if (via or flag) in module.around[id(node)]:
+                raise AssertionError(f'{relative}:{lineno} gates on {via or flag}, which a scope around the gate '
+                                     f'binds as well: this scan reads only the module\'s, so bind it there alone')
+            yield Gate(flag, relative, lineno, class_name, func_name, via)
+        condition = _condition(decorator)
+        if condition is None:
+            raise AssertionError(f'{relative}:{lineno} gives skipUnless no condition this scan can read: pass it '
+                                 f'first or as condition=, not through * or **')
+        if _probes(condition, names, helpers, module):
+            yield Gate(_label(source, condition), relative, lineno, class_name, func_name)
+
 
 def job_sections(text: 'str') -> 'dict[str, str]':
     """Every top-level job of the workflow, as name -> YAML body.

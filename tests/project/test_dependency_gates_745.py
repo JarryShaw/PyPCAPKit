@@ -19,6 +19,7 @@ from __future__ import annotations
 import ast
 import pathlib
 import re
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -409,12 +410,19 @@ class DependencyGateScanTests(unittest.TestCase):
                 return True
 
 
+            def _has_all(*modules):
+                if not modules:
+                    return True
+                return importlib.util.find_spec(modules[0]) is not None and _has_all(*modules[1:])
+
+
             HAS_PLAIN = importlib.util.find_spec('dpkt') is not None
             HAS_TUPLE = all(importlib.util.find_spec(n) is not None for n in RUNTIME_DEPS)
             HAS_INLINE = all(importlib.util.find_spec(n) is not None
                              for n in ('requests', 'bs4'))
             HAS_HELPER_ARGS = _importable('pcap._pcap')
             HAS_HELPER_BODY = _has_pypcapfile()
+            HAS_RECURSIVE = _has_all('dpkt', 'scapy')
             """)
 
         self.assertEqual(_dependency_gates.module_flag_requirements(module), {
@@ -423,7 +431,708 @@ class DependencyGateScanTests(unittest.TestCase):
             'HAS_INLINE': frozenset({'requests', 'bs4'}),
             'HAS_HELPER_ARGS': frozenset({'pcap._pcap'}),
             'HAS_HELPER_BODY': frozenset({'pcapfile.savefile'}),
+            'HAS_RECURSIVE': frozenset({'dpkt', 'scapy'}),
         })
+
+    def test_a_helper_reads_each_parameter_from_its_argument_or_its_default(self) -> None:
+        """A helper's parameter holds what the call passes it, by position or by keyword, else its default, for a
+        ``def`` and a ``lambda`` and each kind of parameter, a module-level name's string too, read in the module; a
+        local holds what its one plain assignment in the helper binds it to, in a branch too, since a read before it
+        raises; a probe reads its ``name=`` as well, as a flag and inline. A parameter a ``*`` or ``**`` argument may
+        fill holds nothing, as one passed nothing and without a default does, and no ``*args``, ``**kwargs``, local
+        bound twice, loop or comprehension variable, nor a module-level name bound twice, holds the string a
+        module-level name of its own was bound to, so its inline gate requires no module it can name, which
+        :meth:`DependencyGateCoverageTests.test_every_gated_flag_is_classified` refuses as it does such a flag
+        (#4222)."""
+        probe = 'from importlib.util import find_spec'
+        resolved = {
+            **{f'a {form} default, {kind}': (f'{probe}\n{helper.format(parameters)}', 'has()', {'dpkt'})
+               for form, helper in (('def', '\n\ndef has({}):\n    return find_spec(n) is not None'),
+                                    ('lambda', 'has = lambda {}: find_spec(n) is not None'))
+               for kind, parameters in (('positional', "n='dpkt'"), ('positional-only', "n='dpkt', /"),
+                                        ('keyword-only', "*, n='dpkt'"))},
+            'a default bound to a module-level name': (f"{probe}\nDPKT = 'dpkt'\n"
+                                                       'has = lambda n=DPKT: bool(find_spec(n))', 'has()', {'dpkt'}),
+            'a module-level name': (f"{probe}\nDPKT = 'dpkt'", 'find_spec(DPKT) is not None', {'dpkt'}),
+            'a parameter hiding a module-level name': (f"{probe}\nn = 'scapy'\n"
+                                                       "has = lambda n='dpkt': bool(find_spec(n))", 'has()', {'dpkt'}),
+            'a keyword in place of the default': (f"{probe}\nhas = lambda *, n='dpkt': bool(find_spec(n))",
+                                                  "has(n='scapy')", {'scapy'}),
+            'a parameter before a defaulted one': (f"{probe}\n\n\ndef has(a, n='dpkt'):\n"
+                                                   '    return find_spec(n) is not None', 'has(1)', {'dpkt'}),
+            'a local': (f"{probe}\n\n\ndef has():\n    name = 'dpkt'\n    return find_spec(name) is not None",
+                        'has()', {'dpkt'}),
+            'a local bound once, in a branch, beside a module-level name of its own': (
+                f"{probe}\nDPKT = 'dpkt'\n\n\ndef has():\n    if compute():\n        DPKT = 'scapy'\n"
+                '    return find_spec(DPKT) is not None', 'has()', {'scapy'}),
+            'a def called by keyword': (f'{probe}\n\n\ndef has(n):\n    return find_spec(n) is not None',
+                                        "has(n='dpkt')", {'dpkt'}),
+            'a lambda called by keyword': (f'{probe}\nhas = lambda n: bool(find_spec(n))', "has(n='dpkt')", {'dpkt'}),
+            'a parameter passed on to another helper': (f'{probe}\nhas = lambda n: bool(find_spec(n))\n'
+                                                        "docs = lambda m='dpkt': has(m)", 'docs()', {'dpkt'}),
+            'find_spec(name=...)': (probe, "find_spec(name='dpkt') is not None", {'dpkt'}),
+            'import_module(name=...)': ('from importlib import import_module', "bool(import_module(name='dpkt'))",
+                                        {'dpkt'}),
+        }
+        for label, (header, condition, requires) in resolved.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
+
+        unread = {
+            'an argument through *': (f"{probe}\nARGS = ('dpkt',)\nhas = lambda n='scapy': bool(find_spec(n))",
+                                      'has(*ARGS)'),
+            'an argument through **': (f"{probe}\nOPTIONS = {{'n': 'dpkt'}}\n"
+                                       "has = lambda n='scapy': bool(find_spec(n))",
+                                       'has(**OPTIONS)'),
+            'a parameter passed nothing': (f'{probe}\nhas = lambda n: bool(find_spec(n))', 'has()'),
+            'a computed module': (probe, "find_spec('fu' + 'ro') is not None"),
+            'a *args beside a module-level name of its own': (f"{probe}\nNAMES = 'dpkt'\n\n\ndef has(*NAMES):\n"
+                                                              '    return find_spec(NAMES[0]) is not None', 'has()'),
+            'a **kwargs beside a module-level name of its own': (f"{probe}\nOPTIONS = 'dpkt'\n\n\n"
+                                                                 'def has(**OPTIONS):\n'
+                                                                 '    return find_spec(OPTIONS) is not None', 'has()'),
+            'a local bound twice beside a module-level name of its own': (
+                f"{probe}\nDPKT = 'dpkt'\n\n\ndef has():\n    DPKT = 'scapy'\n    if compute():\n"
+                "        DPKT = 'pyshark'\n    return find_spec(DPKT) is not None", 'has()'),
+            'a loop variable beside a module-level name of its own': (
+                f"{probe}\nname = 'dpkt'\n\n\ndef has(*names):\n    for name in names:\n"
+                '        if find_spec(name) is None:\n            return False\n    return True', 'has()'),
+            'a comprehension variable beside a module-level name of its own': (
+                f"{probe}\nn = 'dpkt'\n\n\ndef has(*names):\n    return all(find_spec(n) for n in names)", 'has()'),
+            'a module-level name rebound to something else': (f"{probe}\nDPKT = 'dpkt'\nDPKT = compute()",
+                                                              'find_spec(DPKT) is not None'),
+            'a default bound twice': (f"{probe}\nDPKT = 'scapy'\nhas = lambda n=DPKT: bool(find_spec(n))\n"
+                                      "DPKT = 'dpkt'",
+                                      'has()'),
+            'a module-level name rebound by unpacking': (f"{probe}\nDPKT = 'dpkt'\nDPKT, OTHER = compute()",
+                                                         'find_spec(DPKT) is not None'),
+        }
+        for label, (header, condition) in unread.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(),) * 2)
+
+    def test_a_probe_it_cannot_read_leaves_the_whole_gate_unread(self) -> None:
+        """Beside a probe it can read, on either side of an ``and`` or an ``or``, as an element of a tuple it runs
+        over, one of a helper's ``*args``, or a module beside the ``package`` it is imported from: the flag and the
+        inline gate require nothing and no side suffices, so the gate is refused as one probing only what it cannot
+        read is, rather than read as requiring the rest (#4222)."""
+        helper = 'def has(n):\n    return find_spec(n)'
+        cases = {
+            'and': (helper, "find_spec('scapy') and has(*['dpkt'])"),
+            'or': (helper, "find_spec('scapy') or has(*['dpkt'])"),
+            'a tuple element': ('', "all(find_spec(n) is not None for n in ('scapy', 'fu' + 'ro'))"),
+            'an argument among *args': ('def has(*names):\n    for name in names:\n'
+                                        '        if find_spec(name) is None:\n            return False\n'
+                                        '    return True', "has('scapy', 'fu' + 'ro')"),
+            'a module beside its package': ('', "bool(import_module('.' + 'cyaml', 'scapy'))"),
+        }
+        for label, (body, condition) in cases.items():
+            with self.subTest(case=label):
+                header = f'from importlib import import_module\nfrom importlib.util import find_spec\n\n\n{body}'
+                module = write_module(self.tmp_path, 'test_read.py', GATED.format(header=header, condition=condition))
+                self.assertEqual(_dependency_gates.module_flag_requirements(module), {'HAS_X': frozenset()})
+                self.assertEqual(_dependency_gates.module_inline_requirements(module), {condition: frozenset()})
+                self.assertEqual(_dependency_gates.module_flag_alternatives(module), {})
+
+    def test_a_helper_reads_its_free_names_and_helpers_in_the_module_never_in_its_caller(self) -> None:
+        """Python resolves a callee's free names in the module, so a ``def`` or ``lambda`` probing a module-level
+        name probes its string wherever it is called from: from a caller binding that name as a parameter, a local
+        or a comprehension variable, or hiding the helper it calls behind a name of its own (#4222)."""
+        probe = 'from importlib.util import find_spec'
+        found = '\n\n\ndef found():\n    return find_spec(M) is not None\n'
+        cases = {
+            'a parameter of a def': (f"{probe}\nM = 'dpkt'{found}\n\ndef has(M='scapy'):\n    return found()", 'has()'),
+            'a local of a def': (f"{probe}\nM = 'dpkt'{found}\n\ndef has():\n    M = 'scapy'\n    return found()",
+                                 'has()'),
+            'a parameter of a lambda': (f"{probe}\nM = 'dpkt'\nfound = lambda: find_spec(M) is not None\n"
+                                        "has = lambda M='scapy': found()", 'has()'),
+            'a comprehension variable': (f"{probe}\nM = 'dpkt'\nfound = lambda: find_spec(M) is not None\n"
+                                         "has = lambda: all(found() for M in ('scapy',))", 'has()'),
+            'a helper hidden in the caller': (f"{probe}\nM = 'dpkt'{found}\n\ndef calls():\n    return found()\n\n\n"
+                                              'def has(found=None):\n    return calls()', 'has()'),
+        }
+        for label, (header, condition) in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_module_level_name_is_read_only_through_its_one_binding(self) -> None:
+        """A name bound once at module level, by a plain assignment of a string or of another such name, or by a
+        ``for`` loop over a tuple of them, holds that wherever it is read. Bound twice, or once in any other way, or
+        rebound where no binding of it is written, by a ``global`` in a function, as an attribute, through
+        ``globals()``, ``setattr``, an ``exec`` given no namespace, or a ``from ... import *``, it holds nothing, so
+        the gate requires no module it can name and is refused, rather than read as one binding of it (#4222)."""
+        probe = 'from importlib.util import find_spec'
+        resolved = {
+            'a plain assignment': (f"{probe}\nN = 'dpkt'", {'dpkt'}),
+            'another such name': (f"{probe}\nA = 'dpkt'\nN = A", {'dpkt'}),
+            'a for loop, its one binding': (f"{probe}\nfor N in ('scapy',):\n    pass", {'scapy'}),
+            'an exec given a namespace': (f"{probe}\nN = 'dpkt'\nexec('N = 1', {{}})", {'dpkt'}),
+        }
+        for label, (header, requires) in resolved.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path,
+                                          header, 'find_spec(N) is not None'), (frozenset(requires),) * 2)
+
+        refused = {
+            'an augmented assignment': "N = 'fu'\nN += 'ro'",
+            'a del': "N = 'dpkt'\ndel N",
+            'a del, then a binding again': "N = 'scapy'\ndel N\nN = 'dpkt'",
+            'a global in a function it calls': "N = 'scapy'\n\n\ndef rebind():\n    global N\n    N = 'dpkt'\n\n\n"
+                                               'rebind()',
+            'a global in a function it never calls': "N = 'dpkt'\n\n\ndef rebind():\n    global N\n    N = 'scapy'",
+            'an import as': "N = 'dpkt'\nimport json as N",
+            'a from import as': "N = 'dpkt'\nfrom os import sep as N",
+            'a star import': "N = 'dpkt'\nfrom string import *",
+            'a with as': "import contextlib\nN = 'dpkt'\nwith contextlib.nullcontext('scapy') as N:\n    pass",
+            'an except as': "N = 'dpkt'\ntry:\n    raise ValueError\nexcept ValueError as N:\n    pass",
+            'a for loop beside an assignment': "N = 'dpkt'\nfor N in ('scapy',):\n    pass",
+            'a walrus': "N = 'dpkt'\n(N := 'scapy')",
+            'an assignment in an if': "N = 'dpkt'\nif compute():\n    N = 'scapy'",
+            'a list': "N = ['dpkt']",
+            'globals()': "N = 'dpkt'\nglobals()['N'] = 'scapy'",
+            'an exec': "N = 'dpkt'\nexec(\"N = 'scapy'\")",
+            'setattr': "import sys\nN = 'dpkt'\nsetattr(sys.modules[__name__], 'N', 'scapy')",
+            'an attribute of the module': "import sys\nN = 'dpkt'\nsys.modules[__name__].N = 'scapy'",
+            'the module dict': "import sys\nN = 'dpkt'\nsys.modules[__name__].__dict__['N'] = 'scapy'",
+        }
+        for label, header in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path,
+                                          f'{probe}\n{header}', 'find_spec(N) is not None'), (frozenset(),) * 2)
+        # A list reads as nothing whatever is done to it after, element or loop alike.
+        for condition in ('find_spec(N[0]) is not None', 'all(find_spec(n) is not None for n in N)'):
+            with self.subTest(case='a list', condition=condition):
+                self.assertEqual(readings(self, self.tmp_path, f"{probe}\nN = ['scapy']\nN.append('dpkt')", condition),
+                                 (frozenset(),) * 2)
+
+    def test_a_name_rebound_through_the_modules_namespace_is_refused(self) -> None:
+        """At module level ``locals()`` is the module's namespace, as ``globals()``, ``vars()`` and the module's
+        ``__dict__`` are, and a function's ``__globals__`` and a frame's ``f_globals`` and ``f_locals`` reach it
+        too, so a name rebound or deleted through any of them, aliased, imported under another name, as an attribute,
+        or as a string a call or a subscript is given, or by ``__setattr__`` or ``__delattr__``, or by ``exec`` or
+        ``eval`` given None, a name bound to None once, unpacked code or no globals of their own, holds nothing. A
+        runner given a dict display or comprehension, a ``dict()``, or a name every binding of which binds one, as
+        its globals, first or as ``globals=``, writes none of the module's names, whatever ``*`` or ``**`` gives it
+        after, and nor do a name spelled as one of those attributes or the mode the builtin ``compile`` or
+        ``ast.parse`` is given; a string anywhere else in their call, or the mode given a name spelled so but bound
+        otherwise, is refused. A module is written or not as a whole, so any object's ``__dict__`` refuses its
+        flags and a gate reading a name of it, but not an inline gate naming its module as a string (#4222)."""
+        probe = "import builtins\nimport sys\nfrom importlib.util import find_spec\nN = 'scapy'\n"
+        refused = {
+            'locals()': "locals()['N'] = 'dpkt'",
+            'locals().update': "locals().update(N='dpkt')",
+            'vars()': "vars()['N'] = 'dpkt'",
+            'vars of the module': "vars(sys.modules[__name__])['N'] = 'dpkt'",
+            "the module's dict updated": "sys.modules[__name__].__dict__.update(N='dpkt')",
+            "an alias of the module's dict": "module = sys.modules[__name__]\nmodule.__dict__['N'] = 'dpkt'",
+            'globals().setdefault': "del N\nglobals().setdefault('N', 'dpkt')",
+            'globals().__setitem__': "globals().__setitem__('N', 'dpkt')",
+            'globals().update': "globals().update(N='dpkt')",
+            'globals aliased': "namespace = globals\nnamespace()['N'] = 'dpkt'",
+            'builtins.globals()': "builtins.globals()['N'] = 'dpkt'",
+            "getattr of 'globals'": "getattr(builtins, 'globals')()['N'] = 'dpkt'",
+            "a function's __globals__": "(lambda: None).__globals__['N'] = 'dpkt'",
+            "a frame's f_globals": "sys._getframe().f_globals['N'] = 'dpkt'",
+            "a frame's f_locals": "sys._getframe().f_locals['N'] = 'dpkt'",
+            "the module's __setattr__": "sys.modules[__name__].__setattr__('N', 'dpkt')",
+            'an exec given None': "exec(\"N = 'dpkt'\", None)",
+            'an exec given a name bound to None': "namespace = None\nexec(\"N = 'dpkt'\", namespace)",
+            'an exec given a dict and locals()': "exec(\"N = 'dpkt'\", {}, locals())",
+            'an exec aliased': "run = exec\nrun(\"N = 'dpkt'\")",
+            'an eval of a walrus': "eval(\"(N := 'dpkt')\")",
+            'globals imported as another name': "from builtins import globals as namespace\nnamespace()['N'] = 'dpkt'",
+            "attrgetter given '__dict__' third": "import operator\n"
+                                                 "operator.attrgetter('__name__', '__doc__', '__dict__')"
+                                                 "(sys.modules[__name__])[2]['N'] = 'dpkt'",
+            "methodcaller given '__setattr__'": "import operator\noperator.methodcaller('__setattr__', 'N', 'dpkt')"
+                                                '(sys.modules[__name__])',
+            "__builtins__ subscripted with 'exec'": "__builtins__['exec'](\"N = 'dpkt'\")",
+            "getattr_static given attr='__dict__'": "import inspect\nmodule = sys.modules[__name__]\n"
+                                                    "inspect.getattr_static(module, attr='__dict__').__get__(module)"
+                                                    "['N'] = 'dpkt'",
+            'its own __dict__ imported': "from test_read_unit import __dict__ as namespace\nnamespace['N'] = 'dpkt'",
+            'an exec given a name bound to a dict, then None': "namespace = {}\nnamespace = None\n"
+                                                               "exec(\"N = 'dpkt'\", namespace)",
+            'an exec given starred code, then a dict': "exec(*[\"global N\\nN = 'dpkt'\", None], {})",
+            'an exec given a starred globals': "exec(\"N = 'dpkt'\", *[None])",
+            "the module's __delattr__": "sys.modules[__name__].__delattr__('N')",
+            'a delattr of the module': "delattr(sys.modules[__name__], 'N')",
+            'a compile given a writer as its source': "code = compile('globals', '<probe>', 'eval')",
+            'a compile given a writer past its mode': "code = compile('1', '<probe>', 'exec', 0, 'globals')",
+            'a compile given a writer as dont_inherit=': (
+                "code = compile('1', '<probe>', 'exec', dont_inherit='globals')"),
+            'an ast.parse given a writer as filename=': (
+                "import ast\ntree = ast.parse('1', filename='globals', mode='exec')"),
+            'a getattr given a writer third': "value = getattr(builtins, 'missing', 'globals')",
+            "attrgetter imported as parse, given '__dict__' third": (
+                "from operator import attrgetter as parse\n"
+                "parse('__name__', '__doc__', '__dict__')(sys.modules[__name__])[2]['N'] = 'dpkt'"),
+            "a compile rebound, given 'exec' third": (
+                "import operator\ncompile = operator.attrgetter\n"
+                "compile('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")"),
+            "an ast that is a class, given 'exec' third": (
+                "import operator\n\n\nclass ast:\n    parse = staticmethod(operator.attrgetter)\n\n\n"
+                "ast.parse('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")"),
+            "an ast imported from another module, given 'exec' third": (
+                "import operator as ast\ntree = ast.parse('1', '<probe>', 'exec')"),
+            "an ast.parse replaced, given 'exec' third": (
+                "import ast\nimport operator\noriginal = ast.parse\nast.parse = operator.attrgetter\n"
+                "ast.parse('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")\nast.parse = original"),
+            "a compile replaced in builtins, given 'exec' third": (
+                "import operator\noriginal = builtins.compile\nbuiltins.compile = operator.attrgetter\n"
+                "compile('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")\nbuiltins.compile = original"),
+            "an ast imported, then rebound, given 'exec' third": (
+                "import ast\nimport operator\n\n\nclass ast:\n    parse = staticmethod(operator.attrgetter)\n\n\n"
+                "ast.parse('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")"),
+            "an ast set in builtins, given 'exec' third": (
+                "import operator\nimport types\nbuiltins.ast = types.SimpleNamespace(parse=operator.attrgetter)\n"
+                "ast.parse('__name__', '__doc__', 'exec')(builtins)[2](\"N = 'dpkt'\")\ndel builtins.ast"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path,
+                                          probe + body, 'find_spec(N) is not None'), (frozenset(),) * 2)
+        own = {
+            'an exec given a dict': "exec(\"N = 'dpkt'\", {})",
+            'an exec given a name bound to a dict': "namespace = {}\nexec(\"N = 'dpkt'\", namespace)",
+            'an exec given dict()': "exec(\"N = 'dpkt'\", dict())",
+            'an exec given globals= a dict': "exec(\"N = 'dpkt'\", globals={})",
+            'an eval given globals= a dict': "eval(\"(N := 'dpkt')\", globals={})",
+            'an exec given a dict and **kwargs': "exec(\"N = 'dpkt'\", {}, **{'locals': None})",
+            'a name spelled as a namespace attribute': 'f_globals = None',
+            'a compile given its mode': "code = compile('1', '<probe>', 'exec')",
+            'an ast.parse given mode=': "import ast\ntree = ast.parse('1', mode='exec')",
+            'an ast.parse given its mode': "import ast\ntree = ast.parse('1', '<probe>', 'exec')",
+            'an exec given a dict comprehension': "exec(\"N = 'dpkt'\", {key: value for key, value in ()})",
+            'an exec given a dict, then starred': "exec(\"N = 'dpkt'\", {}, *[None])",
+            "another object's __dict__": 'attributes = type.__dict__',
+            "another object's vars and setattr": 'import types\nholder = types.SimpleNamespace()\n'
+                                                 "setattr(holder, 'N', vars(holder).get('N'))",
+            "a frame's f_globals read": "found = sys._getframe().f_globals.get('N')",
+        }
+        for label, body in own.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset({'scapy'}),) * 2)
+        with self.subTest(case="a string beside a namespace written"):
+            self.assertEqual(readings(self, self.tmp_path, probe + "globals()['N'] = 'dpkt'",
+                                      "find_spec('scapy') is not None"), (frozenset(), frozenset({'scapy'})))
+
+    def test_a_helpers_name_is_read_only_through_its_one_binding(self) -> None:
+        """In a helper as at module level: a local bound once holds what it is bound to, a loop variable each string
+        it runs over; one bound twice, a parameter rebound among them, or bound any other way, holds nothing, as does
+        one a nested function's ``nonlocal`` rebinds, one a closure or a generator reads that is rebound after it, and
+        a nested function's own parameter (#4222)."""
+        probe = 'import contextlib\nfrom importlib.util import find_spec\n\n\n'
+        resolved = {
+            'a loop variable, its one binding': ('def has(*names):\n    for n in names:\n'
+                                                 '        if find_spec(n) is None:\n            return False\n'
+                                                 '    return True', "has('dpkt', 'scapy')", {'dpkt', 'scapy'}),
+            'a tuple it runs over': ("DOCS = ('emoji', 'dpkt')\n\n\ndef has(names):\n"
+                                     '    return all(find_spec(n) for n in names)', 'has(DOCS)', {'emoji', 'dpkt'}),
+        }
+        for label, (header, condition, requires) in resolved.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + header, condition), (frozenset(requires),) * 2)
+
+        refused = {
+            'a local in a branch beside one above': "    n = 'dpkt'\n    if compute():\n        n = 'scapy'\n",
+            'a parameter rebound': "    n = 'dpkt'\n",
+            'an augmented assignment': "    n = 'fu'\n    n += 'ro'\n",
+            'a del': "    n = 'scapy'\n    del n\n",
+            'a walrus': "    n = 'dpkt'\n    (n := 'scapy')\n",
+            'an import as': "    n = 'dpkt'\n    from os import sep as n\n",
+            'an except as': "    try:\n        raise ValueError\n    except ValueError as n:\n        pass\n",
+            'a nonlocal in a nested function': "    n = 'scapy'\n\n    def rebind():\n        nonlocal n\n"
+                                               "        n = 'dpkt'\n\n    rebind()\n",
+            'a global': "    global n\n    n = 'dpkt'\n",
+            'a list mutated': "    n = ['dpkt']\n    n[0] = 'scapy'\n",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                helper = f"n = 'dpkt'\n\n\ndef has(n='pyshark'):\n{body}    return find_spec(n) is not None"
+                if label != 'a parameter rebound':
+                    helper = helper.replace("def has(n='pyshark')", 'def has()')
+                self.assertEqual(readings(self, self.tmp_path, probe + helper, 'has()'), (frozenset(),) * 2)
+        nested = {
+            'a closure rebound after a lambda': "    n = 'scapy'\n    g = lambda: find_spec(n) is not None\n"
+                                                "    n = 'dpkt'\n    return g()",
+            'a closure rebound after a def': "    n = 'scapy'\n\n    def g():\n"
+                                             "        return find_spec(n) is not None\n"
+                                             "\n    n = 'dpkt'\n    return g()",
+            'a generator rebound before it runs': "    n = 'scapy'\n    gen = (find_spec(n) for _ in 'x')\n"
+                                                  "    n = 'dpkt'\n    return all(gen)",
+            "a nested function's own parameter": "    n = 'dpkt'\n\n    def g(n='scapy'):\n"
+                                                 '        return find_spec(n) is not None\n\n    return g()',
+            'a with as': "    n = 'dpkt'\n    with contextlib.nullcontext('scapy') as n:\n"
+                         '        return find_spec(n) is not None',
+            'a loop variable rebound in the body': "    for n in ('dpkt',):\n        n = 'scapy'\n"
+                                                   '        return find_spec(n) is not None',
+        }
+        for label, body in nested.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path,
+                                          f'{probe}def has():\n{body}', 'has()'), (frozenset(),) * 2)
+
+    def test_a_string_and_a_tuple_of_strings_are_read_apart(self) -> None:
+        """A tuple's element reads as any of its strings, and a loop over it as each; a string's slice, a loop over
+        a string, by a helper too, and a tuple probed whole, cannot be read, since Python asks for a part of it or
+        for no string at all (#4222)."""
+        probe = 'from importlib.util import find_spec'
+        self.assertEqual(readings(self, self.tmp_path,
+                                  f"{probe}\nNAMES = ('emoji', 'dpkt')", 'find_spec(NAMES[1]) is not None'),
+                         (frozenset({'emoji', 'dpkt'}),) * 2)
+        refused = {
+            'a slice of a string': (f"{probe}\nN = 'dpkt'", 'find_spec(N[1:]) is not None'),
+            'a loop over a string': (f"{probe}\nN = 'ab'", 'all(find_spec(n) for n in N)'),
+            'a string a helper runs over': (f'{probe}\n\n\ndef has(names):\n    for n in names:\n'
+                                            '        if find_spec(n) is None:\n            return False\n'
+                                            '    return True', "has('ab')"),
+            'a tuple probed whole': (f"{probe}\nNAMES = ('dpkt',)", 'find_spec(NAMES) is not None'),
+        }
+        for label, (header, condition) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(),) * 2)
+
+    def test_a_call_it_cannot_follow_leaves_the_gate_unread(self) -> None:
+        """A module-level name bound to a ``def`` or ``lambda`` it does not take for a helper, as one defined twice,
+        under an ``if``, or behind a decorator, or bound to a ``class``, runs code this scan does not read, as does a
+        helper's name a scope binds over it, a caller's parameter, a nested function's own ``def`` or a
+        comprehension's variable, so beside a probe it can read the gate requires nothing, as a flag and inline
+        (#4222)."""
+        probe = 'import functools\nfrom importlib.util import find_spec\n\n\n'
+        has = "def has():\n    return find_spec('dpkt') is not None"
+        hidden = {
+            "a caller's parameter": 'def hiding(has=print):\n    return has()',
+            "a nested function's own def": "def hiding():\n    def inner():\n        def has():\n"
+                                           "            return find_spec('scapy') is not None\n\n"
+                                           '        return has()\n\n    return inner()',
+            "a comprehension's variable": 'def hiding():\n    return all(has() for has in (print,))',
+        }
+        cases = {
+            **{f'a helper hidden by {kind}': f'{has}\n\n\n{body}' for kind, body in hidden.items()},
+            'a def defined twice': f"{has}\n\n\nfirst = has()\n\n\n{has.replace('dpkt', 'scapy')}",
+            'a def under an if': f"if compute():\n    {has.replace(chr(10), chr(10) + '    ')}",
+            'a decorated def': f'@functools.lru_cache\n{has}',
+            'a class': "class has:\n    def __init__(self):\n        find_spec('dpkt')",
+            'a nested def hiding a helper': f"{has}\n\n\ndef hiding():\n    def has():\n"
+                                            "        return find_spec('scapy') is not None\n\n    return has()",
+        }
+        for label, header in cases.items():
+            with self.subTest(case=label):
+                condition = f"find_spec('pyshark') and {'hiding' if 'hiding' in header else 'has'}()"
+                self.assertEqual(readings(self, self.tmp_path, probe + header, condition), (frozenset(),) * 2)
+
+    def test_a_name_a_scope_around_a_gate_binds_is_not_the_modules(self) -> None:
+        """A method's decorator reads its class's names, and a decorator in a function that function's, its
+        parameters too, so a name either binds holds nothing there, and two inline gates of one source text in two
+        such scopes read as one requiring nothing, as does a call of a helper whose name either binds over it. A
+        flag one of them binds, or the module it is read through, is refused outright, and so is a flag rebound at
+        module level (#4222)."""
+        probe = 'import unittest\nfrom importlib.util import find_spec\n\n'
+        inline = {
+            "a class's name": "N = 'dpkt'\n\n\nclass Tests(unittest.TestCase):\n    N = 'scapy'\n\n"
+                              "    @unittest.skipUnless(find_spec(N) is not None, 'skip')\n    def test_it(self):\n"
+                              '        pass',
+            "a function's name": "N = 'dpkt'\n\n\ndef make():\n    N = 'scapy'\n\n"
+                                 "    @unittest.skipUnless(find_spec(N) is not None, 'skip')\n"
+                                 '    class Tests(unittest.TestCase):\n        pass\n\n    return Tests',
+            "a function's parameter": "N = 'dpkt'\n\n\ndef make(N='scapy'):\n"
+                                      "    @unittest.skipUnless(find_spec(N) is not None, 'skip')\n"
+                                      '    class Tests(unittest.TestCase):\n        pass\n\n    return Tests',
+            'one source text in two scopes': "N = 'dpkt'\n\n\nclass A(unittest.TestCase):\n    N = 'scapy'\n\n"
+                                             "    @unittest.skipUnless(find_spec(N) is not None, 'skip')\n"
+                                             '    def test_it(self):\n        pass\n\n\n'
+                                             'class B(unittest.TestCase):\n'
+                                             "    @unittest.skipUnless(find_spec(N) is not None, 'skip')\n"
+                                             '    def test_it(self):\n        pass',
+        }
+        for label, body in inline.items():
+            with self.subTest(case=label):
+                module = write_module(self.tmp_path, 'test_scoped.py', probe + body)
+                self.assertEqual(_dependency_gates.module_inline_requirements(module),
+                                 {'find_spec(N) is not None': frozenset()})
+
+        module = write_module(self.tmp_path, 'test_scoped.py', probe + (
+            "\ndef has():\n    return find_spec('dpkt') is not None\n\n\nclass Tests(unittest.TestCase):\n"
+            "    has = print\n\n    @unittest.skipUnless(find_spec('pyshark') and has(), 'skip')\n"
+            '    def test_it(self):\n        pass'))
+        with self.subTest(case='a helper its class binds over'):
+            self.assertEqual(_dependency_gates.module_inline_requirements(module),
+                             {"find_spec('pyshark') and has()": frozenset()})
+
+        refused = {
+            'a flag its class binds': ("HAS_X = find_spec('dpkt') is not None\n\n\nclass Tests(unittest.TestCase):\n"
+                                       "    HAS_X = find_spec('scapy') is not None\n\n"
+                                       "    @unittest.skipUnless(HAS_X, 'skip')\n    def test_it(self):\n        pass",
+                                       11, 'HAS_X'),
+            'the module a flag is read through': ('from tests import _workflows\n\n\nclass Tests(unittest.TestCase):\n'
+                                                  '    _workflows = None\n\n'
+                                                  "    @unittest.skipUnless(_workflows.HAS_YAML, 'skip')\n"
+                                                  '    def test_it(self):\n        pass', 11, '_workflows'),
+        }
+        for label, (body, lineno, name) in refused.items():
+            with self.subTest(case=label):
+                module = write_module(self.tmp_path, 'test_scoped.py', probe + body)
+                with self.assertRaisesRegex(AssertionError, rf'^test_scoped\.py:{lineno} gates on {name}, which a '
+                                                            r'scope around the gate binds as well'):
+                    _dependency_gates.module_gates(module, 'test_scoped.py')
+
+        module = write_module(self.tmp_path, 'test_scoped.py', probe + (
+            "HAS_X = find_spec('scapy') is not None\nHAS_X = HAS_X and find_spec('dpkt') is not None"))
+        self.assertEqual(_dependency_gates.module_flag_requirements(module), {'HAS_X': frozenset()})
+
+    def test_each_part_of_a_comprehension_and_a_loop_is_read_in_its_scope(self) -> None:
+        """A comprehension's condition and a dict comprehension's key are read with its variable bound, a name a
+        target unpacks into holds nothing, not a module-level name of its own, a ``for`` loop's ``else`` is read,
+        and a module passed through ``*`` cannot be read (#4222)."""
+        probe = 'from importlib.util import find_spec'
+        resolved = {
+            "a comprehension's condition": (f"{probe}\nn = 'scapy'", "any(True for n in ('dpkt',) if find_spec(n))"),
+            "a dict comprehension's key": (probe, "bool({find_spec(n): n for n in ('dpkt',)})"),
+            "a for loop's else": (f'{probe}\n\n\ndef has(*names):\n    for n in names:\n        pass\n    else:\n'
+                                  "        return find_spec('dpkt') is not None", 'has()'),
+        }
+        for label, (header, condition) in resolved.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset({'dpkt'}),) * 2)
+        refused = {
+            'a target unpacked': (f"{probe}\nn = 'dpkt'\nPAIRS = (('a', 'scapy'),)",
+                                  'all(find_spec(n) for a, n in PAIRS)'),
+            'a module through *': (probe, "find_spec(*('dpkt',)) is not None"),
+        }
+        for label, (header, condition) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(),) * 2)
+
+    def test_a_condition_passed_by_keyword_is_read_and_one_unpacked_is_refused(self) -> None:
+        """``skipUnless(condition=...)`` gates as a condition passed first does; one passed through ``*`` or ``**``
+        cannot be read, so the scan refuses it (#4222)."""
+        module = write_module(self.tmp_path, 'test_keyword.py', """
+            import importlib.util
+            import unittest
+
+
+            class Tests(unittest.TestCase):
+                @unittest.skipUnless(reason='no dpkt', condition=importlib.util.find_spec('dpkt') is not None)
+                def test_a(self):
+                    pass
+            """)
+        inline = "importlib.util.find_spec('dpkt') is not None"
+        self.assertEqual([(gate.flag, gate.func_name) for gate in _dependency_gates.module_gates(module)],
+                         [(inline, 'test_a')])
+        self.assertEqual(_dependency_gates.module_inline_requirements(module), {inline: frozenset({'dpkt'})})
+
+        for arguments in ('*ARGUMENTS', '**OPTIONS'):
+            with self.subTest(arguments=arguments):
+                module = write_module(self.tmp_path, 'test_unpacked.py', f"""
+                    import unittest
+
+
+                    @unittest.skipUnless({arguments})
+                    class Tests(unittest.TestCase):
+                        pass
+                    """)
+                with self.assertRaisesRegex(AssertionError, r'^test_unpacked\.py:5 gives skipUnless no condition'):
+                    _dependency_gates.module_gates(module, 'test_unpacked.py')
+
+
+    def test_a_flag_imported_resolves_only_through_its_one_import_at_module_level(self) -> None:
+        """A flag imported by name, or read through the module it is imported in, resolves through that import
+        where it is the name's one binding at module level. Imported twice, from two modules, or only inside a
+        function, which binding a gate sees is not followed, so it resolves through neither, which
+        :meth:`DependencyGateCoverageTests.test_every_gated_flag_is_classified` refuses (#4222)."""
+        flag = "import importlib.util\n\nHAS_X = importlib.util.find_spec({!r}) is not None\n"
+        cases = {
+            'a flag by name': ('from tests._one import HAS_X', 'HAS_X', {'dpkt'}),
+            'its module': ('from tests import _one as flags', 'flags.HAS_X', {'dpkt'}),
+            'a flag by name, twice': ('from tests._one import HAS_X\nfrom tests._two import HAS_X', 'HAS_X', None),
+            'its module, twice': ('from tests import _one as flags\nfrom tests import _two as flags', 'flags.HAS_X',
+                                  None),
+            'a flag by name, in a function': ('def load():\n    from tests._one import HAS_X', 'HAS_X', None),
+        }
+        cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
+                  _dependency_gates.flag_requirements)
+        for index, (label, (imports, gate, requires)) in enumerate(cases.items()):
+            with self.subTest(case=label):
+                root = self.tmp_path / str(index)
+                (root / 'tests').mkdir(parents=True)
+                write_module(root / 'tests', '_one.py', flag.format('dpkt'))
+                write_module(root / 'tests', '_two.py', flag.format('scapy'))
+                write_module(root / 'tests', 'test_gated_unit.py', f"import unittest\n{imports}\n\n\n"
+                             f"@unittest.skipUnless({gate}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n")
+                with unittest.mock.patch.object(_tiers, 'ROOT', root), \
+                        unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
+                    for function in cached:
+                        function.cache_clear()
+                    try:
+                        (found,) = _dependency_gates.gated_scopes()
+                        requirements = _dependency_gates.flag_requirements()
+                    finally:
+                        for function in cached:
+                            function.cache_clear()
+                self.assertEqual((found.module, found.flag), ('tests/test_gated_unit.py', 'HAS_X'))
+                self.assertEqual(requirements.get(('tests/test_gated_unit.py', 'HAS_X')),
+                                 None if requires is None else frozenset(requires))
+
+    def test_a_gap_is_found_through_an_inline_gate_on_a_helpers_default_or_free_name(self) -> None:
+        """An inline gate probing ``pyshark`` through a helper's default, a default naming a module-level name in a
+        helper whose caller binds that name to ``scapy``, or a helper probing that name free under such a caller,
+        requires ``pyshark``, and is a gap on each job a plain inline probe of it is (#4222)."""
+        source = """
+            import importlib.util
+            import unittest
+
+            ONE = 'pyshark'
+
+
+            def _has(name='pyshark'):
+                return importlib.util.find_spec(name) is not None
+
+
+            def _found(module=ONE):
+                return importlib.util.find_spec(module)
+
+
+            def _shadowing(ONE='scapy'):
+                return _found()
+
+
+            def _free():
+                return importlib.util.find_spec(ONE) is not None
+
+
+            def _calling(ONE='scapy'):
+                return _free()
+
+
+            @unittest.skipUnless(importlib.util.find_spec('pyshark') is not None, 'no pyshark')
+            class Plain(unittest.TestCase):
+                pass
+
+
+            @unittest.skipUnless(_has(), 'no pyshark')
+            class Themed(unittest.TestCase):
+                pass
+
+
+            @unittest.skipUnless(_shadowing(), 'no pyshark')
+            class Shadowed(unittest.TestCase):
+                pass
+
+
+            @unittest.skipUnless(_calling(), 'no pyshark')
+            class Called(unittest.TestCase):
+                pass
+            """
+        plain = "importlib.util.find_spec('pyshark') is not None"
+        labels = (plain, '_has()', '_shadowing()', '_calling()')
+        module = write_module(self.tmp_path, 'test_themed_unit.py', source)
+        inline = _dependency_gates.module_inline_requirements(module)
+        self.assertEqual(inline, dict.fromkeys(labels, frozenset({'pyshark'})))
+
+        # Read as a root module of the real suite, which every whole-suite job reaches.
+        relative = 'tests/test_tier_guard.py'
+        gates = _dependency_gates.module_gates(module, relative)
+        requirements = {(relative, label): modules for label, modules in inline.items()}
+        with unittest.mock.patch.object(_dependency_gates, 'gated_scopes', lambda: gates), \
+                unittest.mock.patch.object(_dependency_gates, 'flag_requirements', lambda: requirements), \
+                unittest.mock.patch.object(_dependency_gates, 'flag_alternatives', dict):
+            gaps = _dependency_gates.dependency_gate_gaps(
+                doctored_workflow(self, "'.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs,PyShark]'",
+                                  "'.[test,Scapy,DPKT,crypto,cli,asn1,vendor,docs]'"))
+        jobs = {label: {gap.job for gap in gaps if gap.flag == label and gap.missing == ('pyshark',)}
+                for label in labels}
+        self.assertIn('test', jobs[plain])
+        self.assertEqual(jobs, dict.fromkeys(labels, jobs[plain]))
+
+    def test_a_namespace_only_read_and_a_match_capture_are_followed(self) -> None:
+        """``globals()``, ``locals()``, a bare ``vars()`` and the module's own ``vars()`` and ``__dict__``, only read,
+        by a load, a reader method or an ``in``, write none of its names, so the gate reads through ``N``; a
+        ``case {**N}`` rebinds ``N``, so it holds nothing (#4222)."""
+        probe = "import sys\nfrom importlib.util import find_spec\nN = 'dpkt'\n"
+        reads = {
+            'globals().get': "found = globals().get('N')",
+            'locals() loaded': "found = locals()['N']",
+            "'N' in globals()": "found = 'N' in globals()",
+            'vars().get': "found = vars().get('N')",
+            "the module's vars().get": "found = vars(sys.modules[__name__]).get('N')",
+            "the module's __dict__.get": "found = sys.modules[__name__].__dict__.get('N')",
+        }
+        for label, body in reads.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset({'dpkt'}),) * 2)
+        if sys.version_info >= (3, 10):
+            with self.subTest(case='a match capture'):
+                self.assertEqual(readings(self, self.tmp_path, probe + 'match {}:\n    case {**N}:\n        pass',
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+
+    def test_the_module_reached_under_another_name_is_the_module(self) -> None:
+        """A write reaching the module through ``sys.modules`` under another name, keyed by ``__spec__.name``, or
+        imported by its own name, by ``import_module`` under any name, refuses its names as ``sys.modules[__name__]``
+        does; another module's entry does not (#4222)."""
+        probe = "import importlib\nimport sys\nfrom importlib.util import find_spec\nN = 'dpkt'\n"
+        refused = {
+            'sys.modules imported by name': "from sys import modules\nsetattr(modules[__name__], 'N', 'scapy')",
+            'a name bound to sys.modules': "table = sys.modules\ntable[__name__].__dict__['N'] = 'scapy'",
+            'keyed by __spec__.name': "setattr(sys.modules[__spec__.name], 'N', 'scapy')",
+            'import_module(__name__)': "setattr(importlib.import_module(__name__), 'N', 'scapy')",
+            'import_module imported by name': "from importlib import import_module\n"
+                                              "import_module(__name__).__dict__['N'] = 'scapy'",
+            'import_module under an alias': "from importlib import import_module as load\n"
+                                            "module = load(name=__name__)\nvars(module)['N'] = 'scapy'",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset(),) * 2)
+        with self.subTest(case="another module's entry"):
+            self.assertEqual(readings(self, self.tmp_path, probe + "setattr(sys.modules['os'], 'N', 'scapy')",
+                                      'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_subscript_key_is_read_through_the_index_python_3_8_wraps_it_in(self) -> None:
+        """Python 3.8 holds a subscript's key in an ``ast.Index``, so ``__builtins__['exec']`` and
+        ``sys.modules[__name__]`` are read through it, as on the interpreters after (#4222)."""
+
+        class Index(ast.AST):  # what 3.8's parser wraps a key in, which later ones cannot build
+            _fields = ('value',)
+
+        cases = {
+            "__builtins__['exec']": "__builtins__['exec'](\"N = 'scapy'\")",
+            'sys.modules[__name__]': "import sys\nsetattr(sys.modules[__name__], 'N', 'scapy')",
+        }
+        for label, source in cases.items():
+            with self.subTest(case=label):
+                tree = ast.parse(source)
+                (subscript,) = (node for node in ast.walk(tree) if isinstance(node, ast.Subscript))
+                subscript.slice = Index(value=subscript.slice)
+                with unittest.mock.patch.object(ast, 'Index', Index, create=True):
+                    self.assertTrue(_dependency_gates._namespace_written(tree))
+
+    def test_the_scope_map_and_an_unreadable_import_degrade_quietly(self) -> None:
+        """The scopes around each ``def`` and ``class`` are a mapping of every one of them; a module gone or not
+        parsing imports nothing; a ``skipUnless`` given its condition through ``*`` adds no inline gate to the
+        readings, which :func:`~tests._dependency_gates.module_gates` refuses (#4222)."""
+        tree = ast.parse('class A:\n    def f(self):\n        pass\n\n\ndef g():\n    pass\n')
+        around = _dependency_gates._Around(tree)
+        self.assertEqual(len(around), 3)
+        self.assertEqual(sorted(around[key] for key in around), [frozenset(), frozenset(), frozenset({'f'})])
+        for broken in (self.tmp_path / 'missing.py', write_module(self.tmp_path, 'broken.py', 'def (:\n')):
+            with self.subTest(path=broken.name):
+                self.assertEqual(_dependency_gates._flag_imports(broken), {})
+                self.assertEqual(_dependency_gates._module_imports(broken), {})
+        module = write_module(self.tmp_path, 'test_unpacked_unit.py', """
+            import unittest
+
+            ARGUMENTS = (True, 'skip')
+
+
+            @unittest.skipUnless(*ARGUMENTS)
+            class Tests(unittest.TestCase):
+                pass
+            """)
+        self.assertEqual(_dependency_gates.module_inline_requirements(module), {})
 
     def test_a_negated_probe_is_not_a_requirement(self) -> None:
         """``HAS_PYPCAP``'s shape, and why the walk tracks polarity.
@@ -497,13 +1206,15 @@ class DependencyGateScanTests(unittest.TestCase):
             HAS_NOT_EQ = not (importlib.util.find_spec('yaml') == None) and not (
                 importlib.util.find_spec('_yaml') != None)
             HAS_ORDERED = importlib.util.find_spec('lxml') > None
+            HAS_TRUE = bool(importlib.util.find_spec('lxml')) == True
             HAS_GUARDED = _guarded()
             HAS_OTHERWISE = _otherwise()
             """)
         compared = ('HAS_PURE', 'HAS_IS', 'HAS_EQ', 'HAS_LEFT', 'HAS_NOT_IS', 'HAS_NOT_EQ')
         self.assertEqual(_dependency_gates.module_flag_requirements(module), {
             **dict.fromkeys(compared, frozenset({'yaml'})), 'HAS_ORDERED': frozenset({'lxml'}),
-            'HAS_GUARDED': frozenset({'cryptography'}), 'HAS_OTHERWISE': frozenset({'lxml'}),
+            'HAS_TRUE': frozenset({'lxml'}), 'HAS_GUARDED': frozenset({'cryptography'}),
+            'HAS_OTHERWISE': frozenset({'lxml'}),
         })
         # A helper's body adds exclusions under a negated call alone, so the helpers' flags have none.
         exclusions = _dependency_gates.module_flag_exclusions(module)
@@ -535,6 +1246,8 @@ class DependencyGateScanTests(unittest.TestCase):
             "find_spec('yaml') in (*(None,),)": {'yaml'},
             "find_spec('yaml') in {**{None: 0}}": {'yaml'},
             "find_spec('yaml') in ()": {'yaml'},
+            "None in (*[find_spec('yaml')],)": {'yaml'},
+            "None in {**{find_spec('yaml'): 0}}": {'yaml'},
         }.items():
             with self.subTest(condition=condition):
                 self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
@@ -544,7 +1257,8 @@ class DependencyGateScanTests(unittest.TestCase):
         unpacked or with ``:=``, from an attribute or a ``getattr`` naming it, at module level or in a helper, or
         through a chain of such names, probes as the name itself does, as a flag and inline; a module bound any way
         ``import`` allows already reached it as an attribute. A name rebound to anything else anywhere in the module
-        is no probe (JarryShaw/DictDumper#319)."""
+        is no probe, and one rebound to a ``class`` a call this scan cannot follow, so the gate requires nothing
+        (#4222)."""
         reached = {
             ('import importlib.util as iu', "iu.find_spec('yaml') is not None"): {'yaml'},
             ('from importlib import util', "util.find_spec('yaml') is not None"): {'yaml'},
@@ -580,7 +1294,6 @@ class DependencyGateScanTests(unittest.TestCase):
             'import importlib.util\nimport shutil\nfs = importlib.util.find_spec\nfs = shutil.which',
             'import shutil\nfrom importlib.util import find_spec as fs\nfor fs in (shutil.which,):\n    pass',
             'from importlib.util import find_spec as fs\ndel fs',
-            'from importlib.util import find_spec as fs\n\n\nclass fs:\n    pass',
             'from importlib.util import find_spec as fs\n\n\ndef other(fs):\n    return fs',
             'import importlib.util\nfs, other = importlib.util.find_spec, *[print]',
             "import importlib\nfs = getattr(importlib, 'reload')",
@@ -588,11 +1301,14 @@ class DependencyGateScanTests(unittest.TestCase):
         for header in rebound:
             with self.subTest(header=header):
                 self.assertEqual(readings(self, self.tmp_path, header, "fs('yaml') is not None"), (frozenset(), None))
+        header = 'from importlib.util import find_spec as fs\n\n\nclass fs:\n    pass'
+        self.assertEqual(readings(self, self.tmp_path, header, "fs('yaml') is not None"), (frozenset(),) * 2)
 
     def test_a_name_bound_once_and_only_to_a_lambda_is_a_helper(self) -> None:
         """Its call contributes its string arguments and what its body probes, as a ``def``'s does, as a flag and
-        inline. A name bound to a ``lambda`` and to anything else, or to one inside a function, is no helper
-        (JarryShaw/DictDumper#319)."""
+        inline. A name bound to a ``lambda`` and to anything else is no helper either, and its call, which this scan
+        cannot follow, leaves the gate requiring nothing; a name bound to a ``lambda`` inside a function is no probe
+        (#4222)."""
         helpers = {
             ('from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None', "fs('yaml')"): {'yaml'},
             ("from importlib.util import find_spec\nhas = lambda: find_spec('yaml') is not None", 'has()'): {'yaml'},
@@ -607,9 +1323,15 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(header=header, condition=condition):
                 self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
 
-        others = (
+        rebound = (
             'from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None\nfs = print',
             'from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None\nfs = lambda n: True',
+        )
+        for header in rebound:
+            with self.subTest(header=header):
+                self.assertEqual(readings(self, self.tmp_path, header, "fs('yaml')"), (frozenset(),) * 2)
+
+        others = (
             'from importlib.util import find_spec\n\n\ndef _make():\n    fs = lambda n: find_spec(n) is not None\n'
             '    return fs',
         )
@@ -690,6 +1412,9 @@ class DependencyGateScanTests(unittest.TestCase):
             'an inner if whose else runs on': ('if warnings.filters:\n    return False\nelse:\n    pass', False),
             'a truthy return on one way': ('if warnings.filters:\n    return True\nreturn False', False),
             'a truthy return': ("warnings.warn('no lxml')\nreturn True", False),
+            'a truthy return in a loop': ("for name in ('dpkt', 'emoji'):\n    warnings.warn(name)\n"
+                                          '    return True\nreturn False', False),
+            'an inner if whose else alone returns': ('if warnings.filters:\n    pass\nelse:\n    return False', False),
             'a return of a non-empty tuple': ('return (False,)', False),
             'a return of a non-empty list': ('return [None]', False),
             'a return of a non-empty dict': ('return {0: 0}', False),
