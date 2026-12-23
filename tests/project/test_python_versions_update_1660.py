@@ -732,6 +732,32 @@ class TestTheRewrite(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertEqual(module.render_tier_file(text, data['latest'], data['versions']), text)
 
+    def test_a_tier_file_ending_in_an_entry_renders_byte_for_byte(self) -> None:
+        """A scratch tier file ending in an entry line, in LF and in CRLF, with a final line ending or
+        without one, which the checkout's tier file, ending in ``[[exemptions]]``, never shows (#4223)."""
+        module, data = updater(), frozen()
+        text = FROZEN.read_text(encoding='utf-8')
+        lf = text[:text.index('\n\n', text.index('[versions.pypy]')) + 1]
+        crlf = lf.replace('\n', '\r\n')
+        texts = {'LF': lf, 'CRLF': crlf, 'LF, no final newline': lf[:-1], 'CRLF, no final newline': crlf[:-2]}
+        for label, body in texts.items():
+            with self.subTest(file=label):
+                self.assertEqual(module.render_tier_file(body, data['latest'], data['versions']).encode('utf-8'),
+                                 body.encode('utf-8'))
+
+    def test_a_version_written_after_a_last_line_without_an_ending_gives_it_its_blocks(self) -> None:
+        """The last line takes its block's line ending, LF or CRLF, as the new version's line does (#4223)."""
+        module, data = updater(), frozen()
+        text = FROZEN.read_text(encoding='utf-8')
+        lf = text[:text.index('\n\n', text.index('[versions.pypy]')) + 1]
+        versions = copy.deepcopy(data['versions'])
+        versions['pypy']['pypy3.13'] = {'tier': 'supported'}
+        for ending in ('\n', '\r\n'):
+            body = lf.replace('\n', ending)
+            with self.subTest(ending=ending):
+                self.assertEqual(module.render_tier_file(body[:-len(ending)], data['latest'], versions),
+                                 f'{body}"pypy3.13" = {{ tier = "supported" }}{ending}')
+
     def test_a_no_change_run_writes_nothing(self) -> None:
         """The whole command, ``--write`` and ``--out`` included, over a scratch tree."""
         root = scratch(self)
@@ -830,6 +856,21 @@ class TestTheRewrite(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, f'^{re.escape(module.TIER_FILE)}: a version entry sits outside the '
                                                 'line block below its table$'):
             module.render_tier_file(stray, data['latest'], versions)
+
+    def test_a_latest_line_it_cannot_rewrite_is_refused_by_name_where_latest_moves(self) -> None:
+        """Single quotes, or no spaces round ``=``, are TOML but no line it rewrites: kept while latest stays, and
+        refused, naming the line it looks for, once latest moves (#4223)."""
+        module, data = updater(), frozen()
+        text = FROZEN.read_text(encoding='utf-8')
+        line = f'latest = "{data["latest"]}"'
+        self.assertEqual(text.count(line), 1)
+        refusal = f'{module.TIER_FILE} has no line spelt latest = "<version>" to write 3.14 on'
+        for spelling in (f"latest = '{data['latest']}'", f'latest="{data["latest"]}"'):
+            body = text.replace(line, spelling)
+            with self.subTest(spelling=spelling):
+                self.assertEqual(module.render_tier_file(body, data['latest'], data['versions']), body)
+                with self.assertRaisesRegex(ValueError, f'^{re.escape(refusal)}$'):
+                    module.render_tier_file(body, '3.14', data['versions'])
 
     def test_the_regenerated_tree_passes_the_audit(self) -> None:
         """The prose the audit pins, against the scratch tree, before and after the prose is rewritten.
@@ -1419,7 +1460,8 @@ class TestPublishing(ScratchOrigin):
 
     def test_it_opens_a_pull_request_from_its_branch_and_updates_it_after(self) -> None:
         main = self.refs()['refs/heads/main']
-        status, printed = self.publish(self.checkout(), self.proposal('3.16'))
+        proposal = self.proposal('3.16')
+        status, printed = self.publish(self.checkout(), proposal)
         self.assertEqual(status, 0, printed)
         refs = self.refs()
         self.assertEqual(set(refs), {'refs/heads/main', 'refs/heads/bot/python-versions'})
@@ -1430,19 +1472,40 @@ class TestPublishing(ScratchOrigin):
                          'pypcapkit-release[bot] <123456+pypcapkit-release[bot]@users.noreply.github.com>')
         self.assertEqual(self.git(self.origin, 'show', f'{tip}:.github/python-versions.toml'), 'latest = "3.16"')
         self.assertEqual(self.module.proposal_of(self.git(self.origin, 'log', '-1', '--format=%B', tip)), 'f316')
-        self.assertEqual(self.calls()[-1][:2], ['pr', 'create'])
-        self.assertIn(['--base', 'main'], [self.calls()[-1][i:i + 2] for i in range(len(self.calls()[-1]))])
-        self.assertIn(['--head', 'bot/python-versions'],
-                      [self.calls()[-1][i:i + 2] for i in range(len(self.calls()[-1]))])
+        # #4223: the whole command line, and the notice naming what it opened.
+        self.assertEqual(self.calls()[-1], ['pr', 'create', '--repo', 'JarryShaw/PyPCAPKit', '--base', 'main',
+                                            '--head', 'bot/python-versions', '--title',
+                                            'ci(python): latest moves to 3.16 (#1660)', '--body-file',
+                                            str(proposal / 'pr-body.md')])
+        self.assertIn('::notice title=Opened the proposal::https://github.com/JarryShaw/PyPCAPKit/pull/99\n', printed)
 
         self.pull_request('7')
-        status, printed = self.publish(self.checkout(), self.proposal('3.17'))
+        proposal = self.proposal('3.17')
+        status, printed = self.publish(self.checkout(), proposal)
         self.assertEqual(status, 0, printed)
         refs = self.refs()
         self.assertEqual(refs['refs/heads/main'], main)
         self.assertEqual(self.git(self.origin, 'rev-parse', 'refs/heads/bot/python-versions^'), main)
-        self.assertEqual(self.calls()[-1][:3], ['pr', 'edit', '7'])
+        self.assertEqual(self.calls()[-1], ['pr', 'edit', '7', '--repo', 'JarryShaw/PyPCAPKit', '--title',
+                                            'ci(python): latest moves to 3.17 (#1660)', '--body-file',
+                                            str(proposal / 'pr-body.md')])
+        self.assertIn('::notice title=Updated the proposal::pull request #7\n', printed)
         self.assertEqual(self.module.proposed(self.checkout(shallow=True), self.module.BRANCH), ['f317'])
+
+    def test_an_app_slug_unset_or_not_a_slug_is_refused_by_name(self) -> None:
+        """Before anything is committed, pushed or asked of ``gh`` (#4223)."""
+        before = self.refs()
+        for slug, reason in (('not a slug', "APP_SLUG 'not a slug' is not an App slug"),
+                             (None, "APP_SLUG '' is not an App slug")):
+            with self.subTest(slug=slug), mock.patch.dict(os.environ):
+                if slug is None:
+                    del os.environ['APP_SLUG']
+                else:
+                    os.environ['APP_SLUG'] = slug
+                status, printed = self.publish(self.checkout(), self.proposal('3.16'))
+                self.assertEqual(status, 1, printed)
+                self.assertIn(reason, printed)
+        self.assertEqual((self.refs(), self.calls()), (before, []))
 
     def test_the_open_pull_requests_are_this_repositorys_into_main(self) -> None:
         """A fork's branch of that name, or another branch into ``main``, is not the bot's to edit."""

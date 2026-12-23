@@ -126,6 +126,23 @@ class ProjectPinRuleTests(unittest.TestCase):
             'version branch': 'import sys, unittest\n@unittest.skipIf(sys.version_info < (3, 12), "")\n'
                               'def test():\n    pass\n',
             'implementation branch': 'import sys\nGRAAL = sys.implementation.name == "graalpy"\n',
+            # JarryShaw/DictDumper#319: the other interpreter facts, a computed __import__, and each other call that
+            # runs a child, a script or a file.
+            'hexversion branch': 'import sys\nNEW = sys.hexversion >= 0x030D0000\n',
+            'hexversion branch, imported bare': 'from sys import hexversion\nNEW = hexversion >= 0x030D0000\n',
+            'python_version branch': 'import platform\nNEW = platform.python_version() >= "3.13"\n',
+            'python_version_tuple branch': 'import platform\n'
+                                           'NEW = platform.python_version_tuple() >= ("3", "13", "0")\n',
+            '__import__, computed': 'def f(name):\n    __import__(name)\n',
+            **{f'-c in a child through {call}': f'import asyncio, subprocess, sys\nSCRIPT = "import pcapkit"\n'
+               f'{call}([sys.executable, "-c", SCRIPT])\n'
+               for call in ('subprocess.Popen', 'subprocess.call', 'subprocess.check_call',
+                            'subprocess.check_output', 'asyncio.create_subprocess_exec')},
+            **{f'a script through {call}': f'import asyncio, os\nSCRIPT = "import pcapkit"\n{call}(SCRIPT)\n'
+               for call in ('exec', 'eval', 'os.system', 'asyncio.create_subprocess_shell')},
+            **{f'a file that imports it, through {call}': 'import imp, runpy\n'
+               f'from importlib.machinery import SourceFileLoader\n{call}("tests/_support.py")\n'
+               for call in ('runpy.run_path', 'SourceFileLoader', 'imp.load_source')},
             'a script that imports it, by path': 'import importlib.util\nfrom tests._tiers import ROOT\n'
                                                  'importlib.util.spec_from_file_location('
                                                  '"b", ROOT / "util" / "pyshark_encap_map.py")\n',
@@ -423,9 +440,19 @@ class ProjectPinRuleTests(unittest.TestCase):
             'run as r, naming nothing': 'from subprocess import run as r\nr(["make", "docs"])\n',
             'r rebound to print': f'import subprocess, sys\nr = subprocess.run\nr = print\nr({child})\n',
             'r rebound by a loop': f'import subprocess, sys\nr = subprocess.run\nfor r in (print,):\n    r({child})\n',
-            'r a parameter elsewhere': f'import subprocess, sys\nr = subprocess.run\ndef f(r):\n    pass\nr({child})\n',
+            **{f'r also bound by {kind}': f'import subprocess, sys\nr = subprocess.run\n{other}\nr({child})\n'
+               for kind, other in (('a parameter', 'def f(r):\n    pass'), ('a def', 'def r(*args):\n    pass'),
+                                   ('a class', 'class r:\n    pass'),
+                                   ('an except', 'try:\n    pass\nexcept OSError as r:\n    pass'))},
+            'r unpacked beside a star': f'import subprocess, sys\nr, *rest = subprocess.run, 1\nr({child})\n',
             'getattr of another name': f'import subprocess, sys\ngetattr(subprocess, "getoutput")({child})\n',
         }
+        if hasattr(ast, 'MatchAs'):  # ``match`` is 3.10+
+            independent.update({
+                f'r also bound by {kind}': f'import subprocess, sys\nr = subprocess.run\n{other}\nr({child})\n'
+                for kind, other in (('a case', 'match 0:\n    case r:\n        pass'),
+                                    ('a case star', 'match []:\n    case [*r]:\n        pass'),
+                                    ('a case rest', 'match {}:\n    case {**r}:\n        pass'))})
         for label, source in independent.items():
             with self.subTest(case=label):
                 self.assertIs(self.varies(source), False)
@@ -492,6 +519,16 @@ class ProjectPinRuleTests(unittest.TestCase):
             return
         tree = ast.parse('match 0:\n    case [q, *s] | {"k": q, **s}:\n        pass\n    case t:\n        pass\n')
         self.assertEqual(_tiers.name_bindings(tree), {'q': (None, None), 's': (None, None), 't': (None,)})
+
+    def test_name_bindings_reads_a_type_parameter_as_binding_none(self) -> None:
+        """On a tree built by hand, so 3.11, which has no type parameter syntax, checks it too
+        (JarryShaw/DictDumper#319)."""
+        class Param(ast.AST):
+            _fields = ('name',)
+
+        tree = ast.Module(body=[Param(name='T')], type_ignores=[])
+        with unittest.mock.patch.object(_tiers, '_NAMED_BINDERS', (Param,)):
+            self.assertEqual(_tiers.name_bindings(tree), {'T': (None,)})
 
     def test_text_and_scripts_that_import_nothing_are_independent(self) -> None:
         cases = {
