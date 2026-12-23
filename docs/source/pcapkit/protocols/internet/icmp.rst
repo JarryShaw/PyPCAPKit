@@ -234,7 +234,6 @@ by its subtype:
    .. automethod:: _make_cxtp_addresses
    .. automethod:: _read_fmipv4_options
    .. automethod:: _make_fmipv4_options
-   .. automethod:: _mimic
    .. automethod:: _check_reserved
    .. automethod:: _member_of_version
    .. automethod:: _construction_member
