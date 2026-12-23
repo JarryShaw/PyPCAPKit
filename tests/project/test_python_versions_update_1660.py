@@ -883,6 +883,18 @@ class TestTheRewrite(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f'^{re.escape(refusal)}$'):
                     module.render_tier_file(body, '3.14', data['versions'])
 
+    def test_a_moved_latest_keeps_what_follows_it_on_its_line(self) -> None:
+        """What follows the version on the ``latest`` line, a comment here, stays when the version is rewritten
+        (#4224)."""
+        module, data = updater(), frozen()
+        text = FROZEN.read_text(encoding='utf-8')
+        line = f'latest = "{data["latest"]}"'
+        self.assertEqual(text.count(line), 1)
+        self.assertNotEqual(data['latest'], '3.14')
+        body = text.replace(line, f'{line}  # the newest bugfix branch')
+        self.assertEqual(module.render_tier_file(body, '3.14', data['versions']),
+                         body.replace(f'{line}  #', 'latest = "3.14"  #'))
+
     def test_the_regenerated_tree_passes_the_audit(self) -> None:
         """The prose the audit pins, against the scratch tree, before and after the prose is rewritten.
 
