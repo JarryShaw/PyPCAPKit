@@ -51,8 +51,10 @@ rather than remembered:
    helper opening with ``if find_spec('cryptography') is None: return False``
    requires ``cryptography``. A flag defined in one module and imported by
    another (``HAS_EMOJI`` lives in :file:`tests/integration/_helpers.py`)
-   resolves through the import. A gate holding a probe whose module this scan
-   cannot read, alone or beside probes it can, reads as requiring nothing, so
+   resolves through the import, and so does a tuple of module names one
+   module of the suite imports by name from another. A gate holding a probe
+   whose module this scan cannot read, alone or beside probes it can, reads
+   as requiring nothing, so
    :meth:`~tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
    refuses it rather than reading it as requiring only the rest.
 3. **Which jobs reach it and what they install**, from :func:`pytest_jobs` --
@@ -1131,19 +1133,19 @@ def _compilers(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], .
 def _namespace_written(tree: 'ast.Module') -> 'bool':
     """Whether ``tree`` may rebind a module-level name with no binding of it written.
 
-    The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, a function's ``__globals__``, a
-    frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or ``vars()`` of :func:`the module itself
-    <_the_module>`. It is written wherever one of those is used other than :func:`read <_read_only>`, as by a
-    subscript stored, ``update()``, a name aliasing it or a call it is passed to; wherever ``setattr``,
-    ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals`` or ``locals`` is named
-    other than called by name, or a runner, ``exec`` or ``eval``, is named other than called by name with globals
-    of its own, which are any but :data:`None` or a name a binding of which binds it; and wherever any of those
-    names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
+    The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, the ``__globals__`` of a function
+    it may :func:`define <_its_own>`, a frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or ``vars()``
+    of :func:`the module itself <_the_module>`. It is written wherever one of those is used other than :func:`read
+    <_read_only>`, as by a subscript stored, ``update()``, a name aliasing it or a call it is passed to; wherever
+    ``setattr``, ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals`` or
+    ``locals`` is named other than called by name, or a runner, ``exec`` or ``eval``, is named other than called by
+    name with globals of its own, which are any but :data:`None` or a name a binding of which binds it; and wherever
+    any of those names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
     ``__builtins__[...]`` take one, but for the mode the builtin ``compile`` or ``ast.parse`` is given, as
-    :func:`_compilers` finds them. The suite reads a frame's and another module's namespace, and runs
-    code in namespaces of its own, which writes none of its names. What only a computation reaches is not followed:
-    a string computed, or held in a name or a container, the module reached other than as :func:`_the_module` reads
-    it, what :mod:`gc` finds, or a module the code a runner runs imports.
+    :func:`_compilers` finds them. The suite reads a frame's and another module's namespace, and runs code in
+    namespaces of its own, which writes none of its names. What only a computation reaches is not followed: a string
+    computed, or held in a name or a container, the module reached other than as :func:`_the_module` reads it, what
+    :mod:`gc` finds, or a module the code a runner runs imports.
 
     """
     walked = list(ast.walk(tree))
@@ -1163,6 +1165,9 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
                         if any(_the_module(value, frozenset(), tables, importers) for value in values))
     nothing = frozenset(name for name, values in bound.items()
                         if any(isinstance(value, ast.Constant) and value.value is None for value in values))
+    defined = frozenset({node.name for node in walked if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+                        | {name for name, values in bound.items()
+                           if any(isinstance(value, ast.Lambda) for value in values)})
     named = _NAMESPACE_WRITERS | _RUNNERS
 
     def naming(node: 'ast.AST') -> 'bool':
@@ -1203,7 +1208,7 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
                 if node.id != 'vars' or not _read_only(call, parents):
                     return True
         elif isinstance(node, ast.Attribute) and node.attr in _NAMESPACES:
-            if not _read_only(node, parents):
+            if (node.attr != '__globals__' or _its_own(node.value, defined)) and not _read_only(node, parents):
                 return True
         elif (isinstance(node, ast.Attribute) and node.attr in _OBJECT_NAMESPACES
               and _the_module(node.value, modules, tables, importers)):
@@ -1216,6 +1221,18 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
             if any(naming(value) for value in given):
                 return True
     return False
+
+
+def _its_own(function: 'ast.expr', defined: 'frozenset[str]') -> 'bool':
+    """Whether ``function`` may be one the module defines, whose ``__globals__`` is the module's namespace: a
+    ``lambda``, a name or an attribute spelled as a ``def`` or ``lambda`` of ``defined`` is, or anything else this
+    scan cannot name, as a call's result. Another module's function, as ``family.build`` where the module defines
+    no ``build``, is not, and nor is one of its own reached under another name, which is not followed."""
+    if isinstance(function, ast.Name):
+        return function.id in defined
+    if isinstance(function, ast.Attribute):
+        return function.attr in defined
+    return True
 
 
 def _key(node: 'ast.Subscript') -> 'ast.AST':
@@ -1314,18 +1331,67 @@ class _Around(collections.abc.Mapping):
         return len(self._enclosing)
 
 
-def _scan(tree: 'ast.Module', source: 'str') -> '_Module':
+#: The sources :func:`_scan` is reading, so that a cycle of imports reads nothing rather than recursing.
+_SCANNING = set()  # type: set[str]
+
+
+def _origins(tree: 'ast.Module') -> 'tuple[tuple[str, str], ...]':
+    """Each module of the suite that ``tree`` imports names from at the top of the module, and its source, which
+    :func:`_scanned` keys a scan on with the module's own source, since what an imported name holds is read
+    there. A module of :mod:`pcapkit` is not followed: it binds no dependency a gate probes."""
+    found = []  # type: list[tuple[str, str]]
+    for node in tree.body:
+        if not (isinstance(node, ast.ImportFrom) and node.module is not None and not node.level
+                and node.module.split('.')[0] == 'tests'):
+            continue
+        stem = node.module.replace('.', '/')
+        path = next((_tiers.ROOT / candidate for candidate in (f'{stem}.py', f'{stem}/__init__.py')
+                     if (_tiers.ROOT / candidate).is_file()), None)
+        parsed = None if path is None else _parse(path)
+        if parsed is not None:
+            found.append((node.module, parsed[0]))
+    return tuple(found)
+
+
+def _imported_strings(tree: 'ast.Module', settled: 'frozenset[str]',
+                      origins: 'tuple[tuple[str, str], ...]') -> 'dict[str, tuple[str, ...]]':
+    """What each name ``tree`` imports by name at the top of the module, from one of its :func:`_origins`, holds
+    there, where the import is the name's one binding and nothing rebinds it in either module, as
+    ``from tests.x import VENDOR_DEPS`` binds what ``VENDOR_DEPS = ('requests', 'bs4')`` binds in ``tests.x``."""
+    found = {}  # type: dict[str, tuple[str, ...]]
+    sources = dict(origins)
+    for node in tree.body:
+        if not (isinstance(node, ast.ImportFrom) and node.module in sources and not node.level):
+            continue
+        if sources[node.module] in _SCANNING:
+            continue
+        origin = _scanned(sources[node.module])
+        for alias in node.names:
+            name = alias.asname or alias.name
+            if name in settled and alias.name in origin.settled and origin.names.get(alias.name):
+                found[name] = origin.names[alias.name]
+    return found
+
+
+def _scan(tree: 'ast.Module', source: 'str', origins: 'tuple[tuple[str, str], ...]' = ()) -> '_Module':
     """What the gates of ``tree`` are read through.
 
     A module-level name holds what :func:`_scope_strings` reads of its one binding, where it is :attr:`settled
-    <_Module.settled>`. A helper is a ``def`` without decorators, or a ``lambda`` a plain assignment binds, at the
-    top of the module, where that is the name's one binding there and it is settled; any other ``def``, ``class``
-    or ``lambda`` a module-level name is bound to maps to :data:`None`.
+    <_Module.settled>`, and a name it imports, what :func:`_imported_strings` reads of it in ``origins``. A helper
+    is a ``def`` without decorators, or a ``lambda`` a plain assignment binds, at the top of the module, where that
+    is the name's one binding there and it is settled; any other ``def``, ``class`` or ``lambda`` a module-level
+    name is bound to maps to :data:`None`.
 
     """
     bindings = _bindings(tree.body)
     settled = _settled(tree, bindings)
-    names = _scope_strings(bindings, {}, unsettled=set(bindings) - settled)
+    _SCANNING.add(source)
+    try:
+        imported = _imported_strings(tree, settled, origins)
+    finally:
+        _SCANNING.discard(source)
+    names = _scope_strings({name: bound for name, bound in bindings.items() if name not in imported}, imported,
+                           unsettled=set(bindings) - settled - set(imported))
 
     top = {id(statement) for statement in tree.body if isinstance(statement, ast.FunctionDef)}
     top.update(id(target) for statement in tree.body if isinstance(statement, (ast.Assign, ast.AnnAssign))
@@ -1717,10 +1783,16 @@ def _tree(source: 'str') -> 'ast.Module':
     return ast.parse(source)
 
 
-@functools.lru_cache(maxsize=None)
 def _scanned(source: 'str') -> '_Module':
-    """:func:`_scan` of ``source``, read once for its flags, its gates and its imports."""
-    return _scan(_tree(source), source)
+    """:func:`_scan` of ``source``, read once for its flags, its gates and its imports, for each text of the
+    modules it imports names from."""
+    return _scanned_with(source, _origins(_tree(source)))
+
+
+@functools.lru_cache(maxsize=None)
+def _scanned_with(source: 'str', origins: 'tuple[tuple[str, str], ...]') -> '_Module':
+    """:func:`_scan` of ``source`` where the modules it imports names from hold ``origins``."""
+    return _scan(_tree(source), source, origins)
 
 
 def _module_readings(path: 'pathlib.Path') -> 'tuple[dict[str, _Reading], dict[str, _Reading]]':
