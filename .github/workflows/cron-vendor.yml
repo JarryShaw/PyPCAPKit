@@ -53,7 +53,9 @@ jobs:
     uses: ./.github/workflows/cron-head.yml
 
   vendor-update:
-    runs-on: macos-latest
+    # #4203: Ubuntu, as no step needs macOS, where job 157831351031 got no
+    # runner.
+    runs-on: ubuntu-latest
     # #3861: `Test the regenerated tree`'s 50 minutes, and three times the
     # slowest the other steps took, 9.90 minutes in job 152967254894.
     timeout-minutes: 80
@@ -183,8 +185,8 @@ jobs:
             fi
           fi
 
-          # `find`, not a glob (#765): macOS's system bash has no globstar.
-          # `-mindepth 2` skips `pcapkit/const/__init__.py`.
+          # `find`, not a glob (#765), as the Makefile sorts: it reaches any
+          # depth on any bash. `-mindepth 2` skips `pcapkit/const/__init__.py`.
           find pcapkit/const -mindepth 2 -name '*.py' -exec isort -l100 -ppcapkit {} +
 
       # #1853: both gates in `head` judge the commit from before the crawl, so

@@ -34,6 +34,9 @@
         <mxCell id="RP" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="CI Reports&lt;br&gt;ci-reports.yml" vertex="1">
           <mxGeometry height="61" width="156" x="222" y="624" as="geometry" />
         </mxCell>
+        <mxCell id="RR" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Experimental Re-run&lt;br&gt;experimental-rerun.yml" vertex="1">
+          <mxGeometry height="61" width="226" x="492" y="624" as="geometry" />
+        </mxCell>
         <mxCell id="PSR" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fillColor=#1F2020;strokeColor=#CCCCCC;fontColor=#CCCCCC;" value="Project Status on Release&lt;br&gt;project-status-on-release.yml" vertex="1">
           <mxGeometry height="61" width="291" x="154.5" y="745" as="geometry" />
         </mxCell>
@@ -78,6 +81,13 @@
             <Array as="points">
               <mxPoint x="160" y="592" />
               <mxPoint x="260" y="592" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="EX" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;endSize=2;strokeColor=#D3D3D3;fontFamily=Trebuchet MS,Verdana,Arial,sans-serif;fontSize=16;fontColor=#CCCCCC;labelBackgroundColor=#585858;strokeWidth=3.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="RR" value="workflow_run:&lt;br&gt;completed">
+          <mxGeometry relative="1" x="0.35" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="503.5" />
             </Array>
           </mxGeometry>
         </mxCell>
