@@ -374,6 +374,12 @@ class TestTheImageTable(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     module.parse_images(text)
 
+    def test_a_version_with_no_number_is_refused_by_name(self) -> None:
+        module = updater()
+        self.assertEqual((module.numeric('24.04'), module.numeric('7.3.12rc1')), ((24, 4), (7, 3, 12)))
+        with self.assertRaisesRegex(ValueError, '^' + re.escape("not a version: 'abc'") + '$'):
+            module.numeric('abc')
+
 
 ###############################################################################
 # The tiers
@@ -789,25 +795,30 @@ class TestTheRewrite(unittest.TestCase):
         self.assertIn('"3.11" = { tier = "ktlo" }  # until 2027-10\n',
                       module.render_tier_file(text, data['latest'], versions))
 
-    def test_a_kept_stray_entry_is_a_duplicate_key_and_a_missing_table_is_refused(self) -> None:
+    def test_a_kept_stray_entry_and_a_missing_table_are_refused_by_name(self) -> None:
         """An entry below a comment in its table is outside the block rewritten.
 
-        One the rewrite keeps is written twice, which :mod:`tomllib` refuses before
-        the line-block check; one it drops reaches that check, as the next test shows.
+        One the rewrite keeps is written twice, which :mod:`tomllib` refuses: that is
+        refused as the entry outside its block, naming the file, with the
+        :exc:`tomllib.TOMLDecodeError` as its cause. One it drops reaches the
+        line-block check, as the next test shows.
 
         """
         module, data = updater(), frozen()
         text = FROZEN.read_text(encoding='utf-8')
         self.assertEqual(text.count('[versions.pypy]\n'), 1)
         stray = text.replace('[versions.pypy]\n', '[versions.pypy]\n# a comment in the block\n')
+        outside = f'{module.TIER_FILE}: a version entry sits outside the line block below its table'
         tables = f"{module.TIER_FILE} has tables for ['cpython', 'pypy'], not ['cpython', 'graalpy', 'pypy']"
         cases = {
-            'a kept stray entry': (stray, data['versions'], tomllib.TOMLDecodeError, '^Cannot overwrite a value '),
-            'a missing table': (text, dict(data['versions'], graalpy={}), ValueError, f'^{re.escape(tables)}$'),
+            'a kept stray entry': (stray, data['versions'], outside, tomllib.TOMLDecodeError),
+            'a missing table': (text, dict(data['versions'], graalpy={}), tables, type(None)),
         }
-        for label, (body, versions, error, reason) in cases.items():
-            with self.subTest(case=label), self.assertRaisesRegex(error, reason):
-                module.render_tier_file(body, data['latest'], versions)
+        for label, (body, versions, reason, cause) in cases.items():
+            with self.subTest(case=label):
+                with self.assertRaisesRegex(ValueError, f'^{re.escape(reason)}$') as caught:
+                    module.render_tier_file(body, data['latest'], versions)
+                self.assertIsInstance(caught.exception.__cause__, cause)
 
     def test_an_entry_left_outside_its_block_is_refused_by_name(self) -> None:
         """pypy3.13 replaces the PyPy entries, whose lines below a comment are outside the
@@ -882,6 +893,56 @@ class TestTheRewrite(unittest.TestCase):
             '`(to 3\\.\\d+)` group 1 spans a line break'])
         self.assertEqual(module.apply_claims('none', [claim], {})[1], ['`(3\\.\\d+) to (3\\.\\d+)` matches 0 times'])
         self.assertFalse(hasattr(module, 'Word'), 'a count claim is back; #1103 rules counts out of the prose')
+
+    def test_a_claim_it_cannot_rewrite_is_a_problem_and_the_text_is_kept(self) -> None:
+        """A sentence twice, or a tier no sentence can state, is said by its exact text: never a silent skip."""
+        module = updater()
+        ranged = module.Claim(r'(3\.\d+) to (3\.\d+)', lambda facts: module.span(facts['supported']))
+        named = module.Claim(r'PyPy (3\.\d+)\.', lambda facts: module.listed(facts['pypy-supported']))
+        facts = {'supported': ['3.11', '3.12'], 'pypy-supported': ['pypy3.11']}
+        self.assertEqual(module.apply_claims('3.10 to 3.11; PyPy 3.10.', [ranged, named], facts),
+                         ('3.11 to 3.12; PyPy 3.11.', []))
+        unstated = 'cannot state a tier that is empty or has a gap'
+        cases = {
+            'a sentence twice': ('3.11 to 3.15, 3.11 to 3.15', ranged, facts,
+                                 '`(3\\.\\d+) to (3\\.\\d+)` matches 2 times'),
+            'a tier with a gap': ('3.11 to 3.15', ranged, dict(facts, supported=['3.11', '3.13']),
+                                  f'`(3\\.\\d+) to (3\\.\\d+)` {unstated}'),
+            'an empty tier': ('PyPy 3.11.', named, dict(facts, **{'pypy-supported': []}),
+                              f'`PyPy (3\\.\\d+)\\.` {unstated}'),
+        }
+        for label, (text, claim, given, problem) in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(module.apply_claims(text, [claim], given), (text, [problem]))
+
+    def test_a_list_it_cannot_rewrite_is_a_problem_and_the_text_is_kept(self) -> None:
+        """The classifiers, the required-contexts rows and the bug report's line, each said by its exact text."""
+        module = updater()
+        facts = {'latest': '3.12', 'supported': ['3.11', '3.12']}
+        classifiers = ''.join(f'    "Programming Language :: Python :: {version}",\n' for version in facts['supported'])
+        rows = ''.join(f'   * - ``Compat Python {version}``\n'
+                       f'     - job ``compatibility``, matrix leg ``{version}``\n'
+                       f'     - ``python-compatibility.yml``, key ``"{version}"`` of ``.github/python-versions.toml``\n'
+                       for version in facts['supported'])
+        # latest, the middle supported version and the oldest, each once.
+        bug_line = 'Python Version: [e.g. 3.12, 3.11]\n'
+        for rewrite, text in ((module.rewrite_classifiers, classifiers), (module.rewrite_compat_rows, rows),
+                              (module.rewrite_bug_template, bug_line)):
+            with self.subTest(rewrite=rewrite.__name__, text='as written'):
+                self.assertEqual(rewrite(text, facts), (text, []))
+        split = classifiers.replace(',\n', ',\n    "Typing :: Typed",\n', 1)
+        split_rows = rows.replace('   * - ``Compat Python 3.12', '   * - ``Unit Tests``\n   * - ``Compat Python 3.12')
+        unrun = 'the version classifiers are not one run of lines'
+        no_rows = 'the required-contexts table has no run of `Compat Python` rows'
+        matches = 'the Python Version line matches'
+        for rewrite, text, problem in ((module.rewrite_classifiers, 'x\n', unrun),
+                                       (module.rewrite_classifiers, split, unrun),
+                                       (module.rewrite_compat_rows, 'x\n', no_rows),
+                                       (module.rewrite_compat_rows, split_rows, no_rows),
+                                       (module.rewrite_bug_template, 'x\n', f'{matches} 0 times'),
+                                       (module.rewrite_bug_template, bug_line * 2, f'{matches} 2 times')):
+            with self.subTest(rewrite=rewrite.__name__, text=text):
+                self.assertEqual(rewrite(text, facts), (text, [problem]))
 
     def test_no_file_under_workflows_is_written_or_restates_a_tier(self) -> None:
         """An App token needs ``workflows: write`` to push a workflow change, and ``pr``'s has none.
@@ -1167,12 +1228,15 @@ class TestTheDescription(unittest.TestCase):
 
 #: ``gh``, stubbed: each call's arguments appended to ``$GH_STUB_LOG`` as JSON.
 #: ``$GH_STUB_OPEN`` holds the branch's open pull request, if any, which ``pr create`` opens as #99.
+#: The command ``$GH_STUB_REFUSE`` names, as ``pr create``, exits 1.
 GH_STUB = '''\
 import json, os, pathlib, sys
 with open(os.environ['GH_STUB_LOG'], 'a', encoding='utf-8') as log:
     log.write(json.dumps(sys.argv[1:]) + '\\n')
 state = pathlib.Path(os.environ['GH_STUB_OPEN'])
-if sys.argv[1:3] == ['pr', 'list']:
+if ' '.join(sys.argv[1:3]) == os.environ.get('GH_STUB_REFUSE'):
+    sys.exit('stand-in gh refuses ' + ' '.join(sys.argv[1:3]))
+elif sys.argv[1:3] == ['pr', 'list']:
     print(state.read_text(encoding='utf-8') if state.exists() else '')
 elif sys.argv[1:3] == ['pr', 'create']:
     state.write_text('99\\n', encoding='utf-8')
@@ -1446,9 +1510,23 @@ class TestPublishing(ScratchOrigin):
         status, printed = self.publish(self.checkout(), self.proposal('3.17'))
         self.assertEqual(status, 1, printed)
         self.assertIn('RuntimeError: git push exited 1', printed)
+        self.assertNotIn('Recreating', printed)
         self.assertEqual(self.refs(), before)
         # It read whether #99 is open before the push, and nothing after.
         self.assertEqual([call[:2] for call in self.calls()[calls:]], [['pr', 'list']])
+
+    def test_a_failed_pr_create_or_edit_fails_the_run(self) -> None:
+        """Rather than reading as a pull request opened at an empty URL, or one updated."""
+        for command, number, tier, notice in (('pr create', '', '3.16', 'Opened the proposal'),
+                                              ('pr edit', '7', '3.17', 'Updated the proposal')):
+            with self.subTest(command=command), mock.patch.dict(os.environ, {'GH_STUB_REFUSE': command}):
+                self.pull_request(number)
+                status, printed = self.publish(self.checkout(), self.proposal(tier))
+                self.assertEqual(status, 1, printed)
+                self.assertIn('::error title=Cannot publish the Python version tiers::RuntimeError: '
+                              f'gh {command} exited 1: stand-in gh refuses {command}\n', printed)
+                self.assertNotIn(notice, printed)
+                self.assertEqual(self.calls()[-1][:2], command.split())
 
     def test_it_refuses_a_file_it_does_not_write(self) -> None:
         before = self.refs()
@@ -1649,6 +1727,69 @@ class TestDetectAgainstAHandEditedBranch(ScratchOrigin):
         self.assertEqual(self.git(self.origin, 'rev-parse', f'{tip}^'), main)
         self.assertFalse(self.contains(tip, hand))
         self.assertEqual(self.calls()[-1][:2], ['pr', 'create'])
+
+
+#: The stand-in ``git``: the command ``$GIT_STUB_FAIL`` names, as ``<command>:<status>``, exits with that
+#: status, and any other succeeds, printing nothing.
+GIT_STUB = '''\
+import os, sys
+command, status = os.environ['GIT_STUB_FAIL'].split(':')
+if sys.argv[1:2] == [command]:
+    sys.stderr.write('stand-in git refuses %s\\n' % command)
+    sys.exit(int(status))
+'''
+
+
+class TestTheGitAndGhChecks(unittest.TestCase):
+    """git and ``gh`` exiting non-zero, and a ``$GITHUB_REPOSITORY`` naming no repository, are each refused by
+    name, with git and ``gh`` stubbed on ``PATH``. Unchecked, a failed git command would pass for done, and a
+    failed ``gh pr create`` for a pull request opened at an empty URL."""
+
+    def setUp(self) -> None:
+        self.module = updater()
+        tmp = tempfile.TemporaryDirectory(prefix='pcapkit-1660b-stub-')  # pylint: disable=consider-using-with
+        self.addCleanup(tmp.cleanup)
+        self.tmp = pathlib.Path(tmp.name)
+        bin_dir = self.tmp / 'bin'
+        bin_dir.mkdir()
+        gh = "import sys\nsys.exit('stand-in gh refuses ' + ' '.join(sys.argv[1:3]))\n"
+        for name, text in (('git', GIT_STUB), ('gh', gh)):
+            (bin_dir / name).write_text(f'#!{sys.executable}\n' + text, encoding='utf-8')
+            (bin_dir / name).chmod(0o755)
+        self.env = {key: value for key, value in os.environ.items() if not key.startswith(('GITHUB_', 'GH_', 'GIT_'))}
+        self.env['PATH'] = f'{bin_dir}{os.pathsep}{self.env.get("PATH", "")}'
+
+    def environ(self, **env: 'str') -> 'Any':
+        return mock.patch.dict(os.environ, dict(self.env, **env), clear=True)
+
+    def test_a_failed_git_command_is_refused_by_name(self) -> None:
+        """Where it is checked, as by default; unchecked, its exit status is the caller's to read."""
+        with self.environ(GIT_STUB_FAIL='rev-parse:3'):
+            with self.assertRaisesRegex(RuntimeError, '^git rev-parse HEAD exited 3: stand-in git refuses rev-parse$'):
+                self.module.git(self.tmp, 'rev-parse', 'HEAD')
+            self.assertEqual(self.module.git(self.tmp, 'rev-parse', 'HEAD', check=False).returncode, 3)
+
+    def test_a_failed_ls_remote_is_refused_by_name(self) -> None:
+        """Exit status 2 is no such branch; any other, as 128 where ``origin`` cannot be read, fails the run."""
+        with self.environ(GIT_STUB_FAIL='ls-remote:128'):
+            with self.assertRaisesRegex(RuntimeError, '^git ls-remote exited 128: stand-in git refuses ls-remote$'):
+                self.module.ahead(self.tmp, self.module.BRANCH)
+        with self.environ(GIT_STUB_FAIL='ls-remote:2'):
+            self.assertIsNone(self.module.ahead(self.tmp, self.module.BRANCH))
+
+    def test_a_failed_gh_command_is_refused_by_name(self) -> None:
+        with self.environ(), self.assertRaisesRegex(RuntimeError, '^gh pr create exited 1: stand-in gh refuses pr '
+                                                                  'create$'):
+            self.module.gh('pr', 'create', '--repo', 'o/r')
+
+    def test_a_repository_that_names_none_is_refused_by_name(self) -> None:
+        for env in ({}, {'GITHUB_REPOSITORY': 'x'}, {'GITHUB_REPOSITORY': 'a/b/c'}):
+            repo = env.get('GITHUB_REPOSITORY', '')
+            with self.subTest(repo=repo), self.environ(**env), self.assertRaisesRegex(
+                    RuntimeError, '^' + re.escape(f'$GITHUB_REPOSITORY {repo!r} names no repository') + '$'):
+                self.module.repository()
+        with self.environ(GITHUB_REPOSITORY='JarryShaw/PyPCAPKit'):
+            self.assertEqual(self.module.repository(), 'JarryShaw/PyPCAPKit')
 
 
 ###############################################################################

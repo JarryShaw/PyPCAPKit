@@ -1158,6 +1158,36 @@ class TestBoardSync(unittest.TestCase):
                     self.run_main(['--item', '1'], graphql)
                 self.assertEqual(fake.mutations, [])
 
+    def test_a_board_that_cannot_be_read_is_refused_by_name(self) -> None:
+        """No such user, or no such project or one the token cannot read, which the API answers with ``null``."""
+        for label, user in (('no user', None), ('no project', {'projectV2': None})):
+            with self.subTest(case=label):
+                fake = FakeGraphQL([item(1)])
+
+                def graphql(query, variables, fake=fake, user=user):
+                    if 'user(login' in query:
+                        return {'user': user}
+                    return fake(query, variables)
+
+                with self.assertRaisesRegex(RuntimeError, '^project JarryShaw/2 not found or not readable$'):
+                    self.run_main(['--item', '1'], graphql)
+                self.assertEqual(fake.mutations, [])
+
+    def test_an_item_that_cannot_be_read_is_refused_by_name(self) -> None:
+        """No such repository, or no such issue or pull request in it."""
+        for label, repository in (('no repository', None), ('no item', {'issueOrPullRequest': None})):
+            with self.subTest(case=label):
+                fake = FakeGraphQL([item(5)])
+
+                def graphql(query, variables, fake=fake, repository=repository):
+                    if 'issueOrPullRequest' in query:
+                        return {'repository': repository}
+                    return fake(query, variables)
+
+                with self.assertRaisesRegex(RuntimeError, f'^{re.escape(REPO)}#5 not found$'):
+                    self.run_main(['--item', '5'], graphql)
+                self.assertEqual(fake.mutations, [])
+
     def test_option_ids_come_from_the_api(self) -> None:
         options = {name: f'live-{name}' for name in project_status.STATUSES}
         fake = FakeGraphQL([item(4, 'blocked', on_board=None)], options=options)
