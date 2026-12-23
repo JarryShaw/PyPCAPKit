@@ -847,9 +847,11 @@ def entry_line(version: 'str', entry: 'dict[str, str]', comment: 'str' = '') -> 
 def render_tier_file(text: 'str', latest: 'str', versions: 'dict[str, dict[str, dict[str, str]]]') -> 'str':
     """``text`` with ``latest`` and each implementation's versions replaced, every other line kept.
 
-    A version whose entry is unchanged keeps its line byte for byte. Each
-    ``[versions.<impl>]`` table's entries must be the lines right below it; a new
-    version is placed in order among them.
+    A version whose entry is unchanged keeps its line byte for byte, the file's last
+    line without a line ending too, which takes its block's line ending only where a
+    line is written after it. ``latest`` is written on the ``latest = "<version>"``
+    line, and each ``[versions.<impl>]`` table's entries must be the lines right below
+    it; a new version is placed in order among them.
 
     """
     old = tomllib.loads(text)
@@ -885,10 +887,12 @@ def render_tier_file(text: 'str', latest: 'str', versions: 'dict[str, dict[str, 
             block[found['version']] = (lines[index], found['comment'] or '')
             eol = lines[index][len(lines[index].rstrip('\r\n')):] or eol
             index += 1
-        for version, entry in versions[impl].items():
+        for number, (version, entry) in enumerate(versions[impl].items(), 1):
             kept = block.get(version)
             if kept is not None and old['versions'][impl].get(version) == entry:
-                result.append(kept[0] if kept[0].endswith(('\n', '\r')) else kept[0] + eol)
+                # Only the file's last line has no ending, and needs one only where a line follows it.
+                last = number == len(versions[impl])
+                result.append(kept[0] if last or kept[0].endswith(('\n', '\r')) else kept[0] + eol)
             else:
                 result.append(entry_line(version, entry, kept[1] if kept else '') + eol)
         seen.add(impl)
@@ -899,7 +903,9 @@ def render_tier_file(text: 'str', latest: 'str', versions: 'dict[str, dict[str, 
         parsed = tomllib.loads(rendered)
     except tomllib.TOMLDecodeError as error:  # a kept entry outside its block, written twice
         raise ValueError(f'{TIER_FILE}: a version entry sits outside the line block below its table') from error
-    if parsed.get('latest') != latest or parsed.get('versions') != versions or \
+    if parsed.get('latest') != latest:
+        raise ValueError(f'{TIER_FILE} has no line spelt latest = "<version>" to write {latest} on')
+    if parsed.get('versions') != versions or \
             {k: v for k, v in parsed.items() if k not in ('latest', 'versions')} != \
             {k: v for k, v in old.items() if k not in ('latest', 'versions')}:
         raise ValueError(f'{TIER_FILE}: a version entry sits outside the line block below its table')

@@ -582,8 +582,8 @@ class RefreshScriptTests(unittest.TestCase):
         with mock.patch.object(issue_pr_kinds.subprocess, 'run', return_value=done) as run:
             self.assertEqual(issue_pr_kinds.fetch('o/r'), {2: 'issue', 3: 'pr'})
         command = run.call_args.args[0]
-        self.assertEqual(command[:3], ['gh', 'api', '--paginate'])
-        self.assertIn('repos/o/r/issues?state=all&per_page=100', command)
+        self.assertEqual(command, ['gh', 'api', '--paginate', 'repos/o/r/issues?state=all&per_page=100', '--jq',
+                                   issue_pr_kinds.JQ])
 
     def test_fetch_fails_on_an_error_or_an_empty_tracker(self) -> None:
         for done, reason in ((subprocess.CompletedProcess([], 1, stdout='', stderr='HTTP 401'),

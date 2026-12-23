@@ -1930,11 +1930,11 @@ repository's text or drive a ``util/`` script. ``is_project_pin()`` in
 code it runs: a module is a pin unless it, a module it takes names from, or a file
 it runs by path imports ``pcapkit``, or compares ``sys.version_info``,
 ``sys.implementation`` or the like. A call that imports or runs counts under
-another name too: one ``from subprocess import run as r`` or
-``r = subprocess.run`` binds, unless that name is bound to anything else, and
-one made through ``getattr(subprocess, 'run')`` or ``(r := subprocess.run)``. A
-computed import, or a ``.py`` name computed for a loader or a child process,
-counts as importing it, and so does a file that does not parse. Every pin is in
+another name too: through a name that ``from subprocess import run as r`` or
+``r = subprocess.run`` binds, unless the module binds it to anything else, and
+through ``getattr(subprocess, 'run')`` or ``(r := subprocess.run)``. A computed
+import, or a ``.py`` name computed for a loader or a child process, counts as
+importing it, and so does a file that does not parse. Every pin is in
 the ``LATEST`` test tier (see `Test Tiers`_ above), and a ``tests/project``
 module marked ``__tier__ = 'ALL'`` is no pin. The modules that import
 ``pcapkit`` are no pins either; those the tiers send to ``latest`` run in a half
