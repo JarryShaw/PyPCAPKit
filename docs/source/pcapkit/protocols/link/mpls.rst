@@ -358,6 +358,14 @@ Data Models
    :members:
    :show-inheritance:
 
+Constants
+---------
+
+.. module:: pcapkit.protocols.link.mpls.const
+
+:mod:`pcapkit.protocols.link.mpls.const` holds the engines' verdicts on a label stack
+breaking a rule (:ref:`mimic-mode-mpls`).
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Multiprotocol_Label_Switching
