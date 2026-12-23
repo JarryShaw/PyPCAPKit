@@ -1130,22 +1130,23 @@ def _compilers(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], .
     return frozenset(found)
 
 
-def _namespace_written(tree: 'ast.Module') -> 'bool':
+def _namespace_written(tree: 'ast.Module', source: 'str' = '') -> 'bool':
     """Whether ``tree`` may rebind a module-level name with no binding of it written.
 
-    The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, the ``__globals__`` of a function
-    it may :func:`define <_its_own>`, a frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or ``vars()``
-    of :func:`the module itself <_the_module>`. It is written wherever one of those is used other than :func:`read
-    <_read_only>`, as by a subscript stored, ``update()``, a name aliasing it or a call it is passed to; wherever
-    ``setattr``, ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals`` or
-    ``locals`` is named other than called by name, or a runner, ``exec`` or ``eval``, is named other than called by
-    name with globals of its own, which are any but :data:`None` or a name a binding of which binds it; and wherever
-    any of those names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
+    The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, the ``__globals__`` of any function
+    but :func:`another module's <_foreign>`, a frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or
+    ``vars()`` of :func:`the module itself <_the_module>`. It is written wherever one of those is used other than
+    :func:`read <_read_only>`, as by a subscript stored, ``update()``, a name aliasing it or a call it is passed to;
+    wherever ``setattr``, ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals``
+    or ``locals`` is named other than called by name, or a runner, ``exec`` or ``eval``, is named other than called
+    by name with globals of its own, which are any but :data:`None` or a name a binding of which binds it; and
+    wherever any of those names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
     ``__builtins__[...]`` take one, but for the mode the builtin ``compile`` or ``ast.parse`` is given, as
-    :func:`_compilers` finds them. The suite reads a frame's and another module's namespace, and runs code in
-    namespaces of its own, which writes none of its names. What only a computation reaches is not followed: a string
-    computed, or held in a name or a container, the module reached other than as :func:`_the_module` reads it, what
-    :mod:`gc` finds, or a module the code a runner runs imports.
+    :func:`_compilers` finds them. A function's ``__globals__`` given to ``unittest.mock.patch.dict`` with
+    :func:`names it reads nowhere <_patched_unread>` is not written. The suite reads a frame's and another module's
+    namespace, and runs code in namespaces of its own, which writes none of its names. What only a computation
+    reaches is not followed: a string computed, or held in a name or a container, the module reached other than as
+    :func:`_the_module` reads it, what :mod:`gc` finds, or a module the code a runner runs imports.
 
     """
     walked = list(ast.walk(tree))
@@ -1165,9 +1166,7 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
                         if any(_the_module(value, frozenset(), tables, importers) for value in values))
     nothing = frozenset(name for name, values in bound.items()
                         if any(isinstance(value, ast.Constant) and value.value is None for value in values))
-    defined = frozenset({node.name for node in walked if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
-                        | {name for name, values in bound.items()
-                           if any(isinstance(value, ast.Lambda) for value in values)})
+    sole = _sole_imports(walked, bound)
     named = _NAMESPACE_WRITERS | _RUNNERS
 
     def naming(node: 'ast.AST') -> 'bool':
@@ -1208,7 +1207,10 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
                 if node.id != 'vars' or not _read_only(call, parents):
                     return True
         elif isinstance(node, ast.Attribute) and node.attr in _NAMESPACES:
-            if (node.attr != '__globals__' or _its_own(node.value, defined)) and not _read_only(node, parents):
+            if node.attr == '__globals__' and (_foreign(node.value, sole, source)
+                                               or _patched_unread(node, parents, sole, bound, spelled)):
+                continue
+            if not _read_only(node, parents):
                 return True
         elif (isinstance(node, ast.Attribute) and node.attr in _OBJECT_NAMESPACES
               and _the_module(node.value, modules, tables, importers)):
@@ -1223,16 +1225,93 @@ def _namespace_written(tree: 'ast.Module') -> 'bool':
     return False
 
 
-def _its_own(function: 'ast.expr', defined: 'frozenset[str]') -> 'bool':
-    """Whether ``function`` may be one the module defines, whose ``__globals__`` is the module's namespace: a
-    ``lambda``, a name or an attribute spelled as a ``def`` or ``lambda`` of ``defined`` is, or anything else this
-    scan cannot name, as a call's result. Another module's function, as ``family.build`` where the module defines
-    no ``build``, is not, and nor is one of its own reached under another name, which is not followed."""
-    if isinstance(function, ast.Name):
-        return function.id in defined
-    if isinstance(function, ast.Attribute):
-        return function.attr in defined
+def _sole_imports(walked: 'list[ast.AST]',
+                  bound: 'dict[str, tuple[Optional[ast.expr], ...]]') -> 'dict[str, tuple[str, bool]]':
+    """Each name every binding of which imports one thing, with what it imports and whether that is a module an
+    ``import`` binds, as ``import a.b as x`` binds ``x`` to the module ``a.b``, ``import a.b`` binds ``a`` to the
+    module ``a``, and ``from unittest import mock`` binds ``mock`` to ``unittest.mock``, which is not read as a
+    module."""
+    held = {}  # type: dict[str, set[tuple[str, bool]]]
+    counts = collections.Counter()  # type: collections.Counter[str]
+    for node in walked:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name = alias.asname or alias.name.split('.')[0]
+                held.setdefault(name, set()).add((alias.name if alias.asname else name, True))
+                counts[name] += 1
+        elif isinstance(node, ast.ImportFrom) and node.module is not None and not node.level:
+            for alias in node.names:
+                name = alias.asname or alias.name
+                held.setdefault(name, set()).add((f'{node.module}.{alias.name}', False))
+                counts[name] += 1
+    return {name: next(iter(modules)) for name, modules in held.items()
+            if len(modules) == 1 and counts[name] == len(bound.get(name, ()))}
+
+
+def _chain(node: 'ast.expr') -> 'tuple[Optional[str], list[str]]':
+    """The name ``node`` is an attribute chain of, if any, and the attributes taken from it in order."""
+    attributes = []  # type: list[str]
+    while isinstance(node, ast.Attribute):
+        attributes.insert(0, node.attr)
+        node = node.value
+    return (node.id if isinstance(node, ast.Name) else None), attributes
+
+
+def _foreign(function: 'ast.expr', sole: 'dict[str, tuple[str, bool]]', source: 'str') -> 'bool':
+    """Whether ``function`` is another module's: an attribute chain, as ``family.build``, rooted in a name bound
+    only by ``import ... as family`` of a module of :func:`_sole_imports`, no prefix of which is a module of the tree
+    whose source is ``source`` or cannot be read. A name, a parameter, an alias, a loop variable, a call's result, a
+    subscript and a module importing itself are its own."""
+    root, attributes = _chain(function)
+    held = sole.get(root) if root is not None and attributes else None
+    if held is None or not held[1]:
+        return False
+    parts = [*held[0].split('.'), *attributes]
+    for end in range(1, len(parts) + 1):
+        stem = '/'.join(parts[:end])
+        for candidate in (f'{stem}.py', f'{stem}/__init__.py'):
+            if (_tiers.ROOT / candidate).is_file():
+                parsed = _parse(_tiers.ROOT / candidate)
+                if parsed is None or parsed[0] == source:
+                    return False
     return True
+
+
+#: The builtins the scan reads a gate through, which a patched namespace may not shadow.
+_READ_BUILTINS = frozenset({'all', 'any', 'bool', '__import__', '__builtins__'})
+
+
+def _patched_unread(node: 'ast.Attribute', parents: 'dict[int, ast.AST]', sole: 'dict[str, tuple[str, bool]]',
+                    bound: 'dict[str, tuple[Optional[ast.expr], ...]]', spelled: 'frozenset[str]') -> 'bool':
+    """Whether ``node`` is the namespace a ``unittest.mock.patch.dict`` call patches with literal names only, none
+    of which the module binds anywhere, or the scan reads as a builtin or a namespace, as
+    ``mock.patch.dict(family.build.__globals__, {'dict': hand_on})`` patches ``dict``; one clearing it, or given
+    names that are not literal, as ``**names``, writes any of its names."""
+    call = parents.get(id(node))
+    if not (isinstance(call, ast.Call) and call.args and call.args[0] is node):
+        return False
+    root, attributes = _chain(call.func)
+    if root is None or '.'.join([sole.get(root, ('', False))[0], *attributes]) != 'unittest.mock.patch.dict':
+        return False
+    values, names = list(call.args[1:]), set()  # type: list[ast.expr], set[str]
+    for keyword in call.keywords:
+        if keyword.arg == 'values':
+            values.append(keyword.value)
+        elif keyword.arg == 'clear':
+            if not (isinstance(keyword.value, ast.Constant) and keyword.value.value is False):
+                return False
+        elif keyword.arg is None:
+            return False
+        else:
+            names.add(keyword.arg)
+    if len(values) > 1:
+        return False
+    for value in values:
+        if not (isinstance(value, ast.Dict) and all(isinstance(key, ast.Constant) and isinstance(key.value, str)
+                                                    for key in value.keys)):
+            return False
+        names.update(key.value for key in value.keys)  # type: ignore[union-attr]
+    return not names & (set(bound) | _READ_BUILTINS | spelled)
 
 
 def _key(node: 'ast.Subscript') -> 'ast.AST':
@@ -1284,12 +1363,12 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
                       and isinstance(key.value, ast.Name) and key.value.id == '__spec__')
 
 
-def _settled(tree: 'ast.Module', bindings: 'dict[str, list[_Binding]]') -> 'frozenset[str]':
+def _settled(tree: 'ast.Module', bindings: 'dict[str, list[_Binding]]', source: 'str' = '') -> 'frozenset[str]':
     """The names ``bindings`` binds once at module level and nothing rebinds: no ``global`` elsewhere, no attribute
     of anything, and no namespace :func:`_namespace_written` finds reached or ``from ... import *``."""
     rebound = {node.attr for node in ast.walk(tree)
                if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
-    if '*' in bindings or _namespace_written(tree):
+    if '*' in bindings or _namespace_written(tree, source):
         rebound.update(bindings)
     return frozenset(name for name, bound in bindings.items() if len(bound) == 1 and name not in rebound)
 
@@ -1336,9 +1415,9 @@ _SCANNING = set()  # type: set[str]
 
 
 def _origins(tree: 'ast.Module') -> 'tuple[tuple[str, str], ...]':
-    """Each module of the suite that ``tree`` imports names from at the top of the module, and its source, which
-    :func:`_scanned` keys a scan on with the module's own source, since what an imported name holds is read
-    there. A module of :mod:`pcapkit` is not followed: it binds no dependency a gate probes."""
+    """Each module of the suite that ``tree`` imports names from at the top of the module, and its source, what an
+    imported name holds being read there. A module of :mod:`pcapkit` is not followed: it binds no dependency a gate
+    probes."""
     found = []  # type: list[tuple[str, str]]
     for node in tree.body:
         if not (isinstance(node, ast.ImportFrom) and node.module is not None and not node.level
@@ -1384,7 +1463,7 @@ def _scan(tree: 'ast.Module', source: 'str', origins: 'tuple[tuple[str, str], ..
 
     """
     bindings = _bindings(tree.body)
-    settled = _settled(tree, bindings)
+    settled = _settled(tree, bindings, source)
     _SCANNING.add(source)
     try:
         imported = _imported_strings(tree, settled, origins)
@@ -1784,14 +1863,27 @@ def _tree(source: 'str') -> 'ast.Module':
 
 
 def _scanned(source: 'str') -> '_Module':
-    """:func:`_scan` of ``source``, read once for its flags, its gates and its imports, for each text of the
-    modules it imports names from."""
-    return _scanned_with(source, _origins(_tree(source)))
+    """:func:`_scan` of ``source``, read once for its flags, its gates and its imports, for each text of every
+    module it :func:`reaches <_reached>`."""
+    return _scanned_with(source, _reached(source))
+
+
+def _reached(source: 'str') -> 'tuple[tuple[str, str], ...]':
+    """Each module of :func:`_origins` of ``source``, of theirs, and so on, with its source, read afresh: what a
+    scan of ``source`` reads, and so what :func:`_scanned` keys it on."""
+    found = {}  # type: dict[str, str]
+    todo = [source]
+    while todo:
+        for module, text in _origins(_tree(todo.pop())):
+            if module not in found:
+                found[module] = text
+                todo.append(text)
+    return tuple(sorted(found.items()))
 
 
 @functools.lru_cache(maxsize=None)
 def _scanned_with(source: 'str', origins: 'tuple[tuple[str, str], ...]') -> '_Module':
-    """:func:`_scan` of ``source`` where the modules it imports names from hold ``origins``."""
+    """:func:`_scan` of ``source`` where the modules it reaches hold ``origins``."""
     return _scan(_tree(source), source, origins)
 
 

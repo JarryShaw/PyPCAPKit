@@ -1111,22 +1111,69 @@ class DependencyGateScanTests(unittest.TestCase):
                     self.assertTrue(_dependency_gates._namespace_written(tree))
 
     def test_another_modules_function_globals_patched_writes_none_of_its_names(self) -> None:
-        """``mock.patch.dict(family.build.__globals__, ...)`` patches another module's namespace where the module
-        defines no ``build``, so ``RUNTIME_DEPS`` is read still; the ``__globals__`` of a ``def`` or ``lambda`` it
-        defines, by name or attribute, is its own namespace, and patching it refuses its names (#4222)."""
+        """``mock.patch.dict(family.build.__globals__, {'dict': ...})`` patches only a name the module reads nowhere,
+        so ``RUNTIME_DEPS`` is read still, whoever's ``build`` it is; patching ``RUNTIME_DEPS`` itself, or a builtin
+        the scan reads, clearing the namespace or giving it names that are not literal, refuses its names (#4222)."""
         probe = "from unittest import mock\nfrom importlib.util import find_spec\nRUNTIME_DEPS = ('tbtrim', 'aenum')\n"
         condition = 'all(find_spec(name) is not None for name in RUNTIME_DEPS)'
-        patched = "\n\ndef run(family):\n    with mock.patch.dict({}.__globals__, {{'dict': dict}}):\n        pass\n"
+        patched = "\n\ndef run(family, names):\n    with mock.patch.dict(family.build.__globals__{}):\n        pass\n"
         cases = {
-            "another module's function": (patched.format('family.build'), {'tbtrim', 'aenum'}),
-            'a def it defines, as an attribute': ('\n\ndef build():\n    pass\n' + patched.format('family.build'),
-                                                  set()),
-            'a def it defines, by name': ('\n\ndef build():\n    pass\n' + patched.format('build'), set()),
-            'a lambda it binds': ('build = lambda: None\n' + patched.format('build'), set()),
+            "a name it reads nowhere": (", {'dict': dict}", {'tbtrim', 'aenum'}),
+            'a name it reads nowhere, by keyword': (', dict=dict', {'tbtrim', 'aenum'}),
+            'a name it binds': (", {'RUNTIME_DEPS': ()}", set()),
+            'a builtin the scan reads': (", {'all': any}", set()),
+            'cleared': (", {'dict': dict}, clear=True", set()),
+            'names not literal': (', **names', set()),
+            'names held in a name': (', names', set()),
         }
-        for label, (body, requires) in cases.items():
+        for label, (arguments, requires) in cases.items():
             with self.subTest(case=label):
-                self.assertEqual(readings(self, self.tmp_path, probe + body, condition), (frozenset(requires),) * 2)
+                self.assertEqual(readings(self, self.tmp_path, probe + patched.format(arguments), condition),
+                                 (frozenset(requires),) * 2)
+
+    def test_a_functions_globals_are_the_modules_own_unless_an_imported_module_holds_it(self) -> None:
+        """A function's ``__globals__`` written is the module's own namespace written, whether the function is
+        reached by name, as a parameter, an alias or a loop variable, or by a module importing itself; only an
+        attribute of a module the module binds by ``import`` alone is another module's (#4222)."""
+        own = "def run():\n    pass\n\n\n"
+        cases = {
+            'a parameter': (own + "def poke(fn):\n    fn.__globals__['N'] = 1\n\n\npoke(run)\n", True),
+            'an alias': (own + "alias = run\nalias.__globals__['N'] = 1\n", True),
+            'a loop variable': (own + "for f in (run,):\n    f.__globals__['N'] = 1\n", True),
+            'imported from itself': ("from tests.test_me_unit import run as r\nr.__globals__['N'] = 1\n", True),
+            'itself imported': ("import tests.test_me_unit as m\nm.run.__globals__['N'] = 1\n", True),
+            'a call of its own': ("import tests._other as family\nfamily.build().__globals__['N'] = 1\n", True),
+            'an imported module bound again': ("import tests._other as family\nfamily = None\n"
+                                               "family.build.__globals__['N'] = 1\n", True),
+            "an imported module's": ("import tests._other as family\nfamily.build.__globals__['N'] = 1\n", False),
+        }
+        for index, (label, (source, written)) in enumerate(cases.items()):
+            with self.subTest(case=label):
+                root = self.tmp_path / str(index)
+                (root / 'tests').mkdir(parents=True)
+                write_module(root / 'tests', '_other.py', 'def build():\n    pass\n')
+                (root / 'tests' / 'test_me_unit.py').write_text(source, encoding='utf-8')
+                with unittest.mock.patch.object(_tiers, 'ROOT', root):
+                    self.assertIs(_dependency_gates._namespace_written(ast.parse(source), source), written)
+
+    def test_a_scan_reads_afresh_every_module_it_reaches_through_its_imports(self) -> None:
+        """A module importing ``DEPS`` from ``tests/_b.py``, which imports it from ``tests/_c.py``, reads what
+        ``tests/_c.py`` holds now once it changes, both ways, scanned again in one process (#4222)."""
+        root = self.tmp_path / 'tree'
+        (root / 'tests').mkdir(parents=True)
+        condition = 'all(importlib.util.find_spec(name) is not None for name in DEPS)'
+        module = write_module(root / 'tests', 'test_reached_unit.py', (
+            f"import importlib.util\nimport unittest\nfrom tests._b import DEPS\n\n\n"
+            f"@unittest.skipUnless({condition}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n"))
+        write_module(root / 'tests', '_b.py', 'from tests._c import DEPS\n')
+        states = [("DEPS = ('requests',)\n", {'requests'}), ("DEPS = ('bs4',)\nDEPS = ()\n", set()),
+                  ("DEPS = ('bs4',)\n", {'bs4'})]
+        with unittest.mock.patch.object(_tiers, 'ROOT', root):
+            for text, requires in states:
+                with self.subTest(third=text):
+                    write_module(root / 'tests', '_c.py', text)
+                    self.assertEqual(_dependency_gates.module_inline_requirements(module),
+                                     {condition: frozenset(requires)})
 
     def test_a_tuple_imported_from_a_module_of_the_tree_is_read_through_the_import(self) -> None:
         """``from tests._deps import VENDOR_DEPS``, under its name or another, holds what ``tests/_deps.py`` binds it
