@@ -68,7 +68,6 @@ holds the data models of the UPDATE and the NOTIFICATION.
 
    .. automethod:: _make_data
    .. automethod:: _make_classful_empty
-   .. automethod:: _mimic
    .. automethod:: _check_bgp_header
    .. automethod:: _check_bgp_version
    .. automethod:: _peek
