@@ -6,6 +6,7 @@ import urllib.parse as urllib_parse
 from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 from pcapkit.corekit.fields.field import Field
+from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.chardet import detect
@@ -383,11 +384,11 @@ class PaddingField(BytesField):
             is not positive.
         IntError: If ``align`` is not an :obj:`int`.
 
-    Padding packs back as the octets it was given, so a schema unpacked from
-    non-zero padding rebuilds byte for byte. An absent or empty value packs as
-    zeros -- the default for a freshly built packet -- and a value of another
-    width is truncated or zero-filled to the field's, as :mod:`struct`'s ``s``
-    format does.
+    Padding packs back as the octets it was given, any bytes-like value's, so a
+    schema unpacked from non-zero padding rebuilds byte for byte. An absent or
+    empty value packs as zeros -- the default for a freshly built packet -- and
+    a value of another width is truncated or zero-filled to the field's, as
+    :mod:`struct`'s ``s`` format does.
 
     .. versionchanged:: 1.6.0
 
@@ -434,12 +435,20 @@ class PaddingField(BytesField):
             packet: Packet data.
 
         Returns:
-            Packed field value: ``value`` truncated or zero-filled to the
-            field's width, or that many zero octets if ``value`` is absent or
-            empty.
+            Packed field value: the octets of a bytes-like ``value``, as
+            :func:`~pcapkit.corekit.schema.octets.as_octets` reads them,
+            truncated or zero-filled to the field's width, or that many zero
+            octets if ``value`` is absent, empty or not bytes-like.
+
+        .. versionchanged:: 1.13.0
+
+           Any bytes-like ``value`` packs as its octets, where one other than
+           :obj:`bytes` or :obj:`bytearray`, such as a :obj:`memoryview`, packed
+           as zeros (:issue:`4215`).
 
         """
         length = self.length
-        if isinstance(value, (bytes, bytearray)) and value:
-            return bytes(value[:length]).ljust(length, b'\x00')
+        octets = as_octets(value)
+        if octets:
+            return octets[:length].ljust(length, b'\x00')
         return bytes(length)

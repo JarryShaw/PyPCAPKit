@@ -9,6 +9,7 @@ from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField, Sch
 from pcapkit.corekit.fields.numbers import NumberField
 from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.multidict import OrderedMultiDict
+from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import List
@@ -236,23 +237,34 @@ class ListField(FieldBase[List[_TL]], Generic[_TL]):
             Packed field value.
 
         Without an ``item_type``, :meth:`unpack` returns the field's octets as
-        a single :obj:`bytes`, so such a value is written as-is rather than
-        iterated item by item.
+        a single :obj:`bytes`, so such a value, any bytes-like one, is written
+        as its octets rather than iterated item by item, as is a bytes-like
+        item, read as :func:`~pcapkit.corekit.schema.octets.as_octets` reads it.
+
+        .. versionchanged:: 1.13.0
+
+           Any bytes-like value or item packs as its octets, where one other
+           than :obj:`bytes` was refused, an item of a typed list with
+           :exc:`TypeError` (:issue:`4215`).
 
         """
         if value is None:
             return b''
-        if self._item_type is None and isinstance(value, bytes):
-            return value
+        if self._item_type is None:
+            octets = as_octets(value)
+            if octets is not None:
+                return octets
 
         from pcapkit.protocols.schema import Schema  # pylint: disable=import-outside-toplevel
 
         temp = []  # type: list[bytes]
         for item in value:
-            if isinstance(item, bytes):
-                temp.append(item)
-            elif isinstance(item, Schema):
+            if isinstance(item, Schema):
                 temp.append(item.pack(packet))
+                continue
+            octets = as_octets(item)
+            if octets is not None:
+                temp.append(octets)
             elif self._item_type is not None:
                 temp.append(self._item_type.pack(item, packet))
             else:
