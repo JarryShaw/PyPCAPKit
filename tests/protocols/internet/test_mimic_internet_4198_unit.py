@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Each Internet-layer Mimic Mode verdict moved onto ``engine_verdict``, under every engine and unset (#4198).
 
-IPv4, IPv6, IPv6-Route, HOPOPT, IPv6-Opts, IPv6-Ext, Shim6, HIP and IGMPv3 read their
-verdicts from a table in their ``const`` module. Each site's verdict is pinned under
+IPv4, IPv6, IPv6-Route, HOPOPT, IPv6-Opts, IPv6-Ext, Shim6, HIP, IGMPv3 and MH read
+their verdicts from a table in their ``const`` module. Each site's verdict is pinned under
 each engine and unset; a callable entry, worked out from the octets, is pinned for
 the octets it decides on; and a site of each new kind is pinned on a parse, a
 rebuild and a construction: a value its RFC allows that an engine flags or refuses,
@@ -17,7 +17,7 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import collect_protocol_warnings, mimic
+from tests._support import collect_protocol_warnings, mimic, spki_key
 from tests.foundation import _roundtrip as wire
 
 if TYPE_CHECKING:
@@ -219,6 +219,20 @@ SLOTS = bytes([10, 0, 0, 1, 10, 0, 0, 2])
 #: An IPv6 address.
 ADDR = bytes(range(16))
 
+
+def brr(hdrlen: int, options: str) -> bytes:
+    """A Mobility Header Binding Refresh Request, next header 59, of ``hdrlen`` carrying ``options``."""
+    return bytes.fromhex(f'3b{hdrlen:02x}0000' '0000' '0000' + options)
+
+
+def cga(count: int, key: bytes) -> bytes:
+    """A Binding Refresh Request of one CGA parameter, of Collision Count ``count`` and Public Key ``key``."""
+    pad = -(10 + 25 + len(key)) % 8
+    padding = '00' if pad == 1 else f'01{pad - 2:02x}' + '00' * (pad - 2) if pad else ''
+    return brr((10 + 25 + len(key) + pad) // 8 - 1, f'0c{25 + len(key):02x}' + '00' * 16 + '0000000000000001'
+               + f'{count:02x}' + key.hex() + padding)
+
+
 #: Each call site and the key it reads: the module importing the table, the table,
 #: the key, the layer to parse, its octets, and the start of what the site reports.
 KEYS = (
@@ -266,6 +280,25 @@ KEYS = (
      lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'HOPOPT: [OptNo 8] invalid TaggerID length'),
     ('ipv6_opts.protocol', '_MIMIC_OPTIONS', 'tid_len', 'ipv6_opts.protocol.IPv6_Opts',
      lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'IPv6-Opts: [OptNo 8] invalid TaggerID length'),
+    ('mh.protocol', '_MIMIC_RULES', 'lla_code', 'mh.protocol.MH',
+     lambda: brr(2, '070703001122334455' '01050000000000'), 'MH: [Opt 7] Option-Code: 3 is not 2 (MN)'),
+    ('mh.protocol', '_MIMIC_RULES', 'cga_collision_count', 'mh.protocol.MH',
+     lambda: cga(3, spki_key()), 'MH: [Opt 12] Collision Count: 3 is not 0, 1 or 2'),
+    ('mh.protocol', '_MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
+     lambda: cga(0, b'\x04' + spki_key()[1:]), 'MH: [Opt 12] invalid public key: not one DER SEQUENCE'),
+    ('mh.protocol', '_MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
+     lambda: cga(0, bytes.fromhex('3003020100')), 'MH: [Opt 12] invalid public key: not a SubjectPublicKeyInfo'),
+    ('mh.protocol', '_MIMIC_RULES', 'ipv4_hoa_prefix_zero', 'mh.protocol.MH',
+     lambda: brr(1, '1d060000c0000201'), 'MH: [Opt 29] Prefix-len: 0 is invalid'),
+    ('mh.protocol', '_MIMIC_RULES', 'ipv4_hoa_prefix_length', 'mh.protocol.MH',
+     lambda: brr(1, f'1d06{33 << 10:04x}c0000201'), 'MH: [Opt 29] Prefix-len: 33 exceeds 32'),
+    ('mh.protocol', '_MIMIC_RULES', 'ipv6_ap_prefix_length', 'mh.protocol.MH',
+     lambda: brr(3, '22120281' + ADDR.hex() + '01020000'), 'MH: [Opt 34] Prefix Length: 129 exceeds 128'),
+    ('mh.protocol', '_MIMIC_RULES', 'redirect_flags', 'mh.protocol.MH',
+     lambda: brr(1, '2f020000' '01020000'), 'MH: [Opt 47] K and N flags: both clear'),
+    ('mh.protocol', '_MIMIC_RULES', 'closed', 'mh.protocol.MH',
+     lambda: bytes.fromhex('3b010900' '0000' '0280' '1234' '000a' '0102' '0000'),
+     'MH: status: 2 is no FastBindingAcknowledgmentStatus'),
 )
 
 

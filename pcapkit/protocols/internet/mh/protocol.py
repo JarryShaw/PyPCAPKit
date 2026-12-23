@@ -161,6 +161,7 @@ from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_PADN
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
+from pcapkit.protocols.internet.mh.const import _MIMIC_RULES
 from pcapkit.protocols.internet.mh.data import MH as Data_MH
 from pcapkit.protocols.internet.mh.data import \
     AccessNetworkIdentifierOption as Data_AccessNetworkIdentifierOption
@@ -562,8 +563,7 @@ from pcapkit.protocols.internet.mh.schema import (fid_suboption_length, option_l
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, EnumValueError, ProtocolError,
                                           RegistryError, UnsupportedCall, stacklevel)
@@ -3654,15 +3654,15 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         Raises:
             ProtocolError: On a construction, if the Option-Code is not ``2``,
                 the MN's, which alone :rfc:`5568#section-6.4.4` gives this
-                option; see :meth:`_report_rule`.
+                option; see :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, for such a code.
 
         """
-        if schema.code != Enum_LLACode.MN:
-            self._report_rule(schema, 'code', f'[Opt {schema.type}] Option-Code: {int(schema.code)} is not 2 (MN)',
-                              accepted=('wireshark', 'scapy'))
+        if schema.code != Enum_LLACode.MN and not field_cut(schema, 'code'):
+            report(f'{self.alias}: [Opt {schema.type}] Option-Code: {int(schema.code)} is not 2 (MN)',
+                   verdict=engine_verdict(_MIMIC_RULES, 'lla_code'))
 
         data = Data_LinkLayerAddressOption(
             type=schema.type,
@@ -3849,7 +3849,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 ``1`` or ``2`` (:rfc:`3972#section-3`), or a Public Key is not one
                 DER SEQUENCE (:issue:`4153`) or not shaped as a
                 ``SubjectPublicKeyInfo`` (:issue:`4156`), as ICMPv6 refuses it;
-                see :meth:`_report_rule`.
+                see :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, once for each such count
@@ -3857,20 +3857,21 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         for param in schema.parameters:
-            if param.collision_count not in (0, 1, 2):
-                self._report_rule(param, 'collision_count',
-                                  f'[Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 or 2',
-                                  accepted=('wireshark', 'scapy'))
+            if param.collision_count not in (0, 1, 2) and not field_cut(param, 'collision_count'):
+                report(f'{self.alias}: [Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 '
+                       'or 2', verdict=engine_verdict(_MIMIC_RULES, 'cga_collision_count'))
             key = param.public_key
             # NOTE: The cut is the option's, on its parameters, so the key's own check cannot see it (#2727).
             cut = field_cut(schema, 'parameters', 25 + len(key))
             if not cut and (key[:1] != b'\x30' or len(key) < 2 or der_size(key)[1] is not None):
-                self._report_rule(param, 'public_key', f'[Opt {schema.type}] invalid public key: not one DER SEQUENCE',
-                                  accepted=('wireshark', 'scapy'))
+                if not field_cut(param, 'public_key'):
+                    report(f'{self.alias}: [Opt {schema.type}] invalid public key: not one DER SEQUENCE',
+                           verdict=engine_verdict(_MIMIC_RULES, 'cga_public_key'))
             elif not cut and not spki_shaped(key):
                 # NOTE: dissect_mip6_opt_cgar and MIP6OptCGAParams read the parameters as octets, silently (#3234).
-                self._report_rule(param, 'public_key', f'[Opt {schema.type}] invalid public key: not a '
-                                  'SubjectPublicKeyInfo', accepted=('wireshark', 'scapy'))
+                if not field_cut(param, 'public_key'):
+                    report(f'{self.alias}: [Opt {schema.type}] invalid public key: not a SubjectPublicKeyInfo',
+                           verdict=engine_verdict(_MIMIC_RULES, 'cga_public_key'))
 
         data = Data_CGAParametersOption(
             type=schema.type,
@@ -4540,7 +4541,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: On a construction, if the prefix length is ``0``; see
-                :meth:`_report_rule`.
+                :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, for a prefix length of
@@ -4549,12 +4550,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         """
         prefix_length = schema.flags['prefix_length']
-        if prefix_length == 0:
-            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: 0 is invalid',
-                              accepted=('wireshark',))
-        elif prefix_length > 32:
-            self._report_rule(schema, 'flags', f'[Opt {schema.type}] Prefix-len: {prefix_length} exceeds 32',
-                              refused=False, accepted=('wireshark',))
+        if prefix_length == 0 and not field_cut(schema, 'flags'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix-len: 0 is invalid',
+                   verdict=engine_verdict(_MIMIC_RULES, 'ipv4_hoa_prefix_zero'))
+        elif prefix_length > 32 and not field_cut(schema, 'flags'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix-len: {prefix_length} exceeds 32', refused=False,
+                   verdict=engine_verdict(_MIMIC_RULES, 'ipv4_hoa_prefix_length'))
 
         data = Data_IPv4HomeAddressOption(
             type=schema.type,
@@ -4771,17 +4772,16 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             ProtocolError: On a construction, if the code is no
                 :class:`IPv6AddressPrefixCode`, see :meth:`_read_closed`, or the
                 prefix length exceeds ``128``, which :rfc:`5568#section-6.4.2`
-                rules out, see :meth:`_report_rule`.
+                rules out, see :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, for such a code or prefix
                 length.
 
         """
-        if schema.prefix_length > 128:
-            self._report_rule(schema, 'prefix_length',
-                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
-                              accepted=('wireshark',))
+        if schema.prefix_length > 128 and not field_cut(schema, 'prefix_length'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                   verdict=engine_verdict(_MIMIC_RULES, 'ipv6_ap_prefix_length'))
 
         data = Data_IPv6AddressPrefixOption(
             type=schema.type,
@@ -5327,7 +5327,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: On a construction, if ``K`` and ``N`` agree; see
-                :meth:`_report_rule`.
+                :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if ``K`` and ``N`` agree.
@@ -5336,10 +5336,9 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         ipv6_flag = bool(schema.flags['K'])
         ipv4_flag = bool(schema.flags['N'])
 
-        if ipv6_flag == ipv4_flag:
-            self._report_rule(schema, 'flags',
-                              f'[Opt {schema.type}] K and N flags: both {"set" if ipv6_flag else "clear"}',
-                              accepted=('wireshark',))
+        if ipv6_flag == ipv4_flag and not field_cut(schema, 'flags'):
+            report(f'{self.alias}: [Opt {schema.type}] K and N flags: both {"set" if ipv6_flag else "clear"}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'redirect_flags'))
 
         data = Data_RedirectOption(
             type=schema.type,
@@ -6043,7 +6042,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Raises:
             ProtocolError: On a construction, if ``B`` and ``O`` are both set;
-                see :meth:`_report_rule`.
+                see :ref:`mimic-mode-mh`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if ``B`` and ``O`` are
@@ -6052,8 +6051,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         bulk = bool(schema.flags['B'])
         overwrite = bool(schema.flags['O'])
-        if bulk and overwrite:
-            self._report_rule(schema, 'flags', f'[Opt {schema.type}] B and O flags: both set')
+        if bulk and overwrite and not field_cut(schema, 'flags'):
+            report(f'{self.alias}: [Opt {schema.type}] B and O flags: both set')
 
         data = Data_MAGMultipathBindingOption(
             type=schema.type,
@@ -6137,13 +6136,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Warns:
             ProtocolWarning: For a prefix length past ``128``, which
-                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+                :rfc:`8885` is silent on; see :ref:`mimic-mode-mh`.
 
         """
-        if schema.prefix_length > 128:
-            self._report_rule(schema, 'prefix_length',
-                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
-                              refused=False)
+        if schema.prefix_length > 128 and not field_cut(schema, 'prefix_length'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                   refused=False)
 
         data = Data_AnchoredPrefixOption(
             type=schema.type,
@@ -6185,13 +6183,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Warns:
             ProtocolWarning: For a prefix length past ``128``, which
-                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+                :rfc:`8885` is silent on; see :ref:`mimic-mode-mh`.
 
         """
-        if schema.prefix_length > 128:
-            self._report_rule(schema, 'prefix_length',
-                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
-                              refused=False)
+        if schema.prefix_length > 128 and not field_cut(schema, 'prefix_length'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                   refused=False)
 
         data = Data_LocalPrefixOption(
             type=schema.type,
@@ -6246,13 +6243,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         Warns:
             ProtocolWarning: For a prefix length past ``128``, which
-                :rfc:`8885` is silent on; see :meth:`_report_rule`.
+                :rfc:`8885` is silent on; see :ref:`mimic-mode-mh`.
 
         """
-        if schema.prefix_length > 128:
-            self._report_rule(schema, 'prefix_length',
-                              f'[Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
-                              refused=False)
+        if schema.prefix_length > 128 and not field_cut(schema, 'prefix_length'):
+            report(f'{self.alias}: [Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
+                   refused=False)
 
         data = Data_PreviousMAAROption(
             type=schema.type,
@@ -11245,8 +11241,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             on a parse or a rebuild, and refuses it on a construction, except
             under :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``,
             whose ``packet-mip6.c`` reads any such code silently (:issue:`3238`),
-            and except for a zero the data ends before, which is no code read;
-            see :meth:`_report_rule`.
+            and except for a zero the data ends before, which is no code read
+            (:issue:`2727`).
 
         Raises:
             ProtocolError: On a construction, for a code ``namespace`` holds no
@@ -11262,45 +11258,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         member = namespace._value2member_map_.get(value)  # pylint: disable=protected-access
         if member is not None:
             return cast('IntEnum', member)
-        self._report_rule(schema, field, f'{name}: {value} is no {namespace.__name__}',
-                          accepted=('wireshark',))
+        if not field_cut(schema, field):
+            report(f'{self.alias}: {name}: {value} is no {namespace.__name__}',
+                   verdict=engine_verdict(_MIMIC_RULES, 'closed'))
         return value
-
-    def _report_rule(self, schema: 'Schema', field: 'str', message: 'str', *,
-                     refused: 'bool' = True, accepted: 'tuple[str, ...]' = ()) -> 'None':
-        """Report a value read in ``field`` that its RFC refuses, or is silent on but odd.
-
-        A value the data ends before or inside, which the short read leaves as
-        zero, is no value read, and is not reported (:issue:`2727`).
-
-        Args:
-            schema: The message, option or entry schema the value was read in.
-            field: Its field holding the value.
-            message: What is wrong, after the protocol's alias.
-            refused: Whether the RFC refuses the value, reported through
-                :func:`~pcapkit.utilities.conformance.nonconforming`, rather than
-                being silent on it, through
-                :func:`~pcapkit.utilities.conformance.anomalous`
-                (:issue:`3234`).
-            accepted: The :data:`~pcapkit.utilities.config.MIMIC` values whose
-                engine reads and builds the value silently.
-
-        Raises:
-            ProtocolError: On a construction, for a value the RFC refuses,
-                unless :data:`~pcapkit.utilities.config.MIMIC` is in
-                ``accepted``.
-
-        Warns:
-            ProtocolWarning: Otherwise, unless
-                :data:`~pcapkit.utilities.config.MIMIC` is in ``accepted``.
-
-        .. versionadded:: 1.10.0
-
-        """
-        if field_cut(schema, field):
-            return
-        report = nonconforming if refused else anomalous
-        report(f'{self.alias}: {message}', mimic='accept' if config.MIMIC in accepted else None)
 
     def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
         """Read MH options.
