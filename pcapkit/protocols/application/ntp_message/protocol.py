@@ -67,7 +67,7 @@ from pcapkit.protocols.application.ntp_message.data import ExtensionField as Dat
 from pcapkit.protocols.application.ntp_message.data import NTPMessage as Data_NTPMessage
 from pcapkit.protocols.application.ntp_message.schema import NTPMessage as Schema_NTPMessage
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -231,7 +231,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             raise ProtocolError(f'{self.alias}: unsupported mode: {mode}, reserved for private use')
         self._alias = f'NTPv{version}'
         if mode == Enum_Mode.Reserved_0:
-            nonconforming(f'{self.alias}: invalid mode: 0, which is reserved', mimic=engine_verdict(_NTP_MIMIC, 'mode'))
+            report(f'{self.alias}: invalid mode: 0, which is reserved', verdict=engine_verdict(_NTP_MIMIC, 'mode'))
 
         signed = version < 4
         ntp = Data_NTPMessage(
@@ -472,8 +472,8 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         text = value.rstrip(b'\x00')
         if b'\x00' in text or not all(0x20 <= octet <= 0x7E for octet in text):
             name = 'kiss code' if stratum == 0 and version == 4 else 'reference identifier'
-            nonconforming(f'{self.alias}: invalid {name}: {value!r}, not zero-padded ASCII',
-                          mimic=engine_verdict(_NTP_MIMIC, 'reference_id'))
+            report(f'{self.alias}: invalid {name}: {value!r}, not zero-padded ASCII',
+                   verdict=engine_verdict(_NTP_MIMIC, 'reference_id'))
             return value
         # NOTE: Looked up by value, as ``get()`` looks a str up by name first.
         if stratum == 0 and version == 4:
@@ -591,11 +591,11 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         code = int.from_bytes(span[:2], 'big')
         size = int.from_bytes(span[2:4], 'big')
         if size < NTP_EXTENSION_MIN:
-            nonconforming(f'{self.alias}: invalid extension field length: {size}, '
-                          f'short of {NTP_EXTENSION_MIN} octets', mimic=engine_verdict(_NTP_MIMIC, 'extension_short'))
+            report(f'{self.alias}: invalid extension field length: {size}, '
+                   f'short of {NTP_EXTENSION_MIN} octets', verdict=engine_verdict(_NTP_MIMIC, 'extension_short'))
         elif size % 4:
-            nonconforming(f'{self.alias}: invalid extension field length: {size}, not a multiple of 4',
-                          mimic=engine_verdict(_NTP_MIMIC, 'extension_unaligned'))
+            report(f'{self.alias}: invalid extension field length: {size}, not a multiple of 4',
+                   verdict=engine_verdict(_NTP_MIMIC, 'extension_unaligned'))
         return Data_ExtensionField(type=Enum_ExtensionField.get(code), length=size, value=span[4:])
 
     def _make_extension_fields(self, fields: 'Iterable[Data_ExtensionField | Mapping[str, Any]]') -> 'list[bytes]':

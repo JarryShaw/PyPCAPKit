@@ -103,7 +103,7 @@ from pcapkit.protocols.application.mqttv5.data import Subscription as Data_Subsc
 from pcapkit.protocols.application.mqttv5.data import UnsubAck as Data_UnsubAck
 from pcapkit.protocols.application.mqttv5.data import Unsubscribe as Data_Unsubscribe
 from pcapkit.utilities.compat import Mapping
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -113,6 +113,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MQTTv5']
 
@@ -866,17 +867,17 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = engine_verdict(self._mimic, 'value')
+        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, options in entries:
             self._check_topic_filter(topic_filter)
             if options & 0xC0:
-                nonconforming(f'MQTT v5.0: invalid Subscription Options: reserved bits {options >> 6:#x} set',
-                              mimic=mimic)
+                report(f'MQTT v5.0: invalid Subscription Options: reserved bits {options >> 6:#x} set',
+                       verdict=mimic)
             if options & 0x03 == 3:
-                nonconforming('MQTT v5.0: invalid Maximum QoS: 3, reserved', mimic=mimic)
+                report('MQTT v5.0: invalid Maximum QoS: 3, reserved', verdict=mimic)
             if options >> 4 & 0x03 == 3:
-                nonconforming('MQTT v5.0: invalid Retain Handling: 3, reserved', mimic=mimic)
+                report('MQTT v5.0: invalid Retain Handling: 3, reserved', verdict=mimic)
             subscriptions.append(Data_Subscription(
                 topic_filter=self._decode_utf8(topic_filter, 'Topic Filter'),
                 qos=Enum_QoS.get(options & 0x03),
@@ -1136,8 +1137,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         self._check_flags(type_, flags)
         auth = type_ == Enum_PacketType.AUTH
         if auth and len(body) == 1:
-            nonconforming('MQTT v5.0: invalid AUTH: a Reason Code with no Property Length',
-                          mimic=engine_verdict(self._mimic, 'value'))
+            report('MQTT v5.0: invalid AUTH: a Reason Code with no Property Length',
+                   verdict=engine_verdict(self._mimic, 'value'))
         if code is not None:
             self._check_reason(type_, code, MQTTV5_REASONS_AUTH if auth else MQTTV5_REASONS_DISCONNECT)
         model = Data_Auth if auth else Data_Disconnect
@@ -1302,20 +1303,20 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             Their data models.
 
         """
-        mimic = engine_verdict(self._mimic, 'value')
+        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
         seen = set()  # type: set[int]
         properties = []  # type: list[Data_Property]
         for code, value, identifier_width, value_width in found:
             identifier = Enum_PropertyIdentifier.get(code)
             if identifier not in allowed:
-                nonconforming(f'MQTT v5.0: invalid {packet} property: {identifier.name}', mimic=mimic)
+                report(f'MQTT v5.0: invalid {packet} property: {identifier.name}', verdict=mimic)
             elif code in seen and identifier not in repeatable:
-                nonconforming(f'MQTT v5.0: invalid {packet} property: {identifier.name} more than once', mimic=mimic)
+                report(f'MQTT v5.0: invalid {packet} property: {identifier.name} more than once', verdict=mimic)
             seen.add(code)
             if identifier in MQTTV5_BYTE and value > 1:
-                nonconforming(f'MQTT v5.0: invalid {identifier.name}: {value}, not 0 or 1', mimic=mimic)
+                report(f'MQTT v5.0: invalid {identifier.name}: {value}, not 0 or 1', verdict=mimic)
             if identifier in MQTTV5_NON_ZERO and not value:
-                nonconforming(f'MQTT v5.0: invalid {identifier.name}: 0', mimic=mimic)
+                report(f'MQTT v5.0: invalid {identifier.name}: 0', verdict=mimic)
             if identifier in MQTTV5_UTF8:
                 value = self._decode_utf8(value, identifier.name)
             elif identifier in MQTTV5_PAIR:
@@ -1360,8 +1361,8 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
 
         """
         if code not in allowed:
-            nonconforming(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}',
-                          mimic=engine_verdict(self._mimic, 'value'))
+            report(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}',
+                   verdict=engine_verdict(self._mimic, 'value'))
 
     #: Each site's verdicts, ``{site: {engine: verdict}}``, here and at the sites
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
