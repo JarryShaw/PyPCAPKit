@@ -1696,6 +1696,315 @@ class DependencyGateScanTests(unittest.TestCase):
                                           f"find_spec('scapy') is not None and ({condition})"),
                                  (frozenset({'scapy', *requires}),) * 2)
 
+    def test_an_if_or_while_under_a_negated_call_reads_its_test_either_way(self) -> None:
+        """Under a negated call, which return the negation reads is picked by the test of an ``if`` or ``while`` around
+        it, as by a conditional expression's, so that test reads either way: ``not g()`` needs ``dpkt`` where ``g``
+        returns ``find_spec('scapy')`` if ``find_spec('dpkt')`` and :data:`True` otherwise. Called plain, the test
+        reads as written (#4230, JarryShaw/DictDumper#319)."""
+        probe = 'from importlib.util import find_spec\n\n\n'
+        forms = {
+            'an if': "def g():\n    if find_spec('dpkt'):\n        return find_spec('scapy')\n    return True",
+            'an if with an else': ("def g():\n    if find_spec('dpkt'):\n        return find_spec('scapy')\n"
+                                   "    else:\n        return True"),
+            'a while': "def g():\n    while find_spec('dpkt'):\n        return find_spec('scapy')\n    return True",
+            'a conditional expression': "def g():\n    return find_spec('scapy') if find_spec('dpkt') else True",
+        }
+        for form, source in forms.items():
+            for negation in ('not g()', 'g() is None', 'g() == None', 'g() in (None,)', 'not (g() is not None)'):
+                with self.subTest(form=form, gate=negation):
+                    gate = f"find_spec('yaml') is not None and {negation}"
+                    self.assertEqual(readings(self, self.tmp_path, probe + source, gate),
+                                     (frozenset({'yaml', 'dpkt'}),) * 2)
+        compound = ("def g():\n    if find_spec('dpkt') and find_spec('scapy'):\n        return find_spec('lxml')\n"
+                    "    return True")
+        with self.subTest(form='an if testing two probes', gate='not g()'):
+            self.assertEqual(readings(self, self.tmp_path, probe + compound,
+                                      "find_spec('yaml') is not None and not g()"),
+                             (frozenset({'yaml', 'dpkt', 'scapy'}),) * 2)
+        with self.subTest(form='an if', gate='g()'):
+            self.assertEqual(readings(self, self.tmp_path, probe + forms['an if'],
+                                      "find_spec('yaml') is not None and g()"),
+                             (frozenset({'yaml', 'dpkt', 'scapy'}),) * 2)
+
+    def test_a_statement_test_reads_as_written_only_where_its_arm_may_hold_and_the_helper_is_tested_for_truth(
+            self) -> None:
+        """An ``if``, ``while`` or ``case`` guard picking an arm that may never be the helper's true way may hold
+        one way only, which this scan does not tell, so it reads either way: an arm that raises, returns a value
+        other than a true constant or one built of probes, as ``not True``, ``bool(0)``, a name or a call, or leaves
+        by ``break`` or ``continue``, or one running on into such a way or off the helper's end; and one returning
+        probes the gate, a test around or one inside it may already have settled. So does every such test, and a
+        ``match`` subject, where the helper is negated or compared with :data:`None`, which an early-out guard
+        returning ``False`` does not end, as ``False is not None`` holds (#4230, JarryShaw/DictDumper#319)."""
+        probe = 'from importlib.util import find_spec\n\n\n'
+        cases = {
+            ("    if find_spec('lxml') is None:\n        return not True\n    return find_spec('dpkt')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        raise ImportError\n    return find_spec('dpkt')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    while find_spec('lxml') is None:\n        return not True\n    return find_spec('dpkt')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if find_spec('dpkt'):\n        return False", 'g() is not None'): {'dpkt'},
+            ("    if find_spec('dpkt') is None:\n        return 0\n    return find_spec('scapy')", 'g() is not None'):
+                {'dpkt', 'scapy'},
+            ("    if find_spec('scapy') is None:\n        if find_spec('dpkt'):\n            return None\n"
+             "        return False\n    return True", 'g() is None'): {'dpkt', 'scapy'},
+            ("    if find_spec('dpkt') is None:\n        return find_spec('scapy') and None\n    return True",
+             'g() is not None'): {'dpkt', 'scapy'},
+            ("    if find_spec('dpkt') is None:\n        return True\n    return find_spec('scapy')", 'g()'):
+                {'scapy'},
+            ("    if find_spec('lxml') is None:\n        return bool(0)\n    return find_spec('scapy')", 'g()'):
+                {'scapy', 'lxml'},
+            ("    while find_spec('lxml') is None:\n        return bool(0)\n    return find_spec('scapy')", 'g()'):
+                {'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        return NO\n    return find_spec('scapy')", 'g()'):
+                {'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        return never()\n    return find_spec('scapy')", 'g()'):
+                {'scapy', 'lxml'},
+            ("    if not find_spec('lxml'):\n        return bool(0)\n    return find_spec('scapy')", 'g()'):
+                {'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        return find_spec('dpkt') and False\n"
+             "    return find_spec('scapy')", 'g()'): {'dpkt', 'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        if True:\n            return bool(0)\n"
+             "        return bool(0)\n    return find_spec('scapy')", 'g()'): {'scapy', 'lxml'},
+            ("    while True:\n        if find_spec('lxml') is None:\n            break\n"
+             "        return find_spec('scapy')\n    return bool(0)", 'g()'): {'scapy', 'lxml'},
+            ("    for _ in [1]:\n        if find_spec('lxml') is None:\n            continue\n"
+             "        return find_spec('scapy')\n    return bool(0)", 'g()'): {'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        x = 1\n    else:\n        return find_spec('scapy')\n"
+             "    return bool(0)", 'g()'): {'scapy', 'lxml'},
+            ("    while True:\n        if find_spec('lxml') is None:\n            x = 1\n        else:\n"
+             "            return find_spec('scapy')\n        break\n    return bool(0)", 'g()'): {'scapy', 'lxml'},
+            ("    if find_spec('dpkt') is None:\n        pass\n    else:\n        return find_spec('lxml')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if not find_spec('dpkt'):\n        pass\n    else:\n        return find_spec('lxml')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if find_spec('dpkt') is None:\n        pass\n    elif find_spec('scapy'):\n        return True\n"
+             "    else:\n        return find_spec('lxml')", 'g()'): {'dpkt', 'scapy', 'lxml'},
+            ("    for _ in [0]:\n        if find_spec('dpkt') is None:\n            pass\n        else:\n"
+             "            return find_spec('lxml')", 'g()'): {'dpkt', 'lxml'},
+            ("    try:\n        if find_spec('dpkt') is None:\n            pass\n        else:\n"
+             "            return find_spec('lxml')\n    except ImportError:\n        pass", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if find_spec('dpkt'):\n        if find_spec('lxml') is None:\n"
+             "            return find_spec('dpkt') is None\n        return find_spec('scapy')\n    return bool(0)",
+             'g()'): {'dpkt', 'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        if find_spec('dpkt'):\n"
+             "            return find_spec('scapy')\n        return bool(0)\n    return find_spec('scapy')",
+             "find_spec('dpkt') is None and g()"): {'dpkt', 'scapy', 'lxml'},
+            ("    for _ in [0]:\n        if find_spec('lxml') is None:\n            if NO:\n"
+             "                return True\n            break\n        return find_spec('scapy')\n    return bool(0)",
+             'g()'): {'scapy', 'lxml'},
+            ("    for _ in [0]:\n        if find_spec('lxml') is None:\n            if find_spec('dpkt'):\n"
+             "                return find_spec('scapy')\n            break\n        return True\n    return None",
+             'g()'): {'dpkt', 'scapy', 'lxml'},
+            ("    if find_spec('lxml') is None:\n        return find_spec('dpkt')\n    return find_spec('scapy')",
+             "find_spec('dpkt') is None and g()"): {'dpkt', 'scapy', 'lxml'},
+        }
+        if sys.version_info >= (3, 10):
+            cases.update({
+                ("    match 1:\n        case 1 if find_spec('lxml') is None:\n            return not True\n"
+                 "    return find_spec('dpkt')", 'g()'): {'dpkt', 'lxml'},
+                ("    match 1:\n        case 1 if find_spec('dpkt'):\n            return find_spec('scapy')\n"
+                 "    return True", 'not g()'): {'dpkt'},
+                ("    match find_spec('dpkt') is None:\n        case True:\n            return False\n"
+                 "    return find_spec('scapy')", 'g()'): {'dpkt', 'scapy'},
+            })
+        helpers = 'NO = False\n\n\ndef never():\n    return False\n\n\n'
+        for (body, gate), requires in cases.items():
+            with self.subTest(body=body, gate=gate):
+                gated = f"find_spec('yaml') is not None and {gate}"
+                self.assertEqual(readings(self, self.tmp_path, f'{probe}{helpers}def g():\n{body}', gated),
+                                 (frozenset({'yaml', *requires}),) * 2)
+
+    def test_an_and_or_or_compared_with_none_reads_each_operand_either_way_unless_none_wherever_false(self) -> None:
+        """A probe is :data:`None` wherever it is false, so a comparison with :data:`None` turns it as ``not`` does;
+        an ``and`` or ``or`` is whichever operand settles it, and ``find_spec('dpkt') is not None and
+        find_spec('scapy')`` is ``False`` without dpkt, not :data:`None`, so ``g() is None`` needs ``dpkt`` there. A
+        chain compared with :data:`None`, through a helper's return or inline, so reads each operand either way,
+        unless it is :data:`None` wherever false: an ``and`` of probes, or an ``or`` whose last operand is one
+        (#4230, JarryShaw/DictDumper#319)."""
+        probe = 'from importlib.util import find_spec\n\n\n'
+        leaky = "find_spec('dpkt') is not None and find_spec('scapy')"
+        cases = {
+            (leaky, 'g() is None'): {'dpkt', 'scapy'},
+            (leaky, 'g() == None'): {'dpkt', 'scapy'},
+            (leaky, 'g() in (None,)'): {'dpkt', 'scapy'},
+            (leaky, 'None in [g()]'): {'dpkt', 'scapy'},
+            (leaky, 'not (g() is not None)'): {'dpkt', 'scapy'},
+            ("bool(find_spec('dpkt')) and find_spec('scapy')", 'g() is None'): {'dpkt', 'scapy'},
+            ("find_spec('dpkt') is not None and (find_spec('scapy') or find_spec('lxml'))", 'g() is None'):
+                {'dpkt', 'scapy', 'lxml'},
+            (leaky, 'not g()'): set(),
+            (leaky, 'g()'): {'dpkt', 'scapy'},
+            ("find_spec('dpkt') or find_spec('scapy')", 'g() is None'): set(),
+            ("find_spec('scapy') or None", 'g() is None'): set(),
+            ("find_spec('dpkt') and find_spec('scapy')", 'g() is None'): set(),
+            ("find_spec('dpkt') is None or find_spec('scapy')", 'g() is None'): {'dpkt'},
+            ("(find_spec('dpkt') is not None and find_spec('scapy')) or find_spec('lxml')", 'g() is None'): set(),
+        }
+        for (returned, gate), requires in cases.items():
+            with self.subTest(returned=returned, gate=gate):
+                self.assertEqual(readings(self, self.tmp_path, f'{probe}def g():\n    return {returned}',
+                                          f"find_spec('yaml') is not None and {gate}"),
+                                 (frozenset({'yaml', *requires}),) * 2)
+        inline = {
+            f'({leaky}) is None': {'dpkt', 'scapy'},
+            f'not (({leaky}) is not None)': {'dpkt', 'scapy'},
+            "(find_spec('dpkt') or find_spec('scapy')) is None": set(),
+            f'(not ({leaky})) is not None': set(),
+        }
+        for gate, requires in inline.items():
+            with self.subTest(gate=gate):
+                self.assertEqual(readings(self, self.tmp_path, probe, f"find_spec('yaml') is not None and {gate}"),
+                                 (frozenset({'yaml', *requires}),) * 2)
+
+    def test_an_or_reads_its_later_side_where_the_earlier_is_false(self) -> None:
+        """``find_spec('dpkt') or g()`` reaches ``g()`` only without dpkt, so a ``g`` returning ``find_spec('dpkt')``
+        past a test is never true by that way, and the test reads either way there (#4230, JarryShaw/DictDumper#319)."""
+        module = write_module(self.tmp_path, 'test_either.py', """
+            from importlib.util import find_spec
+
+
+            def g():
+                if find_spec('lxml') is None:
+                    return find_spec('dpkt')
+                return find_spec('scapy')
+
+
+            HAS_X = find_spec('dpkt') or g()
+            """)
+        self.assertEqual(_dependency_gates.module_flag_alternatives(module),
+                         {'HAS_X': (frozenset({'dpkt'}), frozenset({'dpkt', 'scapy', 'lxml'}))})
+
+    def test_import_module_needs_its_module_whichever_way_it_is_read(self) -> None:
+        """``import_module`` raises where its module is absent rather than return :data:`None`, so ``is None`` or
+        ``not`` of it never holds there and a gate through it needs the module (#4230, JarryShaw/DictDumper#319)."""
+        probe = 'from importlib import import_module\nfrom importlib.util import find_spec\n\n\n'
+        cases = {
+            ("    return import_module('dpkt') is None", 'g() is not None'): {'dpkt'},
+            ("    return not import_module('dpkt')", 'g() is not None'): {'dpkt'},
+            ("    if import_module('dpkt') is None:\n        return True\n    return find_spec('lxml')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    if not import_module('dpkt'):\n        return True\n    return find_spec('lxml')", 'g()'):
+                {'dpkt', 'lxml'},
+            ("    return not import_module('dpkt') or find_spec('lxml')", 'g()'): {'dpkt', 'lxml'},
+            ("    try:\n        import_module('dpkt')\n    except ImportError:\n        return False\n"
+             "    return find_spec('lxml')", 'g() is None'): {'dpkt'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return import_module('yaml') is None\n        return True\n    return False", 'g()'):
+                {'dpkt', 'lxml', 'yaml'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return import_module('yaml') is None and find_spec('scapy')\n        return True\n"
+             "    return False", 'g()'): {'dpkt', 'scapy', 'lxml', 'yaml'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return not import_module('yaml') or import_module('scapy') is None\n        return True\n"
+             "    return False", 'g()'): {'dpkt', 'scapy', 'lxml', 'yaml'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return import_module('yaml') is None or find_spec('scapy')\n        return True\n"
+             "    return False", 'g()'): {'scapy', 'lxml', 'yaml'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return import_module('yaml') is not None\n        return True\n    return False", 'g()'):
+                {'lxml', 'yaml'},
+            ("    if find_spec('lxml'):\n        if not find_spec('dpkt'):\n"
+             "            return find_spec('yaml') is None\n        return True\n    return False", 'g()'): {'lxml'},
+        }
+        for (body, gate), requires in cases.items():
+            with self.subTest(body=body, gate=gate):
+                self.assertEqual(readings(self, self.tmp_path, f'{probe}def g():\n{body}', gate),
+                                 (frozenset(requires),) * 2)
+
+    def test_an_import_module_a_try_catches_reads_as_find_spec_does(self) -> None:
+        """An ``import_module`` in a ``try`` whose handler catches the :exc:`ImportError` raises nothing past it, so it
+        reads as ``find_spec`` does: ``HAS_PYPCAP``'s ``_importable('pcap') and not _importable('pcap._pcap')`` needs
+        ``pcap`` and ``pcap._pcap`` absent. Past a handler catching anything else, or one that may end the helper
+        other than falsy, it is needed (#4230)."""
+        helper = textwrap.dedent("""
+            import importlib
+
+
+            def _importable(*modules):
+                for module in modules:
+                    try:
+                        importlib.import_module(module)
+                    except {caught}:
+                        return False
+                return True
+
+
+            HAS_PYPCAP = _importable('pcap') and not _importable('pcap._pcap')
+            """)
+        for caught, (requires, excludes) in {
+            'ImportError': ({'pcap'}, {'pcap._pcap'}),
+            'ModuleNotFoundError': ({'pcap'}, {'pcap._pcap'}),
+            '(OSError, ImportError)': ({'pcap'}, {'pcap._pcap'}),
+            'Exception': ({'pcap'}, {'pcap._pcap'}),
+            'OSError': ({'pcap', 'pcap._pcap'}, {'pcap._pcap'}),
+        }.items():
+            with self.subTest(caught=caught):
+                module = write_module(self.tmp_path, 'test_caught_unit.py', helper.format(caught=caught))
+                self.assertEqual(_dependency_gates.module_flag_requirements(module),
+                                 {'HAS_PYPCAP': frozenset(requires)})
+                self.assertEqual(_dependency_gates.module_flag_exclusions(module).get('HAS_PYPCAP', frozenset()),
+                                 frozenset(excludes))
+
+        shaped = textwrap.dedent("""
+            import importlib
+            from importlib.util import find_spec
+
+
+            def _absent():
+                try:
+                    importlib.import_module('pcap._pcap')
+                except ImportError:
+            {handler}
+            {after}
+
+
+            HAS_X = find_spec('yaml') is not None and not _absent()
+            """)
+        falsy = ({'yaml'}, {'pcap._pcap'})
+        needed = ({'yaml', 'pcap._pcap'}, set())
+        for label, (handler, after, (requires, excludes)) in {
+            'return False': ('return False', 'return True', falsy),
+            'return None': ('return None', 'return True', falsy),
+            'a bare return': ('return', 'return True', falsy),
+            'pass off the end': ('pass', 'else:\n    return True', falsy),
+            'return True': ('return True', 'return False', needed),
+            'a re-raise': ('raise', 'return True', needed),
+            'another error': ('raise RuntimeError', 'return True', needed),
+            'pass, then a truthy return': ('pass', 'return True', needed),
+            'a falsy return under a truthy finally': ('return False', 'finally:\n    return True', needed),
+        }.items():
+            with self.subTest(handler=label):
+                module = write_module(self.tmp_path, 'test_caught_unit.py', shaped.format(
+                    handler=textwrap.indent(handler, ' ' * 8), after=textwrap.indent(after, ' ' * 4)))
+                self.assertEqual(_dependency_gates.module_flag_requirements(module), {'HAS_X': frozenset(requires)})
+                self.assertEqual(_dependency_gates.module_flag_exclusions(module).get('HAS_X', frozenset()),
+                                 frozenset(excludes))
+
+        # A loop's next pass may return true, so ``pass`` runs on into it rather than off the helper's end.
+        with self.subTest(handler='pass in a loop'):
+            module = write_module(self.tmp_path, 'test_caught_unit.py', textwrap.dedent("""
+                import importlib
+                from importlib.util import find_spec
+
+
+                def _absent():
+                    for again in (False, True):
+                        if again:
+                            return True
+                        try:
+                            importlib.import_module('pcap._pcap')
+                        except ImportError:
+                            pass
+
+
+                HAS_X = find_spec('yaml') is not None and not _absent()
+                """))
+            self.assertEqual(_dependency_gates.module_flag_requirements(module),
+                             {'HAS_X': frozenset({'yaml', 'pcap._pcap'})})
+            self.assertEqual(_dependency_gates.module_flag_exclusions(module).get('HAS_X', frozenset()), frozenset())
+
     def test_a_probe_in_a_container_of_none_alone_reads_as_compared_with_it(self) -> None:
         """``x in (None,)`` is ``x is None``, as ``None in (x,)`` is, and with a list, a set or a dict's one key in
         place of the tuple; the ``not in`` forms are ``x is not None``. So each condition here needs ``yaml`` and
@@ -1856,8 +2165,9 @@ class DependencyGateScanTests(unittest.TestCase):
         to one, an inner ``if`` whose branches both end so, or a loop it breaks out of or continues, a ``return`` in
         a nested ``def`` being no return of the helper's. A truthy return anywhere in it, a ``raise``, a way that
         runs on past it, a non-empty tuple, list or dict returned, or a ``return`` only in a nested ``def`` or
-        ``lambda`` is none, and the guard reads as written; the body of an early-out, which ends the helper, is not
-        read (JarryShaw/DictDumper#319)."""
+        ``lambda`` is none, and the guard reads as written, but for a body that only raises or returns false, which is
+        never the helper's true way, so its test reads either way; the body of an early-out, which ends the helper,
+        is not read (#4230, JarryShaw/DictDumper#319)."""
         helper = textwrap.dedent("""
             import warnings
             from importlib.util import find_spec
@@ -1893,8 +2203,8 @@ class DependencyGateScanTests(unittest.TestCase):
             'a return of a non-empty tuple': ('return (False,)', False),
             'a return of a non-empty list': ('return [None]', False),
             'a return of a non-empty dict': ('return {0: 0}', False),
-            'a raise': ("raise ImportError('no lxml')", False),
-            'a raise on one way': ("if warnings.filters:\n    raise ImportError('no lxml')\nreturn False", False),
+            'a raise': ("raise ImportError('no lxml')", True),
+            'a raise on one way': ("if warnings.filters:\n    raise ImportError('no lxml')\nreturn False", True),
             'a return only in a def': ('def fallback():\n    return False', False),
             'a return only in a lambda': ('fallback = lambda: False', False),
         }
@@ -1908,8 +2218,8 @@ class DependencyGateScanTests(unittest.TestCase):
     def test_an_early_out_guards_else_reads_as_it_stands_and_no_other_if_is_one(self) -> None:
         """The ``else`` of ``if T: return False`` runs where ``T`` is false and reads as written, so an ``elif``
         guard is one too; an ``if`` returning anything but a falsy value, or breaking out of or continuing a loop
-        around it, a loop's ``else`` included, is no early-out, its test read as written
-        (JarryShaw/DictDumper#319)."""
+        around it, a loop's ``else`` included, is no early-out; an arm that breaks, continues or returns false is never
+        the helper's true way, so its test reads either way (#4230, JarryShaw/DictDumper#319)."""
         module = write_module(self.tmp_path, 'test_guarded_unit.py', """
             from importlib.util import find_spec
 
@@ -1977,9 +2287,9 @@ class DependencyGateScanTests(unittest.TestCase):
             'HAS_CHAINED': frozenset({'lxml', 'jinja2'}),
             'HAS_ABSENT': frozenset(),
             'HAS_COMPUTED': frozenset({'jinja2'}),
-            'HAS_BROKEN': frozenset({'yaml'}),
-            'HAS_CONTINUED': frozenset({'yaml'}),
-            'HAS_BROKEN_IN_ELSE': frozenset({'yaml'}),
+            'HAS_BROKEN': frozenset({'lxml', 'jinja2', 'yaml'}),
+            'HAS_CONTINUED': frozenset({'lxml', 'jinja2', 'yaml'}),
+            'HAS_BROKEN_IN_ELSE': frozenset({'lxml', 'yaml'}),
         })
 
     def test_a_flag_that_asks_about_something_pip_cannot_install_requires_nothing(self) -> None:

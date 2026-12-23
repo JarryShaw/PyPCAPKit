@@ -933,6 +933,13 @@ _NAMED_BINDERS = tuple(getattr(ast, kind) for kind in (
     'FunctionDef', 'AsyncFunctionDef', 'ClassDef', 'ExceptHandler', 'MatchAs', 'MatchStar') if hasattr(ast, kind))
 #: A ``case {..., **rest}`` pattern, from 3.10; an empty tuple, which nothing is an instance of, before.
 _MATCH_MAPPING = getattr(ast, 'MatchMapping', ())
+#: A ``match`` statement and its ``case`` clause, from 3.10; empty before.
+_MATCH = tuple(getattr(ast, kind) for kind in ('Match',) if hasattr(ast, kind))
+_MATCH_CASE = tuple(getattr(ast, kind) for kind in ('match_case',) if hasattr(ast, kind))
+#: A ``try`` statement, its ``except*`` form from 3.11 too.
+_TRY = tuple(getattr(ast, kind) for kind in ('Try', 'TryStar') if hasattr(ast, kind))
+#: The exceptions a handler catching an absent module's :exc:`ImportError` may name.
+_IMPORT_ERRORS = frozenset({'ImportError', 'ModuleNotFoundError', 'Exception', 'BaseException'})
 
 
 class _Probes(collections.abc.Mapping):
@@ -1822,9 +1829,167 @@ def _loaded(body: 'list[ast.stmt] | list[ast.expr]') -> 'frozenset[str]':
                      if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load))
 
 
+def _exits(body: 'list[ast.stmt]') -> 'bool':
+    """Whether every way through ``body`` leaves it by a ``return``, a ``raise``, a ``break`` or a ``continue``: its
+    last statement does, or is an ``if`` whose branches both do."""
+    if not body:
+        return False
+    last = body[-1]
+    if isinstance(last, ast.If):
+        return _exits(last.body) and _exits(last.orelse)
+    return isinstance(last, (ast.Return, ast.Raise, ast.Break, ast.Continue))
+
+
+def _probe_value(node: 'ast.expr', module: '_Module') -> 'bool':
+    """Whether ``node`` is built of probes alone, by ``not``, ``and``, ``or`` and comparisons with :data:`None`, so
+    that whatever would make it false is a probe this scan reads, as ``find_spec('b') is not None`` is."""
+    compared = _compared_with_none(node)
+    if compared is not None:
+        return _probe_value(compared[0], module)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return _probe_value(node.operand, module)
+    if isinstance(node, ast.BoolOp):
+        return all(_probe_value(value, module) for value in node.values)
+    return _module_probes(node, module.probes)
+
+
+def _leaves(node: 'ast.AST', module: '_Module') -> 'list[ast.Call]':
+    """The probes the :func:`probe value <_probe_value>` ``node`` is built of."""
+    compared = _compared_with_none(node)
+    if compared is not None:
+        return _leaves(compared[0], module)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return _leaves(node.operand, module)
+    if isinstance(node, ast.BoolOp):
+        return [probe for value in node.values for probe in _leaves(value, module)]
+    return [node] if isinstance(node, ast.Call) and _module_probes(node, module.probes) else []
+
+
+def _asked(probe: 'ast.Call') -> 'str':
+    """The module ``probe`` asks for, where a string passed first names it, else ``*``."""
+    given = probe.args[0] if probe.args else None
+    return given.value if isinstance(given, ast.Constant) and isinstance(given.value, str) else '*'
+
+
+def _guards(nodes: 'Iterable[ast.AST]', module: '_Module') -> 'frozenset[str]':
+    """The modules the probes in ``nodes`` ask for, by :func:`_asked`, other than one a ``return`` gives as its
+    :func:`probe value <_probe_value>`: what the way to a ``return`` may already have settled."""
+    every = [inner for node in nodes for inner in ast.walk(node)]
+    returned = {id(probe) for node in every if isinstance(node, ast.Return) and node.value is not None
+                and _probe_value(node.value, module) for probe in _leaves(node.value, module)}
+    return frozenset(_asked(node) for node in every
+                     if isinstance(node, ast.Call) and _module_probes(node, module.probes) and id(node) not in returned)
+
+
+def _may_hold(body: 'list[ast.stmt]', module: '_Module', guards: 'frozenset[str]' = frozenset()) -> 'bool':
+    """Whether the helper may be true by a way through ``body``, the arm a test picks with the statements it runs on
+    into, so far as this scan reads it: a ``return`` there of a true constant, or of a :func:`probe value
+    <_probe_value>` asking for none of ``guards``, where no other probe in ``body`` may have settled it first. An
+    arm leaving by ``break`` or ``continue``, to code this scan does not follow, running off the helper's end, which
+    returns :data:`None`, or returning anything else, as ``bool(0)`` or ``not True``, may never be true, so the test
+    before it may hold one way only, which this scan does not tell."""
+    nodes = list(_walk_scope(body))
+    if any(isinstance(node, (ast.Break, ast.Continue)) for node in nodes):
+        return False
+    returns = [node for node in nodes if isinstance(node, ast.Return) and node.value is not None]
+    if any(not _falsy(node.value) and isinstance(node.value, (ast.Constant, ast.Tuple, ast.List, ast.Dict))
+           for node in returns):
+        return True
+    returned = {id(probe) for node in returns if _probe_value(node.value, module)
+                for probe in _leaves(node.value, module)}
+    if '*' in guards or any(isinstance(node, ast.Call) and _module_probes(node, module.probes)
+                            and id(node) not in returned for node in nodes):
+        return False
+    return any(_probe_value(node.value, module) and not _never_true(node.value, module)
+               and not {_asked(probe) for probe in _leaves(node.value, module)} & (guards | {'*'}) for node in returns)
+
+
+def _never_true(node: 'ast.expr', module: '_Module') -> 'bool':
+    """Whether ``node`` is never true: ``import_module`` under a ``not`` or compared ``is None``, since it raises
+    rather than return :data:`None` and a module is never false, or an ``and`` holding one, or an ``or`` of them."""
+    if isinstance(node, ast.BoolOp):
+        found = [_never_true(value, module) for value in node.values]
+        return any(found) if isinstance(node.op, ast.And) else all(found)
+    compared = _compared_with_none(node)
+    if compared is None and isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        compared = node.operand, True
+    return compared is not None and compared[1] and isinstance(compared[0], ast.Call) and (
+        'import_module' in _tiers.referenced(compared[0].func, _PROBES, module.probes))
+
+
+def _walk_scope(body: 'list[ast.stmt]') -> 'Iterator[ast.AST]':
+    """Every node of ``body`` outside the ``def``, ``class`` and ``lambda`` in it."""
+    todo = list(body)  # type: list[ast.AST]
+    while todo:
+        node = todo.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            continue
+        yield node
+        todo.extend(ast.iter_child_nodes(node))
+
+
+def _catches_import(handler: 'ast.ExceptHandler') -> 'bool':
+    """Whether ``handler`` may catch the :exc:`ImportError` of an absent module: a bare ``except``, or one naming
+    :data:`_IMPORT_ERRORS`, alone or in a tuple."""
+    kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+    return handler.type is None or any(
+        isinstance(kind, ast.Name) and kind.id in _IMPORT_ERRORS
+        or isinstance(kind, ast.Attribute) and kind.attr in _IMPORT_ERRORS for kind in kinds)
+
+
+def _caught_falsy(body: 'list[ast.stmt]', module: '_Module',
+                  tail: 'Optional[tuple[ast.stmt, ...]]' = ()) -> 'frozenset[int]':
+    """The ``import_module`` probes of ``body``, by ``id``, in a ``try`` each of whose handlers :func:`catching
+    <_catches_import>` it ends the helper falsy: every way through it ends in a :func:`falsy return <_ends_falsy>`,
+    or, where ``tail``, the statements after it to the helper's end, is known, none of it, of ``tail`` or of the
+    ``finally`` may :func:`escape <_escapes>`, so it runs off the end. A loop's body runs on into its next pass, so
+    its ``tail`` is unknown, as is a ``try``'s inside another."""
+    found = set()  # type: set[int]
+    for index, statement in enumerate(body):
+        after = None if tail is None else (*body[index + 1:], *tail)
+        if isinstance(statement, _TRY):
+            catching = [handler for handler in statement.handlers if _catches_import(handler)]
+            final = any(_escapes(part) for part in statement.finalbody)
+            if catching and not final and all(
+                    _ends_falsy(handler.body) or after is not None
+                    and not any(_escapes(part) for part in [*handler.body, *after]) for handler in catching):
+                found.update(id(node) for node in _walk_scope(statement.body) if isinstance(node, ast.Call)
+                             and 'import_module' in _tiers.referenced(node.func, _PROBES, module.probes))
+            for part in (statement.body, *(handler.body for handler in statement.handlers),
+                         statement.orelse, statement.finalbody):
+                found.update(_caught_falsy(part, module, None))
+        elif isinstance(statement, (ast.For, ast.AsyncFor, ast.While)):
+            found.update(_caught_falsy(statement.body, module, None))
+            found.update(_caught_falsy(statement.orelse, module, after))
+        elif isinstance(statement, (ast.If, ast.With, ast.AsyncWith)):
+            found.update(_caught_falsy(statement.body, module, after))
+            found.update(_caught_falsy(getattr(statement, 'orelse', []), module, after))
+        elif isinstance(statement, _MATCH):
+            for case in statement.cases:
+                found.update(_caught_falsy(case.body, module, after))
+    return frozenset(found)
+
+
+def _nullable(node: 'ast.expr', module: '_Module') -> 'bool':
+    """Whether ``node`` is :data:`None` wherever it is false, so that ``node is None`` is ``not node``: a probe, or
+    :data:`None` itself; an ``and`` of such operands; or an ``or`` whose last operand is one, as any operand before
+    it is the value only where true."""
+    if isinstance(node, ast.Constant):
+        return node.value is None
+    if isinstance(node, ast.Call):
+        return _module_probes(node, module.probes)
+    if isinstance(node, ast.BoolOp):
+        operands = node.values if isinstance(node.op, ast.And) else node.values[-1:]
+        return all(_nullable(value, module) for value in operands)
+    return False
+
+
 def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, Optional[_Helper]]',
                     module: '_Module', negated: 'bool' = False, seen: 'frozenset[str]' = frozenset(),
-                    *, want_negated: 'bool' = False, used: 'frozenset[str]' = frozenset()) -> 'Iterator[str]':
+                    *, want_negated: 'bool' = False, used: 'frozenset[str]' = frozenset(),
+                    against_none: 'bool' = False, rest: 'tuple[ast.stmt, ...]' = (),
+                    guards: 'frozenset[str]' = frozenset(),
+                    caught: 'frozenset[int]' = frozenset()) -> 'Iterator[str]':
     """Module names ``node`` requires to be importable, or requires *absent*, its names holding what ``names``
     says and its calls reaching ``helpers``.
 
@@ -1840,7 +2005,16 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
     and ``not in`` leave it as it is, so ``not (find_spec('b') is None)`` needs
     ``b``. Which way any other comparison turns what it holds is not read, as
     ``x is False`` negates a :class:`bool` ``x`` and ``x is True`` does not, so a
-    probe in one reads as needed and as absent alike.
+    probe in one reads as needed and as absent alike. ``import_module`` raises
+    where its module is absent, so a probe through it is needed whichever way it
+    is read, but one of ``caught``, in a ``try`` whose handlers catching the
+    :exc:`ImportError` :func:`end the helper falsy <_caught_falsy>`, reads as
+    ``find_spec`` does, and either way with ``against_none``, as the handler may
+    return a false value other than :data:`None`. A comparison with :data:`None` turns a probe as ``not`` does,
+    since a probe is :data:`None` or true, but an ``and`` or ``or`` is whichever
+    operand settles it, perhaps a false :class:`bool`; so with ``against_none``,
+    set where the value walked is what such a comparison holds, each operand reads
+    either way unless the chain is :func:`None wherever false <_nullable>`.
 
     ``want_negated`` picks which side this call collects: :data:`False`, the
     default, yields the positively-required modules. :data:`True` yields the
@@ -1860,55 +2034,92 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
     the pass matching its call's polarity. In a helper an early-out guard, ``if T:``
     over a body every way through which ends in a falsy return, negates ``T``; that
     body, which ends the helper falsy, is not read, and its ``else`` reads as it
-    stands. Under a negation ``T`` reads either way too, as the helper's other
-    returns no longer settle it. A conditional expression's test reads either way,
-    as do an ``if``'s test and an assignment's value that bind a name of ``used``,
-    the names the body around them reads, since which way they turn what is
-    returned is not followed. ``seen`` stops a recursive helper. A ``def``,
-    ``lambda`` or ``class`` met on the way is read as though it ran, every name it
-    binds its own and holding nothing, and a comprehension's variable holds each
-    string of what it runs over. A probe whose module cannot be read yields
+    stands, but not with ``against_none``, as ``False is not None`` holds. Under a
+    negation ``T`` reads either way too, as the helper's other returns no longer
+    settle it, and under a negation or with ``against_none`` so does the test of
+    any other ``if``, ``while`` or ``case``, and a ``match`` subject always. Called
+    plain, so does a test whose arm, run on into ``rest`` where it does not leave,
+    may never :func:`hold <_may_hold>` given ``guards``, the modules the probes of
+    the gate and of the helpers around it ask for. A conditional expression's test
+    reads either way, as do an ``if``'s test and an assignment's value that bind a
+    name of ``used``, the names the body around them reads, since which way they
+    turn what is returned is not followed. ``seen`` stops a recursive helper. A
+    ``def``, ``lambda`` or ``class`` met on the way is read as though it ran, every
+    name it binds its own and holding nothing, and a comprehension's variable holds
+    each string of what it runs over. A probe whose module cannot be read yields
     :data:`_UNREAD`.
 
     """
     def walk(child: 'ast.AST', scope: 'dict[str, tuple[str, ...]]' = names,
              inner: 'dict[str, Optional[_Helper]]' = helpers, flipped: 'bool' = negated,
-             reached: 'frozenset[str]' = seen, read: 'frozenset[str]' = used) -> 'Iterator[str]':
-        return _probed_modules(child, scope, inner, module, flipped, reached, want_negated=want_negated, used=read)
+             reached: 'frozenset[str]' = seen, read: 'frozenset[str]' = used,
+             none: 'bool' = against_none, after: 'tuple[ast.stmt, ...]' = (),
+             guarded: 'frozenset[str]' = guards, catching: 'frozenset[int]' = caught) -> 'Iterator[str]':
+        return _probed_modules(child, scope, inner, module, flipped, reached, want_negated=want_negated, used=read,
+                               against_none=none, rest=after, guards=guarded, caught=catching)
+
+    def block(statements: 'list[ast.stmt]', then: 'tuple[ast.stmt, ...]' = (), **options: 'Any') -> 'Iterator[str]':
+        for index, statement in enumerate(statements):
+            yield from walk(statement, after=(*statements[index + 1:], *then), **options)
+
+    def fields(skipped: 'Optional[ast.AST]' = None, then: 'tuple[ast.stmt, ...]' = ()) -> 'Iterator[str]':
+        # An ``if``'s arms, and a loop's ``else``, run on into what follows the statement; a loop's body does not.
+        for name, value in ast.iter_fields(node):
+            if value is skipped:
+                continue
+            if isinstance(value, list) and value and isinstance(value[0], ast.stmt):
+                loop = isinstance(node, (ast.For, ast.AsyncFor, ast.While))
+                yield from block(value, then if isinstance(node, ast.If) or loop and name == 'orelse' else ())
+            elif isinstance(value, list):
+                for item in value:
+                    if isinstance(item, ast.AST):
+                        yield from walk(item)
+            elif isinstance(value, ast.AST):
+                yield from walk(value)
 
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        yield from walk(node.operand, flipped=not negated)
+        yield from walk(node.operand, flipped=not negated, none=False)
         return
 
     compared = _compared_with_none(node)
     if compared is not None:
         operand, negates = compared
-        yield from walk(operand, flipped=negated != negates)
+        yield from walk(operand, flipped=negated != negates, none=True)
         return
 
     if isinstance(node, ast.Compare):
         for child in ast.iter_child_nodes(node):
-            yield from walk(child, flipped=False)
-            yield from walk(child, flipped=True)
+            yield from walk(child, flipped=False, none=False)
+            yield from walk(child, flipped=True, none=False)
         return
 
-    if isinstance(node, ast.If) and _early_out(node):
-        yield from walk(node.test, flipped=not negated)
+    if isinstance(node, ast.BoolOp) and against_none:
+        ways = (negated,) if _nullable(node, module) else (False, True)
+        for value in node.values:
+            for way in ways:
+                yield from walk(value, flipped=way, none=False)
+        return
+
+    if isinstance(node, ast.If) and _early_out(node) and not against_none:
+        yield from walk(node.test, flipped=not negated, none=False)
         if negated:
-            yield from walk(node.test, flipped=True)
-        for statement in node.orelse:
-            yield from walk(statement)
+            yield from walk(node.test, flipped=True, none=False)
+        yield from block(node.orelse, rest)
         return
 
-    if (isinstance(node, ast.IfExp)
-            or isinstance(node, (ast.If, ast.Assign, ast.AnnAssign, ast.AugAssign)) and _assigned(node) & used):
-        held = node.test if isinstance(node, (ast.If, ast.IfExp)) else node.value
+    unsettled = negated or against_none
+    if (isinstance(node, (ast.IfExp, *_MATCH)) or isinstance(node, ast.If) and _assigned(node) & used
+            or isinstance(node, (ast.If, ast.While)) and (
+                unsettled or not _may_hold(node.body if _exits(node.body) else [*node.body, *rest], module, guards))
+            or isinstance(node, _MATCH_CASE)
+            or isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and _assigned(node) & used):
+        held = (node.value if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)) else
+                node.subject if isinstance(node, _MATCH) else
+                node.guard if isinstance(node, _MATCH_CASE) else node.test)
         if held is not None:
-            yield from walk(held, flipped=False)
-            yield from walk(held, flipped=True)
-        for child in ast.iter_child_nodes(node):
-            if child is not held:
-                yield from walk(child)
+            yield from walk(held, flipped=False, none=False)
+            yield from walk(held, flipped=True, none=False)
+        yield from fields(held, rest)
         return
 
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
@@ -1921,8 +2132,7 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
         body = node.body if isinstance(node.body, list) else [node.body]
         own = [*_bindings(body), *([] if isinstance(node, ast.ClassDef) else _parameter_names(node.args))]
         scope = {**names, **dict.fromkeys(own, ())}
-        for statement in body:
-            yield from walk(statement, scope, _shadowed(helpers, own), read=_loaded(body))
+        yield from block(body, scope=scope, inner=_shadowed(helpers, own), read=_loaded(body))
         return
 
     if isinstance(node, (ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)):
@@ -1939,7 +2149,10 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
 
     if isinstance(node, ast.Call):
         if _module_probes(node, module.probes):
-            if negated == want_negated:
+            raising = 'import_module' in _tiers.referenced(node.func, _PROBES, module.probes)
+            held = raising and id(node) in caught
+            if (not want_negated if raising and not held else
+                    True if held and against_none else negated == want_negated):
                 yield from _probed_names(node, names)
             return
         callee = node.func.id if isinstance(node.func, ast.Name) else None
@@ -1955,12 +2168,11 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
                 parameters = _parameters(helper, node, names)
                 scope = _scope_strings(bindings, module.names, parameters)
                 inner = _shadowed(module.helpers, [*bindings, *parameters])
-                for statement in body:
-                    yield from walk(statement, scope, inner, reached=seen | {callee}, read=_loaded(body))
+                yield from block(body, scope=scope, inner=inner, reached=seen | {callee}, read=_loaded(body),
+                                 guarded=guards | _guards(body, module), catching=caught | _caught_falsy(body, module))
             return
 
-    for child in ast.iter_child_nodes(node):
-        yield from walk(child)
+    yield from fields(then=rest)
 
 
 def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
@@ -1969,12 +2181,16 @@ def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
 
     ``find_spec('dpkt') or find_spec('scapy')`` runs where either is importable,
     so it needs one side, where :func:`_probed_modules` reads both as needed. A
-    side probing nothing could be true without any module, so it reads as none.
+    side probing nothing could be true without any module, so it reads as none. A
+    later side runs only where an earlier one is false, so a helper's return of a
+    probe the ``or`` already asks for is never its true way there.
 
     """
     if not (isinstance(expression, ast.BoolOp) and isinstance(expression.op, ast.Or)):
         return None
-    options = tuple(frozenset(_probed_modules(value, names, helpers, module)) for value in expression.values)
+    guards = _guards([expression], module)
+    options = tuple(frozenset(_probed_modules(value, names, helpers, module, guards=guards))
+                    for value in expression.values)
     return options if all(options) else None
 
 
@@ -1997,8 +2213,9 @@ def _read(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]', helpers: 
           module: '_Module') -> '_Reading':
     """What ``expression`` probes; nothing at all where a probe it needs present or absent, on either side of an
     ``and`` or an ``or``, cannot be read, as though it probed nothing else."""
-    requires = frozenset(_probed_modules(expression, names, helpers, module))
-    excludes = frozenset(_probed_modules(expression, names, helpers, module, want_negated=True))
+    guards = _guards([expression], module)
+    requires = frozenset(_probed_modules(expression, names, helpers, module, guards=guards))
+    excludes = frozenset(_probed_modules(expression, names, helpers, module, want_negated=True, guards=guards))
     if _UNREAD in requires or _UNREAD in excludes:
         return _UNREAD_READING
     return _Reading(requires, excludes, _alternatives(expression, names, helpers, module))

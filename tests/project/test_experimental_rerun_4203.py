@@ -111,6 +111,7 @@ class TestTheWorkflow(unittest.TestCase):
         (cls.step,) = cls.job['steps']
 
     def test_it_follows_experimental_tests_on_main_and_develop(self) -> None:
+        self.assertEqual(self.spec['name'], 'Experimental Re-run')
         self.assertEqual(self.spec['on'], {'workflow_run': {'workflows': [_workflows.load('experimental.yml')['name']],
                                                             'types': ['completed'],
                                                             'branches': ['main', 'develop']}})
@@ -138,6 +139,7 @@ class TestTheWorkflow(unittest.TestCase):
         """One step, inline shell, and no action at all, so none of the run's code reaches the token."""
         self.assertEqual(self.step['name'], STEP)
         self.assertNotIn('uses', self.step)
+        self.assertNotIn('shell', self.step)
         self.assertNotIn('${{', self.step['run'])
         self.assertIsInstance(self.job['timeout-minutes'], int)
 
