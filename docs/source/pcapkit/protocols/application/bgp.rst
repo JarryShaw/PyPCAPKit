@@ -359,7 +359,13 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
        ``dissect_bgp_pdu``, which reads a later one's Marker as the Marker row
        has it; departing from it where its ``tcp_dissect_pdus`` reassembles a
        message across segments, which :mod:`pcapkit` does not follow, as it
-       reads a message within its segment (:file:`dissectors/packet-bgp.c`)
+       reads a message within its segment, and where it reads on past a
+       message :mod:`pcapkit` refuses: from the next Marker of all ones after
+       one opening the segment whose Marker is not, and by the Length of one it
+       throws on. :mod:`pcapkit` keeps the rest of the segment with the refused
+       message, as the ``Raw`` that replaces a refused layer takes no further
+       layer (:ref:`protocol-family-refusals`), so no message is read past it
+       (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -379,9 +385,13 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
      - ``wireshark``
      - that of a message opening the segment is refused, as ``dissect_bgp``
        reads no message there, scanning on for a Marker of all ones; that of a
-       later message is as unset, as ``dissect_bgp_pdu`` flags it with
-       ``ei_bgp_marker_invalid`` and reads on (:issue:`3316`,
-       :file:`dissectors/packet-bgp.c`)
+       later message is flagged, as ``dissect_bgp_pdu`` flags it with
+       ``ei_bgp_marker_invalid`` and reads on: an OPEN's, which
+       :rfc:`1163#section-4.1` and :rfc:`1267#section-4.1` refuse, is as unset
+       (:issue:`3316`), and another's, which they allow where the OPEN of its
+       connection carries an Authentication Code, is warned of and built
+       (:issue:`3354`), as :mod:`pcapkit` learns nothing from that OPEN
+       (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -458,7 +468,8 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
        <pcapkit.protocols.application.bgp.protocol.BGP._check_classful_header>`
        refuses as well a BGP-2 OPEN below 29 octets and an UPDATE below 23,
        which ``dissect_bgp_open`` and ``dissect_bgp_update`` read past, which
-       throws (:issue:`3296`, :file:`dissectors/packet-bgp.c`)
+       throws, after another message whatever its Marker, as ``dissect_bgp_pdu``
+       reads on past one it flags (:issue:`3296`, :file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -506,7 +517,8 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
        Withdrawn Routes Length, flagging or throwing on what follows; the Data
        of a NOTIFICATION by subcodes :rfc:`1163` does not define; and messages
        of Types 5, 6 and 128; :mod:`pcapkit` does not follow it, as those are
-       not the fields :rfc:`1163#section-4` lays out
+       not the fields :rfc:`1163#section-4` lays out, but for what it does
+       with an UPDATE so read, as the UPDATE row has it
        (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
@@ -530,7 +542,8 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
      - as unset, departing from ``dissect_bgp_pdu``, which reads them by the
        layout BGP-4 gives their Type, as it reads BGP-2's; :mod:`pcapkit` does
        not follow it, as those are not the fields :rfc:`1267#section-4` lays
-       out (:file:`dissectors/packet-bgp.c`)
+       out, but for what it does with an UPDATE so read, as the UPDATE row has
+       it (:file:`dissectors/packet-bgp.c`)
    * -
      - ``dpkt``
      - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
@@ -539,6 +552,29 @@ its ``BGP`` (:file:`dpkt/tcp.py`).
      - as unset, departing from Scapy 2.8.0, whose classes read them by the
        layout BGP-4 gives their Type, for the reason it does not follow
        Wireshark (:file:`scapy/contrib/bgp.py`)
+   * - BGP-2 and BGP-3, an UPDATE, :meth:`BGP._read_classful_update
+       <pcapkit.protocols.application.bgp.protocol.BGP._read_classful_update>`
+     - unset
+     - it is read by its fields, as the octets past the header row has it
+       (:rfc:`1163#section-4.3`, :rfc:`1267#section-4.3`)
+   * -
+     - ``wireshark``
+     - warned of and built where ``dissect_bgp_update``, reading it as BGP-4's,
+       flags the path attributes it reads as withdrawn routes, as a prefix
+       length over 32 (:issue:`3316`, :issue:`3354`); refused where it reads
+       them, or the Total Path Attribute Length after them, past the message,
+       which throws (:issue:`3296`), that length being read where they end,
+       unflagged where the last runs past their length; read silently where
+       that length is zero; and otherwise as Wireshark reads
+       the networks as BGP-4's path attributes and NLRI, as
+       :ref:`mimic-mode-bgpv4` has those of BGP-4 (:file:`dissectors/packet-bgp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT's ``TCP`` dispatches no port to its ``BGP``
+   * -
+     - ``scapy``
+     - as unset, as the octets past the header row has it
+       (:file:`scapy/contrib/bgp.py`)
    * - BGP-3, a BGP Identifier that is no host address, :meth:`BGPv3._read_open
        <pcapkit.protocols.application.bgpv3.protocol.BGPv3._read_open>`
      - unset

@@ -279,9 +279,9 @@ def _wireshark_add_path(data: 'bytes', offset: 'int', end: 'int', bits: 'int') -
     return False
 
 
-def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
-                        each: 'bool' = False, detect: 'bool' = True) -> 'Verdict':
-    """What Wireshark does with prefixes.
+def _wireshark_prefix_walk(data: 'bytes', rest: 'bytes', bits: 'int', *,
+                           each: 'bool' = False, detect: 'bool' = True) -> 'tuple[Verdict, int]':
+    """How Wireshark reads prefixes, and where it stops.
 
     Args:
         data: The prefixes' octets.
@@ -295,8 +295,9 @@ def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
     Returns:
         ``'refuse'`` where ``decode_prefix4`` or ``decode_prefix6`` reads past the
         message, which throws; ``'flag'`` where a prefix length past ``bits`` is
-        flagged with ``ei_bgp_length_invalid`` or the last prefix runs past
-        ``data``; ``'accept'`` otherwise.
+        flagged with ``ei_bgp_length_invalid``; ``'accept'`` otherwise; and the
+        offset in ``data`` the reading stops at, past it where the last prefix
+        runs past ``data``.
 
     """
     octets = data + rest
@@ -310,13 +311,33 @@ def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
             path = offset < end and _wireshark_add_path(data, offset, end, bits)
         start = offset + 4 if path else offset
         if start >= len(octets):
-            return 'refuse'
+            return 'refuse', offset
         if octets[start] > bits:
-            return 'flag'
+            return 'flag', offset
         offset = start + 1 + (octets[start] + 7) // 8
         if offset > len(octets):
-            return 'refuse'
-    return 'flag' if offset > end else 'accept'
+            return 'refuse', offset
+    return 'accept', offset
+
+
+def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
+                        each: 'bool' = False, detect: 'bool' = True) -> 'Verdict':
+    """What Wireshark does with prefixes.
+
+    Args:
+        data: The prefixes' octets.
+        rest: The octets after them, to the end of the message.
+        bits: Bits of an address of their family.
+        each: As :func:`_wireshark_prefix_walk` takes it.
+        detect: As :func:`_wireshark_prefix_walk` takes it.
+
+    Returns:
+        As :func:`_wireshark_prefix_walk` works it out, but ``'flag'`` where the
+        last prefix runs past ``data``.
+
+    """
+    verdict, offset = _wireshark_prefix_walk(data, rest, bits, each=each, detect=detect)
+    return 'flag' if verdict == 'accept' and offset > len(data) else verdict
 
 
 def _wireshark_as_width(data: 'bytes') -> 'Optional[int]':
@@ -1045,32 +1066,6 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    def _mimic_bgp_message(self, type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
-        """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.
-
-        BGP-2 and BGP-3 ask it of a Type they do not assign, Type 5 included.
-
-        Args:
-            type_: Type.
-            length: Length.
-            data: The octets past the header.
-
-        Returns:
-            What ``dissect_bgp_pdu`` does with the three it reads: for Type 6, a
-            dynamic capability message, ``'flag'`` where ``bgp_length_is_valid``
-            flags a Length over 4096, and else as :meth:`_mimic_bgp_items` works
-            out its capabilities; for Type 5 and Type 128, a ROUTE-REFRESH and
-            Cisco's, ``'refuse'`` short of its AFI, subtype and SAFI, which
-            throws, and else as :func:`_wireshark_orfs` works out the octets past
-            them; ``'accept'`` for another Type.
-
-        """
-        if type_ == 6:
-            return 'flag' if length > BGP_MAX_LENGTH else self._mimic_bgp_items(data, 3)
-        if type_ in (5, 128):
-            return 'refuse' if len(data) < 4 else _wireshark_orfs(data[4:])
-        return 'accept'
 
     def _check_bgp_length(self, type_: 'Enum_MessageType', length: 'int') -> 'None':
         """Check a message's Length against those its Type takes.
@@ -3580,6 +3575,104 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         return f'[{kind} {int(code)}]'
+
+    def _mimic_bgp_message(self, type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
+        """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.
+
+        BGP-2 and BGP-3 ask it of a Type they do not assign, Type 5 included.
+
+        Args:
+            type_: Type.
+            length: Length.
+            data: The octets past the header.
+
+        Returns:
+            What ``dissect_bgp_pdu`` does with the three it reads: for Type 6, a
+            dynamic capability message, ``'flag'`` where ``bgp_length_is_valid``
+            flags a Length over 4096, and else as :meth:`_mimic_bgp_items` works
+            out its capabilities; for Type 5 and Type 128, a ROUTE-REFRESH and
+            Cisco's, ``'refuse'`` short of its AFI, subtype and SAFI, which
+            throws, and else as :func:`_wireshark_orfs` works out the octets past
+            them; ``'accept'`` for another Type.
+
+        """
+        if type_ == 6:
+            return 'flag' if length > BGP_MAX_LENGTH else self._mimic_bgp_items(data, 3)
+        if type_ in (5, 128):
+            return 'refuse' if len(data) < 4 else _wireshark_orfs(data[4:])
+        return 'accept'
+
+    def _mimic_bgp_update(self, data: 'bytes') -> 'Verdict':
+        """What Wireshark does with the octets past the header of a BGP-2 or BGP-3 UPDATE.
+
+        BGP-2 and BGP-3 ask it, as ``dissect_bgp_update`` reads their UPDATE as
+        BGP-4's: the Total Path Attributes Length as a Withdrawn Routes Length, and
+        the path attributes as the Withdrawn Routes.
+
+        Args:
+            data: The octets past the header.
+
+        Returns:
+            As :func:`_wireshark_prefix_walk` works out those withdrawn routes;
+            else ``'refuse'`` where the Total Path Attribute Length read where
+            they end, or the path attributes it gives, runs past the message,
+            which throws; else as :meth:`_mimic_bgp_path` works out the path
+            attributes and the NLRI it reads after it.
+
+        """
+        size = int.from_bytes(data[:2], 'big')
+        verdict, end = _wireshark_prefix_walk(data[2:2 + size], data[2 + size:], 32)
+        if verdict != 'accept':
+            return verdict
+        # NOTE: The Total Path Attribute Length is read where the withdrawn routes end, past
+        # their length where the last runs past it, which ``dissect_bgp_update`` does not flag.
+        rest = data[2 + end:]
+        if len(rest) < 2 or 2 + int.from_bytes(rest[:2], 'big') > len(rest):
+            return 'refuse'
+        return self._mimic_bgp_path(rest[2:], int.from_bytes(rest[:2], 'big'))
+
+    def _mimic_bgp_path(self, data: 'bytes', size: 'int') -> 'Verdict':
+        """What Wireshark does with the path attributes and the NLRI of an UPDATE.
+
+        :meth:`_mimic_bgp_update` asks it of the octets ``dissect_bgp_update``
+        reads them from in a BGP-2 or BGP-3 UPDATE.
+
+        Args:
+            data: The octets from the path attributes to the end of the message.
+            size: Their Total Path Attribute Length, which ``data`` holds.
+
+        Returns:
+            ``'refuse'`` where ``dissect_bgp_path_attr`` reads an attribute's head,
+            or the length it flags as running past the path attributes, past the
+            message, which throws, or :meth:`_mimic_bgp_attribute` or
+            :func:`_wireshark_prefixes`, of the NLRI, refuses; else ``'flag'``
+            where it flags that length, or they flag; ``'accept'`` otherwise. None
+            is read where ``size`` is zero.
+
+        """
+        if not size:
+            return 'accept'
+        verdicts = []  # type: list[Verdict]
+        offset = 0
+        while offset < size:
+            head = 4 if data[offset] & BGP_FLAG_EXTENDED_LENGTH else 3
+            if offset + head > len(data):
+                return 'refuse'
+            end = offset + head + int.from_bytes(data[offset + 2:offset + head], 'big')
+            if end > size:
+                # NOTE: "Path attribute length is invalid", whose octets past the message throw.
+                if end > len(data):
+                    return 'refuse'
+                verdicts.append('flag')
+                break
+            verdicts.append(self._mimic_bgp_attribute(Enum_PathAttribute.get(data[offset + 1]),
+                                                      data[offset + head:end], data[end:]))
+            offset = end
+        nlri = data[size:]
+        verdicts.append(_wireshark_prefixes(nlri, b'', 32, detect=len(nlri) > 4))
+        if 'refuse' in verdicts:
+            return 'refuse'
+        return 'flag' if 'flag' in verdicts else 'accept'
 
     def _scapy_bgp_message(self, type_: 'int', data: 'bytes') -> 'Verdict':
         """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign.

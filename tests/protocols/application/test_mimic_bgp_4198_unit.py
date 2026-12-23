@@ -31,7 +31,7 @@ CLASSFUL = (
     (('marker', False), {'wireshark': 'refuse', 'scapy': 'refuse'}),
     (('marker', True), {'wireshark': 'flag', 'scapy': 'refuse'}),
     (('classful_marker', False), {'wireshark': 'refuse', 'scapy': 'refuse'}),
-    (('classful_marker', True), {'scapy': 'refuse'}),
+    (('classful_marker', True), {'wireshark': 'flag', 'scapy': 'refuse'}),
     (('type', 6, 4097, b''), {'wireshark': 'flag', 'scapy': 'accept'}),
     (('type', 5, 21, b'\x00\x01'), {'wireshark': 'refuse', 'scapy': 'refuse'}),
     (('type', 7, 19, b''), {'wireshark': 'accept', 'scapy': 'accept'}),
@@ -40,6 +40,27 @@ CLASSFUL = (
     (('length', 6), {'wireshark': 'flag', 'scapy': 'accept'}),
     (('length', 2), {'wireshark': 'accept', 'scapy': 'accept'}),
     (('short',), {'wireshark': 'refuse', 'scapy': 'refuse'}),
+    # An UPDATE: path attributes read as withdrawn routes of a prefix length over 32; ones whose last runs
+    # past their length, with the Total Path Attribute Length read where it ends, as tshark 5.0.1 reads
+    # it (#4214), an octet short of the message twice and of 0; then no Total Path Attribute Length, one
+    # past the message, and one of 0.
+    (('update', bytes.fromhex('000e400101004002004003040a000001')), {'wireshark': 'flag'}),
+    (('update', bytes.fromhex('0004400101000a000000')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('0004400101010ab0c700')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('00044001010008010000')), {'wireshark': 'accept'}),
+    (('update', bytes.fromhex('000118')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('0000')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('0000c0000200')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('00000000')), {'wireshark': 'accept'}),
+    # Then the networks read as BGP-4's path attributes and NLRI, as tshark 5.0.1 reads them (#4214):
+    # an ORIGIN; one of a length past them, flagged, and past the message, which throws; an AS_PATH
+    # it throws on; a head past the message; and an NLRI past it.
+    (('update', bytes.fromhex('0000000440010100' '0000')), {'wireshark': 'accept'}),
+    (('update', bytes.fromhex('0000000140010100' '0000')), {'wireshark': 'flag'}),
+    (('update', bytes.fromhex('00000003ffffff00' '0000')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('000000074002' '04fde9fdea000000')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('000100000100')), {'wireshark': 'refuse'}),
+    (('update', bytes.fromhex('00000004400101000018')), {'wireshark': 'refuse'}),
     (('rule',), {'wireshark': 'accept', 'scapy': 'accept'}),
 )  # type: tuple[tuple[tuple[Any, ...], dict[str, str]], ...]
 
@@ -119,7 +140,8 @@ class BGPClassfulMarkerTests(unittest.TestCase):
     """The Marker of a BGP-3 message other than an OPEN, which the RFCs allow (RFC 1267 section 4.1)."""
 
     def test_chained(self) -> None:
-        """Read silently after another message under ``wireshark``, and as ``Raw`` under ``scapy``."""
+        """Warned of and read after another message under ``wireshark``, as ``dissect_bgp_pdu`` flags it
+        (#4213), and as ``Raw`` under ``scapy``."""
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
 
         raw = keepalive() + keepalive(bytes(16))
@@ -127,7 +149,7 @@ class BGPClassfulMarkerTests(unittest.TestCase):
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as caught:
                     layer = BGPv3(raw)
-                self.assertEqual(caught, [])
+                self.assertEqual(caught, ['BGP-3: invalid marker: ' + '00' * 16] if value == 'wireshark' else [])
                 self.assertEqual(str(layer.protochain), 'BGP-3:Raw' if value == 'scapy' else 'BGP-3:BGP-3')
 
     def test_first(self) -> None:
