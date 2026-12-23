@@ -217,7 +217,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, localcontext
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
@@ -245,6 +245,7 @@ if TYPE_CHECKING:
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcapng.schema import Option as Schema_Option
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
     Packet = Union[Data_EnhancedPacketBlock, Data_SimplePacketBlock, Data_PacketBlock]
     Option = OrderedMultiDict[Enum_OptionType, Data_Option]
@@ -344,19 +345,31 @@ def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnu
     return obj
 
 
-def _mimicked(**engines: 'Literal["accept", "refuse"]') -> 'Optional[Literal["accept", "refuse"]]':
-    """Say what the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
+def _wireshark_minor(minor: 'int') -> 'Verdict':
+    """What Wireshark does with a Section Header Block whose Minor Version is not 0.
 
     Args:
-        **engines: What each engine does with the value, by its
-            :data:`~pcapkit.utilities.config.MIMIC` value; one left out reads
-            as unset.
+        minor: The block's Minor Version.
 
     Returns:
-        The ``mimic`` for :func:`~pcapkit.utilities.conformance.nonconforming`.
+        ``'accept'`` for 2, which it reads as 0, and ``'refuse'`` for any other.
 
     """
-    return engines.get(config.MIMIC or '')
+    return 'accept' if minor == 2 else 'refuse'
+
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
+#: :ref:`mimic-mode-pcapng` lists (:issue:`4198`).
+_PCAPNG_MIMIC = {
+    'block_length': {'wireshark': 'accept', 'dpkt': 'accept'},
+    'minor_version': {'wireshark': _wireshark_minor, 'dpkt': 'accept', 'scapy': 'accept'},
+    'flags_reserved': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+    'record_unterminated': {'wireshark': 'refuse'},
+    'record_empty': {'wireshark': 'accept'},
+    'option_once': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+    'padding': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+}  # type: dict[str, dict[str, Verdict | Callable[[int], Verdict]]]
 
 
 def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':
@@ -1437,7 +1450,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                 :meth:`_check_minor_version` refuses; or, on a construction, if
                 the length is not a multiple of 4, as draft-ietf-opsawg-pcapng-06
                 section 3.1 requires, through
-                :func:`~pcapkit.utilities.conformance.nonconforming`.
+                :func:`~pcapkit.utilities.conformance.report`.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the Block Total Length
@@ -1464,8 +1477,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             raise ProtocolError(f'PCAP-NG: [Block {schema.type}] invalid length: {declared}')
         extent = declared
         if declared % 4:
-            nonconforming(f'PCAP-NG: [Block {schema.type}] block length {declared} is not a multiple of 4',
-                          mimic=_mimicked(wireshark='accept', dpkt='accept'))
+            report(f'PCAP-NG: [Block {schema.type}] block length {declared} is not a multiple of 4',
+                   verdict=engine_verdict(_PCAPNG_MIMIC, 'block_length'))
             if config.MIMIC in ('wireshark', 'scapy'):
                 extent += pad_length(declared, 4)
         self._type = schema.type
@@ -2050,7 +2063,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: On a construction, if ``minor`` is not 0 and the
                 engine :mod:`pcapkit` mimics does not read it, through
-                :func:`~pcapkit.utilities.conformance.nonconforming`; and,
+                :func:`~pcapkit.utilities.conformance.report`; and,
                 mimicking Wireshark, on a parse too, if it is neither 0 nor 2.
 
         Warns:
@@ -2070,8 +2083,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         if not minor or (minor == 2 and constructing.get() != 'fields'):
             return
-        nonconforming(f'PCAP-NG: [SHB] minor version {minor} is not 0',
-                      mimic=_mimicked(wireshark='accept' if minor == 2 else 'refuse', dpkt='accept', scapy='accept'))
+        report(f'PCAP-NG: [SHB] minor version {minor} is not 0',
+               verdict=engine_verdict(_PCAPNG_MIMIC, 'minor_version', minor))
 
     def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
@@ -6700,7 +6713,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Raises:
             ProtocolError: On a construction, if bits 12 to 15 are not zero,
-                through :func:`~pcapkit.utilities.conformance.nonconforming`.
+                through :func:`~pcapkit.utilities.conformance.report`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if they are not zero.
@@ -6714,8 +6727,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         """
         if reserved & 0xF:
-            nonconforming(f'PCAP-NG: [{name}] reserved bits 12-15 are not zero: {reserved & 0xF:#x}',
-                          mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
+            report(f'PCAP-NG: [{name}] reserved bits 12-15 are not zero: {reserved & 0xF:#x}',
+                   verdict=engine_verdict(_PCAPNG_MIMIC, 'flags_reserved'))
 
     def _check_record_names(self, schema: 'Schema_IPv4Record | Schema_IPv6Record',
                             record: 'Data_IPv4Record | Data_IPv6Record') -> 'None':
@@ -6728,7 +6741,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         Raises:
             ProtocolError: On a construction, if the data holds no name or does
                 not end in a zero terminator, through
-                :func:`~pcapkit.utilities.conformance.nonconforming`; and under
+                :func:`~pcapkit.utilities.conformance.report`; and under
                 Wireshark on a parse too, if it does not end in one.
 
         Warns:
@@ -6751,11 +6764,11 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return
         record.__update__([('unterminated', True)])
         if resol:
-            nonconforming(f'PCAP-NG: [{schema.type.name}] name resolution data is not zero-terminated',
-                          mimic=_mimicked(wireshark='refuse'))
+            report(f'PCAP-NG: [{schema.type.name}] name resolution data is not zero-terminated',
+                   verdict=engine_verdict(_PCAPNG_MIMIC, 'record_unterminated'))
         else:
-            nonconforming(f'PCAP-NG: [{schema.type.name}] name resolution data holds no name',
-                          mimic=_mimicked(wireshark='accept'))
+            report(f'PCAP-NG: [{schema.type.name}] name resolution data holds no name',
+                   verdict=engine_verdict(_PCAPNG_MIMIC, 'record_empty'))
 
     def _check_option_once(self, code: 'Enum_OptionType', name: 'str', *, made: 'bool' = False) -> 'None':
         """Report an option the block already holds, of those it may hold once.
@@ -6769,7 +6782,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Raises:
             ProtocolError: On a construction, if the block already holds the
-                option, through :func:`~pcapkit.utilities.conformance.nonconforming`.
+                option, through :func:`~pcapkit.utilities.conformance.report`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if the block already holds
@@ -6783,8 +6796,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         """
         if self._opt[code] > 0 and (not made or constructing.get() == 'fields'):
-            nonconforming(f'PCAP-NG: [{name}] option must be only one, not {self._opt[code] + 1}',
-                          mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
+            report(f'PCAP-NG: [{name}] option must be only one, not {self._opt[code] + 1}',
+                   verdict=engine_verdict(_PCAPNG_MIMIC, 'option_once'))
 
     def _get_payload(self) -> 'bytes':
         """Get payload of :attr:`self.__header__ <pcapkit.protocols.protocol.Protocol.__header__>`.
@@ -7035,7 +7048,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         Raises:
             ProtocolError: On a construction, if alignment padding is not all
-                zeros, through :func:`~pcapkit.utilities.conformance.nonconforming`.
+                zeros, through :func:`~pcapkit.utilities.conformance.report`.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, if it is not all zeros.
@@ -7055,8 +7068,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if isinstance(padding, bytes) and (any(padding) if nonzero else padding):
             data.__update__([(key or name, padding)])
             if where is not None and any(padding):
-                nonconforming(f'PCAP-NG: [{where}] padding is not all zeros: {padding.hex()}',
-                              mimic=_mimicked(wireshark='accept', dpkt='accept', scapy='accept'))
+                report(f'PCAP-NG: [{where}] padding is not all zeros: {padding.hex()}',
+                       verdict=engine_verdict(_PCAPNG_MIMIC, 'padding'))
 
     @staticmethod
     def _make_padding(schema: '_S', source: 'Any', name: 'str' = 'padding',
