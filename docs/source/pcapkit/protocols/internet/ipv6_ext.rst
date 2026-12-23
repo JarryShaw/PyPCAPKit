@@ -299,7 +299,9 @@ Constants
 :mod:`pcapkit.protocols.internet.ipv6_ext.const` holds what HOPOPT, IPv6-Opts and MH,
 which subclass :class:`~pcapkit.protocols.internet.ipv6_ext.protocol.IPv6_Ext`, share:
 the engines' verdicts on a ``PadN`` whose padding is not zeros
-(:ref:`mimic-mode-ipv6-option`, :ref:`mimic-mode-mh`).
+(:ref:`mimic-mode-ipv6-option`, :ref:`mimic-mode-mh`), and on a TaggerID or an MPL
+seed that HOPOPT and IPv6-Opts read on; and the verdicts on an IPv6-Ext header read
+behind a version other than 6 (:issue:`3968`).
 
 .. rubric:: Footnotes
 

@@ -4,6 +4,7 @@
 .. versionadded:: 1.7.0
 
 """
+from typing import TYPE_CHECKING
 
 from pcapkit.const.hip.cipher import Cipher as Enum_Cipher
 from pcapkit.const.hip.ecdsa_curve import ECDSACurve as Enum_ECDSACurve
@@ -12,6 +13,9 @@ from pcapkit.const.hip.hi_algorithm import HIAlgorithm as Enum_HIAlgorithm
 from pcapkit.const.hip.hit_suite import HITSuite as Enum_HITSuite
 from pcapkit.const.hip.parameter import Parameter as Enum_Parameter
 from pcapkit.const.hip.registration import Registration as Enum_Registration
+
+if TYPE_CHECKING:
+    from typing_extensions import Literal
 
 __all__ = [
     'LOCATOR_SET_LEN',
@@ -119,3 +123,13 @@ REGISTRATION_HMAC = {
 #:
 #: .. versionadded:: 1.10.0
 ID_LIST_LIMIT = 6
+
+#: Each site's verdicts, by engine, on a parameter breaking a rule. The sites are
+#: an ``ENCRYPTED`` cipher other than the ``HIP_CIPHER`` suite's (``'cipher'``),
+#: and an ID list past :data:`ID_LIST_LIMIT` (``'id_list'``), neither of which
+#: Wireshark's ``dissect_hip_tlv`` (:file:`dissectors/packet-hip.c`) checks
+#: (:ref:`mimic-mode-hip`).
+_MIMIC_RULES = {
+    'cipher': {'wireshark': 'accept'},
+    'id_list': {'wireshark': 'accept'},
+}  # type: dict[str, dict[str, Literal['accept']]]

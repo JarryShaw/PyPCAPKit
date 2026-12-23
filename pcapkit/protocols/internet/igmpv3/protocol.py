@@ -56,6 +56,7 @@ from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.corekit.checksum.spec import Context, compute_declared, verify_declared
 from pcapkit.corekit.schema.short_read import cut_at, field_cut, hoist_short_read
 from pcapkit.protocols.internet.igmp.protocol import IGMP as IGMPBase
+from pcapkit.protocols.internet.igmpv3.const import _MIMIC_RULES
 from pcapkit.protocols.internet.igmpv3.data import GroupRecord as Data_GroupRecord
 from pcapkit.protocols.internet.igmpv3.data import IGMPv3 as Data_IGMPv3
 from pcapkit.protocols.internet.igmpv3.data import Query as Data_Query
@@ -66,7 +67,7 @@ from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -78,6 +79,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['IGMPv3']
 
@@ -604,10 +606,9 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                    'of the message')
         # NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;
         # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
-        if config.MIMIC == 'wireshark' and 8 + end > length:
-            nonconforming(message, mimic='refuse')
-        elif not cut:
-            nonconforming(message, mimic='accept' if config.MIMIC == 'scapy' else None)
+        verdict = engine_verdict(_MIMIC_RULES, 'past', 8 + end > length)  # type: Optional[Verdict]
+        if verdict == 'refuse' or not cut:
+            report(message, verdict=verdict)
 
     def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,  # pylint: disable=unused-argument
                            record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,

@@ -51,11 +51,12 @@ from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
 from pcapkit.corekit.schema.short_read import carry_framing, cut_on_its_own, framing_length
 from pcapkit.protocols.internet.internet import _MIMIC_HOPOPT_PLACEMENT
 from pcapkit.protocols.internet.ip.protocol import IP
+from pcapkit.protocols.internet.ipv6.const import _MIMIC_RULES
 from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -352,9 +353,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         # NOTE: By RFC 8200 s3 a zero Payload Length leaves no payload; RFC 2675 s3 refuses it only as a jumbogram's
         # missing its option. Wireshark flags one beside a Next Header but 0, as a cut one reads, or 59 (#3536).
-        if (config.MIMIC == 'wireshark' and not schema.length
-                and schema.next not in (Enum_TransType.HOPOPT, Enum_TransType.IPv6_NoNxt)):
-            anomalous(f'{self.alias}: Payload Length 0 leaves no payload for Next Header {int(schema.next)}')
+        if not schema.length and schema.next not in (Enum_TransType.HOPOPT, Enum_TransType.IPv6_NoNxt):
+            report(f'{self.alias}: Payload Length 0 leaves no payload for Next Header {int(schema.next)}',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'empty'))
 
         # update packet info
         if __packet__ is None:
@@ -380,7 +381,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             cut = not (frame_depth.get() or constructing.get() == 'fields' or config.MIMIC == 'wireshark')
             for error in jumbogram_errors(schema.length, schema.next, rest,
                                           None if config.MIMIC == 'wireshark' and not sized else fragment, cut=cut):
-                nonconforming(f'{self.alias}: {error}', mimic=self._mimic())
+                report(f'{self.alias}: {error}', verdict=engine_verdict(_MIMIC_RULES, 'jumbogram'))
         return ipv6
 
     def make(self, *,
@@ -830,21 +831,6 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
                                                   payload=payload)
         finally:
             frame_depth.reset(token)
-
-    @staticmethod
-    def _mimic() -> 'Optional[Literal["accept"]]':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a jumbogram error.
-
-        Returns:
-            ``'accept'`` under ``'dpkt'`` and ``'scapy'``, as ``IP6.unpack`` in
-            :file:`dpkt/ip6.py` and ``IPv6.extract_padding`` in
-            :file:`scapy/layers/inet6.py` check none of the errors;
-            :obj:`None` otherwise, as Wireshark's ``dissect_ipv6``,
-            ``dissect_opt_jumbo`` and ``dissect_fraghdr`` in
-            :file:`epan/dissectors/packet-ipv6.c` flag them with expert info.
-
-        """
-        return 'accept' if config.MIMIC in ('dpkt', 'scapy') else None
 
     @staticmethod
     def _exthdr_key(alias: 'str') -> 'str':

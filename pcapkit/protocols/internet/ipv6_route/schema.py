@@ -15,9 +15,10 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import carry_cut
+from pcapkit.protocols.internet.ipv6_route.const import _MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous
+from pcapkit.utilities.conformance import anomalous, engine_verdict
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
 __all__ = [
@@ -458,7 +459,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         if elided and isinstance(dst_val, ipaddress.IPv4Address):
             anomalous(f'IPv6-Route: [TypeNo {Enum_Routing.RPL_Source_Route_Header}] behind IPv4, with no IPv6 '
                       'Destination Address for the prefix CmprI or CmprE elides',
-                      mimic='accept' if config.MIMIC == 'wireshark' else None)
+                      mimic=engine_verdict(_MIMIC_RULES, 'rpl_elided'))
 
         self.ip = addr
         return self

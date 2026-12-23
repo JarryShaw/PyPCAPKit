@@ -332,7 +332,6 @@ Octets      Bits        Name                    Description
    .. automethod:: _make_ext_multiprefix
    .. automethod:: _make_ext_exp
    .. automethod:: _read_closed
-   .. automethod:: _report_rule
    .. automethod:: _read_mh_options
    .. automethod:: _read_fid_suboptions
    .. automethod:: _read_ani_suboptions
@@ -424,9 +423,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - as unset
-   * - Mobility Header, option values other than the codes above, through
-       :meth:`MH._report_rule
-       <pcapkit.protocols.internet.mh.protocol.MH._report_rule>`
+   * - Mobility Header, option values other than the codes above
      - unset
      - a CGA Parameters Collision Count other than ``0``, ``1`` or ``2``, or a
        Public Key that is not one DER SEQUENCE or not shaped as a
@@ -1760,3 +1757,11 @@ Data Models
 .. autoclass:: pcapkit.protocols.internet.mh.data.HeartbeatControlSuboption
    :members:
    :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.internet.mh.const
+
+:mod:`pcapkit.protocols.internet.mh.const` holds the engines' verdicts on an
+option value or a code its RFC refuses or is silent on (:ref:`mimic-mode-mh`).
