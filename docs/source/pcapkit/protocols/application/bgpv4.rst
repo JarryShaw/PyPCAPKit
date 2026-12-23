@@ -64,7 +64,6 @@ header is:
 
    .. rubric:: Utilities
 
-   .. automethod:: _mimic_bgp_message
    .. automethod:: _check_bgp_length
    .. automethod:: _read_bgp_message
    .. automethod:: _make_bgp_message
@@ -149,6 +148,9 @@ header is:
    .. automethod:: _check_bgp_size
    .. automethod:: _make_bgp_octets
    .. automethod:: _bgp_name
+   .. automethod:: _mimic_bgp_message
+   .. automethod:: _mimic_bgp_update
+   .. automethod:: _mimic_bgp_path
 
 A whole message after the first in a TCP segment is a further BGPv4 layer, as
 :ref:`bgp-messages-in-one-segment` has it: an UPDATE followed by a KEEPALIVE reads

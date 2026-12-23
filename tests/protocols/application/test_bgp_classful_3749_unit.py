@@ -141,6 +141,21 @@ def outcomes(unset: 'Outcome', *, wireshark: 'Optional[Outcome]' = None,
             'scapy': unset if scapy is None else scapy}
 
 
+#: The warning of an UPDATE Wireshark flags, as it reads it as BGP-4's, the path attributes as withdrawn routes (#4214).
+FLAGGED = "[Type 2] flagged, as Wireshark reads the UPDATE as BGP-4's"
+#: The refusal of one it reads past the message so.
+PAST = "[Type 2] read past the message, as Wireshark reads the UPDATE as BGP-4's"
+
+
+def flagged(unset: tuple[str, ...], *, wireshark: 'Optional[tuple[str, ...]]' = None,
+            scapy: 'Optional[Outcome]' = None) -> 'dict[Optional[str], Outcome]':
+    """The outcomes of an UPDATE Wireshark flags, as :func:`outcomes` gives them, but
+    :data:`FLAGGED` under ``wireshark``, after the warnings of the attributes and before those of the networks."""
+    read = unset if wireshark is None else wireshark
+    at = next((index for index, message in enumerate(read) if 'network' in message), len(read))
+    return outcomes(unset, wireshark=(*read[:at], FLAGGED, *read[at:]), scapy=scapy)
+
+
 def loose(*codes: int) -> tuple[str, ...]:
     """The warnings of the mandatory attributes ``codes`` missing."""
     return tuple(f'[Type 2] missing well-known attribute {code}' for code in codes)
@@ -162,9 +177,9 @@ CASES = (
     ('type 6 of 4099', msg(6, bytes(4080)),
      outcomes(('invalid message type: 6', '[Type 6] invalid length: 4099'), scapy=())),
     ('update of 4099', update(networks=NETWORK * 1015),
-     outcomes(('[Type 2] invalid length: 4099',), wireshark=(), scapy=())),
+     flagged(('[Type 2] invalid length: 4099',), wireshark=(), scapy=())),
     ('update of 35', update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP, b''),
-     outcomes(('[Type 2] invalid length: 35',), wireshark=(), scapy=())),
+     flagged(('[Type 2] invalid length: 35',), wireshark=(), scapy=())),
     # Wireshark and Scapy read an UPDATE by BGP-4's fixed fields, and throw short of its Total Path
     # Attribute Length, below 23 octets.
     ('update of 21', msg(2, bytes(2)),
@@ -179,7 +194,7 @@ CASES = (
               scapy=(*loose(1, 2, 3), '[Type 2] 2 octet(s) of networks, not four each'))),
     # Its attributes take 15 octets, which the mandatory ones fill only by breaking a rule.
     ('update of 36', update(attr(0x50, 1, b'\x00') + attr(0x40, 2, b'') + NEXT_HOP, b''),
-     outcomes(('[Type 2] invalid length: 36', '[Attribute 1] Extended Length for 1 octet(s)'),
+     flagged(('[Type 2] invalid length: 36', '[Attribute 1] Extended Length for 1 octet(s)'),
               wireshark=('[Attribute 1] Extended Length for 1 octet(s)',),
               scapy=('[Attribute 1] Extended Length for 1 octet(s)',))),
     # Neither flags a Type, but Wireshark reads Types 5, 6 and 128, and Scapy Type 5, as BGP-4's.
@@ -229,61 +244,63 @@ CASES = (
     ('update subcode 11', notification(3, 11), outcomes(('[Type 3] invalid error subcode: 11',))),
     ('hold timer expired subcode 1', notification(4, 1), outcomes(('[Type 3] invalid error subcode: 1',))),
     # An UPDATE by its fields and path attributes, whose checks no engine makes, as they read it as
-    # BGP-4's (RFC 1163 sections 4.3, 5 and 6.3).
-    ('update', UPDATE, outcomes(())),
-    ('update of no networks', update(networks=b''), outcomes(())),
-    ('networks of class A and B', update(networks=bytes((10, 0, 0, 0, 172, 16, 0, 0))), outcomes(())),
-    ('a subnet', network(172, 16, 1, 0), outcomes(('[Type 2] network is no network number: 172.16.1.0',))),
-    ('a host', network(192, 0, 2, 1), outcomes(('[Type 2] network is no network number: 192.0.2.1',))),
-    ('network 0', network(0, 0, 0, 0), outcomes(('[Type 2] network is no network number: 0.0.0.0',))),
-    ('network 127', network(127, 0, 0, 0), outcomes(('[Type 2] network is no network number: 127.0.0.0',))),
+    # BGP-4's (RFC 1163 sections 4.3, 5 and 6.3). Wireshark flags the path attributes it reads as
+    # withdrawn routes, as a prefix length over 32, and throws on a Total Path Attribute Length it reads
+    # from the networks past the message (#4214).
+    ('update', UPDATE, flagged(())),
+    ('update of no networks', update(networks=b''), flagged(())),
+    ('networks of class A and B', update(networks=bytes((10, 0, 0, 0, 172, 16, 0, 0))), flagged(())),
+    ('a subnet', network(172, 16, 1, 0), flagged(('[Type 2] network is no network number: 172.16.1.0',))),
+    ('a host', network(192, 0, 2, 1), flagged(('[Type 2] network is no network number: 192.0.2.1',))),
+    ('network 0', network(0, 0, 0, 0), flagged(('[Type 2] network is no network number: 0.0.0.0',))),
+    ('network 127', network(127, 0, 0, 0), flagged(('[Type 2] network is no network number: 127.0.0.0',))),
     ('a network of class D', network(224, 0, 0, 0),
-     outcomes(('[Type 2] network is no network number: 224.0.0.0',))),
+     flagged(('[Type 2] network is no network number: 224.0.0.0',))),
     ('networks of no whole number', update(networks=NETWORK[:3]),
-     outcomes(('[Type 2] 3 octet(s) of networks, not four each',))),
+     flagged(('[Type 2] 3 octet(s) of networks, not four each',))),
     ('networks of one octet', update(networks=NETWORK[:1]),
-     outcomes(('[Type 2] 1 octet(s) of networks, not four each',))),
-    ('origin egp', update(attr(0x40, 1, b'\x01') + AS_PATH + NEXT_HOP), outcomes(())),
-    ('origin 3', update(attr(0x40, 1, b'\x03') + AS_PATH + NEXT_HOP), outcomes(('[Attribute 1] invalid ORIGIN: 3',))),
+     flagged(('[Type 2] 1 octet(s) of networks, not four each',))),
+    ('origin egp', update(attr(0x40, 1, b'\x01') + AS_PATH + NEXT_HOP), flagged(())),
+    ('origin 3', update(attr(0x40, 1, b'\x03') + AS_PATH + NEXT_HOP), flagged(('[Attribute 1] invalid ORIGIN: 3',))),
     ('origin of 2 octets', update(attr(0x40, 1, bytes(2)) + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] invalid length: 2',))),
-    ('as path empty', update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP), outcomes(())),
+     flagged(('[Attribute 1] invalid length: 2',))),
+    ('as path empty', update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP), flagged(())),
     ('as path of 3 octets', update(ORIGIN + attr(0x40, 2, bytes(3)) + NEXT_HOP),
-     outcomes(('[Attribute 2] invalid length: 3',))),
+     flagged(('[Attribute 2] invalid length: 3',))),
     ('as routing loop', update(ORIGIN + attr(0x40, 2, struct.pack('!HHH', 1, 2, 1)) + NEXT_HOP),
-     outcomes(('[Attribute 2] AS routing loop: (1, 2, 1)',))),
+     flagged(('[Attribute 2] AS routing loop: (1, 2, 1)',))),
     ('next hop of 3 octets', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes(3))),
-     outcomes(('[Attribute 3] invalid length: 3',))),
+     flagged(('[Attribute 3] invalid length: 3',))),
     ('next hop of host 0', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes((10, 0, 0, 0)))),
-     outcomes(('[Attribute 3] NEXT_HOP is no host address: 10.0.0.0',))),
+     flagged(('[Attribute 3] NEXT_HOP is no host address: 10.0.0.0',))),
     ('next hop broadcast', update(ORIGIN + AS_PATH + attr(0x40, 3, bytes((192, 0, 2, 255)))),
-     outcomes(('[Attribute 3] NEXT_HOP is no host address: 192.0.2.255',))),
-    ('unreachable', extra(attr(0x40, 4, b'')), outcomes(())),
-    ('unreachable of a value', extra(attr(0x40, 4, b'\x00')), outcomes(('[Attribute 4] invalid length: 1',))),
-    ('inter-as metric', extra(attr(0x80, 5, b'\x00\x0a')), outcomes(())),
-    ('inter-as metric of 3 octets', extra(attr(0x80, 5, bytes(3))), outcomes(('[Attribute 5] invalid length: 3',))),
+     flagged(('[Attribute 3] NEXT_HOP is no host address: 192.0.2.255',))),
+    ('unreachable', extra(attr(0x40, 4, b'')), flagged(())),
+    ('unreachable of a value', extra(attr(0x40, 4, b'\x00')), flagged(('[Attribute 4] invalid length: 1',))),
+    ('inter-as metric', extra(attr(0x80, 5, b'\x00\x0a')), flagged(())),
+    ('inter-as metric of 3 octets', extra(attr(0x80, 5, bytes(3))), flagged(('[Attribute 5] invalid length: 3',))),
     ('inter-as metric transitive', extra(attr(0xC0, 5, b'\x00\x0a')),
-     outcomes(('[Attribute 5] invalid flags: 0xc0',))),
+     flagged(('[Attribute 5] invalid flags: 0xc0',))),
     ('origin optional', update(attr(0xC0, 1, b'\x00') + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] invalid flags: 0xc0',))),
+     flagged(('[Attribute 1] invalid flags: 0xc0',))),
     ('origin not transitive', update(attr(0x00, 1, b'\x00') + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] invalid flags: 0x00',))),
+     flagged(('[Attribute 1] invalid flags: 0x00',))),
     ('origin partial', update(attr(0x60, 1, b'\x00') + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] invalid flags: 0x60',))),
+     flagged(('[Attribute 1] invalid flags: 0x60',))),
     ('unused flags', update(attr(0x41, 1, b'\x00') + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] unused flags set: 0x1',))),
+     flagged(('[Attribute 1] unused flags set: 0x1',))),
     ('extended length of 1', update(attr(0x50, 1, b'\x00') + AS_PATH + NEXT_HOP),
-     outcomes(('[Attribute 1] Extended Length for 1 octet(s)',))),
-    ('unrecognized optional', extra(attr(0x80, 6, b'ab'), attr(0xC0, 7, b'ab'), attr(0xE0, 8, b'ab')), outcomes(())),
-    ('unrecognized of 256 octets', extra(attr(0xD0, 6, bytes(256))), outcomes(())),
+     flagged(('[Attribute 1] Extended Length for 1 octet(s)',))),
+    ('unrecognized optional', extra(attr(0x80, 6, b'ab'), attr(0xC0, 7, b'ab'), attr(0xE0, 8, b'ab')), flagged(())),
+    ('unrecognized of 256 octets', extra(attr(0xD0, 6, bytes(256))), flagged(())),
     ('extended length of 255', extra(attr(0xD0, 6, bytes(255))),
-     outcomes(('[Attribute 6] Extended Length for 255 octet(s)',))),
+     flagged(('[Attribute 6] Extended Length for 255 octet(s)',))),
     ('unrecognized well-known', extra(attr(0x40, 6, b'ab')),
-     outcomes(('[Attribute 6] unrecognized well-known attribute',))),
-    ('unrecognized partial', extra(attr(0xA0, 6, b'ab')), outcomes(('[Attribute 6] invalid flags: 0xa0',))),
-    ('an attribute twice', update(BASE + ORIGIN), outcomes(('[Type 2] attribute 1 more than once',))),
-    ('next hop missing', update(ORIGIN + AS_PATH, NETWORK * 2), outcomes(loose(3))),
-    ('no attributes', update(b'', NETWORK * 4), outcomes(loose(1, 2, 3))),
+     flagged(('[Attribute 6] unrecognized well-known attribute',))),
+    ('unrecognized partial', extra(attr(0xA0, 6, b'ab')), flagged(('[Attribute 6] invalid flags: 0xa0',))),
+    ('an attribute twice', update(BASE + ORIGIN), flagged(('[Type 2] attribute 1 more than once',))),
+    ('next hop missing', update(ORIGIN + AS_PATH, NETWORK * 2), flagged(loose(3))),
+    ('no attributes', update(b'', NETWORK * 4), outcomes(loose(1, 2, 3), wireshark=Refused(PAST))),
 )
 
 #: Each member's own messages, as :data:`CASES` holds them: its OPEN, and the OPEN
@@ -350,9 +367,10 @@ OWN = {
 #: Each member's OPEN builder, and the octets of its OPEN's fixed fields as it reads them.
 OPENERS = {2: (open2, 6), 3: (open3, 10)}
 
-#: The warning a construction makes rather than refuses (#3359): an Authentication
-#: Code, whose mechanism lies outside the RFCs (RFC 1163 and RFC 1267, section 4.2).
-ANOMALOUS = re.compile(r'unsupported Authentication Code: \d+$')
+#: The warnings a construction makes rather than refuses (#3359): an Authentication
+#: Code, whose mechanism lies outside the RFCs (RFC 1163 and RFC 1267, section 4.2),
+#: and :data:`FLAGGED`, of an UPDATE the RFCs allow (#4214).
+ANOMALOUS = re.compile(r'unsupported Authentication Code: \d+$|' + re.escape(FLAGGED) + '$')
 
 #: The fields of the OPEN :func:`open2` builds.
 OPEN = {'my_as': 65001, 'hold_time': 180}
@@ -647,12 +665,16 @@ class ClassfulFrameTests(ClassfulTestCase):
                                  (f'IPv4:TCP:{alias}', [f'{alias}: [Type 1] {ZERO_MARKER}']))
 
     def test_an_update_below_37_octets(self) -> None:
-        """Warns, cut or whole, as its Length is in the header the capture holds; no engine checks it."""
+        """Warns, cut or whole, as its Length is in the header the capture holds; no engine checks it, but
+        Wireshark flags a whole one's path attributes (#4214)."""
         raw, alias = update(ORIGIN + attr(0x40, 2, b'') + NEXT_HOP, b''), f'BGP-{self.version}'
         for keep, value in ((keep, value) for keep in range(len(raw) - 18) for value in MIMICS):
             with self.subTest(keep=keep, mimic=value), mimic(value):
                 ipv4, parsed = self.parse(raw, keep)
                 warned = [] if value in ('wireshark', 'scapy') else [f'{alias}: [Type 2] invalid length: 35']
+                if value == 'wireshark' and keep == len(raw) - 19:
+                    # NOTE: Whole, as Wireshark flags the path attributes it reads as withdrawn routes (#4214).
+                    warned = [f'{alias}: {FLAGGED}']
                 self.assertEqual((str(ipv4.protochain), parsed), (f'IPv4:TCP:{alias}', warned))
 
     def test_a_cut_open_of_another_version(self) -> None:
@@ -942,18 +964,25 @@ class ClassfulChainTests(ClassfulTestCase):
                 self.assertEqual((str(layer.protochain), layer.payload.info.error), ('BGP-2:Raw', f'BGP-2: {message}'))
 
     def test_a_marker_after_another(self) -> None:
-        """As unset under Wireshark too, whose dissect_bgp_pdu flags it, the first message's refused."""
+        """Flagged under Wireshark, whose dissect_bgp_pdu flags it, the first message's refused: an OPEN's as
+        unset, and another's, which the RFCs allow, warned of and built (#4213)."""
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2
         from pcapkit.protocols.application.bgpv3.protocol import BGPv3
 
         for version, klass in ((2, BGPv2), (3, BGPv3)):
             alias = f'BGP-{version}'
-            for tail, warned in ((msg(4, marker=ZEROS), []),
-                                 (OPENERS[version][0](marker=ZEROS), [f'{alias}: [Type 1] {ZERO_MARKER}'])):
+            opened = [f'{alias}: [Type 1] {ZERO_MARKER}']
+            # NOTE: A BGP-3 OPEN, as Wireshark throws on BGP-2's, below 29 octets, whatever its Marker.
+            for tail, warned in ((msg(4, marker=ZEROS), {'wireshark': [f'{alias}: {ZERO_MARKER}']}),
+                                 (open3(marker=ZEROS) if version == 3 else open2(marker=ZEROS, auth=b'abcd'),
+                                  dict.fromkeys(MIMICS, opened))):
                 raw = KEEPALIVE + tail
+                if version == 2 and tail[18] == 1:
+                    warned = {value: [*warned[value], f'{alias}: [Type 1] 4 octet(s) of Authentication Data, '
+                                      'with no Authentication Code'] for value in MIMICS}
                 for value in MIMICS:
                     chain = f'{alias}:Raw' if value == 'scapy' else f'{alias}:{alias}'
-                    expected = [] if value == 'scapy' else warned
+                    expected = [] if value == 'scapy' else warned.get(value, [])
                     with self.subTest(version=version, type=tail[18], mimic=value), mimic(value):
                         with collect_protocol_warnings() as parsed:
                             layer = klass(raw)
@@ -961,6 +990,25 @@ class ClassfulChainTests(ClassfulTestCase):
                             octets = klass.from_data(layer.info).data
                         self.assertEqual((str(layer.protochain), parsed, octets, rebuilt),
                                          (chain, expected, raw, expected))
+
+    def test_a_short_message_after_a_marker(self) -> None:
+        """Refused under Wireshark, which throws past it, as it does past one of a Marker of all ones (#4213)."""
+        from pcapkit.protocols.application.bgpv2.protocol import BGPv2
+        from pcapkit.protocols.application.bgpv3.protocol import BGPv3
+
+        for version, klass in ((2, BGPv2), (3, BGPv3)):
+            alias = f'BGP-{version}'
+            tails = [msg(2, bytes(size), marker=ZEROS) for size in (2, 3)]
+            for tail in (*tails, *((open2(marker=ZEROS),) if version == 2 else ())):
+                for value in MIMICS:
+                    with self.subTest(version=version, type=tail[18], length=len(tail), mimic=value), mimic(value):
+                        with warnings.catch_warnings():
+                            warnings.simplefilter('ignore')
+                            layer = klass(KEEPALIVE + tail)
+                        error = {'wireshark': f'{alias}: [Type {tail[18]}] invalid length: {len(tail)}',
+                                 'scapy': f'{alias}: {"[Type 1] " if tail[18] == 1 else ""}{ZERO_MARKER}'}.get(value)
+                        self.assertEqual((str(layer.protochain), layer.payload.info.get('error')),
+                                         (f'{alias}:Raw' if error else f'{alias}:{alias}', error))
 
     def test_a_stop_at_the_layer(self) -> None:
         from pcapkit.protocols.application.bgpv2.protocol import BGPv2

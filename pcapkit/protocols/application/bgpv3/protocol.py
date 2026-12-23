@@ -267,7 +267,7 @@ class BGPv3(BGP[Data_BGPv3, Schema_BGPv3],
         identifier = int.from_bytes(data[5:9], 'big')
         # NOTE: Wireshark and Scapy read a BGP-3 Identifier where BGP-4 lays its own out, and check none.
         self._check_classful_address(ipaddress.IPv4Address(identifier), '[Type 1] BGP Identifier', network=False,
-                                     mimic=self._mimic(wireshark='accept'))
+                                     site='rule')
         self._check_classful_open(code, data[10:])
         return Data_Open(
             version=version,
