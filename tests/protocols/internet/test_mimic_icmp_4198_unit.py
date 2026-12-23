@@ -324,8 +324,6 @@ class TestSitesICMPv6(unittest.TestCase):
                 ] if value == 'wireshark' else []))
 
 
-
-
 def node(kind: int, qtype: int, data: bytes) -> bytes:
     """A Node Information message of ``kind``, Code 0 and ``qtype``, then ``data`` (RFC 4620 section 4)."""
     return bytes([kind, 0, 0, 0, 0, qtype, 0, 0]) + bytes(range(1, 9)) + data
