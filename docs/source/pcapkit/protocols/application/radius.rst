@@ -73,7 +73,6 @@ attribute's octets as ``remainder``, so the packet rebuilds as captured.
    .. rubric:: Utilities
 
    .. automethod:: _make_data
-   .. automethod:: _mimic
    .. automethod:: _read_radius_attributes
    .. automethod:: _make_radius_attributes
    .. automethod:: _make_radius_remainder
@@ -114,7 +113,6 @@ attribute's octets as ``remainder``, so the packet rebuilds as captured.
    .. automethod:: _make_attr_long_extended
    .. automethod:: _make_attr_evs
    .. automethod:: _read_radius_value
-   .. automethod:: _mimic_radius_value
    .. automethod:: _make_radius_value
    .. automethod:: _read_radius_fragment
    .. automethod:: _check_radius_concat
