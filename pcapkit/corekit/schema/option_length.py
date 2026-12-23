@@ -20,7 +20,8 @@ both. It is one of the :mod:`pcapkit.corekit.schema` helpers.
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities import config
+from pcapkit.utilities.conformance import report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -93,8 +94,8 @@ def check_length(length: 'int', rule: 'Optional[Rule]', table: 'Mapping[Any, Map
                  message: 'Union[str, Callable[..., str]]' = '{name} length {length} is {wants}') -> 'None':
     """Report an option Length its specification or the engine mimicked does not allow.
 
-    Where :func:`~pcapkit.utilities.conformance.engine_verdict` finds the engine an
-    entry at ``site`` of ``table``, the entry decides: ``'accept'`` reads every
+    Where ``table`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
+    an entry at ``site``, the entry decides: ``'accept'`` reads every
     Length silently, and a rule flags a Length it breaks, which is refused where
     the rule's :attr:`~Length.refused` holds it, warned of and built where its
     :attr:`~Length.allowed` does, and otherwise as unset (:issue:`3316`). Elsewhere
@@ -132,7 +133,7 @@ def check_length(length: 'int', rule: 'Optional[Rule]', table: 'Mapping[Any, Map
             :func:`~pcapkit.utilities.conformance.report` warns.
 
     """
-    entry = engine_verdict(table, site)
+    entry = None if config.MIMIC is None else table.get(site, {}).get(config.MIMIC)
     if entry == 'accept':
         return
     verdict = None  # type: Optional[Verdict]

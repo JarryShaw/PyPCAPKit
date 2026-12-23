@@ -86,7 +86,8 @@ from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAtt
 from pcapkit.protocols.application.bgp.data import Update as Data_Update
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import (Rule, Rules, anomalous, engine_verdict, nonconforming,
+                                           report)
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -125,18 +126,18 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[BGP]], ...]' = (
 )
 
 
-def _wireshark_marker(chained: 'bool') -> 'Verdict':
-    """What Wireshark does with a Marker not all ones: ``'refuse'`` in a segment's
-    first message, where ``dissect_bgp`` finds none, and ``'flag'`` in one after
+def _wireshark_marker(chained: 'bool') -> 'bool':
+    """Whether Wireshark flags a Marker not all ones: :data:`False` in a segment's
+    first message, where ``dissect_bgp`` finds none, and :data:`True` in one after
     another."""
-    return 'flag' if chained else 'refuse'
+    return chained
 
 
-def _wireshark_classful_length(type_: 'int') -> 'Verdict':
-    """What Wireshark does with a BGP-2 or BGP-3 Length breaking a rule: ``'flag'``
+def _wireshark_classful_length(type_: 'int') -> 'bool':
+    """Whether Wireshark flags a BGP-2 or BGP-3 Length breaking a rule: :data:`True`
     for a KEEPALIVE, an OPEN and a Type 6 message, the Types ``bgp_length_is_valid``
-    checks, and ``'accept'`` otherwise."""
-    return 'flag' if type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6) else 'accept'
+    checks, and :data:`False` otherwise."""
+    return type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
 
 
 def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
@@ -177,21 +178,28 @@ def _wireshark_classful_update(data: 'bytes') -> 'Verdict':
 #: the site: Wireshark's ``dissect_bgp`` (:file:`dissectors/packet-bgp.c`) and
 #: Scapy 2.8.0's ``BGP`` layers (:file:`scapy/contrib/bgp.py`) read each as BGP-4's,
 #: and DPKT's ``TCP`` dispatches no port to its ``BGP`` (:ref:`mimic-mode-bgp`).
-_MIMIC_RULES = {
+_MIMIC_RULES = Rules(
     # A Marker not all ones: an OPEN's (RFC 1163 and RFC 1267, section 4.1), and another's.
-    'marker': {'wireshark': _wireshark_marker, 'scapy': 'refuse'},
-    'classful_marker': {'wireshark': _wireshark_marker, 'scapy': 'refuse'},
+    Rule('marker', 'scapy', 'refuse'),
+    Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),
+    Rule('marker', 'wireshark', 'refuse'),
+    Rule('classful_marker', 'scapy', 'refuse'),
+    Rule('classful_marker', 'wireshark', 'flag', when=_wireshark_marker),
+    Rule('classful_marker', 'wireshark', 'refuse'),
     # A Type the RFCs do not assign.
-    'type': {'wireshark': _wireshark_classful_message, 'scapy': _scapy_classful_message},
+    Rule('type', 'wireshark', _wireshark_classful_message),
+    Rule('type', 'scapy', _scapy_classful_message),
     # A Length over 4096, a KEEPALIVE's other than 19, or an UPDATE's below 37 (section 6.1).
-    'length': {'wireshark': _wireshark_classful_length, 'scapy': 'accept'},
+    Rule('length', 'scapy', 'accept'),
+    Rule('length', 'wireshark', 'flag', when=_wireshark_classful_length),
+    Rule('length', 'wireshark', 'accept'),
     # A message short of BGP-4's layout, which both engines read it by and throw past.
-    'short': {'wireshark': 'refuse', 'scapy': 'refuse'},
+    Rule('short', ('wireshark', 'scapy'), 'refuse'),
     # An UPDATE, which Wireshark reads by BGP-4's layout (RFC 1163 and RFC 1267, section 4.3).
-    'update': {'wireshark': _wireshark_classful_update},
+    Rule('update', 'wireshark', _wireshark_classful_update),
     # Any other rule, which neither engine checks.
-    'rule': {'wireshark': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+    Rule('rule', ('wireshark', 'scapy'), 'accept'),
+)
 
 
 class BGPContext(ProtocolContext):

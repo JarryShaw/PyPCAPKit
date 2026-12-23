@@ -96,12 +96,14 @@ class RSVPVerdictTests(unittest.TestCase):
     def test_contents_callable_runs_under_wireshark_alone(self) -> None:
         from pcapkit.const.rsvp.class_num import ClassNum
         from pcapkit.protocols.application.rsvp import protocol
-        from pcapkit.utilities.conformance import engine_verdict
+        from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 
         args = (ClassNum.SESSION, 1, 4, 0, 0, bytes(4))
-        rules = protocol._MIMIC_RULES  # pylint: disable=protected-access
-        spy = mock.Mock(wraps=protocol.RSVP._mimic_rsvp_contents)  # pylint: disable=protected-access
-        with mock.patch.dict(rules['contents'], {'wireshark': spy}):
+        decider = protocol.RSVP._mimic_rsvp_contents  # pylint: disable=protected-access
+        spy = mock.Mock(wraps=decider)
+        rules = Rules(*(Rule(rule.site, rule.engines, spy, rule.when) if rule.verdict is decider else rule
+                        for rule in protocol._MIMIC_RULES))  # pylint: disable=protected-access
+        with mock.patch.object(protocol, '_MIMIC_RULES', rules):
             for value, expected in zip(ENGINES, (None, 'refuse', None, 'accept')):
                 with self.subTest(mimic=value), mimic(value):
                     spy.reset_mock()

@@ -30,6 +30,7 @@ which implements the extractor for the Extensible Authentication Protocol
 
 """
 import collections
+import operator
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ from pcapkit.protocols.link.eap.data import Text as Data_Text
 from pcapkit.protocols.link.eap.schema import EAP as Schema_EAP
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -58,7 +59,6 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.protocols.link.eap.data import TypeData as Data_TypeData
-    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of a Type-Data registered as a callable -- the Type and the
     #: Type-Data's octets, to its data model.
@@ -70,20 +70,20 @@ if TYPE_CHECKING:
 __all__ = ['EAP']
 
 
-def _wireshark_identity(data: 'bytes') -> 'Optional[Literal["flag"]]':
-    """What Wireshark does with an Identity's Type-Data breaking none of its text rules.
+def _wireshark_identity(data: 'bytes') -> 'bool':
+    """Whether Wireshark flags an Identity's Type-Data breaking none of its text rules.
 
     Args:
         data: The Type-Data.
 
     Returns:
-        ``'flag'`` where an octet of it is not printable ASCII, a null or one
+        :data:`True` where an octet of it is not printable ASCII, a null or one
         not UTF-8 among them, as ``dissect_eap`` in
-        :file:`epan/dissectors/packet-eap.c` flags it; :obj:`None` otherwise.
+        :file:`epan/dissectors/packet-eap.c` flags it; :data:`False` otherwise.
 
     """
     if all(0x20 <= octet < 0x7F for octet in data):
-        return None
+        return False
     # Wireshark spares the identity dissect_eap_identity_3gpp in packet-eap.c takes for an
     # Encrypted IMSI: a null, then printable ASCII whose second token split at commas opens
     # CertificateSerialNumber= in any letter case. Its realm and MCC/MNC checks past that
@@ -91,31 +91,59 @@ def _wireshark_identity(data: 'bytes') -> 'Optional[Literal["flag"]]':
     tokens = data[1:].split(b',')
     if (len(data) >= 2 and data[0] == 0 and all(0x20 <= octet < 0x7F for octet in data[1:])
             and len(tokens) >= 2 and tokens[1].lower().startswith(b'certificateserialnumber=')):
-        return None
-    return 'flag'
+        return False
+    return True
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+def _wireshark_typed_bare(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool':
+    """Whether Wireshark refuses a Length below 4: a Request or a Response whose packet ends there.
+
+    Args:
+        typed: Whether the Code is a Request or a Response.
+        untyped: Whether it is a Success or a Failure.
+        bare: Whether the packet ends after the Length.
+
+    """
+    return typed and bare
+
+
+def _scapy_bare_typed(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool':
+    """Whether Scapy 2.8.0 refuses a Length below 4: a packet ending there that is not a Success or a Failure.
+
+    Args:
+        typed: Whether the Code is a Request or a Response.
+        untyped: Whether it is a Success or a Failure.
+        bare: Whether the packet ends after the Length.
+
+    """
+    return bare and not untyped
+
+
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark's
 #: ``dissect_eap`` (:file:`epan/dissectors/packet-eap.c`) and Scapy 2.8.0's ``EAP``
 #: (:file:`scapy/layers/eap.py`), as DPKT has no EAP (:ref:`mimic-mode-eap`).
-#: A callable is called with what its site reads of the octets.
-_MIMIC_RULES = {
+#: A predicate is called with what its site reads of the octets.
+_MIMIC_RULES = Rules(
     # A Length below 4, given whether the Code is a Request or a Response, whether it is a Success
     # or a Failure, and whether the packet ends there, where Wireshark reads the Type of the first
     # and Scapy of all but the second, and each throws on finding none.
-    'length': {'wireshark': lambda typed, untyped, bare: 'refuse' if typed and bare else None,
-               'scapy': lambda typed, untyped, bare: 'refuse' if bare and not untyped else 'accept'},
+    Rule('length', 'wireshark', 'refuse', when=_wireshark_typed_bare),
+    Rule('length', 'scapy', 'refuse', when=_scapy_bare_typed),
+    Rule('length', 'scapy', 'accept'),
     # A Request or a Response of no Type, given whether the packet ends after the Length.
-    'type': {'wireshark': lambda bare: 'refuse' if bare else 'accept',
-             'scapy': lambda bare: 'refuse' if bare else 'accept'},
+    Rule('type', 'wireshark', 'refuse', when=bool),
+    Rule('type', 'wireshark', 'accept'),
+    Rule('type', 'scapy', 'refuse', when=bool),
+    Rule('type', 'scapy', 'accept'),
     # A Success or a Failure carrying data, a Nak in a Request, and a Nak's invalid types.
-    'eap': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('eap', ('wireshark', 'scapy'), 'accept'),
     # A text Type-Data breaking its rules, given whether it is an Identity's, which Wireshark flags.
-    'text': {'wireshark': lambda identity: None if identity else 'accept', 'scapy': 'accept'},
+    Rule('text', 'scapy', 'accept'),
+    Rule('text', 'wireshark', 'accept', when=operator.not_),
     # An Identity's Type-Data breaking none of them, given the Type-Data.
-    'identity': {'wireshark': _wireshark_identity},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+    Rule('identity', 'wireshark', 'flag', when=_wireshark_identity),
+)
 
 
 class EAP(Link[Data_EAP, Schema_EAP],

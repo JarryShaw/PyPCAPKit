@@ -27,6 +27,7 @@ Octets      Bits        Name                    Description
 import collections.abc
 import hashlib
 import ipaddress
+import operator
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
@@ -279,7 +280,8 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import (Rule, Rules, anomalous, engine_verdict, nonconforming,
+                                           report)
 from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
                                            scapy_reads_captured)
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
@@ -287,8 +289,8 @@ from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, NoReturn,
-                        Optional, Tuple, Union)
+    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, Optional, Tuple,
+                        Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
     from typing_extensions import Literal
@@ -352,8 +354,8 @@ def _make_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
     return Cover(octets)
 
 
-def _wireshark_record_overrun(start: 'int', end: 'int', length: 'int') -> 'Literal["accept", "refuse"]':
-    """What Wireshark does with an MLDv2 Report whose Number of Records or Aux Data Len runs past it.
+def _wireshark_record_overrun(start: 'int', end: 'int', length: 'int') -> 'bool':
+    """Whether Wireshark refuses an MLDv2 Report whose Number of Records or Aux Data Len runs past it.
 
     Args:
         start: The octet the record starts at, past the 8 ahead of the records.
@@ -361,160 +363,165 @@ def _wireshark_record_overrun(start: 'int', end: 'int', length: 'int') -> 'Liter
         length: The message's length.
 
     Returns:
-        ``'refuse'`` where the message ends past the record's start and inside
-        that field, where ``dissect_mldrv2`` throws; ``'accept'`` otherwise
+        :data:`True` where the message ends past the record's start and inside
+        that field, where ``dissect_mldrv2`` throws; :data:`False` otherwise
         (:issue:`3444`).
 
     """
-    return 'refuse' if 8 + start < length < 8 + end else 'accept'
+    return 8 + start < length < 8 + end
 
 
-def _wireshark_cga_parameters(field: 'bytes') -> 'Optional[Literal["refuse"]]':
-    """What Wireshark does with CGA Parameters that hold no whole fields.
+def _wireshark_cga_parameters(field: 'bytes') -> 'bool':
+    """Whether Wireshark refuses CGA Parameters that hold no whole fields.
 
     Args:
         field: The option's CGA Parameters and Padding.
 
     Returns:
-        ``'refuse'`` where they end before the public key's DER length, or hold
-        no DER encoding there; :data:`None` otherwise, as unset.
+        :data:`True` where they end before the public key's DER length, or hold
+        no DER encoding there; :data:`False` otherwise, as unset.
 
     """
-    return 'refuse' if len(field) < 27 or der_size(field[25:])[0] is None else None
+    return len(field) < 27 or der_size(field[25:])[0] is None
 
 
-def _wireshark_public_key(tag: 'int') -> 'Optional[Literal["accept"]]':
-    """What Wireshark does with a CGA public key that is not one DER SEQUENCE.
+def _wireshark_public_key(tag: 'int') -> 'bool':
+    """Whether Wireshark accepts a CGA public key that is not one DER SEQUENCE.
 
     Args:
         tag: The key's first octet.
 
     Returns:
-        ``'accept'`` for a SEQUENCE's tag, whose length DER bars; :data:`None`
+        :data:`True` for a SEQUENCE's tag, whose length DER bars; :data:`False`
         for any other, as unset.
 
     """
-    return 'accept' if tag == 0x30 else None
+    return tag == 0x30
 
 
-def _wireshark_domain_name(name: 'bytes') -> 'Literal["accept", "flag"]':
-    """What Wireshark does with a Trust Anchor Name of Name Type 2.
+def _wireshark_domain_name(name: 'bytes') -> 'bool':
+    """Whether Wireshark flags a Trust Anchor Name of Name Type 2.
 
     Args:
         name: The Name.
 
     Returns:
-        ``'flag'`` for one with a nonzero octet past its first zero, as ASCII,
+        :data:`True` for one with a nonzero octet past its first zero, as ASCII,
         each octet over 0x7F read as U+FFFD's 3 octets, up to the Name's length,
         which tshark flags (:file:`proto.c`), so it is as unset (:issue:`3316`);
-        ``'accept'`` otherwise.
+        :data:`False` otherwise.
 
     """
     text = name.decode('ascii', 'replace').encode()
     zero = text.find(b'\0')
-    return 'flag' if zero >= 0 and any(text[zero:len(name)]) else 'accept'
+    return zero >= 0 and any(text[zero:len(name)])
 
 
-def _wireshark_aro_length(layer: 'ICMPv6', schema: 'Schema_AddressRegistrationOption') -> 'Optional[Literal["refuse"]]':
-    """What Wireshark does with an ARO whose Length is not 2.
+def _wireshark_aro_length(layer: 'ICMPv6', schema: 'Schema_AddressRegistrationOption') -> 'bool':
+    """Whether Wireshark refuses an ARO whose Length is not 2.
 
     Args:
         layer: The ICMPv6 layer reading the option.
         schema: The option's schema.
 
     Returns:
-        ``'refuse'`` for a Length of 1 whose EUI-64 runs past the option, as
-        :meth:`ICMPv6._aro_eui64_short` tells; :data:`None` otherwise, as unset.
+        :data:`True` for a Length of 1 whose EUI-64 runs past the option, as
+        :meth:`ICMPv6._aro_eui64_short` tells; :data:`False` otherwise, as unset.
 
     """
     if schema.length == 1 and layer._aro_eui64_short(schema):  # pylint: disable=protected-access
-        return 'refuse'
-    return None
+        return True
+    return False
 
 
-def _wireshark_capability_bits(length: 'int') -> 'Optional[Literal["accept"]]':
-    """What Wireshark does with a 6CIO's unassigned bits set.
+def _wireshark_capability_bits(length: 'int') -> 'bool':
+    """Whether Wireshark accepts a 6CIO's unassigned bits set.
 
     Args:
         length: The option's Length.
 
     Returns:
-        ``'accept'`` for a Length of 1; :data:`None` for a longer one, as unset.
+        :data:`True` for a Length of 1; :data:`False` for a longer one, as unset.
 
     """
-    return 'accept' if length <= 1 else None
+    return length <= 1
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
 #: :ref:`mimic-mode-icmpv6` (:issue:`4198`).
-_MIMIC_RULES = {
+_MIMIC_RULES = Rules(
     # A Neighbor Discovery or Inverse ND message's code, and an Inverse ND message missing a
     # required option.
-    'nd_code': {'wireshark': 'accept', 'scapy': 'accept'},
-    'ind_options': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('nd_code', ('wireshark', 'scapy'), 'accept'),
+    Rule('ind_options', ('wireshark', 'scapy'), 'accept'),
     # A Router Renumbering Prefix Control Operation.
-    'prefix_control': {'wireshark': 'accept'},
+    Rule('prefix_control', 'wireshark', 'accept'),
     # A Node Information TTL, octets past a Reply's whole addresses, and a Subject or reply name.
-    'node_information_ttl': {'wireshark': 'accept', 'scapy': 'accept'},
-    'node_addresses': {'wireshark': 'refuse', 'scapy': 'accept'},
-    'subject_pointer': {'wireshark': 'accept', 'scapy': 'accept'},
-    'node_name_limit': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('node_information_ttl', ('wireshark', 'scapy'), 'accept'),
+    Rule('node_addresses', 'wireshark', 'refuse'),
+    Rule('node_addresses', 'scapy', 'accept'),
+    Rule('subject_pointer', ('wireshark', 'scapy'), 'accept'),
+    Rule('node_name_limit', ('wireshark', 'scapy'), 'accept'),
     # A Subject Address, given the octets held, and a TTL the Data holds no whole one of, structural
     # refusals.
-    'subject_short': {'wireshark': lambda held: None if held else 'accept'},
-    'ttl_short': {'scapy': 'accept'},
+    Rule('subject_short', 'wireshark', 'accept', when=operator.not_),
+    Rule('ttl_short', 'scapy', 'accept'),
     # Octets past a Home Agent Address Discovery Reply's whole addresses.
-    'haad_addresses': {'wireshark': 'refuse', 'scapy': 'accept'},
+    Rule('haad_addresses', 'wireshark', 'refuse'),
+    Rule('haad_addresses', 'scapy', 'accept'),
     # A Certification Path Solicitation or Advertisement's code, and a Solicitation's Identifier.
-    'cp_code': {'wireshark': 'accept', 'dpkt': 'accept'},
-    'cps_identifier': {'wireshark': 'accept'},
+    Rule('cp_code', ('wireshark', 'dpkt'), 'accept'),
+    Rule('cps_identifier', 'wireshark', 'accept'),
     # A Multicast Router Advertisement's interval.
-    'mra_interval': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('mra_interval', ('wireshark', 'scapy'), 'accept'),
     # A deprecated FMIPv6 subtype.
-    'fmipv6_subtype': {'wireshark': 'accept'},
+    Rule('fmipv6_subtype', 'wireshark', 'accept'),
     # An ILNPv6 Locator Update with no locator.
-    'ilnp_locators': {'wireshark': 'accept'},
+    Rule('ilnp_locators', 'wireshark', 'accept'),
     # A Duplicate Address Request or Confirmation breaking a rule.
-    'duplicate_address': {'wireshark': 'accept'},
+    Rule('duplicate_address', 'wireshark', 'accept'),
     # An Address List or RDNSS option length, a Trust Anchor pad length, and a DNSSL domain name
     # over its limit.
-    'address_list_length': {'wireshark': 'accept', 'scapy': 'accept'},
-    'trust_anchor_pad': {'wireshark': 'refuse'},
-    'rdnss_length': {'wireshark': 'accept', 'scapy': 'accept'},
-    'dnssl_name_length': {'scapy': 'accept'},
+    Rule('address_list_length', ('wireshark', 'scapy'), 'accept'),
+    Rule('trust_anchor_pad', 'wireshark', 'refuse'),
+    Rule('rdnss_length', ('wireshark', 'scapy'), 'accept'),
+    Rule('dnssl_name_length', 'scapy', 'accept'),
     # MLDv2 sources past the message.
-    'mld_num_sources': {'wireshark': 'refuse', 'scapy': 'accept'},
-    'mld_record_overrun': {'wireshark': _wireshark_record_overrun},
+    Rule('mld_num_sources', 'wireshark', 'refuse'),
+    Rule('mld_num_sources', 'scapy', 'accept'),
+    Rule('mld_record_overrun', 'wireshark', 'refuse', when=_wireshark_record_overrun),
+    Rule('mld_record_overrun', 'wireshark', 'accept'),
     # MLDv2 records counted past the octets built, given where the first starts and their size, which
     # Wireshark builds from their end on.
-    'mld_records_built': {'wireshark': lambda start, size: 'accept' if start == size else None},
+    Rule('mld_records_built', 'wireshark', 'accept', when=operator.eq),
     # A CGA option's Pad Length, Extension Fields, CGA Parameters, collision count and public key.
-    'cga_pad': {'wireshark': 'refuse'},
-    'cga_extensions': {'wireshark': 'accept'},
-    'cga_parameters': {'wireshark': _wireshark_cga_parameters},
-    'cga_collision_count': {'wireshark': 'accept'},
-    'cga_public_key': {'wireshark': _wireshark_public_key},
+    Rule('cga_pad', 'wireshark', 'refuse'),
+    Rule('cga_extensions', 'wireshark', 'accept'),
+    Rule('cga_parameters', 'wireshark', 'refuse', when=_wireshark_cga_parameters),
+    Rule('cga_collision_count', 'wireshark', 'accept'),
+    Rule('cga_public_key', 'wireshark', 'accept', when=_wireshark_public_key),
     # A Trust Anchor option's Name of each Name Type.
-    'trust_anchor_der': {'wireshark': 'refuse'},
-    'trust_anchor_sequence': {'wireshark': 'accept'},
-    'trust_anchor_domain_name': {'wireshark': _wireshark_domain_name},
-    'trust_anchor_ski': {'wireshark': 'accept'},
-    'trust_anchor_name_type': {'wireshark': 'accept'},
+    Rule('trust_anchor_der', 'wireshark', 'refuse'),
+    Rule('trust_anchor_sequence', 'wireshark', 'accept'),
+    Rule('trust_anchor_domain_name', 'wireshark', 'flag', when=_wireshark_domain_name),
+    Rule('trust_anchor_domain_name', 'wireshark', 'accept'),
+    Rule('trust_anchor_ski', 'wireshark', 'accept'),
+    Rule('trust_anchor_name_type', 'wireshark', 'accept'),
     # A Certificate option's X.509 certificate.
-    'certificate_der': {'wireshark': 'refuse'},
-    'certificate_length': {'wireshark': 'accept'},
+    Rule('certificate_der', 'wireshark', 'refuse'),
+    Rule('certificate_length', 'wireshark', 'accept'),
     # An ARO's prefix length, status, I field and Length.
-    'aro_prefix_length': {'wireshark': 'accept'},
-    'aro_status': {'wireshark': 'accept'},
-    'aro_i_field': {'wireshark': 'accept'},
-    'aro_length': {'wireshark': _wireshark_aro_length},
+    Rule('aro_prefix_length', 'wireshark', 'accept'),
+    Rule('aro_status', 'wireshark', 'accept'),
+    Rule('aro_i_field', 'wireshark', 'accept'),
+    Rule('aro_length', 'wireshark', 'refuse', when=_wireshark_aro_length),
     # A 6LoWPAN Context option's Context Length and Length, and a 6CIO's bits and Length.
-    'context_length': {'wireshark': 'accept'},
-    'context_option_length': {'wireshark': 'accept'},
-    'capability_bits': {'wireshark': _wireshark_capability_bits},
-    'capability_length': {'wireshark': 'flag'},
-}  # type: dict[str, dict[str, Verdict | Callable[..., Optional[Verdict]]]]
+    Rule('context_length', 'wireshark', 'accept'),
+    Rule('context_option_length', 'wireshark', 'accept'),
+    Rule('capability_bits', 'wireshark', 'accept', when=_wireshark_capability_bits),
+    Rule('capability_length', 'wireshark', 'flag'),
+)
 
 
 class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],

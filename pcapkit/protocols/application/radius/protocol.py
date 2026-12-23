@@ -68,7 +68,7 @@ from pcapkit.protocols.application.radius.data import Time as Data_Time
 from pcapkit.protocols.application.radius.data import TLVs as Data_TLVs
 from pcapkit.protocols.application.radius.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.radius.schema import RADIUS as Schema_RADIUS
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -80,7 +80,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.corekit.schema.option_length import Rule as LengthRule
     from pcapkit.protocols.link.eap.protocol import EAP
     from pcapkit.utilities.conformance import Verdict
 
@@ -139,16 +139,16 @@ _VALUES = {
 }  # type: dict[Enum_Attribute, ModuleDescriptor[IntEnum]]
 
 
-def _wireshark_code(code: 'int') -> 'Literal["accept", "refuse"]':
-    """What Wireshark does with a packet of ``code``: ``'accept'`` where
+def _wireshark_code(code: 'int') -> 'bool':
+    """Whether Wireshark reads a packet of ``code``: where
     :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES`
-    lists it, and ``'refuse'`` otherwise, as ``is_radius`` takes it for no
+    lists it, and it refuses one otherwise, as ``is_radius`` takes it for no
     RADIUS packet."""
-    return 'accept' if code in RADIUS_WIRESHARK_CODES else 'refuse'
+    return code in RADIUS_WIRESHARK_CODES
 
 
-def _wireshark_value(name: 'object', data: 'bytes') -> 'Optional[Literal["accept"]]':
-    """What Wireshark does with a value breaking its data type's format.
+def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
+    """Whether Wireshark reads a value breaking its data type's format silently.
 
     Args:
         name: The value's data type, by its method name in
@@ -156,11 +156,11 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'Optional[Literal["accept
         data: Value.
 
     Returns:
-        :obj:`None` where ``dissect_attribute_value_pairs`` or ``radius_tlv``
+        :data:`False` where ``dissect_attribute_value_pairs`` or ``radius_tlv``
         flags it with ``ei_radius_invalid_length``: a value short of the octets
         :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM`
         gives its data type, or a TLV short of its TLV-Type and TLV-Length, or
-        whose TLV-Length is below 2 or runs past the value; ``'accept'``
+        whose TLV-Length is below 2 or runs past the value; :data:`True`
         otherwise, as Wireshark only names the value wrong in its item.
 
     """
@@ -168,12 +168,10 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'Optional[Literal["accept
         offset = 0
         while offset < len(data):
             if len(data) - offset < 2 or not 2 <= data[offset + 1] <= len(data) - offset:
-                return None
+                return False
             offset += data[offset + 1]
-        return 'accept'
-    if isinstance(name, str) and len(data) < RADIUS_WIRESHARK_MINIMUM.get(name, 0):
-        return None
-    return 'accept'
+        return True
+    return not (isinstance(name, str) and len(data) < RADIUS_WIRESHARK_MINIMUM.get(name, 0))
 
 
 #: What each engine does with a packet breaking a rule, keyed by the rule:
@@ -183,13 +181,17 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'Optional[Literal["accept
 #: (:file:`scapy/layers/radius.py`) checks none, and reads a packet short of its
 #: Length on the wire; DPKT's ``UDP`` dispatches no port to its ``RADIUS``
 #: (:ref:`mimic-mode-radius`).
-_MIMIC_RULES = {
-    'wire': {'scapy': 'accept'},
-    'length': {'wireshark': 'refuse', 'scapy': 'accept'},
-    'code': {'wireshark': _wireshark_code, 'scapy': 'accept'},
-    'value': {'wireshark': _wireshark_value, 'scapy': 'accept'},
-    'rule': {'wireshark': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+_MIMIC_RULES = Rules(
+    Rule('wire', 'scapy', 'accept'),
+    Rule('length', 'wireshark', 'refuse'),
+    Rule('length', 'scapy', 'accept'),
+    Rule('code', 'scapy', 'accept'),
+    Rule('code', 'wireshark', 'accept', when=_wireshark_code),
+    Rule('code', 'wireshark', 'refuse'),
+    Rule('value', 'scapy', 'accept'),
+    Rule('value', 'wireshark', 'accept', when=_wireshark_value),
+    Rule('rule', ('wireshark', 'scapy'), 'accept'),
+)
 
 
 class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
@@ -1756,7 +1758,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         return parser, constructor
 
     def _check_radius_size(self, code: 'AttributeCode', dtype: 'str', data: 'bytes',
-                           rule: 'Optional[Rule]' = None) -> 'None':
+                           rule: 'Optional[LengthRule]' = None) -> 'None':
         """Check a value's octets against those its data type takes (:rfc:`8044#section-3`).
 
         Args:

@@ -138,7 +138,7 @@ from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_Vendo
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -149,7 +149,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.corekit.schema.option_length import Rule as LengthRule
     from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an option's data, given its code and octets.
@@ -179,8 +179,8 @@ _MEMBERS = (
 )  # type: tuple[ModuleDescriptor[DHCP], ...]
 
 
-def _wireshark_client_ndi(data: 'bytes') -> 'Verdict':
-    """What Wireshark does with a Client Network Interface Identifier option of a length other than its size.
+def _wireshark_client_ndi(data: 'bytes') -> 'bool':
+    """Whether Wireshark refuses a Client Network Interface Identifier option of a length other than its size.
 
     Its handler reads the option by its type, so more than the length decides,
     and throws where it reads past the option's data.
@@ -189,16 +189,15 @@ def _wireshark_client_ndi(data: 'bytes') -> 'Verdict':
         data: Option data.
 
     Returns:
-        ``'refuse'`` where it reads past ``data``, as for no octets, or a type 1
-        short of its 3; ``'accept'`` otherwise, where it reads the option
-        without expert info.
+        Whether it reads past ``data``, as for no octets, or a type 1 short of
+        its 3; otherwise it reads the option without expert info.
 
     """
-    return 'refuse' if not data or (data[0] == 1 and len(data) < 3) else 'accept'
+    return not data or (data[0] == 1 and len(data) < 3)
 
 
-def _wireshark_subnet_selection(data: 'bytes') -> 'Optional[Verdict]':
-    """What Wireshark does with a Subnet Selection option of a length other than its size.
+def _wireshark_subnet_selection(data: 'bytes') -> 'bool':
+    """Whether Wireshark reads a Subnet Selection option of a length other than its size silently.
 
     Its handler reads the option by its ``ipv4_list`` type, at any multiple of
     4, which no bounded Length range holds, as concatenated instances take any
@@ -208,24 +207,25 @@ def _wireshark_subnet_selection(data: 'bytes') -> 'Optional[Verdict]':
         data: Option data.
 
     Returns:
-        ``'accept'`` at a multiple of 4, which it reads without expert info;
-        :obj:`None` where it flags the length, which
+        Whether it is a multiple of 4, which it reads without expert info;
+        otherwise it flags the length, which
         :func:`~pcapkit.corekit.schema.option_length.check_length` checks.
 
     """
-    return None if len(data) % 4 else 'accept'
+    return not len(data) % 4
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-dhcp` lists (:issue:`4198`): an option of a fixed size by
 #: its code, where no Length rule of ``_MIMIC_SIZES`` holds Wireshark's, and a
 #: Domain Search name as ``'domain_name'``.
-_DHCP_MIMIC = {
-    Enum_Option.Client_NDI: {'wireshark': _wireshark_client_ndi},
-    Enum_Option.Subnet_Selection_Option: {'wireshark': _wireshark_subnet_selection},
-    'domain_name': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-}  # type: dict[int | str, dict[str, Verdict | Callable[[bytes], Optional[Verdict]]]]
+_DHCP_MIMIC = Rules(
+    Rule(Enum_Option.Client_NDI, 'wireshark', 'refuse', when=_wireshark_client_ndi),
+    Rule(Enum_Option.Client_NDI, 'wireshark', 'accept'),
+    Rule(Enum_Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection),
+    Rule('domain_name', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+)
 
 
 class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -2505,7 +2505,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             out += self._make_vector(value, size=1)
         return bytes(out)
 
-    def _check_dhcp_length(self, code: 'Enum_Option', data: 'bytes', rule: 'Rule') -> 'None':
+    def _check_dhcp_length(self, code: 'Enum_Option', data: 'bytes', rule: 'LengthRule') -> 'None':
         """Refuse an option's data of a Length its reader does not decode.
 
         Args:

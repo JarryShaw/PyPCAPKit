@@ -541,7 +541,7 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -2455,66 +2455,74 @@ def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
     return joined
 
 
-def _rule_verdict(engine: 'str', dtls_read: 'bool', dtls: 'bool', refused_by: 'tuple[str, ...]',
-                  flagged_by: 'tuple[str, ...]') -> 'Optional[Verdict]':
-    """What ``engine`` does with a value :meth:`SSL._conform` reports.
-
-    Args:
-        engine: The engine.
-        dtls_read: Whether ``engine`` dissects DTLS.
-        dtls: Whether the record is DTLS's.
-        refused_by: The engines that refuse the value.
-        flagged_by: The engines that read it on but flag it.
-
-    Returns:
-        :obj:`None` for a DTLS record ``engine`` does not dissect; otherwise
-        ``'refuse'`` where ``refused_by`` names it, ``'flag'`` where
-        ``flagged_by`` does, and ``'accept'`` elsewhere.
-
-    """
-    if dtls and not dtls_read:
-        return None
-    if engine in refused_by:
-        return 'refuse'
-    return 'flag' if engine in flagged_by else 'accept'
+def _dtls(dtls: 'bool', *_: 'Any') -> 'bool':
+    """Whether the record is DTLS's, which neither DPKT nor Scapy dissects."""
+    return dtls
 
 
-def _scapy_params_verdict(dtls: 'bool', params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'Optional[Verdict]':
-    """What Scapy does with a ``ServerKeyExchange``'s ``params``.
-
-    Args:
-        dtls: Whether the record is DTLS's.
-        params: The parameters.
-
-    Returns:
-        :obj:`None` for a DTLS record, which Scapy does not dissect; otherwise
-        ``'refuse'`` where :func:`_scapy_unloaded` finds it loads no key from
-        them, and ``'accept'`` elsewhere.
-
-    """
-    if dtls:
-        return None
-    return 'refuse' if _scapy_unloaded(params) else 'accept'
+def _wireshark_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
+    """Whether Wireshark refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
+    return 'wireshark' in refused_by
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them (:ref:`mimic-mode-ssl`).
-_SSL_MIMIC = {
+def _dpkt_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
+    """Whether DPKT refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
+    return 'dpkt' in refused_by
+
+
+def _scapy_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
+    """Whether Scapy refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
+    return 'scapy' in refused_by
+
+
+def _wireshark_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
+                     flagged_by: 'tuple[str, ...]') -> 'bool':
+    """Whether Wireshark flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
+    return 'wireshark' in flagged_by
+
+
+def _dpkt_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
+                flagged_by: 'tuple[str, ...]') -> 'bool':
+    """Whether DPKT flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
+    return 'dpkt' in flagged_by
+
+
+def _scapy_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
+                 flagged_by: 'tuple[str, ...]') -> 'bool':
+    """Whether Scapy flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
+    return 'scapy' in flagged_by
+
+
+def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
+                           params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
+    """Whether Scapy refuses a ``ServerKeyExchange``'s ``params``: where
+    :func:`_scapy_unloaded` finds it loads no key from them."""
+    return _scapy_unloaded(params)
+
+
+#: Each site's verdicts, as :class:`~pcapkit.utilities.conformance.Rule` records
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads (:ref:`mimic-mode-ssl`).
+_SSL_MIMIC = Rules(
     # A value SSL._conform reports, given the record's DTLS-ness and the site's refused_by
     # and flagged_by. Wireshark's dissectors, in packet-tls.c, packet-dtls.c and
     # packet-tls-utils.c, read every other value on silently, and so do DPKT's and Scapy's
     # TLS ones; neither dissects DTLS.
-    'ssl': {
-        'wireshark': functools.partial(_rule_verdict, 'wireshark', True),
-        'dpkt': functools.partial(_rule_verdict, 'dpkt', False),
-        'scapy': functools.partial(_rule_verdict, 'scapy', False),
-    },
+    Rule('ssl', ('dpkt', 'scapy'), None, when=_dtls),
+    Rule('ssl', 'wireshark', 'refuse', when=_wireshark_refuses),
+    Rule('ssl', 'dpkt', 'refuse', when=_dpkt_refuses),
+    Rule('ssl', 'scapy', 'refuse', when=_scapy_refuses),
+    Rule('ssl', 'wireshark', 'flag', when=_wireshark_flags),
+    Rule('ssl', 'dpkt', 'flag', when=_dpkt_flags),
+    Rule('ssl', 'scapy', 'flag', when=_scapy_flags),
+    Rule('ssl', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     # A TrustedAuthority of an IdentifierType RFC 6066 does not define, for which
     # ssl_dissect_hnd_hello_ext_trusted_ca_keys reads no identifier.
-    'identifier_type': {'wireshark': 'accept'},
+    Rule('identifier_type', 'wireshark', 'accept'),
     # A ServerKeyExchange's params Scapy's register_pubkey loads no key from, keeping the message Raw.
-    'server_key_exchange': {'scapy': _scapy_params_verdict},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+    Rule('server_key_exchange', 'scapy', None, when=_dtls),
+    Rule('server_key_exchange', 'scapy', 'refuse', when=_scapy_unloaded_params),
+    Rule('server_key_exchange', 'scapy', 'accept'),
+)
 
 
 class TLSContext(ProtocolContext):

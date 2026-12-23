@@ -52,7 +52,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.snmpv2.pdu_type import PDUType as Enum_PDUType
 from pcapkit.protocols.application.snmp.const import SNMP_INT32_MAX
-from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
+from pcapkit.protocols.application.snmp.protocol import SNMP, _rules, _unbounded, load_pycrate
 from pcapkit.protocols.application.snmpv3.const import (_SNMPV3_MIMIC, SNMPV3_AUTH_FLAG,
                                                         SNMPV3_CONFIRMED, SNMPV3_FLAGS_LENGTH,
                                                         SNMPV3_MAX_SIZE_MIN, SNMPV3_PRIV_FLAG,
@@ -167,7 +167,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
     #: :data:`~pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC` and the PDU's
     #: of :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` but Scapy's,
     #: with Wireshark flagging an empty msgUserName.
-    _mimic = _SNMPV3_MIMIC
+    _mimic = _rules(_SNMPV3_MIMIC)
 
     ##########################################################################
     # Properties.

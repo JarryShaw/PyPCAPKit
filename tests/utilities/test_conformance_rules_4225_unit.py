@@ -86,7 +86,9 @@ class RulesTests(unittest.TestCase):
                 self.Rule('site', engines, 'accept')
 
     def test_engines_not_a_collection_is_refused(self) -> 'None':
-        for engines, name in ((None, 'NoneType'), (1, 'int')):
+        # NOTE: a mapping would give its keys, and bytes their octets as ints.
+        for engines, name in ((None, 'NoneType'), (1, 'int'), ({'wireshark': 'accept'}, 'dict'),
+                              (b'wireshark', 'bytes'), (bytearray(b'dpkt'), 'bytearray')):
             with self.subTest(engines=engines), \
                     self.assertRaisesRegex(TypeError, f'engines must be a str or a collection of str, not {name}'):
                 self.Rule('site', engines, 'accept')
@@ -100,7 +102,8 @@ class RulesTests(unittest.TestCase):
         self.assertEqual(self.Rules(rule).verdict('site', 'scapy'), 'accept')
 
     def test_decider_answer_is_final(self) -> 'None':
-        # NOTE: a decider's None is its verdict, so the later rule is not tried.
+        # NOTE: a decider's None is its verdict, so the later rule is not tried; a reader falling
+        # through past it, to the next rule, fails here.
         table = self.Rules(self.Rule('site', 'scapy', lambda size: None, when=lambda size: size > 4),
                            self.Rule('site', 'scapy', 'accept'))
         self.assertIsNone(table.verdict('site', 'scapy', 8))

@@ -224,8 +224,9 @@ class IdentifierTypeTests(unittest.TestCase):
         from unittest import mock
 
         from pcapkit.const.tls.handshake_type import HandshakeType
+        from pcapkit.protocols.application.ssl import protocol
         from pcapkit.protocols.application.ssl.data import TrustedAuthorities, TrustedAuthority
-        from pcapkit.protocols.application.ssl.protocol import _SSL_MIMIC
+        from pcapkit.utilities.conformance import Rule, Rules
         from pcapkit.utilities.exceptions import ProtocolError
 
         wire = (3).to_bytes(2, 'big') + vec(vec(b'\x04', 2), 2)
@@ -233,7 +234,9 @@ class IdentifierTypeTests(unittest.TestCase):
         msg_type = HandshakeType.client_hello
         tls, _ = records()
         for accepted in ('wireshark', 'dpkt'):
-            with mock.patch.dict(_SSL_MIMIC, {'identifier_type': {accepted: 'accept'}}):
+            rules = Rules(*(rule for rule in protocol._SSL_MIMIC  # pylint: disable=protected-access
+                            if rule.site != 'identifier_type'), Rule('identifier_type', accepted, 'accept'))
+            with mock.patch.object(protocol, '_SSL_MIMIC', rules):
                 for engine in ENGINES:
                     with self.subTest(accepted=accepted, engine=engine), mimic(engine):
                         parsed = tls._read_tls_extensions(wire, msg_type=msg_type)[0]

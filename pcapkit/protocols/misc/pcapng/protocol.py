@@ -217,7 +217,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import StrEnum, localcontext
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
@@ -345,31 +345,33 @@ def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnu
     return obj
 
 
-def _wireshark_minor(minor: 'int') -> 'Verdict':
-    """What Wireshark does with a Section Header Block whose Minor Version is not 0.
+def _wireshark_minor(minor: 'int') -> 'bool':
+    """Whether Wireshark reads a Section Header Block whose Minor Version is not 0.
 
     Args:
         minor: The block's Minor Version.
 
     Returns:
-        ``'accept'`` for 2, which it reads as 0, and ``'refuse'`` for any other.
+        Whether it is 2, which Wireshark reads as 0; it refuses any other.
 
     """
-    return 'accept' if minor == 2 else 'refuse'
+    return minor == 2
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-pcapng` lists (:issue:`4198`).
-_PCAPNG_MIMIC = {
-    'block_length': {'wireshark': 'accept', 'dpkt': 'accept'},
-    'minor_version': {'wireshark': _wireshark_minor, 'dpkt': 'accept', 'scapy': 'accept'},
-    'flags_reserved': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'record_unterminated': {'wireshark': 'refuse'},
-    'record_empty': {'wireshark': 'accept'},
-    'option_once': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'padding': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Verdict | Callable[[int], Verdict]]]
+_PCAPNG_MIMIC = Rules(
+    Rule('block_length', ('wireshark', 'dpkt'), 'accept'),
+    Rule('minor_version', ('dpkt', 'scapy'), 'accept'),
+    Rule('minor_version', 'wireshark', 'accept', when=_wireshark_minor),
+    Rule('minor_version', 'wireshark', 'refuse'),
+    Rule('flags_reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('record_unterminated', 'wireshark', 'refuse'),
+    Rule('record_empty', 'wireshark', 'accept'),
+    Rule('option_once', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('padding', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+)
 
 
 def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':

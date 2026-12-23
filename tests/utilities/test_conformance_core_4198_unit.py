@@ -111,7 +111,7 @@ class CallableVerdictTests(unittest.TestCase):
     """``engine_verdict`` resolves a callable entry with the octets it is given."""
 
     def test_a_callable_is_called_for_its_engine_alone(self) -> None:
-        from pcapkit.utilities.conformance import engine_verdict
+        from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 
         calls = []  # type: list[tuple]
 
@@ -119,7 +119,7 @@ class CallableVerdictTests(unittest.TestCase):
             calls.append(args)
             return 'refuse' if args[0] == b'x' else None
 
-        table = {'site': {'scapy': verdict, 'wireshark': 'flag'}}
+        table = Rules(Rule('site', 'scapy', verdict), Rule('site', 'wireshark', 'flag'))
         for value in ENGINES:
             for octets in (b'x', b'y'):
                 with self.subTest(mimic=value, octets=octets), mimic(value):
@@ -128,12 +128,12 @@ class CallableVerdictTests(unittest.TestCase):
         self.assertEqual(calls, [(b'x', 2), (b'y', 2)])
 
     def test_a_callable_returning_none_is_as_unset(self) -> None:
-        from pcapkit.utilities.conformance import engine_verdict
+        from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 
+        table = Rules(Rule('site', 'dpkt', lambda: None))
         with mimic('dpkt'):
-            self.assertIsNone(engine_verdict({'site': {'dpkt': lambda: None}}, 'site'))
-            self.assertEqual(outcomes(verdict=engine_verdict({'site': {'dpkt': lambda: None}}, 'site')),
-                             outcomes(verdict=None))
+            self.assertIsNone(engine_verdict(table, 'site'))
+            self.assertEqual(outcomes(verdict=engine_verdict(table, 'site')), outcomes(verdict=None))
 
     def test_http_tables_read_through_it(self) -> None:
         # HTTP's callables take the line or the frame type, which _conform passes on
@@ -145,14 +145,17 @@ class CallableVerdictTests(unittest.TestCase):
         args = {HTTPv1: (b' x', b'x', b'a b: c', b'a: b\x00c', b'Na\tme: v', b'a\nb: c'),
                 HTTPv2: tuple(Frame)}
         for cls, octets in args.items():
-            for rule, engines in cls._mimic.items():  # pylint: disable=protected-access
+            table = cls._mimic  # pylint: disable=protected-access
+            for rule in dict.fromkeys(rule.site for rule in table):
                 for value in ENGINES:
-                    entry = engines.get(value)  # type: ignore[call-overload]
-                    for arg in octets if callable(entry) else (None,):
+                    held = [entry for entry in table if entry.site == rule and value in entry.engines]
+                    for arg in octets if any(callable(entry.when) or callable(entry.verdict) for entry in held) \
+                            else (None,):
+                        first = next((entry for entry in held if entry.when is None or entry.when(arg)), None)
+                        expected = None if first is None else \
+                            first.verdict(arg) if callable(first.verdict) else first.verdict
                         with self.subTest(cls=cls.__name__, rule=rule, mimic=value, arg=arg), mimic(value):
-                            expected = entry(arg) if callable(entry) else entry
-                            self.assertEqual(engine_verdict(cls._mimic, rule, arg),  # pylint: disable=protected-access
-                                             None if value is None else expected)
+                            self.assertEqual(engine_verdict(table, rule, arg), None if value is None else expected)
 
 
 class DHCPv6Tests(unittest.TestCase):

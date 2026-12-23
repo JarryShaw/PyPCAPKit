@@ -43,11 +43,11 @@ from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import Rules, engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, Iterable, Mapping, Optional, Type
+    from typing import IO, Any, Iterable, Mapping, Optional, Type
 
     from typing_extensions import Literal, Self
 
@@ -59,9 +59,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv2.data import HTTPv2 as Data_HTTPv2
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.protocol import ProtocolBase
-
-    # What an engine does at a rule: reads the value silently or refuses it.
-    Mimic = Literal['accept', 'refuse']
 
 __all__ = ['HTTP', 'test_start_line']
 
@@ -229,12 +226,12 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     __versions__ = ((1, _HTTPV1), (2, _HTTPV2))
 
     #: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does at a rule a
-    #: member reads past, by rule and then by engine, for :meth:`_conform`:
-    #: ``'accept'`` reads and builds the value silently, ``'refuse'`` refuses it, and
-    #: a callable answers either, or :data:`None`, for the octets it is given. An
+    #: member reads past, as :class:`~pcapkit.utilities.conformance.Rule` records for
+    #: :meth:`_conform`: ``'accept'`` reads and builds the value silently, ``'refuse'``
+    #: refuses it, and a decider answers either, or :data:`None`, for the octets it is given. An
     #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
     #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`).
-    _mimic = {}  # type: dict[str, dict[str, Mimic | Callable[..., Optional[Mimic]]]]
+    _mimic = Rules()
 
     ##########################################################################
     # Properties.
@@ -749,7 +746,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         Args:
             rule: Key of :attr:`_mimic`.
             message: What is wrong, led by the protocol's alias.
-            *args: The octets a callable in :attr:`_mimic` decides on.
+            *args: The octets a predicate or a decider in :attr:`_mimic` decides on.
 
         Raises:
             ProtocolError: As :func:`~pcapkit.utilities.conformance.nonconforming`

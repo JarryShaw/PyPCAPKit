@@ -110,6 +110,7 @@ from pcapkit.protocols.application.httpv2.schema import \
     WindowUpdateFrame as Schema_WindowUpdateFrame
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
+from pcapkit.utilities.conformance import Rule, Rules
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -169,20 +170,20 @@ def _flag_bits(flags: 'int') -> 'dict[str, Any]':
     return {'flags': {f'bit_{bit}': (int(flags) >> bit) & 1 for bit in range(8)}}
 
 
-def _scapy_long(type: 'Enum_Frame') -> 'Literal["accept", "refuse"]':
-    """What Scapy does with a frame of fixed size longer than its fields.
+def _scapy_long(type: 'Enum_Frame') -> 'bool':
+    """Whether Scapy reads a frame of fixed size longer than its fields.
 
     Args:
         type: The frame's type.
 
     Returns:
-        ``'accept'`` for ``PRIORITY`` and ``RST_STREAM``, whose surplus Scapy reads as
-        a ``Raw`` payload, and ``'refuse'`` for ``PING`` and ``WINDOW_UPDATE``, whose
-        length ``H2PingFrame`` and ``H2WindowUpdateFrame`` assert
+        Whether it is ``PRIORITY`` or ``RST_STREAM``, whose surplus Scapy reads as a
+        ``Raw`` payload; it refuses ``PING`` and ``WINDOW_UPDATE``, whose length
+        ``H2PingFrame`` and ``H2WindowUpdateFrame`` assert
         (:file:`scapy/contrib/http2.py`).
 
     """
-    return 'accept' if type in (Enum_Frame.PRIORITY, Enum_Frame.RST_STREAM) else 'refuse'
+    return type in (Enum_Frame.PRIORITY, Enum_Frame.RST_STREAM)
 
 
 class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
@@ -298,27 +299,30 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     #: reads past, as :attr:`HTTP._mimic
     #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
     #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
-    _mimic = {
+    _mimic = Rules(
         # A frame on a stream its type is not sent on (RFC 9113, section 6).
-        'stream': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        Rule('stream', ('wireshark', 'dpkt', 'scapy'), 'accept'),
         # A SETTINGS ACK with settings, or a SETTINGS Length no multiple of 6 (section 6.5).
-        'ack': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-        'settings': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
+        Rule('ack', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+        Rule('settings', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
         # A frame of fixed size shorter or longer than its fields (sections 6.3, 6.4, 6.7, 6.9).
-        'short': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
-        'long': {'wireshark': 'accept', 'dpkt': 'refuse', 'scapy': _scapy_long},
+        Rule('short', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
+        Rule('long', 'wireshark', 'accept'),
+        Rule('long', 'dpkt', 'refuse'),
+        Rule('long', 'scapy', 'accept', when=_scapy_long),
+        Rule('long', 'scapy', 'refuse'),
         # A Pad Length past the frame (sections 6.1, 6.2, 6.6).
-        'padding': {'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'},
+        Rule('padding', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
         # A setting out of its range (section 6.5.2), or a WINDOW_UPDATE increment of 0 (section 6.9).
-        'enable_push': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-        'window_size': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-        'frame_size': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-        'increment': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        Rule('enable_push', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+        Rule('window_size', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+        Rule('frame_size', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+        Rule('increment', ('wireshark', 'dpkt', 'scapy'), 'accept'),
         # A promised stream no server opens (sections 5.1.1, 6.6).
-        'promised': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+        Rule('promised', ('wireshark', 'dpkt', 'scapy'), 'accept'),
         # A stream depending on itself (RFC 7540, section 5.3.1).
-        'dependency': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    }  # type: dict[str, dict[str, Any]]
+        Rule('dependency', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    )
 
     ##########################################################################
     # Properties.
