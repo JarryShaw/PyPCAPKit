@@ -42,6 +42,7 @@ from pcapkit.const.icmp.type import Type as Enum_Type
 
 if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumLookup
+    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS', 'CODE_REGISTRIES']
 
@@ -134,3 +135,17 @@ RESERVED_READERS = {
     'dpkt': frozenset({'DestinationUnreachable', 'SourceQuench', 'TimeExceeded'}),
     'scapy': frozenset(RESERVED_BITS),
 }
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
+#: :ref:`mimic-mode-icmpv4` (:issue:`4198`).
+_MIMIC_RULES = {
+    # A Router Advertisement's code, number of addresses and address entry size, and a Router
+    # Solicitation's code.
+    'router_advertisement_code': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+    'router_advertisement_addresses': {'wireshark': 'accept'},
+    'router_advertisement_entry_size': {'wireshark': 'accept'},
+    'router_solicitation_code': {'dpkt': 'accept', 'scapy': 'accept'},
+    # A type 41 message's code for its subtype.
+    'fmipv4_code': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
+}  # type: dict[str, dict[str, Verdict]]
