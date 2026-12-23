@@ -1110,6 +1110,53 @@ class DependencyGateScanTests(unittest.TestCase):
                 with unittest.mock.patch.object(ast, 'Index', Index, create=True):
                     self.assertTrue(_dependency_gates._namespace_written(tree))
 
+    def test_another_modules_function_globals_patched_writes_none_of_its_names(self) -> None:
+        """``mock.patch.dict(family.build.__globals__, ...)`` patches another module's namespace where the module
+        defines no ``build``, so ``RUNTIME_DEPS`` is read still; the ``__globals__`` of a ``def`` or ``lambda`` it
+        defines, by name or attribute, is its own namespace, and patching it refuses its names (#4222)."""
+        probe = "from unittest import mock\nfrom importlib.util import find_spec\nRUNTIME_DEPS = ('tbtrim', 'aenum')\n"
+        condition = 'all(find_spec(name) is not None for name in RUNTIME_DEPS)'
+        patched = "\n\ndef run(family):\n    with mock.patch.dict({}.__globals__, {{'dict': dict}}):\n        pass\n"
+        cases = {
+            "another module's function": (patched.format('family.build'), {'tbtrim', 'aenum'}),
+            'a def it defines, as an attribute': ('\n\ndef build():\n    pass\n' + patched.format('family.build'),
+                                                  set()),
+            'a def it defines, by name': ('\n\ndef build():\n    pass\n' + patched.format('build'), set()),
+            'a lambda it binds': ('build = lambda: None\n' + patched.format('build'), set()),
+        }
+        for label, (body, requires) in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, condition), (frozenset(requires),) * 2)
+
+    def test_a_tuple_imported_from_a_module_of_the_tree_is_read_through_the_import(self) -> None:
+        """``from tests._deps import VENDOR_DEPS``, under its name or another, holds what ``tests/_deps.py`` binds it
+        to, where that import is its one binding and nothing rebinds it there; imported twice, rebound in either
+        module, or through a cycle of imports, it holds nothing (#4222)."""
+        condition = 'all(importlib.util.find_spec(name) is not None for name in DEPS)'
+        deps = "VENDOR_DEPS = ('requests', 'bs4')\n"
+        cases = {
+            'by its name': (deps, 'from tests._deps import VENDOR_DEPS as DEPS', {'requests', 'bs4'}),
+            'a string': ("VENDOR_DEPS = 'requests'\n", 'from tests._deps import VENDOR_DEPS as DEPS', set()),
+            'imported twice': (deps, 'from tests._deps import VENDOR_DEPS as DEPS\nfrom tests._deps import DEPS',
+                               set()),
+            'rebound where it is imported': (deps, 'from tests._deps import VENDOR_DEPS as DEPS\nDEPS = ()', set()),
+            'rebound where it is bound': (deps + "VENDOR_DEPS = ('lxml',)\n",
+                                          'from tests._deps import VENDOR_DEPS as DEPS', set()),
+            'a cycle of imports': ('from tests.test_imported_unit import DEPS as VENDOR_DEPS\n',
+                                   'from tests._deps import VENDOR_DEPS as DEPS', set()),
+        }
+        for index, (label, (source, imports, requires)) in enumerate(cases.items()):
+            with self.subTest(case=label):
+                root = self.tmp_path / str(index)
+                (root / 'tests').mkdir(parents=True)
+                write_module(root / 'tests', '_deps.py', source)
+                module = write_module(root / 'tests', 'test_imported_unit.py', (
+                    f"import importlib.util\nimport unittest\n{imports}\n\n\n"
+                    f"@unittest.skipUnless({condition}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n"))
+                with unittest.mock.patch.object(_tiers, 'ROOT', root):
+                    found = _dependency_gates.module_inline_requirements(module)
+                self.assertEqual(found, {condition: frozenset(requires)})
+
     def test_the_scope_map_and_an_unreadable_import_degrade_quietly(self) -> None:
         """The scopes around each ``def`` and ``class`` are a mapping of every one of them; a module gone or not
         parsing imports nothing; a ``skipUnless`` given its condition through ``*`` adds no inline gate to the
