@@ -4525,6 +4525,30 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
             return type(item).from_dict({**missing, **item}) if missing else item
         return Info.from_dict({**missing, **item})
 
+    def _check_collection(self, items: 'Any', /, *, name: 'str', also: 'str' = '') -> 'None':
+        """Refuse a collection of items, as of options, that is neither a list nor a multi-dict.
+
+        A plain :obj:`dict` holds one item per type, so it cannot give a type
+        twice, as two ``PadN`` options (:issue:`4212`).
+
+        Args:
+            items: The collection.
+            name: What it holds, for the error message, as ``options``.
+            also: Another form the caller takes before the check, for the error
+                message, as ``bytes``.
+
+        Raises:
+            TypeError: If ``items`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not isinstance(items, (list, MultiDict)):
+            other = f'{also}, ' if also else ''
+            raise TypeError(f'{self.alias}: invalid {name}: {type(items).__name__}, '
+                            f'not {other}a list or an OrderedMultiDict')
+
     @contextlib.contextmanager
     def _read_fields(self, fields: 'Any', builder: 'Callable[..., Any]', /, *, name: 'str',
                      model: 'Optional[Type[Info]]' = None, alias: 'Optional[str]' = None,

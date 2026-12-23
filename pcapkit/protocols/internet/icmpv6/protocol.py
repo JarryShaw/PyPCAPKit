@@ -8902,6 +8902,8 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                 :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``options`` is not :obj:`None`, a :obj:`list` or a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -8917,10 +8919,15 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
            :meth:`_make_opt_none` from its ``data``, whatever its type, rather
            than raising :exc:`AttributeError` (:issue:`4078`).
 
+           Refuses ``options`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
         if options is None:
             return []
 
+        self._check_collection(options, name='options', also='None')
         if isinstance(options, list):
             options_list = []  # type: list[Schema_NDOption | bytes]
             for item in options:

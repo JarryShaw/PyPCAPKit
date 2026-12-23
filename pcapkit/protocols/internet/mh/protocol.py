@@ -150,7 +150,7 @@ from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
+from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.ntp_timestamp import NTPTimestamp as Data_NTPTimestamp
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.der import EMPTY_SPKI, der_size, spki_shaped
@@ -11923,6 +11923,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If a keyword given for an option is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``options`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -11934,7 +11936,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``options`` given as another type, such as a :obj:`dict`, with a
+           :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(options, name='options')
         if isinstance(options, list):
             options_list = []  # type: list[Schema_Option | bytes]
             for schema in options:
@@ -12097,9 +12104,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                     code = self._make_index(kind, Enum_FlowIDSuboption, bits=8, name='sub-option type')
                     entries.append(self._make_fid_suboption(code, **args))
             return entries
-        if not isinstance(suboptions, MultiDict):  # a ``dict`` holds one item per type (#4201)
-            raise TypeError(f'{self.alias}: invalid sub-options: {type(suboptions).__name__}, '
-                            'not a list or an OrderedMultiDict')
+        self._check_collection(suboptions, name='sub-options')  # a ``dict`` holds one item per type (#4201)
 
         entries = []
         for key, option in suboptions.items(multi=True):
@@ -12283,6 +12288,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 sub-option given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
+            TypeError: If ``suboptions`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -12294,7 +12301,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``suboptions`` given as another type, such as a :obj:`dict`,
+           with a :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(suboptions, name='sub-options')
         if isinstance(suboptions, list):
             entries = []  # type: list[Schema_ANISuboption | bytes]
             for item in suboptions:
@@ -12475,6 +12487,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 attribute given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If the fields of an attribute hold one
                 its builder never reads (:issue:`3572`).
+            TypeError: If ``attributes`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -12486,7 +12500,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``attributes`` given as another type, such as a :obj:`dict`,
+           with a :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(attributes, name='attributes')
         if isinstance(attributes, list):
             entries = []  # type: list[Schema_QoSAttribute | bytes]
             for item in attributes:
@@ -12674,6 +12693,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 sub-option given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If the fields of a sub-option hold one
                 its builder never reads (:issue:`3572`).
+            TypeError: If ``suboptions`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -12685,7 +12706,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``suboptions`` given as another type, such as a :obj:`dict`,
+           with a :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(suboptions, name='sub-options')
         if isinstance(suboptions, list):
             entries = []  # type: list[Schema_LMAControlledMAGSuboption | bytes]
             for item in suboptions:
@@ -12828,6 +12854,8 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 extension given as raw octets is empty (:issue:`2723`).
             UnexpectedKeyword: If a keyword given for an extension is none its
                 builder declares (:issue:`3572`).
+            TypeError: If ``extensions`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
 
         .. versionchanged:: 1.13.0
 
@@ -12839,7 +12867,12 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
            Refuses a data model item's key that no field of its data models, nor a
            keyword, names, as its mapping does (:issue:`4079`).
 
+           Refuses ``extensions`` given as another type, such as a :obj:`dict`,
+           with a :exc:`TypeError` naming it, rather than one from its ``items``
+           (:issue:`4212`).
+
         """
+        self._check_collection(extensions, name='extensions')
         total_length = 0
         if isinstance(extensions, list):
             extensions_list = []  # type: list[Schema_CGAExtension | bytes]
