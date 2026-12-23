@@ -135,7 +135,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities.conformance import engine_verdict, report
-from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall, stacklevel
+from pcapkit.utilities.exceptions import UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import SchemaWarning, warn
 
 if TYPE_CHECKING:

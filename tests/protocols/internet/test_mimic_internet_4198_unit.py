@@ -75,7 +75,8 @@ class TableTests(unittest.TestCase):
             for site, verdicts in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=f'{package}.{name}', site=site, mimic=value):
-                        self.assertEqual(verdict(package, name, site, value), verdicts.get(value))
+                        expected = verdicts.get(value) if value else None
+                        self.assertEqual(verdict(package, name, site, value), expected)
 
     def test_type2_length(self) -> None:
         for length, wireshark in ((0, 'refuse'), (1, 'refuse'), (3, None), (4, None)):
@@ -126,7 +127,7 @@ class SiteTests(unittest.TestCase):
                 with self.subTest(protocol=cls.__name__, mimic=value), mimic(value):
                     if value == 'wireshark':
                         with collect_protocol_warnings() as caught:
-                            layer = cls._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)
+                            layer = cls._from_parent(io.BytesIO(octets), len(octets), version=4, alias=140)  # type: Any
                         self.assertEqual((type(layer), caught), (cls, []))
                     else:
                         with self.assertRaisesRegex(self.ProtocolError, f'^{re.escape(refused)}$'):
@@ -201,6 +202,95 @@ class SiteTests(unittest.TestCase):
                     with self.assertRaisesRegex(self.ProtocolError, re.escape(warned)):
                         IPv4.from_fields(src='192.0.2.1', dst='192.0.2.2', options=[option])
 
+
+def ipv4_header(options: bytes = b'', total: Optional[int] = None, payload: bytes = b'') -> bytes:
+    """An IPv4 datagram to 192.0.2.2 carrying ``options``, its Total Length ``total`` if given."""
+    options += b'\x00' * (-len(options) % 4)
+    ihl = 5 + len(options) // 4
+    length = ihl * 4 + len(payload) if total is None else total
+    header = bytearray(bytes([0x40 | ihl, 0]) + length.to_bytes(2, 'big') + b'\x41\x98\x00\x00'
+                       + bytes([64, 17, 0, 0]) + bytes([192, 0, 2, 1, 192, 0, 2, 2]) + options)
+    header[10:12] = wire.checksum(bytes(header)).to_bytes(2, 'big')
+    return bytes(header) + payload
+
+
+#: Two route option slots.
+SLOTS = bytes([10, 0, 0, 1, 10, 0, 0, 2])
+#: An IPv6 address.
+ADDR = bytes(range(16))
+
+#: Each call site and the key it reads: the module importing the table, the table,
+#: the key, the layer to parse, its octets, and the start of what the site reports.
+KEYS = (
+    ('ipv4.protocol', '_MIMIC_RULES', 'trailer', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(total=10, payload=wire.udp(b'4198')), 'IPv4: Total Length 10'),
+    ('ipv4.protocol', '_MIMIC_RULES', 'tso', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(total=0, payload=wire.udp(b'4198')), 'IPv4: Total Length 0'),
+    ('ipv4.protocol', '_MIMIC_RULES', 'route_pointer', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(bytes([7, 11, 3]) + SLOTS), 'IPv4: [OptNo 7] invalid format: pointer too small'),
+    ('ipv4.protocol', '_MIMIC_RULES', 'route_boundary', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(bytes([131, 11, 6]) + SLOTS), 'IPv4: [OptNo 131] pointer misses'),
+    ('ipv4.protocol', '_MIMIC_RULES', 'ts_pointer', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(bytes([68, 12, 1, 0]) + bytes(8)), 'IPv4: [OptNo 68] invalid format: pointer too small'),
+    ('ipv4.protocol', '_MIMIC_RULES', 'ts_boundary', 'ipv4.protocol.IPv4',
+     lambda: ipv4_header(bytes([68, 12, 6, 0]) + bytes(8)), 'IPv4: [OptNo 68] pointer misses'),
+    ('ipv6.protocol', '_MIMIC_RULES', 'jumbogram', 'ipv6.protocol.IPv6',
+     lambda: (bytes.fromhex('60000000') + b'\x00\x00' + bytes([0, 64]) + bytes(range(32))
+              + bytes([17, 0, 1, 4, 0, 0, 0, 0]) + wire.udp(b'4198')), 'IPv6: Payload Length 0 and'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'rt0_length', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 1, 0, 0, 0, 0, 0, 0]) + ADDR[:8], 'IPv6-Route: [TypeNo 0] invalid format: Hdr Ext Len'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'rt0_seg_left', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 0, 3, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 0] invalid format: Segments Left'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'type2_length', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 3, 2, 1, 0, 0, 0, 0]) + ADDR + ADDR[:8], 'IPv6-Route: [TypeNo 2] invalid format: Hdr Ext Len'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'type2_seg_left', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 2, 2, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 2] invalid format: Segments Left'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_pad', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 3, 1, 0x00, 0x30, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 3] invalid format: Pad'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_length', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 3, 3, 1, 0x00, 0x00, 0, 0]) + ADDR + ADDR[:8], 'IPv6-Route: [TypeNo 3] invalid format: Hdr'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_seg_left', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 3, 5, 0x00, 0x00, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 3] invalid format: Segments'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'srh_seg_left', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 4, 3, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 4] invalid format: Segments Left'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'srh_flags', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 2, 4, 0, 0, 0x7F, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 4] invalid format: unassigned'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'crh_seg_left', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 1, 5, 7, 0, 0, 0, 0]) + bytes(range(8)), 'IPv6-Route: [TypeNo 5] invalid format: Segments'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'pad_tlv', 'ipv6_route.protocol.IPv6_Route',
+     lambda: bytes([59, 3, 4, 0, 0, 0, 0, 0]) + ADDR + bytes([4, 6]) + b'\x01' * 6, 'IPv6-Route: [TLVNo 4]'),
+    ('ipv6_route.protocol', '_MIMIC_RULES', 'hmac_tlv', 'ipv6_route.protocol.IPv6_Route',
+     lambda: (bytes([59, 7, 4, 0, 0, 0, 0, 0]) + ADDR + bytes([5, 38, 0x12, 0x34]) + (1).to_bytes(4, 'big')
+              + bytes(32) + bytes([4, 0])), 'IPv6-Route: [TLVNo 5] invalid format: RESERVED'),
+    ('hopopt.protocol', '_MIMIC_OPTIONS', 'tid_len', 'hopopt.protocol.HOPOPT',
+     lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'HOPOPT: [OptNo 8] invalid TaggerID length'),
+    ('ipv6_opts.protocol', '_MIMIC_OPTIONS', 'tid_len', 'ipv6_opts.protocol.IPv6_Opts',
+     lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'IPv6-Opts: [OptNo 8] invalid TaggerID length'),
+)
+
+
+class KeyTests(unittest.TestCase):
+    """Each call site reads its own key: a table holding that key alone decides the site."""
+
+    def test_each_site_reads_its_key(self) -> None:
+        from unittest import mock
+
+        for module, name, key, layer, octets, reported in KEYS:
+            path, _, cls_name = layer.rpartition('.')
+            cls = getattr(importlib.import_module(f'pcapkit.protocols.internet.{path}'), cls_name)
+            target = f'pcapkit.protocols.internet.{module}.{name}'
+            raw = octets()
+            kwargs = {'extension': True} if cls_name in ('IPv6_Route', 'HOPOPT', 'IPv6_Opts') else {}
+            for table, silent in (({key: {'dpkt': 'accept'}}, True), ({}, False)):
+                with self.subTest(key=key, module=module, table=table):
+                    refused = []  # type: list[str]
+                    with mimic('dpkt'), mock.patch(target, table), collect_protocol_warnings() as caught:
+                        try:
+                            cls(raw, len(raw), **kwargs)
+                        except Exception as error:  # pylint: disable=broad-except
+                            refused.append(str(error))
+                    hit = [message for message in caught + refused if message.startswith(reported)]
+                    self.assertEqual(not hit, silent, caught + refused)
 
 if __name__ == '__main__':
     unittest.main()

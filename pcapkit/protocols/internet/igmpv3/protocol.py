@@ -67,7 +67,7 @@ from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -608,7 +608,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
         verdict = engine_verdict(_MIMIC_RULES, 'past', 8 + end > length)  # type: Optional[Verdict]
         if verdict == 'refuse' or not cut:
-            nonconforming(message, mimic=verdict)
+            report(message, verdict=verdict)
 
     def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,  # pylint: disable=unused-argument
                            record_type: 'Enum_RecordType | int' = Enum_RecordType.MODE_IS_INCLUDE,

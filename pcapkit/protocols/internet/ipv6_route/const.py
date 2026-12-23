@@ -25,6 +25,8 @@ _MIMIC_RULES = {
     'rt0_seg_left': {'dpkt': 'accept', 'scapy': 'accept'},
     'rpl_pad': {'dpkt': 'accept', 'scapy': 'accept'},
     'srh_seg_left': {'dpkt': 'accept', 'scapy': 'accept'},
+    # A Type 2 Segments Left but 1, which Wireshark flags.
+    'type2_seg_left': {'dpkt': 'accept', 'scapy': 'accept'},
     # A Type 2 Hdr Ext Len but 2: ``dissect_routing6_mipv6`` reads the home address past a shorter one.
     'type2_length': {'wireshark': lambda length: 'refuse' if length < 2 else None,
                      'dpkt': 'accept', 'scapy': 'accept'},

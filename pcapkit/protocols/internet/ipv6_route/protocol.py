@@ -1282,7 +1282,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if header.seg_left != 1 and not field_cut(header, 'seg_left'):
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, not 1',
-                          mimic='accept' if config.MIMIC in ('dpkt', 'scapy') else None)
+                          mimic=engine_verdict(_MIMIC_RULES, 'type2_seg_left'))
 
         ipv6_route = Data_Type2(
             next=header.next,
