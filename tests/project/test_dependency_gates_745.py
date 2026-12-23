@@ -16,19 +16,52 @@ project pin, rather than on every leg with :file:`tests/test_tier_guard.py`
 """
 from __future__ import annotations
 
+import ast
 import pathlib
 import re
 import tempfile
+import textwrap
 import unittest
 import unittest.mock
+from typing import TYPE_CHECKING
 
 from tests import _dependency_gates, _tiers
 from tests._steps import job_section
 from tests._support import write_module
 
+if TYPE_CHECKING:
+    from typing import Optional
+
 #: Test tier (#1958): reads the repository's text, the same on every interpreter,
 #: once per push (#3547).
 __tier__ = 'LATEST'
+
+
+#: A module opening with ``header`` that defines ``HAS_X`` as ``condition`` and gates a test on it inline.
+GATED = '''
+import unittest
+{header}
+
+
+HAS_X = {condition}
+
+
+class Tests(unittest.TestCase):
+    @unittest.skipUnless({condition}, 'skip')
+    def test_it(self):
+        pass
+'''
+
+
+def readings(case: 'unittest.TestCase', directory: 'pathlib.Path', header: 'str',
+             condition: 'str') -> 'tuple[frozenset[str], Optional[frozenset[str]]]':
+    """What ``condition`` requires as the flag and as the inline gate of :data:`GATED`; :data:`None` for the
+    inline one where it probes nothing and so is no gate."""
+    module = write_module(directory, 'test_read_unit.py', GATED.format(header=header, condition=condition))
+    flags = _dependency_gates.module_flag_requirements(module)
+    inline = _dependency_gates.module_inline_requirements(module)
+    case.assertLessEqual(set(inline), {condition})
+    return flags['HAS_X'], inline.get(condition)
 
 
 def doctored_workflow(case: 'unittest.TestCase', old: 'str', new: 'str') -> 'pathlib.Path':
@@ -477,6 +510,278 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual({flag: exclusions[flag] for flag in (*compared, 'HAS_ORDERED')},
                          {**dict.fromkeys(compared, frozenset({'_yaml'})), 'HAS_ORDERED': frozenset()})
 
+    def test_a_probe_in_a_container_of_none_alone_reads_as_compared_with_it(self) -> None:
+        """``x in (None,)`` is ``x is None``, as ``None in (x,)`` is, and with a list, a set or a dict's one key in
+        place of the tuple; the ``not in`` forms are ``x is not None``. So each condition here needs ``yaml`` and
+        ``_yaml`` absent, as a flag and inline. A container holding anything beside :data:`None`, or a ``*`` or
+        ``**`` entry that may stand for any number, is no comparison with it, and its probes read as needed
+        (JarryShaw/DictDumper#319)."""
+        header = 'from importlib.util import find_spec'
+        for shape in ('(<x>,)', '[<x>]', '{<x>}', '{<x>: 0}'):
+            # The probe tested in a container of None, and None in a container of the probe.
+            for form in (f"<probe> <op> {shape.replace('<x>', 'None')}",
+                         f"None <op> {shape.replace('<x>', '<probe>')}"):
+                present, absent = (form.replace('<probe>', f'find_spec({module!r})') for module in ('yaml', '_yaml'))
+                plain = f"{present.replace('<op>', 'not in')} and {absent.replace('<op>', 'in')}"
+                negated = f"not ({present.replace('<op>', 'in')}) and not ({absent.replace('<op>', 'not in')})"
+                for condition in (plain, negated):
+                    with self.subTest(condition=condition):
+                        self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset({'yaml'}),) * 2)
+
+        for condition, requires in {
+            "find_spec('yaml') in (None, False)": {'yaml'},
+            "None in (find_spec('yaml'), find_spec('lxml'))": {'yaml', 'lxml'},
+            "find_spec('yaml') in {None: 0, False: 1}": {'yaml'},
+            "find_spec('yaml') in (*(None,),)": {'yaml'},
+            "find_spec('yaml') in {**{None: 0}}": {'yaml'},
+            "find_spec('yaml') in ()": {'yaml'},
+        }.items():
+            with self.subTest(condition=condition):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
+
+    def test_a_probe_called_through_a_name_bound_only_to_one_is_read(self) -> None:
+        """``find_spec`` or ``import_module`` imported ``as`` another name, or assigned to one, plain, annotated,
+        unpacked or with ``:=``, from an attribute or a ``getattr`` naming it, at module level or in a helper, or
+        through a chain of such names, probes as the name itself does, as a flag and inline; a module bound any way
+        ``import`` allows already reached it as an attribute. A name rebound to anything else anywhere in the module
+        is no probe (JarryShaw/DictDumper#319)."""
+        reached = {
+            ('import importlib.util as iu', "iu.find_spec('yaml') is not None"): {'yaml'},
+            ('from importlib import util', "util.find_spec('yaml') is not None"): {'yaml'},
+            ('import importlib as il', "il.util.find_spec('yaml') is not None and bool(il.import_module('lxml'))"):
+                {'yaml', 'lxml'},
+            ('import importlib.util\nu = importlib.util', "u.find_spec('yaml') is not None"): {'yaml'},
+        }
+        aliases = {
+            ('from importlib.util import find_spec as fs', "fs('yaml') is not None"): {'yaml'},
+            ('from importlib import import_module as im', "bool(im('yaml'))"): {'yaml'},
+            ('import importlib.util\nfs = importlib.util.find_spec', "fs('yaml') is not None"): {'yaml'},
+            ('import importlib\nim = importlib.import_module', "bool(im('yaml'))"): {'yaml'},
+            ('import importlib as il\nfs = il.util.find_spec', "fs('yaml') is not None"): {'yaml'},
+            ('from importlib.util import find_spec as fs\nprobe = fs', "probe('yaml') is not None"): {'yaml'},
+            ("import importlib.util\nfs: 'object' = importlib.util.find_spec", "fs('yaml') is not None"): {'yaml'},
+            ('import importlib, importlib.util\nfs, [im] = importlib.util.find_spec, [importlib.import_module]',
+             "fs('yaml') is not None and bool(im('lxml'))"): {'yaml', 'lxml'},
+            ('import importlib.util\nif (fs := importlib.util.find_spec):\n    pass',
+             "fs('yaml') is not None"): {'yaml'},
+            ('import importlib.util', "(fs := importlib.util.find_spec)('yaml') is not None"): {'yaml'},
+            ('import importlib.util', "getattr(importlib.util, 'find_spec')('yaml') is not None"): {'yaml'},
+            ("import importlib\nim = getattr(importlib, 'import_module')", "bool(im('yaml'))"): {'yaml'},
+            ('import importlib.util\n\n\ndef _has():\n    fs = importlib.util.find_spec\n'
+             "    return fs('yaml') is not None", '_has()'): {'yaml'},
+            ('def _has():\n    from importlib.util import find_spec as fs\n'
+             "    return fs('yaml') is not None", '_has()'): {'yaml'},
+        }
+        for (header, condition), requires in {**reached, **aliases}.items():
+            with self.subTest(header=header, condition=condition):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
+
+        rebound = (
+            'import importlib.util\nimport shutil\nfs = importlib.util.find_spec\nfs = shutil.which',
+            'import shutil\nfrom importlib.util import find_spec as fs\nfor fs in (shutil.which,):\n    pass',
+            'from importlib.util import find_spec as fs\ndel fs',
+            'from importlib.util import find_spec as fs\n\n\nclass fs:\n    pass',
+            'from importlib.util import find_spec as fs\n\n\ndef other(fs):\n    return fs',
+            'import importlib.util\nfs, other = importlib.util.find_spec, *[print]',
+            "import importlib\nfs = getattr(importlib, 'reload')",
+        )
+        for header in rebound:
+            with self.subTest(header=header):
+                self.assertEqual(readings(self, self.tmp_path, header, "fs('yaml') is not None"), (frozenset(), None))
+
+    def test_a_name_bound_once_and_only_to_a_lambda_is_a_helper(self) -> None:
+        """Its call contributes its string arguments and what its body probes, as a ``def``'s does, as a flag and
+        inline. A name bound to a ``lambda`` and to anything else, or to one inside a function, is no helper
+        (JarryShaw/DictDumper#319)."""
+        helpers = {
+            ('from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None', "fs('yaml')"): {'yaml'},
+            ("from importlib.util import find_spec\nhas = lambda: find_spec('yaml') is not None", 'has()'): {'yaml'},
+            ("import importlib.util\nfs: 'object' = lambda n: importlib.util.find_spec(n) is not None",
+             "fs('yaml')"): {'yaml'},
+            ('from importlib.util import find_spec\nboth = lambda a, b: bool(find_spec(a)) and bool(find_spec(b))',
+             "both('yaml', 'lxml')"): {'yaml', 'lxml'},
+            ("from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None\nhas = lambda: fs('yaml')",
+             'has()'): {'yaml'},
+        }
+        for (header, condition), requires in helpers.items():
+            with self.subTest(header=header, condition=condition):
+                self.assertEqual(readings(self, self.tmp_path, header, condition), (frozenset(requires),) * 2)
+
+        others = (
+            'from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None\nfs = print',
+            'from importlib.util import find_spec\nfs = lambda n: find_spec(n) is not None\nfs = lambda n: True',
+            'from importlib.util import find_spec\n\n\ndef _make():\n    fs = lambda n: find_spec(n) is not None\n'
+            '    return fs',
+        )
+        for header in others:
+            with self.subTest(header=header):
+                self.assertEqual(readings(self, self.tmp_path, header, "fs('yaml')"), (frozenset(), None))
+
+    def test_an_early_out_guard_in_a_helper_reads_as_its_negation(self) -> None:
+        """A helper runs past ``if T: return False`` only where ``T`` is false, so the guard reads as ``not T``: one
+        opening with ``if find_spec('lxml') is None: return False`` requires ``lxml``, and one returning early where
+        ``lxml`` is found needs it absent. A return of a falsy constant or an empty tuple, list or dict, or a bare
+        ``return``, is an early-out (JarryShaw/DictDumper#319)."""
+        guards = {
+            "find_spec('lxml') is None": True,
+            "find_spec('lxml') == None": True,
+            "None is find_spec('lxml')": True,
+            "find_spec('lxml') in (None,)": True,
+            "not find_spec('lxml')": True,
+            "not (find_spec('lxml') is not None)": True,
+            "find_spec('lxml') is not None": False,
+            "None is not find_spec('lxml')": False,
+            "not (find_spec('lxml') is None)": False,
+            "find_spec('lxml')": False,
+        }
+        returns = ('return False', 'return None', 'return 0', "return ''", 'return', 'return ()', 'return []',
+                   'return {}')
+        for guard, needs_lxml in guards.items():
+            for value in returns if guard == "find_spec('lxml') is None" else ('return False',):
+                with self.subTest(guard=guard, returns=value):
+                    module = write_module(self.tmp_path, 'test_guarded_unit.py', f"""
+                        from importlib.util import find_spec
+
+
+                        def _has_lxml():
+                            if {guard}:
+                                {value}
+                            return find_spec('yaml') is not None
+
+
+                        HAS_LXML = _has_lxml()
+                        """)
+                    self.assertEqual(_dependency_gates.module_flag_requirements(module),
+                                     {'HAS_LXML': frozenset({'lxml', 'yaml'} if needs_lxml else {'yaml'})})
+
+    def test_an_early_out_guards_body_ends_the_helper_falsy_on_every_path(self) -> None:
+        """A guard's body is an early-out where every way through it ends in a falsy return: statements running on
+        to one, an inner ``if`` whose branches both end so, or a loop it breaks out of or continues, a ``return`` in
+        a nested ``def`` being no return of the helper's. A truthy return anywhere in it, a ``raise``, a way that
+        runs on past it, a non-empty tuple, list or dict returned, or a ``return`` only in a nested ``def`` or
+        ``lambda`` is none, and the guard reads as written; the body of an early-out, which ends the helper, is not
+        read (JarryShaw/DictDumper#319)."""
+        helper = textwrap.dedent("""
+            import warnings
+            from importlib.util import find_spec
+
+
+            def _has_lxml():
+                if find_spec('lxml') is None:
+            {body}
+                return find_spec('yaml') is not None
+
+
+            HAS_LXML = _has_lxml()
+            """)
+        bodies = {
+            'statements running on to a return': ("warnings.warn('no lxml')\nreturn False", True),
+            'statements running on to a bare return': ("warnings.warn('no lxml')\nreturn", True),
+            'an inner if whose branches both return': ("if find_spec('jinja2') is None:\n    return None\n"
+                                                       'else:\n    return 0', True),
+            'an inner if returning, then a return': ("if find_spec('jinja2') is None:\n    return None\n"
+                                                     'return False', True),
+            'a loop broken out of, then a return': ("for name in ('lxml', 'yaml'):\n    break\nreturn False", True),
+            'a loop continued, then a return': ('while warnings.filters:\n    continue\nreturn False', True),
+            'a def returning truthy, then a return': ('def fallback():\n    return True\nreturn False', True),
+            'pass': ('pass', False),
+            'a statement running on': ("warnings.warn('no lxml')", False),
+            'an inner if running on': ('if warnings.filters:\n    return False', False),
+            'an inner if whose else runs on': ('if warnings.filters:\n    return False\nelse:\n    pass', False),
+            'a truthy return on one way': ('if warnings.filters:\n    return True\nreturn False', False),
+            'a truthy return': ("warnings.warn('no lxml')\nreturn True", False),
+            'a return of a non-empty tuple': ('return (False,)', False),
+            'a return of a non-empty list': ('return [None]', False),
+            'a return of a non-empty dict': ('return {0: 0}', False),
+            'a raise': ("raise ImportError('no lxml')", False),
+            'a raise on one way': ("if warnings.filters:\n    raise ImportError('no lxml')\nreturn False", False),
+            'a return only in a def': ('def fallback():\n    return False', False),
+            'a return only in a lambda': ('fallback = lambda: False', False),
+        }
+        for label, (body, early) in bodies.items():
+            with self.subTest(body=label):
+                module = write_module(self.tmp_path, 'test_guarded_unit.py',
+                                      helper.format(body=textwrap.indent(body, ' ' * 8)))
+                self.assertEqual(_dependency_gates.module_flag_requirements(module),
+                                 {'HAS_LXML': frozenset({'lxml', 'yaml'} if early else {'yaml'})})
+
+    def test_an_early_out_guards_else_reads_as_it_stands_and_no_other_if_is_one(self) -> None:
+        """The ``else`` of ``if T: return False`` runs where ``T`` is false and reads as written, so an ``elif``
+        guard is one too; an ``if`` returning anything but a falsy value, or breaking out of or continuing a loop
+        around it, a loop's ``else`` included, is no early-out, its test read as written
+        (JarryShaw/DictDumper#319)."""
+        module = write_module(self.tmp_path, 'test_guarded_unit.py', """
+            from importlib.util import find_spec
+
+
+            def _chained():
+                if find_spec('lxml') is None:
+                    return False
+                elif find_spec('jinja2') is None:
+                    return False
+                return True
+
+
+            def _absent():
+                if find_spec('lxml') is None:
+                    return True
+                return False
+
+
+            def _computed():
+                if find_spec('lxml') is None:
+                    return find_spec('jinja2') is not None
+                return False
+
+
+            def _broken():
+                for _ in range(1):
+                    if find_spec('lxml') is None:
+                        if find_spec('jinja2') is None:
+                            break
+                        return False
+                    return True
+                return find_spec('yaml') is not None
+
+
+            def _continued():
+                for _ in range(1):
+                    if find_spec('lxml') is None:
+                        if find_spec('jinja2') is None:
+                            continue
+                        return False
+                    return True
+                return find_spec('yaml') is not None
+
+
+            def _broken_in_else():
+                for _ in range(1):
+                    if find_spec('lxml') is None:
+                        for _ in ():
+                            pass
+                        else:
+                            break
+                        return False
+                    return True
+                return find_spec('yaml') is not None
+
+
+            HAS_CHAINED = _chained()
+            HAS_ABSENT = _absent()
+            HAS_COMPUTED = _computed()
+            HAS_BROKEN = _broken()
+            HAS_CONTINUED = _continued()
+            HAS_BROKEN_IN_ELSE = _broken_in_else()
+            """)
+        self.assertEqual(_dependency_gates.module_flag_requirements(module), {
+            'HAS_CHAINED': frozenset({'lxml', 'jinja2'}),
+            'HAS_ABSENT': frozenset(),
+            'HAS_COMPUTED': frozenset({'jinja2'}),
+            'HAS_BROKEN': frozenset({'yaml'}),
+            'HAS_CONTINUED': frozenset({'yaml'}),
+            'HAS_BROKEN_IN_ELSE': frozenset({'yaml'}),
+        })
+
     def test_a_flag_that_asks_about_something_pip_cannot_install_requires_nothing(self) -> None:
         """``HAS_PROC_FD``'s shape: no probe, so no requirement, so no gap.
 
@@ -576,6 +881,29 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual([(gate.flag, gate.func_name) for gate in gates], [(label, 'test_a')])
         self.assertEqual(_dependency_gates.module_inline_requirements(module),
                          {label: frozenset({'dpkt'})})
+
+    def test_an_inline_probe_by_another_name_is_a_gate(self) -> None:
+        """:func:`~tests._dependency_gates.module_gates` reads a condition calling ``find_spec`` by an alias as a
+        gate, as the flag readers do (JarryShaw/DictDumper#319)."""
+        module = write_module(self.tmp_path, 'test_aliased_unit.py', """
+            import importlib.util
+            import unittest
+
+            fs = importlib.util.find_spec
+
+
+            class Tests(unittest.TestCase):
+                @unittest.skipUnless(fs('xmod'), 'xmod not installed')
+                def test_a(self):
+                    pass
+            """)
+        gates = _dependency_gates.module_gates(module, 'test_aliased_unit.py')
+        self.assertEqual([(gate.flag, gate.func_name) for gate in gates], [("fs('xmod')", 'test_a')])
+        source = module.read_text(encoding='utf-8')
+        probes = _dependency_gates._Probes(ast.parse(source), source)
+        self.assertEqual(len(probes), 3)
+        self.assertEqual(dict(probes), {'find_spec': frozenset({'find_spec'}),
+                                        'import_module': frozenset({'import_module'}), 'fs': frozenset({'find_spec'})})
 
     def test_an_or_of_probes_needs_one_side(self) -> None:
         """``find_spec('dpkt') or find_spec('scapy')`` runs on either; a side probing nothing voids it."""

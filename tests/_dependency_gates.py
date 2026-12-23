@@ -29,10 +29,18 @@ rather than remembered:
    (:func:`flag_alternatives`).
 2. **What the flag requires**, from :func:`flag_requirements` -- the module
    names its defining expression probes, read out of the source rather than
-   listed here. A probe under a ``not``, or compared ``is None`` or ``== None``,
-   asks for the module's absence and requires nothing; ``is not None`` and
-   ``!= None`` are the plain probe, and a ``not`` over a comparison negates it
-   again. An early-out guard, ``if T: return False``, reads as ``not T``, so a
+   listed here. A probe is ``find_spec`` or ``import_module`` called as an
+   attribute, through ``getattr``, or by a name every binding of which binds
+   one, as ``from importlib.util import find_spec as fs`` and
+   ``fs = importlib.util.find_spec`` do (:func:`~tests._tiers.call_aliases`). A
+   probe under a ``not``, compared ``is None`` or ``== None``, or tested ``in`` a
+   one-element container of :data:`None`, as ``x in (None,)`` and ``None in [x]``
+   are, asks for the module's absence and requires nothing; ``is not None``,
+   ``!= None`` and ``not in`` are the plain probe, and a ``not`` over a
+   comparison negates it again. A helper is a module-level ``def``, or a
+   ``lambda`` bound once to a module-level name. An early-out guard in one,
+   ``if T:`` over a body every way through which ends in a falsy return, as
+   ``return False`` or a bare ``return`` does, reads as ``not T``, so a
    helper opening with ``if find_spec('cryptography') is None: return False``
    requires ``cryptography``. A flag defined in one module and imported by
    another (``HAS_EMOJI`` lives in :file:`tests/integration/_helpers.py`)
@@ -103,6 +111,7 @@ first job to gain the unrelated ``vendor`` extra with nothing wrong to report.
 from __future__ import annotations
 
 import ast
+import collections.abc
 import functools
 import pathlib
 import re
@@ -111,7 +120,7 @@ from typing import TYPE_CHECKING, NamedTuple
 from tests import _tiers
 
 if TYPE_CHECKING:
-    from typing import Any, Iterator, Optional
+    from typing import Any, Iterator, Mapping, Optional
 
 __all__ = [
     'WORKFLOW', 'PYPROJECT', 'LATEST_LEG_CONDITION', 'EDITABLE_INSTALL', 'CORE', 'MODULE_PROVIDERS',
@@ -880,14 +889,54 @@ def extras_providing(module: 'str') -> 'frozenset[str]':
     return frozenset(satisfying)
 
 
-def _module_probes(node: 'ast.AST') -> 'bool':
-    """Whether ``node`` is a call that asks whether a module is importable."""
-    func = node.func if isinstance(node, ast.Call) else None
-    if isinstance(func, ast.Attribute):
-        return func.attr in ('find_spec', 'import_module')
-    if isinstance(func, ast.Name):
-        return func.id in ('find_spec', 'import_module')
-    return False
+#: The functions asking whether a module is importable.
+_PROBES = frozenset({'find_spec', 'import_module'})
+#: A module-level helper, as :func:`_helpers` finds them.
+_Helper = 'ast.FunctionDef | ast.Lambda'
+
+
+class _Probes(collections.abc.Mapping):
+    """The :func:`~tests._tiers.call_aliases` of one module for :data:`_PROBES`, read the first time a call
+    by a bare name asks: most modules gate on no such call, and their trees are never walked for it."""
+
+    def __init__(self, tree: 'ast.Module', source: 'str') -> None:
+        self._tree, self._source = tree, source
+        self._aliases = None  # type: Optional[dict[str, frozenset[str]]]
+
+    def _read(self) -> 'dict[str, frozenset[str]]':
+        if self._aliases is None:
+            self._aliases = _tiers.call_aliases(self._tree, _PROBES, self._source)
+        return self._aliases
+
+    def __getitem__(self, name: 'str') -> 'frozenset[str]':
+        return self._read()[name]
+
+    def __iter__(self) -> 'Iterator[str]':
+        return iter(self._read())
+
+    def __len__(self) -> 'int':
+        return len(self._read())
+
+
+def _module_probes(node: 'ast.AST', probes: 'Mapping[str, frozenset[str]]') -> 'bool':
+    """Whether ``node`` is a call that asks whether a module is importable: one of :data:`_PROBES` called as an
+    attribute, through ``getattr``, or by a name of ``probes``, their :func:`~tests._tiers.call_aliases`."""
+    return isinstance(node, ast.Call) and bool(_tiers.referenced(node.func, _PROBES, probes))
+
+
+def _helpers(tree: 'ast.Module') -> 'dict[str, _Helper]':
+    """The module-level helpers of ``tree``, by name: each ``def``, and each name bound once, and only, anywhere in
+    the module, to a ``lambda`` at module level, as ``fs = lambda name: find_spec(name) is not None`` binds ``fs``."""
+    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}  # type: dict[str, _Helper]
+    lambdas = [node for node in tree.body
+               if isinstance(node, (ast.Assign, ast.AnnAssign)) and isinstance(node.value, ast.Lambda)]
+    bindings = _tiers.name_bindings(tree) if lambdas else {}  # walked only where a lambda may be a helper
+    for node in lambdas:
+        for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+            # Bound by this assignment, and nowhere else in the module.
+            if isinstance(target, ast.Name) and len(bindings[target.id]) == 1:
+                helpers.setdefault(target.id, node.value)  # type: ignore[arg-type]
+    return helpers
 
 
 def _string_args(node: 'ast.Call', names: 'dict[str, tuple[str, ...]]') -> 'Iterator[str]':
@@ -913,37 +962,85 @@ def _compared_with_none(node: 'ast.AST') -> 'Optional[tuple[ast.expr, bool]]':
     """The operand ``node`` compares with :data:`None`, and whether the comparison negates it.
 
     ``x is None`` and ``x == None`` negate ``x``, as ``not x`` does; ``x is not None``
-    and ``x != None`` do not. The :data:`None` may stand on either side. Any other
-    comparison, or a chain of them, gives :data:`None`.
+    and ``x != None`` do not. A test for membership of a tuple, list or set of one
+    element, or of a dict of one key, is ``==`` or ``is`` with it, so ``x in (None,)``
+    and ``None in [x]`` negate ``x``, and the ``not in`` forms do not. The :data:`None`
+    may stand on either side. Any other comparison, a container holding anything
+    beside, or a chain of them, gives :data:`None`.
 
     """
     if not (isinstance(node, ast.Compare) and len(node.ops) == 1):
         return None
-    left, right = node.left, node.comparators[0]
-    if isinstance(right, ast.Constant) and right.value is None:
-        operand = left
-    elif isinstance(left, ast.Constant) and left.value is None:
-        operand = right
+    left, right, op = node.left, node.comparators[0], node.ops[0]
+    if isinstance(op, (ast.In, ast.NotIn)):
+        elements = (right.elts if isinstance(right, (ast.Tuple, ast.List, ast.Set))
+                    else right.keys if isinstance(right, ast.Dict) else [])  # type: list[Optional[ast.expr]]
+        # A ``*x`` element, or the ``**x`` entry a dict holds as a key of None, may stand for any number.
+        if len(elements) != 1 or elements[0] is None or isinstance(elements[0], ast.Starred):
+            return None
+        right, negates = elements[0], isinstance(op, ast.In)
+    elif isinstance(op, (ast.Is, ast.Eq, ast.IsNot, ast.NotEq)):
+        negates = isinstance(op, (ast.Is, ast.Eq))
     else:
         return None
-    if isinstance(node.ops[0], (ast.Is, ast.Eq)):
-        return operand, True
-    if isinstance(node.ops[0], (ast.IsNot, ast.NotEq)):
-        return operand, False
+    if isinstance(right, ast.Constant) and right.value is None:
+        return left, negates
+    if isinstance(left, ast.Constant) and left.value is None:
+        return right, negates
     return None
 
 
-def _early_out(node: 'ast.If') -> 'bool':
-    """Whether ``node`` is an early-out guard, ``if T: return False``: a body of one
-    ``return`` of a falsy constant, past which a helper runs only where ``T`` does not hold."""
-    if not (len(node.body) == 1 and isinstance(node.body[0], ast.Return)):
+def _falsy(value: 'Optional[ast.expr]') -> 'bool':
+    """Whether ``return value`` certainly returns something falsy: a bare ``return``, a falsy constant, or an
+    empty tuple, list or dict."""
+    if value is None:
+        return True
+    if isinstance(value, ast.Constant):
+        return not value.value
+    if isinstance(value, (ast.Tuple, ast.List)):
+        return not value.elts
+    return isinstance(value, ast.Dict) and not value.keys
+
+
+def _escapes(node: 'ast.AST', looped: 'bool' = False) -> 'bool':
+    """Whether ``node`` may leave the code around it other than by a falsy return or by running on: by a truthy
+    or computed return, a ``raise``, or a ``break`` or ``continue`` of a loop outside ``node``, ``looped`` once
+    inside one. A nested ``def`` is not entered, since its ``return`` is not the helper's; a ``lambda`` holds none."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
         return False
-    value = node.body[0].value
-    return isinstance(value, ast.Constant) and not value.value
+    if isinstance(node, ast.Return):
+        return not _falsy(node.value)
+    if isinstance(node, ast.Raise):
+        return True
+    if isinstance(node, (ast.Break, ast.Continue)):
+        return not looped
+    if isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
+        # An ``else`` runs after the loop, so its ``break`` is the enclosing loop's.
+        return (any(_escapes(child, True) for child in node.body)
+                or any(_escapes(child, looped) for child in node.orelse))
+    return any(_escapes(child, looped) for child in ast.iter_child_nodes(node))
+
+
+def _ends_falsy(body: 'list[ast.stmt]') -> 'bool':
+    """Whether every way through ``body`` ends in a falsy return: its last statement is one, or an ``if``
+    whose branches both end so, and nothing before it :func:`escapes <_escapes>`."""
+    if not body or any(_escapes(statement) for statement in body[:-1]):
+        return False
+    last = body[-1]
+    if isinstance(last, ast.If):
+        return _ends_falsy(last.body) and _ends_falsy(last.orelse)
+    return isinstance(last, ast.Return) and _falsy(last.value)
+
+
+def _early_out(node: 'ast.If') -> 'bool':
+    """Whether ``node`` is an early-out guard, ``if T:`` over a body that :func:`ends in a falsy return
+    <_ends_falsy>` every way through it, as ``return False`` does: past it a helper runs only where ``T``
+    does not hold, and the helper is falsy wherever ``T`` holds."""
+    return _ends_falsy(node.body)
 
 
 def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
-                    helpers: 'dict[str, ast.FunctionDef]',
+                    helpers: 'dict[str, _Helper]', probes: 'Mapping[str, frozenset[str]]',
                     negated: 'bool' = False,
                     seen: 'Optional[frozenset[str]]' = None,
                     *, want_negated: 'bool' = False) -> 'Iterator[str]':
@@ -953,12 +1050,16 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     ``HAS_PYPCAP = _importable('pcap') and not _importable('pcap._pcap')``
     requires the first and requires the *absence* of the second, and a flat walk
     cannot tell them apart -- it would report ``HAS_PYPCAP`` as needing a module
-    whose presence makes it false. A ``not``, and a comparison ``is None`` or
-    ``== None``, negates what it holds; ``is not None`` and ``!= None`` leave it
-    as it is, so ``not (find_spec('b') is None)`` needs ``b``. A comparison with
-    anything else is walked as any other node, its probes read as needed. An
-    early-out guard, ``if T: return False``, negates ``T``, its ``else`` read as
-    it stands.
+    whose presence makes it false. A probe is a call of ``find_spec`` or
+    ``import_module`` as an attribute, through ``getattr``, or by a name of
+    ``probes``, their :func:`~tests._tiers.call_aliases`. A ``not``, and a
+    comparison ``is None`` or ``== None``, negates what it holds, as a test ``in``
+    a container holding :data:`None` alone does; ``is not None``, ``!= None`` and
+    ``not in`` leave it as it is, so ``not (find_spec('b') is None)`` needs ``b``.
+    A comparison with anything else is walked as any other node, its probes read
+    as needed. An early-out guard, ``if T:`` over a body every way through which
+    ends in a falsy return, negates ``T``; that body, which ends the helper falsy,
+    is not read, and its ``else`` reads as it stands.
 
     ``want_negated`` picks which side this call collects: :data:`False`, the
     default, yields the positively-required modules. :data:`True` yields the
@@ -967,7 +1068,8 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
     both calls on the same expression: exactly one of ``negated == want_negated``
     holds at the point a probe is reached.
 
-    A call to a module-level helper contributes both its own string arguments
+    A call to a module-level :func:`helper <_helpers>`, a ``def`` or a ``lambda``
+    bound once to a name, contributes both its own string arguments
     (``_importable('pcap._pcap')``) and whatever its body probes
     (``_has_pypcapfile()``, which names its modules inside), because the suite
     uses both shapes. ``seen`` stops a recursive helper from looping.
@@ -977,42 +1079,43 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]',
         seen = frozenset()
 
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-        yield from _probed_modules(node.operand, names, helpers, not negated, seen,
+        yield from _probed_modules(node.operand, names, helpers, probes, not negated, seen,
                                    want_negated=want_negated)
         return
 
     compared = _compared_with_none(node)
     if compared is not None:
         operand, negates = compared
-        yield from _probed_modules(operand, names, helpers, negated != negates, seen,
+        yield from _probed_modules(operand, names, helpers, probes, negated != negates, seen,
                                    want_negated=want_negated)
         return
 
     if isinstance(node, ast.If) and _early_out(node):
-        yield from _probed_modules(node.test, names, helpers, not negated, seen,
+        yield from _probed_modules(node.test, names, helpers, probes, not negated, seen,
                                    want_negated=want_negated)
         for statement in node.orelse:
-            yield from _probed_modules(statement, names, helpers, negated, seen,
+            yield from _probed_modules(statement, names, helpers, probes, negated, seen,
                                        want_negated=want_negated)
         return
 
     if isinstance(node, ast.Call):
         helper = node.func.id if isinstance(node.func, ast.Name) else None
-        if _module_probes(node):
+        if _module_probes(node, probes):
             if negated == want_negated:
                 yield from _string_args(node, names)
             return
         if helper is not None and helper in helpers and helper not in seen:
             if negated == want_negated:
                 yield from _string_args(node, names)
-                for statement in helpers[helper].body:
-                    yield from _probed_modules(statement, names, helpers,
+                body = helpers[helper].body  # a ``lambda``'s is one expression
+                for statement in body if isinstance(body, list) else [body]:
+                    yield from _probed_modules(statement, names, helpers, probes,
                                                negated, seen | {helper},
                                                want_negated=want_negated)
             return
 
     for child in ast.iter_child_nodes(node):
-        yield from _probed_modules(child, names, helpers, negated, seen,
+        yield from _probed_modules(child, names, helpers, probes, negated, seen,
                                    want_negated=want_negated)
 
 
@@ -1045,8 +1148,8 @@ def _string_bindings(tree: 'ast.Module', expression: 'ast.expr') -> 'dict[str, t
     return bindings
 
 
-def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
-                  helpers: 'dict[str, ast.FunctionDef]') -> 'Optional[tuple[frozenset[str], ...]]':
+def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]', helpers: 'dict[str, _Helper]',
+                  probes: 'Mapping[str, frozenset[str]]') -> 'Optional[tuple[frozenset[str], ...]]':
     """The modules each side of a top-level ``or`` of probes requires, or :data:`None`.
 
     ``find_spec('dpkt') or find_spec('scapy')`` runs where either is importable,
@@ -1056,7 +1159,7 @@ def _alternatives(expression: 'ast.expr', names: 'dict[str, tuple[str, ...]]',
     """
     if not (isinstance(expression, ast.BoolOp) and isinstance(expression.op, ast.Or)):
         return None
-    options = tuple(frozenset(_probed_modules(value, names, helpers)) for value in expression.values)
+    options = tuple(frozenset(_probed_modules(value, names, helpers, probes)) for value in expression.values)
     return options if all(options) else None
 
 
@@ -1071,12 +1174,12 @@ class _Reading(NamedTuple):
     alternatives: 'Optional[tuple[frozenset[str], ...]]'
 
 
-def _read(tree: 'ast.Module', expression: 'ast.expr',
-          helpers: 'dict[str, ast.FunctionDef]') -> '_Reading':
+def _read(tree: 'ast.Module', expression: 'ast.expr', helpers: 'dict[str, _Helper]',
+          probes: 'Mapping[str, frozenset[str]]') -> '_Reading':
     bindings = _string_bindings(tree, expression)
-    return _Reading(frozenset(_probed_modules(expression, bindings, helpers)),
-                    frozenset(_probed_modules(expression, bindings, helpers, want_negated=True)),
-                    _alternatives(expression, bindings, helpers))
+    return _Reading(frozenset(_probed_modules(expression, bindings, helpers, probes)),
+                    frozenset(_probed_modules(expression, bindings, helpers, probes, want_negated=True)),
+                    _alternatives(expression, bindings, helpers, probes))
 
 
 def _module_readings(path: 'pathlib.Path') -> 'tuple[dict[str, _Reading], dict[str, _Reading]]':
@@ -1087,20 +1190,21 @@ def _module_readings(path: 'pathlib.Path') -> 'tuple[dict[str, _Reading], dict[s
     except (OSError, SyntaxError):
         return {}, {}
 
-    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    helpers = _helpers(tree)
+    probes = _Probes(tree, source)
     definitions = {}  # type: dict[str, _Reading]
     for node in tree.body:
         if not isinstance(node, ast.Assign):
             continue
         for target in node.targets:
             if isinstance(target, ast.Name) and target.id.startswith('HAS_'):
-                definitions[target.id] = _read(tree, node.value, helpers)
+                definitions[target.id] = _read(tree, node.value, helpers, probes)
 
     inline = {}  # type: dict[str, _Reading]
     for node, _ in _decorated(tree):
         for condition in _skip_unless_conditions(node):
-            if _probes(tree, condition, helpers):
-                inline[_label(source, condition)] = _read(tree, condition, helpers)
+            if _probes(tree, condition, helpers, probes):
+                inline[_label(source, condition)] = _read(tree, condition, helpers, probes)
     return definitions, inline
 
 
@@ -1322,10 +1426,11 @@ def module_gates(path: 'pathlib.Path', relative: 'Optional[str]' = None) -> 'tup
     except (OSError, SyntaxError):
         return ()
 
-    helpers = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+    helpers = _helpers(tree)
+    probes = _Probes(tree, source)
     gates = []  # type: list[Gate]
     for node, class_name in _decorated(tree):
-        gates.extend(_gates_of(node, relative, class_name, (source, tree), helpers))
+        gates.extend(_gates_of(node, relative, class_name, (source, tree), helpers, probes))
     return tuple(sorted(gates, key=lambda gate: (gate.lineno, gate.flag)))
 
 
@@ -1368,14 +1473,15 @@ def _label(source: 'str', condition: 'ast.expr') -> 'str':
     return ' '.join((ast.get_source_segment(source, condition) or '').split())
 
 
-def _probes(tree: 'ast.Module', condition: 'ast.expr', helpers: 'dict[str, ast.FunctionDef]') -> 'bool':
+def _probes(tree: 'ast.Module', condition: 'ast.expr', helpers: 'dict[str, _Helper]',
+            probes: 'Mapping[str, frozenset[str]]') -> 'bool':
     """Whether ``condition`` itself asks for a module, rather than only naming a flag."""
     bindings = _string_bindings(tree, condition)
-    return next(_probed_modules(condition, bindings, helpers), None) is not None
+    return next(_probed_modules(condition, bindings, helpers, probes), None) is not None
 
 
-def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]',
-              parsed: 'tuple[str, ast.Module]', helpers: 'dict[str, ast.FunctionDef]') -> 'Iterator[Gate]':
+def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]', parsed: 'tuple[str, ast.Module]',
+              helpers: 'dict[str, _Helper]', probes: 'Mapping[str, frozenset[str]]') -> 'Iterator[Gate]':
     """The gates decorating one class or function definition.
 
     A flag is read by name, ``HAS_DPKT``, or through the module it lives in,
@@ -1394,7 +1500,7 @@ def _gates_of(node: 'ast.AST', relative: 'str', class_name: 'Optional[str]',
             elif (isinstance(inner, ast.Attribute) and inner.attr.startswith('HAS_')
                   and isinstance(inner.value, ast.Name)):
                 yield Gate(inner.attr, relative, lineno, class_name, func_name, inner.value.id)
-        if decorator.args and _probes(tree, decorator.args[0], helpers):
+        if decorator.args and _probes(tree, decorator.args[0], helpers, probes):
             yield Gate(_label(source, decorator.args[0]), relative, lineno, class_name, func_name)
 
 def job_sections(text: 'str') -> 'dict[str, str]':

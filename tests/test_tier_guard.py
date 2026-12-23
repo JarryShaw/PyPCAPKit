@@ -388,6 +388,111 @@ class ProjectPinRuleTests(unittest.TestCase):
                 with self.subTest(case=name):
                     self.assertIs(_tiers.varies_by_interpreter(probes[name]), varies)
 
+    def test_a_call_through_another_name_is_read_as_the_call(self) -> None:
+        """A call that imports or runs, made by a name bound only to one, by an import under another name, an
+        assignment or ``:=``, or through ``getattr``, reaches the package as the call itself does; a name rebound to
+        anything else is no such call (JarryShaw/DictDumper#319)."""
+        child = '[sys.executable, "-c", "import pcapkit"]'
+        cases = {
+            'import_module as im': 'from importlib import import_module as im\nim("pcapkit")\n',
+            'import_module as im, computed': 'from importlib import import_module as im\ndef f(name):\n    im(name)\n',
+            'im = importlib.import_module': 'import importlib\nim = importlib.import_module\nim("pcapkit")\n',
+            'getattr(importlib, "import_module")': 'import importlib\ngetattr(importlib, "import_module")("pcapkit")\n',
+            '__import__ assigned': 'load = __import__\nload("pcapkit")\n',
+            'find_spec as fs, dotted': 'from importlib.util import find_spec as fs\nfs("pcapkit.foundation")\n',
+            'patch as p': 'from unittest.mock import patch as p\n@p("pcapkit.utilities.logging.logger")\n'
+                          'def test(_):\n    pass\n',
+            'p = mock.patch, in a with': 'from unittest import mock\np = mock.patch\ndef test():\n'
+                                         '    with p("pcapkit.utilities.logging.logger"):\n        pass\n',
+            'run as r': f'import sys\nfrom subprocess import run as r\nr({child})\n',
+            'x = subprocess.run': f'import subprocess, sys\nx = subprocess.run\nx({child})\n',
+            'a chain of names': f'import subprocess, sys\nx = subprocess.run\ny = x\ny({child})\n',
+            'getattr(subprocess, "run")': f'import subprocess, sys\ngetattr(subprocess, "run")({child})\n',
+            'run with :=': f'import subprocess, sys\n(r := subprocess.run)({child})\n',
+            'run as r, a file by path': 'import sys\nfrom subprocess import run as r\n'
+                                        'r([sys.executable, "tests/_support.py"])\n',
+            'spec_from_file_location as locate': 'from importlib.util import spec_from_file_location as locate\n'
+                                                 'from tests._tiers import ROOT\n'
+                                                 'locate("b", ROOT / "util" / "pyshark_encap_map.py")\n',
+        }
+        for label, source in cases.items():
+            with self.subTest(case=label):
+                self.assertIs(self.varies(source), True)
+
+        independent = {
+            'run as r, naming nothing': 'from subprocess import run as r\nr(["make", "docs"])\n',
+            'r rebound to print': f'import subprocess, sys\nr = subprocess.run\nr = print\nr({child})\n',
+            'r rebound by a loop': f'import subprocess, sys\nr = subprocess.run\nfor r in (print,):\n    r({child})\n',
+            'r a parameter elsewhere': f'import subprocess, sys\nr = subprocess.run\ndef f(r):\n    pass\nr({child})\n',
+            'getattr of another name': f'import subprocess, sys\ngetattr(subprocess, "getoutput")({child})\n',
+        }
+        for label, source in independent.items():
+            with self.subTest(case=label):
+                self.assertIs(self.varies(source), False)
+
+    def test_the_text_filter_never_hides_an_alias(self) -> None:
+        """Given its text, :func:`~tests._tiers.call_aliases` walks no module naming none of the functions and no
+        ``getattr``, and still reads a name spelt with an escape, by adjacent literals, or with a character the
+        parser folds to it (#4209)."""
+        calls = _tiers._CALLS
+        cases = {
+            'naming none': ('x = len\nx(1)\n', {}),
+            'an escape': ("import subprocess\nr = getattr(subprocess, 'r\\x75n')\n", {'r': {'run'}}),
+            'adjacent literals': ("import subprocess\nr = getattr(subprocess, 'r' 'un')\n", {'r': {'run'}}),
+            'a folded character': ('from subprocess import \uff52un as r\n', {'r': {'run'}}),
+        }
+        for label, (source, expected) in cases.items():
+            with self.subTest(case=label):
+                aliases = _tiers.call_aliases(ast.parse(source), calls, source)
+                self.assertEqual({name: set(held) for name, held in aliases.items() if name not in calls}, expected)
+        with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+            path = write_module(pathlib.Path(temp), 'test_gone.py', 'from subprocess import run as r\n')
+            self.assertIsNotNone(_tiers._parse_module(path))
+            path.unlink()  # parsed, then gone: read whole
+            self.assertEqual(_tiers._calls(path)['r'], frozenset({'run'}))
+
+    def test_name_bindings_reads_what_each_binding_binds(self) -> None:
+        """An assignment, plain, annotated, unpacked as long or with ``:=``, binds its value, and ``from m import n
+        as a`` binds ``m.n``; every other binding binds :data:`None` (JarryShaw/DictDumper#319)."""
+        tree = ast.parse(textwrap.dedent("""
+            import os.path
+            from subprocess import run as r
+            a = 1
+            b: int = 2
+            c, [d] = 3, [4]
+            e, f = 5, *[6]
+            (g := 7)
+            for h in ():
+                pass
+            del a
+            def i(j, *k, l=8, **m):
+                pass
+            class n:
+                pass
+            try:
+                pass
+            except OSError as o:
+                pass
+            with open('x') as p:
+                pass
+            """))
+
+        def shown(value: 'Optional[ast.expr]') -> 'object':
+            if isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name):
+                return f'{value.value.id}.{value.attr}'
+            return value.value if isinstance(value, ast.Constant) else value
+
+        found = {name: [shown(value) for value in bound] for name, bound in _tiers.name_bindings(tree).items()}
+        self.assertEqual(found, {
+            'os': [None], 'r': ['subprocess.run'], 'a': [1, None], 'b': [2], 'c': [3], 'd': [4], 'e': [None],
+            'f': [None], 'g': [7], 'h': [None], 'i': [None], 'j': [None], 'k': [None], 'l': [None], 'm': [None],
+            'n': [None], 'o': [None], 'p': [None],
+        })
+        if not hasattr(ast, 'MatchAs'):  # ``match`` is 3.10+
+            return
+        tree = ast.parse('match 0:\n    case [q, *s] | {"k": q, **s}:\n        pass\n    case t:\n        pass\n')
+        self.assertEqual(_tiers.name_bindings(tree), {'q': (None, None), 's': (None, None), 't': (None,)})
+
     def test_text_and_scripts_that_import_nothing_are_independent(self) -> None:
         cases = {
             'reads text': 'from tests._tiers import ROOT\nTEXT = (ROOT / "pcapkit" / "__init__.py").read_text()\n',
