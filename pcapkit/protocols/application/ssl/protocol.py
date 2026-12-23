@@ -541,8 +541,7 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -554,6 +553,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.protocols.protocol import _ET
+    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an ``extension_data`` field registered as a callable.
     ExtensionParser = Callable[[Enum_ExtensionType, Schema_Extension, NamedArg(Enum_HandshakeType, 'msg_type')],
@@ -839,7 +839,8 @@ def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     """
     kind = int(authority.identifier_type)
     identifier = authority.identifier
-    if kind not in _IDENTIFIER_TYPES and constructing.get() != 'data' and config.MIMIC != 'wireshark':
+    if (kind not in _IDENTIFIER_TYPES and constructing.get() != 'data'
+            and engine_verdict(_SSL_MIMIC, 'identifier_type') != 'accept'):
         raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
     if kind in _SHA1_HASH_TYPES:
         if identifier is None or len(identifier) != _SHA1_HASH_LENGTH:
@@ -2454,6 +2455,68 @@ def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
     return joined
 
 
+def _rule_verdict(engine: 'str', dtls_read: 'bool', dtls: 'bool', refused_by: 'tuple[str, ...]',
+                  flagged_by: 'tuple[str, ...]') -> 'Optional[Verdict]':
+    """What ``engine`` does with a value :meth:`SSL._conform` reports.
+
+    Args:
+        engine: The engine.
+        dtls_read: Whether ``engine`` dissects DTLS.
+        dtls: Whether the record is DTLS's.
+        refused_by: The engines that refuse the value.
+        flagged_by: The engines that read it on but flag it.
+
+    Returns:
+        :obj:`None` for a DTLS record ``engine`` does not dissect; otherwise
+        ``'refuse'`` where ``refused_by`` names it, ``'flag'`` where
+        ``flagged_by`` does, and ``'accept'`` elsewhere.
+
+    """
+    if dtls and not dtls_read:
+        return None
+    if engine in refused_by:
+        return 'refuse'
+    return 'flag' if engine in flagged_by else 'accept'
+
+
+def _scapy_params_verdict(dtls: 'bool', params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'Optional[Verdict]':
+    """What Scapy does with a ``ServerKeyExchange``'s ``params``.
+
+    Args:
+        dtls: Whether the record is DTLS's.
+        params: The parameters.
+
+    Returns:
+        :obj:`None` for a DTLS record, which Scapy does not dissect; otherwise
+        ``'refuse'`` where :func:`_scapy_unloaded` finds it loads no key from
+        them, and ``'accept'`` elsewhere.
+
+    """
+    if dtls:
+        return None
+    return 'refuse' if _scapy_unloaded(params) else 'accept'
+
+
+#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them (:ref:`mimic-mode-ssl`).
+_SSL_MIMIC = {
+    # A value SSL._conform reports, given the record's DTLS-ness and the site's refused_by
+    # and flagged_by. Wireshark's dissectors, in packet-tls.c, packet-dtls.c and
+    # packet-tls-utils.c, read every other value on silently, and so do DPKT's and Scapy's
+    # TLS ones; neither dissects DTLS.
+    'ssl': {
+        'wireshark': functools.partial(_rule_verdict, 'wireshark', True),
+        'dpkt': functools.partial(_rule_verdict, 'dpkt', False),
+        'scapy': functools.partial(_rule_verdict, 'scapy', False),
+    },
+    # A TrustedAuthority of an IdentifierType RFC 6066 does not define, for which
+    # ssl_dissect_hnd_hello_ext_trusted_ca_keys reads no identifier.
+    'identifier_type': {'wireshark': 'accept'},
+    # A ServerKeyExchange's params Scapy's register_pubkey loads no key from, keeping the message Raw.
+    'server_key_exchange': {'scapy': _scapy_params_verdict},
+}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+
+
 class TLSContext(ProtocolContext):
     """The cipher suite one TLS or DTLS connection negotiated, which selects the structure
     of its ``ServerKeyExchange`` and ``ClientKeyExchange`` (:rfc:`5246#section-7.4.3`,
@@ -3242,8 +3305,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         authorities = []  # type: list[Data_TrustedAuthority]
         for item in body.trusted_authorities_list:
             kind = item.identifier_type
-            if kind not in _IDENTIFIER_TYPES and config.MIMIC != 'wireshark':
-                raise ProtocolError(f'{self.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
+            if kind not in _IDENTIFIER_TYPES:
+                report(f'{self.alias}: [Extension {ext_type}] unknown identifier_type {kind}',
+                       verdict=engine_verdict(_SSL_MIMIC, 'identifier_type'), structural=True)
             if kind in _SHA1_HASH_TYPES:
                 identifier = item.sha1_hash  # type: Optional[bytes]
             else:
@@ -5515,12 +5579,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             # hello of any version (#3365).
             self._conform('invalid client_hello.cookie: not empty in a hello offering DTLS 1.3 alone',
                           flagged_by=_WIRESHARK if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH else ())
-        elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and (client_version == _DTLSV1_0_VERSION
-                                                                   or config.MIMIC == 'wireshark'):
+        elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH:
             # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
             # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
             self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                          flagged_by=_WIRESHARK, permitted=client_version != _DTLSV1_0_VERSION)
+                          flagged_by=_WIRESHARK, refused=True if client_version == _DTLSV1_0_VERSION else None)
         # NOTE: Only TLS 1.3 and DTLS 1.3 bound the list (RFC 9846, section 4.2.2; RFC 9147, section 5.3).
         minimum = 8 if dtls else 7
         if self._version13 in _negotiated_versions(hello) and len(extensions_raw) < minimum:
@@ -5633,9 +5696,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         cookie, pos = self._read_vector(body, 2, size=1, what='hello_verify_request.cookie')
         if pos != len(body):
             raise ProtocolError(f'{self.alias}: invalid format: hello_verify_request carries excess octets')
-        if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH and config.MIMIC == 'wireshark':
+        if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH:
             self._conform(f'invalid hello_verify_request.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                          flagged_by=_WIRESHARK, permitted=True)
+                          flagged_by=_WIRESHARK, refused=None)
         return Data_HelloVerifyRequest(server_version=server_version, cookie=cookie)
 
     def _read_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
@@ -6063,8 +6126,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         # NOTE: Scapy keeps the message Raw where ``register_pubkey`` loads no key from the
         # parameters, as from an empty vector (``scapy/layers/tls/keyexchange.py``).
-        if params is not None and self._mimic(('scapy',)) == 'refuse' and _scapy_unloaded(params):
-            raise ProtocolError(f'{self.alias}: invalid format: server_key_exchange.params: no key Scapy loads')
+        if params is not None:
+            report(f'{self.alias}: invalid format: server_key_exchange.params: no key Scapy loads', refused=None,
+                   verdict=engine_verdict(_SSL_MIMIC, 'server_key_exchange', self._dtls, params), structural=True)
         for name in empty:
             self._conform(f'invalid server_key_exchange.{name}: empty')
         return Data_ServerKeyExchange(psk_identity_hint=hint, params=params, algorithm=algorithm,
@@ -6352,8 +6416,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             ecdh_yc, pos = self._read_vector(body, pos, size=1, what='client_key_exchange.ecdh_Yc')
         if pos != len(body):
             raise ProtocolError(f'{self.alias}: invalid format: client_key_exchange carries excess octets')
-        if kind in _DH_KEY_EXCHANGES and dh_yc is None and self._mimic(_WIRESHARK) == 'refuse':
-            raise ProtocolError(f'{self.alias}: invalid format: client_key_exchange.dh_Yc is implicit')
+        if kind in _DH_KEY_EXCHANGES and dh_yc is None:
+            report(f'{self.alias}: invalid format: client_key_exchange.dh_Yc is implicit', refused=None,
+                   verdict=self._mimic(_WIRESHARK), structural=True)
 
         if dh_yc == b'':
             self._conform('invalid client_key_exchange.dh_Yc: empty')
@@ -6504,9 +6569,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             pos += 1 + _SHA1_HASH_LENGTH
             items.append(Data_URLAndHash(url=url, padding=padding, sha1_hash=sha1_hash))
         paddings = [item.padding for item in items if item.padding != _URL_AND_HASH_PADDING]
-        if paddings and self._mimic(('scapy',)) == 'refuse':
-            raise ProtocolError(f'{self.alias}: invalid format: certificate_url.padding {paddings[0]}, '
-                                'which Scapy reads as a count of hashes')
+        if paddings:
+            report(f'{self.alias}: invalid format: certificate_url.padding {paddings[0]}, '
+                   'which Scapy reads as a count of hashes', refused=None, verdict=self._mimic(('scapy',)),
+                   structural=True)
         if not items:
             self._conform('invalid certificate_url.url_and_hash_list: empty')
         if not all(item.url for item in items):
@@ -6733,8 +6799,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: {what} carries excess octets')
         if not message:
             self._conform(f'invalid {what}.compressed_certificate_message: empty', flagged_by=_WIRESHARK)
-        if not uncompressed_length and config.MIMIC == 'wireshark':
-            self._conform(f'invalid {what}.uncompressed_length: 0', flagged_by=_WIRESHARK, permitted=True)
+        if not uncompressed_length:
+            self._conform(f'invalid {what}.uncompressed_length: 0', flagged_by=_WIRESHARK, refused=None)
         return Data_CompressedCertificate(algorithm=Enum_CertificateCompressionAlgorithm.get(algorithm),
                                           uncompressed_length=uncompressed_length,
                                           compressed_certificate_message=message)
@@ -10928,8 +10994,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                               sequence_number=int.from_bytes(fragment[pos + 8:pos + _RECORD_NUMBER_LENGTH], 'big'))
             for pos in range(2, len(fragment), _RECORD_NUMBER_LENGTH)
         )
-        if not numbers and self._mimic(_WIRESHARK) == 'refuse':
-            self._conform('invalid ack.record_numbers: empty', flagged_by=_WIRESHARK, permitted=True)
+        if not numbers:
+            self._conform('invalid ack.record_numbers: empty', flagged_by=_WIRESHARK, refused=None)
         return Data_ACK(record_numbers=numbers)
 
     def _read_tls_extensions(self, data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'tuple[Data_Extension, ...]':
@@ -11396,7 +11462,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             for message, refused_by, flagged_by in _short_rules(ext_type, msg_type, data,
                                                                 dtls=self._dtls, after=after):
                 self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by,
-                              permitted=empty)
+                              refused=not empty)
 
     def _check_placement(self, extensions: 'list[Data_Extension]', afters: 'list[bytes]', *,
                          msg_type: 'Enum_HandshakeType') -> 'None':
@@ -11462,9 +11528,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                           refused_by=scapy + (_WIRESHARK if past else ()), flagged_by=flagged_by)
 
     def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
-                 flagged_by: 'tuple[str, ...]' = (), permitted: 'bool' = False) -> 'None':
-        """Report a format or value rule the record breaks, through
-        :func:`~pcapkit.utilities.conformance.nonconforming` (:ref:`rfc-conformance`).
+                 flagged_by: 'tuple[str, ...]' = (), refused: 'Optional[bool]' = True) -> 'None':
+        """Report a value at a site of the record, through
+        :func:`~pcapkit.utilities.conformance.report` (:ref:`rfc-conformance`).
 
         Nothing is reported while :meth:`_tls_negotiates` peeks at the record, so
         the parse after it reports each rule once.
@@ -11475,27 +11541,26 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 :data:`~pcapkit.utilities.config.MIMIC` names one; see :meth:`_mimic`.
             flagged_by: The engines that read the value on but flag it; see
                 :meth:`_mimic`.
-            permitted: Whether the RFC allows the value, and only the engine
-                :data:`~pcapkit.utilities.config.MIMIC` names breaks a rule of
-                its own; it is then reported through
-                :func:`~pcapkit.utilities.conformance.anomalous`, so that a
-                construction warns of it rather than refusing it (:issue:`3354`).
+            refused: :data:`True` where the RFC refuses the value. Where only
+                the engine :data:`~pcapkit.utilities.config.MIMIC` names breaks a
+                rule of its own, a construction warns of the value rather than
+                refusing it (:issue:`3354`): :data:`False` reports it unset too,
+                and :data:`None` only under that engine, as
+                :func:`~pcapkit.utilities.conformance.report` takes it.
 
         Raises:
-            ProtocolError: As :func:`~pcapkit.utilities.conformance.nonconforming` does.
+            ProtocolError: As :func:`~pcapkit.utilities.conformance.report` does.
 
         Warns:
-            ProtocolWarning: As :func:`~pcapkit.utilities.conformance.nonconforming` does.
+            ProtocolWarning: As :func:`~pcapkit.utilities.conformance.report` does.
 
         """
         if not self._peeking:
-            report = anomalous if permitted else nonconforming
-            report(f'{self.alias}: {message}', mimic=self._mimic(refused_by, flagged_by))
+            report(f'{self.alias}: {message}', refused=refused, verdict=self._mimic(refused_by, flagged_by))
 
-    def _mimic(self, refused_by: 'tuple[str, ...]',
-               flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Literal["accept", "refuse"]]':
+    def _mimic(self, refused_by: 'tuple[str, ...]', flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Verdict]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
-        :meth:`_conform` reports.
+        :meth:`_conform` reports, as the module's ``_SSL_MIMIC`` gives it.
 
         Args:
             refused_by: The engines that refuse it.
@@ -11503,21 +11568,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 expert info does at any severity.
 
         Returns:
-            :obj:`None` under ``'dpkt'`` or ``'scapy'`` for a DTLS record, since
-            neither dissects DTLS. Otherwise ``'refuse'`` under an engine
-            ``refused_by`` names; :obj:`None` under one ``flagged_by`` names, as
-            unset (:issue:`3316`); ``'accept'`` under another, whose dissectors
-            read the value on silently, Wireshark's in
-            :file:`epan/dissectors/packet-tls.c`,
-            :file:`epan/dissectors/packet-dtls.c` and
-            :file:`epan/dissectors/packet-tls-utils.c`; and :obj:`None` unset.
+            :obj:`None` unset, and under ``'dpkt'`` or ``'scapy'`` for a DTLS
+            record, since neither dissects DTLS. Otherwise ``'refuse'`` under an
+            engine ``refused_by`` names; ``'flag'`` under one ``flagged_by``
+            names, reported as unset (:issue:`3316`); and ``'accept'`` under
+            another.
 
         """
-        engine = config.MIMIC
-        if engine in ('dpkt', 'scapy') and self._dtls:
-            return None
-        if engine in refused_by:
-            return 'refuse'
-        if engine in flagged_by:
-            return None
-        return 'accept' if engine else None
+        return engine_verdict(_SSL_MIMIC, 'ssl', self._dtls, refused_by, flagged_by)
