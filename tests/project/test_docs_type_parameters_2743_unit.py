@@ -66,12 +66,10 @@ class TypeParameterReferenceTests(unittest.TestCase):
 
         # bind the module's guarded names as ``bind_type_checking_names`` does, undone after
         self.module = importlib.import_module(MODULE)
-        self.conf.resolve_type_guarded_imports([], self.module)
-        for name, value in self.conf.guarded_names(self.module).items():
-            if name not in vars(self.module):
-                patcher = mock.patch.object(self.module, name, value, create=True)
-                patcher.start()
-                self.addCleanup(patcher.stop)
+        namespace = mock.patch.dict(vars(self.module))
+        namespace.start()
+        self.addCleanup(namespace.stop)
+        self.conf.bind_guarded_names([], self.module)
 
         self.env = types.SimpleNamespace(
             ref_context={'py:module': MODULE, 'py:class': CLASS}, domaindata={},

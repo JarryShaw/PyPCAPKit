@@ -1965,7 +1965,12 @@ requiring nothing:
 * in a module that may rebind its own names, as through ``globals()``, ``setattr``,
   ``exec`` or a :mod:`unittest.mock` patch of the module, or of an object it cannot
   tell from the module, every flag and name a gate reads (a patch naming its
-  attribute, only that name, and one whose attribute it cannot read, every name);
+  attribute, only that name, and one whose attribute it cannot read, every name),
+  that object being one whose chain holds an attribute a store may set to the
+  module, or one an import or string patch finds among the ``sys.modules`` entries
+  the module sets, read by key (:issue:`4233`). Beyond DictDumper, a namespace only
+  read by an item, ``in``, a reading method or call sets nothing, as does a constant
+  or a ``lambda`` of one stored under any name;
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
   ``(module, flag)`` key would hold both; and

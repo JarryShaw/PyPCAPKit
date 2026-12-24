@@ -1599,6 +1599,122 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
                                  (frozenset({'dpkt'}),) * 2)
 
+    def test_a_store_or_an_entry_that_may_make_the_module_is_refused(self) -> None:
+        """An owner whose chain holds an attribute a store may set to the module is not told from it: an attribute
+        store, ``setattr``, also off :mod:`builtins` by a name the scan cannot spell, ``object.__setattr__``, and
+        ``patch``, ``patch.object`` or ``patch.multiple`` given ``new`` or a ``**`` that may pass it; a reach of a
+        namespace, a lookup name or a name the scan cannot read sets any. A value plainly not the module sets none.
+        ``sys.modules`` is written by key, ``patch.dict('sys.modules')`` and ``getattr(sys, name)`` too, so an import
+        or a string patch finding a written entry reads it, and another reads as before (#4233)."""
+        probe = ('import builtins\nimport os\nimport posixpath\nimport sys\nimport types\nfrom unittest import mock\n'
+                 "from importlib.util import find_spec\nN = 'dpkt'\nM = sys.modules[__name__]\n")
+        owner = "\nmock.patch.object(posixpath.mm, 'N', 1).start()"
+        refused = {
+            'patch.object given new': "mock.patch.object(os.path, 'mm', M, create=True).start()" + owner,
+            'setattr': "setattr(os.path, 'mm', M)" + owner,
+            'setattr off builtins by a name it cannot spell': ("getattr(builtins, 'set' + name)(os.path, 'mm', M)"
+                                                               + owner),
+            'object.__setattr__': "object.__setattr__(os.path, 'mm', M)" + owner,
+            'an attribute store': "types.SimpleNamespace.mm = M" + owner,
+            'patch given new': "mock.patch('os.path.mm', M, create=True).start()" + owner,
+            'patch given its target in **': ("kw = {'target': 'os.path.mm', 'new': M, 'create': True}\n"
+                                              "mock.patch(**kw).start()" + owner),
+            'patch.multiple given new': "mock.patch.multiple(os.path, mm=M, create=True).start()" + owner,
+            'patch.dict of a string target': "mock.patch.dict('os.environ', mm=M).start()" + owner,
+            'a lookup name stored': "types.SimpleNamespace.__getattr__ = lambda self, name: M" + owner,
+            'a name it cannot read stored': "setattr(os.path, name, M)" + owner,
+            'a namespace updated': "vars(os.path).update(mm=M)" + owner,
+            'attrgetter': "from operator import attrgetter\nattrgetter(name)(os.path)" + owner,
+            'an entry imported': "sys.modules['yaml'] = M\nimport yaml\nmock.patch.object(yaml, 'N', 1)",
+            'an entry updated from a dict': ("d = {}\nd['yaml'] = M\nsys.modules.update(d)\nimport yaml\n"
+                                             "mock.patch.object(yaml, 'N', 1)"),
+            'an entry set to a mock holding it': ("box = mock.Mock()\nbox.configure_mock(yaml=M)\n"
+                                                  "sys.modules['fake'] = box\nimport fake\n"
+                                                  "mock.patch.object(fake.yaml, 'N', 1)"),
+            "an entry set by patch.dict('sys.modules')": ("mock.patch.dict('sys.modules', fake=M).start()\n"
+                                                          "import fake\nmock.patch.object(fake, 'N', 1)"),
+            'an entry set off getattr of sys': ("getattr(sys, name)['fake'] = M\nimport fake\n"
+                                                "mock.patch.object(fake, 'N', 1)"),
+            'a string patch finding an entry': "sys.modules['fake'] = M\nmock.patch('fake.N', 1).start()",
+            'patch.multiple finding an entry': "sys.modules['fake'] = M\nmock.patch.multiple('fake', N=1).start()",
+            'patch.dict finding an entry': "sys.modules['fake'] = M\nmock.patch.dict('fake.__dict__', N=1).start()",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset(),) * 2)
+        read = {
+            'a constant stored': "os.path.mm = 'x'" + owner,
+            'another module stored': "setattr(os.path, 'mm', types)" + owner,
+            'a lambda of a constant stored by a name it cannot read': "setattr(os.path, name, lambda: None)" + owner,
+            'a namespace only read': "os.path.__dict__['sep']\nvars(os.path).get('sep')" + owner,
+            'an entry under another name': "sys.modules['yaml'] = M\nmock.patch.object(os.path, 'N', 1)",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
+                                 (frozenset({'dpkt'}),) * 2)
+
+    def test_a_namespace_or_a_self_reach_the_scan_cannot_follow_is_refused(self) -> None:
+        """A namespace bound, placed in a display or returned may be written through, so it sets any attribute; and
+        whatever a module stores but a value plainly not it may be the module, however it got hold of it:
+        ``sys.modules`` got any way, :mod:`gc`, a namespace read by a built key, an importer, :mod:`pickle` or
+        :mod:`pydoc` (#4233)."""
+        probe = ('import builtins\nimport os\nimport posixpath\nimport sys\nfrom unittest import mock\n'
+                 "from importlib.util import find_spec\nN = 'dpkt'\nM = sys.modules[__name__]\n")
+        owner = "\nmock.patch.object(posixpath.mm, 'N', 1).start()"
+        ns = 'os.path.__dict__'
+        refused = {
+            'a namespace aliased': f"d = {ns}\ne = d\ne['mm'] = M",
+            'a namespace in a list': f"items = [{ns}]\nitems[0]['mm'] = M",
+            'a namespace in a dict': f"table = {{'a': {ns}}}\ntable['a']['mm'] = M",
+            'a namespace unpacked': f"a, b = {ns}, 1\na['mm'] = M",
+            'a namespace by walrus': f"(d := {ns})['mm'] = M",
+            'a namespace looped over': f"for d in [{ns}]:\n    d['mm'] = M",
+            'a namespace on a class': f"class C:\n    d = {ns}\n\n\nC.d['mm'] = M",
+            'a namespace in a conditional': f"d = {ns} if N else None\nd['mm'] = M",
+            'a namespace in a comprehension': f"[d for d in [{ns}]][0]['mm'] = M",
+            'a namespace starred': f"[*[{ns}]][0]['mm'] = M",
+            'a namespace through next': f"next(iter([{ns}]))['mm'] = M",
+            'a namespace through max': f"max([{ns}])['mm'] = M",
+            'an entry looked up as an owner': "sys.modules['fake'] = M\nmock.patch.object(sys.modules['fake'], 'N', 1)",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + owner, 'find_spec(N) is not None'),
+                                 (frozenset(),) * 2)
+        bare = ('import gc\nimport importlib\nimport operator\nimport os\nimport pathlib\nimport posixpath\n'
+                'import sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+                "N = 'dpkt'\nS = 'tests.' + pathlib.Path(__file__).stem\n")
+        reaching = {
+            'gc': "X = [o for o in gc.get_objects() if getattr(o, '__file__', None) == __file__][0]",
+            'an importer given a built name': 'X = importlib.import_module(S)',
+            'getattr of sys by a built name': "X = getattr(sys, 'mod' + 'ules')[S]",
+            "sys's namespace": "X = sys.__dict__['mod' + 'ules'][S]",
+            "vars of sys": "X = vars(sys)['mod' + 'ules'][S]",
+            'modules imported from sys': 'from sys import modules as md\nX = md[S]',
+            'attrgetter of sys': "X = operator.attrgetter('mod' + 'ules')(sys)[S]",
+            "a namespace's entry by a built key": "X = os.__dict__['s' + 'ys'].__dict__['mod' + 'ules'][S]",
+            'vars of an entry by a built key': "X = vars(vars(os)['s' + 'ys'])['mod' + 'ules'][S]",
+            '__getattribute__ of an entry': "k = 'mod' + 'ules'\nX = vars(os)['s' + 'ys'].__getattribute__(k)[S]",
+            "an importer's namespace by a built key": "X = vars(importlib)['s' + 'ys'].__dict__['mod' + 'ules'][S]",
+            'an importer given a built name of sys': (
+                "X = importlib.import_module('s' + 'ys').__dict__['mod' + 'ules'][S]"),
+            'an importer given another module': (
+                "X = importlib.import_module('os').__dict__['s' + 'ys'].__dict__['mod' + 'ules'][S]"),
+            'pickle bytes of sys.modules': "import pickle\nX = pickle.loads(b'csys\\nmodules\\n.')[S]",
+            'pickle bytes of __import__': (
+                "import pickle\nX = pickle.loads(b'cbuiltins\\n__import__\\n.')(S, fromlist=('N',))"),
+            'an unpickler finding a built name': (
+                "import io\nimport pickle\n"
+                "X = pickle.Unpickler(io.BytesIO(b'')).find_class('s' + 'ys', 'mod' + 'ules')[S]"),
+            'pydoc importing the module': 'import pydoc\nX = pydoc.safeimport(S)',
+        }
+        for label, body in reaching.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, bare + body + "\nsetattr(os.path, 'mm', X)" + owner,
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+
     def test_a_functions_globals_are_the_modules_own_unless_an_imported_module_holds_it(self) -> None:
         """A function's ``__globals__`` written is the module's own namespace written, whether the function is
         reached by name, as a parameter, an alias or a loop variable, or by a module importing itself; only an
