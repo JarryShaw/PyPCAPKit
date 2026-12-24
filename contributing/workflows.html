@@ -2697,16 +2697,37 @@ one holding <code class="docutils literal notranslate"><span class="pre">patch</
 binds no patcher by its own statements, or its package, a class of it too, never
 names <code class="docutils literal notranslate"><span class="pre">mock</span></code> or <code class="docutils literal notranslate"><span class="pre">patch</span></code> nor builds a string naming one (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4236">#4236</a>); a name a
 <code class="docutils literal notranslate"><span class="pre">for</span></code> over a tuple of strings binds, and no <code class="docutils literal notranslate"><span class="pre">global</span></code> or <code class="docutils literal notranslate"><span class="pre">nonlocal</span></code> declares,
-reads as each of them. A module along the import that writes <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> itself
-hides it. A module’s own statements do not follow a patcher got through a star
-import, a package’s re-export or a call’s return; to tell a submodule from a name
-its package binds, a star import counts only the strings of an <code class="docutils literal notranslate"><span class="pre">__all__</span></code> display
-touched nowhere else. Not read are a <code class="docutils literal notranslate"><span class="pre">getattr</span></code> off a local, a parameter, <code class="docutils literal notranslate"><span class="pre">self</span></code>
-or a call, a <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> key the scan cannot spell, a patcher another module
-stores on an attribute of a repository module or class, as <code class="docutils literal notranslate"><span class="pre">pkg.sub</span> <span class="pre">=</span> <span class="pre">m</span></code> and
-<code class="docutils literal notranslate"><span class="pre">pkg.helper.C.p</span> <span class="pre">=</span> <span class="pre">m</span></code> do, and any other owner. A package that runs <code class="docutils literal notranslate"><span class="pre">exec</span></code> or
-<code class="docutils literal notranslate"><span class="pre">eval</span></code>, or calls <code class="docutils literal notranslate"><span class="pre">getattr(builtins,</span> <span class="pre">...)</span></code> or an importer, with a string the scan
-cannot spell is still read as binding none;</p></li>
+reads as each of them. A module’s own statements are free of a patcher only where
+a star import of a repository module is free so in turn, and never of another
+module, and where a value or a <code class="docutils literal notranslate"><span class="pre">def</span></code> it calls reads no name of another module not
+free so in turn. A <code class="docutils literal notranslate"><span class="pre">getattr</span></code> called any other way, by a name bound to it,
+<code class="docutils literal notranslate"><span class="pre">builtins.getattr</span></code>, <code class="docutils literal notranslate"><span class="pre">functools.partial</span></code> or <code class="docutils literal notranslate"><span class="pre">reduce</span></code>, <code class="docutils literal notranslate"><span class="pre">operator.attrgetter</span></code> or
+<code class="docutils literal notranslate"><span class="pre">methodcaller</span></code>, a <code class="docutils literal notranslate"><span class="pre">lambda</span></code> called in place, or a module-level <code class="docutils literal notranslate"><span class="pre">lambda</span></code> or
+<code class="docutils literal notranslate"><span class="pre">def</span></code> whose whole body returns <code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a call of it, reads as one by that
+name, as do <code class="docutils literal notranslate"><span class="pre">__getattribute__</span></code>, bound or not, and an item of <code class="docutils literal notranslate"><span class="pre">vars()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">__dict__</span></code> or <code class="docutils literal notranslate"><span class="pre">__builtins__</span></code>; <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> reached as another module’s attribute,
+as <code class="docutils literal notranslate"><span class="pre">os.sys</span></code>, or given by name to <code class="docutils literal notranslate"><span class="pre">importlib.import_module</span></code>, is <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>. A
+<code class="docutils literal notranslate"><span class="pre">patch.dict</span></code> target bound once to a string reads as it, and one the scan cannot
+spell that is no dict, call of one or attribute chain may be <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>; a
+<code class="docutils literal notranslate"><span class="pre">setattr</span></code>, <code class="docutils literal notranslate"><span class="pre">__setattr__</span></code>, patch, or item store, <code class="docutils literal notranslate"><span class="pre">operator.setitem</span></code> or
+<code class="docutils literal notranslate"><span class="pre">dict.__setitem__</span></code>, by a name bound once to it too, <code class="docutils literal notranslate"><span class="pre">update</span></code>, <code class="docutils literal notranslate"><span class="pre">|=</span></code> or
+<code class="docutils literal notranslate"><span class="pre">__ior__</span></code> of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>’s namespace replacing <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> whole sets any
+entry. A helper whose result owns a <code class="docutils literal notranslate"><span class="pre">patch.object</span></code> reads only its own locals as
+such, is not clean where it reads a name changed in place or through an alias, reads
+an import’s attribute where it is bound, and makes only calls of a fixed set; an
+alias may be a name of a display unpacked or bound, an item of one, a walrus, or
+what a <code class="docutils literal notranslate"><span class="pre">def</span></code> returns, but a <code class="docutils literal notranslate"><span class="pre">for</span></code> or comprehension target is none, since names
+are read across scopes, nor is a <code class="docutils literal notranslate"><span class="pre">getattr</span></code> reached through any other callable
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4238">#4238</a>). A module along the import that writes <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>, or one it
+imports in turn, hides it; beyond DictDumper, an import by a name the scan cannot
+spell runs any module of its package, and a <code class="docutils literal notranslate"><span class="pre">del</span></code> or a loop sets no entry there.
+To tell a submodule from a name its package binds, a star import counts only the
+strings of an <code class="docutils literal notranslate"><span class="pre">__all__</span></code> display touched nowhere else. Not read are a <code class="docutils literal notranslate"><span class="pre">getattr</span></code>
+off a local, a parameter, <code class="docutils literal notranslate"><span class="pre">self</span></code> or a call, a <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> key the scan cannot
+spell, a patcher another module stores on an attribute of a repository module or
+class, as <code class="docutils literal notranslate"><span class="pre">pkg.sub</span> <span class="pre">=</span> <span class="pre">m</span></code> and <code class="docutils literal notranslate"><span class="pre">pkg.helper.C.p</span> <span class="pre">=</span> <span class="pre">m</span></code> do, and any other owner. A
+package that runs <code class="docutils literal notranslate"><span class="pre">exec</span></code> or <code class="docutils literal notranslate"><span class="pre">eval</span></code>, or calls <code class="docutils literal notranslate"><span class="pre">getattr(builtins,</span> <span class="pre">...)</span></code> or an
+importer, with a string the scan cannot spell is still read as binding none;</p></li>
 <li><p>an inline gate whose source text another gate of the module reads differently;</p></li>
 <li><p>a flag read through its module that the gating module also defines, whose
 <code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">flag)</span></code> key would hold both; and</p></li>
