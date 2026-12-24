@@ -153,7 +153,7 @@ if TYPE_CHECKING:
     from aenum import IntEnum
     from typing_extensions import Literal
 
-    from pcapkit.corekit.schema.option_length import Rule as LengthRule
+    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
     from pcapkit.utilities.conformance import Verdict
@@ -3541,7 +3541,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         # NOTE: The caller keeps such a value as octets, and reports it as the engine mimicked reads it.
-        check_length(len(data), rule, {}, name, name=f'{self.alias}: {name}', structural=True,
+        check_length(len(data), rule, None, name, name=f'{self.alias}: {name}', structural=True,
                      message='{name} invalid length: {length} octet(s)')
 
     def _make_bgp_octets(self, value: 'Any', name: 'str') -> 'bytes':

@@ -99,7 +99,7 @@ class StructuralTests(unittest.TestCase):
 
         for how in HOWS:
             with self.subTest(how=how), built(how), self.assertRaises(ProtocolError) as length:
-                check_length(3, (4, True), {}, 'site', name='Proto: option', structural=True,
+                check_length(3, (4, True), None, 'site', name='Proto: option', structural=True,
                              message=MESSAGE)
             with self.subTest(how=how), built(how), self.assertRaises(ProtocolError) as value:
                 report(MESSAGE, structural=True)

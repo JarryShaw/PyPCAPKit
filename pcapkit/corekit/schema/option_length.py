@@ -9,10 +9,12 @@ any item whose type fixes the Lengths it takes, against the rule its specificati
 gives and the one the engine :envvar:`PCAPKIT_MIMIC` names checks it by, and
 reports a Length either breaks through :func:`~pcapkit.utilities.conformance.report`
 (:issue:`3945`). A protocol keeps its rules in tables of its ``const`` module, the
-specification's by the option's type and the engines' as ``{site: {engine: rule}}``,
-each rule a tuple of the fields of a :class:`Length`, since a ``const`` module
-imports no class (:ref:`utilities-or-corekit`), and the helper is the one reader of
-both. It is one of the :mod:`pcapkit.corekit.schema` helpers.
+specification's by the option's type and the engines' as
+:class:`~pcapkit.utilities.conformance.Rule` records of a
+:class:`~pcapkit.utilities.conformance.Rules` table (:issue:`4229`), each rule a
+tuple of the fields of a :class:`Length`, since a ``const`` module does not import
+this one (:ref:`utilities-or-corekit`), and the helper is the one reader of both. It
+is one of the :mod:`pcapkit.corekit.schema` helpers.
 
 .. versionadded:: 1.13.0
 
@@ -20,22 +22,16 @@ both. It is one of the :mod:`pcapkit.corekit.schema` helpers.
 
 from typing import TYPE_CHECKING, NamedTuple
 
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Container, Hashable, Mapping, Optional, Union
+    from typing import Callable, Container, Hashable, Optional, Union
 
-    from typing_extensions import Literal
-
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import Rules, Verdict
 
     #: A rule, as :class:`Length` or a tuple of its fields.
-    Rule = Union['Length', tuple]
-    #: An engine's entry at a site, the rule it checks a Length by, or
-    #: ``'accept'`` where it reads every Length silently.
-    EngineRule = Union[Rule, Literal['accept']]
+    LengthRule = Union['Length', tuple]
 
 __all__ = ['Length', 'check_length']
 
@@ -89,13 +85,14 @@ class Length(NamedTuple):
         return f'not {", ".join(map(str, head))} or {last}' if head else f'not {last}'
 
 
-def check_length(length: 'int', rule: 'Optional[Rule]', table: 'Mapping[Any, Mapping[str, EngineRule]]',
-                 site: 'Hashable', *, name: 'str', refused: 'bool' = True, structural: 'bool' = False,
+def check_length(length: 'int', rule: 'Optional[LengthRule]', table: 'Optional[Rules]', site: 'Hashable', *,
+                 name: 'str', refused: 'bool' = True, structural: 'bool' = False,
                  message: 'Union[str, Callable[..., str]]' = '{name} length {length} is {wants}') -> 'None':
     """Report an option Length its specification or the engine mimicked does not allow.
 
     Where ``table`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
-    an entry at ``site``, the entry decides: ``'accept'`` reads every
+    an entry at ``site``, as :func:`~pcapkit.utilities.conformance.engine_verdict`
+    reads it, the entry decides: ``'accept'`` reads every
     Length silently, and a rule flags a Length it breaks, which is refused where
     the rule's :attr:`~Length.refused` holds it, warned of and built where its
     :attr:`~Length.allowed` does, and otherwise as unset (:issue:`3316`). Elsewhere
@@ -108,9 +105,10 @@ def check_length(length: 'int', rule: 'Optional[Rule]', table: 'Mapping[Any, Map
         length: The Length read.
         rule: The specification's rule for the option, a :class:`Length` or a
             tuple of its fields; :data:`None` for none.
-        table: The engines' rules, ``{site: {engine: rule}}``, an engine keyed by
-            its :envvar:`PCAPKIT_MIMIC` value.
-        site: The option's key in ``table``.
+        table: The engines' rules, a :class:`~pcapkit.utilities.conformance.Rules`
+            table whose verdict at a site is a rule, a :class:`Length` or a tuple
+            of its fields, or ``'accept'``; :data:`None` for none.
+        site: The option's site in ``table``.
         name: What the report calls the option, led by the protocol's alias, as
             ``'PPP: <CCPOption.Deflate: 26> option'``.
         refused: Whether the specification refuses a Length it does not allow;
@@ -133,7 +131,7 @@ def check_length(length: 'int', rule: 'Optional[Rule]', table: 'Mapping[Any, Map
             :func:`~pcapkit.utilities.conformance.report` warns.
 
     """
-    entry = None if config.MIMIC is None else table.get(site, {}).get(config.MIMIC)
+    entry = None if table is None else engine_verdict(table, site)
     if entry == 'accept':
         return
     verdict = None  # type: Optional[Verdict]

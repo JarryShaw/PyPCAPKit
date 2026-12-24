@@ -80,7 +80,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import Rule as LengthRule
+    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.link.eap.protocol import EAP
     from pcapkit.utilities.conformance import Verdict
 
@@ -1781,7 +1781,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         if rule is None:
             fixed = RADIUS_FIXED.get(dtype)
             rule = (fixed, True) if fixed is not None else (RADIUS_MINIMUM[dtype], False)
-        check_length(len(data), rule, {}, dtype, name=self.alias, structural=True,
+        check_length(len(data), rule, None, dtype, name=self.alias, structural=True,
                      message=lambda name, length, wants: f'{name}: {self._radius_name(code)} invalid {dtype}: '
                                                          f'{length} octet(s)')
 

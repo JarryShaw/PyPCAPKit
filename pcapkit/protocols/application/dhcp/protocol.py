@@ -149,7 +149,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import Rule as LengthRule
+    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an option's data, given its code and octets.
@@ -2522,7 +2522,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 option of a fixed size.
 
         """
-        check_length(len(data), rule, {}, code, name=f'{self.alias}: [Option {code}]', structural=True,
+        check_length(len(data), rule, None, code, name=f'{self.alias}: [Option {code}]', structural=True,
                      message='{name} invalid length: {length}')
 
     def _check_dhcp_size(self, code: 'Enum_Option', data: 'bytes') -> 'None':
