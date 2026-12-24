@@ -2686,7 +2686,12 @@ that a scope around the gate binds;</p></li>
 <li><p>in a module that may rebind its own names, as through <code class="docutils literal notranslate"><span class="pre">globals()</span></code>, <code class="docutils literal notranslate"><span class="pre">setattr</span></code>,
 <code class="docutils literal notranslate"><span class="pre">exec</span></code> or a <a class="reference external" href="https://docs.python.org/3/library/unittest.mock.html#module-unittest.mock" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">unittest.mock</span></code></a> patch of the module, or of an object it cannot
 tell from the module, every flag and name a gate reads (a patch naming its
-attribute, only that name, and one whose attribute it cannot read, every name);</p></li>
+attribute, only that name, and one whose attribute it cannot read, every name),
+that object being one whose chain holds an attribute a store may set to the
+module, or one an import or string patch finds among the <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> entries
+the module sets, read by key (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4233">#4233</a>). Beyond DictDumper, a namespace only
+read by an item, <code class="docutils literal notranslate"><span class="pre">in</span></code>, a reading method or call sets nothing, as does a constant
+or a <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of one stored under any name;</p></li>
 <li><p>an inline gate whose source text another gate of the module reads differently;</p></li>
 <li><p>a flag read through its module that the gating module also defines, whose
 <code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">flag)</span></code> key would hold both; and</p></li>
