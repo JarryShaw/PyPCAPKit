@@ -2114,19 +2114,154 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading({'x.py': 'Y = 1\n'}, body), frozenset({'dpkt'}))
 
-    def test_limit_a_value_or_sys_modules_entry_a_repository_module_holds_is_read_nowhere(self) -> None:
-        """A stated limit: a patcher or ``getattr`` a repository module binds and the test module imports, and a
-        ``sys.modules`` entry a repository module sets to the test module, are not read, so a patch through either
-        reads its gate (#4237)."""
-        hh = "import sys\nsys.modules['hh'] = sys.modules['tests.test_read_unit']\n"
+    def test_another_module_setting_sys_modules_or_given_the_module_is_read(self) -> None:
+        """A repository module the test module imports that may set an entry of ``sys.modules``, by an item,
+        replacing it whole, through ``operator.setitem`` or under ``from sys import *``, may set one to the test
+        module, so a string patch or a ``patch.object`` of an imported module may patch it; and the module given to
+        what a repository module binds, which may be a patcher, star-bound and rebound too, patches any name; so
+        does the module's name given in any position to a function that sets an entry, through a name too, and
+        another name given leaves the requirement (#4239)."""
+        me = "sys.modules['tests.test_read_unit']"
+        given = "import tests.other as o\no.q(sys.modules[__name__], 'N', 'yaml').start()"
         shapes = {
+            'a string patch of an entry set elsewhere': ({'_hh.py': f"import sys\nsys.modules['hh'] = {me}\n"},
+                                                         "from tests import _hh\nmock.patch('hh.N', 'yaml').start()"),
+            'D1 from sys import *': ({'other.py': ("N = 'x'\nfrom sys import *\n"
+                                                   "modules['tests.other'] = modules['tests.test_read_unit']\n")},
+                                     "import tests.other\nmock.patch.object(tests.other, 'N', 'yaml').start()"),
+            'E16 sys.modules replaced': ({'other.py': f"import sys\nsys.modules = {{**sys.modules, 'zz': {me}}}\n"},
+                                         "import tests.other\nmock.patch('zz.N', 'yaml').start()"),
+            'E17 operator.setitem of sys.__dict__': (
+                {'other.py': f"import operator\nimport sys\noperator.setitem(sys.__dict__, 'modules', {{'zz': {me}}})\n"
+                 }, "import tests.other\nmock.patch('zz.N', 'yaml').start()"),
             'a patcher imported': ({'_one.py': 'from unittest import mock\nq = mock.patch.object\n'},
                                    "from tests._one import q\nq(sys.modules[__name__], 'N', 'yaml').start()"),
+            'K5 a star-bound patcher rebound': ({'helper.py': 'from unittest import mock\nmk = mock.patch.object\n',
+                                                 'other.py': 'from tests.helper import *\nq = mk\n'}, given),
+            'K5 an explicit import rebound': ({'helper.py': 'from unittest import mock\nmk = mock.patch.object\n',
+                                               'other.py': 'from tests.helper import mk\nq = mk\n'}, given),
+        }
+        star = "from tests.b import *\nmodules['zz'] = modules['tests.test_read_unit']\n"
+        sets = {'other.py': f"import sys\nsys.modules['tests.other'] = {me}\n"}
+        helper = {'helper.py': 'from unittest import mock\nmk = mock.patch.object\n',
+                  'other.py': 'from tests.helper import mk\nq = mk\n'}
+        writer = {'b.py': f"import sys\nsys.modules['zz'] = {me}\n"}
+        zz = "\nmock.patch('zz.N', 'yaml').start()"
+        shapes.update({
+            'a star import of a star import of sys': ({'a.py': star, 'b.py': 'from sys import *\n'},
+                                                      f'import tests.a{zz}'),
+            'a star import of sys.modules imported': ({'a.py': star, 'b.py': 'from sys import modules\n'},
+                                                      f'import tests.a{zz}'),
+            'setattr of an imported module': (sets, "import tests.other as oo\nsetattr(oo, 'N', 'yaml')"),
+            'patch.dict of its __dict__': (sets, "import tests.other as oo\n"
+                                                 "mock.patch.dict(oo.__dict__, N='yaml').start()"),
+            'a held patcher': (helper, "import tests.other as o\nf = o.q\n"
+                                       "f(sys.modules[__name__], 'N', 'yaml').start()"),
+            'starred arguments': (helper, "import tests.other as o\n"
+                                          "o.q(*(sys.modules[__name__], 'N', 'yaml')).start()"),
+            'import_module(__name__)': (helper, "import importlib\nimport tests.other as o\n"
+                                                "o.q(importlib.import_module(__name__), 'N', 'yaml').start()"),
+            'a walrus module': (helper, "import tests.other as o\n"
+                                        "o.q((m := sys.modules[__name__]), 'N', 'yaml').start()"),
+            'import_module of the writer': (writer, f"import importlib\nimportlib.import_module('tests.b'){zz}"),
+            '__import__ of the writer': (writer, f"__import__('tests.b'){zz}"),
+            '__import__ with a fromlist': (writer, f"__import__('tests', fromlist=['b']){zz}"),
+            'runpy.run_module': (writer, f"import runpy\nrunpy.run_module('tests.b'){zz}"),
+            'exec of a constant there': (
+                {'b.py': "exec(\"import sys\\nsys.modules['zz'] = sys.modules['tests.test_read_unit']\")\n"},
+                f'import tests.b{zz}'),
+        })
+        reg = {'o.py': ('import sys\n\n\ndef reg(name, modname):\n    sys.modules[name] = sys.modules[modname]\n\n\n'
+                        'class R:\n    def reg(self, name, modname):\n        sys.modules[name] = sys.modules[modname]\n')}
+        shapes.update({f'its name {label}': (reg, f'import tests.o as o\n{call}{zz}') for label, call in {
+            'by __name__': "o.reg('zz', __name__)",
+            'first': "o.reg(__name__, 'zz')",
+            'by keyword': "o.reg(modname=__name__, name='zz')",
+            'spelt': "o.reg('zz', 'tests.test_read_unit')",
+            'as an f-string': "o.reg('zz', f'{__name__}')",
+            'through a name': "n = __name__\no.reg('zz', n)",
+            'through a name bound to it spelt': "n = 'tests.test_read_unit'\no.reg('zz', n)",
+            'through a chain of names': "n = __name__\nm = n\no.reg('zz', m)",
+            'in starred arguments': "args = ('zz', __name__)\no.reg(*args)",
+            'built in pieces and bound': "n = 'tests.test_' + 'read_unit'\no.reg('zz', n)",
+            'to a held callee': "r = o.reg\nr('zz', __name__)",
+            'to a callee held in a tuple': "fs = (o.reg,)\nfs[0]('zz', __name__)",
+            'to a callee through getattr': "getattr(o, 'reg')('zz', __name__)",
+            'to a functools.partial': "import functools\nfunctools.partial(o.reg, 'zz')(__name__)",
+            'to a functools.partial held': "import functools\np = functools.partial(o.reg, 'zz')\np(__name__)",
+            'to a method': "o.R().reg('zz', __name__)",
+        }.items()})
+        shapes['its name to a dotted callee'] = (reg, f"import tests.o\ntests.o.reg('zz', __name__){zz}")
+        for label, (files, body) in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset())
+        with self.subTest(case='another name given'):
+            self.assertEqual(self.suite_reading(reg, f"import tests.o as o\no.reg('zz', 'tests.lib'){zz}"),
+                             frozenset({'dpkt'}))
+
+    def test_a_helper_writing_sys_modules_for_other_keys_leaves_the_requirements(self) -> None:
+        """A helper module that sets ``sys.modules`` entries for other keys, at import and in a function, sets none to
+        the test module, which imports an unrelated name from it and hands what a repository module made to it, so
+        the flag keeps its requirement (#4239)."""
+        files = {'_inst.py': ("import sys\nimport types\n\n\ndef install(name):\n"
+                              "    sys.modules[name] = types.ModuleType(name)\n\n\ndef unrelated(value):\n"
+                              "    return value\n\n\nsys.modules['zz_other'] = types.ModuleType('zz_other')\n"),
+                 'lib.py': 'def make():\n    return 1\n'}
+        body = ("import tests.lib\nfrom tests._inst import unrelated\n\nunrelated(tests.lib.make())\n"
+                "mock.patch('os.sep', '/').start()\n")
+        self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+
+    def test_every_binding_of_an_imported_repository_module_is_followed_where_another_may_set_it(self) -> None:
+        """Where a repository module the test module imports may set ``sys.modules['tests.other']`` to it, every
+        binding of ``tests.other`` is followed as the module's own aliases are: a name bound to it, the dotted
+        import, a parameter a ``def`` is called with it on, and ``importlib.import_module`` of its name, so a
+        ``setattr`` through any rebinds ``N``; ``os`` stays another module (#4239)."""
+        sets = {'other.py': "import sys\nsys.modules['tests.other'] = sys.modules['tests.test_read_unit']\n"}
+        shapes = {
+            'a name bound to it': "import tests.other as oo\nm = oo\nsetattr(m, 'N', 'yaml')",
+            'the dotted import': "import tests.other\nsetattr(tests.other, 'N', 'yaml')",
+            'a parameter': "import tests.other as oo\n\n\ndef f(m):\n    setattr(m, 'N', 'yaml')\n\n\nf(oo)",
+            'import_module of its name': ("import importlib\nimport tests.other\n"
+                                          "setattr(importlib.import_module('tests.other'), 'N', 'yaml')"),
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(sets, body), frozenset())
+        self.assertEqual(self.suite_reading(sets, "import os\nimport tests.other\nsetattr(os, 'N', 'yaml')"),
+                         frozenset({'dpkt'}))
+
+    def test_the_module_anywhere_in_a_call_reaching_a_repository_binding_is_handed(self) -> None:
+        """The module anywhere in a call's arguments, a ``*`` or ``**`` display or a name bound to one, given to what
+        reaches a repository module's binding any way, held in a tuple or a ``dict`` or through ``getattr``,
+        patches any name (#4239)."""
+        one = {'_one.py': 'from unittest import mock\nq = mock.patch.object\n'}
+        me = 'sys.modules[__name__]'
+        shapes = {
+            'a tuple': f"from tests import _one\nt = (_one.q,)\nt[0]({me}, 'N', 'yaml').start()",
+            'a dict': f"from tests import _one\nd = {{'q': _one.q}}\nd['q']({me}, 'N', 'yaml').start()",
+            'getattr': f"import tests._one as o\ngetattr(o, 'q')({me}, 'N', 'yaml').start()",
+            '*args bound to it': f"import tests._one as o\nargs = ({me}, 'N', 'yaml')\no.q(*args).start()",
+            '** of a dict': (f"import tests._one as o\n"
+                             f"o.q(**{{'target': {me}, 'attribute': 'N', 'new': 'yaml'}}).start()"),
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(one, body), frozenset())
+
+    def test_limit_a_value_or_sys_modules_entry_a_repository_module_holds_is_read_nowhere(self) -> None:
+        """A stated limit: a ``getattr`` a repository module binds and the test module imports, a ``sys.modules``
+        entry a repository module sets reached other than as an imported module, and a repository class whose
+        ``__setattr__`` writes the test module are not read, so a patch through any reads its gate (#4237, #4239)."""
+        hh = "import sys\nsys.modules['hh'] = sys.modules['tests.test_read_unit']\n"
+        shapes = {
             'getattr imported': ({'_one.py': 'g = getattr\n'},
                                  "from tests._one import g\ng(sys, 'modules')['zz'] = sys.modules[__name__]\n"
                                  "mock.patch('zz.N', 'yaml').start()"),
-            'a string patch of an entry set elsewhere': ({'_hh.py': hh},
-                                                         "from tests import _hh\nmock.patch('hh.N', 'yaml').start()"),
+            "a repository class's __setattr__": (
+                {'_setter.py': "import sys\n\n\nclass S:\n    def __setattr__(self, name, value):\n"
+                               "        setattr(sys.modules['tests.test_read_unit'], 'N', value)\n"},
+                "import os.path\nfrom tests._setter import S\nos.path.mm = S()\n"
+                "mock.patch('os.path.mm.Z', 'yaml', create=True).start()"),
             'a patch.object of an entry set elsewhere': (
                 {'_hh.py': hh}, "from tests import _hh\nmock.patch.object(sys.modules['hh'], 'N', 'yaml').start()"),
         }

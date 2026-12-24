@@ -89,16 +89,51 @@ rather than remembered:
    ``__setattr__`` or ``__delattr__`` reached but as a call, unless off a
    literal or a ``super`` bound to another object, and ``super`` held but as a
    call or by a name bound to it, or bound to the module but as an attribute's
-   owner, as ``s = super(type(M), M)``, rebind any name (#4239). Read nowhere
+   owner, as ``s = super(type(M), M)``, rebind any name (#4239). A repository
+   module an absolute import, or ``importlib.import_module``, ``__import__``
+   (its ``fromlist`` too) or ``runpy.run_module`` given a string, runs may set
+   an entry of ``sys.modules`` to the module (:func:`_others_write`) only where
+   it, or one it imports, sets one at import and spells the module's name
+   (:func:`_spellings`), through a star import of a star import
+   (:func:`_starred_tables`) or an ``exec`` of a constant too, or where a call
+   here of what it binds is given the module or its name. Where one may, a
+   string target reads as naming the module; an imported repository module and
+   a name bound to one read as it for ``patch.object``, ``patch.multiple`` and
+   ``patch.dict`` of its ``__dict__``; and those, a ``def`` parameter and an
+   ``import_module`` call holding one (:func:`_repository_modules`) for
+   ``setattr``, ``delattr`` and ``__setattr__`` (#4239). The module anywhere in
+   a call's arguments, or in what a name there is bound to, given to what
+   reaches a repository module's binding by any name, container or
+   ``getattr``, patches any name (#4239).
+   Read nowhere
    are a ``setattr`` passed on, a default, an item, a ``staticmethod``, or
    chosen by a ternary or ``or``; a zero-argument ``super().__setattr__`` in a
    class the module is made an instance of; a class's ``__setattr__`` storing
    the module on another object ahead of a string target;
-   a patcher, ``getattr`` or ``setattr`` a repository module binds for the test
-   module to import; a module another repository module runs by
-   ``pkgutil.resolve_name`` or ``runpy.run_module``, which is not followed as
-   an import is; and a ``sys.modules`` entry another module sets to the test
-   module;
+   a ``getattr`` or ``setattr`` a repository module binds for the test module
+   to import, and a patcher a repository module binds, unless the test module
+   hands it itself; a module another repository module runs by
+   ``pkgutil.resolve_name`` or ``runpy.run_module``, which is not followed as an
+   import is; a ``sys.modules`` entry another module sets, reached other than as
+   a string target or an imported module, or set by a module imported
+   relatively, by a name not spelt, as an f-string, a concatenation or a
+   variable is, by ``spec.loader.exec_module``, ``runpy.run_path``,
+   ``run_module`` imported by another name or an ``exec`` not of a constant;
+   an entry whose key never spells the module's name, as one computed from a
+   listing, from ``sys.modules.items()`` or by a prefix or suffix filter, and
+   the name spelt in three or more concatenated pieces or held as a constant
+   in another helper, or given as ``__spec__.name`` or
+   ``globals()['__name__']``; a writer reached through
+   ``import_module(...).reg(...)``;
+   a ``setattr`` whose target is ``sys.modules['tests.other']``, or one held in
+   a container, a loop or comprehension variable, a ternary, a return value, a
+   method's parameter, a default or a class attribute; a patcher reached
+   through ``import_module(...).q``, a loop variable or a ``def`` or
+   ``staticmethod`` wrapping it; the module handed to a parameter, as one a
+   repository module's patcher is passed as or a default of, to a method of a
+   class or to an attribute of a parameter; a repository class whose
+   ``__setattr__`` writes the test module; and a ``%`` target, which is not
+   read per conversion;
    :mod:`sys` reached as another module's attribute, as ``os.sys``, or given by
    name to ``importlib.import_module``, is :mod:`sys`. A ``patch.dict`` target
    bound once to a string reads as it, and one the scan cannot spell that is no
@@ -1238,7 +1273,31 @@ def _tables(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Optional[ast.expr]
         isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values)) | frozenset(
             {'modules'} if any(isinstance(node, ast.ImportFrom) and node.module == 'sys' and not node.level
                                and any(alias.name == '*' for alias in node.names) for node in ast.walk(tree))
-            else ())
+            else ()) | _starred_tables(tree)
+
+
+def _starred_tables(tree: 'ast.Module', seen: 'frozenset[pathlib.Path]' = frozenset()) -> 'frozenset[str]':
+    """The names a star import in ``tree`` of a module of this repository binds to ``sys.modules``, as
+    :func:`_tables` reads them there, through a star import of one there in turn, as ``from tests.b import *``
+    binds ``modules`` where ``tests.b`` imports ``*`` or ``modules`` from :mod:`sys` (#4239)."""
+    found = set()  # type: set[str]
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.ImportFrom) and node.module and not node.level and node.module != 'sys'
+                and any(alias.name == '*' for alias in node.names)):
+            where = _repository(tuple(node.module.split('.')))
+            if where is None or where[1]:
+                continue
+            path = where[0]
+            parsed = None if path is None or path in seen else _parse(path)
+            if path is not None and parsed is not None:
+                inner = parsed[1]
+                found.update(name for name in frozenset(name for name, values in _bindings_of(inner).items() if any(
+                    isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values)) | (
+                        {'modules'} if any(isinstance(item, ast.ImportFrom) and item.module == 'sys'
+                                           and any(alias.name == '*' for alias in item.names)
+                                           for item in ast.walk(inner)) else set()) | _starred_tables(
+                                               inner, seen | {path}) if not name.startswith('_'))
+    return frozenset(found)
 
 
 def _dotted(node: 'Optional[ast.AST]') -> 'str':
@@ -1318,6 +1377,12 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
     importers = _tiers.call_aliases(tree, _IMPORTERS)
     modules = frozenset(name for name, values in bound.items()
                         if any(_the_module(value, frozenset(), tables, importers, own) for value in values))
+    others = _repository_modules(tree, bound, importers) if _others_write(tree, own) else None  # (#4239)
+
+    def the(node: 'Optional[ast.AST]') -> 'bool':  # the module, or a module of this repository that may be it
+        return _the_module(node, modules, tables, importers, own) or others is not None and _repository_module(
+            node, others[0], others[1], importers)
+
     nothing = frozenset(name for name, values in bound.items()
                         if any(isinstance(value, ast.Constant) and value.value is None for value in values))
     sole = _sole_imports(walked, bound)
@@ -1349,7 +1414,7 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
             return True
         return bool(isinstance(owner, ast.Call) and len(owner.args) == 2
                     and _tiers.referenced(owner.func, _SUPER, supers()) and not isinstance(owner.args[1], ast.Starred)
-                    and not _the_module(owner.args[1], modules, tables, importers, own))
+                    and not the(owner.args[1]))
 
     def aliased(node: 'ast.AST') -> 'bool':
         # the value of a plain name call_aliases follows, as sp = super, sp: T = super or (sp := super); not one
@@ -1389,7 +1454,7 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
             if not call.args and node.id == 'vars':
                 if not _read_only(call, parents):
                     return True
-            elif any(_the_module(arg, modules, tables, importers, own) or isinstance(arg, ast.Starred)
+            elif any(the(arg) or isinstance(arg, ast.Starred)
                      for arg in call.args[:1]):
                 if node.id != 'vars' or not _read_only(call, parents):
                     return True
@@ -1400,25 +1465,25 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
             if not _read_only(node, parents):
                 return True
         elif (isinstance(node, ast.Attribute) and node.attr in _OBJECT_NAMESPACES
-              and _the_module(node.value, modules, tables, importers, own)):
+              and the(node.value)):
             if node.attr != '__dict__' or not _read_only(node, parents):
                 return True
         if (isinstance(node, ast.Call) and node.args
                 and not (isinstance(node.func, ast.Name) and node.func.id in _OBJECT_WRITERS)
                 and _tiers.referenced(node.func, _WRITERS, writers()) and (
                     isinstance(node.args[0], ast.Starred)
-                    or _the_module(node.args[0], modules, tables, importers, own))):
+                    or the(node.args[0]))):
             return True  # builtins.setattr, or a name bound to it, as sa = setattr (#4239)
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ('__setattr__', '__delattr__') and node.args and (
                     isinstance(node.args[0], ast.Starred)
-                    or _the_module(node.args[0], modules, tables, importers, own))):
+                    or the(node.args[0]))):
             return True  # a class's, as type(module).__setattr__(module, ...) (#4239)
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ('__setattr__', '__delattr__') and isinstance(node.func.value, ast.Call)
                 and _tiers.referenced(node.func.value.func, _SUPER, supers()) and len(node.func.value.args) == 2 and (
                     isinstance(node.func.value.args[1], ast.Starred)
-                    or _the_module(node.func.value.args[1], modules, tables, importers, own))):
+                    or the(node.func.value.args[1]))):
             return True  # super(type(module), module).__setattr__(...) (#4239)
         if (isinstance(node, ast.Attribute) and node.attr in ('__setattr__', '__delattr__') and called(node) is None
                 and not elsewhere(node.value)):
@@ -3401,7 +3466,22 @@ def _repository_writes(path: 'pathlib.Path') -> 'bool':
     """Whether the module of this repository at ``path`` may set an entry of ``sys.modules``: by its own
     statements (:func:`_own_writes`), or through a module of this repository an import in it, or in one it imports
     so in turn, may run (:func:`_imported_files`, :func:`_package_files`), through a cycle too."""
-    todo, seen = [path], {path}
+    return _files_write(frozenset({path}))
+
+
+@functools.lru_cache(maxsize=None)
+def _quiet() -> 'set[pathlib.Path]':
+    """The modules none of which, nor any module they run, may set an entry of ``sys.modules``, as
+    :func:`_files_write` finds them, forgotten with the caches (#4239)."""
+    return set()
+
+
+@functools.lru_cache(maxsize=None)
+def _files_write(paths: 'frozenset[pathlib.Path]') -> 'bool':
+    """Whether a module of this repository at one of ``paths``, or one they run, may set an entry of
+    ``sys.modules``, as :func:`_repository_writes` reads it; a module found to set none is not followed again."""
+    quiet = _quiet()
+    todo, seen = sorted(paths - quiet), set(paths)
     while todo:
         current = todo.pop()
         found = _imported_files(current)
@@ -3409,8 +3489,9 @@ def _repository_writes(path: 'pathlib.Path') -> 'bool':
             found = _package_files(current)
         if found is None or _own_writes(current):
             return True
-        todo.extend(found - seen)
+        todo.extend(found - seen - quiet)
         seen |= found
+    quiet.update(seen)
     return False
 
 
@@ -3440,7 +3521,18 @@ def _own_writes(path: 'pathlib.Path') -> 'bool':
     if not any(name in text for name in _REACHES):
         return False
     tree = _getattrs(parsed[1])
-    return bool(_written(tree, _tables(tree, _bindings_of(tree)), importing=True))
+    if _written(tree, _tables(tree, _bindings_of(tree)), importing=True):
+        return True
+    for node in ast.walk(tree):  # a runner given a constant runs it, as exec("sys.modules[...] = ...") (#4239)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _RUNNERS and node.args
+                and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            try:
+                ran = ast.parse(node.args[0].value)
+            except SyntaxError:
+                continue
+            if _written(ran, _tables(ran, _bindings_of(ran)), importing=True):
+                return True
+    return False
 
 
 #: What a module's text names where it may reach ``sys.modules``, as :func:`_written` reads a reach.
@@ -3867,6 +3959,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
                or isinstance(node, (ast.Name, ast.alias, ast.Constant))
                and 'patch' in str(getattr(node, 'id', getattr(node, 'name', getattr(node, 'value', None))))
                or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+               or isinstance(node, ast.Attribute) and node.attr == 'modules'  # handed on (#4239)
+               or isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in _IMPORTERS
                for node in walked):
         return frozenset()  # most modules patch nothing, and are not walked again
 
@@ -3875,9 +3969,12 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     patchers = _tiers.call_aliases(tree, patch)
     importers = _tiers.call_aliases(tree, _IMPORTERS)
     tables = _tables(tree, bound)
+    others = _others_write(original, own)  # another module may set sys.modules[x] to the module (#4239)
+    imports = _imported(tree)
     modules = frozenset(alias.asname or alias.name for node in walked if isinstance(node, ast.Import)
                         for alias in node.names
-                        if alias.asname and _names_module(alias.name, own) or alias.name == own)
+                        if alias.asname and _names_module(alias.name, own) or alias.name == own) | (
+                            _module_names(imports) if others else frozenset())
     while True:
         found = modules | {alias for alias, values in bound.items()
                            if any(_the_module(value, modules, tables, importers, own) for value in values)}
@@ -3891,8 +3988,36 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             found.append(_owners(tree, bound, modules, tables, importers, own))
         return found[0]
 
+    written = _written(tree, tables, own) | (frozenset({'*'}) if others else frozenset())
+
+    def imported(target: 'Optional[ast.expr]') -> 'bool':  # a module an import binds, as that entry may be (#4239)
+        head, _, rest = _dotted(target).partition('.')
+        return others and head in imports and all(
+            not rest if found is None else not found[1] for found in (
+                _repository(tuple(f'{path}.{rest}'.strip('.').split('.'))) for path in imports[head]))
+
+    held = {}  # type: dict[str, bool]
+    reaching = _reacher(imports, bound, _repository_path)
+
+    def holding(node: 'ast.AST') -> 'bool':  # the module anywhere in node, or in what a name in it is bound to
+        for sub in ast.walk(node):
+            if _the_module(sub, modules, tables, importers, own):
+                return True
+            if isinstance(sub, ast.Name):
+                if sub.id not in held:
+                    held[sub.id] = False
+                    held[sub.id] = any(value is not None and holding(value) for value in bound.get(sub.id, ()))
+                if held[sub.id]:
+                    return True
+        return False
+
+    def handed(call: 'ast.Call') -> 'bool':  # the module given to what a module of this repository binds (#4239)
+        return reaching(call.func) and any(holding(value) for value in (
+            *call.args, *(keyword.value for keyword in call.keywords)))
+
     patched = {'*'} if _getattr_loose(tree) or original is not tree and _getter_unread(tree, original) or _patcher_held(
         tree, patchers) or any(
+        isinstance(node, ast.Call) and handed(node) or
         isinstance(node, ast.Attribute) and _private(node.attr) and _mocked(node.value, _imported(tree))
         or isinstance(node, ast.ImportFrom) and node.module in _MOCKS
         and any(_private(alias.name) for alias in node.names)
@@ -3907,7 +4032,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             (keyword.value for keyword in node.keywords if keyword.arg == 'target'), None)
         method = func.attr if isinstance(func, ast.Attribute) and _tiers.referenced(func.value, patch, patchers) else ''
         if method == 'object':
-            if _the_module(target, modules, tables, importers, own) or not _foreign(target, {}, '', owned(), own):
+            if imported(target) or _the_module(target, modules, tables, importers, own) or not _foreign(
+                    target, {}, '', owned(), own):
                 attribute = node.args[1] if len(node.args) > 1 else next(
                     (keyword.value for keyword in node.keywords if keyword.arg == 'attribute'), None)
                 given = attribute.value if isinstance(attribute, ast.Constant) else None
@@ -3923,17 +4049,218 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
                 patched.update(_dict_keys(node))
         elif method == 'multiple':
             string = _spelt(target, own) if isinstance(target, _STRINGS) else None
-            if _the_module(target, modules, tables, importers, own) or (
+            if imported(target) or _the_module(target, modules, tables, importers, own) or (
                     _maybe_module(target, own) or string is not None and (
-                        _affected(string, _written(tree, tables, own)) or not _string_foreign(string, own, owned()))
+                        _affected(string, written) or not _string_foreign(string, own, owned()))
                     if isinstance(target, _STRINGS) else not _foreign(target, {}, '', owned(), own)):
                 patched.update(keyword.arg or '*' for keyword in node.keywords if keyword.arg not in _PATCH_OPTIONS)
         elif _tiers.referenced(func, patch, patchers) and target is not None:
             for owner, attribute_name in _targets(target, own, bound, owned):
                 if (owner is None or _names_module(owner.replace(':', '.'), own)
-                        or _affected(owner, _written(tree, tables, own)) or not _string_foreign(owner, own, owned())):
+                        or _affected(owner, written) or not _string_foreign(owner, own, owned())):
                     patched.add(attribute_name or '*')
     return frozenset(patched)
+
+
+def _repository_module(node: 'Optional[ast.AST]', imports: 'Mapping[str, frozenset[str]]', names: 'frozenset[str]',
+                       importers: 'Mapping[str, frozenset[str]]') -> 'bool':
+    """Whether ``node`` may be a module of this repository: a name of ``names``, a chain off an import naming one
+    (:func:`_module_names`), a ``:=`` of one, or ``importlib.import_module`` or ``__import__`` given its name or a
+    name not spelt (#4239)."""
+    if isinstance(node, ast.NamedExpr):
+        return _repository_module(node.value, imports, names, importers)
+    if isinstance(node, ast.Name):
+        return node.id in names
+    if isinstance(node, ast.Attribute):
+        head, _, rest = _dotted(node).partition('.')
+        return head in imports and _module_names({head: frozenset(
+            f'{path}.{rest}'.strip('.') for path in imports[head])}) == {head}
+    if isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers):
+        given = node.args[0] if node.args else None
+        return not (isinstance(given, ast.Constant) and isinstance(given.value, str)) or bool(
+            _module_names({'': frozenset({given.value})}))
+    return False
+
+
+def _repository_modules(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Optional[ast.expr]]]',
+                        importers: 'Mapping[str, frozenset[str]]'
+                        ) -> 'tuple[dict[str, frozenset[str]], frozenset[str]]':
+    """The imports of ``tree`` and the names that may hold a module of this repository, as the module's own aliases
+    are followed: one an import binds (:func:`_module_names`), one bound to what :func:`_repository_module` reads,
+    and a parameter of a ``def`` called here with one, through a chain of such names too (#4239)."""
+    imports = _imported(tree)
+    names = _module_names(imports)
+    defs = {node.name: [arg.arg for arg in (*node.args.posonlyargs, *node.args.args)] for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    calls = [(defs[node.func.id], node) for node in ast.walk(tree) if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Name) and node.func.id in defs]
+    while True:
+        found = set(names)
+        found.update(name for name, values in bound.items() if any(
+            value is not None and _repository_module(value, imports, names, importers) for value in values))
+        for params, call in calls:
+            found.update(params[index] for index, arg in enumerate(call.args)
+                         if index < len(params) and _repository_module(arg, imports, names, importers))
+            found.update(keyword.arg for keyword in call.keywords if keyword.arg
+                         and _repository_module(keyword.value, imports, names, importers))
+        if found == names:
+            return imports, names
+        names = frozenset(found)
+
+
+def _module_names(imports: 'Mapping[str, frozenset[str]]') -> 'frozenset[str]':
+    """The names of ``imports``, as :func:`_imported` reads them, each import of which binds a module of this
+    repository rather than an attribute of one (#4239)."""
+    return frozenset(name for name, paths in imports.items() if all(map(_repository_module_path, paths)))
+
+
+@functools.lru_cache(maxsize=None)
+def _repository_path(path: 'str') -> 'bool':
+    """Whether the dotted ``path`` leads into this repository (:func:`_repository`)."""
+    return _repository(tuple(path.split('.'))) is not None
+
+
+@functools.lru_cache(maxsize=None)
+def _repository_module_path(path: 'str') -> 'bool':
+    """Whether the dotted ``path`` names a module of this repository, not an attribute of one (:func:`_repository`)."""
+    found = _repository(tuple(path.split('.')))
+    return found is not None and found[0] is not None and not found[1]
+
+
+def _reacher(imports: 'Mapping[str, frozenset[str]]', bound: 'Mapping[str, Iterable[Optional[ast.expr]]]',
+             accept: 'Callable[[str], bool]') -> 'Callable[[ast.AST], bool]':
+    """What reads whether a node may hold what a module of this repository binds, one whose dotted path
+    ``accept`` takes: an attribute chain off an import, any name in it an import binds to one, or one bound to what
+    does, held in a container, a default, a call or through ``getattr`` too (#4239)."""
+    reached = {}  # type: dict[str, bool]
+
+    def reaching(node: 'ast.AST') -> 'bool':
+        for sub in ast.walk(node):  # an attribute chain off an import, as tests.o.reg, reads its dotted path
+            head, _, rest = _dotted(sub).partition('.') if isinstance(sub, ast.Attribute) else ('', '', '')
+            if rest and head in imports and any(accept(f'{path}.{rest}') for path in imports[head]):
+                return True
+        for name in {sub.id for sub in ast.walk(node) if isinstance(sub, ast.Name)}:
+            if name not in reached:
+                reached[name] = False  # a cycle reaches nothing more
+                reached[name] = name in imports and any(accept(path) for path in imports[name]) or any(
+                    value is not None and reaching(value) for value in bound.get(name, ()))
+            if reached[name]:
+                return True
+        return False
+    return reaching
+
+
+@functools.lru_cache(maxsize=None)
+def _writing_path(path: 'str') -> 'bool':
+    """Whether an import of the dotted ``path`` runs a module of this repository that may set an entry of
+    ``sys.modules`` (:func:`_files_write`) (#4239)."""
+    parts = tuple(path.split('.'))
+    files = frozenset(found[0] for found in map(_repository, (parts[:index] for index in range(1, len(parts) + 1)))
+                      if found is not None and found[0] is not None)
+    return bool(files) and _files_write(files)
+
+
+@functools.lru_cache(maxsize=None)
+def _others_write(tree: 'ast.Module', own: 'Optional[str]') -> 'bool':
+    """Whether a module of this repository that ``tree``, the test module ``own`` the last part of its name, runs may
+    set an entry of ``sys.modules`` to it, which may then be under any name, so that any object a patch is given may
+    be it (#4239). It runs one an absolute import names, or one along its name, and one ``importlib.import_module``,
+    ``__import__`` (its ``fromlist`` too) or ``runpy.run_module`` is given by a string. One of those, or one it
+    imports in turn, that :func:`may set an entry <_own_writes>` sets the module's at import where its text spells
+    ``own`` (:func:`_spellings`, :func:`_reaches`), and in a function where a call here of what it binds is given what
+    may be the module or its name; any other entry it sets is not the module's."""
+    if own is None:
+        return False
+    runs = {}  # type: dict[str, pathlib.Path]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif (isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in (*_IMPORTERS, 'run_module')
+              and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            listed = next((keyword.value for keyword in node.keywords if keyword.arg == 'fromlist'), None)
+            names = [node.args[0].value, *(f'{node.args[0].value}.{item.value}' for item in getattr(
+                listed, 'elts', ()) if isinstance(item, ast.Constant) and isinstance(item.value, str))]
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names = [node.module, *(f'{node.module}.{alias.name}' for alias in node.names if alias.name != '*')]
+        else:
+            continue
+        for name in names:
+            parts = tuple(name.split('.'))
+            for index in range(1, len(parts) + 1):
+                found = _repository(parts[:index])
+                if found is not None and found[0] is not None:
+                    runs['.'.join(parts[:index])] = found[0]
+    if not _files_write(frozenset(runs.values())):
+        return False  # most modules run no module of this repository that may set an entry
+    spelt = _spellings(_tiers.ROOT)
+    for file in sorted(spelt.get(own, frozenset()) | spelt.get('*', frozenset())):
+        if ((_own_writes(file) or _imported_files(file) is None and _package_files(file) is None)
+                and any(_reaches(path, file) for path in runs.values())):
+            return True  # it sets one at import, perhaps the module's
+    imports = _imported(tree)
+    bound = _bindings_of(tree)
+    reaching = _reacher(imports, bound, _writing_path)  # as the module given to a repository binding is read
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and (node.args or node.keywords)
+             and reaching(node.func)]
+    if not calls:
+        return False  # most modules call nothing of a module that may set an entry
+    tables, importers = _tables(tree, bound), _tiers.call_aliases(tree, _IMPORTERS)
+    selves = frozenset(name for name, values in bound.items()
+                       if any(_the_module(value, frozenset(), tables, importers, own) for value in values))
+    named = set()  # type: set[str]
+
+    def given(node: 'ast.AST') -> 'bool':  # what may be the module or its name, anywhere in node
+        return any(_the_module(sub, selves, tables, importers, own)
+                   or isinstance(sub, ast.Name) and (sub.id == '__name__' or sub.id in named)
+                   or isinstance(sub, ast.Constant) and isinstance(sub.value, str) and _names_module(sub.value, own)
+                   or isinstance(sub, (ast.BinOp, ast.JoinedStr)) and _names_module(_spelt(sub, own) or '', own)
+                   for sub in ast.walk(node))
+
+    while True:  # a name bound to what may be the module's name, through a chain of such names too
+        more = {name for name, values in bound.items() if name not in named
+                and any(value is not None and given(value) for value in values)}
+        if not more:
+            break
+        named |= more
+    return any(given(value) for node in calls for value in (*node.args, *(keyword.value for keyword in node.keywords)))
+
+
+@functools.lru_cache(maxsize=None)
+def _spellings(root: 'pathlib.Path') -> 'dict[str, frozenset[pathlib.Path]]':
+    """Each word the text of a module under ``root`` that an import may run spells, and the modules that spell it,
+    as Python reads an identifier, ``*`` for one that cannot be read (#4239). An import runs no module under a
+    directory whose name starts with a dot, which no dotted name spells."""
+    index = {}  # type: dict[str, set[pathlib.Path]]
+    for entry in sorted(root.iterdir()):
+        if entry.name.startswith('.'):
+            continue
+        for file in sorted(entry.rglob('*.py')) if entry.is_dir() else [entry] if entry.suffix == '.py' else []:
+            try:
+                text = file.read_text(encoding='utf-8')
+            except (OSError, UnicodeDecodeError):
+                words = {'*'}
+            else:
+                words = set(re.findall(r'\w+', text if text.isascii() else unicodedata.normalize('NFKC', text)))
+            for word in words:
+                index.setdefault(word, set()).add(file)
+    return {word: frozenset(files) for word, files in index.items()}
+
+
+@functools.lru_cache(maxsize=None)
+def _reaches(path: 'pathlib.Path', target: 'pathlib.Path') -> 'bool':
+    """Whether the module at ``path`` is ``target``, or runs it as :func:`_repository_writes` follows its imports
+    (#4239)."""
+    todo, seen = [path], {path}
+    while todo:
+        current = todo.pop()
+        if current == target:
+            return True
+        found = _imported_files(current)
+        if found is None:
+            found = _package_files(current)
+        todo.extend((found or frozenset()) - seen)
+        seen |= found or frozenset()
+    return False
 
 
 #: The methods of ``patch`` that patch, beside ``patch`` itself.
