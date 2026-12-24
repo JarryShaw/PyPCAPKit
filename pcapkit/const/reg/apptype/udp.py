@@ -190,6 +190,9 @@ class UDP(AppType):
        * - ``irobotmcs``
          - [TCP] iRobot Monitor and Control Service; [UDP] iRobot Monitor and
            Control Service
+       * - ``jos``
+         - [TCP] JOS Beacon discovery and authenticated capability rendezvous;
+           [UDP] JOS Beacon discovery and authenticated capability rendezvous
        * - ``knx``
          - [TCP] KNX Discovery Protocol; [UDP] Discovery in KNX IoT Point API
        * - ``labyrinth``

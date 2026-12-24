@@ -435,6 +435,9 @@ class TCP(AppType):
          - [TCP] JSON Meta Application Protocol [:rfc:`8620`]
        * - ``jnx-kcsync``
          - [TCP] jollys keychain cloud sync protocol
+       * - ``jos``
+         - [TCP] JOS Beacon discovery and authenticated capability rendezvous;
+           [UDP] JOS Beacon discovery and authenticated capability rendezvous
        * - ``jukebox``
          - [TCP] Jukebox Request Service
        * - ``jukejoint``
