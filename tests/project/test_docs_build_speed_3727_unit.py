@@ -107,8 +107,8 @@ class TypeIndexTests(unittest.TestCase):
         self.addCleanup(stack.close)
         for module in (self.aliases, *self.callers):
             stack.enter_context(mock.patch.object(module, 'type_alias_namespace', module.type_alias_namespace))
-        for name, method in self.methods.items():
-            stack.enter_context(mock.patch.object(PythonDomain, name, method))
+        for method in DOMAIN_METHODS:
+            stack.enter_context(mock.patch.object(PythonDomain, method, self.methods[method]))
         stack.enter_context(mock.patch.dict(self.conf.TYPE_ENTRIES, clear=True))
 
     def index(self) -> 'List[str]':
@@ -144,7 +144,7 @@ class TypeIndexTests(unittest.TestCase):
     def answer(function: 'Any', obj: 'Any', env: 'Any') -> 'Any':
         """What *function* answers for *obj* in module ``mod``, its references compared by type and state."""
         localns, written = function({'Configured': 'mod.Configured'}, obj, 'mod', env)
-        return [(name, type(ref).__name__, vars(ref)) for name, ref in localns.items()], written
+        return [(name, type(ref).__name__, dict(vars(ref))) for name, ref in localns.items()], written
 
     def test_it_applies_on_the_pinned_release(self) -> 'None':
         self.assertEqual(self.index(), [])

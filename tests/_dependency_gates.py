@@ -42,7 +42,16 @@ rather than remembered:
    through ``globals()``, a frame, ``exec`` or a :mod:`unittest.mock` patch of the
    module or of an object it cannot tell from the module (one naming its
    attribute, only that name, whatever object it patches; one whose attribute is
-   not read, every name), it holds nothing. A
+   not read, every name), it holds nothing. Such an object is one whose chain
+   holds an attribute a store may set to the module: an attribute store,
+   ``setattr``, ``object.__setattr__`` or a patch given ``new`` sets the one it
+   names, unless to a value plainly not the module, and a reach of a namespace or
+   a store under a lookup name or one not read sets any. It is also an import or
+   string patch finding a ``sys.modules`` entry the module sets, read by key.
+   Read as setting nothing, beyond DictDumper, are a namespace only read by an
+   item, ``in``, a reading method or call, and a constant or a ``lambda`` of
+   one stored under any name. A store's name reads through a parameter every
+   call gives a string, or a loop over a tuple of them. A
    probe under a ``not``, compared ``is None`` or ``== None``, or tested ``in`` a
    one-element container of :data:`None`, as ``x in (None,)`` and ``None in [x]``
    are, asks for the module's absence and requires nothing; ``is not None``,
@@ -1341,7 +1350,7 @@ def _held_foreign(source: 'Any', name: 'str', own: 'str', owners: '_Owners', cha
     elif source[0] == 'param':
         values = _passed(source[1], source[2], name, source[3], owners)
     elif source[0] == 'path':
-        return not owners.written and own not in (*source[1].split('.'), *chain)
+        return not _affected(source[1], owners.written) and own not in (*source[1].split('.'), *chain)
     else:
         node = source[1]
         return not chain and (isinstance(node, ast.ClassDef) and not (node.decorator_list or node.bases
@@ -1355,12 +1364,15 @@ def _foreign_owner(node: 'Optional[ast.AST]', own: 'str', owners: '_Owners', cha
     """:func:`_foreign` given :class:`_Owners`."""
     if isinstance(node, ast.Attribute):
         return _foreign_owner(node.value, own, owners, (node.attr, *chain), seen)
+    if '*' in owners.loose or owners.loose & {*chain, *([node.id] if isinstance(node, ast.Name) else [])}:
+        return False
     if chain and node is not None and _root(node, owners.values) in owners.stored:
         return False
     if isinstance(node, ast.Name):
         name = node.id
         if name in owners.paths:
-            return not owners.written and not any(own in (*path.split('.'), *chain) for path in owners.paths[name])
+            return not any(own in (*path.split('.'), *chain) or _affected(path, owners.written)
+                           for path in owners.paths[name])
         if name in owners.defined:
             return not chain
         value = owners.values.get(name)
@@ -1397,7 +1409,7 @@ def _foreign_owner(node: 'Optional[ast.AST]', own: 'str', owners: '_Owners', cha
     if isinstance(key, ast.Name) and isinstance(owners.values.get(key.id), ast.Constant):
         key = owners.values[key.id]  # a name bound once, to a constant
     spelt = _spelt(key, own)
-    return not owners.written and spelt is not None and own not in (*spelt.split('.'), *chain)
+    return spelt is not None and own not in (*spelt.split('.'), *chain) and not _affected(spelt, owners.written)
 
 
 #: The builtins the scan reads a gate through, which a patched namespace may not shadow.
@@ -1613,10 +1625,8 @@ class _Owners(NamedTuple):
     #: The names an attribute of which is set, or whose ``__dict__`` or ``vars`` is reached, as :func:`_root` finds
     #: them.
     stored: 'frozenset[str]'
-    #: Whether ``sys.modules``, or a name of :attr:`tables`, is reached in a way that may set an entry, as by an
-    #: item set, ``setdefault``, ``update`` or being given to a call such as ``mock.patch.dict``, other than to
-    #: :data:`None` alone (:func:`_blocks`).
-    written: 'bool'
+    #: The entries of ``sys.modules`` the module may set, ``*`` standing for any, as :func:`_written` reads them.
+    written: 'frozenset[str]'
     #: What each name read is given by each of its bindings in the scope it is read from, as :func:`_sources`
     #: reads them.
     sources: 'Any' = None
@@ -1628,6 +1638,9 @@ class _Owners(NamedTuple):
     mutated: 'frozenset[str]' = frozenset()
     #: The names read other than as the callee of a call, by name or as an attribute, which another may call.
     escaped: 'frozenset[str]' = frozenset()
+    #: The attributes the module may set, on any object, to what may be the module itself, as :func:`_loose` reads
+    #: them.
+    loose: 'frozenset[str]' = frozenset()
 
 
 def _chained(node: 'Optional[ast.AST]') -> 'Optional[ast.AST]':
@@ -1651,18 +1664,79 @@ def _root(node: 'ast.AST', values: 'dict[str, ast.expr]') -> 'Optional[str]':
         node = values[node.id]
 
 
-def _written(tree: 'ast.Module', tables: 'frozenset[str]') -> 'bool':
-    """Whether ``tree`` reaches ``sys.modules``, as an attribute ``modules``, through ``getattr`` or a name of
-    ``tables``, other than in a way that sets no entry: by a subscript read, a method of :data:`_TABLE_READERS`, a
-    comparison, or as the attribute ``modules`` a name of ``tables`` is bound to."""
+def _argument(node: 'ast.Call', index: 'int', name: 'str') -> 'Optional[ast.expr]':
+    """What ``node`` passes at position ``index``, or as ``name=``."""
+    return node.args[index] if len(node.args) > index else next(
+        (keyword.value for keyword in node.keywords if keyword.arg == name), None)
+
+
+def _patch_method(node: 'ast.Call', patchers: 'Mapping[str, frozenset[str]]') -> 'Optional[str]':
+    """The attribute of :mod:`unittest.mock`'s ``patch`` ``node`` calls, ``''`` for ``patch`` itself, as
+    ``patchers``, its :func:`~tests._tiers.call_aliases`, read it; :data:`None` where it calls neither."""
+    patch = frozenset({'patch'})
+    if isinstance(node.func, ast.Attribute) and _tiers.referenced(node.func.value, patch, patchers):
+        return node.func.attr
+    return '' if _tiers.referenced(node.func, patch, patchers) else None
+
+
+#: The attribute of each module a ``getattr`` of it by a name the scan cannot spell is read as: the one of its
+#: attributes that sets most, a store or an entry of ``sys.modules``.
+_WORST = {'builtins': 'setattr', 'sys': 'modules'}
+
+
+def _member(node: 'Optional[ast.AST]', paths: 'Mapping[str, Iterable[str]]', own: 'str') -> 'frozenset[str]':
+    """The attributes a ``getattr`` call ``node``, called by that name, may get: the name it :func:`spells
+    <_spelt>`, or, for one it cannot spell, the attribute of :data:`_WORST` of the module an import binds what it
+    is off to, as of ``__builtins__``; none for anything else."""
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+            and len(node.args) > 1):
+        return frozenset()
+    spelt = _spelt(node.args[1], own)
+    if spelt is not None:
+        return frozenset({spelt})
+    head, _, rest = _dotted(node.args[0]).partition('.')
+    found = {_WORST.get('.'.join(part for part in (path, rest) if part), '') for path in paths.get(head, ())}
+    return frozenset(found | ({'setattr'} if head == '__builtins__' and not rest else set())) - {''}
+
+
+def _mapping_keys(values: 'Optional[ast.expr]', keywords: 'Iterable[ast.keyword]') -> 'set[str]':
+    """The keys a mapping ``values`` and ``keywords`` set, as ``dict.update`` takes them: each keyword, and each
+    string key of a dict display; ``*`` for any other ``values``, and for a ``**``."""
+    keys = {keyword.arg or '*' for keyword in keywords}
+    if isinstance(values, ast.Dict):
+        keys.update(key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '*'
+                    for key in values.keys)
+    elif values is not None:
+        keys.add('*')
+    return keys
+
+
+@functools.lru_cache(maxsize=None)
+def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '') -> 'frozenset[str]':
+    """The entries ``tree`` may set in ``sys.modules``, ``*`` standing for any. It is reached as an attribute
+    ``modules``, through ``getattr`` (:func:`_member`), as a name of ``tables``, or as the string ``patch.dict`` is
+    given naming an attribute ``modules``; each sets the key, as :func:`_spelt` spells it, of an item set, ``del``
+    or ``setdefault``, the keys of ``update`` (:func:`_mapping_keys`) and those ``patch.dict`` sets
+    (:func:`_dict_keys`), and any other reach any. None is set by a reach that :func:`_blocks` passes, a subscript
+    read, a method of :data:`_TABLE_READERS`, a comparison, or the attribute ``modules`` a name of ``tables`` is
+    bound to."""
+    paths = _imported(tree)
+    patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
     parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    keys = set()  # type: set[str]
     for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _patch_method(node, patchers) == 'dict':
+            given = _argument(node, 0, 'in_dict')
+            named = _spelt(given, own)
+            if (named is not None and named.rpartition('.')[2] == 'modules'
+                    and not (given is not None and _blocks(given, node, parents, tree))):
+                keys.update(_dict_keys(node))
         if not (isinstance(node, ast.Attribute) and node.attr == 'modules'
                 or isinstance(node, ast.Name) and node.id in tables and isinstance(node.ctx, ast.Load)
-                or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
-                and len(node.args) == 2 and isinstance(node.args[1], ast.Constant) and node.args[1].value == 'modules'):
+                or 'modules' in _member(node, paths, own)):
             continue
         parent = parents.get(id(node))
+        call = parents.get(id(parent))
         if _blocks(node, parent, parents, tree):
             continue
         if (isinstance(parent, ast.Subscript) and isinstance(parent.ctx, ast.Load)
@@ -1671,8 +1745,225 @@ def _written(tree: 'ast.Module', tables: 'frozenset[str]') -> 'bool':
                 or isinstance(parent, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and parent.value is node
                 and isinstance(node, ast.Attribute)):
             continue
-        return True
-    return False
+        if isinstance(parent, ast.Subscript) and parent.value is node:
+            keys.add(_spelt(_key(parent), own) or '*')
+        elif (isinstance(parent, ast.Attribute) and parent.attr == 'setdefault' and isinstance(call, ast.Call)
+              and call.func is parent and call.args):
+            keys.add(_spelt(call.args[0], own) or '*')
+        elif (isinstance(parent, ast.Attribute) and parent.attr == 'update' and isinstance(call, ast.Call)
+              and call.func is parent and len(call.args) < 2):
+            keys.update(_mapping_keys(call.args[0] if call.args else None, call.keywords))
+        elif (isinstance(parent, ast.Call) and _patch_method(parent, patchers) == 'dict'
+              and _argument(parent, 0, 'in_dict') is node):
+            keys.update(_dict_keys(parent))
+        else:
+            keys.add('*')
+    return frozenset(keys)
+
+
+def _affected(name: 'str', written: 'frozenset[str]') -> 'bool':
+    """Whether an import of the dotted ``name`` may find an entry of ``written``: one under its first part."""
+    return '*' in written or name.partition('.')[0] in {key.partition('.')[0] for key in written}
+
+
+#: What reaches an attribute by a name it is given, as ``getattr`` does, by name or as an attribute.
+_GETTERS = frozenset({'__getattribute__', 'attrgetter', 'methodcaller'})
+#: The attributes setting which changes how any attribute of what holds them is looked up.
+_LOOKUP = frozenset({'__getattr__', '__getattribute__', '__class__', '__bases__', '__mro__', '__dict__', '__get__',
+                     '__set__', '__delete__'})
+#: The values that are a new object, never one that is the module.
+_NEW = (ast.Constant, ast.JoinedStr, ast.Dict, ast.List, ast.Set, ast.Tuple, ast.DictComp, ast.ListComp,
+        ast.SetComp, ast.GeneratorExp, ast.Lambda)
+
+
+def _plain(value: 'Optional[ast.AST]', own: 'str', paths: 'Mapping[str, Iterable[str]]',
+           values: 'dict[str, ast.expr]', written: 'frozenset[str]') -> 'bool':
+    """Whether ``value`` is plainly not the module itself: one of :data:`_NEW`, or a chain of attributes off a name
+    only absolute imports bind, none of whose parts names the module nor an entry of ``written``
+    (:func:`_affected`), through a name ``values`` binds to such a value too."""
+    seen = set()  # type: set[str]
+    dotted = '' if isinstance(value, _NEW) else _dotted(value)
+    while dotted:
+        head, _, rest = dotted.partition('.')
+        if head in paths:
+            return all(own not in (*path.split('.'), *rest.split('.')) and not _affected(path, written)
+                       for path in paths[head])
+        if head not in values or head in seen:
+            return False
+        seen.add(head)
+        if not rest and isinstance(values[head], _NEW):
+            return True
+        inner = _dotted(values[head])
+        dotted = '.'.join(part for part in (inner, rest) if part) if inner else ''
+    return isinstance(value, _NEW)
+
+
+#: The calls that read what they are given, keep none of it and give back nothing holding it.
+_READING_CALLS = frozenset({'len', 'any', 'all', 'sum', 'print', 'repr', 'str', 'isinstance', 'bool', 'dict'})
+
+
+def _kept(node: 'ast.AST', parents: 'dict[int, ast.AST]') -> 'bool':
+    """Whether the namespace ``node`` reaches may be written through: anything but an item read, an ``in`` test, a
+    method of :data:`_READERS` called, and a call of :data:`_READING_CALLS` or an ``assert`` method of ``self``
+    given it. Bound, placed in a display or returned, it may be written, since what holds it is not followed."""
+    parent = parents.get(id(node))
+    call = parents.get(id(parent))
+    if isinstance(parent, ast.Subscript):
+        return not (parent.value is node and isinstance(parent.ctx, ast.Load))
+    if isinstance(parent, ast.Compare):
+        return not (node in parent.comparators and all(isinstance(op, (ast.In, ast.NotIn)) for op in parent.ops))
+    if isinstance(parent, ast.Attribute):
+        return not (parent.attr in _READERS and parent.attr != 'copy' and isinstance(call, ast.Call)
+                    and call.func is parent)
+    if isinstance(parent, ast.Call):
+        return not (node in parent.args and (isinstance(parent.func, ast.Name) and parent.func.id in _READING_CALLS
+                                             or isinstance(parent.func, ast.Attribute)
+                                             and parent.func.attr.startswith('assert')
+                                             and isinstance(parent.func.value, ast.Name)
+                                             and parent.func.value.id == 'self'))
+    return True
+
+
+def _looped(node: 'Optional[ast.AST]', scope: 'ast.AST', tree: 'ast.Module', own: 'str') -> 'Optional[frozenset[str]]':
+    """The strings the name ``node`` takes where its one binding in ``scope`` is a ``for`` over a tuple display of
+    constants, or over a name the module binds once to one; :data:`None` for any other."""
+    if not (isinstance(node, ast.Name)
+            and len(_tiers.name_bindings(scope).get(node.id, ())) == 1):  # type: ignore[arg-type]
+        return None
+    for loop in ast.walk(scope):
+        if isinstance(loop, ast.For) and isinstance(loop.target, ast.Name) and loop.target.id == node.id:
+            iterable = loop.iter  # type: Optional[ast.AST]
+            if isinstance(iterable, ast.Name):
+                bound = _bindings_of(tree).get(iterable.id, ())
+                iterable = bound[0] if len(bound) == 1 else None
+            if isinstance(iterable, ast.Tuple):
+                spelt = [_spelt(item, own) for item in iterable.elts]
+                if all(text is not None for text in spelt):
+                    return frozenset(spelt)  # type: ignore[arg-type]
+            return None
+    return None
+
+
+def _given_names(node: 'Optional[ast.AST]', parents: 'dict[int, ast.AST]', tree: 'ast.Module',
+                 own: 'str') -> 'frozenset[str]':
+    """The names ``node`` may hold where it names an attribute: the string it :func:`spells <_spelt>`; the strings
+    a loop gives it (:func:`_looped`); for a parameter of a module-level ``def`` bound once, that binds it no other
+    way, the string each call of the ``def`` passes it, or its default; ``*`` for any other, and where the ``def``
+    is reached but by a call, or a call passes ``*`` or ``**``."""
+    spelt = _spelt(node, own)
+    if spelt is not None:
+        return frozenset({spelt})
+    function = node
+    while function is not None and not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        function = parents.get(id(function))
+    looped = _looped(node, function or tree, tree, own)
+    if looped is not None:
+        return looped
+    if not (isinstance(node, ast.Name) and isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and function in tree.body and len(_bindings_of(tree).get(function.name, ())) == 1
+            and len(_tiers.name_bindings(function).get(node.id, ())) == 1):  # type: ignore[arg-type]
+        return frozenset({'*'})
+    spec = function.args
+    positional = [arg.arg for arg in (*spec.posonlyargs, *spec.args)]
+    defaults = dict(zip(positional[len(positional) - len(spec.defaults):], spec.defaults))
+    defaults.update((arg.arg, default) for arg, default in zip(spec.kwonlyargs, spec.kw_defaults)
+                    if default is not None)
+    if node.id not in positional and node.id not in (arg.arg for arg in spec.kwonlyargs):
+        return frozenset({'*'})
+    found = set()  # type: set[str]
+    for use in ast.walk(tree):
+        if not (isinstance(use, ast.Name) and use.id == function.name and isinstance(use.ctx, ast.Load)):
+            continue
+        call = parents.get(id(use))
+        if not (isinstance(call, ast.Call) and call.func is use) or any(
+                isinstance(arg, ast.Starred) for arg in call.args) or any(
+                keyword.arg is None for keyword in call.keywords):
+            return frozenset({'*'})
+        given = _argument(call, positional.index(node.id) if node.id in positional else len(call.args), node.id)
+        text = _spelt(defaults.get(node.id) if given is None else given, own)
+        if text is None:
+            return frozenset({'*'})
+        found.add(text)
+    return frozenset(found)
+
+
+def _loose(tree: 'ast.Module', own: 'str', values: 'dict[str, ast.expr]',
+           written: 'frozenset[str]') -> 'frozenset[str]':
+    """The attributes ``tree`` may set, on any object, to what may be the module itself, ``*`` standing for any.
+
+    An attribute store sets the attribute it names, as do ``setattr``, also as a ``getattr`` of :mod:`builtins` by
+    a name the scan cannot spell gets it (:func:`_member`), ``patch.object`` and ``patch.multiple`` where
+    :func:`_patch_stores` reads a store, and ``patch`` given ``new``, ``new_callable`` or a ``*`` or ``**`` that may
+    pass it, the last part of its target; each but to a value :func:`plainly not the module <_plain>`. A name of
+    :data:`_LOOKUP`, which changes how every attribute is found, or one the scan cannot spell sets any, whatever it
+    is set to. ``patch.dict`` given a string sets the keys it sets (:func:`_dict_keys`). A reach of ``__dict__``,
+    ``vars``, ``__setattr__`` or one of :data:`_GETTERS` sets any, but for the keys a ``patch.dict`` of it sets.
+
+    """
+    paths = _imported(tree)
+    patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
+    setters = _tiers.call_aliases(tree, _SETTERS)
+    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    assigned = {id(target): node.value for node in ast.walk(tree)
+                if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None
+                for target in (node.targets if isinstance(node, ast.Assign) else [node.target])}
+    loose = set()  # type: set[str]
+
+    def store(name: 'Optional[ast.AST]', value: 'Optional[ast.AST]') -> 'None':
+        names = {'*' if found in _LOOKUP else found for found in _given_names(name, parents, tree, own)}
+        if '*' in names and not isinstance(value.body if isinstance(value, ast.Lambda) else value, ast.Constant):
+            loose.add('*')
+        elif not _plain(value, own, paths, values, written):
+            loose.update(names - {'*'})
+
+    for node in ast.walk(tree):
+        parent = parents.get(id(node))
+        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
+            store(ast.Constant(node.attr), assigned.get(id(node)))
+        if (isinstance(node, ast.Attribute) and node.attr in ('__dict__', '__setattr__', *_GETTERS)
+                or isinstance(node, ast.Name) and node.id in _GETTERS
+                or isinstance(node, ast.ImportFrom) and any(alias.name in _GETTERS for alias in node.names)
+                or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'vars'
+                or '__dict__' in _member(node, paths, own)):
+            if (isinstance(parent, ast.Call) and _patch_method(parent, patchers) == 'dict'
+                    and _argument(parent, 0, 'in_dict') is node):
+                loose.update(_dict_keys(parent))
+            elif (isinstance(node, ast.Attribute) and node.attr == '__setattr__' and isinstance(parent, ast.Call)
+                  and parent.func is node):
+                bound = not (isinstance(node.value, ast.Name) and node.value.id == 'object')
+                store(_argument(parent, 1 - bound, ''), _argument(parent, 2 - bound, ''))
+            elif (isinstance(parent, ast.Subscript) and parent.value is node and not isinstance(parent.ctx, ast.Load)
+                  and getattr(node, 'attr', None) != '__setattr__'):
+                store(_key(parent), assigned.get(id(parent)))
+            elif getattr(node, 'attr', None) == '__setattr__' or _kept(node, parents):
+                loose.add('*')
+        if not isinstance(node, ast.Call):
+            continue
+        method = _patch_method(node, patchers)
+        if _tiers.referenced(node.func, _SETTERS, setters) or 'setattr' in _member(node.func, paths, own):
+            store(_argument(node, 1, ''), _argument(node, 2, ''))
+        elif method == 'object' and node.args:
+            for _, name, value in _patch_stores(node):
+                store(_argument(node, 1, 'attribute') if name == '*' else ast.Constant(name), value)
+        elif method == 'object' and any(keyword.arg in ('new', 'new_callable', None) for keyword in node.keywords):
+            store(_argument(node, 1, 'attribute'), _argument(node, 2, 'new'))
+        elif method == 'multiple':
+            for keyword in node.keywords:
+                if keyword.arg not in _PATCH_OPTIONS:
+                    store(None if keyword.arg is None else ast.Constant(keyword.arg), keyword.value)
+        elif method == '':
+            new = _argument(node, 1, 'new')
+            if new is not None or any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+                    keyword.arg in ('new_callable', None) for keyword in node.keywords):
+                target = _spelt(_argument(node, 0, 'target'), own)
+                store(None if target is None else ast.Constant(target.rpartition('.')[2]), new)
+        elif method == 'dict':
+            in_dict = _argument(node, 0, 'in_dict')
+            in_dict = values.get(in_dict.id) if isinstance(in_dict, ast.Name) else in_dict
+            if (isinstance(in_dict, ast.Constant) and isinstance(in_dict.value, str)
+                    or in_dict is not None and _stringy(in_dict)):
+                loose.update(_dict_keys(node))
+    return frozenset(loose)
 
 
 #: The callables a ``sys.modules`` entry may be set to the result of, given only constants, and still enter no
@@ -2056,8 +2347,9 @@ def _passed(function: 'ast.AST', index: 'Optional[int]', name: 'str', default: '
 
 
 def _owners(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]]', modules: 'frozenset[str]',
-            tables: 'frozenset[str]', importers: 'dict[str, frozenset[str]]') -> '_Owners':
-    """The :class:`_Owners` of ``tree``, which binds each name to what ``bound`` holds."""
+            tables: 'frozenset[str]', importers: 'dict[str, frozenset[str]]', own: 'str' = '') -> '_Owners':
+    """The :class:`_Owners` of ``tree``, which binds each name to what ``bound`` holds, ``own`` the last part of
+    its name."""
     imports = {}  # type: dict[str, list[str]]
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -2086,6 +2378,7 @@ def _owners(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]
     targets += [node.args[0] for node in ast.walk(tree) if isinstance(node, ast.Call) and node.args
                 and _tiers.referenced(node.func, _SETTERS, setters)]
     sources, attributes, selves = _sources(tree)
+    written = _written(tree, tables, own)
     calls = {}  # type: dict[str, list[ast.Call]]
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
@@ -2097,7 +2390,7 @@ def _owners(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]
     return _Owners(modules, tables, importers, frozenset(bound), paths, defined,
                    {name: node for name, node in helpers.items() if name in once}, values,
                    frozenset(filter(None, (_root(target, values) for target in targets))) - selves,
-                   _written(tree, tables), sources, attributes, calls, _mutated(tree), escaped)
+                   written, sources, attributes, calls, _mutated(tree), escaped, _loose(tree, own, values, written))
 
 
 def _given(helper: 'ast.AST', call: 'Optional[ast.Call]') -> 'ast.AST':
@@ -2154,6 +2447,8 @@ def _clean(node: 'ast.AST', own: 'str', owners: '_Owners', seen: 'frozenset[str]
             spelt = _spelt(inner, own)
             if spelt is None or _REACHING & set(spelt.split('.')) or own in spelt.split('.'):
                 return False
+        if isinstance(inner, ast.Attribute) and ('*' in owners.loose or inner.attr in owners.loose):
+            return False
         if isinstance(inner, ast.Name) and inner.id not in local:
             name, call = inner.id, calls.get(id(inner))
             if name in owners.paths:
@@ -2207,7 +2502,7 @@ def _dict_reaches(node: 'Optional[ast.AST]', own: 'str', owners: '_Owners',
     for value in values:
         if isinstance(value, ast.Constant) and isinstance(value.value, str) or value is not None and _stringy(value):
             spelt = _spelt(value, own)
-            if spelt is None or own in spelt.split('.'):
+            if spelt is None or own in spelt.split('.') or _affected(spelt, owners.written):
                 return True
     if isinstance(node, ast.Attribute) and node.attr == '__dict__':
         return not _foreign(node.value, {}, '', owners, own)
@@ -2221,12 +2516,8 @@ def _dict_keys(call: 'ast.Call') -> 'frozenset[str]':
     given as ``values``; ``*`` for any other ``values``, a ``**``, or a ``clear`` that may be true."""
     values = call.args[1] if len(call.args) > 1 else next(
         (keyword.value for keyword in call.keywords if keyword.arg == 'values'), None)
-    keys = {keyword.arg or '*' for keyword in call.keywords if keyword.arg not in ('in_dict', 'values', 'clear')}
-    if isinstance(values, ast.Dict):
-        keys.update(key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '*'
-                    for key in values.keys)
-    elif values is not None:
-        keys.add('*')
+    keys = _mapping_keys(values, (keyword for keyword in call.keywords
+                                  if keyword.arg not in ('in_dict', 'values', 'clear')))
     clear = call.args[2] if len(call.args) > 2 else next(
         (keyword.value for keyword in call.keywords if keyword.arg == 'clear'), None)
     if clear is not None and not (isinstance(clear, ast.Constant) and not clear.value):
@@ -2347,7 +2638,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
 
     def owned() -> '_Owners':  # the module's owners, read only where a call needs them
         if not found:
-            found.append(_owners(tree, bound, modules, tables, importers))
+            found.append(_owners(tree, bound, modules, tables, importers, own))
         return found[0]
 
     patched = {'*'} if any(
@@ -2376,13 +2667,14 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             if _dict_reaches(in_dict, own, owned(), bound):
                 patched.update(_dict_keys(node))
         elif method == 'multiple':
+            string = _spelt(target, own) if isinstance(target, _STRINGS) else None
             if _the_module(target, modules, tables, importers, own) or (
-                    _maybe_module(target, own) if isinstance(target, _STRINGS)
-                    else not _foreign(target, {}, '', owned(), own)):
+                    _maybe_module(target, own) or string is not None and _affected(string, _written(tree, tables, own))
+                    if isinstance(target, _STRINGS) else not _foreign(target, {}, '', owned(), own)):
                 patched.update(keyword.arg or '*' for keyword in node.keywords if keyword.arg not in _PATCH_OPTIONS)
         elif _tiers.referenced(func, patch, patchers) and target is not None:
             for owner, attribute_name in _targets(target, own, bound, owned):
-                if owner is None or _names_module(owner, own):
+                if owner is None or _names_module(owner, own) or _affected(owner, _written(tree, tables, own)):
                     patched.add(attribute_name or '*')
     return frozenset(patched)
 
