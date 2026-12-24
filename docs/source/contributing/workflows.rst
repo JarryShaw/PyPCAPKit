@@ -1963,8 +1963,9 @@ requiring nothing:
 * a flag or name bound more than once, or one, or the module a flag is read through,
   that a scope around the gate binds;
 * in a module that may rebind its own names, as through ``globals()``, ``setattr``,
-  ``exec`` or a :mod:`unittest.mock` patch of the module, every flag and name a gate
-  reads (a patch naming its attribute, only that name);
+  ``exec`` or a :mod:`unittest.mock` patch of the module, or of an object it cannot
+  tell from the module, every flag and name a gate reads (a patch naming its
+  attribute, only that name, and one whose attribute it cannot read, every name);
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
   ``(module, flag)`` key would hold both; and
