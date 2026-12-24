@@ -24,7 +24,7 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import frame_length, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -38,7 +38,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ospf.protocol import OSPF
     from pcapkit.protocols.data import Data
     from pcapkit.protocols.internet.igmp.protocol import IGMP
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['Internet']
 
@@ -55,10 +54,11 @@ _exthdr_rebuilt = contextvars.ContextVar('_exthdr_rebuilt', default=0)
 #: another extension header (``'extension'``), or named by a carrier other than
 #: IPv6, as IPv4 (``'carrier'``), where neither DPKT nor Scapy reads one
 #: (:issue:`3975`).
-_MIMIC_HOPOPT_PLACEMENT = {
-    'extension': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'},
-    'carrier': {'wireshark': 'flag'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_HOPOPT_PLACEMENT = Rules(
+    Rule('extension', 'wireshark', 'flag'),
+    Rule('extension', ('dpkt', 'scapy'), 'accept'),
+    Rule('carrier', 'wireshark', 'flag'),
+)
 
 #: The IGMP base :meth:`Internet._next_layer_class` hands a message to, to pick its
 #: version class. Resolved there rather than imported, so its first import holds

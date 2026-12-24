@@ -5,10 +5,8 @@
 
 """
 import re
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from typing_extensions import Literal
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = [
     'SSH_IDENTIFICATION', 'SSH_IDENTIFICATION_MAX', 'SSH_PROTOVERSIONS', 'SSH_COMPAT_VERSION',
@@ -52,6 +50,6 @@ _WIRESHARK_PACKET_LENGTH_MAX = 32768
 #: (:file:`dissectors/packet-ssh.c`) and Scapy's ``SSHVersionExchange`` and
 #: ``SSH`` (:file:`scapy/layers/ssh.py`) check none of the rules, and DPKT does
 #: not dissect SSH (:ref:`mimic-mode-ssh`).
-_MIMIC_RULES = {
-    'ssh': {'wireshark': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Literal['accept']]]
+_MIMIC_RULES = Rules(
+    Rule('ssh', ('wireshark', 'scapy'), 'accept'),
+)

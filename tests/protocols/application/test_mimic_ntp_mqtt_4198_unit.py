@@ -52,7 +52,8 @@ class TableTests(unittest.TestCase):
                                        ('mqttv5', '_MQTTV5_MIMIC', 'MQTTV5_MIMIC_ACCEPT')):
             const = importlib.import_module(f'pcapkit.protocols.application.{package}.const')
             sites = getattr(const, accept)
-            self.assertEqual(set(getattr(const, table)), set(sites))
+            self.assertEqual({rule.site for rule in getattr(const, table)},
+                             {site for site, engines in sites.items() if engines})
             for site, engines in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=table, site=site, mimic=value), mimic(value):

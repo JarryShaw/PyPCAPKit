@@ -163,8 +163,10 @@ class DHCPv6Tests(unittest.TestCase):
                                                                 DHCPV6_MIMIC_FLAG)
         from pcapkit.utilities.conformance import engine_verdict
 
-        self.assertEqual(set(_DHCPV6_MIMIC), set(DHCPV6_MIMIC_ACCEPT) | set(DHCPV6_MIMIC_FLAG))
-        for site in _DHCPV6_MIMIC:
+        sites = {rule.site for rule in _DHCPV6_MIMIC}
+        self.assertEqual(sites, {site for table in (DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG)
+                                 for site, engines in table.items() if engines})
+        for site in set(DHCPV6_MIMIC_ACCEPT) | set(DHCPV6_MIMIC_FLAG):
             for value in ENGINES:
                 with self.subTest(site=site, mimic=value), mimic(value):
                     expected = ('accept' if value in DHCPV6_MIMIC_ACCEPT.get(site, ())

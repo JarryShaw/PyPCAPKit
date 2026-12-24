@@ -129,9 +129,13 @@ class TestTables(unittest.TestCase):
     """Each site gives its engines' verdicts, and nothing else, through ``engine_verdict``."""
 
     def test_sites(self) -> 'None':
+        from pcapkit.utilities.conformance import Rules
+
         for module, sites in EXPECTED.items():
+            table = importlib.import_module(module)._MIMIC_RULES
             with self.subTest(module=module):
-                self.assertEqual(sorted(importlib.import_module(module)._MIMIC_RULES), sorted(sites))
+                self.assertEqual(sorted({rule.site for rule in table} if isinstance(table, Rules) else table),
+                                 sorted(sites))
 
     def test_verdicts(self) -> 'None':
         from pcapkit.utilities.conformance import engine_verdict

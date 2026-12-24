@@ -4,10 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = [
     'RIP_LATER_VERSIONS', 'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES',
@@ -72,23 +69,23 @@ RIP_COMMANDS = RIP_ENTRY_COMMANDS | RIP_HEADER_ONLY_COMMANDS
 #: defines.
 RIP_UPDATE_VERSION = 1
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark and
 #: Scapy read silently a value breaking a rule RIPv1 or RIPv2 checks, and Wireshark
 #: flags an entry of a family it does not know, and a message it marks malformed,
 #: RIPng's among them. DPKT, left out, is as unset, as the Mimic Mode tables say.
-RIP_MIMIC = {
-    'update_reserved': {'wireshark': 'accept', 'scapy': 'accept'},
-    'flush': {'wireshark': 'accept', 'scapy': 'accept'},
-    'entries': {'wireshark': 'accept', 'scapy': 'accept'},
-    'reserved': {'wireshark': 'accept', 'scapy': 'accept'},
-    'payload': {'wireshark': 'accept', 'scapy': 'accept'},
-    'entry_reserved': {'wireshark': 'accept', 'scapy': 'accept'},
-    'metric': {'wireshark': 'accept', 'scapy': 'accept'},
-    'next_hop': {'wireshark': 'accept', 'scapy': 'accept'},
-    'auth_reserved': {'wireshark': 'accept', 'scapy': 'accept'},
-    'trailer': {'wireshark': 'accept', 'scapy': 'accept'},
-    'auth_data_len': {'wireshark': 'accept', 'scapy': 'accept'},
-    'family': {'wireshark': 'flag'},
-    'malformed': {'wireshark': 'flag'},
-}  # type: dict[str, dict[str, Verdict]]
+RIP_MIMIC = Rules(
+    Rule('update_reserved', ('wireshark', 'scapy'), 'accept'),
+    Rule('flush', ('wireshark', 'scapy'), 'accept'),
+    Rule('entries', ('wireshark', 'scapy'), 'accept'),
+    Rule('reserved', ('wireshark', 'scapy'), 'accept'),
+    Rule('payload', ('wireshark', 'scapy'), 'accept'),
+    Rule('entry_reserved', ('wireshark', 'scapy'), 'accept'),
+    Rule('metric', ('wireshark', 'scapy'), 'accept'),
+    Rule('next_hop', ('wireshark', 'scapy'), 'accept'),
+    Rule('auth_reserved', ('wireshark', 'scapy'), 'accept'),
+    Rule('trailer', ('wireshark', 'scapy'), 'accept'),
+    Rule('auth_data_len', ('wireshark', 'scapy'), 'accept'),
+    Rule('family', 'wireshark', 'flag'),
+    Rule('malformed', 'wireshark', 'flag'),
+)

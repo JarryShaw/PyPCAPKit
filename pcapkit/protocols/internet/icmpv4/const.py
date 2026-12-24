@@ -39,10 +39,10 @@ from pcapkit.const.icmp.time_exceeded_code import TimeExceededCode as Enum_TimeE
 from pcapkit.const.icmp.timestamp_code import TimestampCode as Enum_TimestampCode
 from pcapkit.const.icmp.timestamp_reply_code import TimestampReplyCode as Enum_TimestampReplyCode
 from pcapkit.const.icmp.type import Type as Enum_Type
+from pcapkit.utilities.conformance import Rule, Rules
 
 if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumLookup
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS', 'CODE_REGISTRIES']
 
@@ -136,16 +136,16 @@ RESERVED_READERS = {
     'scapy': frozenset(RESERVED_BITS),
 }
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
 #: :ref:`mimic-mode-icmpv4` (:issue:`4198`).
-_MIMIC_RULES = {
+_MIMIC_RULES = Rules(
     # A Router Advertisement's code, number of addresses and address entry size, and a Router
     # Solicitation's code.
-    'router_advertisement_code': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-    'router_advertisement_addresses': {'wireshark': 'accept'},
-    'router_advertisement_entry_size': {'wireshark': 'accept'},
-    'router_solicitation_code': {'dpkt': 'accept', 'scapy': 'accept'},
+    Rule('router_advertisement_code', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('router_advertisement_addresses', 'wireshark', 'accept'),
+    Rule('router_advertisement_entry_size', 'wireshark', 'accept'),
+    Rule('router_solicitation_code', ('dpkt', 'scapy'), 'accept'),
     # A type 41 message's code for its subtype.
-    'fmipv4_code': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+    Rule('fmipv4_code', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+)

@@ -4,10 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = ['SHIM6_FIXED_LENGTH', 'SHIM6_CONTEXT_TAG_TYPES', 'SHIM6_OPTION_HEADER_LENGTH']
 
@@ -34,12 +31,12 @@ SHIM6_OPTION_HEADER_LENGTH = 4
 
 #: What each engine does with a payload extension header whose Hdr Ext Len is not
 #: ``0`` (:ref:`mimic-mode-shim6`).
-_MIMIC_PAYLOAD_LENGTH = {
-    'payload': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_PAYLOAD_LENGTH = Rules(
+    Rule('payload', 'wireshark', 'accept'),
+)
 
 #: Each site's verdicts, by engine, on a Shim6 header read behind a version other
 #: than 6, as IPv4, which Wireshark alone reads (:issue:`3968`).
-_MIMIC_VERSION = {
-    'shim6': {'wireshark': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+_MIMIC_VERSION = Rules(
+    Rule('shim6', 'wireshark', 'accept'),
+)

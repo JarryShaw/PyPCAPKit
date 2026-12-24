@@ -4,12 +4,8 @@
 .. versionadded:: 1.12.0
 
 """
-from typing import TYPE_CHECKING
-
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = [
     'MQTTV311_LEVEL', 'MQTTV311_ACKNOWLEDGEMENTS', 'MQTTV311_EMPTY', 'MQTTV311_SUBACK_CODES',
@@ -38,7 +34,7 @@ MQTTV311_MIMIC_ACCEPT = {
     'variable_integer': frozenset({'wireshark', 'scapy'}),
 }
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: ``'accept'``
 #: for the engines of :data:`MQTTV311_MIMIC_ACCEPT` (:issue:`4198`). A site is
 #: ``'empty'``, an empty Topic Name or Topic Filter; ``'publish_qos'``, a PUBLISH
@@ -48,6 +44,4 @@ MQTTV311_MIMIC_ACCEPT = {
 #: ``ei_illegal_length`` flags; the ``MQTT`` layers of :file:`scapy/contrib/mqtt.py`
 #: check none and read a PUBLISH packet of QoS 3 with no Packet Identifier; and
 #: DPKT has no MQTT layer.
-_MQTTV311_MIMIC = {
-    site: dict.fromkeys(engines, 'accept') for site, engines in MQTTV311_MIMIC_ACCEPT.items()
-}  # type: dict[str, dict[str, Verdict]]
+_MQTTV311_MIMIC = Rules(*(Rule(site, engines, 'accept') for site, engines in MQTTV311_MIMIC_ACCEPT.items() if engines))
