@@ -104,7 +104,17 @@ rather than remembered:
    ``setattr``, ``delattr`` and ``__setattr__`` (#4239). The module anywhere in
    a call's arguments, or in what a name there is bound to, given to what
    reaches a repository module's binding by any name, container or
-   ``getattr``, patches any name (#4239).
+   ``getattr``, patches any name (#4239). A patcher ``pkgutil.resolve_name``
+   or ``pydoc.locate`` gets by a name the scan spells reads as that chain of
+   attributes, either reached by an alias, a ``getattr``, a namespace item,
+   ``import_module``, ``__import__`` or ``sys.modules`` (:func:`_resolved_as`);
+   either given a name it cannot spell, called or bound to a name that is, or
+   reached but as a call, as through ``map``, and ``inspect.getmembers`` or
+   ``getmembers_static`` of what a ``getattr`` by a name not read may get a
+   patcher off, patch any name (:func:`_resolver_chains`). Where the module
+   replaces ``importlib.import_module``, by a store, ``setattr`` or a patch, a
+   string target and a ``patch.object`` or ``patch.multiple`` of an
+   ``import_module`` call may name the module (:func:`_answering`) (#4242).
    Read nowhere
    are a ``setattr`` passed on, a default, an item, a ``staticmethod``, or
    chosen by a ternary or ``or``; a zero-argument ``super().__setattr__`` in a
@@ -132,8 +142,12 @@ rather than remembered:
    ``staticmethod`` wrapping it; the module handed to a parameter, as one a
    repository module's patcher is passed as or a default of, to a method of a
    class or to an attribute of a parameter; a repository class whose
-   ``__setattr__`` writes the test module; and a ``%`` target, which is not
-   read per conversion;
+   ``__setattr__`` writes the test module; a ``resolve_name`` or ``locate`` of
+   a name not spelt whose result is returned or passed on; a ``setattr`` of an
+   ``import_module`` call a replaced one answers; a module a package's extended
+   ``__path__`` finds in place of the file the scan reads, and one a relative
+   import runs, ``__package__`` bound first or not (#4242); and a ``%`` target,
+   which is not read per conversion;
    :mod:`sys` reached as another module's attribute, as ``os.sys``, or given by
    name to ``importlib.import_module``, is :mod:`sys`. A ``patch.dict`` target
    bound once to a string reads as it, and one the scan cannot spell that is no
@@ -3938,6 +3952,173 @@ def _got_patcher(call: 'ast.Call', own: 'str', tree: 'ast.Module', tables: 'froz
     return not _unpatching(call.args[0], name, paths, _written(tree, tables, own))
 
 
+#: What gets an object by the dotted name it is given, importing what that names, each with the keyword of that
+#: name: ``pkgutil.resolve_name`` and ``pydoc.locate`` (#4242).
+_RESOLVERS = {'pkgutil.resolve_name': 'name', 'pydoc.locate': 'path'}
+#: What gets every attribute of the object it is given: ``inspect.getmembers`` and ``getmembers_static`` (#4242).
+_LISTERS = frozenset({'inspect.getmembers', 'inspect.getmembers_static'})
+#: The last parts of :data:`_RESOLVERS` and :data:`_LISTERS`, which :func:`_patched` walks a module for.
+_RESOLVING = frozenset(path.rpartition('.')[2] for path in (*_RESOLVERS, *_LISTERS))
+
+
+def _dotted_name(node: 'Optional[ast.AST]') -> 'str':
+    """The dotted name of identifiers ``node`` :func:`spells <_spelt>`, a ``:`` read as a ``.``; empty for any
+    other."""
+    text = (_spelt(node, '') or '').replace(':', '.')
+    return text if all(part.isidentifier() for part in text.split('.')) else ''
+
+
+def _resolved_as(node: 'Optional[ast.AST]', imports: 'Mapping[str, frozenset[str]]',
+                 bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]', seen: 'frozenset[str]' = frozenset()) -> 'str':
+    """The dotted path ``node`` evaluates to: a name one import binds, or every binding of which evaluates to one
+    path; an attribute, a ``getattr`` by a name it spells, or an item of ``vars()`` or ``__dict__`` keyed by one,
+    off one; an ``importlib.import_module`` or one-argument ``__import__`` call, or an item of ``sys.modules``,
+    given a name it spells; empty for anything else (#4242)."""
+    def resolved(value: 'Optional[ast.AST]') -> 'str':
+        return _resolved_as(value, imports, bound, seen)
+
+    if isinstance(node, ast.Attribute):
+        owner = resolved(node.value)
+        return f'{owner}.{node.attr}' if owner else ''
+    if isinstance(node, ast.Call) and node.args and not _starred_call(node):
+        func, name = resolved(node.func), _dotted_name(node.args[-1])
+        if (_dotted(node.func) == 'getattr' and 'getattr' not in bound and len(node.args) == 2 and not node.keywords
+                and '.' not in name):
+            owner = resolved(node.args[0])
+            return f'{owner}.{name}' if owner and name else ''
+        if func == 'importlib.import_module' and len(node.args) == 1 and not node.keywords:
+            return name
+        if (_dotted(node.func) == '__import__' and '__import__' not in bound and len(node.args) == 1
+                and not node.keywords):
+            return name.partition('.')[0]
+        return ''
+    if isinstance(node, ast.Subscript):
+        key, space = _dotted_name(_key(node)), _namespace_of(node.value)
+        if space is None:
+            return key if key and resolved(node.value) == 'sys.modules' else ''
+        path = resolved(space)
+        return f'{path}.{key}' if path and key and '.' not in key else ''
+    if not isinstance(node, ast.Name) or node.id in seen:
+        return ''
+    if node.id in imports:
+        return next(iter(imports[node.id])) if len(imports[node.id]) == 1 else ''
+    found = {_resolved_as(value, imports, bound, seen | {node.id}) for value in bound.get(node.id, ())}
+    return found.pop() if len(found) == 1 and None not in bound[node.id] else ''
+
+
+def _resolver_chains(tree: 'ast.Module', own: 'str') -> 'tuple[ast.Module, bool]':
+    """``tree``, or a copy of it where it calls a function of :data:`_RESOLVERS` given a dotted name it
+    :func:`spells <_spelt>`, a ``:`` read as a ``.``, each such call rewritten as that chain of attributes, as the
+    rest of :func:`_patched` reads one; and whether ``tree`` reaches one of them or of :data:`_LISTERS` any other
+    way that may get a patcher: one of :data:`_RESOLVERS` reached but as a call or a name's one value, as through
+    ``map``, or called with a name it cannot spell, where the call is called, its attribute or item taken, or bound
+    to a name that is; one of :data:`_LISTERS` reached but as a call or a name's one value, or given what a
+    ``getattr`` by a name not read may get a patcher off (:func:`_got_patcher`), as ``getmembers(mock)`` is (#4242).
+    A function is one of them through an import or a name every binding of which binds it
+    (:func:`_resolved_as`)."""
+    if not any(isinstance(node, ast.Attribute) and node.attr in _RESOLVING
+               or isinstance(node, ast.alias) and node.name in _RESOLVING
+               or isinstance(node, ast.Constant) and node.value in _RESOLVING for node in ast.walk(tree)):
+        return tree, False
+    imports, bound, parents = _imported(tree), _bindings_of(tree), _parents(tree)
+    called = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(
+        parents.get(id(node)), (ast.Call, ast.Attribute, ast.Subscript)) and getattr(
+            parents[id(node)], 'func', getattr(parents[id(node)], 'value', None)) is node}
+    chains = {}  # type: dict[int, str]
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Name, ast.Attribute, ast.Call, ast.Subscript)) or not isinstance(
+                getattr(node, 'ctx', ast.Load()), ast.Load):
+            continue
+        path = _resolved_as(node, imports, bound)
+        if path not in _RESOLVERS and path not in _LISTERS:
+            continue
+        parent = parents.get(id(node))
+        if isinstance(parent, (ast.Assign, ast.AnnAssign)) and parent.value is node and all(
+                isinstance(target, ast.Name)
+                for target in (parent.targets if isinstance(parent, ast.Assign) else [parent.target])):
+            continue  # an alias, read where it is called
+        if not (isinstance(parent, ast.Call) and parent.func is node):
+            return tree, True
+        given = parent.args[0] if parent.args else next(
+            (keyword.value for keyword in parent.keywords if keyword.arg == _RESOLVERS.get(path, 'object')), None)
+        if path in _LISTERS:
+            if given is None or _starred_call(parent) or _got_patcher(
+                    _getattr([given, ast.Constant(value=None)]), own, tree, _tables(tree, bound)):
+                return tree, True
+            continue
+        spelt = None if given is None or _starred_call(parent) else _spelt(given, own)
+        text = (spelt or '').replace(':', '.')
+        if all(part.isidentifier() for part in text.split('.')):
+            chains[id(parent)] = text
+            continue
+        user = parents.get(id(parent))
+        if (isinstance(user, (ast.Call, ast.Attribute, ast.Subscript))
+                and getattr(user, 'func', getattr(user, 'value', None)) is parent
+                or isinstance(user, (ast.Assign, ast.AnnAssign)) and any(
+                    isinstance(target, ast.Name) and target.id in called
+                    for target in (user.targets if isinstance(user, ast.Assign) else [user.target]))):
+            return tree, True
+    if not chains:
+        return tree, False
+
+    copied = copy.deepcopy(tree)
+    chains = {id(twin): chains[id(node)] for node, twin in zip(ast.walk(tree), ast.walk(copied)) if id(node) in chains}
+
+    class Chained(ast.NodeTransformer):
+        def visit_Call(self, node: 'ast.Call') -> 'ast.AST':  # noqa: N802
+            text = chains.get(id(node))
+            if text is None:
+                return self.generic_visit(node)
+            head, *rest = text.split('.')
+            chain = ast.Name(id=head, ctx=ast.Load())  # type: ast.expr
+            for part in rest:
+                chain = ast.Attribute(value=chain, attr=part, ctx=ast.Load())
+            return ast.copy_location(chain, node)
+
+    return ast.fix_missing_locations(Chained().visit(copied)), False
+
+
+def _answering(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') -> 'frozenset[int]':
+    """The ``id`` of each statement or call by which ``tree`` may replace ``importlib.import_module``, which a
+    string target and an ``import_module`` call then find the module through, whatever name either gives: a store
+    to what :func:`evaluates <_resolved_as>` to it, as an attribute or an item of ``vars()`` or ``__dict__``; a
+    ``patch`` given it as a string target it :func:`spells <_spelt>`, a ``:`` read as a ``.``; ``patch.object`` or
+    ``setattr`` of ``import_module``, or ``patch.multiple`` given it, on :mod:`importlib`; and ``patch.dict`` setting
+    it in the namespace of :mod:`importlib`. A string target finds the real one, so that ``patch`` names no name of
+    the module (#4242)."""
+    if not any(isinstance(node, ast.Attribute) and node.attr == 'import_module'
+               or isinstance(node, ast.Constant) and 'import_module' in str(node.value) for node in ast.walk(tree)):
+        return frozenset()
+    imports, bound, patch = _imported(tree), _bindings_of(tree), frozenset({'patch'})
+
+    def importlib(node: 'Optional[ast.AST]') -> 'bool':  # importlib, by an import or a string naming it
+        return _resolved_as(node, imports, bound) == 'importlib' or _dotted_name(node) == 'importlib'
+
+    found = set()  # type: set[int]
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            if any(_resolved_as(target, imports, bound) == 'importlib.import_module'
+                   for target in (node.targets if isinstance(node, ast.Assign) else [node.target])):
+                found.add(id(node))
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        func, first = node.func, node.args[0]
+        method = func.attr if isinstance(func, ast.Attribute) and _tiers.referenced(
+            func.value, patch, patchers) else 'setattr' if _dotted(func) == 'setattr' else ''
+        if _tiers.referenced(func, patch, patchers) and _dotted_name(first) == 'importlib.import_module':
+            found.add(id(node))
+        elif method in ('object', 'setattr') and len(node.args) > 1 and _spelt(
+                node.args[1], '') == 'import_module' and importlib(first):
+            found.add(id(node))
+        elif method == 'multiple' and importlib(first) and any(
+                keyword.arg in ('import_module', None) for keyword in node.keywords):
+            found.add(id(node))
+        elif method == 'dict' and _dict_keys(node) & {'import_module', '*'} and (
+                importlib(_namespace_of(first)) or _dotted_name(first) == 'importlib.__dict__'):
+            found.add(id(node))
+    return frozenset(found)
+
+
 def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     """The names of the module itself, ``own`` the last part of its name, that ``tree`` patches through
     :mod:`unittest.mock`, ``*`` standing for any: the attribute ``patch.object`` is given with :func:`the module
@@ -3954,6 +4135,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     :func:`_getattrs` spells so; reached any way that does not read, as ``operator.attrgetter`` and
     ``operator.methodcaller`` too (:func:`_getattr_loose`), it patches any name."""
     original, tree = tree, _getattrs(tree)
+    tree, resolving = _resolver_chains(tree, own)
     walked = list(ast.walk(tree))
     if not any(isinstance(node, ast.Attribute) and 'patch' in node.attr
                or isinstance(node, (ast.Name, ast.alias, ast.Constant))
@@ -3961,7 +4143,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
                or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
                or isinstance(node, ast.Attribute) and node.attr == 'modules'  # handed on (#4239)
                or isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in _IMPORTERS
-               for node in walked):
+               for node in walked) and not resolving:
         return frozenset()  # most modules patch nothing, and are not walked again
 
     patch = frozenset({'patch'})
@@ -3988,7 +4170,13 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             found.append(_owners(tree, bound, modules, tables, importers, own))
         return found[0]
 
-    written = _written(tree, tables, own) | (frozenset({'*'}) if others else frozenset())
+    answering = _answering(tree, patchers)  # import_module may answer any name with the module (#4242)
+    unanswered = _written(tree, tables, own) | (frozenset({'*'}) if others else frozenset())
+    written = unanswered | (frozenset({'*'}) if answering else frozenset())
+
+    def answered(target: 'Optional[ast.expr]') -> 'bool':  # an import_module call, where it may answer so (#4242)
+        return bool(answering) and isinstance(target, ast.Call) and bool(
+            _tiers.referenced(target.func, frozenset({'import_module'}), importers))
 
     def imported(target: 'Optional[ast.expr]') -> 'bool':  # a module an import binds, as that entry may be (#4239)
         head, _, rest = _dotted(target).partition('.')
@@ -4015,8 +4203,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
         return reaching(call.func) and any(holding(value) for value in (
             *call.args, *(keyword.value for keyword in call.keywords)))
 
-    patched = {'*'} if _getattr_loose(tree) or original is not tree and _getter_unread(tree, original) or _patcher_held(
-        tree, patchers) or any(
+    patched = {'*'} if resolving or _getattr_loose(tree) or original is not tree and _getter_unread(
+        tree, original) or _patcher_held(tree, patchers) or any(
         isinstance(node, ast.Call) and handed(node) or
         isinstance(node, ast.Attribute) and _private(node.attr) and _mocked(node.value, _imported(tree))
         or isinstance(node, ast.ImportFrom) and node.module in _MOCKS
@@ -4032,8 +4220,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             (keyword.value for keyword in node.keywords if keyword.arg == 'target'), None)
         method = func.attr if isinstance(func, ast.Attribute) and _tiers.referenced(func.value, patch, patchers) else ''
         if method == 'object':
-            if imported(target) or _the_module(target, modules, tables, importers, own) or not _foreign(
-                    target, {}, '', owned(), own):
+            if imported(target) or answered(target) or _the_module(
+                    target, modules, tables, importers, own) or not _foreign(target, {}, '', owned(), own):
                 attribute = node.args[1] if len(node.args) > 1 else next(
                     (keyword.value for keyword in node.keywords if keyword.arg == 'attribute'), None)
                 given = attribute.value if isinstance(attribute, ast.Constant) else None
@@ -4049,7 +4237,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
                 patched.update(_dict_keys(node))
         elif method == 'multiple':
             string = _spelt(target, own) if isinstance(target, _STRINGS) else None
-            if imported(target) or _the_module(target, modules, tables, importers, own) or (
+            if imported(target) or answered(target) or _the_module(target, modules, tables, importers, own) or (
                     _maybe_module(target, own) or string is not None and (
                         _affected(string, written) or not _string_foreign(string, own, owned()))
                     if isinstance(target, _STRINGS) else not _foreign(target, {}, '', owned(), own)):
@@ -4057,7 +4245,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
         elif _tiers.referenced(func, patch, patchers) and target is not None:
             for owner, attribute_name in _targets(target, own, bound, owned):
                 if (owner is None or _names_module(owner.replace(':', '.'), own)
-                        or _affected(owner, written) or not _string_foreign(owner, own, owned())):
+                        or _affected(owner, unanswered if id(node) in answering else written)
+                        or not _string_foreign(owner, own, owned())):
                     patched.add(attribute_name or '*')
     return frozenset(patched)
 

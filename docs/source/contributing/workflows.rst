@@ -2043,7 +2043,24 @@ requiring nothing:
   or a default of, to a method of a class or to an attribute of a parameter is not
   read. The module anywhere in a call's arguments, or in what a name there is bound
   to, given to what reaches a repository module's binding by any name, container or
-  ``getattr``, patches any name (:issue:`4239`). :mod:`sys`
+  ``getattr``, patches any name (:issue:`4239`). A patcher
+  :func:`pkgutil.resolve_name` or :func:`pydoc.locate` gets by a name the scan spells
+  reads as that chain of attributes, either reached by an alias, a ``getattr``, a
+  namespace item, ``import_module``, ``__import__`` or ``sys.modules``. These patch any
+  name:
+
+  * either given a name it cannot spell, where the result is called;
+  * either reached but as a call;
+  * :func:`inspect.getmembers` or ``getmembers_static`` of a module a ``getattr`` by an
+    unread name may get a patcher off.
+
+  Where the module replaces :func:`importlib.import_module`, by a store, ``setattr`` or
+  a patch, a string target and a ``patch.object`` or ``patch.multiple`` of an
+  ``import_module`` call may name the module. Read nowhere
+  are a ``resolve_name`` or ``locate`` of a name not spelt whose result is returned or
+  passed on, a ``setattr`` of an ``import_module`` call a replaced one answers, and a
+  module a package's extended ``__path__`` finds in place of the file the scan reads
+  (:issue:`4242`). :mod:`sys`
   reached as another
   module's attribute, as ``os.sys``, or given by name to ``importlib.import_module``,
   is :mod:`sys`. A
