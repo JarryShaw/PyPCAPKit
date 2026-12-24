@@ -1976,16 +1976,37 @@ requiring nothing:
   binds no patcher by its own statements, or its package, a class of it too, never
   names ``mock`` or ``patch`` nor builds a string naming one (:issue:`4236`); a name a
   ``for`` over a tuple of strings binds, and no ``global`` or ``nonlocal`` declares,
-  reads as each of them. A module along the import that writes ``sys.modules`` itself
-  hides it. A module's own statements do not follow a patcher got through a star
-  import, a package's re-export or a call's return; to tell a submodule from a name
-  its package binds, a star import counts only the strings of an ``__all__`` display
-  touched nowhere else. Not read are a ``getattr`` off a local, a parameter, ``self``
-  or a call, a ``sys.modules`` key the scan cannot spell, a patcher another module
-  stores on an attribute of a repository module or class, as ``pkg.sub = m`` and
-  ``pkg.helper.C.p = m`` do, and any other owner. A package that runs ``exec`` or
-  ``eval``, or calls ``getattr(builtins, ...)`` or an importer, with a string the scan
-  cannot spell is still read as binding none;
+  reads as each of them. A module's own statements are free of a patcher only where
+  a star import of a repository module is free so in turn, and never of another
+  module, and where a value or a ``def`` it calls reads no name of another module not
+  free so in turn. A ``getattr`` called any other way, by a name bound to it,
+  ``builtins.getattr``, ``functools.partial`` or ``reduce``, ``operator.attrgetter`` or
+  ``methodcaller``, a ``lambda`` called in place, or a module-level ``lambda`` or
+  ``def`` whose whole body returns ``getattr`` or a call of it, reads as one by that
+  name, as do ``__getattribute__``, bound or not, and an item of ``vars()``,
+  ``__dict__`` or ``__builtins__``; :mod:`sys` reached as another module's attribute,
+  as ``os.sys``, or given by name to ``importlib.import_module``, is :mod:`sys`. A
+  ``patch.dict`` target bound once to a string reads as it, and one the scan cannot
+  spell that is no dict, call of one or attribute chain may be ``sys.modules``; a
+  ``setattr``, ``__setattr__``, patch, or item store, ``operator.setitem`` or
+  ``dict.__setitem__``, by a name bound once to it too, ``update``, ``|=`` or
+  ``__ior__`` of :mod:`sys`'s namespace replacing ``sys.modules`` whole sets any
+  entry. A helper whose result owns a ``patch.object`` reads only its own locals as
+  such, is not clean where it reads a name changed in place or through an alias, reads
+  an import's attribute where it is bound, and makes only calls of a fixed set; an
+  alias may be a name of a display unpacked or bound, an item of one, a walrus, or
+  what a ``def`` returns, but a ``for`` or comprehension target is none, since names
+  are read across scopes, nor is a ``getattr`` reached through any other callable
+  (:issue:`4238`). A module along the import that writes ``sys.modules``, or one it
+  imports in turn, hides it; beyond DictDumper, an import by a name the scan cannot
+  spell runs any module of its package, and a ``del`` or a loop sets no entry there.
+  To tell a submodule from a name its package binds, a star import counts only the
+  strings of an ``__all__`` display touched nowhere else. Not read are a ``getattr``
+  off a local, a parameter, ``self`` or a call, a ``sys.modules`` key the scan cannot
+  spell, a patcher another module stores on an attribute of a repository module or
+  class, as ``pkg.sub = m`` and ``pkg.helper.C.p = m`` do, and any other owner. A
+  package that runs ``exec`` or ``eval``, or calls ``getattr(builtins, ...)`` or an
+  importer, with a string the scan cannot spell is still read as binding none;
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
   ``(module, flag)`` key would hold both; and
