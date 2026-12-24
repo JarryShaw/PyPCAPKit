@@ -1993,11 +1993,22 @@ requiring nothing:
   ``__dict__`` or ``__builtins__``. One, ``operator.attrgetter`` or ``methodcaller``
   reached any way but as such a call, as a default, an argument, an element or a
   ``class`` attribute, by a name bound otherwise too or passed on, given through ``*``,
-  or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`). Read
-  nowhere are a ``getattr`` of ``__getattribute__``, a ``:=`` name passed on,
-  ``reduce`` given ``initial=``, ``inspect.getattr_static`` and
-  ``globals()['getattr']``; a patcher held in a tuple, a ``class`` attribute, a
-  ``def``'s return value or an argument rather than by a name bound to it; a patcher,
+  or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`).
+  ``inspect.getattr_static`` and ``reduce`` given ``initial=`` read as ``getattr``; a
+  ``getattr`` of a getter, a ``:=`` binding one, an item keyed by one's name, as
+  ``globals()['getattr']``, and a patcher held but by a name bound to it, a
+  from-import's too, as in a tuple, a ``class`` attribute, a ``def``'s return value or
+  an argument, patch any name; ``builtins.setattr``, a name bound to ``setattr``, one
+  through a display item, ``functools.partial``, ``map``, a ``lambda`` or a ``def``
+  returning it, and a class's or ``super``'s ``__setattr__`` bound to the module, by
+  any name, rebind its names; a ``__setattr__`` reached but as a call, unless off a
+  literal or a ``super`` bound elsewhere, and ``super`` held, as in a tuple or
+  ``s = super(type(M), M)``, rebind any (:issue:`4239`). Read nowhere are a
+  ``setattr`` passed on, a default, an item, a ``staticmethod``, or chosen by a
+  ternary or ``or``; a
+  zero-argument ``super().__setattr__`` in a class the module is made an instance of;
+  a class's ``__setattr__`` storing the module on another object ahead of a string
+  target; a patcher,
   ``getattr`` or ``setattr`` a repository module binds for the test module to import;
   a module another repository module runs by ``pkgutil.resolve_name`` or
   ``runpy.run_module``, which is not followed as an import is; and a ``sys.modules``
@@ -2005,7 +2016,9 @@ requiring nothing:
   module's attribute, as ``os.sys``, or given by name to ``importlib.import_module``,
   is :mod:`sys`. A
   ``patch.dict`` target bound once to a string reads as it, and one the scan cannot
-  spell that is no dict, call of one or attribute chain may be ``sys.modules``; a
+  spell that is no dict, call of one or attribute chain may be ``sys.modules``, as may
+  a chain is a mapping only off an import, ``self`` or a ``class`` of no bases binding
+  it only to a plain mapping (:issue:`4239`); a
   ``setattr``, ``__setattr__``, patch, or item store, ``operator.setitem`` or
   ``dict.__setitem__``, by a name bound once to it too, ``update``, ``|=`` or
   ``__ior__`` of :mod:`sys`'s namespace replacing ``sys.modules`` whole sets any
@@ -2034,10 +2047,11 @@ requiring nothing:
   name or by a name bound only to it, as ``su = unittest.skipUnless`` binds ``su``:
   through ``functools.partial``, an element, a call in place of ``@``, on a nested
   function, off what holds such a name, or by a name bound to it and to something
-  else, the refusal naming its line (:issue:`4237`). Read nowhere are one in a module
-  pytest does not collect, as on a base class, and a ``getattr`` of it by a name the
-  scan cannot spell, by another name, through ``functools.partial`` or
-  ``operator.attrgetter``, or an item of ``vars()`` or ``__dict__``.
+  else, the refusal naming its line (:issue:`4237`), or as the getattr rewrite reads
+  a getter, by another name, through ``functools.partial`` or
+  ``operator.attrgetter``, or an item of ``vars()`` or ``__dict__`` (:issue:`4239`).
+  Read nowhere are one in a module pytest does not collect, as on a base class, and a
+  ``getattr`` of it by a name the scan cannot spell.
 
 A flag whose condition is not a distribution, as a ``shutil.which`` or ``os.name`` one,
 is named in ``NON_DISTRIBUTION_FLAGS`` instead (:issue:`4224`).

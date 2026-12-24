@@ -1798,10 +1798,10 @@ class DependencyGateScanTests(unittest.TestCase):
                 with self.assertRaisesRegex(AssertionError, rf'test_stray_unit\.py:{line} reaches '):
                     _dependency_gates.module_gates(module)
 
-    def test_limit_a_skip_unless_by_an_unread_getattr_or_namespace_item_is_read_nowhere(self) -> None:
-        """A stated limit: a ``skipUnless`` reached by a ``getattr`` of a name the scan cannot spell, by another name
-        or through ``functools.partial``, by ``operator.attrgetter``, or as an item of ``vars()`` or ``__dict__``
-        gates at runtime, but is neither read nor refused (#4237)."""
+    def test_a_skip_unless_through_a_getter_is_refused(self) -> None:
+        """A ``skipUnless`` reached by a ``getattr`` of a name the scan spells, by another name or through
+        ``functools.partial``, by ``operator.attrgetter``, or as an item of ``vars()`` or ``__dict__`` gates at
+        runtime, so, read through the getattr rewrite, it is refused, naming its line (#4239)."""
         shapes = {
             'a built name': "getattr(unittest, 'skipUn' + 'less')",
             'getattr by another name': "g(unittest, 'skipUnless')",
@@ -1816,7 +1816,13 @@ class DependencyGateScanTests(unittest.TestCase):
                 module = write_module(self.tmp_path, 'test_unread_unit.py',
                                       f"{header}@{decorator}(HAS_X, 'skip')\nclass Tests(unittest.TestCase):\n"
                                       '    pass\n')
-                self.assertEqual(_dependency_gates.module_gates(module), ())
+                with self.assertRaisesRegex(AssertionError, r'test_unread_unit\.py:8 reaches skipUnless through a '
+                                                            r'getter'):
+                    _dependency_gates.module_gates(module)
+        module = write_module(self.tmp_path, 'test_unread_unit.py',
+                              f"{header}@getattr(unittest, 'skipUnless')(HAS_X, 'skip')\n"
+                              'class Tests(unittest.TestCase):\n    pass\n')
+        self.assertEqual([gate.flag for gate in _dependency_gates.module_gates(module)], ['HAS_X'])
 
     def test_limit_a_skip_unless_in_a_module_pytest_does_not_collect_is_read_nowhere(self) -> None:
         """A stated limit: a ``skipUnless`` on a base class in a module pytest does not collect gates the collected
@@ -1888,11 +1894,11 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
-    def test_limit_a_getattr_through_getattribute_a_walrus_passed_on_or_reduce_initial_is_read_nowhere(self) -> None:
-        """A stated limit: a ``getattr`` of ``__getattribute__``, a name bound by ``:=`` and passed on, and
-        ``reduce`` of ``getattr`` given ``initial=`` are each read as a plain call, so what they reach is not read
-        (#4237)."""
-        probe = ('import functools\nimport os\nimport sys\nfrom unittest import mock\n'
+    def test_a_getattr_through_a_getter_a_walrus_or_reduce_initial_is_read(self) -> None:
+        """A ``getattr`` of ``__getattribute__``, a name bound by ``:=`` and passed on, ``inspect.getattr_static``,
+        ``globals()['getattr']`` and ``reduce`` of ``getattr`` given ``initial=`` each reach ``sys.modules``, so a
+        string patch through what they set patches any name (#4239)."""
+        probe = ('import functools\nimport inspect\nimport os\nimport sys\nfrom unittest import mock\n'
                  'from importlib.util import find_spec\n')
         entry = "['zz'] = sys.modules[__name__]\nmock.patch('zz.N', 'yaml').start()"
         shapes = {
@@ -1900,16 +1906,20 @@ class DependencyGateScanTests(unittest.TestCase):
             'a name bound by := and passed on': (
                 f"(g := getattr)(os, 'sep')\n\n\ndef f(h):\n    return h(sys, 'modules')\n\n\nf(g){entry}"),
             'reduce given initial=': f"functools.reduce(getattr, ['modules'], initial=sys){entry}",
+            'inspect.getattr_static': f"inspect.getattr_static(sys, 'modules'){entry}",
+            "globals()['getattr']": f"globals()['getattr'](sys, 'modules'){entry}",
         }
         for label, body in shapes.items():
             with self.subTest(case=label):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
-                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        self.assertEqual(readings(self, self.tmp_path, probe + "x = inspect.getattr_static(os, 'sep')\nN = 'dpkt'\n",
+                                  'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
-    def test_limit_a_patcher_held_but_by_a_name_or_got_unread_is_read_nowhere(self) -> None:
-        """A stated limit: a patcher held in a tuple, a ``class`` attribute, a ``def``'s return value or an
-        argument, rather than by a name bound to it, and one got through ``inspect.getattr_static`` or
-        ``globals()['getattr']``, are not read, so a patch through any reads its gate (#4237)."""
+    def test_a_patcher_held_but_by_a_name_or_got_statically_patches_any_name(self) -> None:
+        """A patcher held in a tuple, a ``class`` attribute, a ``def``'s return value or an argument, rather than by
+        a name bound to it, and one got through ``inspect.getattr_static`` or ``globals()['getattr']``, patch any
+        name; one bound to a name reads as it, and a name bound to anything else is no patcher (#4239)."""
         probe = 'import inspect\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
         target = "('tests.test_read_unit.N', 'yaml').start()"
         shapes = {
@@ -1923,9 +1933,150 @@ class DependencyGateScanTests(unittest.TestCase):
         for label, body in shapes.items():
             with self.subTest(case=label):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
-                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
         self.assertEqual(readings(self, self.tmp_path, f"{probe}p = mock.patch\np{target}\nN = 'dpkt'\n",
                                   'find_spec(N) is not None'), (frozenset(),) * 2)
+        unrelated = ("for patch in (mock.MagicMock(),):\n    with patch:\n        pass\n"
+                     "t = (mock.patch.stopall,)\nN = 'dpkt'\n")
+        self.assertEqual(readings(self, self.tmp_path, probe + unrelated, 'find_spec(N) is not None'),
+                         (frozenset({'dpkt'}),) * 2)
+
+    def test_a_setattr_through_a_rewritten_call_and_the_audit_rows_are_read(self) -> None:
+        """A ``setattr`` of the module through a display item, ``functools.partial``, ``map``, a ``lambda`` called
+        in place or a ``def`` returning it, a class's ``__setattr__`` given the module, a ``getattr`` off
+        ``importlib.import_module('sys')`` by a name not spelt, a ``patch.dict`` target off a ``class`` holding the
+        string ``'sys.modules'``, and a string target whose part is a word :func:`pkgutil.resolve_name` takes but no
+        identifier, each rebind ``N`` at import, so read as doing so (#4239)."""
+        probe = ('import functools\nimport importlib\nimport os\nimport sys\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        me = 'sys.modules[__name__]'
+        shapes = {
+            'a display item': f"[setattr][0]({me}, 'N', 'yaml')",
+            'partial': f"functools.partial(setattr, {me})('N', 'yaml')",
+            'map': f"list(map(setattr, [{me}], ['N'], ['yaml']))",
+            'a lambda in place': f"(lambda: setattr)()({me}, 'N', 'yaml')",
+            "a def's return": f"def s():\n    return setattr\n\n\ns()({me}, 'N', 'yaml')",
+            "a class's __setattr__": f"type({me}).__setattr__({me}, 'N', 'yaml')",
+            'getattr off import_module': (f"h = sys.argv[0][:0] + 'modules'\n"
+                                          f"getattr(importlib.import_module('sys'), h)['zz'] = {me}\n"
+                                          "mock.patch('zz.N', 'yaml').start()"),
+            'a chain off a class': (f"class K:\n    t = 'sys.modules'\n\n\n"
+                                    f"mock.patch.dict(K.t, {{'zz': {me}}}).start()\n"
+                                    "mock.patch('zz.N', 'yaml').start()"),
+            'a word part': f"setattr(os.path, 'x\\u00b2', {me})\nmock.patch('os.path.x\\u00b2.N', 'yaml').start()",
+            'a word part, multiple': (f"setattr(os.path, 'x\\u00b2', {me})\n"
+                                      "mock.patch.multiple('os.path.x\\u00b2', N='yaml').start()"),
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        controls = {
+            'a chain off an import': "mock.patch.dict(os.environ, {'zz': 'x'}).start()\nmock.patch('zz.N', 'yaml')",
+            'a digit-led part': f"setattr(os.path, 'q', {me})\nmock.patch('os.path.2q.N', 'yaml')",
+        }
+        for label, body in controls.items():
+            with self.subTest(control=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_from_imported_patcher_a_class_chain_an_aliased_getter_and_a_bound_setattr_are_read(self) -> None:
+        """A ``patch`` a from-import binds, held in a tuple, a ``class`` attribute or an argument; a ``patch.dict``
+        target off a ``class`` attribute bound to ``sys.modules``, inherited, stored outside the body, bound by a
+        tuple, through an alias or nested, or off a ``SimpleNamespace``; ``getattr_static`` imported by another name;
+        ``setattr`` by a name bound to it, returned by a ``def`` or as ``builtins.setattr``; and a ``__setattr__`` or
+        ``super`` held each rebind ``N`` at import, so read as doing so (#4239)."""
+        probe = 'import os\nimport sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        me = 'sys.modules[__name__]'
+        target = "('tests.test_read_unit.N', 'yaml').start()"
+        entry = f"mock.patch.dict(%s, {{'zz': {me}}}).start()\nmock.patch('zz.N', 'yaml').start()"
+        shapes = {
+            'a from-imported patch in a tuple': f'from unittest.mock import patch\nt = (patch,)\nt[0]{target}',
+            'patch as pp, a class attribute': (
+                f'from unittest.mock import patch as pp\n\n\nclass K:\n    p = pp\n\n\nK.p{target}'),
+            'a from-imported patch, an argument': (
+                f'from unittest.mock import patch\n\n\ndef f(p):\n    p{target}\n\n\nf(patch)'),
+            't = sys.modules': 'class K:\n    t = sys.modules\n\n\n' + entry % 'K.t',
+            'inherited': "class B:\n    t = 'sys.modules'\n\n\nclass K(B):\n    pass\n\n\n" + entry % 'K.t',
+            'stored outside': "class K:\n    t = {}\n\n\nK.t = 'sys.modules'\n" + entry % 'K.t',
+            'a tuple-assign': "class K:\n    t, u = 'sys.modules', 1\n\n\n" + entry % 'K.t',
+            'an alias': "class K:\n    t = 'sys.modules'\n\n\nL = K\n" + entry % 'L.t',
+            'nested': "class K:\n    class J:\n        t = 'sys.modules'\n\n\n" + entry % 'K.J.t',
+            'a SimpleNamespace': "import types\nns = types.SimpleNamespace(t='sys.modules')\n" + entry % 'ns.t',
+            'getattr_static as gs': (f"from inspect import getattr_static as gs\ngs(sys, 'modules')['zz'] = {me}\n"
+                                     "mock.patch('zz.N', 'yaml').start()"),
+            'sa = setattr': f"sa = setattr\nsa({me}, 'N', 'yaml')",
+            'q = s()': f"def s():\n    return setattr\n\n\nq = s()\nq({me}, 'N', 'yaml')",
+            'builtins.setattr': f"import builtins\nbuiltins.setattr({me}, 'N', 'yaml')",
+            'a parameter chain': ("class K:\n    t = 'sys.modules'\n\n\ndef f(o):\n    "
+                                  f"mock.patch.dict(o.t, {{'zz': {me}}}).start()\n\n\nf(K)\n"
+                                  "mock.patch('zz.N', 'yaml').start()"),
+            'cls in a classmethod': ("class K:\n    t = 'sys.modules'\n\n    @classmethod\n    def f(cls):\n        "
+                                     f"mock.patch.dict(cls.t, {{'zz': {me}}}).start()\n\n\nK.f()\n"
+                                     "mock.patch('zz.N', 'yaml').start()"),
+            'a held from-imported patch.dict': ("from unittest.mock import patch\nt = (patch.dict,)\n"
+                                                "t[0]('tests.test_read_unit.__dict__', N='yaml').start()"),
+            "super's __setattr__": f"super(type({me}), {me}).__setattr__('N', 'yaml')",
+            "super's __setattr__ by another name": f"sp = super\nsp(type({me}), {me}).__setattr__('N', 'yaml')",
+            'a comprehension root': ("class K:\n    t = 'sys.modules'\n\n\n"
+                                     f"[mock.patch.dict(o.t, {{'zz': {me}}}).start() for o in (K,)]\n"
+                                     "mock.patch('zz.N', 'yaml').start()"),
+            'a loop in a def': ("class K:\n    t = 'sys.modules'\n\n\ndef f(*a):\n    for o in a:\n        "
+                                f"mock.patch.dict(o.t, {{'zz': {me}}}).start()\n\n\nf(K)\n"
+                                "mock.patch('zz.N', 'yaml').start()"),
+            'inherited through a metaclass': ("class M(type):\n    t = property(lambda c: 'sys.modules')\n\n\n"
+                                              "class B(metaclass=M):\n    pass\n\n\nclass K(B):\n    t = {}\n\n\n"
+                                              + entry % 'K.t'),
+            "a held class's __setattr__": f"f = type({me}).__setattr__\nf({me}, 'N', 'yaml')",
+            'a held super': f"s = super(type({me}), {me})\ns.__setattr__('N', 'yaml')",
+            "a held super's __setattr__": f"s = super(type({me}), {me})\nf = s.__setattr__\nf('N', 'yaml')",
+            'super in a tuple': f"sp = (super,)\nsp[0](type({me}), {me}).__setattr__('N', 'yaml')",
+            'super in an annotated tuple': f"sp: tuple = (super,)\nsp[0](type({me}), {me}).__setattr__('N', 'yaml')",
+            'super in a walrus tuple': f"(sp := (super,))\nsp[0](type({me}), {me}).__setattr__('N', 'yaml')",
+            'super annotated by name': f"sp: object = super\nsp(type({me}), {me}).__setattr__('N', 'yaml')",
+            'super by a walrus': f"(sp := super)\nsp(type({me}), {me}).__setattr__('N', 'yaml')",
+            'super by a name declared bare': f"sp: object\nsp = super\nsp(type({me}), {me}).__setattr__('N', 'yaml')",
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        other = "class C:\n    pass\n\n\nc = C()\n"
+        controls = {
+            'a plain class chain': ("class K:\n    t = {}\n\n\nmock.patch.dict(K.t, {'zz': 1}).start()\n"
+                                    "mock.patch('zz.N', 'yaml')\n"),
+            'super annotated by name, another owner': other + "sp: object = super\nsp(C, c).__setattr__('N', 'yaml')\n",
+            'super by a walrus, another owner': other + "(sp := super)\nsp(C, c).__setattr__('N', 'yaml')\n",
+        }
+        for label, body in controls.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "N = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_limit_a_setattr_passed_on_or_a_class_store_ahead_of_a_string_is_read_nowhere(self) -> None:
+        """A stated limit: a ``setattr`` passed as an argument or a default, a tuple's or a dict's item, a
+        ``staticmethod``, chosen by a ternary or ``or``, a zero-argument ``super().__setattr__`` in a class the module
+        is made an instance of, and a class's ``__setattr__`` storing the module on another object ahead of a string
+        target, rebind ``N`` at import, but are not read (#4239)."""
+        probe = 'import os\nimport sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        me = 'sys.modules[__name__]'
+        shapes = {
+            'an argument': f"def f(s):\n    s({me}, 'N', 'yaml')\n\n\nf(setattr)",
+            "a tuple's item": f"t = (setattr,)\nt[0]({me}, 'N', 'yaml')",
+            'a staticmethod': f"class K:\n    s = staticmethod(setattr)\n\n\nK.s({me}, 'N', 'yaml')",
+            'a default': f"def f(s=setattr):\n    s({me}, 'N', 'yaml')\n\n\nf()",
+            'a ternary': f"(setattr if os.sep else len)({me}, 'N', 'yaml')",
+            'an or': f"(None or setattr)({me}, 'N', 'yaml')",
+            "a dict's item": f"{{'a': setattr}}['a']({me}, 'N', 'yaml')",
+            'a zero-argument super()': (f"class C(type(sys)):\n    def go(self):\n        "
+                                        f"super().__setattr__('N', 'yaml')\n\n\n{me}.__class__ = C\n{me}.go()"),
+            "a class's store ahead of a string": (f"type(os.path).__setattr__(os.path, 'mm', {me})\n"
+                                                  "mock.patch('os.path.mm.N', 'yaml').start()"),
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
     def suite_reading(self, files: 'dict[str, str]', body: 'str') -> 'frozenset[str]':
         """What :data:`GATED`'s flag requires in a test module of a throwaway suite holding ``files`` beside it,
