@@ -1689,6 +1689,181 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_every_getattr_spelling_and_sys_modules_reach_is_read(self) -> None:
+        """A ``getattr`` called by a name bound to it, as ``builtins.getattr``, through ``functools.partial``,
+        ``functools.reduce``, ``operator.attrgetter`` or ``methodcaller``, or ``__getattribute__``, an item of a
+        namespace, a call through ``partial``, ``map`` or a display item, an aliased patch method, a ``patch.dict``
+        target bound to a string or not spelt, :mod:`sys` as another module's attribute, and ``sys.modules``
+        replaced whole all read as written, as does a helper calling or reading what may be the module; a target
+        plainly a mapping sets no entry (#4238)."""
+        probe = ('import builtins\nimport functools\nimport operator\nimport os\nimport posixpath\nimport sys\n'
+                 'from importlib.util import find_spec\nfrom unittest import mock\n')
+        module = 'sys.modules[__name__]'
+        string = "\nmock.patch('fake.N', 'yaml')\n"
+        stored = "\nmock.patch.object(posixpath.mm, 'N', 'yaml')\n"
+        refused = {
+            'getattr by a name bound to it': f"g = getattr\ng(sys, 'modules')['fake'] = {module}{string}",
+            'builtins.getattr': f"builtins.getattr(sys, 'modules')['fake'] = {module}{string}",
+            'partial of getattr in place': f"functools.partial(getattr, sys)('modules')['fake'] = {module}{string}",
+            'partial of getattr bound once': (f"get = functools.partial(getattr, sys)\n"
+                                              f"get('modules')['fake'] = {module}{string}"),
+            'reduce of getattr': f"functools.reduce(getattr, ['modules'], sys)['fake'] = {module}{string}",
+            'attrgetter': f"operator.attrgetter('modules')(sys)['fake'] = {module}{string}",
+            'methodcaller of a patch method': f"operator.methodcaller('object', {module}, 'N', 'yaml')(mock.patch)\n",
+            'a getattr of a getattr': f"getattr(builtins, 'getattr')(sys, 'modules')['fake'] = {module}{string}",
+            '__getattribute__': f"sys.__getattribute__('modules')['fake'] = {module}{string}",
+            'an item of vars': f"vars(sys)['modules']['fake'] = {module}{string}",
+            'an item of a name bound to __dict__': f"ns = sys.__dict__\nns['modules']['fake'] = {module}{string}",
+            'an item of __builtins__': (f"vars(os.path)['__builtins__']['getattr'](sys, 'modules')['fake'] = "
+                                        f"{module}{string}"),
+            'a patch.dict target bound to a string': f"T = 'sys.modules'\nmock.patch.dict(T, fake={module}){string}",
+            'a patch.dict target not spelt': (f"mock.patch.dict(f\"sys.{{os.environ.get('K', 'modules')}}\", "
+                                              f"fake={module}){string}"),
+            'a patch.dict target an item': f"mock.patch.dict(vars(sys)['modules'], fake={module}){string}",
+            'setattr of sys': f"setattr(sys, 'modules', {{'fake': {module}}}){string}",
+            'patch.dict of sys.__dict__': f"mock.patch.dict(sys.__dict__, modules={{'fake': {module}}}){string}",
+            'patch.object of sys': f"mock.patch.object(sys, 'modules', {{'fake': {module}}}){string}",
+            'patch.multiple of sys': f"mock.patch.multiple(sys, modules={{'fake': {module}}}){string}",
+            'patch of sys.modules': f"mock.patch('sys.modules', {{'fake': {module}}}){string}",
+            'an aliased patch method': f"p = mock.patch.object\np(os.path, 'mm', {module}, create=True){stored}",
+            'partial of setattr': f"functools.partial(setattr, os.path, 'mm')({module}){stored}",
+            'map of setattr': f"list(map(setattr, [os.path], ['mm'], [{module}])){stored}",
+            'a display item': f"[setattr][0](os.path, 'mm', {module}){stored}",
+            'a lambda of getattr called in place': (f"(lambda o, n: getattr(o, n))(sys, 'modules')['fake'] = "
+                                                    f"{module}{string}"),
+            'sys as an attribute of another module': (f"K = os.environ.get('K', 'modules')\n"
+                                                      f"getattr(os.__dict__['sys'], K)['fake'] = {module}{string}"),
+            'an item stored on sys.__dict__': f"sys.__dict__['modules'] = {{'fake': {module}}}{string}",
+            'sys.__dict__ updated': f"sys.__dict__.update(modules={{'fake': {module}}}){string}",
+            'vars(sys) updated': f"vars(sys).update(modules={{'fake': {module}}}){string}",
+            'patch.dict of a name bound to sys.__dict__': (f"d = sys.__dict__\n"
+                                                           f"mock.patch.dict(d, modules={{'fake': {module}}}){string}"),
+            'object.__setattr__ of sys': f"object.__setattr__(sys, 'modules', {{'fake': {module}}}){string}",
+            'sys.__setattr__': f"sys.__setattr__('modules', {{'fake': {module}}}){string}",
+            'a lambda of getattr bound to a name': (f"g = lambda o, n: getattr(o, n)\n"
+                                                    f"g(sys, 'modules')['fake'] = {module}{string}"),
+            'a lambda returning getattr': f"h = lambda: getattr\nh()(sys, 'modules')['fake'] = {module}{string}",
+            'a def returning getattr': (f"def get(o, n):\n    return getattr(o, n)\n\n\n"
+                                        f"get(sys, 'modules')['fake'] = {module}{string}"),
+            'sys.__dict__ merged in place': f"sys.__dict__ |= {{'modules': {{'fake': {module}}}}}{string}",
+            'operator.setitem of sys.__dict__': (f"operator.setitem(sys.__dict__, 'modules', {{'fake': {module}}})"
+                                                 f"{string}"),
+            'the __dict__ of sys imported by name': (f"import importlib\nimportlib.import_module('sys').__dict__"
+                                                     f"['modules'] = {{'fake': {module}}}{string}"),
+            'operator.setitem bound to a name': (f"si = operator.setitem\n"
+                                                 f"si(sys.__dict__, 'modules', {{'fake': {module}}}){string}"),
+            'dict.__setitem__ bound to a name': (f"ds = dict.__setitem__\n"
+                                                 f"ds(sys.__dict__, 'modules', {{'fake': {module}}}){string}"),
+            'sys.__dict__.__ior__': f"sys.__dict__.__ior__({{'modules': {{'fake': {module}}}}}){string}",
+            'object.__getattribute__ of sys': (f"object.__getattribute__(sys, 'modules')['fake'] = "
+                                               f"{module}{string}"),
+            'modules of a star import of sys': f"from sys import *\nmodules['fake'] = {module}{string}",
+        }
+        helper = "\n\n\nY = me()\nmock.patch.object(Y, 'N', 1)\n"
+        clean = {
+            'a helper calling what may give the module': (f"import gc\n\n\ndef me():\n"
+                                                          f"    return gc.get_objects()[0]{helper}"),
+            'a helper reading a name its comprehension rebinds': (
+                f"import gc\nX = gc.get_objects()[0]\n\n\ndef me():\n    [X for X in ()]\n    return X{helper}"),
+            'a helper reading an item stored': f"R = {{}}\nR['m'] = {module}\n\n\ndef me():\n    return R['m']{helper}",
+            'a helper reading an item stored through an alias': (
+                f"R = {{}}\nA = R\nA['m'] = {module}\n\n\ndef me():\n    return R['m']{helper}"),
+            'a helper reading a repository def': (
+                f"import tests._support as s\n\n\ndef me():\n    return s.write_module{helper}"),
+            'a helper reading an item stored through a tuple alias': (
+                f"R = {{}}\n(a, c) = (R, 1)\na['m'] = {module}\n\n\ndef me():\n    return R['m']{helper}"),
+            'a helper reading an item stored through an item alias': (
+                f"R = {{}}\nD = {{'k': R}}\nv = D['k']\nv['m'] = {module}\n\n\ndef me():\n    return R['m']{helper}"),
+            'a helper reading an item stored through a walrus': (
+                f"R = {{}}\n(a := R)['m'] = {module}\n\n\ndef me():\n    return R['m']{helper}"),
+            'a helper reading an item stored through a returned alias': (
+                f"R = {{}}\n\n\ndef get():\n    return R\n\n\nget()['m'] = {module}\n\n\n"
+                f"def me():\n    return R['m']{helper}"),
+        }
+        refused.update(clean)
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "N = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a patch.dict target an attribute chain': (f"class R:\n    table = {{}}\n\n\n"
+                                                       f"mock.patch.dict(R.table, fake=1){string}"),
+            'a patch.dict target bound to a dict': f"d = {{}}\nmock.patch.dict(d, fake=1){string}",
+            'a getattr of another attribute': f"g = getattr\ng(sys, 'path')[0] = ''{string}",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "N = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_loop_or_comprehension_target_is_no_alias_a_limit(self) -> None:
+        """A stated limit: a ``for`` or comprehension target is no alias, since names are read across scopes and
+        one would reach every list that shares its name, so a helper reading an item stored through one still
+        reads as clean; closing the limit flips these (#4238)."""
+        probe = 'import sys\nfrom importlib.util import find_spec\nfrom unittest import mock\n'
+        module = 'sys.modules[__name__]'
+        helper = "\n\n\ndef me():\n    return R['m']\n\n\nY = me()\nmock.patch.object(Y, 'N', 1)\n"
+        limits = {
+            'a for target over a display': f"R = {{}}\nfor r in [R]:\n    r['m'] = {module}{helper}",
+            'a for target over a name bound to a display': (
+                f"R = {{}}\nRS = [R]\nfor r in RS:\n    r['m'] = {module}{helper}"),
+            'a for target in a function': (f"R = {{}}\n\n\ndef go():\n    for r in (R,):\n        r['m'] = {module}"
+                                           f"\n\n\ngo(){helper}"),
+            'a comprehension target': f"R = {{}}\n[r.__setitem__('m', {module}) for r in [R]]{helper}",
+        }
+        for label, body in limits.items():
+            with self.subTest(limit=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "N = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_repository_module_writes_where_one_it_imports_writes(self) -> None:
+        """A module of this repository writes ``sys.modules`` where one it imports does, in turn and through a
+        cycle, an import by a name the scan cannot spell running any module of its package, beyond DictDumper; a
+        ``del`` of an entry or a loop over them writes none. A name a star import, a value reading another module's
+        name, or a ``def`` it calls may bind holds a patcher where they do (#4238)."""
+        files = {
+            'chain/__init__.py': '', 'chain/sub.py': 'import chain.writer\n',
+            'chain/writer.py': "import sys\nsys.modules['chain.other'] = sys\n",
+            'cyc/__init__.py': '', 'cyc/a.py': 'import cyc.b\n',
+            'cyc/b.py': "import cyc.a\nimport sys\nsys.modules['cyc.other'] = sys\n",
+            'lazy/__init__.py': '',
+            'lazy/a.py': 'import importlib\n\n\ndef load(name):\n    return importlib.import_module(name)\n',
+            'lazy/w.py': "import sys\nsys.modules['lazy.other'] = sys\n",
+            'star/__init__.py': '', 'star/a.py': 'import star.b\n',
+            'star/b.py': "from sys import *\nmodules['x'] = 1\n",
+            'fstar/__init__.py': '', 'fstar/helper.py': 'from fstar.inner import *\n',
+            'fstar/inner.py': 'from unittest import mock\npatcher = mock.patch\n',
+            'fval/__init__.py': '', 'fval/a.py': 'from unittest import mock\nm = mock\n',
+            'fval/b.py': 'import fval.a\npatcher = [fval.a.m]\n',
+            'fdef/__init__.py': '', 'fdef/mocking.py': '',
+            'fdef/b.py': ("import importlib\n\n\ndef get():\n    return importlib.import_module('unit' + 'test')\n\n\n"
+                          'patcher = [get()]\n'),
+            'cln/__init__.py': '', 'cln/a.py': 'import cln.b\n',
+            'cln/b.py': "import sys\nfor key in sys.modules:\n    pass\ndel sys.modules['cln.gone']\n",
+        }
+        for name, text in files.items():
+            (self.tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.tmp_path / name).write_text(text, encoding='utf-8')
+        caches = (_dependency_gates._binds, _dependency_gates._patcher_free, _dependency_gates._patchless,
+                  _dependency_gates._repository_writes, _dependency_gates._all_reached,
+                  _dependency_gates._own_writes, _dependency_gates._imported_files,
+                  _dependency_gates._package_files)
+        for cache in caches:
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        root = unittest.mock.patch.object(_tiers, 'ROOT', self.tmp_path)
+        root.start()
+        self.addCleanup(root.stop)
+        cases = {'chain.sub': {'*'}, 'cyc.a': {'*'}, 'lazy.a': {'*'}, 'star.a': {'*'}, 'cln.a': set()}
+        for module, patched in cases.items():
+            with self.subTest(module=module):
+                tree = ast.parse(f'import {module}\ngetattr({module}, name)\n')
+                self.assertEqual(_dependency_gates._patched(tree, 'test_x'), frozenset(patched))
+        for module in ('fstar.helper', 'fval.b', 'fdef.b'):
+            with self.subTest(free=module):
+                tree = ast.parse(f"import {module}\ngetattr({module}, 'patcher')\n")
+                self.assertEqual(_dependency_gates._patched(tree, 'test_x'), frozenset({'*'}))
+
     def test_a_star_import_and_a_sys_modules_key_read_the_repository_module(self) -> None:
         """Beyond DictDumper, a star import of a repository module binds only its literal ``__all__``, so a
         submodule it does not list stays one, and a ``sys.modules`` write hides an import only for its own key or a
@@ -1750,7 +1925,9 @@ class DependencyGateScanTests(unittest.TestCase):
             (self.tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
             (self.tmp_path / name).write_text(text, encoding='utf-8')
         caches = (_dependency_gates._binds, _dependency_gates._patcher_free, _dependency_gates._patchless,
-                  _dependency_gates._repository_writes, _dependency_gates._all_reached)
+                  _dependency_gates._repository_writes, _dependency_gates._all_reached,
+                  _dependency_gates._own_writes, _dependency_gates._imported_files,
+                  _dependency_gates._package_files)
         for cache in caches:
             cache.cache_clear()
             self.addCleanup(cache.cache_clear)
