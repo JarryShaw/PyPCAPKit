@@ -91,9 +91,10 @@ not (:issue:`3214`).
    :func:`~pcapkit.utilities.conformance.report` reports a value from that verdict
    and the specification's, the two cases above included. An option's Length is
    checked through :func:`~pcapkit.corekit.schema.option_length.check_length`,
-   which reads the engines' rules from a ``{site: {engine: rule}}`` mapping of
-   its own, refuses a Length that leaves
-   nothing to decode as a structural failure, and keeps its protocol's wording.
+   which reads the engines' rules through ``engine_verdict`` from a ``Rules``
+   table of its own, each verdict a Length's fields or ``'accept'``
+   (:issue:`4229`), refuses a Length that leaves nothing to decode as a
+   structural failure, and keeps its protocol's wording.
 *  **A table is** :class:`~pcapkit.utilities.conformance.Rule` **records of a**
    :class:`~pcapkit.utilities.conformance.Rules` **table**, ruled by the owner on
    :issue:`4225`: ``Rule(site, engines, verdict, when=None)``, where the first record

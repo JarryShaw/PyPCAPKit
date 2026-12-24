@@ -5,12 +5,8 @@
 
 """
 
-from typing import TYPE_CHECKING
-
 from pcapkit.const.dhcp.option import Option as Enum_Option
-
-if TYPE_CHECKING:
-    from pcapkit.corekit.schema.option_length import EngineRule
+from pcapkit.utilities.conformance import Rule, Rules
 
 __all__ = ['HEADER_LENGTH', 'MAGIC_COOKIE', 'SNAME_LENGTH', 'FILE_LENGTH', 'CHADDR_LENGTH', 'MINIMUMS', 'SIZES']
 
@@ -88,9 +84,9 @@ SIZES = {
 #: another Length, but its handlers read an Option Overload or a DHCP Message Type
 #: of an octet or more, and a Client Machine Identifier of any Length, silently,
 #: and refuse a DHCP Message Type of no octets, which they read past.
-_MIMIC_SIZES = {
-    **{code: {'dpkt': 'accept', 'scapy': 'accept'} for code in SIZES},
-    Enum_Option.Overload: {'dpkt': 'accept', 'scapy': 'accept', 'wireshark': (1, False)},
-    Enum_Option.DHCP_Msg_Type: {'dpkt': 'accept', 'scapy': 'accept', 'wireshark': (1, False, (), (0,))},
-    Enum_Option.UUID_GUID: {'dpkt': 'accept', 'scapy': 'accept', 'wireshark': 'accept'},
-}  # type: dict[int, dict[str, EngineRule]]
+_MIMIC_SIZES = Rules(
+    *(Rule(code, ('dpkt', 'scapy'), 'accept') for code in SIZES),
+    Rule(Enum_Option.Overload, 'wireshark', (1, False)),
+    Rule(Enum_Option.DHCP_Msg_Type, 'wireshark', (1, False, (), (0,))),
+    Rule(Enum_Option.UUID_GUID, 'wireshark', 'accept'),
+)

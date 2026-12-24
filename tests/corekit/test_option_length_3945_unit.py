@@ -3,7 +3,7 @@
 
 :func:`pcapkit.corekit.schema.option_length.check_length` checks a Length against the
 specification's rule, or against the rule the engine ``PCAPKIT_MIMIC`` names checks it
-by, wherever a table of ``{site: {engine: rule}}`` gives the engine one. An engine's
+by, wherever a ``Rules`` table gives the engine one (#4229). An engine's
 flag reports as unset where the specification refuses the Length (#3316 B), and warns
 and builds where its ``allowed`` holds it (#3359 A); a Length in its ``refused`` is
 refused (#3296); ``'accept'`` reads every Length silently. A ``structural`` Length is
@@ -22,7 +22,8 @@ from tests.utilities.test_conformance_verdict_3945_unit import built
 #: Test tier (#1958): pure-Python checks of one-octet Lengths, and the warning hooks.
 __tier__ = 'ALL'
 
-#: The engines' rules, by site: ``(value, exact, allowed, refused)`` or ``'accept'``.
+#: The engines' rules, by site: ``(value, exact, allowed, refused)`` or ``'accept'``,
+#: which :func:`rules` makes ``Rule`` records of.
 TABLE = {
     'flagged': {'wireshark': (3, True, None)},
     'accepted': {'wireshark': 'accept'},
@@ -34,8 +35,19 @@ TABLE = {
 RULE = (4, True)
 
 
-def outcome(how, length, site, *, rule=RULE, **kwargs):  # type: ignore[no-untyped-def]
-    """What ``check_length`` does, as ``('raised' | 'warned', message)`` or ``('silent', None)``."""
+def rules():  # type: ignore[no-untyped-def]
+    """:data:`TABLE`, as the ``Rules`` table ``check_length`` reads."""
+    from pcapkit.utilities.conformance import Rule, Rules
+
+    return Rules(*(Rule(site, engine, entry) for site, engines in TABLE.items() for engine, entry in engines.items()))
+
+
+def outcome(how, length, site, *, rule=RULE, table=rules, **kwargs):  # type: ignore[no-untyped-def]
+    """What ``check_length`` does, as ``('raised' | 'warned', message)`` or ``('silent', None)``.
+
+    ``table`` is called for the table to pass, unless :data:`None`.
+
+    """
     from pcapkit.corekit.schema.option_length import check_length
     from pcapkit.utilities.exceptions import ProtocolError
 
@@ -44,7 +56,7 @@ def outcome(how, length, site, *, rule=RULE, **kwargs):  # type: ignore[no-untyp
     kwargs.setdefault('name', 'Proto: [Opt 1] option')
     try:
         with built(how), collect_protocol_warnings() as messages:
-            check_length(length, rule, TABLE, site, **kwargs)
+            check_length(length, rule, None if table is None else table(), site, **kwargs)
     except ProtocolError as error:
         return 'raised', str(error)
     assert len(messages) <= 1, messages
@@ -101,6 +113,28 @@ class CheckLengthTests(unittest.TestCase):
     def test_a_site_the_engine_has_no_rule_for_is_as_unset(self) -> None:
         with mimic('wireshark'):
             self.assertEqual(outcomes(3, 'other'), self.UNSET)
+
+    def test_no_table_follows_the_specification(self) -> None:
+        """#4229: a reader with no engine rules passes :data:`None` for the table."""
+        for value in (None, 'wireshark', 'dpkt', 'scapy'):
+            for site in TABLE:
+                with self.subTest(mimic=value, site=site), mimic(value):
+                    self.assertEqual(outcomes(3, site, table=None), self.UNSET)
+                    self.assertEqual(outcomes(4, site, table=None), self.SILENT)
+                    self.assertEqual(outcomes(3, site, table=None, rule=None), self.SILENT)
+
+    def test_a_rule_whose_when_fails_is_passed_over(self) -> None:
+        """#4229: the table is read through ``engine_verdict``, so its first record that holds decides."""
+        from pcapkit.utilities.conformance import Rule, Rules
+
+        def table():  # type: ignore[no-untyped-def]
+            return Rules(Rule('site', 'wireshark', 'accept', when=lambda: False),
+                         Rule('site', 'wireshark', (3, True, None)))
+
+        with mimic('wireshark'):
+            self.assertEqual(outcomes(3, 'site', table=table), self.SILENT)
+            self.assertEqual(outcomes(9, 'site', table=table),
+                             (('warned', 'Proto: [Opt 1] option length 9 is not 3'),) * 3)
 
     def test_accept_reads_every_length_silently(self) -> None:
         with mimic('wireshark'):

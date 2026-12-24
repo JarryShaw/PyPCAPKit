@@ -217,7 +217,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
 
     #: Parser of an option's data, given its code and octets.
@@ -4925,7 +4925,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         self._check_dhcpv6_length(code, data, (size, exact))
 
-    def _check_dhcpv6_length(self, code: 'Enum_Option', data: 'bytes', rule: 'Rule') -> 'None':
+    def _check_dhcpv6_length(self, code: 'Enum_Option', data: 'bytes', rule: 'LengthRule') -> 'None':
         """Refuse an option's data of a Length its reader does not decode.
 
         Args:
@@ -4941,7 +4941,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), rule, {}, code, name=f'{self.alias}: [Option {code}]', structural=True,
+        check_length(len(data), rule, None, code, name=f'{self.alias}: [Option {code}]', structural=True,
                      message='{name} invalid length: {length}')
 
     def _read_dhcpv6_hwaddr(self, hardware: 'Enum_Hardware', data: 'bytes') -> 'Union[str, bytes]':

@@ -138,7 +138,7 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
 
@@ -2417,7 +2417,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), (size, False), {}, code, name=f'{self.alias}: [Subtype {code}]', structural=True,
+        check_length(len(data), (size, False), None, code, name=f'{self.alias}: [Subtype {code}]', structural=True,
                      message=f'{{name}} invalid body: {{length}} octets, short of its {size} octets of fixed fields')
 
     def _check_ieee802_11_length(self, code: 'Enum_ElementID', data: 'bytes', low: 'int', high: 'int') -> 'None':
@@ -2436,7 +2436,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
         """
         self._check_ieee802_11_size(f'[Element {code}]', data, (range(low, high + 1),))
 
-    def _check_ieee802_11_size(self, label: 'str', data: 'bytes', rule: 'Rule') -> 'None':
+    def _check_ieee802_11_size(self, label: 'str', data: 'bytes', rule: 'LengthRule') -> 'None':
         """Refuse an element's data of a Length its reader does not decode.
 
         Args:
@@ -2451,7 +2451,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), rule, {}, label, name=f'{self.alias}: {label}', structural=True,
+        check_length(len(data), rule, None, label, name=f'{self.alias}: {label}', structural=True,
                      message='{name} invalid length: {length}')
 
     def _get_payload(self) -> 'bytes':
