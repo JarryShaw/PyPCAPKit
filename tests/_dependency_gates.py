@@ -48,6 +48,26 @@ rather than remembered:
    names, unless to a value plainly not the module, and a reach of a namespace or
    a store under a lookup name or one not read sets any. It is also an import or
    string patch finding a ``sys.modules`` entry the module sets, read by key.
+   A ``getattr`` by a name not read, or one holding ``patch``, off an import of
+   :mod:`unittest`, ``mock``, :mod:`sys`, :mod:`importlib`, :mod:`builtins` or a
+   module of this repository may get a patcher, so patches any name, unless
+   that module binds none by its own statements, which do not follow a
+   patcher got through a star import, a package's re-export or a call's
+   return. A module along the import that writes ``sys.modules`` itself hides
+   it, as does a write of the import's own key or a package above it. Beyond
+   DictDumper, a package none of whose modules names ``mock`` or ``patch``, or
+   builds a string the scan spells naming one or :mod:`unittest`, is read as
+   binding none, a class of one of its modules too; a class of any other
+   repository module may hold one. A name a ``for`` over a tuple of strings
+   binds, and no ``global`` or ``nonlocal`` declares, is read as each of them.
+   To tell a submodule from a name its package binds, a star import counts
+   only the strings of an ``__all__`` display touched nowhere else. Not read
+   are a ``getattr`` off a local, a parameter, ``self`` or a call, a
+   ``sys.modules`` key the scan cannot spell, a patcher another module stores
+   on an attribute of a repository module or class, as ``pkg.sub = m`` and
+   ``pkg.helper.C.p = m`` do, and any other owner. A package that runs
+   ``exec`` or ``eval``, or calls ``getattr(builtins, ...)`` or an importer,
+   with a string the scan cannot spell is still read as binding none.
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
    one stored under any name. A store's name reads through a parameter every
@@ -149,6 +169,7 @@ import functools
 import itertools
 import pathlib
 import re
+import string
 from typing import TYPE_CHECKING, NamedTuple
 
 from tests import _tiers
@@ -1518,8 +1539,9 @@ def _field(value: 'Optional[str]', conversion: 'Optional[str]', spec: 'Optional[
 
 def _spelt(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
     """The string ``node`` spells, ``own`` standing for ``__name__``, ``__spec__.name`` and ``__loader__.name``: a
-    constant, or an f-string or a ``+`` of such parts, each field :func:`placed <_field>`; :data:`None` for
-    anything else, an attribute among them, which may hold any string."""
+    constant, or an f-string or a ``+`` of such parts, each field :func:`placed <_field>`, or a ``%`` or
+    ``str.format`` of them, by position or keyword, fields named plainly; :data:`None` for anything else, an
+    attribute among them, which may hold any string."""
     if isinstance(node, ast.Constant):
         return node.value if isinstance(node.value, str) else None
     if (isinstance(node, ast.Name) and node.id == '__name__'
@@ -1539,6 +1561,26 @@ def _spelt(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         left, right = _spelt(node.left, own), _spelt(node.right, own)
         return None if left is None or right is None else left + right
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        template = _spelt(node.left, own)
+        items = node.right.elts if isinstance(node.right, ast.Tuple) else [node.right]
+        values = [_spelt(item, own) for item in items]
+        try:
+            return None if template is None or None in values else template % tuple(values)
+        except (TypeError, ValueError, KeyError):
+            return None
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'format':
+        template = _spelt(node.func.value, own)
+        args = [_spelt(arg, own) for arg in node.args]
+        keywords = {keyword.arg: _spelt(keyword.value, own) for keyword in node.keywords}
+        try:
+            if (template is None or None in args or None in keywords or None in keywords.values() or not all(
+                    re.fullmatch(r'\w*', field) for _, field, _, _ in string.Formatter().parse(template)
+                    if field is not None)):
+                return None
+            return template.format(*args, **keywords)
+        except (IndexError, KeyError, ValueError):
+            return None
     return None
 
 
@@ -2492,6 +2534,231 @@ def _private(name: 'object') -> 'bool':
     return not isinstance(name, str) or 'patch' in name and name != 'patch'
 
 
+def _all_touched(tree: 'ast.Module', package: 'str') -> 'bool':
+    """Whether ``__all__`` may change after its one binding in ``tree``: ``tree`` names it again, by name or as a
+    string, as ``__all__.extend`` and ``globals()['__all__']`` do, or a module of the top-level ``package`` reaches
+    it as an attribute."""
+    return sum(word == '__all__' for word in _words(tree)) != 1 or _all_reached(package)
+
+
+@functools.lru_cache(maxsize=None)
+def _all_reached(package: 'str') -> 'bool':
+    """Whether a module of the top-level package ``package`` of this repository reaches an ``__all__`` as an
+    attribute, or cannot be read."""
+    base = _tiers.ROOT / package
+    parsed = [_parse(path) for path in base.rglob('*.py')] if base.is_dir() else []
+    return any(found is None or any(isinstance(node, ast.Attribute) and node.attr == '__all__'
+                                    for node in ast.walk(found[1])) for found in parsed)
+
+
+@functools.lru_cache(maxsize=None)
+def _binds(path: 'pathlib.Path', name: 'str', seen: 'frozenset[pathlib.Path]' = frozenset()) -> 'bool':
+    """Whether the module at ``path`` may bind ``name`` at its top level: it binds it, or cannot be read, or
+    imports ``*`` from what may bind it. A star import of an absolute module of this repository whose ``__all__`` is
+    bound once to a display of strings, and :func:`touched <_all_touched>` nowhere else, binds only those; one of
+    anything else may bind any name."""
+    parsed = _parse(path)
+    if parsed is None:
+        return True
+    tree = parsed[1]
+    if name in _bindings_of(tree):
+        return True
+    for node in _scope_nodes(tree.body):
+        if not (isinstance(node, ast.ImportFrom) and any(alias.name == '*' for alias in node.names)):
+            continue
+        stem = _tiers.ROOT.joinpath(*(node.module or '').split('.'))
+        found = next((candidate for candidate in (stem / '__init__.py', stem.with_suffix('.py'))
+                      if not node.level and node.module and candidate.is_file()), None)
+        parsed = None if found is None or found in seen else _parse(found)
+        names = None if parsed is None else _bindings_of(parsed[1]).get('__all__')
+        if not names or len(names) != 1 or not isinstance(names[0], (ast.List, ast.Tuple)) or not all(
+                isinstance(entry, ast.Constant) and isinstance(entry.value, str) for entry in names[0].elts
+        ) or _all_touched(parsed[1], node.module.partition('.')[0]):  # type: ignore[union-attr]
+            return True
+        if name in {entry.value for entry in names[0].elts}:  # type: ignore[attr-defined]
+            return True
+    return False
+
+
+def _repository(parts: 'tuple[str, ...]') -> 'Optional[tuple[Optional[pathlib.Path], tuple[str, ...]]]':
+    """Where the dotted ``parts`` lead where the first names a package or module at :data:`~tests._tiers.ROOT`:
+    the file of the deepest module they name, as an import finds it, :data:`None` for a package with no
+    ``__init__.py``, and the attributes of it the rest name; :data:`None` where the first names neither. A name a
+    package's ``__init__.py`` :func:`binds <_binds>` is an attribute of it, not its submodule."""
+    base, found, package = _tiers.ROOT, None, True  # type: pathlib.Path, Optional[pathlib.Path], bool
+    for index, part in enumerate(parts):
+        if index and found is not None and package:
+            if _binds(found, part):
+                return found, parts[index:]
+        if package and part and (base / part).is_dir():
+            base = base / part
+            found = base / '__init__.py' if (base / '__init__.py').is_file() else None
+        elif package and part and (base / f'{part}.py').is_file():
+            found, package = base / f'{part}.py', False
+        elif index:
+            return found, parts[index:]
+        else:
+            return None
+    return found, ()
+
+
+@functools.lru_cache(maxsize=None)
+def _repository_writes(path: 'pathlib.Path') -> 'bool':
+    """Whether the module of this repository at ``path`` may set an entry of ``sys.modules`` by its own
+    statements, as :func:`_written` reads them, or cannot be read."""
+    parsed = _parse(path)
+    if parsed is None:
+        return True
+    tree = parsed[1]
+    tables = frozenset(name for name, values in _bindings_of(tree).items()
+                       if any(isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values))
+    return bool(_written(tree, tables))
+
+
+#: The modules a module of this repository imports nothing of where a ``getattr`` of it is read as no patcher.
+_PATCHING = frozenset({'unittest', 'mock', 'sys', 'importlib', 'builtins'})
+
+
+def _top_bindings(tree: 'ast.Module') -> 'dict[str, list[ast.AST]]':
+    """Each name ``tree`` binds at its top level, and each statement or value binding it: a ``def`` or ``class``,
+    an ``import``, the value of an assignment, or the statement binding it any other way."""
+    scope = list(_scope_nodes(tree.body))
+    statements = {id(child): node for node in scope if isinstance(node, ast.stmt) for child in ast.walk(node)}
+    assigned = {id(target): node.value for node in scope if isinstance(node, (ast.Assign, ast.AnnAssign))
+                and node.value is not None
+                for target in (node.targets if isinstance(node, ast.Assign) else [node.target])}
+    top = {}  # type: dict[str, list[ast.AST]]
+    for node in scope:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            top.setdefault(node.name, []).append(node)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                top.setdefault(alias.asname or alias.name.partition('.')[0], []).append(node)
+        elif isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            top.setdefault(node.id, []).append(assigned.get(id(node)) or statements.get(id(node), node))
+    return top
+
+
+@functools.lru_cache(maxsize=None)
+def _patcher_free(path: 'pathlib.Path', name: 'Optional[str]' = None,
+                  seen: 'frozenset[tuple[pathlib.Path, Optional[str]]]' = frozenset()) -> 'bool':
+    """Whether the name ``name`` the module of this repository at ``path`` binds, or every name it binds where
+    ``name`` is :data:`None`, may be no patcher nor reach one, so far as its own top-level statements tell: the
+    module reads, binds no module ``__getattr__`` or alias of ``setattr`` and reaches no namespace
+    (:func:`_namespace_written`), and each binding of the name is a ``def`` or ``class``; an ``import`` of no
+    module of :data:`_PATCHING` binding no name holding ``patch``; a ``from`` import, absolute and of no module of
+    :data:`_PATCHING`, of a module of this repository, of a name of one free so in turn, or of another name not
+    holding ``patch``; or an assigned value reading no import of :data:`_PATCHING` nor ``__import__``, ``exec`` or
+    ``eval``, of :data:`_NEW` or a call of
+    :data:`_KEEPING` where the name holds ``patch``. A star import reads as binding nothing, and neither a name a
+    package re-exports nor what a call returns is followed, so a patcher got so is not seen."""
+    parsed = _parse(path)
+    if parsed is None:
+        return False
+    tree = parsed[1]
+    top = _top_bindings(tree)
+    if '__getattr__' in top or _namespace_written(tree) or set(_tiers.call_aliases(tree, _SETTERS)) - _SETTERS:
+        return False
+    patching = {alias for alias, bindings in top.items() for node in bindings if isinstance(node, ast.Import)
+                and any((entry.asname or entry.name.partition('.')[0]) == alias
+                        and entry.name.partition('.')[0] in _PATCHING for entry in node.names)}
+    for alias, bindings in top.items() if name is None else [(name, top.get(name, []))]:
+        for node in bindings:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                continue
+            if isinstance(node, ast.Import):
+                if alias in patching or 'patch' in alias:
+                    return False
+            elif isinstance(node, ast.ImportFrom):
+                entry = next(entry for entry in node.names if (entry.asname or entry.name) == alias)
+                found = None if node.level or not node.module else _repository(
+                    (*node.module.split('.'), entry.name))
+                key = (found[0], found[1][0]) if found is not None and found[0] is not None and found[1] else None
+                if (node.level or (node.module or '').partition('.')[0] in _PATCHING
+                        or found is None and 'patch' in alias or found is not None and found[1] and (
+                            key is None or key in seen or not _patcher_free(key[0], key[1], seen | {(path, alias)}))):
+                    return False
+            elif not isinstance(node, ast.expr) or any(
+                    isinstance(read, ast.Name) and (read.id in patching or read.id in _RUNNERS | {'__import__'})
+                    for read in ast.walk(node)
+            ) or 'patch' in alias and not (
+                    isinstance(node, _NEW) or isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in _KEEPING):
+                return False
+    return True
+
+
+#: A word that may name or reach a patcher: ``mock``, or ``patch`` other than inside a word, as in ``dispatch``.
+_PATCH_WORD = re.compile(r'(?<![A-Za-z])(?:mock|patch)')
+
+
+def _words(tree: 'ast.Module', spell: 'bool' = False) -> 'Iterator[str]':
+    """Each name, attribute, imported module and name, and string but a docstring that ``tree`` holds, and, where
+    ``spell`` says so, each string it builds that :func:`_spelt` spells."""
+    docstrings = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)
+                  and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            yield node.id
+        elif isinstance(node, ast.Attribute):
+            yield node.attr
+        elif isinstance(node, ast.alias):
+            yield from (node.name, node.asname or '')
+        elif isinstance(node, ast.ImportFrom):
+            yield node.module or ''
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            yield node.value
+        elif spell and (isinstance(node, (ast.BinOp, ast.JoinedStr)) or _stringy(node)):
+            yield _spelt(node, '') or ''
+
+
+@functools.lru_cache(maxsize=None)
+def _patchless(package: 'str') -> 'bool':
+    """Whether the top-level package ``package`` of this repository is a directory whose every module reads and
+    holds no :func:`word <_words>` with a :data:`_PATCH_WORD`, so that none of its names may be a patcher by what
+    its own modules say. A string it builds is read as the scan :func:`spells <_spelt>` it, and one naming
+    :mod:`unittest` counts too; a name an importer is given that the scan cannot spell is not read."""
+    base = _tiers.ROOT / package
+    parsed = [_parse(path) for path in base.rglob('*.py')] if base.is_dir() else [None]
+    return all(found is not None and not any(_PATCH_WORD.search(word) or word.partition('.')[0] == 'unittest'
+                                             for word in _words(found[1], spell=True)) for found in parsed)
+
+
+def _repository_name(path: 'str', name: 'object', written: 'frozenset[str]') -> 'bool':
+    """Whether the attribute ``name`` of what an absolute import of the dotted ``path`` binds is no patcher: the
+    import not hidden by ``written`` and a module of this repository (:func:`_repository`), and ``name`` a module
+    of it too, or :func:`free of one <_patcher_free>` there. A ``name`` the scan cannot spell may be any name of
+    that module, so is no patcher only where the whole module is free of one. Any name of a :func:`_patchless`
+    package is none; an attribute of one of its modules, as a class, is no patcher only so. Only an entry of
+    ``sys.modules`` written for ``path`` or a package above it hides the import, as does a module along ``path``
+    that :func:`writes one itself <_repository_writes>`; one by a key the scan cannot spell does not."""
+    found = None if path.startswith('.') or any(path == key or path.startswith(f'{key}.') for key in written) else (
+        _repository(tuple(path.split('.'))))
+    parts = tuple(path.split('.'))
+    if found is not None and any(file is not None and _repository_writes(file) for file in {
+            (_repository(parts[:index]) or (None,))[0] for index in range(1, len(parts) + 1)}):
+        return False
+    if found is not None and _patchless(parts[0]):
+        return True
+    if found is None or found[1]:
+        return False
+    if not isinstance(name, str):
+        return found[0] is None or _patcher_free(found[0])
+    inner = _repository((*path.split('.'), name))
+    if inner is not None and not inner[1]:
+        return True
+    return found[0] is not None and inner == (found[0], (name,)) and _patcher_free(found[0], name)
+
+
+def _unpatching(node: 'Optional[ast.AST]', name: 'object', paths: 'Mapping[str, Iterable[str]]',
+                written: 'frozenset[str]') -> 'bool':
+    """Whether the attribute ``name`` off ``node`` is no patcher, as :func:`_repository_name` reads it: ``node`` a
+    dotted chain off a name only imports bind, each import a module of this repository with the chain."""
+    head, _, rest = _dotted(node).partition('.')
+    return head in paths and all(_repository_name('.'.join(part for part in (path, rest) if part), name, written)
+                                 for path in paths[head])
+
+
 def _dict_reaches(node: 'Optional[ast.AST]', own: 'str', owners: '_Owners',
                   bound: 'dict[str, tuple[Optional[ast.expr], ...]]') -> 'bool':
     """Whether the ``in_dict`` ``node`` given ``patch.dict`` may be the namespace of the module itself: a constant
@@ -2598,6 +2865,41 @@ def _targets(node: 'ast.expr', own: 'str', bound: 'dict[str, tuple[Optional[ast.
     return found
 
 
+@functools.lru_cache(maxsize=None)
+def _parents(tree: 'ast.Module') -> 'dict[int, ast.AST]':
+    """The parent of each node of ``tree``, by ``id``, read once."""
+    return {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+
+
+def _got_patcher(call: 'ast.Call', own: 'str', tree: 'ast.Module', tables: 'frozenset[str]') -> 'bool':
+    """Whether the ``getattr`` ``call`` may get a patcher: one by a name the scan cannot spell, or one holding
+    ``patch`` but :mod:`unittest.mock`'s own ``patch`` given as a constant, off a name only imports bind, each of a
+    module of :data:`_PATCHING` or of this repository, unless :func:`_unpatching` reads it as holding none. A name
+    a ``for`` over a tuple of strings binds, and no ``global`` or ``nonlocal`` of the module declares, is read as
+    each of them (:func:`_looped`)."""
+    paths = _imported(tree)
+    name = _spelt(call.args[1], own)
+    mocked = _mocked(call.args[0], paths) and isinstance(call.args[1], ast.Constant)
+    if isinstance(name, str) and ('patch' not in name or name == 'patch' and mocked):
+        return False
+    if name is None:
+        parents = _parents(tree)
+        scope = parents.get(id(call))
+        while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            scope = parents.get(id(scope))
+        looped = _looped(call.args[1], scope or tree, tree, own)
+        declared = {name for node in ast.walk(tree) if isinstance(node, (ast.Global, ast.Nonlocal))
+                    for name in node.names}
+        if (looped is not None and call.args[1].id not in declared  # type: ignore[attr-defined]
+                and not any('patch' in text for text in looped)):
+            return False
+    head = _dotted(call.args[0]).partition('.')[0]
+    if head not in paths or all(path.partition('.')[0] not in _PATCHING and _repository(tuple(path.split('.'))) is None
+                                for path in paths[head]):
+        return False  # #4237 reads a getattr off anything else
+    return not _unpatching(call.args[0], name, paths, _written(tree, tables, own))
+
+
 def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     """The names of the module itself, ``own`` the last part of its name, that ``tree`` patches through
     :mod:`unittest.mock`, ``*`` standing for any: the attribute ``patch.object`` is given with :func:`the module
@@ -2646,7 +2948,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
         or isinstance(node, ast.ImportFrom) and node.module in _MOCKS
         and any(_private(alias.name) for alias in node.names)
         or isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
-        and len(node.args) > 1 and _mocked(node.args[0], _imported(tree)) and _private(_spelt(node.args[1], own))
+        and len(node.args) > 1 and _got_patcher(node, own, tree, tables)
         for node in walked) else set()  # type: set[str]
     for node in walked:
         if not isinstance(node, ast.Call):
