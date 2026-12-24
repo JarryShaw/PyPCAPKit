@@ -31,10 +31,11 @@ rather than remembered:
    ``su = unittest.skipUnless`` binds ``su``. One a collected module reaches through
    ``functools.partial``, an element, a call in place of ``@``, a nested function,
    off what holds such a name, or by a name bound to it and to something else, is
-   refused, naming its line. Read nowhere are one in a module pytest does not
-   collect, as on a base class, and a ``getattr`` of it by a name the scan cannot
-   spell, by another name, through ``functools.partial`` or ``operator.attrgetter``,
-   or an item of ``vars()`` or ``__dict__``. An ``or`` of probes needs one side
+   refused, naming its line, as is one :func:`_getattrs` rewrites a getter to: by
+   another name, through ``functools.partial`` or ``operator.attrgetter``, or an
+   item of ``vars()`` or ``__dict__`` (#4239). Read nowhere are one in a module
+   pytest does not collect, as on a base class, and a ``getattr`` of it by a name
+   the scan cannot spell. An ``or`` of probes needs one side
    (:func:`flag_alternatives`).
 2. **What the flag requires**, from :func:`flag_requirements` -- the module
    names its defining expression probes, read out of the source rather than
@@ -78,11 +79,21 @@ rather than remembered:
    reached any way but as such a call, as a default, an argument, an element
    or a ``class`` attribute, by a name bound otherwise too or passed on, given
    through ``*``, or ``__builtins__`` by a key not spelt, patches any name, as
-   JarryShaw/DictDumper@f0fe965 reads it (:func:`_getattr_loose`). Read nowhere
-   are a ``getattr`` of ``__getattribute__``, a ``:=`` name passed on,
-   ``reduce`` given ``initial=``, ``inspect.getattr_static`` and
-   ``globals()['getattr']``; a patcher held in a tuple, a ``class`` attribute,
-   a ``def``'s return value or an argument rather than by a name bound to it;
+   JarryShaw/DictDumper@f0fe965 reads it (:func:`_getattr_loose`). Beyond it,
+   ``inspect.getattr_static`` and ``reduce`` given ``initial=`` read as
+   ``getattr``; a ``getattr`` of a getter, a ``:=`` binding one, and an item
+   keyed by one's name, as ``globals()['getattr']``, patch any name
+   (:func:`_getter_unread`), as does a patcher held but by a name bound to it,
+   a from-import's too, as in a tuple, a ``class`` attribute, a ``def``'s
+   return value or an argument (:func:`_patcher_held`) (#4239). A
+   ``__setattr__`` or ``__delattr__`` reached but as a call, unless off a
+   literal or a ``super`` bound to another object, and ``super`` held but as a
+   call or by a name bound to it, or bound to the module but as an attribute's
+   owner, as ``s = super(type(M), M)``, rebind any name (#4239). Read nowhere
+   are a ``setattr`` passed on, a default, an item, a ``staticmethod``, or
+   chosen by a ternary or ``or``; a zero-argument ``super().__setattr__`` in a
+   class the module is made an instance of; a class's ``__setattr__`` storing
+   the module on another object ahead of a string target;
    a patcher, ``getattr`` or ``setattr`` a repository module binds for the test
    module to import; a module another repository module runs by
    ``pkgutil.resolve_name`` or ``runpy.run_module``, which is not followed as
@@ -91,7 +102,11 @@ rather than remembered:
    :mod:`sys` reached as another module's attribute, as ``os.sys``, or given by
    name to ``importlib.import_module``, is :mod:`sys`. A ``patch.dict`` target
    bound once to a string reads as it, and one the scan cannot spell that is no
-   dict, call of one or attribute chain may be ``sys.modules``; a ``setattr``,
+   dict, call of one or attribute chain may be ``sys.modules``, as may a
+   chain is a mapping only off an import, ``self`` or a ``class`` of no bases
+   binding it only to a plain mapping (:func:`_class_mapping`); a
+   ``getattr`` off ``import_module`` given ``'sys'`` gets ``modules``
+   (:func:`_member`); a ``setattr``,
    ``__setattr__``, patch, or item store, ``operator.setitem`` or
    ``dict.__setitem__``, by a name bound once to it too, ``update``, ``|=`` or
    ``__ior__`` of :mod:`sys`'s namespace replacing ``sys.modules`` whole sets
@@ -1019,6 +1034,10 @@ _OBJECT_WRITERS = frozenset({'vars', 'setattr', 'delattr'})
 _OBJECT_NAMESPACES = frozenset({'__dict__', '__setattr__', '__delattr__'})
 #: Functions running code in the namespace they are given as globals, the caller's where that is none or None.
 _RUNNERS = frozenset({'exec', 'eval'})
+#: What sets or deletes an attribute it is given by name, called by any name (#4239).
+_WRITERS = frozenset({'setattr', 'delattr'})
+#: ``super``, called by any name (#4239).
+_SUPER = frozenset({'super'})
 #: What binds the name its ``name`` field holds, the ``match`` captures from 3.10.
 _NAMED_BINDERS = tuple(getattr(ast, kind) for kind in (
     'FunctionDef', 'AsyncFunctionDef', 'ClassDef', 'ExceptHandler', 'MatchAs', 'MatchStar') if hasattr(ast, kind))
@@ -1253,13 +1272,27 @@ def _compilers(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], .
 
 
 def _namespace_written(tree: 'ast.Module', source: 'str' = '', own: 'Optional[str]' = None) -> 'bool':
+    """Whether ``tree``, or the copy :func:`_getattrs` rewrites it to, may rebind a module-level name with no
+    binding of it written (:func:`_namespace_written_in`), so that a ``setattr`` reached through a display item,
+    ``functools.partial``, ``map``, a ``lambda`` called in place or a ``def`` returning it is read (#4239)."""
+    rewritten = _getattrs(tree)
+    return _namespace_written_in(tree, source, own) or rewritten is not tree and _namespace_written_in(
+        rewritten, source, own)
+
+
+def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional[str]' = None) -> 'bool':
     """Whether ``tree`` may rebind a module-level name with no binding of it written.
 
     The module's namespace is ``globals()``, ``locals()`` and a bare ``vars()``, the ``__globals__`` of any function
     but :func:`another module's <_foreign>`, a frame's ``f_globals`` and ``f_locals``, and the ``__dict__`` or
     ``vars()`` of :func:`the module itself <_the_module>`. It is written wherever one of those is used other than
     :func:`read <_read_only>`, as by a subscript stored, ``update()``, a name aliasing it or a call it is passed to;
-    wherever ``setattr``, ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module; wherever ``globals``
+    wherever ``setattr``, ``delattr``, ``__setattr__`` or ``__delattr__`` reaches the module, as
+    ``builtins.setattr``, by a name bound to one, as ``sa = setattr``, a class's given it first, as
+    ``type(module).__setattr__(module, ...)`` is, or ``super``'s bound to it, by any name; wherever either is
+    reached but as a call, unless off a literal or a ``super`` bound to another object, or ``super`` is held but
+    as a call or by a name bound to it, or bound to the module but as an attribute's owner; not a zero-argument
+    ``super()``'s in a method of a class the module is made an instance of (#4239); wherever ``globals``
     or ``locals`` is named other than called by name, or a runner, ``exec`` or ``eval``, is named other than called
     by name with globals of its own, which are any but :data:`None` or a name a binding of which binds it; and
     wherever any of those names is imported, or is a string a call is given or a subscript takes, as ``getattr`` and
@@ -1293,9 +1326,42 @@ def _namespace_written(tree: 'ast.Module', source: 'str' = '', own: 'Optional[st
     def naming(node: 'ast.AST') -> 'bool':
         return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in spelled
 
+    found = []  # type: list[Mapping[str, frozenset[str]]]
+
+    def writers() -> 'Mapping[str, frozenset[str]]':
+        if not found:
+            found.append(_tiers.call_aliases(tree, _WRITERS))
+        return found[0]
+
+    def supers() -> 'Mapping[str, frozenset[str]]':
+        if len(found) < 2:
+            writers()
+            found.append(_tiers.call_aliases(tree, _SUPER))
+        return found[1]
+
     def called(node: 'ast.AST') -> 'Optional[ast.Call]':
         parent = parents.get(id(node))
         return parent if isinstance(parent, ast.Call) and parent.func is node else None
+
+    def elsewhere(owner: 'ast.expr') -> 'bool':
+        # an owner a held __setattr__ cannot bind to the module: a literal, or a super bound to another object
+        if isinstance(owner, (ast.Constant, ast.List, ast.Tuple, ast.Set, ast.Dict, ast.JoinedStr)):
+            return True
+        return bool(isinstance(owner, ast.Call) and len(owner.args) == 2
+                    and _tiers.referenced(owner.func, _SUPER, supers()) and not isinstance(owner.args[1], ast.Starred)
+                    and not _the_module(owner.args[1], modules, tables, importers, own))
+
+    def aliased(node: 'ast.AST') -> 'bool':
+        # the value of a plain name call_aliases follows, as sp = super, sp: T = super or (sp := super); not one
+        # bound any other way too, as by a bare sp: T, nor an augmented assignment, which it does not follow
+        parent = parents.get(id(node))
+        if isinstance(parent, ast.Assign):
+            targets = parent.targets  # type: list[ast.expr]
+        elif isinstance(parent, (ast.AnnAssign, ast.NamedExpr)):
+            targets = [parent.target]
+        else:
+            return False
+        return all(isinstance(target, ast.Name) and target.id in supers() for target in targets)
 
     for node in walked:
         if (isinstance(node, ast.ImportFrom) and any(alias.name in spelled for alias in node.names)
@@ -1337,6 +1403,32 @@ def _namespace_written(tree: 'ast.Module', source: 'str' = '', own: 'Optional[st
               and _the_module(node.value, modules, tables, importers, own)):
             if node.attr != '__dict__' or not _read_only(node, parents):
                 return True
+        if (isinstance(node, ast.Call) and node.args
+                and not (isinstance(node.func, ast.Name) and node.func.id in _OBJECT_WRITERS)
+                and _tiers.referenced(node.func, _WRITERS, writers()) and (
+                    isinstance(node.args[0], ast.Starred)
+                    or _the_module(node.args[0], modules, tables, importers, own))):
+            return True  # builtins.setattr, or a name bound to it, as sa = setattr (#4239)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ('__setattr__', '__delattr__') and node.args and (
+                    isinstance(node.args[0], ast.Starred)
+                    or _the_module(node.args[0], modules, tables, importers, own))):
+            return True  # a class's, as type(module).__setattr__(module, ...) (#4239)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ('__setattr__', '__delattr__') and isinstance(node.func.value, ast.Call)
+                and _tiers.referenced(node.func.value.func, _SUPER, supers()) and len(node.func.value.args) == 2 and (
+                    isinstance(node.func.value.args[1], ast.Starred)
+                    or _the_module(node.func.value.args[1], modules, tables, importers, own))):
+            return True  # super(type(module), module).__setattr__(...) (#4239)
+        if (isinstance(node, ast.Attribute) and node.attr in ('__setattr__', '__delattr__') and called(node) is None
+                and not elsewhere(node.value)):
+            return True  # held, as f = type(module).__setattr__ or f = s.__setattr__ (#4239)
+        if (isinstance(node, ast.Call) and len(node.args) == 2 and _tiers.referenced(node.func, _SUPER, supers())
+                and not isinstance(parents.get(id(node)), ast.Attribute) and not elsewhere(node)):
+            return True  # super bound to the module and held, as s = super(type(module), module) (#4239)
+        if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and _tiers.referenced(node, _SUPER, supers())
+                and called(node) is None and not aliased(node)):
+            return True  # super itself held, as sp = (super,) (#4239)
         if isinstance(node, ast.Call):
             compiling = _dotted(node.func) in compilers
             given = [arg for index, arg in enumerate(node.args) if not (compiling and index == 2)]
@@ -1795,14 +1887,19 @@ _WORST = {'builtins': 'setattr', 'sys': 'modules'}
 def _member(node: 'Optional[ast.AST]', paths: 'Mapping[str, Iterable[str]]', own: 'str') -> 'frozenset[str]':
     """The attributes a ``getattr`` call ``node``, called by that name, may get: the name it :func:`spells
     <_spelt>`, or, for one it cannot spell, the attribute of :data:`_WORST` of the module an import binds what it
-    is off to, as of ``__builtins__``; none for anything else."""
+    is off to, or an importer is given by a name it spells (#4239), as of ``__builtins__``; none for anything
+    else."""
     if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
             and len(node.args) > 1):
         return frozenset()
     spelt = _spelt(node.args[1], own)
     if spelt is not None:
         return frozenset({spelt})
-    head, _, rest = _got_dotted(node.args[0]).partition('.')
+    owner = node.args[0]
+    if isinstance(owner, ast.Call) and _dotted(owner.func).rpartition('.')[2] in _IMPORTERS:  # #4239
+        named = _spelt(owner.args[0], own) if owner.args else None
+        return frozenset({_WORST.get(named or '', '')}) - {''}
+    head, _, rest = _got_dotted(owner).partition('.')
     found = {_WORST.get(_as_sys('.'.join(part for part in (path, rest) if part)), '') for path in paths.get(head, ())}
     return frozenset(found | ({'setattr'} if head == '__builtins__' and not rest else set())) - {''}
 
@@ -1830,8 +1927,18 @@ def _as_sys(path: 'str') -> 'str':
 _GETATTRS = ('getattr', 'partial', 'reduce', 'map', 'attrgetter', 'methodcaller', '__getattribute__')
 
 
+#: ``inspect.getattr_static``, which :func:`_getattrs` reads as ``getattr``.
+_STATIC = frozenset({'getattr_static'})
+
+
+def _statics(bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'frozenset[str]':
+    """The names every binding of which, a from-import too, binds ``inspect.getattr_static`` (#4239)."""
+    return frozenset(name for name, values in bound.items() if values and all(
+        isinstance(value, ast.Attribute) and value.attr in _STATIC for value in values))
+
+
 #: The names a tree :func:`_getattrs` rewrites holds one of, beside a subscript of a display or a patch alias.
-_REWRITTEN = frozenset({*_GETATTRS, 'vars', '__dict__', '__builtins__'})
+_REWRITTEN = frozenset({*_GETATTRS, 'vars', '__dict__', '__builtins__', 'getattr_static'})
 
 
 def _getattr(args: 'list[ast.expr]', keywords: 'list[ast.keyword]' = []) -> 'ast.Call':  # noqa: B006
@@ -1905,12 +2012,14 @@ class _Getattrs(ast.NodeTransformer):
             if made is not None and len(bound.get(name, ())) == 1:
                 self.bound[name] = made
         self.expanding = set()  # type: set[str]
+        self.statics = _statics(bound)
         self.spaces = {name: values[0] for name, values in bound.items()
                        if len(values) == 1 and values[0] is not None and _namespace_of(values[0]) is not None}
 
     def wrapper(self, statement: 'ast.stmt') -> 'tuple[str, Optional[ast.Lambda]]':
         """The name ``statement`` binds and, where it binds that name to a ``lambda`` or a ``def`` whose whole body
-        returns ``getattr`` or a call of it, that callable as a ``lambda``, which :meth:`called` inlines."""
+        returns ``getattr`` or a call of it, or ``setattr`` or ``delattr`` (#4239), that callable as a ``lambda``,
+        which :meth:`called` inlines."""
         if isinstance(statement, ast.FunctionDef) and not statement.decorator_list:
             body = [part for part in statement.body
                     if not (isinstance(part, ast.Expr) and isinstance(part.value, ast.Constant))]
@@ -1921,7 +2030,10 @@ class _Getattrs(ast.NodeTransformer):
             name, made = statement.targets[0].id, statement.value
         else:
             return '', None
-        if made is None or not self.held(made.body.func if isinstance(made.body, ast.Call) else made.body, 'getattr'):
+        value = getattr(made, 'body', None)  # type: Optional[ast.expr]
+        returned = value.func if isinstance(value, ast.Call) else value
+        if made is None or returned is None or not (self.held(returned, 'getattr') or _dotted(
+                made.body).rpartition('.')[2] in ('setattr', 'delattr')):
             return name, None
         return name, copy.deepcopy(made)
 
@@ -1996,14 +2108,16 @@ class _Getattrs(ast.NodeTransformer):
             method = ast.Attribute(value=node.args[0], attr=spelt, ctx=ast.Load()) if (
                 spelt is not None and spelt.isidentifier()) else _getattr([node.args[0], maker.args[0]])  # type: ignore
             return ast.Call(func=method, args=maker.args[1:], keywords=maker.keywords)  # type: ignore[attr-defined]
-        if self.held(node.func, 'reduce') and len(node.args) in (2, 3) and self.held(node.args[0], 'getattr'):
-            names = node.args[1]
-            if _displayed(names) and (len(node.args) == 3 or names.elts):  # type: ignore[attr-defined]
-                found = node.args[2] if len(node.args) == 3 else names.elts[0]  # type: ignore[attr-defined]
-                for name in names.elts[len(node.args) == 2:]:  # type: ignore[attr-defined]
+        reduced = [*node.args, *(keyword.value for keyword in node.keywords if keyword.arg == 'initial')]
+        if (self.held(node.func, 'reduce') and len(reduced) in (2, 3) and self.held(reduced[0], 'getattr')
+                and all(keyword.arg == 'initial' for keyword in node.keywords)):  # initial= too (#4239)
+            names = reduced[1]
+            if _displayed(names) and (len(reduced) == 3 or names.elts):  # type: ignore[attr-defined]
+                found = reduced[2] if len(reduced) == 3 else names.elts[0]  # type: ignore[attr-defined]
+                for name in names.elts[len(reduced) == 2:]:  # type: ignore[attr-defined]
                     found = _getattr([found, name])
                 return found
-            return _getattr([node.args[2] if len(node.args) == 3 else copy.deepcopy(names), names])
+            return _getattr([reduced[2] if len(reduced) == 3 else copy.deepcopy(names), names])
         if (self.held(node.func, 'map') and isinstance(node.func, (ast.Name, ast.Attribute)) and len(node.args) > 1
                 and all(_displayed(items) for items in node.args[1:]) and not node.keywords
                 and len({len(items.elts) for items in node.args[1:]}) == 1):  # type: ignore[attr-defined]
@@ -2013,6 +2127,10 @@ class _Getattrs(ast.NodeTransformer):
         if (isinstance(node.func, ast.Attribute) and node.func.attr == '__getattribute__' and len(node.args) in (1, 2)
                 and not node.keywords and not any(isinstance(arg, ast.Starred) for arg in node.args)):
             return _getattr([node.func.value, node.args[0]] if len(node.args) == 1 else list(node.args))
+        if ((_dotted(node.func).rpartition('.')[2] in _STATIC or _dotted(node.func) in self.statics)
+                and len(node.args) in (2, 3) and not node.keywords
+                and not any(isinstance(arg, ast.Starred) for arg in node.args)):
+            return _getattr(list(node.args))  # inspect.getattr_static, as getattr (#4239)
         if self.held(node.func, 'getattr'):
             spelt = _spelt(node.args[1], _RAISES) if len(node.args) > 1 else None
             if not (isinstance(node.func, ast.Name) and node.func.id == 'getattr') or (
@@ -2033,7 +2151,9 @@ def _getattr_loose(tree: 'ast.Module') -> 'bool':
     ``*``; or, for ``getattr``, what ``functools.partial`` given no keyword is given first where such an assignment
     binds a name once to it; a call of ``attrgetter`` or ``methodcaller`` but as such a value; a name bound once so
     to one of these reached any way but called; ``getattr`` given anything through ``*`` or ``**``; and
-    ``__builtins__`` reached at all."""
+    ``__builtins__`` reached at all. So does, beyond DictDumper, what :func:`_getter_unread` finds (#4239)."""
+    if _getter_unread(tree):
+        return True
     if not any(isinstance(node, ast.Name) and node.id in (*_MAKERS, '__builtins__')
                or isinstance(node, ast.Attribute) and node.attr in _MAKERS
                or isinstance(node, ast.alias) and node.name in _MAKERS for node in ast.walk(tree)):
@@ -2072,6 +2192,32 @@ def _getattr_loose(tree: 'ast.Module') -> 'bool':
                for node in ast.walk(tree))
 
 
+def _getter_unread(tree: 'ast.Module', original: 'Optional[ast.Module]' = None) -> 'bool':
+    """Whether ``tree``, as :func:`_getattrs` rewrites it, still reaches a getter it reads nowhere:
+    ``inspect.getattr_static``, by any name, not called with two or three arguments; a ``getattr`` of
+    :data:`_GETTERS` or of ``getattr`` itself; an item or ``get`` keyed by one of their names, as
+    ``globals()['getattr']`` is; or, in ``original``, a ``:=`` binding ``getattr``, ``operator.attrgetter`` or
+    ``methodcaller`` (#4239)."""
+    makers = frozenset(_MAKERS) | _GETTERS
+    if original is not None and any(isinstance(node, ast.NamedExpr) and _dotted(node.value).rpartition('.')[2]
+                                    in _MAKERS for node in ast.walk(original)):
+        return True
+    statics = _statics(_bindings_of(tree)) | _STATIC
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in statics
+                or isinstance(node, ast.Attribute) and node.attr in _STATIC):
+            return True
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'getattr'
+                and len(node.args) > 1 and _spelt(node.args[1], _RAISES) in makers):
+            return True
+        key = _key(node) if isinstance(node, ast.Subscript) else node.args[0] if (
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get'
+            and node.args) else None
+        if key is not None and _spelt(key, _RAISES) in makers:
+            return True
+    return False
+
+
 def _starred_call(node: 'ast.Call') -> 'bool':
     """Whether the call ``node`` is given anything through ``*`` or ``**``, which this scan does not read."""
     return any(isinstance(arg, ast.Starred) for arg in node.args) or any(kw.arg is None for kw in node.keywords)
@@ -2082,8 +2228,9 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
     """``tree``, or a copy of it where it calls ``getattr`` any other way, each such call rewritten as one of
     ``getattr`` by that name, as the rest of this scan reads one (:func:`_getattr`): by a name
     :func:`~tests._tiers.call_aliases` binds to it or as an attribute ``getattr``, as ``builtins.getattr``; through
-    ``functools.partial`` of it called in place or by a name bound once to one; ``functools.reduce`` of it over a
-    list or tuple display, as a ``getattr`` of each name in turn, over anything else as one by that, which the scan
+    ``functools.partial`` of it called in place or by a name bound once to one; ``inspect.getattr_static``, beyond
+    DictDumper (#4239); ``functools.reduce`` of it, given ``initial=`` too, over a list or tuple display, as a
+    ``getattr`` of each name in turn, over anything else as one by that, which the scan
     cannot spell; ``operator.attrgetter``, as a ``getattr`` of each part of a dotted name in turn, a tuple of those
     for several; and ``operator.methodcaller``, as the method ``getattr`` gets, called. A ``getattr`` given a name
     it spells reads as one given that constant. It is read once per tree, as :func:`_bindings_of` is, since no
@@ -2092,6 +2239,8 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
                and node.attr in _REWRITTEN or isinstance(node, ast.alias) and node.name in _REWRITTEN
                or isinstance(node, ast.Subscript) and _displayed(node.value)
                or isinstance(node, ast.Call) and isinstance(node.func, ast.Lambda)
+               or isinstance(node, (ast.Return, ast.Lambda)) and _dotted(getattr(node, 'value', getattr(
+                   node, 'body', None))).rpartition('.')[2] in ('setattr', 'delattr')
                or isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr))
                and isinstance(node.value, ast.Attribute) and 'patch' in _dotted(node.value)
                for node in ast.walk(tree)):
@@ -2134,7 +2283,7 @@ def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '',
             target = values[0] if len(values) == 1 and isinstance(values[0], ast.Constant) else given
             named = _spelt(target, own)
             if ((named is not None and named.rpartition('.')[2] == 'modules'
-                 or named is None and given is not None and not _mapping(target, bound, tables))
+                 or named is None and given is not None and not _mapping(target, bound, tables, tree))
                     and not (given is not None and _blocks(given, node, parents, tree))):
                 keys.update(_dict_keys(node))
         if isinstance(node, (ast.Call, ast.Subscript, ast.AugAssign)) and _replaced(
@@ -2233,11 +2382,12 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
 
 
 def _mapping(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
-             tables: 'frozenset[str]') -> 'bool':
+             tables: 'frozenset[str]', module: 'Optional[ast.Module]' = None) -> 'bool':
     """Whether ``node``, given ``patch.dict`` as its target, is plainly a mapping rather than a string that may name
     ``sys.modules``: a dict display or comprehension, a call of ``globals``, ``vars``, ``locals`` or ``dict``, a
-    name of ``tables`` or bound once to such a value, or, beyond DictDumper, which takes one only off an import, a
-    chain of attributes, as ``os.environ`` and ``self.registry`` are."""
+    name of ``tables`` or bound once to such a value, or a chain of attributes off a root ``module`` provably keeps a
+    mapping: an import, as ``os.environ``, ``self``, beyond DictDumper, or a ``class`` :func:`_class_mapping` takes,
+    as ``K.t`` where ``K``'s body binds ``t = {}``; any other root may be ``sys.modules`` (#4239)."""
     if isinstance(node, (ast.Dict, ast.DictComp)):
         return True
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
@@ -2245,8 +2395,39 @@ def _mapping(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.
     if isinstance(node, ast.Name):
         values = bound.get(node.id, ())
         return node.id in tables or len(values) == 1 and not isinstance(values[0], ast.Name) and _mapping(
-            values[0], {}, tables)
-    return '.' in _dotted(node)
+            values[0], {}, tables, module)
+    head, _, rest = _dotted(node).partition('.')
+    if not rest or module is None:
+        return False
+    return head in _imported(module) or head == 'self' or head in _top_bindings(module) and _class_mapping(
+        module, head, rest, tables)  # any other root may hold a class, as a parameter or a loop target (#4239)
+
+
+def _class_mapping(module: 'ast.Module', head: 'str', rest: 'str', tables: 'frozenset[str]') -> 'bool':
+    """Whether the attribute ``rest`` of the module-level name ``head`` of ``module`` is plainly a mapping: ``head``
+    bound only by a ``class`` of no bases, whose body binds ``rest`` by name alone, each time to a value
+    :func:`_mapping` takes that is no ``sys.modules``, and which nothing else in ``module`` stores, as
+    ``K.t = ...`` and ``setattr`` may (#4239)."""
+    classes = [node for node in module.body if isinstance(node, ast.ClassDef) and node.name == head]
+    if len(classes) != 1 or len(_bindings_of(module)[head]) != 1 or '.' in rest or classes[0].bases or classes[
+            0].keywords:
+        return False
+    values = []  # type: list[ast.expr]
+    for statement in classes[0].body:
+        targets = statement.targets if isinstance(statement, ast.Assign) else [statement.target] if isinstance(
+            statement, (ast.AnnAssign, ast.AugAssign)) else []
+        for target in targets:
+            if any(isinstance(name, ast.Name) and name.id == rest for name in ast.walk(target)):
+                value = getattr(statement, 'value', None)  # type: Optional[ast.expr]
+                if not isinstance(target, ast.Name) or isinstance(statement, ast.AugAssign) or value is None:
+                    return False
+                values.append(value)
+    if any(isinstance(node, ast.Attribute) and node.attr == rest and not isinstance(node.ctx, ast.Load)
+           or isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in (
+               'setattr', 'delattr', '__setattr__', '__delattr__') for node in ast.walk(module)):
+        return False
+    return bool(values) and all(_mapping(value, {}, tables) and _dotted(value).rpartition('.')[2] != 'modules'
+                                for value in values)
 
 
 def _affected(name: 'str', written: 'frozenset[str]') -> 'bool':
@@ -3680,7 +3861,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     never runs as a script. A ``getattr`` called any other way reads as called by that name, on a copy of ``tree``
     :func:`_getattrs` spells so; reached any way that does not read, as ``operator.attrgetter`` and
     ``operator.methodcaller`` too (:func:`_getattr_loose`), it patches any name."""
-    tree = _getattrs(tree)
+    original, tree = tree, _getattrs(tree)
     walked = list(ast.walk(tree))
     if not any(isinstance(node, ast.Attribute) and 'patch' in node.attr
                or isinstance(node, (ast.Name, ast.alias, ast.Constant))
@@ -3710,7 +3891,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
             found.append(_owners(tree, bound, modules, tables, importers, own))
         return found[0]
 
-    patched = {'*'} if _getattr_loose(tree) or any(
+    patched = {'*'} if _getattr_loose(tree) or original is not tree and _getter_unread(tree, original) or _patcher_held(
+        tree, patchers) or any(
         isinstance(node, ast.Attribute) and _private(node.attr) and _mocked(node.value, _imported(tree))
         or isinstance(node, ast.ImportFrom) and node.module in _MOCKS
         and any(_private(alias.name) for alias in node.names)
@@ -3754,6 +3936,44 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     return frozenset(patched)
 
 
+#: The methods of ``patch`` that patch, beside ``patch`` itself.
+_PATCH_METHODS = frozenset({'object', 'dict', 'multiple'})
+
+
+def _patcher_held(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') -> 'bool':
+    """Whether ``tree`` reaches a patcher, :mod:`unittest.mock`'s ``patch`` or one of :data:`_PATCH_METHODS`, any
+    way but as what a call calls, the owner of an attribute of ``patch``, or the value an assignment outside a
+    ``class`` body binds names to, a name counting only where each binding of it, a from-import too, binds a patcher,
+    as in a tuple, a ``class`` attribute, a ``def``'s return value or an argument, so
+    that what it patches is not read (#4239)."""
+    patch = frozenset({'patch'})
+    parents = _parents(tree)
+    bound = _bindings_of(tree)
+    for node in ast.walk(tree):
+        if not (isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load)) or isinstance(
+                node, ast.Name) and not (bound.get(node.id) and all(  # a from-import binds an attribute too
+                    isinstance(value, ast.Attribute) and _tiers.referenced(value, patch, patchers)
+                    for value in bound[node.id])):
+            continue
+        whole = bool(_tiers.referenced(node, patch, patchers))
+        if not whole and not (isinstance(node, ast.Attribute) and node.attr in _PATCH_METHODS
+                              and _tiers.referenced(node.value, patch, patchers)):
+            continue
+        parent = parents.get(id(node))
+        if isinstance(parent, ast.Call) and parent.func is node or whole and isinstance(parent, ast.Attribute):
+            continue
+        if isinstance(parent, (ast.Assign, ast.AnnAssign)) and parent.value is node and all(
+                isinstance(target, ast.Name)
+                for target in (parent.targets if isinstance(parent, ast.Assign) else [parent.target])):
+            scope = parents.get(id(parent))
+            while scope is not None and not isinstance(scope, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                scope = parents.get(id(scope))
+            if not isinstance(scope, ast.ClassDef):
+                continue
+        return True
+    return False
+
+
 def _string_foreign(text: 'str', own: 'str', owners: '_Owners') -> 'bool':
     """Whether the owner ``text`` of a string ``patch``, ``patch.multiple`` or ``patch.dict`` target is another
     module's, read the way :func:`pkgutil.resolve_name` finds it, a ``:`` parting two parts as a ``.`` does: as
@@ -3763,9 +3983,10 @@ def _string_foreign(text: 'str', own: 'str', owners: '_Owners') -> 'bool':
     by importing that module alone, so stores through it count; otherwise one this scan supplies, since
     :func:`pkgutil.resolve_name` reads no local name, unless a store goes through another import of that module,
     which may make it the module's. A target of no owner, which :mod:`unittest.mock` refuses, and one with a part
-    that is no identifier, which :func:`pkgutil.resolve_name` refuses, name none."""
+    that is no word of :func:`pkgutil.resolve_name`'s pattern, ``\\w`` characters not led by a digit, which it
+    refuses, name none; a letter and a superscript digit make such a word, though no identifier (#4239)."""
     parts = text.replace(':', '.').split('.')
-    if not all(part.isidentifier() for part in parts):
+    if not all(re.fullmatch(r'(?!\d)\w+', part) for part in parts):
         return True
     first = name = parts[0]
     if set(owners.paths.get(first, ())) != {first}:
@@ -4896,6 +5117,17 @@ def _stray_skips(tree: 'ast.Module', source: 'str', relative: 'str',
             raise AssertionError(f'{relative}:{node.lineno} reaches skipUnless as an attribute of what holds it: '
                                  f'this scan reads no gate it makes, so decorate the test with it by a name bound '
                                  f'to it')
+    rewritten = _getattrs(tree)
+    if rewritten is tree:
+        return
+    seen = {(node.lineno, node.col_offset) for node in ast.walk(tree)
+            if isinstance(node, ast.expr) and _tiers.referenced(node, _SKIPS, skippers)}
+    for node in ast.walk(rewritten):
+        if (isinstance(node, ast.expr) and isinstance(getattr(node, 'ctx', ast.Load()), ast.Load)
+                and _tiers.referenced(node, _SKIPS, skippers)
+                and (getattr(node, 'lineno', 0), getattr(node, 'col_offset', 0)) not in seen):
+            raise AssertionError(f'{relative}:{getattr(node, "lineno", 0)} reaches skipUnless through a getter: this '
+                                 f'scan reads no gate it makes, so decorate the test with it as an attribute')
 
 
 def _condition(decorator: 'ast.Call') -> 'Optional[ast.expr]':
