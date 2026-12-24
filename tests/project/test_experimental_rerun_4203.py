@@ -255,6 +255,23 @@ class TestTheStep(unittest.TestCase):
                     done, calls = self.run_step()
                     self.assertNotRerun(done, calls, why)
 
+    def test_a_neutral_job_passed(self) -> None:
+        """A job concluding ``neutral`` did pass, so the steps it ran hold back no re-run."""
+        neutral = job('Python 3.15 on Windows (experimental)', 'neutral', 206, 9)
+        self.given([*PASSED, neutral, LOST], {LOST['id']: NO_RUNNER})
+        done, calls = self.run_step()
+        self.assertReran(done, calls)
+        self.assertIn('1 job(s) of attempt 1', done.stdout)
+
+    def test_a_job_naming_no_check_run_warns_before_its_annotations_are_read(self) -> None:
+        """The check run's id reaches a query, so a URL not ending in a number passes the run over."""
+        unnamed = {**LOST, 'check_run_url': f'https://api.github.com/repos/{REPO}/check-runs/latest'}
+        self.given([*PASSED, unnamed], {LOST['id']: NO_RUNNER})
+        done, calls = self.run_step()
+        self.assertNotRerun(done, calls, "'Python 3.15 on macOS (experimental)' names no check run",
+                            level='warning')
+        self.assertFalse([call for call in calls if '/check-runs/' in call], calls)
+
     def test_a_run_rerun_since_is_left_alone(self) -> None:
         for latest in ({'run_attempt': 2, 'status': 'queued'}, {'run_attempt': 2, 'status': 'completed'},
                        {'run_attempt': 1, 'status': 'in_progress'}):
