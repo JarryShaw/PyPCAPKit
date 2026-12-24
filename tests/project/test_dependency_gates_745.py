@@ -1655,6 +1655,145 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body, 'find_spec(N) is not None'),
                                  (frozenset({'dpkt'}),) * 2)
 
+    def test_a_getattr_by_a_name_it_cannot_spell_reads_its_module(self) -> None:
+        """A ``getattr`` by a name the scan cannot spell, or one holding ``patch``, off a module of the
+        modules that may hold a patcher or of this repository may get one, so patches any name, a class of such a
+        module too; one off a package of this repository that never names ``mock`` or ``patch``, or another module,
+        or by a loop name over strings none of which holds ``patch``, gets none (#4236)."""
+        probe = 'import importlib\nimport os\nimport pcapkit.protocols\nfrom importlib.util import find_spec\n'
+        refused = {
+            'off a patching module': 'getattr(importlib, name)',
+            'off a repository module importing mock': 'from tests import _support\ngetattr(_support, name)',
+            'a name holding patch': "getattr(importlib, '_patcher')",
+            'off a class of a package naming a patcher': ('from tests.protocols.undissected import _ledger\n'
+                                                          'getattr(_ledger.CodesLedger, name)'),
+            'by a loop name holding patch': ("from tests import _support\nfor hook in ('patcher',):\n"
+                                             '    getattr(_support, hook)'),
+            'by a loop name a global declares': ("from tests import _support\n\n\ndef f():\n    global hook\n"
+                                                 "    for hook in ('families', 'registry'):\n"
+                                                 '        getattr(_support, hook)\n\n\n'
+                                                 "def g():\n    global hook\n    hook = 'patch'\n"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'off a package never naming a patcher': 'getattr(pcapkit.protocols, name)',
+            'by a loop name holding no patch': ("from tests import _support\nfor hook in ('families', 'registry'):\n"
+                                                '    getattr(_support, hook)'),
+            'off another module': 'getattr(os, name)',
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_star_import_and_a_sys_modules_key_read_the_repository_module(self) -> None:
+        """Beyond DictDumper, a star import of a repository module binds only its literal ``__all__``, so a
+        submodule it does not list stays one, and a ``sys.modules`` write hides an import only for its own key or a
+        package above it, or where a module along it writes one itself. An ``__all__`` changed after its display
+        binds any name; a package building a string that spells a patching module, a class with a base but
+        ``object`` or :class:`unittest.TestCase`, a keyword, or a read that may change it, and a value of
+        ``__import__``, ``eval`` or ``exec`` may hold a patcher (#4236)."""
+        files = {
+            'pkg/__init__.py': 'from pkg.inner import *\n',
+            'pkg/inner.py': "from unittest import mock\n__all__ = ['x']\nx = 1\n",
+            'pkg/sub.py': 'def f():\n    pass\n',
+            'pkg/writer.py': "def f():\n    import sys\n    sys.modules['pkg.sub'] = sys\n",
+            'grown/__init__.py': 'from grown.inner import *\n',
+            'grown/inner.py': ("from unittest import mock\n__all__ = ['x']\n__all__.extend(['sub'])\n"
+                               'x = 1\nsub = mock\n'),
+            'grown/sub.py': 'def f():\n    pass\n',
+            'built/__init__.py': '',
+            'built/sub.py': "import importlib\nm = importlib.import_module('unit' + 'test.mo' + 'ck')\n",
+            'based/__init__.py': '',
+            'based/base.py': "from unittest import mock\n\n\nclass Base:\n    patch = staticmethod(mock.patch)\n",
+            'based/helper.py': 'from based.base import Base\n\n\nclass C(Base):\n    pass\n',
+            'aug/__init__.py': 'from aug.inner import *\n',
+            'aug/inner.py': "from unittest import mock\n__all__ = ['x']\n__all__ += ['sub']\nx = 1\nsub = mock\n",
+            'aug/sub.py': 'def f():\n    pass\n',
+            'joined/__init__.py': 'from joined.inner import *\n',
+            'joined/inner.py': "from unittest import mock\n__all__ = ['x'] + ['sub']\nx = 1\nsub = mock\n",
+            'joined/sub.py': 'def f():\n    pass\n',
+            'cls/__init__.py': '',
+            'cls/marker.py': 'from unittest import mock\n',
+            'cls/keyword.py': 'class C(object, metaclass=type):\n    pass\n',
+            'cls/stored.py': 'class C:\n    pass\n\n\nC.p = 1\n',
+            'cls/alias.py': 'class C:\n    pass\n\n\nD = C\n',
+            'cls/setter.py': "class C:\n    pass\n\n\nC.__setattr__('p', 1)\n",
+            'cls/importer.py': 'm = __import__(name)\n',
+            'cls/evaluated.py': 'm = eval(name)\n',
+            'cls/executed.py': 'm = exec(name)\n',
+            'pct/__init__.py': '',
+            'pct/sub.py': "import importlib\nm = importlib.import_module('unit%s.mo%s' % ('test', 'ck'))\n",
+            'refl/__init__.py': '',
+            'refl/base.py': 'import unittest.mock as u\n',
+            'refl/by_globals.py': ("import refl.base\n\n\nclass C:\n    pass\n\n\n"
+                                   "globals()['C'].p = refl.base.u.patch\n"),
+            'refl/by_type.py': 'import refl.base\n\n\nclass C:\n    pass\n\n\ni = C()\ntype(i).p = refl.base.u.patch\n',
+            'refl/by_decorator.py': ('import refl.base\n\n\ndef dec(c):\n    c.p = refl.base.u.patch\n'
+                                     '    return c\n\n\n@dec\nclass C:\n    pass\n'),
+            'refl/by_class.py': 'import refl.base\n\n\nclass C:\n    pass\n\n\nC().__class__.p = refl.base.u.patch\n',
+            'refl/by_mro_call.py': 'import refl.base\n\n\nclass C:\n    pass\n\n\nC.mro()[0].p = refl.base.u.patch\n',
+            'refl/by_mro.py': 'import refl.base\n\n\nclass C:\n    pass\n\n\nC.__mro__[0].p = refl.base.u.patch\n',
+            'refl/by_helper.py': ('import refl.base\n\n\ndef inject(o):\n    type(o).p = refl.base.u.patch\n\n\n'
+                                  'class C:\n    pass\n\n\ninject(C())\n'),
+            'refl/by_function_globals.py': ('import refl.base\n\n\nclass C:\n    def f(self):\n        pass\n\n\n'
+                                            "C.f.__globals__['C'].p = refl.base.u.patch\n"),
+            'refl/by_sys_modules.py': ('import sys\nimport refl.base\n\n\nclass C:\n    pass\n\n\n'
+                                       'sys.modules[__name__].C.p = refl.base.u.patch\n'),
+            'fmt/__init__.py': '',
+            'fmt/sub.py': "import importlib\nm = importlib.import_module('unit{}.mo{}'.format('test', 'ck'))\n",
+        }
+        for name, text in files.items():
+            (self.tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.tmp_path / name).write_text(text, encoding='utf-8')
+        caches = (_dependency_gates._binds, _dependency_gates._patcher_free, _dependency_gates._patchless,
+                  _dependency_gates._repository_writes, _dependency_gates._all_reached)
+        for cache in caches:
+            cache.cache_clear()
+            self.addCleanup(cache.cache_clear)
+        root = unittest.mock.patch.object(_tiers, 'ROOT', self.tmp_path)
+        root.start()
+        self.addCleanup(root.stop)
+        getter = 'import sys\nimport {1}\n{0}getattr({2}, name)\n'
+        anything = frozenset({'*'})
+        cases = {
+            'a submodule a star import does not list': ('', 'pkg.sub', '', frozenset()),
+            'a sibling key written': ("sys.modules['pkg.other'] = 1\n", 'pkg.sub', '', frozenset()),
+            'its own key written': ("sys.modules['pkg.sub'] = 1\n", 'pkg.sub', '', anything),
+            'a package above it written': ("sys.modules['pkg'] = 1\n", 'pkg.sub', '', anything),
+            'a module along it writing one': ('', 'pkg.writer', '', anything),
+            'an __all__ extended after its display': ('', 'grown.sub', '', anything),
+            'an __all__ added to after its display': ('', 'aug.sub', '', anything),
+            'an __all__ built': ('', 'joined.sub', '', anything),
+            'a package importing a module it spells': ('', 'built.sub', '', anything),
+            'a package importing a module it spells by %': ('', 'pct.sub', '', anything),
+            'a package importing a module it spells by format': ('', 'fmt.sub', '', anything),
+            'a class with another base': ('', 'based.helper', '.C', anything),
+            'a class with a keyword': ('', 'cls.keyword', '.C', anything),
+            'a class stored to after its body': ('', 'cls.stored', '.C', anything),
+            'a class aliased': ('', 'cls.alias', '.C', anything),
+            'a class reached through __setattr__': ('', 'cls.setter', '.C', anything),
+            'a value of __import__': ('', 'cls.importer', '', anything),
+            'a value of eval': ('', 'cls.evaluated', '', anything),
+            'a value of exec': ('', 'cls.executed', '', anything),
+            'a class stored to through globals()': ('', 'refl.by_globals', '.C', anything),
+            'a class stored to through type()': ('', 'refl.by_type', '.C', anything),
+            'a class stored to by its decorator': ('', 'refl.by_decorator', '.C', anything),
+            'a class stored to through __class__': ('', 'refl.by_class', '.C', anything),
+            'a class stored to through mro()': ('', 'refl.by_mro_call', '.C', anything),
+            'a class stored to through __mro__': ('', 'refl.by_mro', '.C', anything),
+            'a class stored to by a helper': ('', 'refl.by_helper', '.C', anything),
+            'a class stored to through __globals__': ('', 'refl.by_function_globals', '.C', anything),
+            'a class stored to through sys.modules': ('', 'refl.by_sys_modules', '.C', anything),
+        }
+        for label, (write, module, attribute, patched) in cases.items():
+            with self.subTest(case=label):
+                tree = ast.parse(getter.format(write, module, module + attribute))
+                self.assertEqual(_dependency_gates._patched(tree, 'test_x'), patched)
+
     def test_a_namespace_or_a_self_reach_the_scan_cannot_follow_is_refused(self) -> None:
         """A namespace bound, placed in a display or returned may be written through, so it sets any attribute; and
         whatever a module stores but a value plainly not it may be the module, however it got hold of it:
