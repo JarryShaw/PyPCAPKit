@@ -81,7 +81,7 @@ from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepa
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -99,7 +99,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.dns.data import RData as Data_RData
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of an RDATA, given its type and octets, and the message and offset
     #: they sit at for the names inside.
@@ -221,29 +220,32 @@ def _frames_message(octets: 'bytes') -> 'bool':
     return _opens_whole_message(rest) and _sections_end(rest[2:2 + nested]) == nested
 
 
-def _dpkt_name_length(size: 'int') -> 'Verdict':
-    """What DPKT does with a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
+def _dpkt_name_length(size: 'int') -> 'bool':
+    """Whether DPKT reads a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
 
     Args:
         size: The name's octets, as
             :func:`~pcapkit.corekit.schema.domain_name.name_length` measures them.
 
     Returns:
-        ``'accept'`` for 256 and ``'refuse'`` for more, as ``unpack_name`` refuses a
-        name once its labels and their length octets pass 255, the root's zero
-        octet uncounted.
+        Whether it is 256; DPKT refuses more, as ``unpack_name`` refuses a name
+        once its labels and their length octets pass 255, the root's zero octet
+        uncounted.
 
     """
-    return 'accept' if size == NAME_LIMIT + 1 else 'refuse'
+    return size == NAME_LIMIT + 1
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-dns` lists (:issue:`4198`).
-_DNS_MIMIC = {
-    'name_pointer': {'wireshark': 'accept', 'dpkt': 'refuse', 'scapy': 'accept'},
-    'name_length': {'wireshark': 'accept', 'dpkt': _dpkt_name_length, 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Verdict | Callable[[int], Verdict]]]
+_DNS_MIMIC = Rules(
+    Rule('name_pointer', ('wireshark', 'scapy'), 'accept'),
+    Rule('name_pointer', 'dpkt', 'refuse'),
+    Rule('name_length', ('wireshark', 'scapy'), 'accept'),
+    Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
+    Rule('name_length', 'dpkt', 'refuse'),
+)
 
 
 class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):

@@ -59,8 +59,9 @@ SNMPV3_MIMIC = {
     'user_name': {},
 }  # type: dict[str, dict[str, Verdict]]
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: those of
+#: Each site's verdicts, ``{site: {engine: verdict}}``, which
+#: :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` reads as
+#: :class:`~pcapkit.utilities.conformance.Rules`: those of
 #: :data:`SNMPV3_MIMIC`, and the PDU's of
 #: :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` but Scapy's,
 #: with Wireshark flagging an empty msgUserName, which :rfc:`3414#section-2.4`

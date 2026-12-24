@@ -101,7 +101,7 @@ from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_Tok
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout, _replayed_cut
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -2942,24 +2942,25 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return f'[{kind} {int(code)}]'
 
 
-#: Each site's verdicts, ``{site: {engine: verdict}}``, as
+#: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark's
 #: ``dissect_rsvp_msg_tree`` (:file:`epan/dissectors/packet-rsvp.c`) and Scapy 2.8.0's
 #: ``RSVP`` (:file:`scapy/contrib/rsvp.py`), as DPKT has no RSVP (:ref:`mimic-mode-rsvp`).
-_MIMIC_RULES = {
+_MIMIC_RULES = Rules(
     # A Vers other than 1, which both engines read as 1's.
-    'version': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('version', ('wireshark', 'scapy'), 'accept'),
     # An RSVP Length below the header's, which Wireshark reads as the header alone.
-    'length': {'wireshark': 'accept'},
+    Rule('length', 'wireshark', 'accept'),
     # Integrated Services contents of a version other than 0, which Wireshark makes as 0's.
-    'intserv_version': {'wireshark': 'accept'},
+    Rule('intserv_version', 'wireshark', 'accept'),
     # A message breaking a rule, which Wireshark flags none of, and Scapy checks none of.
-    'rsvp': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('rsvp', ('wireshark', 'scapy'), 'accept'),
     # Contents breaking their format, where Wireshark reads silently, or throws at a field past
     # the octets captured, given what RSVP._mimic_rsvp_contents takes.
-    'contents': {'wireshark': RSVP._mimic_rsvp_contents, 'scapy': 'accept'},  # pylint: disable=protected-access
+    Rule('contents', 'scapy', 'accept'),  # pylint: disable=protected-access
+    Rule('contents', 'wireshark', RSVP._mimic_rsvp_contents),
     # A NUL ahead of another octet of a Session Name, and an Integrated Services parameter number
     # given no format, which Wireshark flags.
-    'name': {'wireshark': 'flag'},
-    'parameter': {'wireshark': 'flag'},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+    Rule('name', 'wireshark', 'flag'),
+    Rule('parameter', 'wireshark', 'flag'),
+)

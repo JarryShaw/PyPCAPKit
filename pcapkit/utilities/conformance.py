@@ -21,6 +21,7 @@ table (:issue:`4225`).
 .. versionadded:: 1.10.0
 
 """
+import collections.abc
 import dataclasses
 from typing import TYPE_CHECKING
 
@@ -30,15 +31,12 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Callable, Collection, Hashable, Iterator, Mapping, Optional, TypeVar,
-                        Union)
+    from typing import Any, Callable, Collection, Hashable, Iterator, Optional, Union
 
     from typing_extensions import Literal
 
     #: What an engine does with a value at a site, as :func:`report` takes it.
     Verdict = Literal['accept', 'flag', 'refuse']
-
-    _V = TypeVar('_V')
 
 __all__ = ['Rule', 'Rules', 'nonconforming', 'anomalous', 'engine_verdict', 'report']
 
@@ -53,7 +51,8 @@ class Rule:
 
     Raises:
         TypeError: Where ``engines`` is neither a :class:`str` nor a collection
-            of them.
+            of them, as a mapping, whose keys it would give, or :class:`bytes`,
+            whose octets it would give as :class:`int`.
         ValueError: Where ``engines`` names no engine.
 
     .. versionadded:: 1.13.0
@@ -66,7 +65,7 @@ class Rule:
     #: or a collection of them, and held as a tuple.
     engines: 'Union[str, Collection[str]]'
     #: The verdict, as :func:`report` takes it, or whatever else the site's reader
-    #: takes, as a Length rule. A callable is a decider, called with the octets the
+    #: takes, as a set of values. A callable is a decider, called with the octets the
     #: reader passes, whose answer is the verdict: :data:`None` included, it is
     #: final for the site and engine, as the first rule that holds decides.
     verdict: 'Any'
@@ -78,7 +77,8 @@ class Rule:
         engines = self.engines  # type: Any
         if isinstance(engines, str):
             engines = (engines,)
-        elif engines is None or not hasattr(engines, '__iter__'):
+        elif engines is None or not hasattr(engines, '__iter__') \
+                or isinstance(engines, (bytes, bytearray, collections.abc.Mapping)):
             raise TypeError(f'site {self.site!r}: engines must be a str or a collection of str, '
                             f'not {type(engines).__name__}')
         engines = tuple(engines)
@@ -245,23 +245,20 @@ def anomalous(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' 
     _report(message, mimic, refused=False)
 
 
-def engine_verdict(table: 'Union[Rules, Mapping[Any, Mapping[str, Union[_V, Callable[..., Optional[_V]]]]]]',
-                   site: 'Hashable', *args: 'Any') -> 'Optional[_V]':
+def engine_verdict(table: 'Rules', site: 'Hashable', *args: 'Any') -> 'Any':
     """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
 
     Args:
-        table: Each site's verdicts, a :class:`Rules` table (:issue:`4225`), or
-            a mapping ``{site: {engine: verdict}}``, an engine keyed by its
-            :envvar:`PCAPKIT_MIMIC` value. A verdict worked out from the octets
-            is a :attr:`Rule.when` predicate, or a callable, called only for the
-            engine set (:issue:`4198`).
+        table: Each site's verdicts, a :class:`Rules` table (:issue:`4225`). A
+            verdict worked out from the octets is a :attr:`Rule.when` predicate,
+            or a decider, called only for the engine set (:issue:`4198`).
         site: The site.
-        *args: What a predicate or a callable verdict at ``site`` is called
-            with, as the octets it decides on.
+        *args: What a predicate or a decider at ``site`` is called with, as the
+            octets it decides on.
 
     Returns:
         The engine's verdict at ``site``, as :func:`report` takes it, or
-        whatever else ``table`` holds, as a Length rule; for a callable, what
+        whatever else ``table`` holds, as a set of values; for a decider, what
         it returns. :data:`None` with no engine set, or none the table gives a
         verdict there, where the site follows its specification, as if unset.
 
@@ -270,10 +267,7 @@ def engine_verdict(table: 'Union[Rules, Mapping[Any, Mapping[str, Union[_V, Call
     """
     if config.MIMIC is None:
         return None
-    if isinstance(table, Rules):
-        return table.verdict(site, config.MIMIC, *args)
-    verdict = table.get(site, {}).get(config.MIMIC)
-    return verdict(*args) if callable(verdict) else verdict
+    return table.verdict(site, config.MIMIC, *args)
 
 
 def report(message: 'str', *, refused: 'Optional[bool]' = True, verdict: 'Optional[Verdict]' = None,

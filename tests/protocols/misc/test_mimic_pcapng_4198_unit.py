@@ -76,17 +76,18 @@ class PCAPNGVerdictTests(unittest.TestCase):
                 with self.subTest(mimic=value, path=path), mimic(value):
                     self.assertEqual(self.outcome(func, path), OUTCOMES[verdicts.get(value)][index])
 
-    def test_the_table_holds_verdicts_or_callables(self) -> None:
+    def test_the_table_holds_literal_verdicts(self) -> None:
         from pcapkit.protocols.misc.pcapng.protocol import _PCAPNG_MIMIC, _wireshark_minor
+        from pcapkit.utilities.conformance import Rule
 
-        for site, engines in _PCAPNG_MIMIC.items():
-            for engine, verdict in engines.items():
-                with self.subTest(site=site, engine=engine):
-                    self.assertIn(engine, ENGINES[1:])
-                    self.assertTrue(callable(verdict) or verdict in ('accept', 'flag', 'refuse'))
-        self.assertIs(_PCAPNG_MIMIC['minor_version']['wireshark'], _wireshark_minor)
-        self.assertEqual((_wireshark_minor(2), _wireshark_minor(1), _wireshark_minor(3)),
-                         ('accept', 'refuse', 'refuse'))
+        for rule in _PCAPNG_MIMIC:
+            with self.subTest(site=rule.site, engines=rule.engines):
+                self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
+                self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
+        self.assertEqual([rule for rule in _PCAPNG_MIMIC if rule.site == 'minor_version' and 'wireshark' in rule.engines],
+                         [Rule('minor_version', 'wireshark', 'accept', when=_wireshark_minor),
+                          Rule('minor_version', 'wireshark', 'refuse')])
+        self.assertEqual((_wireshark_minor(2), _wireshark_minor(1), _wireshark_minor(3)), (True, False, False))
 
     def test_a_minor_version_other_than_0_or_2(self) -> None:
         from pcapkit.protocols.misc.pcapng.protocol import PCAPNG

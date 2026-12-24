@@ -308,19 +308,22 @@ class KeyTests(unittest.TestCase):
     def test_each_site_reads_its_key(self) -> None:
         from unittest import mock
 
+        from pcapkit.utilities.conformance import Rule, Rules
+        from pcapkit.utilities.exceptions import ProtocolError
+
         for module, name, key, layer, octets, reported in KEYS:
             path, _, cls_name = layer.rpartition('.')
             cls = getattr(importlib.import_module(f'pcapkit.protocols.internet.{path}'), cls_name)
             target = f'pcapkit.protocols.internet.{module}.{name}'
             raw = octets()
             kwargs = {'extension': True} if cls_name in ('IPv6_Route', 'HOPOPT', 'IPv6_Opts') else {}
-            for table, silent in (({key: {'dpkt': 'accept'}}, True), ({}, False)):
+            for table, silent in ((Rules(Rule(key, 'dpkt', 'accept')), True), (Rules(), False)):
                 with self.subTest(key=key, module=module, table=table):
                     refused = []  # type: list[str]
                     with mimic('dpkt'), mock.patch(target, table), collect_protocol_warnings() as caught:
                         try:
                             cls(raw, len(raw), **kwargs)
-                        except Exception as error:  # pylint: disable=broad-except
+                        except ProtocolError as error:
                             refused.append(str(error))
                     hit = [message for message in caught + refused if message.startswith(reported)]
                     self.assertEqual(not hit, silent, caught + refused)

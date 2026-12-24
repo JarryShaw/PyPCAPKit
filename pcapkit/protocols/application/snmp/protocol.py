@@ -76,7 +76,7 @@ from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.compat import StrEnum
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra
 
@@ -168,6 +168,14 @@ def load_pycrate(action: 'str') -> 'Any':
         raise ProtocolError(f'SNMP: {action} needs the optional "pycrate" dependency, '
                             'which is not installed; pip install pypcapkit[asn1]')
     return _PYCRATE
+
+
+def _rules(table: 'Mapping[str, Mapping[str, Verdict]]') -> 'Rules':
+    """A member's verdicts, given as its ``const`` module's ``{site: {engine:
+    verdict}}`` table, as the :class:`~pcapkit.utilities.conformance.Rules` its
+    ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`."""
+    return Rules(*(Rule(site, engine, verdict) for site, engines in table.items()
+                   for engine, verdict in engines.items()))
 
 
 def _unbounded(spec: 'Any') -> 'Any':
@@ -268,10 +276,10 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     __from_data__ = 'version'
     __version_field__ = True
 
-    #: Each site's verdicts, ``{site: {engine: verdict}}``, for
+    #: Each site's verdicts, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
     #: checks a site has its own, so a site a member shares reads that member's.
-    _mimic = {}  # type: dict[str, dict[str, Verdict]]
+    _mimic = Rules()
 
     ##########################################################################
     # Properties.

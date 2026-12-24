@@ -91,7 +91,8 @@ not (:issue:`3214`).
    :func:`~pcapkit.utilities.conformance.report` reports a value from that verdict
    and the specification's, the two cases above included. An option's Length is
    checked through :func:`~pcapkit.corekit.schema.option_length.check_length`,
-   which reads the engines' rules from such a table, refuses a Length that leaves
+   which reads the engines' rules from a ``{site: {engine: rule}}`` mapping of
+   its own, refuses a Length that leaves
    nothing to decode as a structural failure, and keeps its protocol's wording.
 *  **A table is** :class:`~pcapkit.utilities.conformance.Rule` **records of a**
    :class:`~pcapkit.utilities.conformance.Rules` **table**, ruled by the owner on
@@ -101,8 +102,11 @@ not (:issue:`3214`).
    name and a record an earlier one that always holds would hide. A verdict worked
    out from the octets is a literal verdict under a ``when`` predicate, and only a
    named decider choosing among several verdicts stands as the ``verdict`` itself.
-   A ``when`` is a lambda in a ``const`` module, which defines no function, and a
-   named function anywhere else.
+   A ``when`` is a lambda in a ``const`` module, which defines no function, and
+   anywhere else a named function, or a builtin or :mod:`operator` callable, as
+   ``bool`` or ``operator.not_``. ``engine_verdict`` reads a ``Rules`` table alone,
+   so a released ``{site: {engine: verdict}}`` mapping, as SNMP's, is read as
+   ``Rules`` by its member.
 *  **That path covers every verdict a site gives**, ruled by the owner on
    :issue:`4198`. ``engine_verdict`` calls a ``when`` and a decider with the
    octets its caller passes. A value its

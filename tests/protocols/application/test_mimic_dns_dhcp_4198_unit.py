@@ -76,26 +76,31 @@ class VerdictTests(unittest.TestCase):
                 with self.subTest(mimic=value, path=path), mimic(value):
                     self.assertEqual(self.outcome(func, path), OUTCOMES[verdicts.get(value)][index])
 
-    def test_the_tables_hold_verdicts_or_callables(self) -> None:
+    def test_the_tables_hold_literal_verdicts(self) -> None:
         from pcapkit.const.dhcp.option import Option
         from pcapkit.protocols.application.dhcp.protocol import (_DHCP_MIMIC, _wireshark_client_ndi,
                                                                  _wireshark_subnet_selection)
         from pcapkit.protocols.application.dns.protocol import _DNS_MIMIC, _dpkt_name_length
+        from pcapkit.utilities.conformance import Rule
 
         for table in (_DNS_MIMIC, _DHCP_MIMIC):
-            for site, engines in table.items():
-                for engine, verdict in engines.items():
-                    with self.subTest(site=site, engine=engine):
-                        self.assertIn(engine, ENGINES[1:])
-                        self.assertTrue(callable(verdict) or verdict in ('accept', 'flag', 'refuse'))
-        self.assertIs(_DNS_MIMIC['name_length']['dpkt'], _dpkt_name_length)
-        self.assertEqual((_dpkt_name_length(256), _dpkt_name_length(257)), ('accept', 'refuse'))
-        self.assertEqual(_DHCP_MIMIC[Option.Client_NDI], {'wireshark': _wireshark_client_ndi})
-        self.assertEqual(_DHCP_MIMIC[Option.Subnet_Selection_Option], {'wireshark': _wireshark_subnet_selection})
+            for rule in table:
+                with self.subTest(site=rule.site, engines=rule.engines):
+                    self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
+                    self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
+        self.assertEqual([rule for rule in _DNS_MIMIC if rule.site == 'name_length' and 'dpkt' in rule.engines],
+                         [Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
+                          Rule('name_length', 'dpkt', 'refuse')])
+        self.assertEqual((_dpkt_name_length(256), _dpkt_name_length(257)), (True, False))
+        self.assertEqual([rule for rule in _DHCP_MIMIC if rule.site == Option.Client_NDI],
+                         [Rule(Option.Client_NDI, 'wireshark', 'refuse', when=_wireshark_client_ndi),
+                          Rule(Option.Client_NDI, 'wireshark', 'accept')])
+        self.assertEqual([rule for rule in _DHCP_MIMIC if rule.site == Option.Subnet_Selection_Option],
+                         [Rule(Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection)])
         self.assertEqual([_wireshark_client_ndi(data) for data in (b'', b'\x01\x00', b'\x00\x00', b'\x01\x00\x00\x00')],
-                         ['refuse', 'refuse', 'accept', 'accept'])
+                         [True, True, False, False])
         self.assertEqual([_wireshark_subnet_selection(bytes(size)) for size in (0, 2, 5, 6, 8)],
-                         ['accept', None, None, None, 'accept'])
+                         [True, False, False, False, True])
 
     def test_a_dns_name_with_a_forward_pointer(self) -> None:
         from pcapkit.protocols.application.dns.protocol import DNS

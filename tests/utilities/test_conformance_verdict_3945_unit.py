@@ -7,7 +7,7 @@ its specification refuses it (#3316 B), and is warned of and still built where i
 specification allows it (#3359 A). With no verdict, a value its specification only
 finds odd is warned of and built too.
 :func:`~pcapkit.utilities.conformance.engine_verdict` reads a site's verdict for the
-engine ``PCAPKIT_MIMIC`` names from a table of ``{site: {engine: verdict}}``. The
+engine ``PCAPKIT_MIMIC`` names from a ``Rules`` table. The
 tests set
 :data:`pcapkit.utilities.contextvars.constructing` directly for each way a layer is
 built, and import :mod:`pcapkit` inside each test.
@@ -96,8 +96,10 @@ class EngineVerdictTests(unittest.TestCase):
     """``engine_verdict`` reads the engine's verdict, and :data:`None` as unset."""
 
     def test_each_engine(self) -> None:
-        from pcapkit.utilities.conformance import engine_verdict
+        from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 
+        table = Rules(*(Rule(site, engine, verdict) for site, engines in VERDICTS.items()
+                        for engine, verdict in engines.items()))
         expected = {
             None: {'a': None, 'b': None, 'c': None},
             'wireshark': {'a': 'accept', 'b': None, 'c': None},
@@ -107,7 +109,7 @@ class EngineVerdictTests(unittest.TestCase):
         for value, sites in expected.items():
             for site, verdict in sites.items():
                 with self.subTest(mimic=value, site=site), mimic(value):
-                    self.assertEqual(engine_verdict(VERDICTS, site), verdict)
+                    self.assertEqual(engine_verdict(table, site), verdict)
 
 
 if __name__ == '__main__':

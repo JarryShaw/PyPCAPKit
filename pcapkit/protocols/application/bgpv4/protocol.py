@@ -143,7 +143,7 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -153,7 +153,7 @@ if TYPE_CHECKING:
     from aenum import IntEnum
     from typing_extensions import Literal
 
-    from pcapkit.corekit.schema.option_length import Rule
+    from pcapkit.corekit.schema.option_length import Rule as LengthRule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
     from pcapkit.utilities.conformance import Verdict
@@ -591,61 +591,61 @@ def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
     return 'refuse' if len(data) < BGP_SCAPY_ATTRIBUTE_FIXED.get(code, 0) else 'accept'
 
 
-def _scapy_orfs(data: 'bytes') -> 'Verdict':
-    """What Scapy 2.8.0 does with octets past the SAFI of a ROUTE-REFRESH message.
+def _scapy_orfs(data: 'bytes') -> 'bool':
+    """Whether Scapy 2.8.0 refuses octets past the SAFI of a ROUTE-REFRESH message.
 
     Args:
         data: The octets.
 
     Returns:
-        ``'refuse'`` where ``BGPORF`` fails on them, read as one ORF: short of its
+        :data:`True` where ``BGPORF`` fails on them, read as one ORF: short of its
         four-octet header, holding a CP-ORF entry, or short of an Address Prefix
         ORF entry's fixed fields (``BGPORFEntryPacketListField``,
-        :file:`scapy/contrib/bgp.py`); ``'accept'`` otherwise.
+        :file:`scapy/contrib/bgp.py`); :data:`False` otherwise.
 
     """
     if not data:
-        return 'accept'
+        return False
     if len(data) < 4:
-        return 'refuse'
+        return True
     kind = data[1]
     remain = data[4:4 + int.from_bytes(data[2:4], 'big')]
     while remain and kind in (64, 65, 128):
         # NOTE: Scapy reads a CP-ORF entry by an AFI its ORF does not hold, which fails, and
         # sizes an Address Prefix ORF entry by its Maximum Length octet.
         if kind == 65 or len(remain) < 7:
-            return 'refuse'
+            return True
         remain = remain[8 + (remain[6] + 7) // 8:]
-    return 'accept'
+    return False
 
 
-def _wireshark_error_code(code: 'int') -> 'Optional[Literal["flag"]]':
-    """What Wireshark does with an Error Code the RFCs allow: ``'flag'`` where
+def _wireshark_error_code(code: 'int') -> 'bool':
+    """Whether Wireshark flags an Error Code the RFCs allow: :data:`True` where
     :data:`BGP_WIRESHARK_ERROR_CODES` does not list it, as
     ``dissect_bgp_notification`` knows no subcodes of it."""
-    return None if code in BGP_WIRESHARK_ERROR_CODES else 'flag'
+    return code not in BGP_WIRESHARK_ERROR_CODES
 
 
-def _wireshark_helper_mode(extended: 'bool') -> 'Optional[Literal["flag"]]':
-    """What Wireshark does with a Graceful Restart capability of no address family,
-    which the RFC allows and pcapkit warns of and builds (:issue:`3354`): ``'flag'``,
+def _wireshark_helper_mode(extended: 'bool') -> 'bool':
+    """Whether Wireshark flags a Graceful Restart capability of no address family,
+    which the RFC allows and pcapkit warns of and builds (:issue:`3354`): :data:`True`,
     but not in an OPEN of the extended format, whose parameters it misreads."""
-    return None if extended else 'flag'
+    return not extended
 
 
-def _wireshark_extended(extended: 'bool') -> 'Verdict':
-    """What Wireshark does with a parameter or capability breaking a rule:
-    ``'flag'`` in an OPEN of the extended format, as it reads a one-octet
-    Parameter Length there too, misreading each parameter, and ``'accept'``
+def _wireshark_extended(extended: 'bool', *_: 'Any') -> 'bool':
+    """Whether Wireshark flags a parameter or capability breaking a rule:
+    :data:`True` in an OPEN of the extended format, as it reads a one-octet
+    Parameter Length there too, misreading each parameter, and :data:`False`
     otherwise."""
-    return 'flag' if extended else 'accept'
+    return extended
 
 
-def _wireshark_parameter(extended: 'bool', size: 'int') -> 'Verdict':
-    """What Wireshark does with an Optional Parameter of a Type it does not know:
-    ``'flag'`` for one not empty, as it never steps past its value and misreads it
-    as further parameters, and otherwise as :func:`_wireshark_extended` has it."""
-    return 'flag' if size else _wireshark_extended(extended)
+def _wireshark_parameter(extended: 'bool', size: 'int') -> 'bool':
+    """Whether Wireshark flags an Optional Parameter of a Type it does not know:
+    one not empty, as it never steps past its value and misreads it as further
+    parameters, and otherwise as :func:`_wireshark_extended` has it."""
+    return bool(size) or _wireshark_extended(extended)
 
 
 def _as_read(verdict: 'Optional[Verdict]', them: 'bool' = False) -> 'str':
@@ -3525,7 +3525,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 raise ProtocolError(f'{self.alias}: {name} invalid entry: {value!r}')
         return values
 
-    def _check_bgp_size(self, name: 'str', data: 'bytes', rule: 'Rule') -> 'None':
+    def _check_bgp_size(self, name: 'str', data: 'bytes', rule: 'LengthRule') -> 'None':
         """Check a value's octets against those its format takes.
 
         Args:
@@ -3694,7 +3694,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         if type_ != 5:
             return 'accept'
-        return 'refuse' if 0 < len(data) < 4 else _scapy_orfs(data[4:])
+        return 'refuse' if 0 < len(data) < 4 or _scapy_orfs(data[4:]) else 'accept'
 
     def _scapy_bgp_attribute(self, code: 'Enum_PathAttribute', data: 'bytes',
                              rest: 'bytes') -> 'Verdict':  # pylint: disable=unused-argument
@@ -3714,12 +3714,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         return _scapy_attribute(int(code), data, self._bgp_context_width() or 2)
 
 
-def _wireshark_capability_past(extended: 'bool', past: 'bool', *_: 'Any') -> 'Verdict':
-    """What Wireshark does with a capability past its Capabilities parameter,
+def _wireshark_capability_past(extended: 'bool', past: 'bool', *_: 'Any') -> 'bool':
+    """Whether Wireshark flags a capability past its Capabilities parameter,
     given whether the OPEN is of the extended format and whether the capability
-    runs past the message: ``'refuse'`` past the message, where it throws, and
-    ``'flag'`` within it, or in an OPEN of the extended format."""
-    return 'flag' if extended or not past else 'refuse'
+    runs past the message: :data:`False` past the message, where it throws, and
+    :data:`True` within it, or in an OPEN of the extended format."""
+    return extended or not past
 
 
 def _wireshark_capability(reader: 'BGPv4', data: 'bytes', rest: 'bytes', extended: 'bool',
@@ -3747,31 +3747,47 @@ def _wireshark_routes(data: 'bytes', rest: 'bytes', detect: 'bool', read: 'bool'
 #: (:file:`dissectors/packet-bgp.c`) and Scapy 2.8.0's ``BGP`` layers
 #: (:file:`scapy/contrib/bgp.py`), and DPKT's ``TCP`` dispatches no port to its
 #: ``BGP`` (:ref:`mimic-mode-bgpv4`).
-_MIMIC_RULES = {
+_MIMIC_RULES = Rules(
     # A Marker not all ones (RFC 4271, section 4.1).
-    'marker': {'wireshark': _wireshark_marker, 'scapy': 'refuse'},
+    Rule('marker', 'scapy', 'refuse'),
+    Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),
+    Rule('marker', 'wireshark', 'refuse'),
     # A Type IANA leaves unassigned or reserves.
-    'type': {'wireshark': BGPv4._mimic_bgp_message, 'scapy': 'accept'},
+    Rule('type', 'scapy', 'accept'),
+    Rule('type', 'wireshark', BGPv4._mimic_bgp_message),
     # A KEEPALIVE's or an OPEN's Length, and an Error Code, Wireshark flags.
-    'flagged': {'wireshark': 'flag', 'scapy': 'accept'},
+    Rule('flagged', 'wireshark', 'flag'),
+    Rule('flagged', 'scapy', 'accept'),
     # Any other rule, which neither engine checks.
-    'rule': {'wireshark': 'accept', 'scapy': 'accept'},
+    Rule('rule', ('wireshark', 'scapy'), 'accept'),
     # The Data of a NOTIFICATION message (RFC 4271, section 4.5).
-    'notification': {'wireshark': BGPv4._mimic_bgp_notification},
+    Rule('notification', 'wireshark', BGPv4._mimic_bgp_notification),
     # The octets past the SAFI of a ROUTE-REFRESH message (RFC 7313, section 3.2).
-    'orfs': {'wireshark': _wireshark_orfs, 'scapy': _scapy_orfs},
+    Rule('orfs', 'wireshark', _wireshark_orfs),
+    Rule('orfs', 'scapy', 'refuse', when=_scapy_orfs),
+    Rule('orfs', 'scapy', 'accept'),
     # A parameter breaking a rule, and a capability's, in an OPEN of either format.
-    'extended': {'wireshark': _wireshark_extended, 'scapy': 'accept'},
-    'parameter': {'wireshark': _wireshark_parameter, 'scapy': 'accept'},
-    'capability_past': {'wireshark': _wireshark_capability_past, 'scapy': _scapy_first_capability},
-    'capability': {'wireshark': _wireshark_capability, 'scapy': _scapy_first_capability},
-    'capability_rule': {'wireshark': lambda extended, *_: _wireshark_extended(extended),
-                        'scapy': _scapy_first_capability},
+    Rule('extended', 'scapy', 'accept'),
+    Rule('extended', 'wireshark', 'flag', when=_wireshark_extended),
+    Rule('extended', 'wireshark', 'accept'),
+    Rule('parameter', 'scapy', 'accept'),
+    Rule('parameter', 'wireshark', 'flag', when=_wireshark_parameter),
+    Rule('parameter', 'wireshark', 'accept'),
+    Rule('capability_past', 'wireshark', 'flag', when=_wireshark_capability_past),
+    Rule('capability_past', 'wireshark', 'refuse'),
+    Rule('capability_past', 'scapy', _scapy_first_capability),
+    Rule('capability', 'wireshark', _wireshark_capability),
+    Rule('capability', 'scapy', _scapy_first_capability),
+    Rule('capability_rule', 'wireshark', 'flag', when=_wireshark_extended),
+    Rule('capability_rule', 'wireshark', 'accept'),
+    Rule('capability_rule', 'scapy', _scapy_first_capability),
     # A value the RFCs allow and Wireshark flags, warned of and built (#3359).
-    'error_code': {'wireshark': _wireshark_error_code},
-    'helper_mode': {'wireshark': _wireshark_helper_mode},
+    Rule('error_code', 'wireshark', 'flag', when=_wireshark_error_code),
+    Rule('helper_mode', 'wireshark', 'flag', when=_wireshark_helper_mode),
     # An attribute value (RFC 7606, section 5).
-    'attribute': {'wireshark': BGPv4._mimic_bgp_attribute, 'scapy': BGPv4._scapy_bgp_attribute},
+    Rule('attribute', 'wireshark', BGPv4._mimic_bgp_attribute),
+    Rule('attribute', 'scapy', BGPv4._scapy_bgp_attribute),
     # The Withdrawn Routes or the NLRI of an UPDATE message.
-    'routes': {'wireshark': _wireshark_routes, 'scapy': 'accept'},
-}  # type: dict[str, dict[str, Union[Verdict, Callable[..., Optional[Verdict]]]]]
+    Rule('routes', 'scapy', 'accept'),
+    Rule('routes', 'wireshark', _wireshark_routes),
+)
