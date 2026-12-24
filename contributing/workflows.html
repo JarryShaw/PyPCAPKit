@@ -2684,8 +2684,9 @@ a helper, under a negation too;</p></li>
 <li><p>a flag or name bound more than once, or one, or the module a flag is read through,
 that a scope around the gate binds;</p></li>
 <li><p>in a module that may rebind its own names, as through <code class="docutils literal notranslate"><span class="pre">globals()</span></code>, <code class="docutils literal notranslate"><span class="pre">setattr</span></code>,
-<code class="docutils literal notranslate"><span class="pre">exec</span></code> or a <a class="reference external" href="https://docs.python.org/3/library/unittest.mock.html#module-unittest.mock" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">unittest.mock</span></code></a> patch of the module, every flag and name a gate
-reads (a patch naming its attribute, only that name);</p></li>
+<code class="docutils literal notranslate"><span class="pre">exec</span></code> or a <a class="reference external" href="https://docs.python.org/3/library/unittest.mock.html#module-unittest.mock" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">unittest.mock</span></code></a> patch of the module, or of an object it cannot
+tell from the module, every flag and name a gate reads (a patch naming its
+attribute, only that name, and one whose attribute it cannot read, every name);</p></li>
 <li><p>an inline gate whose source text another gate of the module reads differently;</p></li>
 <li><p>a flag read through its module that the gating module also defines, whose
 <code class="docutils literal notranslate"><span class="pre">(module,</span> <span class="pre">flag)</span></code> key would hold both; and</p></li>
