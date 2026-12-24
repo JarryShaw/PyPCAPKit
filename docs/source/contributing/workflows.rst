@@ -1968,7 +1968,13 @@ requiring nothing:
   attribute, only that name, and one whose attribute it cannot read, every name),
   that object being one whose chain holds an attribute a store may set to the
   module, or one an import or string patch finds among the ``sys.modules`` entries
-  the module sets, read by key (:issue:`4233`). Beyond DictDumper, a namespace only
+  the module sets, read by key (:issue:`4233`). A string ``patch``,
+  ``patch.multiple`` or ``patch.dict`` target is read the way
+  :func:`pkgutil.resolve_name` finds it, a ``:`` parting two parts as a ``.`` does,
+  as that chain off an import of its first part, so one through such an attribute or
+  a part naming the module patches its name; a ``%``-built one is read as Python
+  builds it from what the scan spells (:issue:`4237`). Beyond DictDumper, a
+  namespace only
   read by an item, ``in``, a reading method or call sets nothing, as does a constant
   or a ``lambda`` of one stored under any name. A ``getattr`` by a name not read, or
   one holding ``patch``, off :mod:`unittest`, ``mock``, :mod:`sys`, :mod:`importlib`,
@@ -1984,8 +1990,20 @@ requiring nothing:
   ``methodcaller``, a ``lambda`` called in place, or a module-level ``lambda`` or
   ``def`` whose whole body returns ``getattr`` or a call of it, reads as one by that
   name, as do ``__getattribute__``, bound or not, and an item of ``vars()``,
-  ``__dict__`` or ``__builtins__``; :mod:`sys` reached as another module's attribute,
-  as ``os.sys``, or given by name to ``importlib.import_module``, is :mod:`sys`. A
+  ``__dict__`` or ``__builtins__``. One, ``operator.attrgetter`` or ``methodcaller``
+  reached any way but as such a call, as a default, an argument, an element or a
+  ``class`` attribute, by a name bound otherwise too or passed on, given through ``*``,
+  or ``__builtins__`` by a key not spelt, patches any name (:issue:`4237`). Read
+  nowhere are a ``getattr`` of ``__getattribute__``, a ``:=`` name passed on,
+  ``reduce`` given ``initial=``, ``inspect.getattr_static`` and
+  ``globals()['getattr']``; a patcher held in a tuple, a ``class`` attribute, a
+  ``def``'s return value or an argument rather than by a name bound to it; a patcher,
+  ``getattr`` or ``setattr`` a repository module binds for the test module to import;
+  a module another repository module runs by ``pkgutil.resolve_name`` or
+  ``runpy.run_module``, which is not followed as an import is; and a ``sys.modules``
+  entry another module sets to the test module; :mod:`sys` reached as another
+  module's attribute, as ``os.sys``, or given by name to ``importlib.import_module``,
+  is :mod:`sys`. A
   ``patch.dict`` target bound once to a string reads as it, and one the scan cannot
   spell that is no dict, call of one or attribute chain may be ``sys.modules``; a
   ``setattr``, ``__setattr__``, patch, or item store, ``operator.setitem`` or
@@ -2009,8 +2027,17 @@ requiring nothing:
   importer, with a string the scan cannot spell is still read as binding none;
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
-  ``(module, flag)`` key would hold both; and
-* a ``skipUnless`` whose condition is hidden behind ``*`` or ``**``.
+  ``(module, flag)`` key would hold both;
+* a ``skipUnless`` whose condition is hidden behind ``*`` or ``**``; and
+* a ``skipUnless`` a collected module reaches other than as a decorator of a class, a
+  method or a module-level function called as an attribute, through ``getattr`` of its
+  name or by a name bound only to it, as ``su = unittest.skipUnless`` binds ``su``:
+  through ``functools.partial``, an element, a call in place of ``@``, on a nested
+  function, off what holds such a name, or by a name bound to it and to something
+  else, the refusal naming its line (:issue:`4237`). Read nowhere are one in a module
+  pytest does not collect, as on a base class, and a ``getattr`` of it by a name the
+  scan cannot spell, by another name, through ``functools.partial`` or
+  ``operator.attrgetter``, or an item of ``vars()`` or ``__dict__``.
 
 A flag whose condition is not a distribution, as a ``shutil.which`` or ``os.name`` one,
 is named in ``NON_DISTRIBUTION_FLAGS`` instead (:issue:`4224`).

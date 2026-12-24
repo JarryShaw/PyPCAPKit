@@ -1689,6 +1689,300 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
 
+    def test_a_tree_is_rewritten_once_however_many_readers_ask(self) -> None:
+        """A module's ``getattr`` spellings are rewritten once per tree, so the readers that each ask for them, its own
+        writes and what it patches, share one copy, and the tree itself is left as parsed (#4237)."""
+        # pylint: disable=protected-access
+        tree = ast.parse("import functools\nfrom unittest import mock\nget = functools.partial(getattr)\n"
+                         "get(mock, 'patch')('pcapkit.X')\n")
+        before = ast.dump(tree)
+        bindings = {name: [None if value is None else ast.dump(value) for value in values]
+                    for name, values in _dependency_gates._bindings_of(tree).items()}
+        rewritten = _dependency_gates._getattrs(tree)
+        self.assertIsNot(rewritten, tree)
+        self.assertIs(_dependency_gates._getattrs(tree), rewritten)
+        _dependency_gates._patched(tree, 'test_read_unit')
+        _dependency_gates._patched(tree, 'test_read_unit')
+        self.assertEqual(ast.dump(tree), before)
+        self.assertEqual({name: [None if value is None else ast.dump(value) for value in values]
+                          for name, values in _dependency_gates._bindings_of(tree).items()}, bindings)
+
+    def test_a_string_target_through_a_part_that_may_hold_the_module_patches_its_name(self) -> None:
+        """A string ``patch``, ``patch.multiple`` or ``patch.dict`` target is read the way
+        :func:`pkgutil.resolve_name` finds it, a ``:`` parting two parts as a ``.`` does: through a part a store,
+        ``setattr`` or a creating patch may set to the module, a part where a store's name is not read, or a part
+        naming the module, it patches its name, spelt from constants or by ``%`` too; through another module, or with
+        no owner, none (#4237)."""
+        probe = 'import os\nimport sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        module = 'sys.modules[__name__]'
+        stored = f'os.path.mm = {module}\n'
+        refused = {
+            'a string patch without new': f"{stored}mock.patch('os.path.mm.N').start()",
+            'a string patch with autospec': f"{stored}mock.patch('os.path.mm.N', autospec=True).start()",
+            'a string built from constants': f"{stored}mock.patch('os.path.' + 'mm.N', 1).start()",
+            'a string parted by a colon': f"{stored}mock.patch('os.path:mm.N', 1).start()",
+            'patch.multiple': f"{stored}mock.patch.multiple('os.path.mm', N='yaml').start()",
+            'patch.multiple parted by a colon': f"{stored}mock.patch.multiple('os.path:mm', N='yaml').start()",
+            'patch.dict of its __dict__': f"{stored}mock.patch.dict('os.path.mm.__dict__', N='yaml').start()",
+            'a patch.object creating the attribute': (f"mock.patch.object(os.path, 'mm', {module}, create=True).start()"
+                                                      "\nmock.patch('os.path.mm.N', 'yaml').start()"),
+            'a store through a name': f"p = os.path\np.mm = {module}\nmock.patch('os.path.mm.N', 'yaml').start()",
+            'setattr by another name': f"put = setattr\nput(os.path, 'mm', {module})\nmock.patch('os.path.mm.N', 1)",
+            'a store whose name is not read': (f"setattr(os.path, os.environ['K'], {module})\n"
+                                               "mock.patch('os.path.mm.N', 1)"),
+            'a store in a def': f"def f():\n    os.path.mm = {module}\n\n\nf()\nmock.patch('os.path.mm.N', 1).start()",
+            'a patch decorating a def': f"{stored}@mock.patch('os.path.mm.N', 1)\ndef f():\n    pass\n",
+            'a part naming it, then a name': "mock.patch('tests.test_read_unit.X.N', 1).start()",
+            'a part naming it, then a class attribute': (f"class C:\n    m = {module}\n\n\n"
+                                                         "mock.patch('tests.test_read_unit.C.m.N', 'yaml').start()"),
+            'it parted by a colon': "mock.patch('tests:test_read_unit.N', 1).start()",
+            '%c of a character': f"{stored}mock.patch('os.path.m%c.N' % 'm', 'yaml').start()",
+            'an empty precision': f"{stored}mock.patch('os.path.mm%.s.N' % 'x', 'yaml').start()",
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'another module': "mock.patch('os.path.N', 1).start()\nmock.patch('os:path.N', 1).start()",
+            'patch.multiple and patch.dict of another': (
+                "mock.patch.multiple('os.path', N='yaml').start()\nmock.patch.dict('os.environ', N='1').start()"),
+            'it parted by a colon, another name': "mock.patch('tests:test_read_unit.Z', 1).start()",
+            'a target of no owner': "mock.patch('N', 1)",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_name_bound_only_to_skip_unless_gates_as_skip_unless_does(self) -> None:
+        """A ``skipUnless`` called by a name bound only to it, through a chain of such names too, or through
+        ``getattr`` of its name, gates as ``unittest.skipUnless`` does (#4237)."""
+        shapes = {
+            'an assigned alias': ('skip_unless = unittest.skipUnless\n', 'skip_unless'),
+            'an imported alias': ('from unittest import skipUnless as su\n', 'su'),
+            'a chained alias': ('first = unittest.skipUnless\nsecond = first\n', 'second'),
+            'a getattr of its name': ('', "getattr(unittest, 'skipUnless')"),
+        }
+        for label, (bind, decorator) in shapes.items():
+            with self.subTest(case=label):
+                module = write_module(self.tmp_path, 'test_alias_unit.py',
+                                      f"import unittest\n{bind}HAS_X = False\n\n\n@{decorator}(HAS_X, 'skip')\n"
+                                      'class Tests(unittest.TestCase):\n    pass\n')
+                self.assertEqual([gate.flag for gate in _dependency_gates.module_gates(module)], ['HAS_X'])
+
+    def test_a_skip_unless_reached_any_other_way_is_refused_naming_its_line(self) -> None:
+        """A ``skipUnless`` reached in a collected module other than as a decorator a gate is read from, through
+        ``functools.partial``, an element, a call in place of ``@``, on a nested function, or by a name bound to it
+        as an attribute of what holds it, is refused, and the refusal names its line (#4237)."""
+        shapes = {
+            'through partial': "@functools.partial(unittest.skipUnless)(HAS_X, 'skip')  # refused\nclass Tests(T):\n"
+                               '    pass\n',
+            'an element': "@[unittest.skipUnless][0](HAS_X, 'skip')  # refused\nclass Tests(T):\n    pass\n",
+            'called in place': ("class Tests(T):\n    pass\n\n\n"
+                                "Tests = unittest.skipUnless(HAS_X, 'skip')(Tests)  # refused\n"),
+            'on a nested def': ("def make():\n    @unittest.skipUnless(HAS_X, 'skip')  # refused\n"
+                                '    def test_it(self):\n        pass\n    return test_it\n'),
+            'off what holds it': ("class H:\n    s = unittest.skipUnless\n\n\n@H.s(HAS_X, 'skip')  # refused\n"
+                                  'class Tests(T):\n    pass\n'),
+            'by a name bound otherwise too': ("try:\n    from unittest import skipUnless as su\nexcept ImportError:\n"
+                                              "    su = None\n\n\n@su(HAS_X, 'skip')  # refused\n"
+                                              'class Tests(T):\n    pass\n'),
+        }
+        header = 'import functools\nimport unittest\nT = unittest.TestCase\nHAS_X = False\n'
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                module = write_module(self.tmp_path, 'test_stray_unit.py', header + body)
+                line = next(number for number, text in enumerate((header + body).splitlines(), 1)
+                            if text.endswith('# refused'))
+                with self.assertRaisesRegex(AssertionError, rf'test_stray_unit\.py:{line} reaches '):
+                    _dependency_gates.module_gates(module)
+
+    def test_limit_a_skip_unless_by_an_unread_getattr_or_namespace_item_is_read_nowhere(self) -> None:
+        """A stated limit: a ``skipUnless`` reached by a ``getattr`` of a name the scan cannot spell, by another name
+        or through ``functools.partial``, by ``operator.attrgetter``, or as an item of ``vars()`` or ``__dict__``
+        gates at runtime, but is neither read nor refused (#4237)."""
+        shapes = {
+            'a built name': "getattr(unittest, 'skipUn' + 'less')",
+            'getattr by another name': "g(unittest, 'skipUnless')",
+            'getattr through partial': "functools.partial(getattr, unittest)('skipUnless')",
+            'attrgetter': "operator.attrgetter('skipUnless')(unittest)",
+            'an item of vars()': "vars(unittest)['skipUnless']",
+            'an item of __dict__': "unittest.__dict__['skipUnless']",
+        }
+        header = 'import functools\nimport operator\nimport unittest\ng = getattr\nHAS_X = False\n\n\n'
+        for label, decorator in shapes.items():
+            with self.subTest(case=label):
+                module = write_module(self.tmp_path, 'test_unread_unit.py',
+                                      f"{header}@{decorator}(HAS_X, 'skip')\nclass Tests(unittest.TestCase):\n"
+                                      '    pass\n')
+                self.assertEqual(_dependency_gates.module_gates(module), ())
+
+    def test_limit_a_skip_unless_in_a_module_pytest_does_not_collect_is_read_nowhere(self) -> None:
+        """A stated limit: a ``skipUnless`` on a base class in a module pytest does not collect gates the collected
+        subclasses at runtime, but is neither read nor refused, since such a base gates real suites (#4237)."""
+        root = self.tmp_path / 'suite'
+        (root / 'tests').mkdir(parents=True)
+        write_module(root / 'tests', '_base.py', "import unittest\nHAS_X = False\n\n\n"
+                     "@unittest.skipUnless(HAS_X, 'skip')\nclass Base(unittest.TestCase):\n    pass\n")
+        write_module(root / 'tests', 'test_sub_unit.py', 'from tests._base import Base\n\n\n'
+                     'class Tests(Base):\n    pass\n')
+        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
+                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
+            _dependency_gates.gated_scopes.cache_clear()
+            try:
+                self.assertEqual(_dependency_gates.gated_scopes(), ())
+            finally:
+                _dependency_gates.gated_scopes.cache_clear()
+
+    def test_a_getattr_or_attrgetter_reached_any_way_but_as_a_call_patches_any_name(self) -> None:
+        """A ``getattr`` reached any way but as a call of it, so that what it gets is not read, patches any name: as
+        a default, an argument, a dict value or a ``class`` attribute, through ``staticmethod`` or ``__call__``, by a
+        name bound in one arm, twice or passed on, by a ``partial`` of it bound and passed on, given its object or
+        name through ``*``; so do ``operator.attrgetter`` and what it makes, passed on, and ``__builtins__`` reached
+        by a key not spelt. A ``partial`` of a ``partial`` of it, ``__builtins__['getattr']``, a name bound to it
+        and ``reduce`` of it read as it (#4237)."""
+        probe = ('import functools\nimport os\nimport sys\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        entry = "['zz'] = sys.modules[__name__]\nmock.patch('zz.N', 'yaml').start()"
+        patch = "('tests.test_read_unit.N', 'yaml').start()"
+        refused = {
+            '__builtins__ by a key not spelt': f"__builtins__[os.environ['K']](sys, 'modules'){entry}",
+            'given through *': f"a = (sys, 'modules')\ngetattr(*a){entry}",
+            'a default': f"def f(g=getattr):\n    return g(sys, 'modules')\n\n\nf(){entry}",
+            'an argument': f"def f(g):\n    return g(sys, 'modules')\n\n\nf(getattr){entry}",
+            'a dict value': f"{{'g': getattr}}['g'](sys, 'modules'){entry}",
+            'staticmethod': f"class K:\n    g = staticmethod(getattr)\n\n\nK.g(sys, 'modules'){entry}",
+            'a class attribute': f"class K:\n    g = getattr\n\n\nK.g(sys, 'modules'){entry}",
+            '__call__': f"getattr.__call__(sys, 'modules'){entry}",
+            'a name bound in one arm': (
+                f"if os.environ.get('K'):\n    g = getattr\nelse:\n    g = len\ng(sys, 'modules'){entry}"),
+            'a name bound twice': f"g = len\ng = getattr\ng(sys, 'modules'){entry}",
+            'a name passed on': f"g = getattr\n\n\ndef f(h):\n    return h(sys, 'modules')\n\n\nf(g){entry}",
+            'a partial bound and passed on': (
+                f"p = functools.partial(getattr, sys)\n\n\ndef f(q):\n    return q('modules')\n\n\nf(p){entry}"),
+            'a patcher through *': f"a = (mock, 'patch')\ngetattr(*a){patch}",
+            'an attrgetter passed on': (
+                f"import operator\n\n\ndef f(a):\n    return a(mock)\n\n\nf(operator.attrgetter('patch')){patch}"),
+            'an attrgetter bound and passed on': (
+                "import operator\nag = operator.attrgetter('patch')\n\n\ndef f(a):\n    return a(mock)\n\n\n"
+                f"f(ag){patch}"),
+            'attrgetter itself passed on': (
+                f"import operator\n\n\ndef f(a):\n    return a('patch')(mock)\n\n\nf(operator.attrgetter){patch}"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        read = {
+            'a partial bound and called': "p = functools.partial(getattr, os)\nx = p('sep')",
+            'a partial of a partial bound and called': (
+                "p = functools.partial(functools.partial(getattr), os)\nx = p('sep')"),
+            "__builtins__['getattr']": "x = __builtins__['getattr'](os, 'sep')",
+            'a name bound to it and called': "g = getattr\nx = g(os, 'sep')",
+            'reduce': "x = functools.reduce(getattr, ['path', 'sep'], os)",
+            "builtins' getattr by a name": "import builtins\nga = builtins.getattr\nx = ga(os, 'sep')",
+        }
+        for label, body in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_limit_a_getattr_through_getattribute_a_walrus_passed_on_or_reduce_initial_is_read_nowhere(self) -> None:
+        """A stated limit: a ``getattr`` of ``__getattribute__``, a name bound by ``:=`` and passed on, and
+        ``reduce`` of ``getattr`` given ``initial=`` are each read as a plain call, so what they reach is not read
+        (#4237)."""
+        probe = ('import functools\nimport os\nimport sys\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        entry = "['zz'] = sys.modules[__name__]\nmock.patch('zz.N', 'yaml').start()"
+        shapes = {
+            'getattr of __getattribute__': f"getattr(sys, '__getattribute__')('modules'){entry}",
+            'a name bound by := and passed on': (
+                f"(g := getattr)(os, 'sep')\n\n\ndef f(h):\n    return h(sys, 'modules')\n\n\nf(g){entry}"),
+            'reduce given initial=': f"functools.reduce(getattr, ['modules'], initial=sys){entry}",
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_limit_a_patcher_held_but_by_a_name_or_got_unread_is_read_nowhere(self) -> None:
+        """A stated limit: a patcher held in a tuple, a ``class`` attribute, a ``def``'s return value or an
+        argument, rather than by a name bound to it, and one got through ``inspect.getattr_static`` or
+        ``globals()['getattr']``, are not read, so a patch through any reads its gate (#4237)."""
+        probe = 'import inspect\nfrom unittest import mock\nfrom importlib.util import find_spec\n'
+        target = "('tests.test_read_unit.N', 'yaml').start()"
+        shapes = {
+            'a tuple': f't = (mock.patch,)\nt[0]{target}',
+            'a class attribute': f'class K:\n    p = mock.patch\n\n\nK.p{target}',
+            "a def's return value": f'def p():\n    return mock.patch\n\n\np(){target}',
+            'an argument': f'def f(p):\n    p{target}\n\n\nf(mock.patch)',
+            'inspect.getattr_static': f"inspect.getattr_static(mock, 'patch'){target}",
+            "globals()['getattr']": f"globals()['getattr'](mock, 'patch'){target}",
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+        self.assertEqual(readings(self, self.tmp_path, f"{probe}p = mock.patch\np{target}\nN = 'dpkt'\n",
+                                  'find_spec(N) is not None'), (frozenset(),) * 2)
+
+    def suite_reading(self, files: 'dict[str, str]', body: 'str') -> 'frozenset[str]':
+        """What :data:`GATED`'s flag requires in a test module of a throwaway suite holding ``files`` beside it,
+        its header ``body``."""
+        root = self.tmp_path / f'suite{len(list(self.tmp_path.iterdir()))}'
+        (root / 'tests').mkdir(parents=True)
+        for name, text in {'__init__.py': '', **files}.items():
+            write_module(root / 'tests', name, text)
+        module = write_module(root / 'tests', 'test_read_unit.py', GATED.format(
+            header='import sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n' + body
+            + "\nN = 'dpkt'\n", condition='find_spec(N) is not None'))
+        caches = [value for value in vars(_dependency_gates).values() if hasattr(value, 'cache_clear')]
+        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
+                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
+            for cache in caches:
+                cache.cache_clear()
+            try:
+                return _dependency_gates.module_flag_requirements(module)['HAS_X']
+            finally:
+                for cache in caches:
+                    cache.cache_clear()
+
+    def test_a_string_target_through_an_import_binding_another_name_reads_its_own_module(self) -> None:
+        """A string target whose first part an import binds to a module of another name, ``import tests.x as t``,
+        reads ``t`` as :func:`pkgutil.resolve_name` does, a module this scan supplies, not ``tests.x``; one through
+        ``from tests import x`` reads its dotted name, and a ``patch.object`` of either reads the module it holds
+        (#4237)."""
+        shapes = {
+            'a string through an alias import': "import tests.x as t\nmock.patch('t.N', 'yaml').start()",
+            'an object through an alias import': "import tests.x as t\nmock.patch.object(t, 'N', 'yaml').start()",
+            'a string through a from import': "from tests import x\nmock.patch('tests.x.N', 'yaml').start()",
+            'an object through a from import': "from tests import x\nmock.patch.object(x, 'N', 'yaml').start()",
+        }
+        for label, body in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading({'x.py': 'Y = 1\n'}, body), frozenset({'dpkt'}))
+
+    def test_limit_a_value_or_sys_modules_entry_a_repository_module_holds_is_read_nowhere(self) -> None:
+        """A stated limit: a patcher or ``getattr`` a repository module binds and the test module imports, and a
+        ``sys.modules`` entry a repository module sets to the test module, are not read, so a patch through either
+        reads its gate (#4237)."""
+        hh = "import sys\nsys.modules['hh'] = sys.modules['tests.test_read_unit']\n"
+        shapes = {
+            'a patcher imported': ({'_one.py': 'from unittest import mock\nq = mock.patch.object\n'},
+                                   "from tests._one import q\nq(sys.modules[__name__], 'N', 'yaml').start()"),
+            'getattr imported': ({'_one.py': 'g = getattr\n'},
+                                 "from tests._one import g\ng(sys, 'modules')['zz'] = sys.modules[__name__]\n"
+                                 "mock.patch('zz.N', 'yaml').start()"),
+            'a string patch of an entry set elsewhere': ({'_hh.py': hh},
+                                                         "from tests import _hh\nmock.patch('hh.N', 'yaml').start()"),
+            'a patch.object of an entry set elsewhere': (
+                {'_hh.py': hh}, "from tests import _hh\nmock.patch.object(sys.modules['hh'], 'N', 'yaml').start()"),
+        }
+        for label, (files, body) in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+
     def test_every_getattr_spelling_and_sys_modules_reach_is_read(self) -> None:
         """A ``getattr`` called by a name bound to it, as ``builtins.getattr``, through ``functools.partial``,
         ``functools.reduce``, ``operator.attrgetter`` or ``methodcaller``, or ``__getattribute__``, an item of a
