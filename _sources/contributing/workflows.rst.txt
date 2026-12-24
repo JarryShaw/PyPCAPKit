@@ -1970,7 +1970,22 @@ requiring nothing:
   module, or one an import or string patch finds among the ``sys.modules`` entries
   the module sets, read by key (:issue:`4233`). Beyond DictDumper, a namespace only
   read by an item, ``in``, a reading method or call sets nothing, as does a constant
-  or a ``lambda`` of one stored under any name;
+  or a ``lambda`` of one stored under any name. A ``getattr`` by a name not read, or
+  one holding ``patch``, off :mod:`unittest`, ``mock``, :mod:`sys`, :mod:`importlib`,
+  :mod:`builtins` or a module of this repository patches any name, unless that module
+  binds no patcher by its own statements, or its package, a class of it too, never
+  names ``mock`` or ``patch`` nor builds a string naming one (:issue:`4236`); a name a
+  ``for`` over a tuple of strings binds, and no ``global`` or ``nonlocal`` declares,
+  reads as each of them. A module along the import that writes ``sys.modules`` itself
+  hides it. A module's own statements do not follow a patcher got through a star
+  import, a package's re-export or a call's return; to tell a submodule from a name
+  its package binds, a star import counts only the strings of an ``__all__`` display
+  touched nowhere else. Not read are a ``getattr`` off a local, a parameter, ``self``
+  or a call, a ``sys.modules`` key the scan cannot spell, a patcher another module
+  stores on an attribute of a repository module or class, as ``pkg.sub = m`` and
+  ``pkg.helper.C.p = m`` do, and any other owner. A package that runs ``exec`` or
+  ``eval``, or calls ``getattr(builtins, ...)`` or an importer, with a string the scan
+  cannot spell is still read as binding none;
 * an inline gate whose source text another gate of the module reads differently;
 * a flag read through its module that the gating module also defines, whose
   ``(module, flag)`` key would hold both; and
