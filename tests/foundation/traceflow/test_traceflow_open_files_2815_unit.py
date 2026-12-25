@@ -194,7 +194,7 @@ class TraceOpenFileTests(unittest.TestCase):
     def test_an_error_closes_every_file(self) -> None:
         """#2815: a frame that fails to write closes the files kept open, then propagates."""
         trace, handles = self.tracer()
-        with mock.patch.object(trace._foutio, '_append_value', side_effect=OSError(28, 'No space left')), \
+        with mock.patch.object(trace._foutio, 'write_block', side_effect=OSError(28, 'No space left')), \
                 self.assertRaises(OSError):
             trace(self.packet(3, 40000))
         self.assertEqual(trace._fopen, {})

@@ -242,10 +242,6 @@ DISTINCTIVE = (10 ** 6, 10 ** 9, 0x1A2B3C4D)
 #: module whose own protocol owns a constant of that value, or that reads one.
 #: Sorted, so that entries for unrelated modules land apart (#2615).
 NOT_A_COPY = {
-    ('pcapkit/dumpkit/common.py', 'codepoint > 65535'):
-        'above the Basic Multilingual Plane, needs a UTF-16 surrogate pair, not an IP length',
-    ('pcapkit/dumpkit/common.py', 'ord(char) > 65535'):
-        'the last code point of the Basic Multilingual Plane, not an IP length',
     ('pcapkit/foundation/engines/dpkt.py', 'pkt.ts_high << 32'):
         'a bit width: the high half of a 64-bit timestamp',
     ('pcapkit/foundation/engines/dpkt.py', 'version == 6'):

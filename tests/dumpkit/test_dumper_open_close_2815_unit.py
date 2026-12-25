@@ -158,7 +158,7 @@ class DumperOpenCloseTests(unittest.TestCase):
             def __call__(self, value: 'Any', name: 'Any' = None) -> 'Any':
                 return self
 
-            def _append_value(self, value: 'Any', file: 'Any', name: 'Any') -> None:
+            def write_block(self, value: 'Any', file: 'Any', *, name: 'Any') -> None:
                 raise AssertionError('written')
 
         for output in (NotImplementedIO, OwnCall, OwnCallDumper):

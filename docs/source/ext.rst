@@ -810,11 +810,11 @@ The output dumpers and their formats:
 +----------------------------------+------------------------------------------------+------------------+
 | PCAP-NG (``pcapng``)             | :class:`pcapkit.dumpkit.pcapng.PCAPNGIO`       | ``.pcapng``      |
 +----------------------------------+------------------------------------------------+------------------+
-| XML (``xml``/``plist``)          | :class:`dictdumper.plist.PLIST`                | ``.plist``       |
+| XML (``xml``/``plist``)          | :class:`dictdumper.formats.plist.PLIST`        | ``.plist``       |
 +----------------------------------+------------------------------------------------+------------------+
-| JSON (``json``)                  | :class:`dictdumper.json.JSON`                  | ``.json``        |
+| JSON (``json``)                  | :class:`dictdumper.formats.json.JSON`          | ``.json``        |
 +----------------------------------+------------------------------------------------+------------------+
-| Text (``txt``/``text``/``tree``) | :class:`dictdumper.tree.Tree`                  | ``.txt``         |
+| Text (``txt``/``text``/``tree``) | :class:`dictdumper.formats.tree.Tree`          | ``.txt``         |
 +----------------------------------+------------------------------------------------+------------------+
 
 Samples
@@ -849,25 +849,26 @@ whose full implementation is :mod:`pcapkit.dumpkit.pcap`:
        # and keep any state later frames need.
        def __init__(self, fname: 'str', *, ...) -> 'None':
            self._fnum = 1  # initialise frame number counter to 1
+           self._fields = {...}  # keep what the header needs, for _dump_header
 
-           super().__init__(fname, ...)  # initialise base class
+           super().__init__(fname)  # initialise base class, which takes the name only
 
        # NOTE: Overridden because PCAP is binary, so the file reopens in binary
        # rather than text mode.
-       def __call__(self, value: 'Frame', name: 'Optional[str]' = None) -> 'MyDumper':
+       def __call__(self, value: 'Frame', *, name: 'object' = None) -> 'MyDumper':
            with open(self._file, 'ab') as file:
-               self._append_value(value, file, name or f'Frame {self._fnum}')  # append value to the file
+               self.write_block(value, file, name=name or f'Frame {self._fnum}')  # append value to the file
            return self
 
        # NOTE: Called on initialisation, to write the file header.
-       def _dump_header(self, *, ...) -> 'None':
-           packet = Header(...)  # create PCAP header instance based on the given arguments
+       def _dump_header(self) -> 'None':
+           packet = Header(...)  # create PCAP header instance from self._fields
 
            with open(self._file, 'wb') as file:
                file.write(packet.data)  # write the header to the output file
 
        # NOTE: Write one packet, here as a PCAP frame.
-       def _append_value(self, value: 'Frame', file: 'IO[bytes]', name: 'str') -> 'None':
+       def write_block(self, value: 'Frame', file: 'IO[bytes]', *, name: 'object') -> 'None':
            packet = Frame(...)  # create PCAP frame instance based on the given arguments
 
            file.write(packet.data)  # write the frame to the output file

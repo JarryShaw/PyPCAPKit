@@ -95,7 +95,6 @@ RESTORED = {
                                                   'context=None)'),
     'pcapkit.protocols.internet.ipv4.protocol.IPv4': ('(file, length=None, /, *, version=None, layer=None, '
                                                       'protocol=None, context=None)'),
-    'pcapkit.dumpkit.pcap.PCAPIO': '(fname, *, protocol, byteorder=sys.byteorder, nanosecond=False, **kwargs)',
     'pcapkit.foundation.reassembly.ipv4.reassembly.IPv4': '(*, strict=True, store=True, timeout=None)',
     'pcapkit.foundation.traceflow.tcp.traceflow.TCP': ("(*, fout='./tmp', format='pcap', byteorder=sys.byteorder, "
                                              'nanosecond=False, bidirectional=True, analyze=False, timeout=None)'),
@@ -109,11 +108,13 @@ RESTORED = {
 
 #: Classes whose signature is left to the other handlers: a class not yet
 #: finalised, whose ``__init__`` is generated on its first construction; a class
-#: whose ``__new__`` takes parameters of its own; a class with no ``__new__`` at all.
+#: whose ``__new__`` takes parameters of its own; a class with no ``__new__`` at all,
+#: such as ``PCAPIO`` since DictDumper 1.0's ``Dumper`` dropped its own (#3699).
 LEFT_ALONE = (
     'pcapkit.protocols.application.ftp.data.FTP',
     'pcapkit.corekit.fields.strings.DecodedString',
     'pcapkit.foundation.extraction.Extractor',
+    'pcapkit.dumpkit.pcap.PCAPIO',
 )
 
 
@@ -211,7 +212,7 @@ class ClassSignatureTests(OwnImportTestCase):
         return self.conf.restore_class_signature(self.app, what, name, resolve(name), {}, CATCH_ALL, None)
 
     def test_classes_get_their_init_parameters(self) -> 'None':
-        """Each renders ``(*args, **kwargs)`` by default, or ``PCAPIO`` its base's ``(fname, **kwargs)``."""
+        """Each renders ``(*args, **kwargs)`` by default."""
         for name, expected in RESTORED.items():
             with self.subTest(name=name):
                 self.assertEqual(self.restore(name), (expected, None))
@@ -272,6 +273,20 @@ class ClassSignatureTests(OwnImportTestCase):
                 self.assertIsNone(self.restore(name))
         self.assertIsNone(self.restore('pcapkit.protocols.application.ftp.protocol.FTP', what='attribute'))
         self.library.assert_not_called()
+
+    def test_a_class_with_no_new_renders_its_init(self) -> 'None':
+        """Autodoc reads ``PCAPIO``'s ``__init__`` itself, which DictDumper 0.8's ``Dumper.__new__`` hid (#3699)."""
+        # pylint: disable=import-outside-toplevel
+        from sphinx.ext.autodoc.preserve_defaults import update_defvalue
+        from sphinx.util.inspect import signature, stringify_signature
+
+        cls = resolve('pcapkit.dumpkit.pcap.PCAPIO')
+        self.assertIs(cls.__new__, object.__new__)
+        init = cls.__init__
+        with mock.patch.object(init, '__signature__', None, create=True):
+            update_defvalue(self.app, init, True)
+            self.assertEqual(stringify_signature(signature(init, bound_method=True), show_annotation=False),
+                             '(fname, *, protocol, byteorder=sys.byteorder, nanosecond=False, **kwargs)')
 
     def test_new_with_parameters_is_left_to_autodoc(self) -> 'None':
         """Walking past it would restore the base's ``(*args, **kwargs)`` over ``(value, raw)``.

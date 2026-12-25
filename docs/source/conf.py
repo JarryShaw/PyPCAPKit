@@ -205,8 +205,8 @@ IEEE_DESIGNATION = re.compile(r'(?P<number>\d+(?:\.\d+)*[A-Za-z]*)-(?P<year>\d{4
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),
-    # ``latest`` is DictDumper 1.0, which drops the 0.8 modules ``dictdumper<1`` installs (#3698).
-    'dictdumper': ('https://dictdumper.jarryshaw.me/en/v0.8.5/', None),
+    # The release ``dictdumper>=1`` admits, whose modules the docs cross-reference (#3699).
+    'dictdumper': ('https://dictdumper.jarryshaw.me/en/v1.0.0/', None),
     'chardet': ('https://chardet.readthedocs.io/en/latest/', None),
     'dpkt': ('https://dpkt.readthedocs.io/en/latest/', None),
     'scapy': ('https://scapy.readthedocs.io/en/latest/', None),
@@ -1209,7 +1209,8 @@ def hidden_init(cls: type) -> 'Optional[FunctionType]':
     wins over the ``__init__`` that names the parameters, and ``FTP`` rendered as
     ``FTP(*args, **kwargs)``. A ``__new__`` deeper in the MRO wins over a nearer
     ``__init__`` too, so :class:`~pcapkit.dumpkit.pcap.PCAPIO` rendered the
-    ``(fname, **kwargs)`` of :class:`dictdumper.dumper.Dumper` (:issue:`1860`).
+    ``(fname, **kwargs)`` of DictDumper 0.8's ``Dumper.__new__`` (:issue:`1860`),
+    which 1.0 no longer defines (:issue:`3699`).
 
     The MRO is walked as :func:`inspect.signature` walks it, but past each
     ``__new__`` that only passes its arguments through, or only picks the class

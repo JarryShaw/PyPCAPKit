@@ -37,11 +37,8 @@ class BaseDumper:
     def object_hook(self, value):
         return {'base': value}
 
-    def _encode_func(self, value):
-        def encode(encoded_value, file):
-            file.write(repr(encoded_value))
-
-        return encode
+    def write(self, value, file):
+        file.write(repr(self.object_hook(value)))
 
 
 class IdentityDumper:
@@ -57,7 +54,7 @@ class IdentityDumper:
     def object_hook(self, value: 'object') -> 'object':
         return value
 
-    def _encode_func(self, value: 'object') -> 'object':
+    def write(self, value: 'object', file: 'object') -> 'None':
         raise NotImplementedError
 
 
@@ -81,16 +78,16 @@ def plist_like_dumper() -> 'object':
     """A dumper whose ``output`` shares PLIST's class identity, not its file I/O.
 
     :func:`~pcapkit.dumpkit.common.make_dumper` decides whether to escape from
-    ``issubclass(output, dictdumper.plist.PLIST)``, so the stub has to inherit
+    ``issubclass(output, dictdumper.formats.plist.PLIST)``, so the stub has to inherit
     the real writer -- but nothing here writes a report, and PLIST's
     ``__init__`` opens a file.
 
     """
-    import dictdumper.plist
+    import dictdumper.formats.plist
 
     from pcapkit.dumpkit.common import make_dumper
 
-    class PlistLikeDumper(dictdumper.plist.PLIST):
+    class PlistLikeDumper(dictdumper.formats.plist.PLIST):
         def __init__(self, *args: 'object', **kwargs: 'object') -> None:  # pylint: disable=super-init-not-called
             pass
 
@@ -204,7 +201,7 @@ class DumpkitCommonTests(unittest.TestCase):
         self.assertEqual(rich['enum'], 'RichEnum::VALUE [2]')
         self.assertEqual(rich['label'], 'value-2')
         self.assertEqual(dumper.object_hook(object())['base'].__class__, object)
-        self.assertEqual(dumper.default(object()), 'fallback')
+        self.assertEqual(dumper.__type__[object], '_append_fallback')
 
         file = io.StringIO()
         dumper._append_fallback(SlotObject(), file)
@@ -223,13 +220,13 @@ class DumpkitCommonTests(unittest.TestCase):
     def test_make_dumper_object_hook_leaves_strings_and_enum_renderings_unescaped(self) -> None:
         """GitHub issue #772: escaping is the writer's own job, not this hook's.
 
-        ``dictdumper.plist.PLIST`` (which is also what ``'xml'`` maps to --
+        ``dictdumper.formats.plist.PLIST`` (which is also what ``'xml'`` maps to --
         see ``Extractor.__output__``) used to interpolate every
         ``<string>``/``<key>`` value straight into its markup with no entity
         escaping at all, so a value containing ``&``, ``<`` or ``>`` broke the
         document it was embedded in. Filed upstream as JarryShaw/DictDumper#125
         and fixed there in ``dictdumper`` 0.8.5 (DictDumper#123):
-        :func:`dictdumper.plist.encode_xml` now escapes a value itself. So
+        :func:`dictdumper.utilities.escape.encode_xml` now escapes a value itself. So
         :meth:`~pcapkit.dumpkit.common.make_dumper.DictDumper.object_hook` no
         longer escapes anything on the way out, for *any* ``output`` -- a plain
         :class:`str`, an enum rendered by
@@ -258,7 +255,7 @@ class DumpkitCommonTests(unittest.TestCase):
     def test_make_dumper_never_rebuilds_or_escapes_a_mapping(self) -> None:
         """GitHub issue #772, the half the hook above cannot reach.
 
-        ``PLIST._append_dict`` in :mod:`dictdumper.plist` writes a key as
+        ``PLIST._append_dict`` in :mod:`dictdumper.formats.plist` writes a key as
         ``'<key>{item}</key>'.format(item=item)`` and
         ``JSON._append_object`` into ``'"{item}": '``, then call
         ``_encode_value`` on the *value*, never on the key -- so
@@ -370,7 +367,7 @@ class DumpkitIOTests(unittest.TestCase):
             null = NotImplementedIO(str(null_path))
             self.assertEqual(null.kind, 'null')
             self.assertIs(null({'ignored': True}), null)
-            null._append_value({'ignored': True}, io.StringIO(), '')
+            null.write_block({'ignored': True}, io.StringIO(), name='')
 
             pcap_path = pathlib.Path(tempdir) / 'sample.pcap'
             dumper = PCAPIO(str(pcap_path), protocol=LinkType.ETHERNET,

@@ -102,8 +102,8 @@ class FrameRecord(Info):
     The mapping is the engine's own dissection of the frame, which every trace
     format that takes a mapping writes unchanged. Beside it, as
     attributes the mapping does not show, it carries what the PCAP trace dumper
-    reads of a frame -- :meth:`PCAPIO._append_value
-    <pcapkit.dumpkit.pcap.PCAPIO._append_value>` takes ``packet``,
+    reads of a frame -- :meth:`PCAPIO.write_block
+    <pcapkit.dumpkit.pcap.PCAPIO.write_block>` takes ``packet``,
     ``frame_info`` and ``time_epoch`` -- so a ``'pcap'`` trace writes the
     frame's record too (:issue:`1507`). A key of the mapping and an attribute
     of the same name stay apart: ``record['packet']`` is the engine's, and

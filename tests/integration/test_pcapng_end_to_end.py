@@ -183,7 +183,7 @@ class PcapngUnescapedKeyTests(EndToEndTestCase):
     """The ``json`` report of :file:`test.pcapng`, whose mapping keys need escaping.
 
     The fixture's decryption secrets block keys its TLS key log entries by a raw
-    :class:`bytes` client random. ``dictdumper.json.JSON._append_object`` used
+    :class:`bytes` client random. DictDumper 0.8's ``JSON._append_object`` used
     to write a mapping key into a ``json`` report without escaping it (GitHub
     issue #1152), and the report parsed only because :mod:`pcapkit.dumpkit`
     escaped the key itself. Fixed upstream in ``dictdumper`` 0.8.5

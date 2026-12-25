@@ -3,7 +3,7 @@
 
 The fixture's decryption secrets block keys its TLS key log entries by a raw
 :class:`bytes` client random, whose repr holds both a ``"`` and a ``\\``.
-:class:`dictdumper.json.JSON` wrote that key unescaped, and :func:`json.load`
+:class:`dictdumper.formats.json.JSON` wrote that key unescaped, and :func:`json.load`
 stopped at line 1019 with ``Expecting ':' delimiter``.
 
 This module is fixture-tier by its ``_regression.py`` name -- ``test.pcapng`` is

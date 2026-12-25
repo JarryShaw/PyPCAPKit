@@ -11,22 +11,19 @@ classes with.
 """
 import builtins
 import collections
+import copy
 import datetime
 import decimal
 import enum
 import inspect
 import ipaddress
-import json
-import re
-import string
 import types
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import aenum
+import dictdumper
 import dictdumper.dumper
-import dictdumper.json
-import dictdumper.plist
-import dictdumper.tree
+from dictdumper.utilities.io import Record
 
 from pcapkit.corekit.infoclass import Info, _dump_excluded
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict
@@ -41,25 +38,14 @@ __all__ = ['make_dumper']
 
 
 if TYPE_CHECKING:
-    from typing import Any, Collection, DefaultDict, Iterator, Optional, TextIO, Type
+    from typing import Any, Callable, Collection, DefaultDict, Iterator, Optional, TextIO, Type
 
     from dictdumper.dumper import Dumper as ABCDumper
-    from typing_extensions import Literal
 
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.
 logger = get_logger(__name__)
-
-#: re.Pattern: A character XML 1.0 does not allow anywhere in a document, not
-#: even as a character reference: every C0 control other than tab, LF and CR,
-#: the surrogates, and ``U+FFFE``/``U+FFFF`` (XML 1.0, production ``[2] Char``).
-_XML_ILLEGAL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
-
-#: frozenset[str]: Characters :meth:`dictdumper.json.JSON._append_string`
-#: writes as themselves or through its escape table rather than as a
-#: ``\uXXXX`` escape.
-_JSON_PRINTABLE = frozenset(string.printable)
 
 
 class DumperBase(dictdumper.dumper.Dumper):  # pylint: disable=abstract-method
@@ -292,38 +278,24 @@ def _object_name(value: 'Any') -> 'str':
     return qualname
 
 
-def _surrogate_pairs(text: 'str') -> 'str':
-    """Split every character above ``U+FFFF`` in ``text`` into its UTF-16 surrogate pair.
+def writer_kwargs(writer: 'Callable[..., Any]', kwargs: 'dict[str, Any]') -> 'dict[str, Any]':
+    """Select the keywords a writer takes from the header fields for it.
 
     Args:
-        text: Text to split.
+        writer: Writer class, or a factory making one.
+        kwargs: Header fields, such as ``protocol`` and ``byteorder``.
 
     Returns:
-        ``text`` with each astral character (above ``U+FFFF``) replaced by the
-        two lone-surrogate code points :func:`json.dumps` would write it as;
-        every other character is returned unchanged.
-
-    Note:
-        This is for :mod:`dictdumper.json`'s *key* path, which escapes a
-        mapping key through its module-level :func:`~dictdumper.json.encode_string`
-        directly rather than through an overridable method (:issue:`1261`).
-        That function already escapes a lone surrogate as a
-        four-digit ``\\uXXXX`` sequence -- it is only a *pair* of code points
-        above ``U+FFFF`` it cannot spell -- so splitting first and handing it
-        the pair is enough; no change to :func:`~dictdumper.json.encode_string`
-        itself is needed.
+        ``kwargs`` whole where ``writer`` takes ``**kwargs``, else only the
+        keywords it declares, since a :mod:`dictdumper` writer refuses any
+        other (:issue:`3699`).
 
     """
-    chars = []  # type: list[str]
-    for char in text:
-        codepoint = ord(char)
-        if codepoint > 0xFFFF:
-            codepoint -= 0x10000
-            chars.append(chr(0xD800 + (codepoint >> 10)))
-            chars.append(chr(0xDC00 + (codepoint & 0x3FF)))
-        else:
-            chars.append(char)
-    return ''.join(chars)
+    params = inspect.signature(writer).parameters.values()
+    if any(param.kind is param.VAR_KEYWORD for param in params):
+        return kwargs
+    names = {param.name for param in params if param.kind in (param.POSITIONAL_OR_KEYWORD, param.KEYWORD_ONLY)}
+    return {key: val for key, val in kwargs.items() if key in names}
 
 
 def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
@@ -367,19 +339,6 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
        (:issue:`2815`).
 
     """
-    # NOTE: ``plist`` (and ``'xml'``) still needs XML-1.0-unspellable strings written
-    # as bytes (#1262) and aware datetimes in UTC (#1448); ``dictdumper`` escapes the rest.
-    is_plist_output = issubclass(output, dictdumper.plist.PLIST)
-    # NOTE: ``dictdumper.json`` escapes a character above ``U+FFFF`` as one long
-    # ``\uXXXX``; the overrides below write a surrogate pair instead (#1261).
-    is_json_output = issubclass(output, dictdumper.json.JSON)
-    # NOTE: ``dictdumper.plist`` skips every ``None`` value and item, so a
-    # ``plist`` report would lack keys the ``json`` one has (#1257).
-    keep_none = issubclass(output, dictdumper.plist.PLIST)
-    # NOTE: ``dictdumper.tree`` hands a ``complex`` to ``math.isnan``, which
-    # raises ``TypeError`` (#1266).
-    tree_numbers = issubclass(output, dictdumper.tree.Tree)
-
     def excluded(info: 'Info | MultiDict[Any, Any]') -> 'Collection[Any]':
         """Return the keys of ``info`` the writer leaves out.
 
@@ -452,11 +411,21 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
     #: open instead (:issue:`2815`).
     holds_text = takes_fields and output.__call__ is dictdumper.dumper.Dumper.__call__
 
-    class DictDumper(output):
+    #: Every value no other entry takes is written by ``_append_fallback``. Outside
+    #: Tree, whose number writer takes a :class:`complex`, one is written as its
+    #: string, as before DictDumper 1.0 gave it a record (:issue:`3699`).
+    entries = {object: '_append_fallback'}  # type: dict[type, Any]
+    if not issubclass(output, dictdumper.Tree):
+        entries[complex] = str
+
+    #: ``output`` as the base class, which a type checker cannot read from a variable.
+    base = output  # type: Any
+
+    class DictDumper(base):
         """Customised :class:`~dictdumper.dumper.Dumper` object."""
 
         if takes_fields:
-            def __call__(self, value: 'Any', name: 'Optional[str]' = None) -> 'Any':
+            def __call__(self, value: 'Any', *, name: 'object' = None) -> 'Any':
                 """Dump a new block.
 
                 Args:
@@ -479,19 +448,40 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
 
                     While :meth:`open` keeps the file open, the block is
                     written there, then flushed, so the file on disk holds
-                    every block written, as when each call closed it.
+                    every block written, as when each call closed it. As
+                    :meth:`dictdumper.dumper.Dumper.__call__` does, the block
+                    is encoded in memory first, and a write or flush that
+                    fails is cut back off the file, so a block that raises
+                    leaves the file and the dumper as they were. If cutting it
+                    back fails too, the exception says so in a note.
 
                 """
                 if isinstance(value, (Info, MultiDict, ProtocolBase)):
                     value = fields(value)
                 file = self._handle if holds_text else None
                 if file is None:
-                    return super().__call__(value, name)
+                    return super().__call__(value, name=name)
                 # NOTE: :meth:`dictdumper.dumper.Dumper.__call__`'s body, on the file kept open.
-                self._append_value(value, file, name)
-                self._sptr = file.tell()  # pylint: disable=attribute-defined-outside-init
-                file.write(self._hend)
-                file.flush()
+                state = {key: copy.copy(val) if isinstance(val, (dict, list, set)) else val
+                         for key, val in vars(self).items()}
+                appending = False
+                try:
+                    record = Record(self._sptr)
+                    self.write_block(value, cast('TextIO', record), name=name)
+                    appending = True
+                    self._append(record.getvalue(), file)
+                    file.flush()
+                except BaseException as exc:
+                    self.__dict__.clear()
+                    self.__dict__.update(state)
+                    if appending:
+                        # NOTE: :meth:`dictdumper.dumper.Dumper._restore`, on the file kept open.
+                        try:
+                            self._append('', file)
+                            file.flush()
+                        except OSError as err:
+                            exc.add_note(f'{self._file} was not restored ({err})')
+                    raise
                 return self
 
         if holds_text:
@@ -507,9 +497,9 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
 
                 """
                 if self._handle is None:
-                    # NOTE: the mode and default encoding :meth:`dictdumper.dumper.Dumper.__call__`
+                    # NOTE: the mode, encoding and newlines :meth:`dictdumper.dumper.Dumper.__call__`
                     # opens with, so the octets written are the same.
-                    self._handle = builtins.open(self._file, 'r+')  # pylint: disable=consider-using-with,unspecified-encoding
+                    self._handle = builtins.open(self._file, 'r+', encoding='utf-8', newline='')  # pylint: disable=consider-using-with
 
             def close(self) -> 'None':
                 """Close the file :meth:`open` kept open; later calls open it themselves.
@@ -525,6 +515,8 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
             # NOTE: a writer with a ``__call__`` of its own opens its file itself.
             open = DumperBase.open
             close = DumperBase.close
+
+        __type__ = entries
 
         #: Objects :meth:`_append_fallback` is expanding, by :func:`id` -- the
         #: one being written and every one enclosing it.
@@ -543,12 +535,12 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                 Converted object, unescaped; the writer escapes it.
 
             Notes:
-                :meth:`~dictdumper.dumper.Dumper._encode_value` -- and so this
+                :meth:`~dictdumper.dumper.Dumper.encode` -- and so this
                 method -- is called once per node the dumper writes, however
                 deeply nested. A mapping *key* never reaches this method at
-                all: :meth:`~dictdumper.plist.PLIST._append_dict` and
-                :meth:`~dictdumper.json.JSON._append_object` write and escape a
-                key straight from the mapping. An :class:`~pcapkit.corekit.multidict.OrderedMultiDict`
+                all: :meth:`~dictdumper.formats.plist.PLIST._append_dict` and
+                :meth:`~dictdumper.formats.json.JSON._append_object` write and
+                escape a key straight from the mapping. An :class:`~pcapkit.corekit.multidict.OrderedMultiDict`
                 becomes a :class:`list` of single-key :class:`dict` objects,
                 each of which comes back through the :class:`dict` branch, and
                 so does an :class:`~pcapkit.corekit.infoclass.OrderedMultiInfo`,
@@ -612,165 +604,7 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                     result = render_enum(o)
             else:
                 result = super().object_hook(o)
-
-            # NOTE: XML 1.0 cannot spell some characters, even as a reference, so
-            # a PLIST string holding one is written as ``<data>``, as bytes are (#1262).
-            if is_plist_output and isinstance(result, str) and _XML_ILLEGAL.search(result) is not None:
-                return result.encode('utf-8', 'surrogatepass')
             return result
-
-        if is_plist_output:
-            def _append_date(self, value: 'datetime.date', file: 'TextIO') -> 'None':
-                """Call this function to write date contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    An aware value is converted to UTC first, and a naive one
-                    is taken as UTC; neither :mod:`dictdumper` nor
-                    :func:`plistlib.dump` (without its 3.13+ ``aware_datetime``
-                    flag) converts it. :meth:`super` formats it to whole
-                    seconds, as the ``<date>`` grammar has no fractional part
-                    (:issue:`1448`); the exact value stays in a neighbouring
-                    field, a :class:`~decimal.Decimal` ``*_epoch`` such as
-                    ``time_epoch`` for frames and PCAP-NG blocks and options,
-                    and the raw ``ntp_timestamp`` or ``pmip_timestamp`` for MH
-                    options.
-
-                """
-                if isinstance(value, datetime.datetime) and value.tzinfo is not None:
-                    value = value.astimezone(datetime.timezone.utc)
-                super()._append_date(value, file)
-
-        if keep_none:
-            def _append_dict(self, value: 'dict[Any, Any]', file: 'TextIO') -> 'None':
-                """Call this function to write dict contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    Each :data:`None` value is first converted through
-                    :meth:`~dictdumper.plist.PLIST._encode_value`, whose own
-                    rendering of it is ``{'type': 'NoneType', 'value': 'None'}``,
-                    so that the writer does not skip it.
-
-                """
-                value = {key: self._encode_value(val) if val is None else val for key, val in value.items()}
-                super()._append_dict(value, file)
-
-            def _append_array(self, value: 'list[Any]', file: 'TextIO') -> 'None':
-                """Call this function to write array contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    As :meth:`_append_dict`, for each :data:`None` item.
-
-                """
-                value = [self._encode_value(item) if item is None else item for item in value]
-                super()._append_array(value, file)
-
-        if is_json_output:
-            def _append_object(self, value: 'dict[Any, Any]', file: 'TextIO') -> 'None':
-                """Call this function to write object (mapping) contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    :meth:`dictdumper.json.JSON._append_object` escapes each key
-                    through :func:`dictdumper.json.encode_string`, not
-                    :meth:`_append_string`, and it writes a character above
-                    ``U+FFFF`` as one five- or six-digit escape
-                    (:issue:`1261`). Each such key is split into its UTF-16
-                    surrogate pair first, with :func:`_surrogate_pairs`, so it
-                    is written as :func:`json.dumps` writes it.
-
-                """
-                if any(isinstance(key, str) and any(ord(char) > 0xFFFF for char in key)
-                       for key in value):
-                    value = {
-                        _surrogate_pairs(key) if isinstance(key, str) else key: val
-                        for key, val in value.items()
-                    }
-                super()._append_object(value, file)
-
-            def _append_string(self, value: 'str', file: 'TextIO') -> 'None':
-                """Call this function to write string contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    :meth:`dictdumper.json.JSON._append_string` writes every
-                    other character as ``'\\u{0:04x}'.format(ord(char))``, which
-                    for a code point above ``U+FFFF`` yields five or six hex
-                    digits that a reader takes as one escape and literal text
-                    (:issue:`1261`). This writes such a character as a
-                    UTF-16 surrogate pair instead, as :func:`json.dumps` does, and
-                    every other character exactly as the upstream writer does.
-
-                """
-                text = []  # type: list[str]
-                for char in value:
-                    if char in _JSON_PRINTABLE:
-                        text.append(dictdumper.json.ESCAPE_DCT.get(char, char))
-                    else:
-                        text.append(json.dumps(char)[1:-1] if ord(char) > 0xFFFF else f'\\u{ord(char):04x}')
-                file.write('"' + ''.join(text) + '"')
-
-        if tree_numbers:
-            def _append_number(self, value: 'int | float | complex', file: 'TextIO') -> 'None':
-                """Call this function to write number contents.
-
-                Args:
-                    self: Dumper instance.
-                    value: Content to be dumped.
-                    file: Output file.
-
-                Notes:
-                    A :class:`complex` value is written as ``-> (1+2j)``, with
-                    ``NaN`` and ``Infinity`` spelt in either part as
-                    :meth:`dictdumper.tree.Tree._append_number` spells them for a
-                    :class:`float`; every other number is written by the
-                    upstream writer.
-
-                """
-                if not isinstance(value, complex):
-                    return super()._append_number(value, file)
-                text = str(value).replace('nan', 'NaN').replace('inf', 'Infinity')
-                file.write(f'-> {text}')
-                return None
-
-        def default(self, o: 'Any') -> 'Literal["fallback"]':  # pylint: disable=unused-argument
-            """Check content type for function call.
-
-            Args:
-                self: Dumper instance.
-                o: Object to check.
-
-            Returns:
-                Fallback string.
-
-            Notes:
-                Called when :meth:`dictdumper.dumper.Dumper.default` finds no
-                suitable function for dumping; pairs with ``_append_fallback``.
-
-            """
-            return 'fallback'
 
         def _append_fallback(self, value: 'Any', file: 'TextIO') -> 'None':
             """Fallback function for dumping.
@@ -781,8 +615,8 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
                 file: File object to write.
 
             Notes:
-                Called when :meth:`dictdumper.dumper.Dumper.default` finds no
-                suitable function for dumping; pairs with ``default``.
+                The writer :attr:`__type__` names for every value no other
+                entry takes.
 
                 A class, module or routine is written as its name rather than
                 expanded, since its attributes reach the whole type graph
@@ -846,8 +680,6 @@ def make_dumper(output: 'Type[ABCDumper]') -> 'Type[ABCDumper]':
             """
             # NOTE: through ``object_hook``, so the keys and strings built here are
             # converted as every other value is.
-            value = self.object_hook(value)
-            func = self._encode_func(value)
-            func(value, file)
+            self.write(value, file)
 
     return DictDumper

@@ -29,8 +29,8 @@ packet data to a formatted output file:
        accTitle: The Dumper Class Hierarchy
        accDescr {
            Flowchart: DictDumper's Dumper is the base of other customisation, of the
-           built-in dumpers Tree, XML, whose subclass is PLIST, and JSON, whose
-           deprecated subclass is VueJS, and of DumperBase. DumperBase is the base of
+           built-in dumpers Tree, XML, whose subclass is PLIST, and JSON, and of
+           DumperBase. DumperBase is the base of
            the PyPCAPKit dumpers PCAPIO, PCAPNGIO, NotImplementedIO and Dumper, which
            user customisation derives.
        }
@@ -40,7 +40,6 @@ packet data to a formatted output file:
        subgraph builtins [Built-in Dumpers]
            Tree & XML & JSON
            XML --> PLIST
-           JSON -- deprecated --x VueJS
        end
        A --> Tree & XML & JSON
 
@@ -52,13 +51,12 @@ packet data to a formatted output file:
        PLIST ~~~ DumperBase
        NotImplementedIO ~~~ Dumper
 
-       click A "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.dumper.html#dictdumper.dumper.Dumper"
+       click A "https://dictdumper.jarryshaw.me/en/v1.0.0/dictdumper.dumper.html#dictdumper.dumper.Dumper"
 
-       click Tree "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.tree.html#dictdumper.tree.Tree"
-       click XML "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.xml.html#dictdumper.xml.XML"
-       click JSON "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.json.html#dictdumper.json.JSON"
-       click PLIST "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.plist.html#dictdumper.plist.PLIST"
-       click VueJS "https://dictdumper.jarryshaw.me/en/v0.8.5/dictdumper.vuejs.html#dictdumper.vuejs.VueJS"
+       click Tree "https://dictdumper.jarryshaw.me/en/v1.0.0/dictdumper.formats.tree.html#dictdumper.formats.tree.Tree"
+       click XML "https://dictdumper.jarryshaw.me/en/v1.0.0/dictdumper.formats.xml.html#dictdumper.formats.xml.XML"
+       click JSON "https://dictdumper.jarryshaw.me/en/v1.0.0/dictdumper.formats.json.html#dictdumper.formats.json.JSON"
+       click PLIST "https://dictdumper.jarryshaw.me/en/v1.0.0/dictdumper.formats.plist.html#dictdumper.formats.plist.PLIST"
 
        click DumperBase "common.html#pcapkit.dumpkit.common.DumperBase"
        click Dumper "common.html#pcapkit.dumpkit.common.Dumper"
