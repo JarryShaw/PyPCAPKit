@@ -195,7 +195,10 @@ rather than remembered:
    constant key into ``globals()``, ``vars()`` or ``locals()``, which refuses
    only a probe whose chain holds that key (:func:`_own_keys`). It reaches
    :mod:`sys` and :mod:`importlib` through ``getattr``, ``vars()``, a
-   ``__dict__``, ``__import__`` and ``import_module`` too, ``setattr`` through
+   ``__dict__``, ``__import__`` and ``import_module`` too, :mod:`sys` as another
+   module's attribute, as ``os.sys``, and ``importlib._bootstrap`` as
+   ``_frozen_importlib``, its other name, as JarryShaw/DictDumper@e8f152c reads
+   it (:func:`_also`, #4250), ``setattr`` through
    ``functools.partial`` and ``__setattr__``, and a writing method, as
    ``update`` or ``__ior__``, of anything under either (:data:`_WRITING`). The
    namespace of either, ``vars()`` or a ``__dict__``, a value out of it or out
@@ -1241,6 +1244,25 @@ _PROBED = _SEARCHED | frozenset({'modules'})
 #: The modules under :mod:`importlib` a chain off it may name.
 _IMPORTLIB_MODULES = frozenset({'abc', 'machinery', 'metadata', 'readers', 'resources', 'simple', 'util',
                                 '_abc', '_bootstrap', '_bootstrap_external'})
+#: The modules of :mod:`importlib` the interpreter also binds by another name, as JarryShaw/DictDumper@e8f152c reads
+#: ``_frozen_importlib`` as ``importlib._bootstrap`` (#4250).
+_FROZEN = {'_frozen_importlib': 'importlib._bootstrap', '_frozen_importlib_external': 'importlib._bootstrap_external'}
+
+
+def _also(paths: 'frozenset[str]') -> 'frozenset[str]':
+    """``paths``, dotted names, and what each is as well: :mod:`sys` from an attribute ``sys`` of another module on,
+    as ``os.sys.path`` is ``sys.path``, and a module of :data:`_FROZEN` by its :mod:`importlib` name (#4250)."""
+    if not any('.sys' in path or path.startswith('_frozen_importlib') for path in paths):
+        return paths
+    found = set(paths)
+    for path in paths:
+        parts = path.split('.')
+        if parts[0] in _FROZEN:
+            parts[:1] = _FROZEN[parts[0]].split('.')
+            found.add('.'.join(parts))
+        if 'sys' in parts[1:]:
+            found.add('.'.join(parts[len(parts) - 1 - parts[::-1].index('sys'):]))
+    return frozenset(found)
 
 
 def _probe_paths(name: 'str', tree: 'ast.Module', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
@@ -1335,15 +1357,15 @@ class _Trust:
         """The dotted names ``node`` may be, ``*`` for a part the scan cannot spell: a name bound only by imports,
         or once to what it reads, an attribute, ``getattr`` of one, an item or ``get`` of what ``vars()`` or a
         ``__dict__`` is the namespace of, an entry of ``sys.modules``, and what ``__import__`` or
-        ``import_module`` is given; :data:`None` for anything else."""
+        ``import_module`` is given, each with what :func:`_also` reads it as too; :data:`None` for anything else."""
         def reach(child: 'Optional[ast.AST]') -> 'Optional[frozenset[str]]':
             return self._reach(child, seen)
 
         def joined(base: 'Optional[frozenset[str]]', key: 'Optional[ast.AST | str]') -> 'Optional[frozenset[str]]':
             spelt = _spelt(key, self._own) if isinstance(key, ast.AST) else key
             part = '*' if spelt is None else spelt
-            return None if base is None else frozenset(
-                part if path == 'sys.modules' else f'{path}.{part}' for path in base)
+            return None if base is None else _also(frozenset(
+                part if path == 'sys.modules' else f'{path}.{part}' for path in base))
 
         if isinstance(node, ast.NamedExpr):
             return reach(node.value)
@@ -1351,7 +1373,7 @@ class _Trust:
             paths = _imported(self._tree).get(node.id)
             bound = _bindings_of(self._tree).get(node.id, ())
             if paths is not None or node.id in seen or len(bound) != 1 or bound[0] is None:
-                return paths
+                return paths if paths is None else _also(paths)
             return self._reach(bound[0], seen | {node.id})
         namespace = _namespace_of(node) if node is not None else None
         if namespace is not None and namespace is not node:
@@ -1369,7 +1391,7 @@ class _Trust:
             return joined(reach(node.func.value), node.args[0])
         if called in ('__import__', 'import_module'):
             spelt = _spelt(node.args[0], self._own)
-            return frozenset({'*'}) if spelt is None else frozenset({spelt, spelt.partition('.')[0]})
+            return frozenset({'*'}) if spelt is None else _also(frozenset({spelt, spelt.partition('.')[0]}))
         return None
 
     def _under(self, node: 'Optional[ast.AST]', head: 'str', unknown: 'bool' = False) -> 'bool':
@@ -1418,12 +1440,12 @@ class _Trust:
                                                             or self._under(owner, 'sys'))
 
     def _module(self, node: 'ast.AST', heads: 'frozenset[str]') -> 'bool':
-        """Whether ``node``, a name of ``heads`` or a chain naming one of :data:`_IMPORTLIB_MODULES`, may be
-        :mod:`sys`, :mod:`importlib` or a module under it (:meth:`_reach`)."""
+        """Whether ``node``, a name of ``heads`` or a chain naming one of :data:`_IMPORTLIB_MODULES` or ``sys``, as
+        ``os.sys`` does (#4250), may be :mod:`sys`, :mod:`importlib` or a module under it (:meth:`_reach`)."""
         if isinstance(node, ast.Name):
             if not isinstance(node.ctx, ast.Load) or node.id not in heads:
                 return False
-        elif not (isinstance(node, ast.Attribute) and node.attr in _IMPORTLIB_MODULES
+        elif not (isinstance(node, ast.Attribute) and (node.attr in _IMPORTLIB_MODULES or node.attr == 'sys')
                   and isinstance(node.ctx, ast.Load)):
             return False
         return any(path in ('sys', 'importlib') or path.startswith('importlib.') and path[10:] in _IMPORTLIB_MODULES
@@ -1552,10 +1574,10 @@ class _Trust:
               setters: 'Mapping[str, frozenset[str]]') -> 'bool':
         """Whether ``tree`` uses a namespace :meth:`_namespace` finds, or a module :meth:`_module` finds, other than
         as :meth:`_read_only` reads one; modules are looked for only where the module imports :mod:`sys` or
-        :mod:`importlib`, and namespaces only where it spells ``__dict__`` or ``vars``."""
+        :mod:`importlib`, or spells ``sys``, and namespaces only where it spells ``__dict__`` or ``vars``."""
         imported, bindings = _imported(self._tree), _bindings_of(self._tree)
         heads = {name for name, paths in imported.items()
-                 if any(path.partition('.')[0] in ('sys', 'importlib') for path in paths)}
+                 if any(path.partition('.')[0] in ('sys', 'importlib') for path in _also(paths))}
         while heads:
             more = {name for name, bound in bindings.items() if name not in heads and len(bound) == 1
                     and bound[0] is not None and _dotted(bound[0]).partition('.')[0] in heads}
@@ -1563,7 +1585,7 @@ class _Trust:
                 break
             heads |= more
         spaced = '__dict__' in self._source or 'vars' in self._source
-        if not heads and not spaced:
+        if not heads and not spaced and 'sys' not in self._source:
             return False
         around = _Flow({}, {}, set(), patchers, setters, set())
         for parent in _walked(tree):
@@ -1630,16 +1652,16 @@ class _Trust:
                 if name != '*' or under(owner, 'importlib', unknown=True):
                     found.add(name)
                 spoiled = spoiled or under(owner, 'importlib') or under(owner, f'sys.{name}') or (
-                    name == '*' and under(owner, 'sys'))
+                    (name == '*' or name in _PROBED) and under(owner, 'sys'))
             if method in ('', 'dict'):
                 spelt = named(target)
-                head, _, attribute = spelt.partition('.')
                 if spelt != '*':
                     found.add(spelt.rpartition('.')[2])
-                spoiled = (spoiled or method == '' and spelt == '*' or head == 'importlib'
-                           or head == 'sys' and attribute in (*_SEARCHED, 'modules', '__dict__')
-                           or method == 'dict' and (state(target) or target is not None and under(
-                               _namespace_of(target), 'sys')))
+                spoiled = (spoiled or method == '' and spelt == '*' or any(
+                    head == 'importlib' or head == 'sys' and attribute in (*_SEARCHED, 'modules', '__dict__')
+                    for head, _, attribute in (path.partition('.') for path in _also(frozenset({spelt}))))
+                    or method == 'dict' and (state(target) or target is not None and under(
+                        _namespace_of(target), 'sys')))
         if not spoiled:
             spoiled = self._used(tree, patchers, setters)
         self._read = spoiled or bool(found & _SPOILERS), frozenset(found), rebound

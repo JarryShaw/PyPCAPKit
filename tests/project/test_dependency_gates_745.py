@@ -3721,7 +3721,9 @@ class DependencyGateScanTests(unittest.TestCase):
         assignment of one, and the module, as it is imported, sets no part of that chain, no ``__class__``,
         ``__code__`` or ``__import__``, nothing under :mod:`importlib`, no entry of ``sys.modules`` and nothing an
         import searches, as JarryShaw/DictDumper@ff85eb6 reads it; one it may rebind or whose answer it may change
-        so reads nothing, while one it binds once or reads beside an unrelated store is read (#4241)."""
+        so reads nothing, while one it binds once or reads beside an unrelated store is read (#4241). :mod:`sys`
+        reached as another module's attribute, as ``os.sys``, is :mod:`sys`, and ``_frozen_importlib`` is
+        ``importlib._bootstrap`` (#4250)."""
         probe = ('import builtins\nimport contextlib\nimport importlib\nimport importlib.util\nimport sys\n'
                  "import types\nfrom unittest import mock\nN = 'dpkt'\nM = sys.modules[__name__]\n")
         held = 'from importlib.util import find_spec\n'
@@ -3822,6 +3824,27 @@ class DependencyGateScanTests(unittest.TestCase):
             'the entry of the probed module set to None': ("sys.modules['dpkt'] = None", chain),
             'sys.meta_path cleared': ("sys.modules.pop('dpkt', None)\nsys.meta_path.clear()", chain),
             'sys.path replaced': ('sys.path = []', chain),
+            # sys reached as another module's attribute is sys, and _frozen_importlib is importlib._bootstrap (#4250).
+            'sys.path replaced through os.sys': ('import os\nos.sys.path = []', chain),
+            'sys.meta_path cleared through os.sys': ('import os\nos.sys.meta_path.clear()', chain),
+            'sys.path inserted into through os.sys': ("import os\nos.sys.path.insert(0, '/x')", chain),
+            'sys.path replaced through import_module of os': ("importlib.import_module('os').sys.path = []", chain),
+            'sys.path replaced through __import__ of os': ("__import__('os').sys.path = []", chain),
+            "a dict mock of os.sys's __dict__ a string names": (
+                "mock.patch.dict('os.sys.__dict__', path=[]).start()", chain),
+            'sys.path replaced through a from import of os.sys': ('from os import sys as s\ns.path = []', chain),
+            'a string patch of sys.path through os.sys': ("mock.patch('os.sys.path', []).start()", chain),
+            'a store on _frozen_importlib': ('import _frozen_importlib\n_frozen_importlib._find_spec = None', chain),
+            'setattr on _frozen_importlib': (
+                "import _frozen_importlib\nsetattr(_frozen_importlib, '_find_spec', None)", chain),
+            'a string patch of _frozen_importlib': ("mock.patch('_frozen_importlib._find_spec', None).start()", chain),
+            'a store on _frozen_importlib_external': (
+                'import _frozen_importlib_external\n_frozen_importlib_external.PathFinder = None', chain),
+            'os.sys given a function': ('import os\nprint(os.sys)', chain),
+            # setattr or patch.object of what an import searches, on sys itself, refuses as a store does (#4250).
+            'setattr of path on sys': ("setattr(sys, 'path', [])", chain),
+            'patch.object of path on sys': ("mock.patch.object(sys, 'path', []).start()", chain),
+            'patch.object of path on os.sys': ("import os\nmock.patch.object(os.sys, 'path', []).start()", chain),
             'sys.modules through getattr': ("getattr(sys, 'modules')['dpkt'] = None", chain),
             'sys.modules through vars()': ("vars(sys)['modules']['dpkt'] = None", chain),
             "sys.modules through sys's __dict__": ("sys.__dict__['modules']['dpkt'] = None", chain),
@@ -3940,6 +3963,9 @@ class DependencyGateScanTests(unittest.TestCase):
                 chain),
             'an entry of sys.modules got and compared with None': ('gone = sys.modules.get(N) is None', chain),
             'sys.version_info compared': ('new = sys.version_info >= (3, 8)', chain),
+            'os.sys.version_info compared': ('import os\nnew = os.sys.version_info >= (3, 8)', chain),
+            'an attribute of _frozen_importlib read': (
+                'import _frozen_importlib\nname = _frozen_importlib.__name__', chain),
             'object.__setattr__ on another object': (
                 "class K:\n    pass\n\n\nk = K()\nobject.__setattr__(k, 'x', 1)", chain),
             'a store on sys.modules in a test': (
