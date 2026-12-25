@@ -1958,6 +1958,28 @@ requiring nothing:
 
 * a probe of a module it cannot name, needed or asked to be absent, alone or beside
   probes it can;
+* a probe called by a name or chain not bound only by imports of it, or once to one or
+  to a ``getattr`` of one by a constant name, or one the module may rebind or redirect
+  on import, through a part of that chain, a ``__class__``, ``__code__`` or
+  ``__import__``, :mod:`importlib`, ``sys.modules`` or what an import searches, reached
+  by ``getattr``, ``vars()``, ``__dict__``, ``__import__``, ``import_module``,
+  ``functools.partial``, ``__setattr__`` or a method such as ``update`` too, or by a
+  store into its own namespace, unless each is by a constant key into ``globals()``,
+  ``vars()`` or ``locals()`` naming no part of that chain, as
+  JarryShaw/DictDumper@ff85eb6 reads it (:issue:`4241`); a
+  namespace of :mod:`sys` or :mod:`importlib`, a value out of it or out of
+  ``sys.modules`` or what an import searches, a copy of the namespace, and either module
+  are trusted only where each use is a read the scan lists: a key or count of the
+  namespace, as ``in``, ``keys()``, ``len()``, ``list()`` or a loop; a value compared,
+  truth-tested, a bare expression, in an f-string or given to a reader such as
+  ``isinstance``, or followed through an item, an attribute, a reading method,
+  ``getattr`` or a loop; a module as an attribute, given to a reader such as ``vars`` or
+  ``getattr``, or patched as above; and a name bound once to any, outside a class body,
+  never augmented nor spelt as an attribute or a string. An item of ``sys.modules`` by
+  the module's own name is the module itself. Any other use refuses, as an argument, a
+  return value, a container's item or a ``with`` item. Not read are a ``def`` run
+  without its name, a ``setattr`` passed on, the namespace of a module reached through a
+  call's result, a ``from sys import`` changed, and another module's writes;
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,

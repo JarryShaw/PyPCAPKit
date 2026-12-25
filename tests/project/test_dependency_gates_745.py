@@ -1468,6 +1468,10 @@ class DependencyGateScanTests(unittest.TestCase):
             "a class attribute's vars given patch.dict": f"{klass}mock.patch.dict(vars(C.m), N=1)",
             'mock._patch_object': "mock._patch_object(sys.modules[__name__], 'N', 1)",
             "getattr's mock attribute it cannot spell": "getattr(mock, name)(sys.modules[__name__], 'N', 1)",
+            # JarryShaw/DictDumper@ff85eb6 refuses each of these too, so they are refused here, not read (#4241).
+            'an entry set to None': ("mock.patch.dict(sys.modules, {'pcap': None}).start()\n"
+                                     "mock.patch.object(os.path, 'N', 1)"),
+            'an f-string naming another module': "mock.patch(f'pcapkit.{x}.protocol.N', 1)",
         }
         for label, body in refused.items():
             with self.subTest(case=label):
@@ -1480,10 +1484,7 @@ class DependencyGateScanTests(unittest.TestCase):
             'a class of its own': "class Helper:\n    pass\n\n\nmock.patch.object(Helper, 'N', 1)",
             'what a clean helper returns': ("def me():\n    return getattr(types, 'SimpleNamespace')(a=1)\n\n\n"
                                             "X = me()\nmock.patch.object(X, 'N', 1)"),
-            'an entry set to None': ("mock.patch.dict(sys.modules, {'pcap': None}).start()\n"
-                                     "mock.patch.object(os.path, 'N', 1)"),
             'another of its names, by an attribute it cannot read': f"{klass}mock.patch.object(C.m, 'OTHER', 1)",
-            'an f-string naming another module': "mock.patch(f'pcapkit.{x}.protocol.N', 1)",
             'another dict given patch.dict': "mock.patch.dict(os.environ, N='1')",
             'patch.stopall': "mock.patch.stopall()",
         }
@@ -1575,6 +1576,12 @@ class DependencyGateScanTests(unittest.TestCase):
             'a class attribute patched, then read on the class': (f"class T:\n    m = os\n\n\n"
                                                                   f"mock.patch.object(T, 'm', {me}).start()\n"
                                                                   "mock.patch.object(T.m, 'N', 1)"),
+            # JarryShaw/DictDumper@ff85eb6 refuses each of these too, so they are refused here, not read (#4241).
+            'a loop over other modules': "for m in (os, sys):\n    mock.patch.object(m, 'N', 1)",
+            'an f-string over a loop of constants': "for k in ('a', 'b'):\n    mock.patch(f'tests.{k}.N', 1)",
+            'sys.modules updated with None': "sys.modules.update({'pcap': None})\nmock.patch.object(os.path, 'N', 1)",
+            'a context manager helper': ("import contextlib\n\n\n@contextlib.contextmanager\ndef spy(m):\n"
+                                         "    with mock.patch.object(m, name, 1):\n        yield\n\n\nspy(os)"),
         }
         for label, body in refused.items():
             with self.subTest(case=label):
@@ -1582,13 +1589,8 @@ class DependencyGateScanTests(unittest.TestCase):
                                  (frozenset(),) * 2)
         # NOTE: Each goes red where _patched reads every mock.patch call as patching any name (#4231).
         read = {
-            'a loop over other modules': "for m in (os, sys):\n    mock.patch.object(m, 'N', 1)",
             'a parameter a call passes another module': "def t(m):\n    mock.patch.object(m, 'N', 1)\n\n\nt(os)",
             "a clean helper's result": "def h():\n    return os\n\n\nmock.patch.object(h(), 'N', 1)",
-            'an f-string over a loop of constants': "for k in ('a', 'b'):\n    mock.patch(f'tests.{k}.N', 1)",
-            'sys.modules updated with None': "sys.modules.update({'pcap': None})\nmock.patch.object(os.path, 'N', 1)",
-            'a context manager helper': ("import contextlib\n\n\n@contextlib.contextmanager\ndef spy(m):\n"
-                                         "    with mock.patch.object(m, name, 1):\n        yield\n\n\nspy(os)"),
             'patch.dict setting nothing': ("class T:\n    def setUp(self):\n"
                                            "        self.m = importlib.import_module(self.name)\n\n"
                                            "    def test(self):\n        mock.patch.dict(vars(self.m))"),
@@ -1638,6 +1640,8 @@ class DependencyGateScanTests(unittest.TestCase):
             'a string patch finding an entry': "sys.modules['fake'] = M\nmock.patch('fake.N', 1).start()",
             'patch.multiple finding an entry': "sys.modules['fake'] = M\nmock.patch.multiple('fake', N=1).start()",
             'patch.dict finding an entry': "sys.modules['fake'] = M\nmock.patch.dict('fake.__dict__', N=1).start()",
+            # JarryShaw/DictDumper@ff85eb6 refuses each of these too, so they are refused here, not read (#4241).
+            'an entry under another name': "sys.modules['yaml'] = M\nmock.patch.object(os.path, 'N', 1)",
         }
         for label, body in refused.items():
             with self.subTest(case=label):
@@ -1648,7 +1652,6 @@ class DependencyGateScanTests(unittest.TestCase):
             'another module stored': "setattr(os.path, 'mm', types)" + owner,
             'a lambda of a constant stored by a name it cannot read': "setattr(os.path, name, lambda: None)" + owner,
             'a namespace only read': "os.path.__dict__['sep']\nvars(os.path).get('sep')" + owner,
-            'an entry under another name': "sys.modules['yaml'] = M\nmock.patch.object(os.path, 'N', 1)",
         }
         for label, body in read.items():
             with self.subTest(case=label):
@@ -2073,10 +2076,16 @@ class DependencyGateScanTests(unittest.TestCase):
             "a class's store ahead of a string": (f"type(os.path).__setattr__(os.path, 'mm', {me})\n"
                                                   "mock.patch('os.path.mm.N', 'yaml').start()"),
         }
+        # JarryShaw/DictDumper@ff85eb6 refuses this one too, so it is refused here, not read (#4241).
+        refused = {'a zero-argument super()': shapes.pop('a zero-argument super()')}
         for label, body in shapes.items():
             with self.subTest(case=label):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
                                           'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
 
     def suite_reading(self, files: 'dict[str, str]', body: 'str') -> 'frozenset[str]':
         """What :data:`GATED`'s flag requires in a test module of a throwaway suite holding ``files`` beside it,
@@ -2265,9 +2274,14 @@ class DependencyGateScanTests(unittest.TestCase):
             'a patch.object of an entry set elsewhere': (
                 {'_hh.py': hh}, "from tests import _hh\nmock.patch.object(sys.modules['hh'], 'N', 'yaml').start()"),
         }
+        # JarryShaw/DictDumper@ff85eb6 refuses this one too, so it is refused here, not read (#4241).
+        refused = {'getattr imported': shapes.pop('getattr imported')}
         for label, (files, body) in shapes.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+        for label, (files, body) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset())
 
     def test_every_getattr_spelling_and_sys_modules_reach_is_read(self) -> None:
         """A ``getattr`` called by a name bound to it, as ``builtins.getattr``, through ``functools.partial``,
@@ -2361,6 +2375,8 @@ class DependencyGateScanTests(unittest.TestCase):
                 f"def me():\n    return R['m']{helper}"),
         }
         refused.update(clean)
+        # JarryShaw/DictDumper@ff85eb6 refuses each of these too, so they are refused here, not read (#4241).
+        refused['a getattr of another attribute'] = f"g = getattr\ng(sys, 'path')[0] = ''{string}"
         for label, body in refused.items():
             with self.subTest(case=label):
                 self.assertEqual(readings(self, self.tmp_path, probe + body + "N = 'dpkt'\n",
@@ -2369,7 +2385,6 @@ class DependencyGateScanTests(unittest.TestCase):
             'a patch.dict target an attribute chain': (f"class R:\n    table = {{}}\n\n\n"
                                                        f"mock.patch.dict(R.table, fake=1){string}"),
             'a patch.dict target bound to a dict': f"d = {{}}\nmock.patch.dict(d, fake=1){string}",
-            'a getattr of another attribute': f"g = getattr\ng(sys, 'path')[0] = ''{string}",
         }
         for label, body in read.items():
             with self.subTest(case=label):
@@ -3684,6 +3699,273 @@ class DependencyGateScanTests(unittest.TestCase):
         gap = _dependency_gates.Gap('HAS_BARE', 'test', ('dpkt',), gates)
         self.assertTrue(_dependency_gates.describe_gap(gap).endswith(
             '\n    test_spellings_unit.py:11 Bare\n    test_spellings_unit.py:16 test_bare'))
+
+    def test_a_probe_the_module_may_rebind_reads_nothing(self) -> None:
+        """A probe is read only where it is called by a name or chain bound to it by imports alone, or once by an
+        assignment of one, and the module, as it is imported, sets no part of that chain, no ``__class__``,
+        ``__code__`` or ``__import__``, nothing under :mod:`importlib`, no entry of ``sys.modules`` and nothing an
+        import searches, as JarryShaw/DictDumper@ff85eb6 reads it; one it may rebind or whose answer it may change
+        so reads nothing, while one it binds once or reads beside an unrelated store is read (#4241)."""
+        probe = ('import builtins\nimport contextlib\nimport importlib\nimport importlib.util\nimport sys\n'
+                 "import types\nfrom unittest import mock\nN = 'dpkt'\nM = sys.modules[__name__]\n")
+        held = 'from importlib.util import find_spec\n'
+        none = 'lambda n: None'
+        direct = 'find_spec(N) is not None'
+        chain = 'importlib.util.find_spec(N) is not None'
+        bound = 'u.find_spec(N) is not None'
+        literal = "find_spec('dpkt') is not None"
+        space = f'NS = types.SimpleNamespace(find_spec={none})\n'
+        sub = space + 'class Sub(types.ModuleType):\n    find_spec = property(lambda s: (lambda n: None))\n'
+        named = 'from importlib.util import find_spec as fs\n'
+        code = '(lambda n, p=None: None).__code__'
+        fake = ("real = builtins.__import__\n"
+                "fake = lambda name, *a, **k: NS if name == 'importlib.util' else real(name, *a, **k)\n")
+        held_away = {
+            'patch.object of the module': f"mock.patch.object(M, 'find_spec', {none}).start()",
+            'a store on the module': f'M.find_spec = {none}',
+            'a store through sys.modules': f'sys.modules[__name__].find_spec = {none}',
+            'a second assignment': f'find_spec = {none}',
+            'a string patch': f"mock.patch('tests.test_read_unit.find_spec', {none}).start()",
+            'patch.multiple of the module': f'mock.patch.multiple(M, find_spec={none}).start()',
+            'a def': 'def find_spec(n):\n    return None',
+            'a class': 'class find_spec:\n    def __new__(cls, n):\n        return None',
+            'a loop': f'for find_spec in ({none},):\n    pass',
+            'a with': f'with contextlib.nullcontext({none}) as find_spec:\n    pass',
+            'an except': 'try:\n    raise ValueError\nexcept ValueError as find_spec:\n    pass',
+            'a del': 'del find_spec',
+            'a global in a def': f'def f():\n    global find_spec\n    find_spec = {none}\n\n\nf()',
+            'a :=': f'(find_spec := {none})',
+        }
+        refused = {label: (held + body, direct) for label, body in held_away.items()}
+        refused.update({
+            'an import of something else': ('from logging import debug as find_spec', direct),
+            'a store on importlib.util': (f'importlib.util.find_spec = {none}', chain),
+            'a string patch of importlib.util': (f"mock.patch('importlib.util.find_spec', {none}).start()", chain),
+            'patch.object of importlib.util': (f"mock.patch.object(importlib.util, 'find_spec', {none}).start()",
+                                               chain),
+            'setattr on importlib.util': (f"setattr(importlib.util, 'find_spec', {none})", chain),
+            'a store on importlib.util, a getattr of it': (
+                f'importlib.util.find_spec = {none}', "getattr(importlib.util, 'find_spec')(N) is not None"),
+            'a store on importlib.util before a from import': (f'importlib.util.find_spec = {none}\n' + held, direct),
+            'a store off a name bound to importlib.util': (f'u = importlib.util\nu.find_spec = {none}', bound),
+            'importlib bound again': (space + 'importlib = types.SimpleNamespace(util=NS)', chain),
+            'importlib bound by a loop': (space + 'for importlib in (types.SimpleNamespace(util=NS),):\n    pass',
+                                          chain),
+            'importlib bound by a global in a def': (
+                space + 'def f():\n    global importlib\n    importlib = types.SimpleNamespace(util=NS)\n\n\nf()',
+                chain),
+            'a name bound to importlib.util and to another': (space + 'u = importlib.util\nu = NS', bound),
+            'a name bound to importlib.util and by a loop': (space + 'u = importlib.util\nfor u in (NS,):\n    pass',
+                                                             bound),
+            'a store on the module of a name imported as': (named + f'M.fs = {none}', 'fs(N) is not None'),
+            'an object mock on the module of a name imported as': (
+                named + f"mock.patch.object(M, 'fs', {none}).start()", 'fs(N) is not None'),
+            'a string target naming a name imported as': (
+                named + f"mock.patch('tests.test_read_unit.fs', {none}).start()", 'fs(N) is not None'),
+            'a store of importlib on the module': (space + 'M.importlib = types.SimpleNamespace(util=NS)', chain),
+            'a dict mock of the namespace a string names': (
+                f"mock.patch.dict('importlib.util.__dict__', find_spec={none}).start()", chain),
+            'a store of util on importlib': (space + 'importlib.util = NS', chain),
+            'setattr of util on importlib': (space + "setattr(importlib, 'util', NS)", chain),
+            'an object mock of util on importlib': (space + "mock.patch.object(importlib, 'util', NS).start()", chain),
+            'a string target naming importlib.util': (space + "mock.patch('importlib.util', NS).start()", chain),
+            'a multiple mock of util on importlib': (space + 'mock.patch.multiple(importlib, util=NS).start()', chain),
+            'a store of util through sys.modules': (space + "sys.modules['importlib'].util = NS", chain),
+            'a name bound to importlib.util after a store of util': (
+                space + 'importlib.util = NS\nu = importlib.util', bound),
+            'a store of util, a getattr of it': (
+                space + 'importlib.util = NS', "getattr(importlib.util, 'find_spec')(N) is not None"),
+            'a __class__ of importlib.util': (sub + 'importlib.util.__class__ = Sub', chain),
+            'a __class__ by setattr on a name bound to importlib.util': (
+                sub + "u = importlib.util\nsetattr(u, '__class__', Sub)", bound),
+            'a __class__ through sys.modules, a from import after': (
+                sub + "sys.modules['importlib.util'].__class__ = Sub\n" + held, direct),
+            'an entry of sys.modules, a from import after': (space + "sys.modules['importlib.util'] = NS\n" + held,
+                                                             direct),
+            'an entry of sys.modules it cannot spell': (
+                space + "sys.modules[sys.argv[0] and 'importlib.util'] = NS\n" + held, direct),
+            'sys.modules updated': (space + "sys.modules.update({'importlib.util': NS})\n" + held, direct),
+            'an item of sys.modules set by its method': (
+                space + "sys.modules.__setitem__('importlib.util', NS)\n" + held, direct),
+            'a dict mock of sys.modules': (
+                space + "mock.patch.dict(sys.modules, {'importlib.util': NS}).start()\n" + held, direct),
+            'an entry of a name bound to sys.modules': (
+                space + "mods = sys.modules\nmods['importlib.util'] = NS\n" + held, direct),
+            '__import__ replaced on builtins': (space + fake + 'builtins.__import__ = fake\n' + held, direct),
+            '__import__ replaced by a string target': (
+                space + fake + "mock.patch('builtins.__import__', fake).start()\n" + held, direct),
+            'the code of the probe replaced': (f'importlib.util.find_spec.__code__ = {code}', chain),
+            'the code of the probe replaced by an object mock': (
+                f"mock.patch.object(importlib.util.find_spec, '__code__', {code}).start()", chain),
+            'the code of a name bound to the probe replaced': (
+                f'f = importlib.util.find_spec\nf.__code__ = {code}', chain),
+            'the code of import_module replaced': (f'importlib.import_module.__code__ = {code}',
+                                                   'importlib.import_module(N) is not None'),
+            'a helper of importlib.util replaced': ('importlib.util._find_spec = lambda n, p=None, t=None: None',
+                                                    chain),
+            'the entry of the probed module set to None': ("sys.modules['dpkt'] = None", chain),
+            'sys.meta_path cleared': ("sys.modules.pop('dpkt', None)\nsys.meta_path.clear()", chain),
+            'sys.path replaced': ('sys.path = []', chain),
+            'sys.modules through getattr': ("getattr(sys, 'modules')['dpkt'] = None", chain),
+            'sys.modules through vars()': ("vars(sys)['modules']['dpkt'] = None", chain),
+            "sys.modules through sys's __dict__": ("sys.__dict__['modules']['dpkt'] = None", chain),
+            "sys.modules through the __dict__'s get": ("sys.__dict__.get('modules')['dpkt'] = None", chain),
+            'sys through __import__': ("builtins.__import__('sys').modules['dpkt'] = None", chain),
+            'sys through import_module': ("importlib.import_module('sys').modules['dpkt'] = None", chain),
+            'a name bound to a getattr of sys.modules': ("mods = getattr(sys, 'modules')\nmods['dpkt'] = None", chain),
+            'sys.meta_path through getattr': ("getattr(sys, 'meta_path').clear()", chain),
+            "a dict mock of sys's __dict__": ("mock.patch.dict(sys.__dict__, {'meta_path': []}).start()", chain),
+            'a dict mock of vars(sys)': ("mock.patch.dict(vars(sys), {'modules': {}}).start()", chain),
+            'object.__setattr__ on importlib.util': (f"object.__setattr__(importlib.util, 'find_spec', {none})",
+                                                     chain),
+            "the __setattr__ of importlib.util's type": (
+                f"type(importlib.util).__setattr__(importlib.util, 'find_spec', {none})", chain),
+            'a bound __setattr__ of importlib.util': (f"importlib.util.__setattr__('find_spec', {none})", chain),
+            'setattr through functools.partial': (
+                f"import functools\nfunctools.partial(setattr, importlib.util, 'find_spec', {none})()", chain),
+            'importlib.util through getattr': (f"getattr(importlib, 'util').find_spec = {none}", chain),
+            'importlib.util through vars()': (f"vars(importlib.util)['find_spec'] = {none}", chain),
+            "importlib.util's __dict__ updated": (f'importlib.util.__dict__.update(find_spec={none})', chain),
+            'vars(importlib.util) updated': (f'vars(importlib.util).update(find_spec={none})', chain),
+            "importlib's __dict__ updated": (space + 'importlib.__dict__.update(util=NS)', chain),
+            "importlib.util's __dict__ merged by __ior__": (
+                f"importlib.util.__dict__.__ior__({{'find_spec': {none}}})", chain),
+            "a name bound to importlib.util's __dict__ updated": (
+                f'd = importlib.util.__dict__\nd.update(find_spec={none})', chain),
+            "sys's __dict__ updated": ('sys.__dict__.update(meta_path=[])', chain),
+            "importlib.util's __dict__ given dict.update": (
+                f'dict.update(importlib.util.__dict__, find_spec={none})', chain),
+            'vars(importlib.util) given operator.ior': (
+                f"import operator\noperator.ior(vars(importlib.util), {{'find_spec': {none}}})", chain),
+            "importlib.util's __dict__ given operator.setitem": (
+                f"import operator\noperator.setitem(importlib.util.__dict__, 'find_spec', {none})", chain),
+            'vars(importlib.util) given dict.__setitem__': (
+                f"dict.__setitem__(vars(importlib.util), 'find_spec', {none})", chain),
+            "importlib.util's __dict__ given dict.__ior__": (
+                f"dict.__ior__(importlib.util.__dict__, {{'find_spec': {none}}})", chain),
+            "update got off importlib.util's __dict__": (
+                f"getattr(importlib.util.__dict__, 'update')(find_spec={none})", chain),
+            'update got off vars(importlib.util)': (f"getattr(vars(importlib.util), 'update')(find_spec={none})",
+                                                    chain),
+            "importlib.util's __dict__ cleared": ('importlib.util.__dict__.clear()', chain),
+            'an item popped off vars(importlib.util)': ('vars(importlib.util).popitem()', chain),
+            "a value of sys's namespace cleared in a loop": (
+                "for k, v in vars(sys).items():\n    if k == 'meta_path':\n        v.clear()", chain),
+            "a value of a copy of sys's namespace cleared": (
+                "copied = dict(vars(sys))\ncopied['meta_path'].clear()", chain),
+            "importlib.util given a def that updates its __dict__": (
+                f'def g(m):\n    m.__dict__.update(find_spec={none})\n\n\ng(importlib.util)', chain),
+            'importlib.util given a def that stores by vars()': (
+                f"def g(m):\n    vars(m)['find_spec'] = {none}\n\n\ng(importlib.util)", chain),
+            'importlib.util given a def by keyword': (
+                'def g(m=None):\n    vars(m).clear()\n\n\ng(m=importlib.util)', chain),
+            'importlib.util returned by a def': (
+                'def f():\n    return importlib.util\n\n\nvars(f()).clear()', chain),
+            'sys held in a list': ('mods = [sys]\nmods[0].meta_path.clear()', chain),
+            "a value of sys's namespace held in a list": ("L = [vars(sys)['meta_path']]\nL[0].clear()", chain),
+            "a value of sys's namespace given a def": (
+                "def g(v):\n    v.clear()\n\n\ng(vars(sys)['meta_path'])", chain),
+            "a method got off a value of sys's namespace": ("getattr(vars(sys)['meta_path'], 'clear')()", chain),
+            "a value of sys's namespace returned by a def": (
+                "def r():\n    return vars(sys)['meta_path']\n\n\nr().clear()", chain),
+            'a method got off sys.meta_path': ("getattr(sys.meta_path, 'clear')()", chain),
+            "a value of sys's namespace held in a dict": ("T = {'k': vars(sys)['meta_path']}\nT['k'].clear()", chain),
+            "a method got off a name bound to a value of sys's namespace": (
+                "v = vars(sys)['meta_path']\ngetattr(v, 'clear')()", chain),
+            "a value of sys's namespace an element of a comprehension": (
+                "[v.clear() for v in [vars(sys)['meta_path']]]", chain),
+            "a value of sys's namespace a class attribute": (
+                "class K:\n    v = vars(sys)['meta_path']\n\n\nK.v.clear()", chain),
+            "a value of sys's namespace a with item": (
+                "with contextlib.nullcontext(vars(sys)['meta_path']) as v:\n    v.clear()", chain),
+            "a value of sys's namespace augmented": ("v = vars(sys)['meta_path']\nv += []\nv.clear()", chain),
+            "the probe's name stored by globals()": (held + f"globals()['find_spec'] = {none}", literal),
+            'a name it cannot spell stored by globals()': (held + f"globals()[sys.argv[0]] = {none}", literal),
+            "the probe's name stored by an update of vars()": (held + f'vars().update(find_spec={none})', literal),
+            "importlib's entry in sys.modules, an import from it after": (
+                "sys.modules['importlib'] = types.SimpleNamespace(import_module=lambda n: None)\n"
+                'from importlib import import_module', 'import_module(N) is not None'),
+        })
+        for label, (header, condition) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + header, condition), (frozenset(),) * 2)
+
+        read = {
+            'an import': (held, direct),
+            'a name bound once to one': (held + 'probe = find_spec', 'probe(N) is not None'),
+            'a chain off importlib': ('', chain),
+            'a getattr off importlib.util': ('', "getattr(importlib.util, 'find_spec')(N) is not None"),
+            'a chain off a name bound to importlib.util': ('u = importlib.util', bound),
+            'a store of another name on the module': (held + 'M.other = 1', direct),
+            'patch.object of another name on the module': (
+                held + "mock.patch.object(M, 'other', 1, create=True).start()", direct),
+            'patch.multiple of another name on the module': (
+                held + 'mock.patch.multiple(M, other=1, create=True).start()', direct),
+            'a string patch of another module': (held + "mock.patch('os.sep', '/').start()", direct),
+            'a getattr of sys.modules read': ("found = getattr(sys, 'modules').get('dpkt')", chain),
+            "importlib.util's __dict__ read": (
+                "found = importlib.util.__dict__.get('find_spec')\nkeys = list(importlib.util.__dict__.keys())", chain),
+            'vars(importlib.util) read': (
+                "found = vars(importlib.util).get('find_spec')\nkeys = vars(importlib.util).keys()", chain),
+            "importlib.util's __dict__ tested by in": ("found = 'find_spec' in importlib.util.__dict__", chain),
+            'the length of vars(importlib.util)': ('size = len(vars(importlib.util))', chain),
+            "a dict() copy of importlib.util's __dict__ updated": (
+                f'copied = dict(importlib.util.__dict__)\ncopied.update(find_spec={none})', chain),
+            'sys and importlib given the readers': (
+                "ns = vars(sys)\nfound = getattr(importlib.util, 'find_spec')\nhas = hasattr(sys, 'meta_path')\n"
+                'kind = isinstance(importlib, type)\nkey = id(sys)\nshown = repr(importlib.util)\n'
+                'made = type(sys)\nnames = dir(importlib.util)', chain),
+            "a value of sys's namespace only compared": (
+                "for k, v in vars(sys).items():\n    if k == 'meta_path' and v is not None:\n        pass", chain),
+            "the keys of sys's namespace listed and counted": (
+                'names = list(vars(sys))\ncount = len(importlib.util.__dict__)', chain),
+            'sys.meta_path compared, counted and given isinstance': (
+                'same = sys.meta_path == []\ncount = len(sys.meta_path)\nis_list = isinstance(sys.meta_path, list)',
+                chain),
+            'an entry of sys.modules got and compared with None': ('gone = sys.modules.get(N) is None', chain),
+            'sys.version_info compared': ('new = sys.version_info >= (3, 8)', chain),
+            'object.__setattr__ on another object': (
+                "class K:\n    pass\n\n\nk = K()\nobject.__setattr__(k, 'x', 1)", chain),
+            'a store on sys.modules in a test': (
+                "def test_it():\n    sys.modules['dpkt'] = None\n    sys.path.clear()\n"
+                '    importlib.util.find_spec = None', chain),
+        }
+        for label, (header, condition) in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + header, condition), (frozenset({'dpkt'}),) * 2)
+        with self.subTest(case='another name stored by globals()'):  # the flag is refused for its own namespace
+            self.assertEqual(readings(self, self.tmp_path, probe + held + "globals()['other'] = 1", literal),
+                             (frozenset(), frozenset({'dpkt'})))
+
+    def test_a_use_the_flow_does_not_list_refuses(self) -> None:
+        """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
+        rather than falling through to trusted (#4241)."""
+        tree = ast.parse('import sys\n')
+        trust = _dependency_gates._Trust(tree, 'import sys\n', 'tests.test_read_unit')
+        node = ast.Name(id='x', ctx=ast.Load())
+        store = ast.Name(id='y', ctx=ast.Store())
+        unlisted = {
+            'a return': ast.Return(value=node),
+            'a yield': ast.Yield(value=node),
+            'a yield from': ast.YieldFrom(value=node),
+            'an await': ast.Await(value=node),
+            'a star': ast.Starred(value=node, ctx=ast.Load()),
+            'a list': ast.List(elts=[node], ctx=ast.Load()),
+            'a tuple': ast.Tuple(elts=[node], ctx=ast.Load()),
+            'a set': ast.Set(elts=[node]),
+            'a dict': ast.Dict(keys=[None], values=[node]),
+            'a with item': ast.withitem(context_expr=node),
+            'a :=': ast.NamedExpr(target=store, value=node),
+            'a lambda': ast.Lambda(args=ast.arguments(), body=node),
+            'a slice': ast.Slice(lower=node),
+            'a keyword': ast.keyword(arg='k', value=node),
+            'an augmented assignment': ast.AugAssign(target=store, op=ast.Add(), value=node),
+        }
+        for label, parent in unlisted.items():
+            for kind in ('namespace', 'copy', 'value', 'module'):
+                with self.subTest(parent=label, kind=kind):
+                    flow = _dependency_gates._Flow({id(node): parent}, {}, set(), {}, {}, set())
+                    self.assertFalse(trust._read_only(node, kind, flow))
 
     def test_the_suite_scan_only_looks_at_modules_pytest_collects(self) -> None:
         """A gate in a helper module gates nothing, because nothing collects it."""
@@ -5280,8 +5562,11 @@ class DependencyGateResolverTests(unittest.TestCase):
         for label, body in refused.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading({}, probe + body), frozenset())
+        # JarryShaw/DictDumper@ff85eb6 refuses this one too, so it is refused here, not read (#4241).
+        refused['the replacing patch alone'] = f"mock.patch('importlib.import_module', return_value={me}).start()"
+        with self.subTest(case='the replacing patch alone'):
+            self.assertEqual(self.suite_reading({}, probe + refused['the replacing patch alone']), frozenset())
         kept = {
-            'the replacing patch alone': f"mock.patch('importlib.import_module', return_value={me}).start()",
             'patch.object of an import_module call alone': (
                 "mock.patch.object(importlib.import_module('os'), 'N', 'yaml').start()"),
         }
@@ -5292,8 +5577,9 @@ class DependencyGateResolverTests(unittest.TestCase):
     def test_limit_a_relative_import_and_a_moved_package_are_read_nowhere(self) -> None:
         """A stated limit: a ``sys.modules`` entry set by a module a relative import runs, by ``from .`` or
         ``__import__`` given a level, ``__package__`` bound first or not, or by one a package's extended
-        ``__path__`` finds in place of the file the scan reads, and a ``setattr`` of an ``import_module`` call a
-        replaced ``import_module`` answers, are not read, so a patch through any reads its gate (#4242)."""
+        ``__path__`` finds in place of the file the scan reads, are not read, so a patch through any reads its gate
+        (#4242); a ``setattr`` of an ``import_module`` call a replaced ``import_module`` answers is refused, as
+        JarryShaw/DictDumper@ff85eb6 refuses it (#4241)."""
         entry = "import sys\nsys.modules['zz'] = sys.modules['tests.test_read_unit']\n"
         string = "\nmock.patch('zz.N', 'yaml').start()"
         moved = self.tmp_path / 'moved'
@@ -5309,9 +5595,14 @@ class DependencyGateResolverTests(unittest.TestCase):
                 {}, "import importlib\nimportlib.import_module = lambda name: sys.modules[__name__]\n"
                     "setattr(importlib.import_module('os'), 'N', 'yaml')"),
         }
+        # JarryShaw/DictDumper@ff85eb6 refuses this one too, so it is refused here, not read (#4241).
+        refused = {'setattr of an answered import_module call': shapes.pop('setattr of an answered import_module call')}
         for label, (files, body) in shapes.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+        for label, (files, body) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset())
 
 
 if __name__ == '__main__':
