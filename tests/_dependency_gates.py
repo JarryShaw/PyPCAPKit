@@ -185,6 +185,42 @@ rather than remembered:
    ``pkg.helper.C.p = m`` do, and any other owner. A package that runs
    ``exec`` or ``eval``, or calls ``getattr(builtins, ...)`` or an importer,
    with a string the scan cannot spell is still read as binding none.
+   A probe reads nothing unless it is called by a name or chain bound only by
+   imports of it, or once by an assignment of one or of a ``getattr`` of one by
+   a constant name, and the module, as it is imported, sets no part of that
+   chain on anything, no ``__class__``, ``__code__`` or ``__import__``, nothing
+   under :mod:`importlib`, no entry of ``sys.modules`` and nothing an import
+   searches, as JarryShaw/DictDumper@ff85eb6 reads it (:class:`_Trust`, #4241).
+   A store into the module's own namespace refuses it too, unless each is by a
+   constant key into ``globals()``, ``vars()`` or ``locals()``, which refuses
+   only a probe whose chain holds that key (:func:`_own_keys`). It reaches
+   :mod:`sys` and :mod:`importlib` through ``getattr``, ``vars()``, a
+   ``__dict__``, ``__import__`` and ``import_module`` too, ``setattr`` through
+   ``functools.partial`` and ``__setattr__``, and a writing method, as
+   ``update`` or ``__ior__``, of anything under either (:data:`_WRITING`). The
+   namespace of either, ``vars()`` or a ``__dict__``, a value out of it or out
+   of ``sys.modules`` or what else an import searches (:data:`_PROBED`), a copy
+   of the namespace, and either module or one under :mod:`importlib` are
+   trusted only where each use is one :meth:`_Trust._read_only` lists; any
+   other refuses, as an argument, a return value, an item of a container or a
+   ``with`` item. A namespace reads by a key or a count, as ``in``, ``keys()``,
+   ``len()``, ``list()``, ``iter()`` or a loop over it, gives a value by an
+   item, ``get``, ``items()`` or ``values()``, and a copy by ``copy()`` or
+   ``dict()``, which may also write itself. A value reads where it is compared,
+   truth-tested, a bare expression, in an f-string or given to a reader such as
+   ``isinstance`` or ``len``, and is followed through an item, an attribute, a
+   reading method such as ``get``, ``getattr`` and a loop; an item of
+   ``sys.modules`` by the module's own name is the module, read as above. A
+   module reads as an attribute, given to ``vars``, ``getattr``, ``hasattr``,
+   ``isinstance``, ``id``, ``repr``, ``type`` or ``dir``, or to a patch or
+   ``setattr`` read as above. Each may be bound once to a name outside a class
+   body, never augmented nor spelt as an attribute or a string, whose every
+   load is then followed. A ``def``'s body counts as run on import only where
+   code run on import reads its name. Not read are a ``def`` run without its
+   name, a ``setattr`` or ``__setattr__`` passed on, as to ``map``, the
+   namespace of a module reached through a call's result, ``sys.path`` or
+   ``sys.meta_path`` changed through a ``from sys import``, and what another
+   module does.
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
    one stored under any name. A store's name reads through a parameter every
@@ -1171,12 +1207,459 @@ class _Module(NamedTuple):
     #: Each ``def`` and ``class``, by ``id``, and the names bound in the scopes around it short of the module,
     #: where its decorators are evaluated.
     around: 'Mapping[int, frozenset[str]]'
+    #: Whether a probe calls the one it names, as :class:`_Trust` reads it; a call of any other is :data:`_UNREAD`.
+    trust: 'Callable[[ast.Call], bool]'
 
 
 def _module_probes(node: 'ast.AST', probes: 'Mapping[str, frozenset[str]]') -> 'bool':
     """Whether ``node`` is a call that asks whether a module is importable: one of :data:`_PROBES` called as an
     attribute, through ``getattr``, or by a name of ``probes``, their :func:`~tests._tiers.call_aliases`."""
     return isinstance(node, ast.Call) and bool(_tiers.referenced(node.func, _PROBES, probes))
+
+
+#: Each of :data:`_PROBES` by the dotted name an import of it spells.
+_PROBE_PATHS = frozenset({'importlib.util.find_spec', 'importlib.import_module'})
+#: The attributes of :mod:`sys` an import searches: a write of any changes what a probe finds.
+_SEARCHED = frozenset({'path', 'meta_path', 'path_hooks', 'path_importer_cache'})
+#: The attributes a store of which, on anything, may change what any probe finds: a module's class, a function's
+#: code and the importer; ``*`` stands for one the scan cannot spell.
+_SPOILERS = frozenset({'__class__', '__code__', '__import__', '*'})
+#: The methods of a list or a mapping that leave it as it is.
+_LEAVING = frozenset({'copy', 'count', 'index', 'get', 'keys', 'values', 'items', '__contains__', '__getitem__',
+                      '__iter__', '__len__'})
+#: The methods of a namespace, ``vars()`` or a ``__dict__``, its copy or a value out of either, that give a value of
+#: it, and those of a copy that write only the copy.
+_VALUE_READS = frozenset({'get', 'items', 'values', 'pop', 'popitem', 'setdefault', '__getitem__'})
+_COPY_WRITES = frozenset({'update', 'clear', '__setitem__', '__delitem__', '__ior__'})
+#: The builtins that give only a key or a count of a namespace, those that only read a value, and those that only
+#: read a module given them, as :mod:`sys` or :mod:`importlib`.
+_KEY_READERS = frozenset({'len', 'list', 'iter'})
+_VALUE_READERS = frozenset({'isinstance', 'id', 'repr', 'type', 'len', 'hasattr', 'dir', 'str', 'bool', 'callable'})
+_MODULE_READERS = frozenset({'vars', 'getattr', 'hasattr', 'isinstance', 'id', 'repr', 'type', 'dir'})
+#: The attributes of :mod:`sys` a probe reads, judged as a value of it where reached off it.
+_PROBED = _SEARCHED | frozenset({'modules'})
+#: The modules under :mod:`importlib` a chain off it may name.
+_IMPORTLIB_MODULES = frozenset({'abc', 'machinery', 'metadata', 'readers', 'resources', 'simple', 'util',
+                                '_abc', '_bootstrap', '_bootstrap_external'})
+
+
+def _probe_paths(name: 'str', tree: 'ast.Module', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
+    """The dotted names ``name`` holds where ``tree`` binds it, in any scope, only by imports, or once by an
+    assignment of a chain of attributes off such a name, as ``u = importlib.util``, or a ``getattr`` of one by a
+    constant name (:func:`_probe_key`); :data:`None` otherwise."""
+    paths = _imported(tree).get(name)
+    if paths is not None:
+        return paths
+    bound = _bindings_of(tree).get(name, ())
+    if len(bound) != 1 or bound[0] is None or name in seen:
+        return None
+    head, _, rest = _probe_key(bound[0]).partition('.')
+    found = _probe_paths(head, tree, seen | {name}) if head else None
+    return None if found is None else frozenset(f'{path}.{rest}' if rest else path for path in found)
+
+
+def _own_keys(tree: 'ast.Module') -> 'tuple[frozenset[str], ast.Module]':
+    """The names a module-level store by a constant key into ``globals()``, ``vars()`` or ``locals()`` of ``tree``
+    sets, and a copy of ``tree`` without those stores, which :func:`_namespace_written` reads for any other write of
+    the module's namespace, as JarryShaw/DictDumper@ff85eb6 reads a write by a key it spells (#4241)."""
+    rest = copy.deepcopy(tree)
+    keys = set()  # type: set[str]
+    kept = []  # type: list[ast.stmt]
+    for statement in rest.body:
+        target = statement.targets[0] if isinstance(statement, ast.Assign) and len(statement.targets) == 1 else None
+        if (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Call) and not target.value.args
+                and not target.value.keywords and isinstance(target.value.func, ast.Name)
+                and target.value.func.id in ('globals', 'vars', 'locals') and isinstance(target.slice, ast.Constant)
+                and isinstance(target.slice.value, str)):
+            keys.add(target.slice.value)
+        else:
+            kept.append(statement)
+    rest.body = kept
+    return frozenset(keys), rest
+
+
+def _probe_key(func: 'ast.expr') -> 'str':
+    """The name or dotted chain a probe is called by, a ``getattr`` of one by a constant name too; empty for any
+    other."""
+    if isinstance(func, ast.NamedExpr):
+        func = func.value
+    if (isinstance(func, ast.Call) and isinstance(func.func, ast.Name) and func.func.id == 'getattr'
+            and len(func.args) == 2 and isinstance(func.args[1], ast.Constant)
+            and isinstance(func.args[1].value, str) and _dotted(func.args[0])):
+        return f'{_dotted(func.args[0])}.{func.args[1].value}'
+    return _dotted(func)
+
+
+def _import_time(tree: 'ast.Module') -> 'ast.Module':
+    """A copy of ``tree`` holding only what may run as it is imported, when a flag and a ``skipUnless`` are read:
+    the body of a ``def`` stays only where a name or attribute of its name is read in what stays."""
+    pruned = copy.deepcopy(tree)
+    functions = [node for node in ast.walk(pruned) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    bodies = {id(node): node.body for node in functions}
+    for node in functions:
+        node.body = [ast.Pass()]
+    while True:
+        read = {getattr(node, 'id', getattr(node, 'attr', None)) for node in ast.walk(pruned)
+                if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load)}
+        kept = [node for node in functions if node.name in read and id(node) in bodies]
+        if not kept:
+            return pruned
+        for node in kept:
+            node.body = bodies.pop(id(node))
+
+
+class _Flow(NamedTuple):
+    """What :meth:`_Trust._read_only` follows a use through, in the module as it is imported."""
+
+    #: Each node's parent, by ``id``.
+    parents: 'dict[int, ast.AST]'
+    #: Each name's loads.
+    loads: 'dict[str, list[ast.Name]]'
+    #: The names, and as what, already followed.
+    seen: 'set[tuple[str, str]]'
+    #: The names bound to ``patch`` and to ``setattr`` or ``delattr``.
+    patchers: 'Mapping[str, frozenset[str]]'
+    setters: 'Mapping[str, frozenset[str]]'
+    #: The names augmented, and those spelt as an attribute or a string, which a name bound once cannot follow.
+    spelt: 'set[str]'
+
+
+class _Trust:
+    """Whether a probe of one module calls the probe it names, read the first time a probe asks (#4241)."""
+
+    def __init__(self, tree: 'ast.Module', source: 'str', own: 'str') -> None:
+        self._tree, self._source, self._own = tree, source, own
+        self._read = None  # type: Optional[tuple[bool, frozenset[str], frozenset[str]]]
+
+    def _reach(self, node: 'Optional[ast.AST]', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
+        """The dotted names ``node`` may be, ``*`` for a part the scan cannot spell: a name bound only by imports,
+        or once to what it reads, an attribute, ``getattr`` of one, an item or ``get`` of what ``vars()`` or a
+        ``__dict__`` is the namespace of, an entry of ``sys.modules``, and what ``__import__`` or
+        ``import_module`` is given; :data:`None` for anything else."""
+        def reach(child: 'Optional[ast.AST]') -> 'Optional[frozenset[str]]':
+            return self._reach(child, seen)
+
+        def joined(base: 'Optional[frozenset[str]]', key: 'Optional[ast.AST | str]') -> 'Optional[frozenset[str]]':
+            spelt = _spelt(key, self._own) if isinstance(key, ast.AST) else key
+            part = '*' if spelt is None else spelt
+            return None if base is None else frozenset(
+                part if path == 'sys.modules' else f'{path}.{part}' for path in base)
+
+        if isinstance(node, ast.NamedExpr):
+            return reach(node.value)
+        if isinstance(node, ast.Name):
+            paths = _imported(self._tree).get(node.id)
+            bound = _bindings_of(self._tree).get(node.id, ())
+            if paths is not None or node.id in seen or len(bound) != 1 or bound[0] is None:
+                return paths
+            return self._reach(bound[0], seen | {node.id})
+        namespace = _namespace_of(node) if node is not None else None
+        if namespace is not None and namespace is not node:
+            return reach(namespace)
+        if isinstance(node, ast.Attribute):
+            return joined(reach(node.value), node.attr)
+        if isinstance(node, ast.Subscript):
+            return joined(reach(node.value), node.slice)
+        if not isinstance(node, ast.Call) or not node.args:
+            return None
+        called = _dotted(node.func).rpartition('.')[2]
+        if called == 'getattr' and len(node.args) > 1:
+            return joined(reach(node.args[0]), node.args[1])
+        if isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+            return joined(reach(node.func.value), node.args[0])
+        if called in ('__import__', 'import_module'):
+            spelt = _spelt(node.args[0], self._own)
+            return frozenset({'*'}) if spelt is None else frozenset({spelt, spelt.partition('.')[0]})
+        return None
+
+    def _under(self, node: 'Optional[ast.AST]', head: 'str', unknown: 'bool' = False) -> 'bool':
+        """Whether ``node`` may be ``head`` or an attribute of it (:meth:`_reach`), or, where ``head`` holds a
+        ``.``, may be ``head`` itself; ``unknown`` where the scan cannot follow it."""
+        paths = self._reach(node)
+        if paths is None:
+            return unknown
+        if '.' in head:
+            return bool(paths & {head, f'{head.partition(".")[0]}.*', '*'})
+        return any(path.partition('.')[0] in (head, '*') for path in paths)
+
+    def _setting(self, node: 'ast.Call',
+                 setters: 'Mapping[str, frozenset[str]]') -> 'list[tuple[Optional[ast.expr], Optional[ast.expr]]]':
+        """The object and the name each way ``node`` may call ``setattr`` or ``delattr`` sets: by any name bound to
+        one, as a bound or an unbound ``__setattr__`` or ``__delattr__``, and through ``functools.partial``."""
+        func = node.func
+        if isinstance(func, ast.Call) and _dotted(func.func).rpartition('.')[2] == 'partial' and func.args:
+            return self._setting(ast.Call(func=func.args[0], args=[*func.args[1:], *node.args],
+                                          keywords=[*func.keywords, *node.keywords]), setters)
+        if _tiers.referenced(func, _WRITERS, setters):
+            return [(_argument(node, 0, 'obj'), _argument(node, 1, 'name'))]
+        if not isinstance(func, ast.Attribute) or func.attr not in ('__setattr__', '__delattr__'):
+            return []
+        owner = func.value
+        unbound = (isinstance(owner, ast.Name) and owner.id in ('object', 'type')
+                   or isinstance(owner, ast.Call) and _dotted(owner.func) in ('type', 'super'))
+        found = []  # type: list[tuple[Optional[ast.expr], Optional[ast.expr]]]
+        if not unbound:
+            found.append((owner, _argument(node, 0, 'name')))
+        if unbound or self._reach(owner) is None:
+            found.append((_argument(node, 0, 'obj'), _argument(node, 1, 'name')))
+        return found
+
+    def _namespace(self, node: 'ast.AST', seen: 'frozenset[str]' = frozenset()) -> 'bool':
+        """Whether ``node`` may be the namespace, ``vars()`` or a ``__dict__``, of :mod:`sys`, :mod:`importlib` or
+        a module under it, reached as :meth:`_reach` reaches one, or by a name bound once to one."""
+        if isinstance(node, ast.Name):
+            bound = _bindings_of(self._tree).get(node.id, ())
+            if (not isinstance(node.ctx, ast.Load) or node.id in seen or _imported(self._tree).get(node.id) is not None
+                    or len(bound) != 1 or bound[0] is None):
+                return False
+            return self._namespace(bound[0], seen | {node.id})
+        owner = _namespace_of(node)
+        return owner is not None and owner is not node and (self._under(owner, 'importlib')
+                                                            or self._under(owner, 'sys'))
+
+    def _module(self, node: 'ast.AST', heads: 'frozenset[str]') -> 'bool':
+        """Whether ``node``, a name of ``heads`` or a chain naming one of :data:`_IMPORTLIB_MODULES`, may be
+        :mod:`sys`, :mod:`importlib` or a module under it (:meth:`_reach`)."""
+        if isinstance(node, ast.Name):
+            if not isinstance(node.ctx, ast.Load) or node.id not in heads:
+                return False
+        elif not (isinstance(node, ast.Attribute) and node.attr in _IMPORTLIB_MODULES
+                  and isinstance(node.ctx, ast.Load)):
+            return False
+        return any(path in ('sys', 'importlib') or path.startswith('importlib.') and path[10:] in _IMPORTLIB_MODULES
+                   for path in self._reach(node) or ())
+
+    def _read_only(self, node: 'ast.AST', kind: 'str', around: '_Flow') -> 'bool':
+        """Whether what ``node`` is, as ``kind``, is only read where it is used, a ``namespace``, ``vars()`` or a
+        ``__dict__``, a ``value`` out of one or one of :data:`_PROBED` off :mod:`sys`, a ``copy`` of a namespace, or
+        a ``module``; each use not listed here refuses. A namespace reads by a key or a count, as ``in``, ``keys()``,
+        a loop over it or one of :data:`_KEY_READERS`, and gives a value by an item, ``get``, ``items()`` or
+        ``values()``, and a copy by ``copy()`` or ``dict()``, which may also write itself. A value reads where it
+        is compared, truth-tested, a bare expression, in an f-string or given to one of :data:`_VALUE_READERS`, and
+        is followed through an item, an attribute, a reading method of :data:`_LEAVING`, ``getattr`` and a loop. A
+        module reads as an attribute, given to one of :data:`_MODULE_READERS` or to a patch or ``setattr`` read as
+        one. Any of them may be bound to a name once, outside a class body, never augmented nor spelt as an
+        attribute or a string, whose every load is then followed."""
+        parents = around.parents
+        parent = parents.get(id(node))
+        grand = parents.get(id(parent)) if parent is not None else None
+
+        def follow(child: 'ast.AST', also: 'str') -> 'bool':
+            return self._read_only(child, also, around)
+
+        def bound(names: 'Iterable[ast.AST]', also: 'str') -> 'bool':
+            for name in names:
+                if not isinstance(name, ast.Name) or name.id in around.spelt:
+                    return False
+                if (name.id, also) not in around.seen:
+                    around.seen.add((name.id, also))
+                    if not all(follow(load, also) for load in around.loads.get(name.id, ())):
+                        return False
+            return True
+
+        def attribute(attr: 'Optional[str]', holder: 'ast.AST') -> 'bool':
+            outer = parents.get(id(holder))
+            if isinstance(outer, ast.Call) and outer.func is holder:
+                return attr in _LEAVING and follow(outer, 'value')
+            return follow(holder, 'value')
+
+        def key(call: 'ast.Call') -> 'Optional[str]':
+            name = call.args[1] if len(call.args) > 1 else None
+            return name.value if isinstance(name, ast.Constant) and isinstance(name.value, str) else None
+
+        if isinstance(parent, (ast.Assign, ast.AnnAssign)):
+            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
+            scope = parents.get(id(parent))
+            while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                scope = parents.get(id(scope))
+            if parent.value is not node or len(targets) != 1 or isinstance(scope, ast.ClassDef):
+                return False
+            if kind in ('value', 'copy'):
+                return bound(targets, kind)
+            name = targets[0]
+            return (isinstance(name, ast.Name) and name.id not in around.spelt
+                    and len(_bindings_of(self._tree).get(name.id, ())) == 1
+                    and _imported(self._tree).get(name.id) is None)
+        if kind == 'module':
+            if isinstance(parent, ast.Attribute):
+                return not isinstance(parent.ctx, ast.Load) or parent.attr not in _PROBED or follow(parent, 'value')
+            call = parent if isinstance(parent, ast.Call) else grand if isinstance(
+                parent, (ast.keyword, ast.Starred)) else None
+            if not isinstance(call, ast.Call) or call.func is node:
+                return False
+            if parent is call and isinstance(call.func, ast.Name) and call.func.id in _MODULE_READERS:
+                if call.func.id != 'getattr' or call.args[:1] != [node]:
+                    return True
+                spelt = key(call)
+                if spelt in _IMPORTLIB_MODULES:
+                    return follow(call, 'module')
+                return spelt is not None and spelt not in _PROBED or follow(call, 'value')
+            return _patch_method(call, around.patchers) is not None or bool(self._setting(call, around.setters))
+        if kind in ('namespace', 'copy'):
+            if isinstance(parent, ast.Subscript):
+                return parent.value is node and (
+                    follow(parent, 'value') if isinstance(parent.ctx, ast.Load) else kind == 'copy')
+            if isinstance(parent, ast.Attribute):
+                called = isinstance(grand, ast.Call) and grand.func is parent
+                return isinstance(parent.ctx, ast.Load) and (parent.attr == 'keys' or called and grand is not None and (
+                    parent.attr == 'copy' and follow(grand, 'copy')
+                    or parent.attr in _VALUE_READS and follow(grand, 'value')
+                    or kind == 'copy' and parent.attr in _COPY_WRITES))
+            if isinstance(parent, ast.Compare):
+                return any(item is node and isinstance(op, (ast.In, ast.NotIn))
+                           for op, item in zip(parent.ops, parent.comparators))
+            if isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name) and node in parent.args:
+                return parent.func.id in _KEY_READERS or parent.func.id == 'dict' and follow(parent, 'copy')
+            if isinstance(parent, ast.keyword) and parent.arg is None and isinstance(grand, ast.Call):
+                return _dotted(grand.func) == 'dict' and follow(grand, 'copy')
+            return isinstance(parent, (ast.For, ast.AsyncFor, ast.comprehension)) and parent.iter is node
+        if kind != 'value':
+            return False
+        if isinstance(parent, (ast.Compare, ast.Expr, ast.FormattedValue)):
+            return True
+        if isinstance(parent, ast.UnaryOp):
+            return isinstance(parent.op, ast.Not)
+        if isinstance(parent, (ast.If, ast.While, ast.Assert)):
+            return parent.test is node
+        if isinstance(parent, ast.IfExp):
+            return parent.test is node or follow(parent, 'value')
+        if isinstance(parent, ast.BoolOp):
+            return follow(parent, 'value')
+        if isinstance(parent, ast.Call):
+            if parent.func is node or node not in parent.args:
+                return False
+            if not isinstance(parent.func, ast.Name) or parent.func.id not in ('getattr', *_VALUE_READERS):
+                return (_patch_method(parent, around.patchers) is not None
+                        or bool(self._setting(parent, around.setters)))
+            if parent.func.id == 'getattr':
+                return parent.args[0] is node and attribute(key(parent), parent)
+            return parent.func.id in _VALUE_READERS
+        if isinstance(parent, ast.Subscript):
+            if parent.value is not node or not isinstance(parent.ctx, ast.Load):
+                return False
+            item = parent.slice
+            return (isinstance(item, ast.Name) and item.id == '__name__' or isinstance(item, ast.Constant)
+                    and item.value == self._own or follow(parent, 'value'))
+        if isinstance(parent, ast.Attribute):
+            return isinstance(parent.ctx, ast.Load) and attribute(parent.attr, parent)
+        if isinstance(parent, (ast.For, ast.AsyncFor, ast.comprehension)):
+            target = parent.target
+            return parent.iter is node and bound(list(target.elts) if isinstance(target, (ast.Tuple, ast.List))
+                                                 else [target], 'value')
+        return False
+
+    def _used(self, tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]',
+              setters: 'Mapping[str, frozenset[str]]') -> 'bool':
+        """Whether ``tree`` uses a namespace :meth:`_namespace` finds, or a module :meth:`_module` finds, other than
+        as :meth:`_read_only` reads one; modules are looked for only where the module imports :mod:`sys` or
+        :mod:`importlib`, and namespaces only where it spells ``__dict__`` or ``vars``."""
+        imported, bindings = _imported(self._tree), _bindings_of(self._tree)
+        heads = {name for name, paths in imported.items()
+                 if any(path.partition('.')[0] in ('sys', 'importlib') for path in paths)}
+        while heads:
+            more = {name for name, bound in bindings.items() if name not in heads and len(bound) == 1
+                    and bound[0] is not None and _dotted(bound[0]).partition('.')[0] in heads}
+            if not more:
+                break
+            heads |= more
+        spaced = '__dict__' in self._source or 'vars' in self._source
+        if not heads and not spaced:
+            return False
+        around = _Flow({}, {}, set(), patchers, setters, set())
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                around.parents[id(child)] = parent
+            if isinstance(parent, ast.Name) and isinstance(parent.ctx, ast.Load):
+                around.loads.setdefault(parent.id, []).append(parent)
+            elif isinstance(parent, ast.AugAssign) and isinstance(parent.target, ast.Name):
+                around.spelt.add(parent.target.id)
+            elif isinstance(parent, ast.Attribute):
+                around.spelt.add(parent.attr)
+            elif isinstance(parent, ast.Constant) and isinstance(parent.value, str):
+                around.spelt.add(parent.value)
+        names = frozenset(heads)
+        return any(spaced and self._namespace(node) and not self._read_only(node, 'namespace', around)
+                   or self._module(node, names) and not self._read_only(node, 'module', around)
+                   for node in ast.walk(tree))
+
+    def _replaced(self) -> 'tuple[bool, frozenset[str], frozenset[str]]':
+        """Whether the module may change what every probe finds as it is imported, the attributes it may then set on
+        anything, and the names of its own it patches (:func:`_patched`)."""
+        if self._read is not None:
+            return self._read
+        tree, own, under = _getattrs(_import_time(self._tree)), self._own, self._under
+        patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
+        setters = _tiers.call_aliases(tree, _WRITERS)
+        tables = _tables(tree, _bindings_of(tree))
+        rebound = _patched_once(self._tree, own)
+        found = set()  # type: set[str]
+        spoiled = 'modules' in self._source and bool(_written(tree, tables, own)) or '*' in rebound
+        if not spoiled and _namespace_written(self._tree, self._source, own):
+            keys, rest = _own_keys(self._tree)
+            spoiled = _namespace_written(rest, self._source, own)
+            found.update(keys)
+        searched = tuple(f'sys.{name}' for name in (*_SEARCHED, 'modules'))
+
+        def state(node: 'Optional[ast.AST]') -> 'bool':
+            return (isinstance(node, ast.Name) and node.id in tables or under(node, 'importlib')
+                    or any(under(node, path) for path in searched))
+
+        def named(node: 'Optional[ast.AST]') -> 'str':
+            spelt = _spelt(node, own)
+            return '*' if spelt is None else spelt.replace(':', '.')
+
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
+                if isinstance(node, ast.Attribute):
+                    found.add(node.attr)
+                spoiled = spoiled or state(node) or state(node.value)
+            elif isinstance(node, ast.Attribute) and node.attr not in _LEAVING:
+                spoiled = spoiled or state(node.value) and not under(node.value, 'importlib') or (
+                    node.attr in _WRITING and (under(node.value, 'importlib') or under(node.value, 'sys')))
+            if not isinstance(node, ast.Call):
+                continue
+            method = _patch_method(node, patchers)
+            target = _argument(node, 0, 'in_dict' if method == 'dict' else 'target')
+            if method in ('object', 'multiple'):
+                names = [keyword.arg or '*' for keyword in node.keywords if keyword.arg not in _PATCH_OPTIONS] if (
+                    method == 'multiple') else [named(_argument(node, 1, 'attribute'))]
+                pairs = [(target, name) for name in names]
+            else:
+                pairs = [(owner, named(name)) for owner, name in self._setting(node, setters)]
+            for owner, name in pairs:
+                if name != '*' or under(owner, 'importlib', unknown=True):
+                    found.add(name)
+                spoiled = spoiled or under(owner, 'importlib') or under(owner, f'sys.{name}') or (
+                    name == '*' and under(owner, 'sys'))
+            if method in ('', 'dict'):
+                spelt = named(target)
+                head, _, attribute = spelt.partition('.')
+                if spelt != '*':
+                    found.add(spelt.rpartition('.')[2])
+                spoiled = (spoiled or method == '' and spelt == '*' or head == 'importlib'
+                           or head == 'sys' and attribute in (*_SEARCHED, 'modules', '__dict__')
+                           or method == 'dict' and (state(target) or target is not None and under(
+                               _namespace_of(target), 'sys')))
+        if not spoiled:
+            spoiled = self._used(tree, patchers, setters)
+        self._read = spoiled or bool(found & _SPOILERS), frozenset(found), rebound
+        return self._read
+
+    def __call__(self, call: 'ast.Call') -> 'bool':
+        """Whether ``call`` calls the probe its name or chain names: one bound only by imports of it, or once by an
+        assignment of such a name or chain (:func:`_probe_paths`), where the module rebinds none of the parts of
+        either, on itself or on anything, nor a ``__class__``, a ``__code__`` or ``__import__``, writes no entry of
+        ``sys.modules``, nothing under :mod:`importlib` and none of :data:`_SEARCHED`, and rebinds no name of its
+        own it cannot read."""
+        key = _probe_key(call.func)
+        head, _, rest = key.partition('.')
+        paths = _probe_paths(head, self._tree) if head else None
+        if not paths:
+            return False
+        held = {f'{path}.{rest}' if rest else path for path in paths}
+        spoiled, replaced, rebound = self._replaced()
+        parts = {part for path in held for part in path.split('.')} | set(key.split('.'))
+        return held <= _PROBE_PATHS and not spoiled and not parts & replaced and head not in rebound
 
 
 def _scope_nodes(statements: 'Iterable[ast.AST]') -> 'Iterator[ast.AST]':
@@ -2724,6 +3207,10 @@ _KEEPING = frozenset({'len', 'list', 'tuple', 'sorted', 'set', 'frozenset', 'enu
 #: The methods that change the container they are called on.
 _MUTATORS = frozenset({'append', 'extend', 'insert', 'add', 'update', 'setdefault', '__setitem__', '__iadd__',
                        'appendleft', 'extendleft', '__ior__'})
+
+#: The methods that write a list or a mapping, as a namespace's ``__dict__``: one called on anything under
+#: :mod:`importlib` or :mod:`sys` writes it.
+_WRITING = _MUTATORS | frozenset({'__delitem__', 'clear', 'pop', 'popitem', 'remove'})
 
 
 @functools.lru_cache(maxsize=None)
@@ -4304,6 +4791,12 @@ def _module_names(imports: 'Mapping[str, frozenset[str]]') -> 'frozenset[str]':
 
 
 @functools.lru_cache(maxsize=None)
+def _patched_once(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
+    """:func:`_patched`, read once per tree for :func:`_settled` and :class:`_Trust`."""
+    return _patched(tree, own)
+
+
+@functools.lru_cache(maxsize=None)
 def _repository_path(path: 'str') -> 'bool':
     """Whether the dotted ``path`` leads into this repository (:func:`_repository`)."""
     return _repository(tuple(path.split('.'))) is not None
@@ -4523,7 +5016,7 @@ def _settled(tree: 'ast.Module', bindings: 'dict[str, list[_Binding]]', source: 
     :func:`_namespace_written` finds reached or ``from ... import *``."""
     rebound = {node.attr for node in ast.walk(tree)
                if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
-    patched = frozenset() if own is None else _patched(tree, own)
+    patched = frozenset() if own is None else _patched_once(tree, own)
     if '*' in bindings or '*' in patched or _namespace_written(tree, source, own):
         rebound.update(bindings)
     rebound.update(patched)
@@ -4644,7 +5137,7 @@ def _scan(tree: 'ast.Module', source: 'str', own: 'str',
         followed = (name in settled and id(defined[0].node) in top
                     and (isinstance(node, ast.Lambda) or isinstance(node, ast.FunctionDef) and not node.decorator_list))
         helpers[name] = _Helper(node, _defaults(node.args, names)) if followed else None  # type: ignore[arg-type]
-    return _Module(names, helpers, _Probes(tree, source), settled, _Around(tree))
+    return _Module(names, helpers, _Probes(tree, source), settled, _Around(tree), _Trust(tree, source, own))
 
 
 def _defaults(spec: 'ast.arguments', names: 'dict[str, tuple[str, ...]]') -> 'dict[str, tuple[str, ...]]':
@@ -5178,6 +5671,9 @@ def _probed_modules(node: 'ast.AST', names: 'dict[str, tuple[str, ...]]', helper
         return
 
     if isinstance(node, ast.Call):
+        if _module_probes(node, module.probes) and not module.trust(node):
+            yield _UNREAD  # a probe the module may rebind, or whose answer it may change, reads nothing (#4241)
+            return
         if _module_probes(node, module.probes):
             raising = 'import_module' in _tiers.referenced(node.func, _PROBES, module.probes)
             held = raising and id(node) in caught

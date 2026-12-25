@@ -20,7 +20,7 @@ import pathlib
 import sys
 import unittest
 
-from tests import _tiers
+from tests import _tiers, _workflows
 from tests.project.test_python_matrix_tiers_1633 import job
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -69,6 +69,12 @@ class TestThePinsJob(unittest.TestCase):
         run = str(step(JOB, STEP)['run'])
         self.assertIn('python util/cap_file_size.py python -m pytest -q -n logical --dist load', run)
         self.assertLess(step(JOB, STEP)['timeout-minutes'], job(*JOB)['timeout-minutes'])
+
+    def test_it_keeps_a_cap_of_twenty_minutes_or_more(self) -> None:
+        """The cap JarryShaw/DictDumper@d858747 takes from here and pins there (#4241)."""
+        cap = _workflows.job(*JOB)['timeout-minutes']
+        self.assertIsInstance(cap, int)
+        self.assertGreaterEqual(cap, 20)
 
 
 class TestEveryPinStillRunsWhereTheMatrixDoesNot(unittest.TestCase):
