@@ -1446,7 +1446,7 @@ jobs:
   #
   # #2254: the project cell's run step ran near its step cap, so tests/project,
   # which has no subdirectories, is cut at module names: `--part 1` to
-  # `--part 3`, at the names SHARD_BOUNDARIES in util/run_unittest_leg.py holds
+  # `--part 5`, at the names SHARD_BOUNDARIES in util/run_unittest_leg.py holds
   # for it, where `project-tests`' docs-only cells cut it too (#2916), so every
   # module, a new one included, runs in exactly one part. The names are chosen
   # so the parts take about the same CI time; each part also runs the
@@ -1482,6 +1482,17 @@ jobs:
   # the one process, which those runs' --verbose logs cannot show, so the cut
   # is chosen on local runs on 5bf92c176: its parts took 240 and 222 s, against
   # 321 and 124 s at the old cut, and 199 and 283 s a module earlier.
+  #
+  # #4245: project's part 1 reached its step cap on develop run 51704382243, as
+  # test_dependency_gates_745 grew with the gates' readers: 74, 142, 366 and
+  # 536 s of CI time on the --verbose logs of 069ca1c4d, 97e501ab4, 097420404
+  # and 2c9c7fca3, its part 1's tests 597, 809, 1020 and 1116 s. So project is
+  # cut in five, the gates module alone in part 2. With their root-level
+  # modules, on the logs of 2c9c7fca3 and of that develop run's first attempt,
+  # the parts' tests take about 195 and 218, 560 and 485, 412 and 530, 490 and
+  # 532, and 439 and 425 s. Part 2 is one module, so it cannot be cut further,
+  # and it reaches the half-cap trigger on a slow runner: the gates module took
+  # 458 and 678 s on that run's two attempts. #4244 tracks its cost.
   #
   # Every tests/ subdirectory is a leg except those below, and
   # tests/project/test_unittest_ordering_shards.py fails on a new one left out:
@@ -1552,7 +1563,8 @@ jobs:
             exclude: --exclude protocols/internet
             shard: --part 4
             label: protocols (rest, part 4)
-          # tests/project, cut at two module names -- see the #2254 note above.
+          # tests/project, cut at the names SHARD_BOUNDARIES holds for it -- see the
+          # #2254 and #4245 notes above.
           - leg: project
             shard: --part 1
             label: project (part 1)
@@ -1562,6 +1574,12 @@ jobs:
           - leg: project
             shard: --part 3
             label: project (part 3)
+          - leg: project
+            shard: --part 4
+            label: project (part 4)
+          - leg: project
+            shard: --part 5
+            label: project (part 5)
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1721,7 +1739,7 @@ jobs:
     strategy:
       fail-fast: false
       # The leg's parts only where the leg runs, so a code diff starts its halves alone.
-      matrix: ${{ fromJSON(needs.changes.outputs.code == 'false' && '{"part":[1,2,3]}' || '{"half":[1,2]}') }}
+      matrix: ${{ fromJSON(needs.changes.outputs.code == 'false' && '{"part":[1,2,3,4,5]}' || '{"half":[1,2]}') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
