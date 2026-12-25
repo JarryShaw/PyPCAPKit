@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""The docs link DictDumper's documentation of a release that ``dictdumper<1`` admits.
+"""The docs link DictDumper's documentation of a release that pyproject's pin admits.
 
-DictDumper's ``latest`` documents 1.0, which drops the 0.8 modules the docs
-cross-reference, so :data:`intersphinx_mapping` in :file:`docs/source/conf.py`
-reads a 0.8 build's inventory (#3698). The page links in :file:`docs/source/`
-name the same build.
+:data:`intersphinx_mapping` in :file:`docs/source/conf.py` reads a release
+build's inventory, 1.0's since #3699, rather than ``latest``, which moves
+between majors (#3698). The page links in :file:`docs/source/` name the same
+build.
 
 """
 

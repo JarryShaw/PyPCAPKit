@@ -23,7 +23,8 @@ PCAP Dumper
    .. automethod:: open
    .. automethod:: close
 
+   .. automethod:: write_block
+
    .. rubric:: Utilities
 
-   .. automethod:: _append_value
    .. automethod:: _make_timestamp

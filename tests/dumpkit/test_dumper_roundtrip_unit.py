@@ -140,8 +140,8 @@ class TestDumperRoundTrip(unittest.TestCase):
     def test_json_writes_astral_characters_in_keys_as_surrogate_pairs(self) -> None:
         """#1261: a mapping KEY above ``U+FFFF`` round-trips, not just a value.
 
-        ``dictdumper.json.JSON._append_object`` escapes a key through the
-        module-level :func:`dictdumper.json.encode_string` directly, bypassing
+        ``dictdumper.formats.json.JSON._append_object`` escapes a key through the
+        module-level :func:`dictdumper.utilities.escape.encode_string` directly, bypassing
         the overridable :meth:`_append_string` the previous test covers, so the
         key side needed its own, separate fix.
         """

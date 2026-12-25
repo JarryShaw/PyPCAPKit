@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """``<date>`` values in a ``plist`` report (GitHub issue #1448).
 
-:meth:`dictdumper.plist.PLIST._append_date` writes every date as
+:meth:`dictdumper.formats.plist.PLIST._append_date` writes every date as
 ``%Y-%m-%dT%H:%M:%S.%fZ``. The property list ``<date>`` grammar has no
 fractional part, so :func:`plistlib.load` failed on every report with
 ``AttributeError: 'NoneType' object has no attribute 'groupdict'``. These tests

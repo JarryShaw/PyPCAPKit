@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from pcapkit.dumpkit.common import DumperBase
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Optional
+    from typing import IO, Any
 
     from typing_extensions import Literal
 
@@ -33,10 +33,24 @@ class NotImplementedIO(DumperBase):
         return 'null'
 
     ##########################################################################
+    # Methods.
+    ##########################################################################
+
+    def write_block(self, value: 'dict[str, Any]', file: 'IO[str]', *, name: 'object') -> 'None':  # pylint: disable=unused-argument
+        """Call this function to write contents.
+
+        Args:
+            value: content to be dumped
+            file: output file
+            name: name of current content block
+
+        """
+
+    ##########################################################################
     # Data models.
     ##########################################################################
 
-    def __call__(self, value: 'dict[str, Any]', name: 'Optional[str]' = None) -> 'NotImplementedIO':  # pylint: disable=unused-argument
+    def __call__(self, value: 'dict[str, Any]', *, name: 'object' = None) -> 'NotImplementedIO':  # pylint: disable=unused-argument
         """Dump a new frame.
 
         Args:
@@ -53,20 +67,5 @@ class NotImplementedIO(DumperBase):
     # Utilities.
     ##########################################################################
 
-    def _dump_header(self, **kwargs: 'Any') -> 'None':  # pylint: disable=unused-argument
-        """Initially dump file heads and tails.
-
-        Args:
-            **kwargs: arbitrary keyword arguments
-
-        """
-
-    def _append_value(self, value: 'dict[str, Any]', file: 'IO[bytes]', name: 'str') -> 'None':  # pylint: disable=unused-argument
-        """Call this function to write contents.
-
-        Args:
-            value: content to be dumped
-            file: output file
-            name: name of current content block
-
-        """
+    def _dump_header(self) -> 'None':
+        """Initially dump file heads and tails."""

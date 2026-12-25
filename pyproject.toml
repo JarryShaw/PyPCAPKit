@@ -74,7 +74,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "dictdumper>=0.8.5,<1",  # for formatted output -- the floor fixing #772/#1448 upstream, capped until #3699
+    "dictdumper>=1",         # for formatted output -- 1.0's API, which #3699 ported to
     "chardet",               # for bytes decode
     "aenum",                 # for const types
     "tbtrim>=0.2.1",         # for refined exceptions

@@ -1112,7 +1112,7 @@ class ExtractorTests(unittest.TestCase):
         # The flow-tracing adapters of PyShark and PyPCAPFile report each frame as a
         # plain dict, which the PCAP trace dumper cannot re-serialise: it reaches for
         # ``frame.packet`` and raises AttributeError from
-        # pcapkit.dumpkit.pcap.PCAPIO._append_value. DPKT and Scapy build a PCAP
+        # pcapkit.dumpkit.pcap.PCAPIO.write_block. DPKT and Scapy build a PCAP
         # frame record from the captured octets instead (#1507), so their 'pcap' is
         # kept, silently.
         #
@@ -1276,7 +1276,7 @@ class DictFrameTraceEndToEndTests(unittest.TestCase):
     the record and writes it. Guards against the adapter building a :obj:`dict`
     (#1507): unless the format is swapped for JSON, that raises
     ``AttributeError: 'dict' object has no attribute 'packet'`` from
-    :meth:`pcapkit.dumpkit.pcap.PCAPIO._append_value`.
+    :meth:`pcapkit.dumpkit.pcap.PCAPIO.write_block`.
 
     What makes this reachable is that the tracer is fed: the dumper runs
     only once a flow has been recorded, so the capture has to hold real TCP frames

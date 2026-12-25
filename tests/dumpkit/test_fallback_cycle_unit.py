@@ -95,6 +95,29 @@ class TestFallbackBounded(unittest.TestCase):
         record = plistlib.loads(self.dump('PLIST', {'node': Node(left=shared, right=shared)}))['x']
         self.assertEqual(record['node'], {'left': expected, 'right': expected})
 
+    def test_tree_ends_a_fallback_objects_key_row_in_a_space(self) -> None:
+        """DictDumper 1.0's Tree lays out a fallback object by the object, not its fields.
+
+        Its layout asks ``check_newline`` of the value its entry takes, which is
+        false for an object only the fallback writer takes, so the key's row ends
+        in a space and a list item opens with ``|-``, where a :class:`dict` of the
+        same fields ends its row at the key (#3699).
+
+        """
+        node = Node(a=1, b='x')
+        text = self.dump('Tree', {'obj': node, 'plain': {'a': 1, 'b': 'x'}, 'lst': [node]}).decode('utf-8')
+        self.assertEqual(text, 'x\n'
+                               '  |-- obj \n'
+                               '  |     |-- a -> 1\n'
+                               '  |     |-- b -> x\n'
+                               '  |-- plain\n'
+                               '  |     |-- a -> 1\n'
+                               '  |     |-- b -> x\n'
+                               '  |-- lst\n'
+                               '        |-\n'
+                               '              |-- a -> 1\n'
+                               '              |-- b -> x\n')
+
     def test_expansion_past_the_limit_raises(self) -> None:
         """An object expanding into more than ``FALLBACK_LIMIT`` objects raises."""
         from pcapkit.dumpkit import common

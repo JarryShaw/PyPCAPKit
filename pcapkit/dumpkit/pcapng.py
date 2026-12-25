@@ -108,10 +108,12 @@ class PCAPNGIO(DumperBase):
         #: Optional[P_PCAPNG]: First IDB written, whose :meth:`PCAPNG.pack
         #: <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.pack>` makes each EPB.
         self._writer = None  # type: Optional[P_PCAPNG]
+        #: Literal["big", "little"]: Section byte order :meth:`_dump_header` writes.
+        self._order = byteorder
 
-        super().__init__(fname, protocol=protocol, byteorder=byteorder, **kwargs)
+        super().__init__(fname)
 
-    def __call__(self, value: 'P_PCAPNG | Data_Frame', name: 'Optional[str]' = None) -> 'PCAPNGIO':
+    def __call__(self, value: 'P_PCAPNG | Data_Frame', *, name: 'object' = None) -> 'PCAPNGIO':  # type: ignore[override]
         """Dump a new frame.
 
         Args:
@@ -130,9 +132,9 @@ class PCAPNGIO(DumperBase):
         file = self._handle
         if file is None:
             with open(self._file, 'ab') as file:
-                self._append_value(value, file, name or '')
+                self.write_block(value, file, name=name or '')
             return self
-        self._append_value(value, file, name or '')
+        self.write_block(value, file, name=name or '')
         file.flush()
         return self
 
@@ -151,30 +153,7 @@ class PCAPNGIO(DumperBase):
         if file is not None:
             file.close()
 
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    def _dump_header(self, *, byteorder: 'Literal["big", "little"]' = sys.byteorder,  # pylint: disable=arguments-differ
-                     **kwargs: 'Any') -> 'None':  # pylint: disable=unused-argument
-        """Initially dump file heads and tails.
-
-        Args:
-            byteorder: section byte order
-            **kwargs: arbitrary keyword arguments
-
-        """
-        # NOTE: imported here, as :mod:`pcapkit.foundation` imports this package.
-        from pcapkit.foundation.engines.pcapng import \
-            Context  # pylint: disable=import-outside-toplevel
-
-        header = P_PCAPNG.from_fields(num=0, sct=1, ctx=None, type=Enum_BlockType.Section_Header_Block,
-                                      block={'byteorder': byteorder})
-        with open(self._file, 'wb') as file:
-            file.write(header.data)
-        self._ctx = Context(cast('Data_SectionHeaderBlock', header.info))
-
-    def _append_value(self, value: 'P_PCAPNG | Data_Frame', file: 'IO[bytes]', name: 'str') -> 'None':  # pylint: disable=unused-argument
+    def write_block(self, value: 'P_PCAPNG | Data_Frame', file: 'IO[bytes]', *, name: 'object') -> 'None':  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
         """Call this function to write contents.
 
         Args:
@@ -200,8 +179,8 @@ class PCAPNGIO(DumperBase):
             whose IDBs would be the same octets share one. Each keeps its
             options, ``if_tsresol`` and ``if_tsoffset`` among them, so
             timestamps are written exactly. Captured Packet Length is the
-            octets written, as for :meth:`PCAPIO._append_value
-            <pcapkit.dumpkit.pcap.PCAPIO._append_value>`.
+            octets written, as for :meth:`PCAPIO.write_block
+            <pcapkit.dumpkit.pcap.PCAPIO.write_block>`.
 
             Every block is made by :meth:`PCAPNG.make
             <pcapkit.protocols.misc.pcapng.protocol.PCAPNG.make>`; an EPB is
@@ -245,6 +224,27 @@ class PCAPNGIO(DumperBase):
             'packet_data': packet,
             'options': self._epb_options(options),
         }))
+
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
+
+    def _dump_header(self) -> 'None':
+        """Initially dump file heads and tails.
+
+        The Section Header Block is written in the ``byteorder``
+        :meth:`__init__` took.
+
+        """
+        # NOTE: imported here, as :mod:`pcapkit.foundation` imports this package.
+        from pcapkit.foundation.engines.pcapng import \
+            Context  # pylint: disable=import-outside-toplevel
+
+        header = P_PCAPNG.from_fields(num=0, sct=1, ctx=None, type=Enum_BlockType.Section_Header_Block,
+                                      block={'byteorder': self._order})
+        with open(self._file, 'wb') as file:
+            file.write(header.data)
+        self._ctx = Context(cast('Data_SectionHeaderBlock', header.info))
 
     @staticmethod
     def _epb_options(options: 'Any') -> 'Any':

@@ -25,7 +25,7 @@ from dictdumper.dumper import Dumper
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.registry import restore_shipped_dumper, same_entry
-from pcapkit.dumpkit.common import make_dumper
+from pcapkit.dumpkit.common import DumperBase, make_dumper, writer_kwargs
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities import config
@@ -85,7 +85,7 @@ def _exact(seconds: 'numbers.Real | float | decimal.Decimal') -> 'decimal.Decima
     return decimal.Decimal(repr(float(seconds)))
 
 
-def _close_files(files: 'collections.OrderedDict[int, Dumper]') -> 'None':
+def _close_files(files: 'collections.OrderedDict[int, DumperBase]') -> 'None':
     """Close every dumper of ``files``, least recently written first, and forget it.
 
     Args:
@@ -666,10 +666,10 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         self._foutio = fio
         #: Optional[str]: Output file extension.
         self._fdpext = ext
-        #: collections.OrderedDict[int, Dumper]: Dumpers keeping their flow's
+        #: collections.OrderedDict[int, DumperBase]: Dumpers keeping their flow's
         #: output file open, by :func:`id`, least recently written first; see
         #: :meth:`_write`.
-        self._fopen = collections.OrderedDict()  # type: collections.OrderedDict[int, Dumper]
+        self._fopen = collections.OrderedDict()  # type: collections.OrderedDict[int, DumperBase]
         # NOTE: closes them for a tracer dropped before finish(); a ``weakref.finalize``,
         # as GraalPy never calls ``__del__`` (#1997), holding the files only, never ``self``.
         self._finalizer = weakref.finalize(self, _close_files, self._fopen)
@@ -734,8 +734,10 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         elif hold and (limit := config.TRACE_OPEN_FILE_LIMIT):
             while 0 < limit <= len(files):
                 files.popitem(last=False)[1].close()
-            dumper.open()
-            files[key] = dumper
+            # NOTE: every make_dumper() writer has DumperBase's open/close pair (#2815).
+            held = cast('DumperBase', dumper)
+            held.open()
+            files[key] = held
         dumper(value, name=name)
 
     def _release(self, dumper: 'Dumper') -> 'None':
@@ -842,8 +844,10 @@ class TraceFlowBase(Generic[_DT, _BT, _IT, _PT], metaclass=TraceFlowMeta):
         .. versionadded:: 1.10.0
 
         """
-        return self._foutio(fname=f'{self._fproot}/{label}{self._fdpext or ""}', protocol=protocol,
-                            byteorder=self._endian, nanosecond=self._nnsecd)
+        # NOTE: only the header fields the writer declares, as a dictdumper writer refuses any other (#3699).
+        fields = writer_kwargs(self._foutio, {'protocol': protocol, 'byteorder': self._endian,
+                                              'nanosecond': self._nnsecd})
+        return self._foutio(fname=f'{self._fproot}/{label}{self._fdpext or ""}', **fields)
 
     def _output_path(self, label: 'str') -> 'Optional[str]':
         """Path of a flow's output file, as an index entry reports it.

@@ -7,7 +7,7 @@ verify_ssl = true
 aenum = "*"
 chardet = "*"
 # The cap matches pyproject.toml's dependencies (#3699).
-dictdumper = ">=0.8.5,<1"
+dictdumper = ">=1"
 emoji = "*"
 tbtrim = "~=0.3.1"
 

@@ -25,7 +25,6 @@ if TYPE_CHECKING:
     from aenum import IntEnum as AenumIntEnum
     from typing_extensions import Literal
 
-    from pcapkit.corekit.version import VersionInfo
     from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
     from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 
@@ -130,16 +129,18 @@ class PCAPIO(DumperBase):
         """
         #: int: Frame counter.
         self._fnum = 1
-        # NOTE: record-only, as the output is shaped by ``_dump_header``'s arguments;
+        # NOTE: record-only, as ``_dump_header`` writes from ``_fields``;
         # kept because a subclass may read them.
         #: bool: Nanosecond-resolution file flag.
         self._nsec = nanosecond
         #: Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int: Data link type.
         self._link = protocol
+        #: dict[str, Any]: Global header fields :meth:`_dump_header` writes.
+        self._fields = {'protocol': protocol, 'byteorder': byteorder, 'nanosecond': nanosecond, **kwargs}
 
-        super().__init__(fname, protocol=protocol, byteorder=byteorder, nanosecond=nanosecond, **kwargs)
+        super().__init__(fname)
 
-    def __call__(self, value: 'Data_Frame', name: 'Optional[str]' = None) -> 'PCAPIO':
+    def __call__(self, value: 'Data_Frame', *, name: 'object' = None) -> 'PCAPIO':  # type: ignore[override]
         """Dump a new frame.
 
         Args:
@@ -158,9 +159,9 @@ class PCAPIO(DumperBase):
         file = self._handle
         if file is None:
             with open(self._file, 'ab') as file:
-                self._append_value(value, file, name or '')
+                self.write_block(value, file, name=name or '')
             return self
-        self._append_value(value, file, name or '')
+        self.write_block(value, file, name=name or '')
         file.flush()
         return self
 
@@ -187,58 +188,7 @@ class PCAPIO(DumperBase):
         if file is not None:
             file.close()
 
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    def _dump_header(self, *, protocol: 'Enum_LinkType | StdlibIntEnum | AenumIntEnum | str | int',  # pylint: disable=arguments-differ,too-many-arguments
-                     byteorder: 'Literal["big", "little"]' = sys.byteorder, nanosecond: 'bool' = False,
-                     version: 'tuple[int, int] | VersionInfo' = (2, 4),
-                     thiszone: 'int' = 0, sigfigs: 'int' = 0, snaplen: 'int' = 0x40_000,
-                     **kwargs: 'Any') -> 'None':  # pylint: disable=unused-argument
-        """Initially dump file heads and tails.
-
-        Args:
-            protocol: data link type
-            byteorder: header byte order
-            nanosecond: nanosecond-resolution file flag
-            version: format version, as ``(major, minor)``
-            thiszone: GMT to local correction
-            sigfigs: accuracy of timestamps
-            snaplen: max length of captured packets, in octets
-            **kwargs: arbitrary keyword arguments
-
-        """
-        header = Header.from_fields(
-            # NOTE: Header.make takes a member or a code (#2594); this method's
-            # protocol also takes a name, so it is resolved here.
-            network=Header.resolve_index(protocol, namespace=Enum_LinkType),
-            byteorder=byteorder,
-            nanosecond=nanosecond,
-            version=version,
-            thiszone=thiszone,
-            sigfigs=sigfigs,
-            snaplen=snaplen,
-        )
-        packet = header.data
-        with open(self._file, 'wb') as file:
-            file.write(packet)
-        self._ghdr = header.info
-
-        #: struct.Struct: Packer for the record header preceding each frame, in the
-        #: byte order of the global header just written. Taken from
-        #: :attr:`self._ghdr <_ghdr>` rather than from the ``byteorder`` argument
-        #: because :class:`~pcapkit.protocols.misc.pcap.header.protocol.Header` is what
-        #: validates and normalises it.
-        self._rechdr = _RECORD_HEADER[self._ghdr.magic_number.byteorder]
-
-        #: int: Units per second of the fraction this file's records carry, and
-        #: of the one the other resolution would, taken from :attr:`self._ghdr
-        #: <_ghdr>` for the same reason as :attr:`self._rechdr <_rechdr>`.
-        self._tsres = RESOLUTION[self._ghdr.magic_number.nanosecond]
-        self._tsalt = RESOLUTION[not self._ghdr.magic_number.nanosecond]
-
-    def _append_value(self, value: 'Data_Frame', file: 'IO[bytes]', name: 'str') -> 'None':  # pylint: disable=unused-argument
+    def write_block(self, value: 'Data_Frame', file: 'IO[bytes]', *, name: 'object') -> 'None':  # type: ignore[override] # pylint: disable=unused-argument,arguments-renamed
         """Call this function to write contents.
 
         Args:
@@ -278,6 +228,49 @@ class PCAPIO(DumperBase):
                                      len(packet) & _UINT32_MASK,
                                      frame_info.orig_len & _UINT32_MASK) + packet)
         self._fnum += 1
+
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
+
+    def _dump_header(self) -> 'None':
+        """Initially dump file heads and tails.
+
+        The global header is written from the fields :meth:`__init__` took:
+        ``protocol``, ``byteorder`` and ``nanosecond``, and ``version``, as
+        ``(major, minor)``, ``thiszone``, ``sigfigs`` and ``snaplen``, which
+        default to ``(2, 4)``, ``0``, ``0`` and ``0x40000``.
+
+        """
+        fields = self._fields  # type: dict[str, Any]
+        header = Header.from_fields(
+            # NOTE: Header.make takes a member or a code (#2594); ``protocol``
+            # also takes a name, so it is resolved here.
+            network=Header.resolve_index(fields['protocol'], namespace=Enum_LinkType),
+            byteorder=fields['byteorder'],
+            nanosecond=fields['nanosecond'],
+            version=fields.get('version', (2, 4)),
+            thiszone=fields.get('thiszone', 0),
+            sigfigs=fields.get('sigfigs', 0),
+            snaplen=fields.get('snaplen', 0x40_000),
+        )
+        packet = header.data
+        with open(self._file, 'wb') as file:
+            file.write(packet)
+        self._ghdr = header.info
+
+        #: struct.Struct: Packer for the record header preceding each frame, in the
+        #: byte order of the global header just written. Taken from
+        #: :attr:`self._ghdr <_ghdr>` rather than from the ``byteorder`` argument
+        #: because :class:`~pcapkit.protocols.misc.pcap.header.protocol.Header` is what
+        #: validates and normalises it.
+        self._rechdr = _RECORD_HEADER[self._ghdr.magic_number.byteorder]
+
+        #: int: Units per second of the fraction this file's records carry, and
+        #: of the one the other resolution would, taken from :attr:`self._ghdr
+        #: <_ghdr>` for the same reason as :attr:`self._rechdr <_rechdr>`.
+        self._tsres = RESOLUTION[self._ghdr.magic_number.nanosecond]
+        self._tsalt = RESOLUTION[not self._ghdr.magic_number.nanosecond]
 
     def _make_timestamp(self, frame_info: 'Data_FrameInfo',
                         time_epoch: 'decimal.Decimal | float | int') -> 'tuple[int, int]':

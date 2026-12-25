@@ -31,7 +31,7 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.io import PeekableStream, SeekableReader, can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.registry import restore_shipped, restore_shipped_dumper, same_entry
-from pcapkit.dumpkit.common import make_dumper
+from pcapkit.dumpkit.common import make_dumper, writer_kwargs
 from pcapkit.foundation.engines import _pcap_backend
 from pcapkit.foundation.engines.engine import Engine, EngineBase
 from pcapkit.foundation.engines.pcap import PCAP as PCAP_Engine
@@ -326,8 +326,9 @@ class Extractor(Generic[_P]):
         #: :class:`weakref.finalize` runs there and on CPython alike.
         _finalizer: 'Optional[weakref.finalize]'
         #: Output writer. It holds the writer class until :meth:`_open_output`
-        #: replaces it with the writer, or under split mode with a factory.
-        _ofile: 'Dumper | Type[Dumper]'
+        #: replaces it with the writer, or under split mode with a factory, so
+        #: the engines call it as whichever it holds then.
+        _ofile: 'Any'
 
         #: Position of the input stream at the previous end of stream, or
         #: :data:`None` before the first one. Comparing it against the position
@@ -1782,7 +1783,7 @@ class Extractor(Generic[_P]):
         ``nanosecond``, ``version``, ``thiszone``, ``sigfigs`` and ``snaplen``:
         :class:`~pcapkit.dumpkit.pcap.PCAPIO` writes its own global header from
         them, :class:`~pcapkit.dumpkit.pcapng.PCAPNGIO` its section and interface
-        from those it takes, and the other writers ignore them. The PCAP-NG
+        from those it takes, and the other writers take none of them. The PCAP-NG
         engine passes its first section's ``byteorder``.
         :meth:`run` calls it again, without arguments, after the engine has
         started, for the engines that have no such step. Only the first call has
@@ -1795,15 +1796,25 @@ class Extractor(Generic[_P]):
         Args:
             **kwargs: Global header fields for the writer.
 
+        .. versionchanged:: 1.13.0
+
+           The writer is given only the fields its ``__init__`` declares, or
+           all of them where it takes ``**kwargs``, since a :mod:`dictdumper`
+           writer refuses a keyword it does not declare (:issue:`3699`).
+
         """
         if self._flag_q or self._flag_o:
             return
         self._flag_o = True
 
+        # NOTE: until here, the writer class :meth:`__init__` set.
+        writer = cast('Type[Dumper]', self._ofile)
+        kwargs = writer_kwargs(writer, kwargs)
+
         if self._flag_f:
-            self._ofile = functools.partial(self._ofile, **kwargs)  # type: ignore[misc]
+            self._ofile = cast('Type[Dumper]', functools.partial(writer, **kwargs))
         else:
-            self._ofile = self._ofile(self._ofnm, **kwargs)
+            self._ofile = writer(cast('str', self._ofnm), **kwargs)
 
     def _check_trace(self, trace: 'TraceFlowOptions') -> 'None':
         """Check each enabled flow tracer's output settings, before a directory is made.

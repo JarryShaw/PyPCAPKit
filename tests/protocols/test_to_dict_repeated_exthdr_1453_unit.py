@@ -203,7 +203,7 @@ class TestToDictRepeatedExtensionHeader(unittest.TestCase):
                 self.assertEqual(list(info.items(multi=True)), before)
 
     def test_dumper_writes_every_header(self) -> None:
-        import dictdumper.json
+        from dictdumper import JSON
 
         from pcapkit.dumpkit.common import make_dumper
 
@@ -212,7 +212,7 @@ class TestToDictRepeatedExtensionHeader(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             for index, value in enumerate((frame.info, frame.info.to_dict())):
                 path = os.path.join(tmp, f'{index}.json')
-                make_dumper(dictdumper.json.JSON)(path)(value, name='Frame 1')
+                make_dumper(JSON)(path)(value, name='Frame 1')
                 with open(path, encoding='utf-8') as file:
                     outputs.append(json.load(file))
         ipv6 = outputs[0]['Frame 1']['ethernet']['ipv6']

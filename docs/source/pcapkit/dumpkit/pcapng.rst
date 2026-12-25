@@ -23,8 +23,9 @@ PCAP-NG Dumper
    .. automethod:: open
    .. automethod:: close
 
+   .. automethod:: write_block
+
    .. rubric:: Utilities
 
-   .. automethod:: _append_value
    .. automethod:: _epb_options
    .. automethod:: _interface_id

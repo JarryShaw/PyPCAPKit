@@ -236,7 +236,7 @@ class TestShortReadRoundTrip(unittest.TestCase):
         import os
         import tempfile
 
-        import dictdumper.json
+        from dictdumper import JSON
 
         from pcapkit.dumpkit.common import make_dumper
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
@@ -250,7 +250,7 @@ class TestShortReadRoundTrip(unittest.TestCase):
             for index, value in enumerate((info, info.to_dict())):
                 with self.subTest(dumped=type(value).__name__):
                     path = os.path.join(tmp, f'{index}.json')
-                    make_dumper(dictdumper.json.JSON)(path)(value, name='Ethernet')
+                    make_dumper(JSON)(path)(value, name='Ethernet')
                     with open(path, encoding='utf-8') as file:
                         dumped = json.load(file)['Ethernet']
                     self.assertNotIn('__short_read__', dumped)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """JSON reports of a mapping whose keys need escaping.
 
-:class:`dictdumper.json.JSON` escapes every string *value* it writes, but
+:class:`dictdumper.formats.json.JSON` escapes every string *value* it writes, but
 interpolates a mapping key into ``'"{item}": '`` raw, so a key holding a ``"``
 or a ``\\`` closes the JSON string early and the report stops parsing (GitHub
 issue #1152). :func:`~pcapkit.dumpkit.common.make_dumper` escapes the keys on

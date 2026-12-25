@@ -206,7 +206,7 @@ class TestToDictPayloadRoundTrip(unittest.TestCase):
         import os
         import tempfile
 
-        import dictdumper.json
+        from dictdumper import JSON
 
         from pcapkit.dumpkit.common import make_dumper
 
@@ -225,7 +225,7 @@ class TestToDictPayloadRoundTrip(unittest.TestCase):
                 for index, value in enumerate((frame.info, frame.info.to_dict())):
                     with self.subTest(frame=name, dumped=type(value).__name__):
                         path = os.path.join(tmp, f'{index}.json')
-                        make_dumper(dictdumper.json.JSON)(path)(value, name='Frame 1')
+                        make_dumper(JSON)(path)(value, name='Frame 1')
                         with open(path, encoding='utf-8') as file:
                             text = file.read()
                         json.loads(text)
