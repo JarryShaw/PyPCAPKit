@@ -24,7 +24,7 @@ import tempfile
 import textwrap
 import unittest
 import unittest.mock
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from tests import _dependency_gates, _tiers
 from tests._steps import job_section
@@ -5183,6 +5183,135 @@ class DependencyGateDegradationTests(unittest.TestCase):
                             _dependency_gates, 'job_reaches', lambda job, gate: True):
                         result = _dependency_gates.ambiguous_satisfactions()
         self.assertEqual(result, ())
+
+
+class DependencyGateResolverTests(unittest.TestCase):
+    """A patcher got by a dotted name or a listing of attributes, and a replaced :func:`importlib.import_module`, as
+    JarryShaw/DictDumper@ff85eb6 reads them (#4242)."""
+
+    def setUp(self) -> None:
+        tmpdir = tempfile.TemporaryDirectory(prefix='pcapkit-dependency-gates-')
+        self.addCleanup(tmpdir.cleanup)
+        self.tmp_path = pathlib.Path(tmpdir.name)
+
+    def suite_reading(self, files: 'dict[str, str]', body: 'str') -> 'frozenset[str]':
+        """:meth:`DependencyGateScanTests.suite_reading`, in this case's directory."""
+        return DependencyGateScanTests.suite_reading(cast('DependencyGateScanTests', self), files, body)
+
+    def test_a_patcher_through_getmembers_resolve_name_or_locate_is_read(self) -> None:
+        """A patcher ``pkgutil.resolve_name`` or ``pydoc.locate`` gets by a name it spells, called by an alias or a
+        from-import too, reads as that chain, so patches what it names; one through ``inspect.getmembers`` or
+        ``getmembers_static`` of a patching module, ``map``, or a name it cannot spell, called, patches any name.
+        ``getmembers`` of another module, ``resolve_name`` of one outside :mod:`unittest` and a ``locate`` of a
+        repository module read nothing, nor does a patch a resolved patcher makes of another module (#4242)."""
+        probe = ('import os\nimport inspect\nimport pkgutil\nimport pydoc\nfrom unittest import mock\n'
+                 'from importlib.util import find_spec\n')
+        target = "('tests.test_read_unit.N', 'yaml').start()"
+        refused = {
+            'getmembers': f"dict(inspect.getmembers(mock))['patch']{target}",
+            'getmembers_static': f"dict(inspect.getmembers_static(mock))['patch']{target}",
+            'resolve_name': f"pkgutil.resolve_name('unittest.mock.patch'){target}",
+            'resolve_name parted by a colon': f"pkgutil.resolve_name('unittest.mock:patch'){target}",
+            'resolve_name through map': f"list(map(pkgutil.resolve_name, ['unittest.mock.patch']))[0]{target}",
+            'resolve_name bound to a name': f"r = pkgutil.resolve_name\nr('unittest.mock.patch'){target}",
+            'resolve_name imported by another name': (
+                f"from pkgutil import resolve_name as rn\nrn('unittest.mock.patch'){target}"),
+            'resolve_name of a name it cannot spell': (
+                f"pkgutil.resolve_name(os.environ.get('K', 'unittest.mock.patch')){target}"),
+            'its result bound to a name': f"p = pkgutil.resolve_name(os.environ['K'])\np{target}",
+            'locate': f"pydoc.locate('unittest.mock.patch'){target}",
+            'locate imported': f"from pydoc import locate\nlocate('unittest.mock.patch'){target}",
+            'getattr of getmembers': f"dict(getattr(inspect, 'getmembers')(mock))['patch']{target}",
+            'getattr of resolve_name': f"getattr(pkgutil, 'resolve_name')('unittest.mock.patch'){target}",
+            'an item of vars() of pkgutil': f"vars(pkgutil)['resolve_name']('unittest.mock.patch'){target}",
+            'locate off import_module': (
+                f"import importlib\nimportlib.import_module('pydoc').locate('unittest.mock.patch'){target}"),
+            'resolve_name off import_module': (
+                f"import importlib\nimportlib.import_module('pkgutil').resolve_name('unittest.mock.patch'){target}"),
+            'locate off __import__': f"__import__('pydoc').locate('unittest.mock.patch'){target}",
+            'resolve_name off sys.modules': (
+                f"import sys\nsys.modules['pkgutil'].resolve_name('unittest.mock.patch'){target}"),
+        }
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset(),) * 2)
+        kept = {
+            'getmembers of another module': 'x = inspect.getmembers(os)',
+            'resolve_name outside unittest': "x = pkgutil.resolve_name('os.path')",
+            'a patch of another module': "pkgutil.resolve_name('unittest.mock.patch')('os.sep', '/').start()",
+            'a locate of a repository module': (
+                "import tests._support as sections\nlocate = sections.locate\nx = locate(os.environ['K'])()"),
+            'resolve_name of a name it cannot spell, returned': 'def f(n):\n    return pkgutil.resolve_name(n)',
+        }
+        for label, body in kept.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + body + "\nN = 'dpkt'\n",
+                                          'find_spec(N) is not None'), (frozenset({'dpkt'}),) * 2)
+
+    def test_a_replaced_import_module_answers_every_name(self) -> None:
+        """Where the module replaces ``importlib.import_module``, by a string or object patch or a store, a string
+        target and a ``patch.object`` or ``patch.multiple`` of an ``import_module`` call may find the module,
+        whatever name either gives; the replacing patch and either alone read nothing (#4242)."""
+        probe = 'import importlib\n'
+        me = 'sys.modules[__name__]'
+        refused = {
+            'a string patch, then patch.object': (
+                f"mock.patch('importlib.import_module', return_value={me}).start()\n"
+                "mock.patch.object(importlib.import_module('os'), 'N', 'yaml').start()"),
+            'an object patch, then a string target': (
+                f"mock.patch.object(importlib, 'import_module', return_value={me}).start()\n"
+                "mock.patch('os.N', 'yaml').start()"),
+            'a store, then patch.multiple': (
+                f"importlib.import_module = lambda name: {me}\n"
+                "mock.patch.multiple(importlib.import_module('os'), N='yaml').start()"),
+            'patch.multiple of importlib': f"mock.patch.multiple(importlib, import_module=lambda name: {me}).start()",
+            'patch.multiple of a string': f"mock.patch.multiple('importlib', import_module=lambda name: {me}).start()",
+            'an item of vars()': f"vars(importlib)['import_module'] = lambda name: {me}",
+            'an item of __dict__': f"importlib.__dict__['import_module'] = lambda name: {me}",
+            'patch.dict of vars()': f"mock.patch.dict(vars(importlib), import_module=lambda name: {me}).start()",
+            'patch.dict of a string': (
+                f"mock.patch.dict('importlib.__dict__', {{'import_module': lambda name: {me}}}).start()"),
+            'a store off import_module': f"importlib.import_module('importlib').import_module = lambda name: {me}",
+        }
+        then = "\nmock.patch.object(importlib.import_module('os'), 'N', 'yaml').start()"
+        for label in list(refused)[3:]:
+            refused[label] += then
+        for label, body in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading({}, probe + body), frozenset())
+        kept = {
+            'the replacing patch alone': f"mock.patch('importlib.import_module', return_value={me}).start()",
+            'patch.object of an import_module call alone': (
+                "mock.patch.object(importlib.import_module('os'), 'N', 'yaml').start()"),
+        }
+        for label, body in kept.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading({}, probe + body), frozenset({'dpkt'}))
+
+    def test_limit_a_relative_import_and_a_moved_package_are_read_nowhere(self) -> None:
+        """A stated limit: a ``sys.modules`` entry set by a module a relative import runs, by ``from .`` or
+        ``__import__`` given a level, ``__package__`` bound first or not, or by one a package's extended
+        ``__path__`` finds in place of the file the scan reads, and a ``setattr`` of an ``import_module`` call a
+        replaced ``import_module`` answers, are not read, so a patch through any reads its gate (#4242)."""
+        entry = "import sys\nsys.modules['zz'] = sys.modules['tests.test_read_unit']\n"
+        string = "\nmock.patch('zz.N', 'yaml').start()"
+        moved = self.tmp_path / 'moved'
+        moved.mkdir()
+        write_module(moved, '_one.py', entry)
+        shapes = {
+            'from . import': ({'_one.py': entry}, "__package__ = 'tests'\nfrom . import _one" + string),
+            '__import__ given a level': (
+                {'_one.py': entry}, "__import__('_one', {'__package__': 'tests'}, None, ('x',), 1)" + string),
+            '__path__ extended': (
+                {'__init__.py': f'__path__.insert(0, {str(moved)!r})\n', '_one.py': ''}, 'import tests._one' + string),
+            'setattr of an answered import_module call': (
+                {}, "import importlib\nimportlib.import_module = lambda name: sys.modules[__name__]\n"
+                    "setattr(importlib.import_module('os'), 'N', 'yaml')"),
+        }
+        for label, (files, body) in shapes.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
 
 
 if __name__ == '__main__':
