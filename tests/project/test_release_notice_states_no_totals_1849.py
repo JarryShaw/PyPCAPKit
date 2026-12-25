@@ -38,6 +38,9 @@ STEADY = {
     'PCAPKIT_TAG_JOB': 'skipped',
     'PCAPKIT_PYPI_JOB': 'skipped',
     'PCAPKIT_CONDA_JOB': 'skipped',
+    # #4248: Actions sets every result, and an empty one reads as a job that
+    # did not complete, so the steady state's skipped conda-build is spelled out.
+    'PCAPKIT_CONDA_BUILD_JOB': 'skipped',
     'PCAPKIT_VERSION': 'VERSION',
     'PCAPKIT_TAG_EXISTS': 'true',
     'PCAPKIT_CONDA_TAG_EXISTS': 'true',

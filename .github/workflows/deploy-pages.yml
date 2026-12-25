@@ -66,12 +66,14 @@ jobs:
     needs: [ head ]
     # A job of `head` skips on every path, so this must not inherit a skip;
     # `!cancelled()` rather than `always()` so cancelling the run still cancels
-    # the build. The `workflow_run` clause is the real gate for a push to main:
+    # the build, and a gate that did not complete, its result anything but
+    # `success` or `skipped`, still blocks it (#4248). The `workflow_run`
+    # clause is the real gate for a push to main:
     # `head`'s `verified` says whether the verdict covers the commit checked out
     # below (#1643), and without `.event == 'push'` and `.head_branch == 'main'`
     # a green PR would publish docs from that PR's tree.
     if: >-
-      !cancelled() && needs.head.result != 'failure' &&
+      !cancelled() && (needs.head.result == 'success' || needs.head.result == 'skipped') &&
       (github.event_name != 'workflow_run' || (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
@@ -265,7 +267,7 @@ jobs:
     if: >-
       ${{ always() && github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch' &&
       (needs.deploy-pages.result != 'skipped' ||
-      needs.head.result == 'failure' || needs.head.result == 'cancelled') }}
+      (needs.head.result != 'success' && needs.head.result != 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true

@@ -16,7 +16,7 @@ In order, the first that applies:
    ``skipped``, one that skipped ``vendor-update`` (#1748), or a manual one,
    which builds only -- and a warning otherwise.
 2. ``version_check`` did not succeed: a warning.
-3. The release test gate failed or was cancelled: a warning.
+3. The release test gate did not complete (:func:`incomplete`): a warning.
 4. The version is tagged at another commit and every publisher skipped (#1748):
    a notice if that release is complete, else a warning naming what it lacks,
    and, for Anaconda files, Conda Update's ``publish`` dispatch (#2140).
@@ -25,8 +25,8 @@ In order, the first that applies:
    that on purpose (owner ruling, 2026-10-30) -- never the #888 shape.
 6. Each publisher reconciled against its own evidence -- succeeded, or skipped
    with its evidence saying done: a notice if all reconciled, a warning if one
-   failed or was cancelled or ``conda``'s build or supported install legs held
-   it back (#3133), and otherwise the ``::error``.
+   did not complete or ``conda``'s build or supported install legs held it back
+   (#3133), and otherwise the ``::error``.
 
 Before any of them, a notice reports ``pypi-ktlo``'s legs where any recorded
 an outcome (#1633), since step-level ``continue-on-error`` keeps a failed step
@@ -89,6 +89,16 @@ def say(level: 'str', title: 'str', message: 'str') -> 'None':
     _actions.say(_actions.annotation(level, message, title=title, escape=False))
 
 
+def incomplete(result: 'str') -> 'bool':
+    """#4248: whether a job's ``result`` says it did not complete: any but ``success`` or ``skipped``.
+
+    Besides ``failure`` and ``cancelled``, that covers ``abandoned``, which GitHub
+    gives a job no runner acquired and does not document, and any result it adds.
+
+    """
+    return result not in ('success', 'skipped')
+
+
 def reconciled(job: 'str', evidence: 'str') -> 'bool':
     """Whether ``$job`` succeeded, or skipped with ``$evidence`` reading ``true``."""
     return var(job) == 'success' or (var(job) == 'skipped' and var(evidence) == 'true')
@@ -130,15 +140,16 @@ def skipped_version_check() -> 'None':
 def install_legs_failed() -> 'bool':
     """#3689: whether ``conda-build`` succeeded and ``conda-test``, its supported legs, did not.
 
-    Not read as ``failure`` or ``cancelled``: legs that never get a runner leave it neither.
+    Read as anything but ``success``, wider than :func:`incomplete`: legs that
+    never get a runner can leave ``conda-test`` ``skipped`` (#3689).
 
     """
     return var('PCAPKIT_CONDA_BUILD_JOB') == 'success' and var('PCAPKIT_CONDA_TEST_JOB') != 'success'
 
 
 def conda_held_back() -> 'bool':
-    """#3133: whether ``conda-build`` failed or was cancelled, or the supported install legs did not pass."""
-    return var('PCAPKIT_CONDA_BUILD_JOB') in ('failure', 'cancelled') or install_legs_failed()
+    """#3133: whether ``conda-build`` did not complete, or the supported install legs did not pass."""
+    return incomplete(var('PCAPKIT_CONDA_BUILD_JOB')) or install_legs_failed()
 
 
 def every_publisher_skipped() -> 'bool':
@@ -243,7 +254,7 @@ def report() -> 'int':
             'test gate nor any release job ran. This is a workflow failure, not #888.')
         return 0
 
-    if var('PCAPKIT_UNIT_TESTS') in ('failure', 'cancelled'):
+    if incomplete(var('PCAPKIT_UNIT_TESTS')):
         say('warning', 'Release blocked by the test gate',
             f"the release test gate concluded '{var('PCAPKIT_UNIT_TESTS')}', so no release job ran for "
             f"{var('PCAPKIT_VERSION')}. This is a test failure, not #888.")
@@ -267,7 +278,7 @@ def report() -> 'int':
     all_skipped = all(result == 'skipped' for result in results)
     held = conda_held_back()
     all_reconciled = all_reconciled and not held
-    any_broken = held or any(result in ('failure', 'cancelled') for result in results)
+    any_broken = held or any(incomplete(result) for result in results)
 
     if all_reconciled and all_skipped:
         say('notice', 'Nothing to release',
@@ -291,12 +302,12 @@ def report() -> 'int':
 
     if any_broken:
         say('warning', 'Release did not complete',
-            f"{jobs()} for {var('PCAPKIT_VERSION')}. At least one release job failed or was cancelled outright "
-            "-- see its own log; this run's checks already show that failure in red.")
+            f"{jobs()} for {var('PCAPKIT_VERSION')}. At least one release job failed, was cancelled or never got "
+            "a runner -- see its own log or annotations; this run's checks already show it in red.")
         return 0
 
     # The #888 shape: a target skipped despite its own evidence saying
-    # incomplete, with nothing failed or cancelled to explain it. Loud, and
+    # incomplete, with nothing that did not complete to explain it. Loud, and
     # never green.
     say('error', 'Stranded partial release (#888)',
         f"{var('PCAPKIT_VERSION')} is only partially published (tag exists={var('PCAPKIT_TAG_EXISTS')}, conda "

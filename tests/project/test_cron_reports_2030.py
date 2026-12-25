@@ -91,8 +91,8 @@ NEEDS = {CONDA: ['head', 'conda-update', 'conda-tag', 'conda-build', 'conda-test
          VERSIONS: ['detect']}
 IFS = {
     CONDA: "${{ always() && needs.mode.outputs.publishes == 'true' && (needs.conda-update.result != 'skipped' || "
-           "needs.head.result == 'failure' || "
-           "needs.head.result == 'cancelled') }}",
+           "(needs.head.result != 'success' && "
+           "needs.head.result != 'skipped')) }}",
     VERSIONS: "${{ always() && needs.detect.result != 'skipped' }}",
 }
 REPORT_STEPS = ['Write the run report', 'Upload the run report']
@@ -222,6 +222,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
             ('schedule', 'success', 'failure', True, 'true'),
             ('schedule', 'failure', 'skipped', True, 'true'),
             ('schedule', 'cancelled', 'skipped', True, 'true'),
+            # #4248: a gate no runner acquired, or a result GitHub adds later, did not complete either.
+            ('schedule', 'abandoned', 'skipped', True, 'true'),
+            ('workflow_run', 'a-result-github-adds-later', 'skipped', True, 'true'),
             ('workflow_run', 'success', 'success', True, 'true'),
             ('workflow_run', 'failure', 'skipped', True, 'true'),
             ('workflow_run', 'success', 'skipped', False, 'true'),
@@ -464,6 +467,10 @@ class TestThePostSteps(unittest.TestCase):
             (work / 'report' / file).write_text(artifact, encoding='utf-8')
         script = self.root / 'step.sh'
         script.write_text(step(name, 'discussion', 'Post the report to Discussions')['run'], encoding='utf-8')
+        if name == CONDA:
+            # Actions sets every `needs.<job>.result`, and an empty one is a result outside the known ones
+            # (#4248), so a build or test result a case leaves out is a job that skipped.
+            env = {**dict.fromkeys(('BUILD_RESULT', 'TEST_RESULT', 'KTLO_RESULT'), 'skipped'), **env}
         env = dict(env, PATH=f'{self.bin}{os.pathsep}{os.environ.get("PATH", "")}', FAKE_PYTHON_LOG=str(self.log),
                    REPORT_CATEGORY=CATEGORY)
         result = subprocess.run(bash_argv('-e', str(script), executable=str(BASH)),  # nosec: B603
@@ -524,6 +531,18 @@ class TestThePostSteps(unittest.TestCase):
                  '- Upload: skipped\n'),
                 ('failure', 'warning', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'failure', ''),
                 ('cancelled', '', 'skipped', 'skipped', 'skipped', 'skipped', 'skipped', 'cancelled', ''),
+                # #4248: a result outside the known ones, as the undocumented `abandoned` of a test leg no
+                # runner acquired, or one GitHub adds later, fails the report rather than passing it green,
+                # and outranks a cancelled one as a failure does.
+                *(('success', 'success', 'success', 'success', result, 'success', 'skipped', 'failure',
+                   f'- Tag: success\n- Build: success\n- Test: {result}\n- Test (KTLO): success\n'
+                   '- Upload: skipped\n')
+                  for result in ('abandoned', 'a-result-github-adds-later')),
+                ('success', 'success', 'success', 'abandoned', 'skipped', 'skipped', 'skipped', 'failure',
+                 '- Tag: success\n- Build: abandoned\n- Test: skipped\n' + unbuilt),
+                ('success', 'success', 'cancelled', 'success', 'success', 'success', 'abandoned', 'failure',
+                 '- Tag: cancelled\n- Build: success\n- Test: success\n- Test (KTLO): success\n'
+                 '- Upload: abandoned\n'),
         ):
             with self.subTest(update=update, status=status, tag=tag, build=build, test=test, ktlo=ktlo, dist=dist):
                 self.assertEqual(self.run_step(CONDA, 'the run\n', MODE='scheduled', HEAD_RESULT='success',
