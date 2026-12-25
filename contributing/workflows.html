@@ -2763,7 +2763,24 @@ and a name bound to one read as it for <code class="docutils literal notranslate
 or a default of, to a method of a class or to an attribute of a parameter is not
 read. The module anywhere in a call’s arguments, or in what a name there is bound
 to, given to what reaches a repository module’s binding by any name, container or
-<code class="docutils literal notranslate"><span class="pre">getattr</span></code>, patches any name (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4239">#4239</a>). <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>
+<code class="docutils literal notranslate"><span class="pre">getattr</span></code>, patches any name (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4239">#4239</a>). A patcher
+<a class="reference external" href="https://docs.python.org/3/library/pkgutil.html#pkgutil.resolve_name" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">pkgutil.resolve_name()</span></code></a> or <code class="xref py py-func docutils literal notranslate"><span class="pre">pydoc.locate()</span></code> gets by a name the scan spells
+reads as that chain of attributes, either reached by an alias, a <code class="docutils literal notranslate"><span class="pre">getattr</span></code>, a
+namespace item, <code class="docutils literal notranslate"><span class="pre">import_module</span></code>, <code class="docutils literal notranslate"><span class="pre">__import__</span></code> or <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>. These patch any
+name:</p>
+<ul class="simple">
+<li><p>either given a name it cannot spell, where the result is called;</p></li>
+<li><p>either reached but as a call;</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/library/inspect.html#inspect.getmembers" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">inspect.getmembers()</span></code></a> or <code class="docutils literal notranslate"><span class="pre">getmembers_static</span></code> of a module a <code class="docutils literal notranslate"><span class="pre">getattr</span></code> by an
+unread name may get a patcher off.</p></li>
+</ul>
+<p>Where the module replaces <a class="reference external" href="https://docs.python.org/3/library/importlib.html#importlib.import_module" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">importlib.import_module()</span></code></a>, by a store, <code class="docutils literal notranslate"><span class="pre">setattr</span></code> or
+a patch, a string target and a <code class="docutils literal notranslate"><span class="pre">patch.object</span></code> or <code class="docutils literal notranslate"><span class="pre">patch.multiple</span></code> of an
+<code class="docutils literal notranslate"><span class="pre">import_module</span></code> call may name the module. Read nowhere
+are a <code class="docutils literal notranslate"><span class="pre">resolve_name</span></code> or <code class="docutils literal notranslate"><span class="pre">locate</span></code> of a name not spelt whose result is returned or
+passed on, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> of an <code class="docutils literal notranslate"><span class="pre">import_module</span></code> call a replaced one answers, and a
+module a package’s extended <code class="docutils literal notranslate"><span class="pre">__path__</span></code> finds in place of the file the scan reads
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4242">#4242</a>). <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>
 reached as another
 module’s attribute, as <code class="docutils literal notranslate"><span class="pre">os.sys</span></code>, or given by name to <code class="docutils literal notranslate"><span class="pre">importlib.import_module</span></code>,
 is <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>. A
