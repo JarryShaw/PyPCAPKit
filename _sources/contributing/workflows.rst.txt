@@ -2008,11 +2008,43 @@ requiring nothing:
   ternary or ``or``; a
   zero-argument ``super().__setattr__`` in a class the module is made an instance of;
   a class's ``__setattr__`` storing the module on another object ahead of a string
-  target; a patcher,
-  ``getattr`` or ``setattr`` a repository module binds for the test module to import;
-  a module another repository module runs by ``pkgutil.resolve_name`` or
-  ``runpy.run_module``, which is not followed as an import is; and a ``sys.modules``
-  entry another module sets to the test module; :mod:`sys` reached as another
+  target; a ``getattr`` or ``setattr`` a repository module binds for the test module
+  to import, and a patcher a repository module binds, unless the test module hands it
+  itself; a module another repository module runs by ``pkgutil.resolve_name`` or
+  ``runpy.run_module``, which is not followed as an import is; a ``sys.modules`` entry
+  another module sets, reached other than as a string target or an imported module,
+  or set by a module imported relatively, by a name not spelt, as an f-string, a
+  concatenation or a variable is, by ``spec.loader.exec_module``, ``runpy.run_path``,
+  ``run_module`` imported by another name or an ``exec`` not of a constant; an entry
+  whose key never spells the test module's name, as one computed from a listing, from
+  ``sys.modules.items()`` or by a prefix or suffix filter, and the name spelt in three
+  or more concatenated pieces or held as a constant in another helper, or given as
+  ``__spec__.name`` or ``globals()['__name__']``; a writer reached through
+  ``import_module(...).reg(...)``; a
+  ``setattr`` whose target is ``sys.modules['tests.other']``, or one held in a
+  container, a loop or comprehension variable, a ternary, a return value, a method's
+  parameter, a default or a class attribute; a patcher reached through
+  ``import_module(...).q``, a loop variable or a ``def`` or ``staticmethod`` wrapping
+  it; a repository class whose ``__setattr__`` writes the test module; and a ``%``
+  target, which is not read per conversion. A repository module the test module
+  imports, by ``import``, or by ``importlib.import_module``, ``__import__`` (its
+  ``fromlist`` too) or ``runpy.run_module`` given a string, may set an entry of
+  ``sys.modules`` to the test module only where it, or a module it imports, sets one
+  at import and spells the test module's name, through a star import of a star import
+  or an ``exec`` of a constant too, or where the test module hands a function of it
+  the module or its name; any other entry it sets is another module's. Where one
+  may, a string target reads as naming the test module; an imported repository module
+  and a name bound to one read as it for ``patch.object``, ``patch.multiple`` and
+  ``patch.dict`` of its ``__dict__``; and those, a ``def`` parameter and an
+  ``import_module`` call holding one read as it for ``setattr``, ``delattr`` and
+  ``__setattr__`` (:issue:`4239`).
+
+  The module handed to a parameter, as one a repository module's patcher is passed as
+  or a default of, to a method of a class or to an attribute of a parameter is not
+  read. The module anywhere in a call's arguments, or in what a name there is bound
+  to, given to what reaches a repository module's binding by any name, container or
+  ``getattr``, patches any name (:issue:`4239`). :mod:`sys`
+  reached as another
   module's attribute, as ``os.sys``, or given by name to ``importlib.import_module``,
   is :mod:`sys`. A
   ``patch.dict`` target bound once to a string reads as it, and one the scan cannot
