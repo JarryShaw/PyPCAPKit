@@ -1107,7 +1107,9 @@ the event that started the caller and check out the caller’s <code class="docu
 job of the call skips on every path – the gate everywhere but the schedule and
 a manual run, <code class="docutils literal notranslate"><span class="pre">verdict</span></code> everywhere but a <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> – so each acting job keeps
 <code class="docutils literal notranslate"><span class="pre">!cancelled()</span></code>, for the reason the skip-cascade section below gives, and
-treats a <code class="docutils literal notranslate"><span class="pre">head</span></code> result other than <code class="docutils literal notranslate"><span class="pre">failure</span></code> as passing.</p>
+treats a <code class="docutils literal notranslate"><span class="pre">head</span></code> result of <code class="docutils literal notranslate"><span class="pre">success</span></code> or <code class="docutils literal notranslate"><span class="pre">skipped</span></code> as passing and any
+other, the undocumented <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> of a gate no runner acquired among them,
+as blocking (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>).</p>
 <p>Their schedules are eight hours apart on Saturdays: GitHub Pages at 02:00,
 Vendor Update at 10:00 and Conda Update at 18:00 UTC
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1967">#1967</a>). The owner’s
@@ -3217,7 +3219,9 @@ category, <code class="docutils literal notranslate"><span class="pre">CI</span>
 titled <code class="docutils literal notranslate"><span class="pre">&lt;workflow</span> <span class="pre">file</span> <span class="pre">stem&gt;:</span> <span class="pre">&lt;job</span> <span class="pre">or</span> <span class="pre">report</span> <span class="pre">name&gt;</span></code>. A run adds a comment to its
 job’s thread rather than opening a new one; the comment links the run, names its
 commit and its status, and ends in a hidden <code class="docutils literal notranslate"><span class="pre">&lt;!--</span> <span class="pre">report-status:</span> <span class="pre">...</span> <span class="pre">--&gt;</span></code>
-marker. How often depends on the script’s <code class="docutils literal notranslate"><span class="pre">--mode</span></code>:</p>
+marker. A status outside the known ones, such as the undocumented <code class="docutils literal notranslate"><span class="pre">abandoned</span></code>
+GitHub gives a job no runner acquired, posts as <code class="docutils literal notranslate"><span class="pre">failure</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>).
+How often depends on the script’s <code class="docutils literal notranslate"><span class="pre">--mode</span></code>:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scheduled</span></code>: every run posts, on <code class="docutils literal notranslate"><span class="pre">schedule</span></code> and on <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>,
 since a manual run is a deliberate report.</p></li>
@@ -3236,18 +3240,21 @@ with its reStructuredText folded beneath it for the docs (<a class="extlink-issu
 <code class="docutils literal notranslate"><span class="pre">cron-vendor.yml</span></code> posts to <code class="docutils literal notranslate"><span class="pre">cron-vendor:</span> <span class="pre">vendor</span> <span class="pre">constant</span> <span class="pre">update</span> <span class="pre">report</span></code>, as
 <code class="docutils literal notranslate"><span class="pre">push</span></code> on its <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> and <code class="docutils literal notranslate"><span class="pre">scheduled</span></code> otherwise, and
 reports <code class="docutils literal notranslate"><span class="pre">warning</span></code> where <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code> passed over a failed target or test
-gate. A failed or cancelled <code class="docutils literal notranslate"><span class="pre">head</span></code> skips <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code>, so its
+gate. A <code class="docutils literal notranslate"><span class="pre">head</span></code> that did not complete, its result anything but <code class="docutils literal notranslate"><span class="pre">success</span></code> or
+<code class="docutils literal notranslate"><span class="pre">skipped</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>), skips <code class="docutils literal notranslate"><span class="pre">vendor-update</span></code>, so its
 <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job runs on <code class="docutils literal notranslate"><span class="pre">always()</span></code> and then posts a line of its own with
 <code class="docutils literal notranslate"><span class="pre">head</span></code>’s result; a skip on purpose, on a pull request’s <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code> or a
 verdict for another commit, skips it too.</p>
 <p><code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> posts to <code class="docutils literal notranslate"><span class="pre">cron-conda:</span> <span class="pre">conda</span> <span class="pre">distribution</span> <span class="pre">update</span> <span class="pre">report</span></code> by
 the same rules: <code class="docutils literal notranslate"><span class="pre">push</span></code> on its <code class="docutils literal notranslate"><span class="pre">workflow_run</span></code>, <code class="docutils literal notranslate"><span class="pre">scheduled</span></code> otherwise, and a
-line of its own for a failed or cancelled <code class="docutils literal notranslate"><span class="pre">head</span></code>. Its report lists the files the
-run changed, and the build Push Changes pushed, or that it pushed
+line of its own for a <code class="docutils literal notranslate"><span class="pre">head</span></code> that did not complete. Its report lists the
+files the run changed, and the build Push Changes pushed, or that it pushed
 none. Its <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job waits for <code class="docutils literal notranslate"><span class="pre">conda-tag</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code>,
-<code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code> and adds their results, so a failed tag, build,
-supported install leg or upload posts as <code class="docutils literal notranslate"><span class="pre">failure</span></code>. A forced bump left
-unpushed, or a release tag naming other dependencies, reports <code class="docutils literal notranslate"><span class="pre">warning</span></code>.
+<code class="docutils literal notranslate"><span class="pre">conda-test</span></code> and <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code> and adds their results, so a tag, build,
+supported install leg or upload that failed, or ended with any result but
+<code class="docutils literal notranslate"><span class="pre">success</span></code>, <code class="docutils literal notranslate"><span class="pre">skipped</span></code> or <code class="docutils literal notranslate"><span class="pre">cancelled</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>), posts as
+<code class="docutils literal notranslate"><span class="pre">failure</span></code>. A forced bump left unpushed, or a release tag naming other
+dependencies, reports <code class="docutils literal notranslate"><span class="pre">warning</span></code>.
 <code class="docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code> runs only on <code class="docutils literal notranslate"><span class="pre">schedule</span></code> and
 <code class="docutils literal notranslate"><span class="pre">workflow_dispatch</span></code>, so it posts as <code class="docutils literal notranslate"><span class="pre">scheduled</span></code> to <code class="docutils literal notranslate"><span class="pre">cron-python-versions:</span>
 <span class="pre">Python</span> <span class="pre">version</span> <span class="pre">update</span> <span class="pre">report</span></code>. <code class="docutils literal notranslate"><span class="pre">detect</span></code>’s report, read from the plan

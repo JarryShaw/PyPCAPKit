@@ -1317,16 +1317,19 @@ this run, it <em>skipped</em>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> all guard against this the same
 way the other workflows gated on a test run already do for the identical problem –
 <code class="docutils literal notranslate"><span class="pre">cron-vendor.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">deploy-pages.yml</span></code> and <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> each open
-with <code class="docutils literal notranslate"><span class="pre">!cancelled()</span></code> and require <code class="docutils literal notranslate"><span class="pre">needs.head.result</span> <span class="pre">!=</span> <span class="pre">'failure'</span></code> (and, in
-<code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>, its <code class="docutils literal notranslate"><span class="pre">mode</span></code> job’s success, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2060">#2060</a>), <code class="docutils literal notranslate"><span class="pre">head</span></code> being their
-call to <code class="docutils literal notranslate"><span class="pre">cron-head.yml</span></code>, so that a skipped gate does not cascade-skip them,
-while an outright failure or a genuine run cancellation still does. <code class="docutils literal notranslate"><span class="pre">tag</span></code>,
-<code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> are stricter about their <em>publishing</em>
-predecessors – <code class="docutils literal notranslate"><span class="pre">github</span></code>, and for the two conda jobs also <code class="docutils literal notranslate"><span class="pre">tag</span></code>:
-<code class="docutils literal notranslate"><span class="pre">!cancelled()</span> <span class="pre">&amp;&amp;</span> <span class="pre">(needs.&lt;job&gt;.result</span> <span class="pre">==</span> <span class="pre">'success'</span> <span class="pre">||</span>
+with <code class="docutils literal notranslate"><span class="pre">!cancelled()</span></code> and require <code class="docutils literal notranslate"><span class="pre">(needs.head.result</span> <span class="pre">==</span> <span class="pre">'success'</span> <span class="pre">||</span>
+<span class="pre">needs.head.result</span> <span class="pre">==</span> <span class="pre">'skipped')</span></code> (and, in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>, its <code class="docutils literal notranslate"><span class="pre">mode</span></code>
+job’s success, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2060">#2060</a>), <code class="docutils literal notranslate"><span class="pre">head</span></code> being their call to <code class="docutils literal notranslate"><span class="pre">cron-head.yml</span></code>,
+so that a skipped gate does not cascade-skip them, while a gate that did not
+complete – a failure, a cancellation, or the undocumented <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> of a
+gate no runner acquired (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>) – or a genuine run cancellation still
+does. <code class="docutils literal notranslate"><span class="pre">tag</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code>, <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code> hold their <em>publishing</em>
+predecessors to the same pair – <code class="docutils literal notranslate"><span class="pre">github</span></code>, and for the two conda jobs also
+<code class="docutils literal notranslate"><span class="pre">tag</span></code>: <code class="docutils literal notranslate"><span class="pre">!cancelled()</span> <span class="pre">&amp;&amp;</span> <span class="pre">(needs.&lt;job&gt;.result</span> <span class="pre">==</span> <span class="pre">'success'</span> <span class="pre">||</span>
 <span class="pre">needs.&lt;job&gt;.result</span> <span class="pre">==</span> <span class="pre">'skipped')</span></code>, not <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'failure'</span></code>. The two spellings
-differ only when a predecessor’s own result is <code class="docutils literal notranslate"><span class="pre">cancelled</span></code>, which
-<code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'failure'</span></code> still admits and the equality pair does not. Concretely: if
+differ whenever a predecessor’s own result is neither <code class="docutils literal notranslate"><span class="pre">success</span></code>, <code class="docutils literal notranslate"><span class="pre">skipped</span></code>
+nor <code class="docutils literal notranslate"><span class="pre">failure</span></code>, as <code class="docutils literal notranslate"><span class="pre">cancelled</span></code> or <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> is, which <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'failure'</span></code>
+still admits and the equality pair does not. Concretely: if
 <code class="docutils literal notranslate"><span class="pre">tag</span></code> is cancelled while the run itself is not, <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">'failure'</span></code> would let
 <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> proceed into its check that <code class="docutils literal notranslate"><span class="pre">conda-&lt;version&gt;+0</span></code> names this
 run’s commit, a tag <code class="docutils literal notranslate"><span class="pre">tag</span></code> never pushed, trading a clean skip for a failed step; the
@@ -1367,7 +1370,7 @@ commands; <code class="docutils literal notranslate"><span class="pre">conda</sp
 <code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code> does the same under each <a class="reference internal" href="workflows.html#ktlo-tier"><span class="std std-ref">KTLO</span></a> CPython,
 and <code class="docutils literal notranslate"><span class="pre">conda</span></code> does not need it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3689">#3689</a>), so a KTLO leg never holds the
 upload back, not even one that never gets a runner. <code class="docutils literal notranslate"><span class="pre">release_status</span></code> reads
-each conda job’s result as it ended: a failed or cancelled build, or supported
+each conda job’s result as it ended: a build that did not complete, or supported
 legs that did not pass, is why <code class="docutils literal notranslate"><span class="pre">conda</span></code> skipped, rather than a skip its
 evidence cannot explain, and <code class="docutils literal notranslate"><span class="pre">conda-test-ktlo</span></code> not passing is a warning that
 changes no verdict. <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code> holds <code class="docutils literal notranslate"><span class="pre">pypi</span></code>’s KTLO legs the same way
@@ -1513,8 +1516,10 @@ i.e. the version was already fully out before this run started (quiet
 full run or by the mixed self-heal above (quiet <code class="docutils literal notranslate"><span class="pre">::notice</span></code> either way);</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conda-test</span></code>’s supported legs did not pass after a successful build, so
 <code class="docutils literal notranslate"><span class="pre">conda</span></code> skipped (<code class="docutils literal notranslate"><span class="pre">::warning</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3689">#3689</a>);</p></li>
-<li><p>a release job failed or was cancelled outright (<code class="docutils literal notranslate"><span class="pre">::warning</span></code>, already
-visible as a red job elsewhere);</p></li>
+<li><p>a release job did not complete (<code class="docutils literal notranslate"><span class="pre">::warning</span></code>, already visible as a red job
+elsewhere): it ended with any result but <code class="docutils literal notranslate"><span class="pre">success</span></code> or <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, the
+undocumented <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> of a job no runner acquired among them
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4248">#4248</a>);</p></li>
 <li><p>at least one target skipped despite its own evidence saying it is still
 incomplete, and nothing else failed to explain that (<code class="docutils literal notranslate"><span class="pre">::error</span></code>, and the job
 itself fails) – the shape
