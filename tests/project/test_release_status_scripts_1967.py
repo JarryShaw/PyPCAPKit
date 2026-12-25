@@ -45,6 +45,7 @@ from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_release_gates import job_blocks
 from tests.project.test_requires_python_floor_2051 import FLOOR
+from util import release_status
 
 if TYPE_CHECKING:
     from typing import Callable, Optional
@@ -103,14 +104,21 @@ REFERENCE_STATUS = textwrap.dedent(r'''
       echo "::warning title=Conda KTLO install legs did not pass::conda-test-ktlo concluded '${PCAPKIT_CONDA_KTLO_JOB}', so a leg failed outside its steps, was cancelled or never got a runner. End-of-life Python, which conda does not wait on (#1633, #3689); no result changes this run's verdict."
     fi
 
-    # #3133: conda's build failed or was cancelled, or (#3689) it succeeded and
+    # #4248: a job did not complete where its result is anything but success
+    # or skipped, the undocumented `abandoned` of a job no runner acquired
+    # included, besides failure and cancelled.
+    incomplete() {
+      [ "$1" != "success" ] && [ "$1" != "skipped" ]
+    }
+
+    # #3133: conda's build did not complete, or (#3689) it succeeded and
     # conda-test did not, read as anything but success, since legs that never
     # got a runner leave it neither failure nor cancelled.
     install_legs_failed() {
       [ "$PCAPKIT_CONDA_BUILD_JOB" = "success" ] && [ "$PCAPKIT_CONDA_TEST_JOB" != "success" ]
     }
     conda_held_back() {
-      [ "$PCAPKIT_CONDA_BUILD_JOB" = "failure" ] || [ "$PCAPKIT_CONDA_BUILD_JOB" = "cancelled" ] || install_legs_failed
+      incomplete "$PCAPKIT_CONDA_BUILD_JOB" || install_legs_failed
     }
 
     # Case 1: version_check never ran. On `workflow_run`, Vendor Update did
@@ -144,7 +152,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
 
     # The gate did not pass, so every release job skipped: a test failure,
     # not #888, and already red in this run's checks.
-    if [ "$PCAPKIT_UNIT_TESTS" = "failure" ] || [ "$PCAPKIT_UNIT_TESTS" = "cancelled" ]; then
+    if incomplete "$PCAPKIT_UNIT_TESTS"; then
       echo "::warning title=Release blocked by the test gate::the release test gate concluded '${PCAPKIT_UNIT_TESTS}', so no release job ran for ${PCAPKIT_VERSION}. This is a test failure, not #888."
       exit 0
     fi
@@ -216,7 +224,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     any_broken=false
     for result in "$PCAPKIT_GITHUB_JOB" "$PCAPKIT_TAG_JOB" "$PCAPKIT_PYPI_JOB" "$PCAPKIT_CONDA_JOB"; do
       [ "$result" = "skipped" ] || all_skipped=false
-      if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+      if incomplete "$result"; then
         any_broken=true
       fi
     done
@@ -244,12 +252,12 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     fi
 
     if [ "$any_broken" = "true" ]; then
-      echo "::warning title=Release did not complete::github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} for ${PCAPKIT_VERSION}. At least one release job failed or was cancelled outright -- see its own log; this run's checks already show that failure in red."
+      echo "::warning title=Release did not complete::github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} for ${PCAPKIT_VERSION}. At least one release job failed, was cancelled or never got a runner -- see its own log or annotations; this run's checks already show it in red."
       exit 0
     fi
 
     # Case 3, the #888 shape: a target skipped despite its own evidence
-    # saying incomplete, with nothing failed or cancelled to explain it.
+    # saying incomplete, with nothing that did not complete to explain it.
     # The evidence-based `if:`s should make this unreachable, so reaching
     # it means that assumption broke: loud, and never green.
     echo "::error title=Stranded partial release (#888)::${PCAPKIT_VERSION} is only partially published (tag exists=${PCAPKIT_TAG_EXISTS}, conda tag exists=${PCAPKIT_CONDA_TAG_EXISTS}, pypi complete=${PCAPKIT_PYPI_COMPLETE}, conda complete=${PCAPKIT_CONDA_COMPLETE}) but github=${PCAPKIT_GITHUB_JOB} tag=${PCAPKIT_TAG_JOB} pypi=${PCAPKIT_PYPI_JOB} conda-build=${PCAPKIT_CONDA_BUILD_JOB} conda-test=${PCAPKIT_CONDA_TEST_JOB} conda=${PCAPKIT_CONDA_JOB} -- at least one target skipped despite its own evidence saying it is not done. Re-running this workflow should let the incomplete jobs self-heal; if this recurs on the next run too, the evidence checks in version_check are the first thing to check."
@@ -439,7 +447,35 @@ STATUS_CASES = (
     ('pypi ktlo skipped on a steady state', {**ALL_SKIPPED, **ALL_DONE}),
     ('pypi ktlo ran on a steady state', {**ALL_SKIPPED, **ALL_DONE, 'PCAPKIT_PYPI_KTLO_JOB': 'success'}),
     ('the pypi ktlo result unset', {'PCAPKIT_PYPI_KTLO_JOB': UNSET}),
+    # #4248: GitHub gives a job no runner acquired the undocumented result
+    # `abandoned`, so it and any result it adds read as not completing.
+    *((f'the gate {result}', {'PCAPKIT_UNIT_TESTS': result, **ALL_SKIPPED})
+      for result in ('abandoned', 'a-result-github-adds-later')),
+    *((f'the conda build {result}', {'PCAPKIT_CONDA_BUILD_JOB': result, 'PCAPKIT_CONDA_TEST_JOB': 'skipped',
+                                     'PCAPKIT_CONDA_KTLO_JOB': 'skipped', 'PCAPKIT_CONDA_JOB': 'skipped'})
+      for result in ('abandoned', 'a-result-github-adds-later')),
+    ('a dev release whose conda build was abandoned', {**ALL_SKIPPED, 'PCAPKIT_DEV_RELEASE': 'true',
+                                                       'PCAPKIT_CONDA_BUILD_JOB': 'abandoned'}),
+    *((f'a publisher {result}', {'PCAPKIT_TAG_JOB': result, 'PCAPKIT_CONDA_JOB': 'skipped'})
+      for result in ('abandoned', 'a-result-github-adds-later')),
+    ('a publisher abandoned beside a skip with no cause', {**ALL_SKIPPED, 'PCAPKIT_GITHUB_JOB': 'abandoned',
+                                                           'PCAPKIT_TAG_EXISTS': 'true'}),
 )
+
+#: #4248: the cases above whose result is outside the known ones, and the
+#: verdict each reaches: ``name -> (status, its last annotation's level and title)``.
+#: A skip with nothing to explain it stays the error.
+UNKNOWN_RESULTS = {
+    'the gate abandoned': (0, 'warning title=Release blocked by the test gate'),
+    'the gate a-result-github-adds-later': (0, 'warning title=Release blocked by the test gate'),
+    'the conda build abandoned': (0, 'warning title=Release did not complete'),
+    'the conda build a-result-github-adds-later': (0, 'warning title=Release did not complete'),
+    'a dev release whose conda build was abandoned': (0, 'warning title=Release did not complete'),
+    'a publisher abandoned': (0, 'warning title=Release did not complete'),
+    'a publisher a-result-github-adds-later': (0, 'warning title=Release did not complete'),
+    'a publisher abandoned beside a skip with no cause': (0, 'warning title=Release did not complete'),
+    'the 888 shape': (1, 'error title=Stranded partial release (#888)'),
+}
 
 #: Each way the ``release_status`` shell form ends: ``name -> (status, its last
 #: line of standard output, as a pattern)``. Every case matches one, and every one
@@ -586,7 +622,8 @@ def status_env_names() -> 'list[str]':
 def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optional[str]]]]':
     """``count`` seeded draws over every variable, weighted towards the branches past the early exits."""
     draw = random.Random(1967)
-    results = ['success', 'skipped', 'failure', 'cancelled', '']
+    # #4248: `abandoned`, GitHub's undocumented result for a job no runner acquired.
+    results = ['success', 'skipped', 'failure', 'cancelled', '', 'abandoned']
     flags = ['true', 'false', '']
     domains = {
         'PCAPKIT_EVENT_NAME': (['workflow_run', 'push', 'schedule', ''], [6, 3, 1, 1]),
@@ -594,8 +631,8 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
         'PCAPKIT_VENDOR_UPDATED': (flags, [3, 3, 2]),
         'PCAPKIT_ACTOR_ID': ([BOT, HUMAN, ''], [2, 2, 1]),
         'PCAPKIT_RELEASE_APP_BOT_ID': ([BOT, ''], [3, 1]),
-        'PCAPKIT_UNIT_TESTS': (results, [4, 4, 1, 1, 1]),
-        'PCAPKIT_VERSION_CHECK': (results, [12, 3, 1, 1, 1]),
+        'PCAPKIT_UNIT_TESTS': (results, [4, 4, 1, 1, 1, 1]),
+        'PCAPKIT_VERSION_CHECK': (results, [12, 3, 1, 1, 1, 1]),
         'PCAPKIT_RELEASED_ELSEWHERE': (flags, [2, 4, 1]),
         'PCAPKIT_DEV_RELEASE': (flags, [2, 4, 1]),
         'PCAPKIT_PYPI_KTLO_310': (['', 'success', 'failure'], [4, 1, 1]),
@@ -605,11 +642,11 @@ def sampled_status_cases(count: 'int' = 150) -> 'list[tuple[str, dict[str, Optio
         'PCAPKIT_RELEASED_AT': ([RUN, OTHER, ''], [1, 2, 1]),
     }
     for job in ('PCAPKIT_GITHUB_JOB', 'PCAPKIT_TAG_JOB', 'PCAPKIT_PYPI_JOB', 'PCAPKIT_CONDA_JOB'):
-        domains[job] = (results, [4, 6, 1, 1, 1])
+        domains[job] = (results, [4, 6, 1, 1, 1, 1])
     # #3689: mostly passing, so most draws still reach each publisher's verdict.
     for job in ('PCAPKIT_CONDA_BUILD_JOB', 'PCAPKIT_CONDA_TEST_JOB', 'PCAPKIT_CONDA_KTLO_JOB',
                 'PCAPKIT_PYPI_KTLO_JOB'):
-        domains[job] = (results, [12, 2, 1, 1, 1])
+        domains[job] = (results, [12, 2, 1, 1, 1, 1])
     for evidence in ('PCAPKIT_TAG_EXISTS', 'PCAPKIT_CONDA_TAG_EXISTS', 'PCAPKIT_PYPI_COMPLETE',
                      'PCAPKIT_CONDA_COMPLETE'):
         domains[evidence] = (flags, [6, 3, 1])
@@ -636,6 +673,23 @@ class TestTheStepMatchesTheReferenceShell(_Stand):
             with self.subTest(case=name):
                 old, new = self.run_both(REFERENCE_STATUS, 'release_status.py', self.status_env(overrides))
                 self.assertEqual((new[0], ANACONDA_REMEDY.sub('', str(new[1])), *new[2:]), old)
+
+    def test_a_result_outside_the_known_ones_did_not_complete(self) -> None:
+        """#4248: the script's verdict on each of :data:`UNKNOWN_RESULTS`, not only its agreement with the shell."""
+        cases = dict(STATUS_CASES)
+        for name, (code, title) in UNKNOWN_RESULTS.items():
+            with self.subTest(case=name):
+                status, stdout, stderr, *_ = self.state([sys.executable, str(UTIL / 'release_status.py')],
+                                                        self.status_env(cases[name]), b'')
+                self.assertEqual(status, code, f'{stdout}{stderr}')
+                self.assertEqual(str(stdout).splitlines()[-1].split('::', 2)[1], title, stdout)
+
+    def test_incomplete_is_any_result_but_success_or_skipped(self) -> None:
+        """#4248: in process, so the reading is pinned apart from the step's ``env:``."""
+        for result, expected in (('success', False), ('skipped', False), ('failure', True), ('cancelled', True),
+                                 ('abandoned', True), ('a-result-github-adds-later', True), ('', True)):
+            with self.subTest(result=result):
+                self.assertIs(release_status.incomplete(result), expected)
 
     def test_every_status_branch_is_reached(self) -> None:
         """The curated cases alone reach each of :data:`STATUS_BRANCHES`, each case exactly one."""

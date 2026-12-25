@@ -58,7 +58,7 @@ IFS = {
     LINT: "${{ always() && github.event_name != 'pull_request' && needs.lint.result != 'skipped' }}",
     PAGES: "${{ always() && github.event_name != 'pull_request' && github.event_name != 'workflow_dispatch' && "
            "(needs.deploy-pages.result != 'skipped' || "
-           "needs.head.result == 'failure' || needs.head.result == 'cancelled') }}",
+           "(needs.head.result != 'success' && needs.head.result != 'skipped')) }}",
 }
 #: The ``--mode`` and ``--status`` each workflow passes, and the step's ``env:``
 #: beside ``GH_TOKEN``.
@@ -206,6 +206,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
             ('schedule', 'success', 'failure', True),
             ('schedule', 'failure', 'skipped', True),
             ('schedule', 'cancelled', 'skipped', True),
+            # #4248: a gate no runner acquired, or a result GitHub adds later, did not complete either.
+            ('schedule', 'abandoned', 'skipped', True),
+            ('workflow_run', 'a-result-github-adds-later', 'skipped', True),
             ('workflow_run', 'success', 'success', True),
             ('workflow_run', 'failure', 'skipped', True),
             ('workflow_run', 'success', 'skipped', False),

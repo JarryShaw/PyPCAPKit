@@ -596,16 +596,19 @@ this run, it *skipped*.
 ``tag``, ``pypi``, ``conda-build`` and ``conda`` all guard against this the same
 way the other workflows gated on a test run already do for the identical problem --
 ``cron-vendor.yml``, ``deploy-pages.yml`` and ``cron-conda.yml`` each open
-with ``!cancelled()`` and require ``needs.head.result != 'failure'`` (and, in
-``cron-conda.yml``, its ``mode`` job's success, :issue:`2060`), ``head`` being their
-call to ``cron-head.yml``, so that a skipped gate does not cascade-skip them,
-while an outright failure or a genuine run cancellation still does. ``tag``,
-``pypi``, ``conda-build`` and ``conda`` are stricter about their *publishing*
-predecessors -- ``github``, and for the two conda jobs also ``tag``:
-``!cancelled() && (needs.<job>.result == 'success' ||
+with ``!cancelled()`` and require ``(needs.head.result == 'success' ||
+needs.head.result == 'skipped')`` (and, in ``cron-conda.yml``, its ``mode``
+job's success, :issue:`2060`), ``head`` being their call to ``cron-head.yml``,
+so that a skipped gate does not cascade-skip them, while a gate that did not
+complete -- a failure, a cancellation, or the undocumented ``abandoned`` of a
+gate no runner acquired (:issue:`4248`) -- or a genuine run cancellation still
+does. ``tag``, ``pypi``, ``conda-build`` and ``conda`` hold their *publishing*
+predecessors to the same pair -- ``github``, and for the two conda jobs also
+``tag``: ``!cancelled() && (needs.<job>.result == 'success' ||
 needs.<job>.result == 'skipped')``, not ``!= 'failure'``. The two spellings
-differ only when a predecessor's own result is ``cancelled``, which
-``!= 'failure'`` still admits and the equality pair does not. Concretely: if
+differ whenever a predecessor's own result is neither ``success``, ``skipped``
+nor ``failure``, as ``cancelled`` or ``abandoned`` is, which ``!= 'failure'``
+still admits and the equality pair does not. Concretely: if
 ``tag`` is cancelled while the run itself is not, ``!= 'failure'`` would let
 ``conda-build`` proceed into its check that ``conda-<version>+0`` names this
 run's commit, a tag ``tag`` never pushed, trading a clean skip for a failed step; the
@@ -661,7 +664,7 @@ commands; ``conda`` uploads the same file once every leg has passed.
 ``conda-test-ktlo`` does the same under each :ref:`KTLO <ktlo-tier>` CPython,
 and ``conda`` does not need it (:issue:`3689`), so a KTLO leg never holds the
 upload back, not even one that never gets a runner. ``release_status`` reads
-each conda job's result as it ended: a failed or cancelled build, or supported
+each conda job's result as it ended: a build that did not complete, or supported
 legs that did not pass, is why ``conda`` skipped, rather than a skip its
 evidence cannot explain, and ``conda-test-ktlo`` not passing is a warning that
 changes no verdict. ``pypi-ktlo`` holds ``pypi``'s KTLO legs the same way
@@ -817,8 +820,10 @@ With that reconciliation, ``release_status`` reports exactly one of:
   full run or by the mixed self-heal above (quiet ``::notice`` either way);
 * ``conda-test``'s supported legs did not pass after a successful build, so
   ``conda`` skipped (``::warning``, :issue:`3689`);
-* a release job failed or was cancelled outright (``::warning``, already
-  visible as a red job elsewhere);
+* a release job did not complete (``::warning``, already visible as a red job
+  elsewhere): it ended with any result but ``success`` or ``skipped``, the
+  undocumented ``abandoned`` of a job no runner acquired among them
+  (:issue:`4248`);
 * at least one target skipped despite its own evidence saying it is still
   incomplete, and nothing else failed to explain that (``::error``, and the job
   itself fails) -- the shape

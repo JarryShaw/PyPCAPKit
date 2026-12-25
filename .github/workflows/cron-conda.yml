@@ -108,7 +108,8 @@ jobs:
     # checks a green PR would upload a conda distribution built from its tree.
     # `mode` must succeed, so a refused manual run builds nothing.
     if: >-
-      !cancelled() && needs.mode.result == 'success' && needs.head.result != 'failure' &&
+      !cancelled() && needs.mode.result == 'success' &&
+      (needs.head.result == 'success' || needs.head.result == 'skipped') &&
       (github.event_name != 'workflow_run' || (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
@@ -1148,7 +1149,7 @@ jobs:
           token: "${{ secrets.GITHUB_TOKEN }}"
 
   # #2030: posts `conda-update`'s report with the tag, build, test and upload
-  # results, and a short one of its own where `head` failed or was cancelled, as
+  # results, and a short one of its own where `head` did not complete, as
   # cron-vendor.yml's `discussion` job does, whose comment gives the rules. It
   # waits for `conda-dist`, so the report says whether the build reached
   # Anaconda, and for `conda-build`, `conda-test` (#3133) and `conda-test-ktlo`
@@ -1159,7 +1160,7 @@ jobs:
     needs: [ head, conda-update, conda-tag, conda-build, conda-test, conda-test-ktlo, conda-dist, mode ]
     if: >-
       ${{ always() && needs.mode.outputs.publishes == 'true' && (needs.conda-update.result != 'skipped' ||
-      needs.head.result == 'failure' || needs.head.result == 'cancelled') }}
+      (needs.head.result != 'success' && needs.head.result != 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true
@@ -1236,10 +1237,12 @@ jobs:
               echo "- Gate: $HEAD_RESULT, so conda-update did not run and nothing was built or pushed"
             } > report/conda-report.md
           else
+            # #4248: any result but success, skipped or cancelled is a failure,
+            # as the undocumented `abandoned` of a job no runner acquired is.
+            failed() { [ "$1" != success ] && [ "$1" != skipped ] && [ "$1" != cancelled ]; }
             if [ "$UPDATE_RESULT" != success ]; then
               status="$UPDATE_RESULT"
-            elif [ "$TAG_RESULT" = failure ] || [ "$BUILD_RESULT" = failure ] || [ "$TEST_RESULT" = failure ] ||
-                 [ "$DIST_RESULT" = failure ]; then
+            elif failed "$TAG_RESULT" || failed "$BUILD_RESULT" || failed "$TEST_RESULT" || failed "$DIST_RESULT"; then
               status=failure
             elif [ "$TAG_RESULT" = cancelled ] || [ "$BUILD_RESULT" = cancelled ] || [ "$TEST_RESULT" = cancelled ] ||
                  [ "$DIST_RESULT" = cancelled ]; then

@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING
 from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import WORKFLOWS, load, pinned
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
+from util import discussion_report
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -323,6 +324,28 @@ class TestTheModes(_FakeGitHub):
                 self.assertNotIn('node(id', self.calls())
         self.assertEqual(self.statuses(), [['warning'], ['failure'], ['cancelled'], ['skipped'], ['failure']])
 
+    def test_a_status_outside_the_known_ones_posts_as_failure(self) -> None:
+        """#4248: a job's undocumented result, as the ``abandoned`` of a job no runner acquired, or one GitHub adds."""
+        for status in ('abandoned', 'a-result-github-adds-later'):
+            with self.subTest(status=status):
+                result = self.script(mode='push', status=status)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn('::warning', result.stdout)
+                self.assertIn('addDiscussionComment', self.calls())
+                self.assertIn('which ended `failure`.', self.thread()['comments'][-1])
+        # Its marker reads back, so the next green push run posts once.
+        self.assertEqual(self.script(mode='push').returncode, 0)
+        self.assertEqual(self.statuses(), [['failure'], ['failure'], ['success']])
+
+    def test_read_status_keeps_a_known_status_and_reads_any_other_as_failure(self) -> None:
+        """#4248: in process, so the reading is pinned apart from the command line."""
+        for status in discussion_report.STATUSES:
+            with self.subTest(status=status):
+                self.assertEqual(discussion_report.read_status(status), status)
+        for status in ('abandoned', 'a-result-github-adds-later', '', 'Failure'):
+            with self.subTest(status=status):
+                self.assertEqual(discussion_report.read_status(status), 'failure')
+
     def test_one_back_to_green_post_then_silence(self) -> None:
         sequence = (('success', False), ('failure', True), ('success', True), ('success', False),
                     ('warning', True), ('warning', True), ('success', True), ('success', False))
@@ -447,10 +470,10 @@ class TestTheFailuresWarn(_FakeGitHub):
                 self.assertEqual(self.calls(), [])
 
     def test_a_bad_command_line_exits_2(self) -> None:
-        """A missing or unknown mode or status."""
+        """A missing mode or status, or an unknown mode; an unknown status reads as ``failure`` (#4248)."""
         base = [sys.executable, str(SCRIPT), '--category', CATEGORY, '--title', TITLE, '--report', str(self.report)]
-        for args in ((), ('--mode', 'scheduled'), ('--status', 'success'), ('--mode', 'nightly', '--status', 'success'),
-                     ('--mode', 'push', '--status', 'passed')):
+        for args in ((), ('--mode', 'scheduled'), ('--status', 'success'),
+                     ('--mode', 'nightly', '--status', 'success')):
             with self.subTest(args=args):
                 if self.log_path.exists():
                     self.log_path.unlink()
@@ -672,6 +695,9 @@ class TestTheWorkflowsPost(unittest.TestCase):
             ('schedule', 'success', 'failure', True),
             ('schedule', 'failure', 'skipped', True),
             ('schedule', 'cancelled', 'skipped', True),
+            # #4248: a gate no runner acquired, or a result GitHub adds later, did not complete either.
+            ('schedule', 'abandoned', 'skipped', True),
+            ('workflow_run', 'a-result-github-adds-later', 'skipped', True),
             ('workflow_run', 'success', 'success', True),
             ('workflow_run', 'failure', 'skipped', True),
             ('workflow_run', 'success', 'skipped', False),

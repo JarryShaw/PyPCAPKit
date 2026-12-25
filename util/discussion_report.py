@@ -12,9 +12,12 @@ checkout's root and on the runner's ``python3``::
 with ``GITHUB_REPOSITORY`` and ``GH_TOKEN`` in the environment. ``FILE`` is the
 Markdown report the reporting job wrote, and ``STATUS``, one of :data:`STATUSES`,
 how the run ended: a job's ``result``, or ``warning`` for a run that passed with
-warnings. A report with no pull request to comment on goes here, whatever started
-its run. One category holds every report, one thread per report, found by its
-exact title, written ``<workflow file stem>: <report name>``, as in
+warnings. Any other value, such as the undocumented ``abandoned`` GitHub gives a
+job no runner acquired (#4248), reads as ``failure``, so the report still posts
+and its marker stays one of :data:`STATUSES`. A report with no pull request to
+comment on goes here, whatever started its run. One category holds every
+report, one thread per report, found by its exact title, written
+``<workflow file stem>: <report name>``, as in
 ``ci-timing: weekly CI timing report``; CI Reports keys a relayed run's thread on
 its workflow, branch and mode, as ``unit-tests: develop push runs``. So the
 script:
@@ -70,10 +73,10 @@ except ImportError:  # imported as util.<script>, or loaded by path, from the re
 if TYPE_CHECKING:
     from typing import Any, Optional
 
-__all__ = ['MARKER', 'RECENT', 'LIMIT', 'TITLE', 'STATUSES', 'MODES', 'ApiError', 'last_status', 'should_post',
-           'provenance', 'compose', 'main']
+__all__ = ['MARKER', 'RECENT', 'LIMIT', 'TITLE', 'STATUSES', 'MODES', 'ApiError', 'read_status', 'last_status',
+           'should_post', 'provenance', 'compose', 'main']
 
-#: The values ``--status`` takes: a job's ``result``, and ``warning``.
+#: The statuses a report carries: a job's ``result``, and ``warning``.
 STATUSES = ('success', 'warning', 'failure', 'cancelled', 'skipped')
 #: The values ``--mode`` takes.
 MODES = ('scheduled', 'push')
@@ -166,6 +169,11 @@ def warn(message: 'str') -> 'int':
     """Write the one ``::warning`` of a report not posted; the exit status, 0."""
     _actions.annotate('warning', message, title=TITLE)
     return 0
+
+
+def read_status(value: 'str') -> 'str':
+    """``--status``'s ``value`` where it is one of :data:`STATUSES`, and ``failure`` otherwise (#4248)."""
+    return value if value in STATUSES else 'failure'
 
 
 def last_status(bodies: 'list[str]') -> 'str':
@@ -276,7 +284,8 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
     parser.add_argument('--title', required=True, help="the report's thread, by its exact title")
     parser.add_argument('--report', required=True, type=pathlib.Path, help='the Markdown report to post')
     parser.add_argument('--mode', required=True, choices=MODES, help='scheduled posts every run; push, see above')
-    parser.add_argument('--status', required=True, choices=STATUSES, help='how the run ended')
+    parser.add_argument('--status', required=True, type=read_status,
+                        help=f"how the run ended, one of {', '.join(STATUSES)}; any other reads as failure")
     parser.add_argument('--run-url', default='', help='the run that wrote the report, where it is not this one')
     parser.add_argument('--sha', default='', help='the commit that run is for, where it is not GITHUB_SHA')
     args = parser.parse_args(argv)
