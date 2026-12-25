@@ -345,7 +345,9 @@ the event that started the caller and check out the caller's ``github.sha``. A
 job of the call skips on every path -- the gate everywhere but the schedule and
 a manual run, ``verdict`` everywhere but a ``workflow_run`` -- so each acting job keeps
 ``!cancelled()``, for the reason the skip-cascade section below gives, and
-treats a ``head`` result other than ``failure`` as passing.
+treats a ``head`` result of ``success`` or ``skipped`` as passing and any
+other, the undocumented ``abandoned`` of a gate no runner acquired among them,
+as blocking (:issue:`4248`).
 
 Their schedules are eight hours apart on Saturdays: GitHub Pages at 02:00,
 Vendor Update at 10:00 and Conda Update at 18:00 UTC
@@ -2473,7 +2475,9 @@ category, ``CI reports``, holds every report, and each job has one thread in it,
 titled ``<workflow file stem>: <job or report name>``. A run adds a comment to its
 job's thread rather than opening a new one; the comment links the run, names its
 commit and its status, and ends in a hidden ``<!-- report-status: ... -->``
-marker. How often depends on the script's ``--mode``:
+marker. A status outside the known ones, such as the undocumented ``abandoned``
+GitHub gives a job no runner acquired, posts as ``failure`` (:issue:`4248`).
+How often depends on the script's ``--mode``:
 
 * ``scheduled``: every run posts, on ``schedule`` and on ``workflow_dispatch``,
   since a manual run is a deliberate report.
@@ -2492,19 +2496,22 @@ with its reStructuredText folded beneath it for the docs (:issue:`3054`).
 ``cron-vendor.yml`` posts to ``cron-vendor: vendor constant update report``, as
 ``push`` on its ``workflow_run`` and ``scheduled`` otherwise, and
 reports ``warning`` where ``vendor-update`` passed over a failed target or test
-gate. A failed or cancelled ``head`` skips ``vendor-update``, so its
+gate. A ``head`` that did not complete, its result anything but ``success`` or
+``skipped`` (:issue:`4248`), skips ``vendor-update``, so its
 ``discussion`` job runs on ``always()`` and then posts a line of its own with
 ``head``'s result; a skip on purpose, on a pull request's ``workflow_run`` or a
 verdict for another commit, skips it too.
 
 ``cron-conda.yml`` posts to ``cron-conda: conda distribution update report`` by
 the same rules: ``push`` on its ``workflow_run``, ``scheduled`` otherwise, and a
-line of its own for a failed or cancelled ``head``. Its report lists the files the
-run changed, and the build Push Changes pushed, or that it pushed
+line of its own for a ``head`` that did not complete. Its report lists the
+files the run changed, and the build Push Changes pushed, or that it pushed
 none. Its ``discussion`` job waits for ``conda-tag``, ``conda-build``,
-``conda-test`` and ``conda-dist`` and adds their results, so a failed tag, build,
-supported install leg or upload posts as ``failure``. A forced bump left
-unpushed, or a release tag naming other dependencies, reports ``warning``.
+``conda-test`` and ``conda-dist`` and adds their results, so a tag, build,
+supported install leg or upload that failed, or ended with any result but
+``success``, ``skipped`` or ``cancelled`` (:issue:`4248`), posts as
+``failure``. A forced bump left unpushed, or a release tag naming other
+dependencies, reports ``warning``.
 ``cron-python-versions.yml`` runs only on ``schedule`` and
 ``workflow_dispatch``, so it posts as ``scheduled`` to ``cron-python-versions:
 Python version update report``. ``detect``'s report, read from the plan

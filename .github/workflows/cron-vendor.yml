@@ -66,12 +66,14 @@ jobs:
     environment: ${{ github.event_name != 'workflow_dispatch' && 'conda-tag' || '' }}
     needs: [ head ]
     # `head`'s jobs skip on every path, so this job must not inherit a skip;
-    # `!cancelled()`, not `always()`, so cancelling still cancels and a failed
-    # gate still blocks. On `workflow_run`, `verified` says Unit Tests' verdict
+    # `!cancelled()`, not `always()`, so cancelling still cancels, and a gate
+    # that did not complete still blocks, its result anything but `success` or
+    # `skipped`, the undocumented `abandoned` of a gate no runner acquired
+    # included (#4248). On `workflow_run`, `verified` says Unit Tests' verdict
     # covers the checkout (#1643), and the `push`/`main` checks stop a green
     # pull request's run from pushing a vendor commit from that PR's tree.
     if: >-
-      !cancelled() && needs.head.result != 'failure' &&
+      !cancelled() && (needs.head.result == 'success' || needs.head.result == 'skipped') &&
       (github.event_name != 'workflow_run' || (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
@@ -407,7 +409,8 @@ jobs:
           retention-days: 14
 
   # #2030: posts `vendor-update`'s report, and a short one of its own where
-  # `head` failed or was cancelled, since a failed gate skips `vendor-update`.
+  # `head` did not complete, its result anything but `success` or `skipped`
+  # (#4248), since a failed gate skips `vendor-update`.
   # `always()`, so that skip does not skip this job, but no deliberate skip
   # runs it: where `vendor-update` skipped because the verdict did not cover
   # the commit or the run is a pull request's, so does this, and a run whose
@@ -420,7 +423,7 @@ jobs:
     needs: [ head, vendor-update ]
     if: >-
       ${{ always() && github.event_name != 'workflow_dispatch' && (needs.vendor-update.result != 'skipped' ||
-      needs.head.result == 'failure' || needs.head.result == 'cancelled') }}
+      (needs.head.result != 'success' && needs.head.result != 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true

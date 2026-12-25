@@ -403,9 +403,11 @@ def head_result(unit_tests: 'str', verdict: 'str') -> 'str':
     """What the caller's ``needs.head.result`` is taken to be, from the jobs of
     :data:`HEAD` (#1967).
 
-    A failure in either is a failure, which is what the acting jobs' ``!=
-    'failure'`` reads. How Actions reports a call whose jobs partly skipped is
-    not pinned by any run here, so a skip-and-success call is modelled as
+    A failure in either is a failure, which the acting jobs' ``== 'success' ||
+    == 'skipped'`` refuses, as it does any result outside those two (#4248);
+    :func:`_context`'s ``head`` sets one directly. How Actions reports a call
+    whose jobs partly skipped is not pinned by any run here, so a
+    skip-and-success call is modelled as
     ``success`` and an all-skipped one as ``skipped``; the acting jobs accept
     both, which ``test_a_skipped_head_cannot_cascade_into_the_acting_job``
     checks for the second.
@@ -421,11 +423,14 @@ def head_result(unit_tests: 'str', verdict: 'str') -> 'str':
 def _context(event_name: 'str' = 'workflow_run', conclusion: 'str' = 'success',
              event: 'str' = 'push', head_branch: 'str' = 'main', head_sha: 'str' = 'f' * 40,
              unit_tests: 'str' = 'skipped', verdict: 'str' = 'success',
-             verified: 'object' = 'true', cancelled: bool = False) -> 'dict[str, object]':
+             verified: 'object' = 'true', cancelled: bool = False,
+             head: 'Optional[str]' = None) -> 'dict[str, object]':
     """One run's ``github``/``needs`` context; the defaults are a verdict that covers its checkout.
 
     ``unit_tests`` and ``verdict`` are the results of :data:`HEAD`'s jobs,
-    which make the caller's ``head`` result through :func:`head_result`.
+    which make the caller's ``head`` result through :func:`head_result`, unless
+    ``head`` gives that result itself, as the undocumented ``abandoned`` of a
+    gate no runner acquired, which no pair of job results models (#4248).
     ``verified=NULL`` is a ``verdict`` job that wrote no output, which is what a
     skipped or failed one leaves, and the call passes it on as it is.
 
@@ -445,7 +450,8 @@ def _context(event_name: 'str' = 'workflow_run', conclusion: 'str' = 'success',
             else {'result': 'success', 'outputs': {'publishes': 'true'}})
     return {
         'github': github,
-        'needs': {'head': {'result': head_result(unit_tests, verdict), 'outputs': outputs}, 'mode': mode},
+        'needs': {'head': {'result': head_result(unit_tests, verdict) if head is None else head,
+                           'outputs': outputs}, 'mode': mode},
         STATUS: {'cancelled': cancelled},
     }
 
@@ -471,6 +477,15 @@ ROWS = [
     ('the Saturday schedule, the gate failed',
      _context(event_name='schedule', unit_tests='failure', verdict='skipped', verified=NULL),
      True, False, False),
+    ('a manual run, the gate green',
+     _context(event_name='workflow_dispatch', unit_tests='success', verdict='skipped', verified=NULL),
+     True, False, True),
+    # #4248: a gate no runner acquired, or a result GitHub adds later, did not
+    # complete, so no job pushes with the deploy key behind it.
+    *((f'the {event} run, the gate {result}',
+       _context(event_name=event, verdict='skipped', verified=NULL, head=result), True, False, False)
+      for event in ('schedule', 'workflow_dispatch')
+      for result in ('abandoned', 'a-result-github-adds-later')),
     ("a pull request's Unit Tests completed",
      _context(event='pull_request', verdict='skipped', verified=NULL), False, False, False),
     ('Unit Tests failed on main',
