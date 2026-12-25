@@ -1710,6 +1710,22 @@ class DependencyGateScanTests(unittest.TestCase):
         self.assertEqual({name: [None if value is None else ast.dump(value) for value in values]
                           for name, values in _dependency_gates._bindings_of(tree).items()}, bindings)
 
+    def test_a_tree_is_walked_and_its_bindings_read_once_however_many_readers_ask(self) -> None:
+        """A module's tree is walked once, and its bindings read once, however many readers ask: what it patches,
+        read twice, walks the tree itself once and reads its bindings once across every set of functions it reads
+        aliases for (#4244)."""
+        # pylint: disable=protected-access
+        tree = ast.parse("import sys\nfrom unittest import mock\nmock.patch.object(sys, 'argv', [])\n")
+        walk, name_bindings = ast.walk, _tiers.name_bindings
+        with unittest.mock.patch.object(ast, 'walk', side_effect=walk) as walked, \
+                unittest.mock.patch.object(_tiers, 'name_bindings', side_effect=name_bindings) as bound:
+            first = _dependency_gates._patched(tree, 'test_read_unit')
+            self.assertEqual(_dependency_gates._patched(tree, 'test_read_unit'), first)
+        self.assertEqual(first, frozenset())  # sys is another module, so none of its own names is patched
+        self.assertEqual(sum(call.args[0] is tree for call in walked.call_args_list), 1)
+        self.assertEqual(sum(call.args[0] is tree for call in bound.call_args_list), 1)
+        self.assertEqual(_dependency_gates._walked(tree), tuple(walk(tree)))
+
     def test_a_string_target_through_a_part_that_may_hold_the_module_patches_its_name(self) -> None:
         """A string ``patch``, ``patch.multiple`` or ``patch.dict`` target is read the way
         :func:`pkgutil.resolve_name` finds it, a ``:`` parting two parts as a ``.`` does: through a part a store,

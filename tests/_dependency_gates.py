@@ -1147,7 +1147,7 @@ class _Probes(collections.abc.Mapping):
 
     def _read(self) -> 'dict[str, frozenset[str]]':
         if self._aliases is None:
-            self._aliases = _tiers.call_aliases(self._tree, _PROBES, self._source)
+            self._aliases = _call_aliases(self._tree, _PROBES, self._source)
         return self._aliases
 
     def __getitem__(self, name: 'str') -> 'frozenset[str]':
@@ -1566,7 +1566,7 @@ class _Trust:
         if not heads and not spaced:
             return False
         around = _Flow({}, {}, set(), patchers, setters, set())
-        for parent in ast.walk(tree):
+        for parent in _walked(tree):
             for child in ast.iter_child_nodes(parent):
                 around.parents[id(child)] = parent
             if isinstance(parent, ast.Name) and isinstance(parent.ctx, ast.Load):
@@ -1580,7 +1580,7 @@ class _Trust:
         names = frozenset(heads)
         return any(spaced and self._namespace(node) and not self._read_only(node, 'namespace', around)
                    or self._module(node, names) and not self._read_only(node, 'module', around)
-                   for node in ast.walk(tree))
+                   for node in _walked(tree))
 
     def _replaced(self) -> 'tuple[bool, frozenset[str], frozenset[str]]':
         """Whether the module may change what every probe finds as it is imported, the attributes it may then set on
@@ -1588,8 +1588,8 @@ class _Trust:
         if self._read is not None:
             return self._read
         tree, own, under = _getattrs(_import_time(self._tree)), self._own, self._under
-        patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
-        setters = _tiers.call_aliases(tree, _WRITERS)
+        patchers = _call_aliases(tree, frozenset({'patch'}))
+        setters = _call_aliases(tree, _WRITERS)
         tables = _tables(tree, _bindings_of(tree))
         rebound = _patched_once(self._tree, own)
         found = set()  # type: set[str]
@@ -1608,7 +1608,7 @@ class _Trust:
             spelt = _spelt(node, own)
             return '*' if spelt is None else spelt.replace(':', '.')
 
-        for node in ast.walk(tree):
+        for node in _walked(tree):
             if isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
                 if isinstance(node, ast.Attribute):
                     found.add(node.attr)
@@ -1769,7 +1769,7 @@ def _tables(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Optional[ast.expr]
     return frozenset(name for name, values in bound.items() if any(
         isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values)) | frozenset(
             {'modules'} if any(isinstance(node, ast.ImportFrom) and node.module == 'sys' and not node.level
-                               and any(alias.name == '*' for alias in node.names) for node in ast.walk(tree))
+                               and any(alias.name == '*' for alias in node.names) for node in _walked(tree))
             else ()) | _starred_tables(tree)
 
 
@@ -1778,7 +1778,7 @@ def _starred_tables(tree: 'ast.Module', seen: 'frozenset[pathlib.Path]' = frozen
     :func:`_tables` reads them there, through a star import of one there in turn, as ``from tests.b import *``
     binds ``modules`` where ``tests.b`` imports ``*`` or ``modules`` from :mod:`sys` (#4239)."""
     found = set()  # type: set[str]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if (isinstance(node, ast.ImportFrom) and node.module and not node.level and node.module != 'sys'
                 and any(alias.name == '*' for alias in node.names)):
             where = _repository(tuple(node.module.split('.')))
@@ -1814,9 +1814,9 @@ def _compilers(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], .
     binding of it is written, ``ast.parse`` where each binding of ``ast`` is an ``import ast``, and each where no
     attribute of its name is stored on anything. One replaced from outside the module, or through a string, as
     ``mock.patch('builtins.compile')`` does, is not followed."""
-    stored = {node.attr for node in ast.walk(tree)
+    stored = {node.attr for node in _walked(tree)
               if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
-    imports = [alias for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names
+    imports = [alias for node in _walked(tree) if isinstance(node, ast.Import) for alias in node.names
                if (alias.asname or alias.name.partition('.')[0]) == 'ast']
     found = set()  # type: set[str]
     if 'compile' not in bound and 'compile' not in stored:
@@ -1860,7 +1860,7 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
     :func:`_the_module` reads it, what :mod:`gc` finds, or a module the code a runner runs imports.
 
     """
-    walked = list(ast.walk(tree))
+    walked = list(_walked(tree))
     spelled = _NAMESPACE_WRITERS | _RUNNERS | _NAMESPACES | _OBJECT_WRITERS | _OBJECT_NAMESPACES
     if not any(isinstance(node, ast.Name) and node.id in spelled or isinstance(node, ast.Attribute)
                and node.attr in spelled or isinstance(node, (ast.Constant, ast.alias))
@@ -1871,7 +1871,7 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
     bound = _bindings_of(tree)
     compilers = _compilers(tree, bound)
     tables = _tables(tree, bound)
-    importers = _tiers.call_aliases(tree, _IMPORTERS)
+    importers = _call_aliases(tree, _IMPORTERS)
     modules = frozenset(name for name, values in bound.items()
                         if any(_the_module(value, frozenset(), tables, importers, own) for value in values))
     others = _repository_modules(tree, bound, importers) if _others_write(tree, own) else None  # (#4239)
@@ -1892,13 +1892,13 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
 
     def writers() -> 'Mapping[str, frozenset[str]]':
         if not found:
-            found.append(_tiers.call_aliases(tree, _WRITERS))
+            found.append(_call_aliases(tree, _WRITERS))
         return found[0]
 
     def supers() -> 'Mapping[str, frozenset[str]]':
         if len(found) < 2:
             writers()
-            found.append(_tiers.call_aliases(tree, _SUPER))
+            found.append(_call_aliases(tree, _SUPER))
         return found[1]
 
     def called(node: 'ast.AST') -> 'Optional[ast.Call]':
@@ -2562,7 +2562,7 @@ class _Getattrs(ast.NodeTransformer):
     """What :func:`_getattrs` rewrites a tree with."""
 
     def __init__(self, tree: 'ast.Module') -> 'None':
-        self.aliases = _tiers.call_aliases(tree, frozenset({*_GETATTRS, 'patch'}))
+        self.aliases = _call_aliases(tree, frozenset({*_GETATTRS, 'patch'}))
         self.patchers = {name: held & {'patch'} for name, held in self.aliases.items() if 'patch' in held}
         bound = _bindings_of(tree)
         self.bound = {name: values[0] for name, values in bound.items() if len(values) == 1 and (
@@ -2718,7 +2718,7 @@ def _getattr_loose(tree: 'ast.Module') -> 'bool':
         return True
     if not any(isinstance(node, ast.Name) and node.id in (*_MAKERS, '__builtins__')
                or isinstance(node, ast.Attribute) and node.attr in _MAKERS
-               or isinstance(node, ast.alias) and node.name in _MAKERS for node in ast.walk(tree)):
+               or isinstance(node, ast.alias) and node.name in _MAKERS for node in _walked(tree)):
         return False
     reader = _Getattrs(tree)
     names = {*reader.bound, *(name for name, held in reader.aliases.items() if held & set(_MAKERS))}
@@ -2736,7 +2736,7 @@ def _getattr_loose(tree: 'ast.Module') -> 'bool':
                 return not isinstance(parent, ast.ClassDef)
         return True
 
-    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    calls = [node for node in _walked(tree) if isinstance(node, ast.Call)]
     allowed = {id(node.func) for node in calls if reader.made(node) in ('', 'partial') or bound_value(node)}
     todo = [node for node in calls if reader.made(node) == 'partial' and bound_value(node)]
     while todo:
@@ -2751,7 +2751,7 @@ def _getattr_loose(tree: 'ast.Module') -> 'bool':
                          or isinstance(node, ast.Name) and node.id in reader.bound)
                     or isinstance(node, ast.Name) and node.id == '__builtins__'
                     or isinstance(node, ast.Call) and reader.held(node.func, 'getattr') and _starred_call(node))
-               for node in ast.walk(tree))
+               for node in _walked(tree))
 
 
 def _getter_unread(tree: 'ast.Module', original: 'Optional[ast.Module]' = None) -> 'bool':
@@ -2765,7 +2765,7 @@ def _getter_unread(tree: 'ast.Module', original: 'Optional[ast.Module]' = None) 
                                     in _MAKERS for node in ast.walk(original)):
         return True
     statics = _statics(_bindings_of(tree)) | _STATIC
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in statics
                 or isinstance(node, ast.Attribute) and node.attr in _STATIC):
             return True
@@ -2805,7 +2805,7 @@ def _getattrs(tree: 'ast.Module') -> 'ast.Module':
                    node, 'body', None))).rpartition('.')[2] in ('setattr', 'delattr')
                or isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr))
                and isinstance(node.value, ast.Attribute) and 'patch' in _dotted(node.value)
-               for node in ast.walk(tree)):
+               for node in _walked(tree)):
         return tree
     return _Getattrs(tree).visit(copy.deepcopy(tree))
 
@@ -2834,11 +2834,11 @@ def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '',
     bound to, and, where ``importing``, a ``del`` or a loop over it, as a later import reads them."""
     paths = _imported(tree)
     bound = _bindings_of(tree)
-    patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
-    setters = _tiers.call_aliases(tree, _SETTERS)
-    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    patchers = _call_aliases(tree, frozenset({'patch'}))
+    setters = _call_aliases(tree, _SETTERS)
+    parents = {id(child): parent for parent in _walked(tree) for child in ast.iter_child_nodes(parent)}
     keys = set()  # type: set[str]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Call) and _patch_method(node, patchers) == 'dict':
             given = _argument(node, 0, 'in_dict')
             values = bound.get(given.id, ()) if isinstance(given, ast.Name) else ()
@@ -3102,7 +3102,7 @@ def _given_names(node: 'Optional[ast.AST]', parents: 'dict[int, ast.AST]', tree:
     if node.id not in positional and node.id not in (arg.arg for arg in spec.kwonlyargs):
         return frozenset({'*'})
     found = set()  # type: set[str]
-    for use in ast.walk(tree):
+    for use in _walked(tree):
         if not (isinstance(use, ast.Name) and use.id == function.name and isinstance(use.ctx, ast.Load)):
             continue
         call = parents.get(id(use))
@@ -3132,10 +3132,10 @@ def _loose(tree: 'ast.Module', own: 'str', values: 'dict[str, ast.expr]',
 
     """
     paths = _imported(tree)
-    patchers = _tiers.call_aliases(tree, frozenset({'patch'}))
-    setters = _tiers.call_aliases(tree, _SETTERS)
-    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
-    assigned = {id(target): node.value for node in ast.walk(tree)
+    patchers = _call_aliases(tree, frozenset({'patch'}))
+    setters = _call_aliases(tree, _SETTERS)
+    parents = {id(child): parent for parent in _walked(tree) for child in ast.iter_child_nodes(parent)}
+    assigned = {id(target): node.value for node in _walked(tree)
                 if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None
                 for target in (node.targets if isinstance(node, ast.Assign) else [node.target])}
     loose = set()  # type: set[str]
@@ -3147,7 +3147,7 @@ def _loose(tree: 'ast.Module', own: 'str', values: 'dict[str, ast.expr]',
         elif not _plain(value, own, paths, values, written):
             loose.update(names - {'*'})
 
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         parent = parents.get(id(node))
         if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
             store(ast.Constant(node.attr), assigned.get(id(node)))
@@ -3214,9 +3214,25 @@ _WRITING = _MUTATORS | frozenset({'__delitem__', 'clear', 'pop', 'popitem', 'rem
 
 
 @functools.lru_cache(maxsize=None)
+def _walked(tree: 'ast.AST') -> 'tuple[ast.AST, ...]':
+    """Every node of ``tree``, in :func:`ast.walk`'s order, walked once however many readers ask, as
+    :func:`_bindings_of` is read once, since no reader changes a tree (#4244)."""
+    return tuple(ast.walk(tree))
+
+
+@functools.lru_cache(maxsize=None)
 def _bindings_of(tree: 'ast.Module') -> 'dict[str, tuple[Optional[ast.expr], ...]]':
     """:func:`~tests._tiers.name_bindings` of ``tree``, a module or a scope in one, read once; not to be changed."""
     return _tiers.name_bindings(tree)
+
+
+@functools.lru_cache(maxsize=None)
+def _call_aliases(tree: 'ast.Module', functions: 'frozenset[str]',
+                  source: 'Optional[str]' = None) -> 'dict[str, frozenset[str]]':
+    """:func:`~tests._tiers.call_aliases` of ``tree`` for ``functions``, read once per tree, set of functions and
+    ``source``, over the bindings :func:`_bindings_of` reads once, however many readers ask (#4244); not to be
+    changed."""
+    return _tiers.call_aliases(tree, functions, source, _bindings_of(tree))
 
 
 @functools.lru_cache(maxsize=None)
@@ -3224,7 +3240,7 @@ def _imported(tree: 'ast.Module') -> 'dict[str, frozenset[str]]':
     """Each name only imports bind in ``tree``, and the dotted names they bind it to."""
     bound = _bindings_of(tree)
     imports = {}  # type: dict[str, list[str]]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 top = alias.name.partition('.')[0]
@@ -3270,14 +3286,14 @@ def _mutated(tree: 'ast.Module') -> 'frozenset[str]':
     ``with`` target is no alias, since names are read across scopes here and a loop's would reach every list it
     shares a name with."""
     found, given = set(), set()  # type: set[str], set[str]
-    keeping = {id(arg) for node in ast.walk(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    keeping = {id(arg) for node in _walked(tree) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                and node.func.id in _KEEPING for arg in node.args}
     constant = set()  # type: set[int]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant):
             constant.update(id(target) for target in node.targets)
     returned = {}  # type: dict[str, set[str]]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             returned.setdefault(node.name, set()).update(
                 _named(part.value) for part in ast.walk(node) if isinstance(part, ast.Return) and part.value)
@@ -3292,7 +3308,7 @@ def _mutated(tree: 'ast.Module') -> 'frozenset[str]':
             return returned.get(chain.func.id, set()) - {''}
         return set()
 
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, (ast.Subscript, ast.Attribute)) and not isinstance(node.ctx, ast.Load):
             if id(node) not in constant:
                 found.update(roots(node))
@@ -3307,7 +3323,7 @@ def _mutated(tree: 'ast.Module') -> 'frozenset[str]':
             found.add(node.target.id)
     bound = _bindings_of(tree)
     aliases = {}  # type: dict[str, set[str]]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         value = getattr(node, 'value', None)
         targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(
             node, (ast.AnnAssign, ast.NamedExpr)) else []
@@ -3326,7 +3342,7 @@ def _mutated(tree: 'ast.Module') -> 'frozenset[str]':
 def _filled(tree: 'ast.Module') -> 'frozenset[str]':
     """The names ``tree`` calls a method of given other than constants, as ``configure_mock``, ``attach_mock`` or
     ``__setattr__`` fill a new object."""
-    return frozenset(_chained(node.func.value).id for node in ast.walk(tree)  # type: ignore[union-attr]
+    return frozenset(_chained(node.func.value).id for node in _walked(tree)  # type: ignore[union-attr]
                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                      and isinstance(_chained(node.func.value), ast.Name)
                      and not all(isinstance(arg, ast.Constant) for arg in (*node.args, *(k.value for k in
@@ -3404,7 +3420,7 @@ def _sources(tree: 'ast.Module') -> 'tuple[dict[str, list[Any]], dict[str, list[
     ``self`` and ``cls`` parameters."""
     attributes = {}  # type: dict[str, list[Optional[ast.expr]]]
     selves = set()  # type: set[str]
-    methods = {id(node) for klass in ast.walk(tree) if isinstance(klass, ast.ClassDef) for node in klass.body
+    methods = {id(node) for klass in _walked(tree) if isinstance(klass, ast.ClassDef) for node in klass.body
                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not any(
                    _dotted(decorator) == 'staticmethod' for decorator in node.decorator_list)}
     classes = {}  # type: dict[int, ast.AST]
@@ -3433,7 +3449,7 @@ def _sources(tree: 'ast.Module') -> 'tuple[dict[str, list[Any]], dict[str, list[
                 child is node.body or child is node.args) or isinstance(
                 node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp))
             todo.append((child, inner if body else scope))
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         found = _Scoped(scoped, scope_of.get(id(node), 0), declared)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             found = _Scoped(scoped, id(node), declared)
@@ -3489,7 +3505,7 @@ def _sources(tree: 'ast.Module') -> 'tuple[dict[str, list[Any]], dict[str, list[
             found.setdefault(node.name, []).append(None)
         elif isinstance(node, getattr(ast, 'MatchMapping', ())) and node.rest:
             found.setdefault(node.rest, []).append(None)
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         stores = []  # type: list[tuple[ast.AST, str, Optional[ast.expr]]]
         if isinstance(node, ast.Assign):
             stores = [(target.value, target.attr, node.value) for target in node.targets
@@ -3644,7 +3660,7 @@ def _owners(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]
     """The :class:`_Owners` of ``tree``, which binds each name to what ``bound`` holds, ``own`` the last part of
     its name."""
     imports = {}  # type: dict[str, list[str]]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 top = alias.name.partition('.')[0]
@@ -3663,21 +3679,21 @@ def _owners(tree: 'ast.Module', bound: 'dict[str, tuple[Optional[ast.expr], ...]
                       and not node.decorator_list or isinstance(node, ast.ClassDef)
                       and not (node.decorator_list or node.bases or node.keywords)}
     values = {name: found[0] for name, found in bound.items() if name in once and found[0] is not None}
-    targets = [node.value for node in ast.walk(tree) if isinstance(node, ast.Attribute)
+    targets = [node.value for node in _walked(tree) if isinstance(node, ast.Attribute)
                and (isinstance(node.ctx, ast.Store) or node.attr == '__dict__')]
-    targets += [node.args[0] for node in ast.walk(tree) if isinstance(node, ast.Call) and node.args
+    targets += [node.args[0] for node in _walked(tree) if isinstance(node, ast.Call) and node.args
                 and isinstance(node.func, ast.Name) and node.func.id == 'vars']
-    setters = _tiers.call_aliases(tree, _SETTERS)
-    targets += [node.args[0] for node in ast.walk(tree) if isinstance(node, ast.Call) and node.args
+    setters = _call_aliases(tree, _SETTERS)
+    targets += [node.args[0] for node in _walked(tree) if isinstance(node, ast.Call) and node.args
                 and _tiers.referenced(node.func, _SETTERS, setters)]
     sources, attributes, selves = _sources(tree)
     written = _written(tree, tables, own)
     calls = {}  # type: dict[str, list[ast.Call]]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute)):
             calls.setdefault(getattr(node.func, 'id', getattr(node.func, 'attr', '')), []).append(node)
     callees = {id(call.func) for found in calls.values() for call in found}
-    escaped = frozenset(getattr(node, 'id', getattr(node, 'attr', '')) for node in ast.walk(tree)
+    escaped = frozenset(getattr(node, 'id', getattr(node, 'attr', '')) for node in _walked(tree)
                         if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load)
                         and id(node) not in callees)
     return _Owners(modules, tables, importers, frozenset(bound), paths, defined,
@@ -3783,7 +3799,7 @@ def _repository_owners(path: 'pathlib.Path', own: 'str') -> 'Optional[_Owners]':
         return None
     tree = parsed[1]
     bound = _bindings_of(tree)
-    return _owners(tree, bound, frozenset(), _tables(tree, bound), _tiers.call_aliases(tree, _IMPORTERS, parsed[0]),
+    return _owners(tree, bound, frozenset(), _tables(tree, bound), _call_aliases(tree, _IMPORTERS, parsed[0]),
                    own)
 
 
@@ -3908,7 +3924,7 @@ def _all_reached(package: 'str') -> 'bool':
     base = _tiers.ROOT / package
     parsed = [_parse(path) for path in base.rglob('*.py')] if base.is_dir() else []
     return any(found is None or any(isinstance(node, ast.Attribute) and node.attr == '__all__'
-                                    for node in ast.walk(found[1])) for found in parsed)
+                                    for node in _walked(found[1])) for found in parsed)
 
 
 @functools.lru_cache(maxsize=None)
@@ -4024,7 +4040,7 @@ def _own_writes(path: 'pathlib.Path') -> 'bool':
     tree = _getattrs(parsed[1])
     if _written(tree, _tables(tree, _bindings_of(tree)), importing=True):
         return True
-    for node in ast.walk(tree):  # a runner given a constant runs it, as exec("sys.modules[...] = ...") (#4239)
+    for node in _walked(tree):  # a runner given a constant runs it, as exec("sys.modules[...] = ...") (#4239)
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _RUNNERS and node.args
                 and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
             try:
@@ -4074,9 +4090,9 @@ def _imported_files(path: 'pathlib.Path') -> 'Optional[frozenset[pathlib.Path]]'
         package = path.relative_to(_tiers.ROOT).with_suffix('').parts[:-1]
     except ValueError:
         package = ()
-    importers = _tiers.call_aliases(parsed[1], _IMPORTERS, parsed[0])
+    importers = _call_aliases(parsed[1], _IMPORTERS, parsed[0])
     found = set()  # type: set[pathlib.Path]
-    for node in ast.walk(parsed[1]):
+    for node in _walked(parsed[1]):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 found |= _module_files(tuple(alias.name.split('.')))
@@ -4137,7 +4153,7 @@ def _patcher_free(path: 'pathlib.Path', name: 'Optional[str]' = None,
         return False
     tree = parsed[1]
     top = _top_bindings(tree)
-    if '__getattr__' in top or _namespace_written(tree) or set(_tiers.call_aliases(tree, _SETTERS)) - _SETTERS:
+    if '__getattr__' in top or _namespace_written(tree) or set(_call_aliases(tree, _SETTERS)) - _SETTERS:
         return False
     patching = {alias for alias, bindings in top.items() for node in bindings if isinstance(node, ast.Import)
                 and any((entry.asname or entry.name.partition('.')[0]) == alias
@@ -4234,9 +4250,9 @@ _PATCH_WORD = re.compile(r'(?<![A-Za-z])(?:mock|patch)')
 def _words(tree: 'ast.Module', spell: 'bool' = False) -> 'Iterator[str]':
     """Each name, attribute, imported module and name, and string but a docstring that ``tree`` holds, and, where
     ``spell`` says so, each string it builds that :func:`_spelt` spells."""
-    docstrings = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)
+    docstrings = {id(node.value) for node in _walked(tree) if isinstance(node, ast.Expr)
                   and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)}
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Name):
             yield node.id
         elif isinstance(node, ast.Attribute):
@@ -4407,7 +4423,7 @@ def _targets(node: 'ast.expr', own: 'str', bound: 'dict[str, tuple[Optional[ast.
 @functools.lru_cache(maxsize=None)
 def _parents(tree: 'ast.Module') -> 'dict[int, ast.AST]':
     """The parent of each node of ``tree``, by ``id``, read once."""
-    return {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    return {id(child): node for node in _walked(tree) for child in ast.iter_child_nodes(node)}
 
 
 def _got_patcher(call: 'ast.Call', own: 'str', tree: 'ast.Module', tables: 'frozenset[str]') -> 'bool':
@@ -4427,7 +4443,7 @@ def _got_patcher(call: 'ast.Call', own: 'str', tree: 'ast.Module', tables: 'froz
         while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             scope = parents.get(id(scope))
         looped = _looped(call.args[1], scope or tree, tree, own)
-        declared = {name for node in ast.walk(tree) if isinstance(node, (ast.Global, ast.Nonlocal))
+        declared = {name for node in _walked(tree) if isinstance(node, (ast.Global, ast.Nonlocal))
                     for name in node.names}
         if (looped is not None and call.args[1].id not in declared  # type: ignore[attr-defined]
                 and not any('patch' in text for text in looped)):
@@ -4505,14 +4521,14 @@ def _resolver_chains(tree: 'ast.Module', own: 'str') -> 'tuple[ast.Module, bool]
     (:func:`_resolved_as`)."""
     if not any(isinstance(node, ast.Attribute) and node.attr in _RESOLVING
                or isinstance(node, ast.alias) and node.name in _RESOLVING
-               or isinstance(node, ast.Constant) and node.value in _RESOLVING for node in ast.walk(tree)):
+               or isinstance(node, ast.Constant) and node.value in _RESOLVING for node in _walked(tree)):
         return tree, False
     imports, bound, parents = _imported(tree), _bindings_of(tree), _parents(tree)
-    called = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(
+    called = {node.id for node in _walked(tree) if isinstance(node, ast.Name) and isinstance(
         parents.get(id(node)), (ast.Call, ast.Attribute, ast.Subscript)) and getattr(
             parents[id(node)], 'func', getattr(parents[id(node)], 'value', None)) is node}
     chains = {}  # type: dict[int, str]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if not isinstance(node, (ast.Name, ast.Attribute, ast.Call, ast.Subscript)) or not isinstance(
                 getattr(node, 'ctx', ast.Load()), ast.Load):
             continue
@@ -4549,7 +4565,7 @@ def _resolver_chains(tree: 'ast.Module', own: 'str') -> 'tuple[ast.Module, bool]
         return tree, False
 
     copied = copy.deepcopy(tree)
-    chains = {id(twin): chains[id(node)] for node, twin in zip(ast.walk(tree), ast.walk(copied)) if id(node) in chains}
+    chains = {id(twin): chains[id(node)] for node, twin in zip(_walked(tree), ast.walk(copied)) if id(node) in chains}
 
     class Chained(ast.NodeTransformer):
         def visit_Call(self, node: 'ast.Call') -> 'ast.AST':  # noqa: N802
@@ -4574,7 +4590,7 @@ def _answering(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') -> 
     it in the namespace of :mod:`importlib`. A string target finds the real one, so that ``patch`` names no name of
     the module (#4242)."""
     if not any(isinstance(node, ast.Attribute) and node.attr == 'import_module'
-               or isinstance(node, ast.Constant) and 'import_module' in str(node.value) for node in ast.walk(tree)):
+               or isinstance(node, ast.Constant) and 'import_module' in str(node.value) for node in _walked(tree)):
         return frozenset()
     imports, bound, patch = _imported(tree), _bindings_of(tree), frozenset({'patch'})
 
@@ -4582,7 +4598,7 @@ def _answering(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') -> 
         return _resolved_as(node, imports, bound) == 'importlib' or _dotted_name(node) == 'importlib'
 
     found = set()  # type: set[int]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
             if any(_resolved_as(target, imports, bound) == 'importlib.import_module'
                    for target in (node.targets if isinstance(node, ast.Assign) else [node.target])):
@@ -4623,7 +4639,7 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     ``operator.methodcaller`` too (:func:`_getattr_loose`), it patches any name."""
     original, tree = tree, _getattrs(tree)
     tree, resolving = _resolver_chains(tree, own)
-    walked = list(ast.walk(tree))
+    walked = list(_walked(tree))
     if not any(isinstance(node, ast.Attribute) and 'patch' in node.attr
                or isinstance(node, (ast.Name, ast.alias, ast.Constant))
                and 'patch' in str(getattr(node, 'id', getattr(node, 'name', getattr(node, 'value', None))))
@@ -4635,8 +4651,8 @@ def _patched(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
 
     patch = frozenset({'patch'})
     bound = _bindings_of(tree)
-    patchers = _tiers.call_aliases(tree, patch)
-    importers = _tiers.call_aliases(tree, _IMPORTERS)
+    patchers = _call_aliases(tree, patch)
+    importers = _call_aliases(tree, _IMPORTERS)
     tables = _tables(tree, bound)
     others = _others_write(original, own)  # another module may set sys.modules[x] to the module (#4239)
     imports = _imported(tree)
@@ -4766,9 +4782,9 @@ def _repository_modules(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Option
     and a parameter of a ``def`` called here with one, through a chain of such names too (#4239)."""
     imports = _imported(tree)
     names = _module_names(imports)
-    defs = {node.name: [arg.arg for arg in (*node.args.posonlyargs, *node.args.args)] for node in ast.walk(tree)
+    defs = {node.name: [arg.arg for arg in (*node.args.posonlyargs, *node.args.args)] for node in _walked(tree)
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    calls = [(defs[node.func.id], node) for node in ast.walk(tree) if isinstance(node, ast.Call)
+    calls = [(defs[node.func.id], node) for node in _walked(tree) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id in defs]
     while True:
         found = set(names)
@@ -4854,7 +4870,7 @@ def _others_write(tree: 'ast.Module', own: 'Optional[str]') -> 'bool':
     if own is None:
         return False
     runs = {}  # type: dict[str, pathlib.Path]
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
         elif (isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in (*_IMPORTERS, 'run_module')
@@ -4882,11 +4898,11 @@ def _others_write(tree: 'ast.Module', own: 'Optional[str]') -> 'bool':
     imports = _imported(tree)
     bound = _bindings_of(tree)
     reaching = _reacher(imports, bound, _writing_path)  # as the module given to a repository binding is read
-    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and (node.args or node.keywords)
+    calls = [node for node in _walked(tree) if isinstance(node, ast.Call) and (node.args or node.keywords)
              and reaching(node.func)]
     if not calls:
         return False  # most modules call nothing of a module that may set an entry
-    tables, importers = _tables(tree, bound), _tiers.call_aliases(tree, _IMPORTERS)
+    tables, importers = _tables(tree, bound), _call_aliases(tree, _IMPORTERS)
     selves = frozenset(name for name, values in bound.items()
                        if any(_the_module(value, frozenset(), tables, importers, own) for value in values))
     named = set()  # type: set[str]
@@ -4958,7 +4974,7 @@ def _patcher_held(tree: 'ast.Module', patchers: 'Mapping[str, frozenset[str]]') 
     patch = frozenset({'patch'})
     parents = _parents(tree)
     bound = _bindings_of(tree)
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if not (isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load)) or isinstance(
                 node, ast.Name) and not (bound.get(node.id) and all(  # a from-import binds an attribute too
                     isinstance(value, ast.Attribute) and _tiers.referenced(value, patch, patchers)
@@ -5014,7 +5030,7 @@ def _settled(tree: 'ast.Module', bindings: 'dict[str, list[_Binding]]', source: 
     """The names ``bindings`` binds once at module level and nothing rebinds: no ``global`` elsewhere, no attribute
     of anything, no :func:`patch <_patched>` of the module, ``own`` the last part of its name, and no namespace
     :func:`_namespace_written` finds reached or ``from ... import *``."""
-    rebound = {node.attr for node in ast.walk(tree)
+    rebound = {node.attr for node in _walked(tree)
                if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)}
     patched = frozenset() if own is None else _patched_once(tree, own)
     if '*' in bindings or '*' in patched or _namespace_written(tree, source, own):
@@ -6067,7 +6083,7 @@ def module_gates(path: 'pathlib.Path', relative: 'Optional[str]' = None) -> 'tup
 
 def _decorated(tree: 'ast.Module') -> 'Iterator[tuple[ast.AST, Optional[str]]]':
     """Each class, method and module-level function, with the class it is in."""
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if not isinstance(node, ast.ClassDef):
             continue
         yield node, node.name
@@ -6084,7 +6100,7 @@ def _decorated(tree: 'ast.Module') -> 'Iterator[tuple[ast.AST, Optional[str]]]':
 def _skippers(tree: 'ast.Module', source: 'str') -> 'Mapping[str, frozenset[str]]':
     """The names ``tree``, of ``source``, binds only to ``skipUnless``, its :func:`~tests._tiers.call_aliases`, as
     ``from unittest import skipUnless as su`` and ``su = unittest.skipUnless`` bind ``su``; not to be changed."""
-    return _tiers.call_aliases(tree, _SKIPS, source)
+    return _call_aliases(tree, _SKIPS, source)
 
 
 def _skip_unless(node: 'ast.AST', skippers: 'Mapping[str, frozenset[str]]') -> 'Iterator[ast.Call]':
@@ -6116,7 +6132,7 @@ def _stray_skips(tree: 'ast.Module', source: 'str', relative: 'str',
     held = frozenset(skippers) - _SKIPS
     partly = frozenset(name for name, values in _bindings_of(tree).items() if name not in skippers
                        and any(value is not None and _tiers.referenced(value, _SKIPS, skippers) for value in values))
-    for node in ast.walk(tree):
+    for node in _walked(tree):
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in partly:
             raise AssertionError(f'{relative}:{node.lineno} reaches {node.id}, bound to skipUnless and to something '
                                  f'else: this scan reads no gate it makes, so bind it to skipUnless alone')
@@ -6132,7 +6148,7 @@ def _stray_skips(tree: 'ast.Module', source: 'str', relative: 'str',
     rewritten = _getattrs(tree)
     if rewritten is tree:
         return
-    seen = {(node.lineno, node.col_offset) for node in ast.walk(tree)
+    seen = {(node.lineno, node.col_offset) for node in _walked(tree)
             if isinstance(node, ast.expr) and _tiers.referenced(node, _SKIPS, skippers)}
     for node in ast.walk(rewritten):
         if (isinstance(node, ast.expr) and isinstance(getattr(node, 'ctx', ast.Load()), ast.Load)

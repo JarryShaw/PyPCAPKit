@@ -674,8 +674,9 @@ def _may_alias(source: 'str', functions: 'frozenset[str]') -> 'bool':
     return 'getattr' in source or any(name in source for name in functions)
 
 
-def call_aliases(tree: 'ast.Module', functions: 'frozenset[str]',
-                 source: 'Optional[str]' = None) -> 'dict[str, frozenset[str]]':
+def call_aliases(tree: 'ast.Module', functions: 'frozenset[str]', source: 'Optional[str]' = None,
+                 bindings: 'Optional[Mapping[str, tuple[Optional[ast.expr], ...]]]' = None
+                 ) -> 'dict[str, frozenset[str]]':
     """The names ``tree`` calls ``functions`` by, each with those it may hold.
 
     Each of ``functions`` holds itself, and each other name every one of whose
@@ -685,13 +686,15 @@ def call_aliases(tree: 'ast.Module', functions: 'frozenset[str]',
     the module holds none, since which binding a call sees is not read. Given the
     ``source`` of ``tree``, a module :func:`_may_alias` clears holds no other name and
     is not walked. Shared with :mod:`tests._dependency_gates`, which reads its probes
-    through it.
+    through it, passing the ``bindings`` of ``tree`` it has already read, so that they are
+    not read again for each set of ``functions`` (#4244).
 
     """
     aliases = {name: frozenset({name}) for name in functions}
     if source is not None and not _may_alias(source, functions):
         return aliases
-    bindings = name_bindings(tree)
+    if bindings is None:
+        bindings = name_bindings(tree)
     while True:
         found = {}  # type: dict[str, frozenset[str]]
         for name, bound in bindings.items():
