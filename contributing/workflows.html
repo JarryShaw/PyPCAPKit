@@ -2679,6 +2679,28 @@ requiring nothing:</p>
 <ul>
 <li><p>a probe of a module it cannot name, needed or asked to be absent, alone or beside
 probes it can;</p></li>
+<li><p>a probe called by a name or chain not bound only by imports of it, or once to one or
+to a <code class="docutils literal notranslate"><span class="pre">getattr</span></code> of one by a constant name, or one the module may rebind or redirect
+on import, through a part of that chain, a <code class="docutils literal notranslate"><span class="pre">__class__</span></code>, <code class="docutils literal notranslate"><span class="pre">__code__</span></code> or
+<code class="docutils literal notranslate"><span class="pre">__import__</span></code>, <a class="reference external" href="https://docs.python.org/3/library/importlib.html#module-importlib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">importlib</span></code></a>, <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> or what an import searches, reached
+by <code class="docutils literal notranslate"><span class="pre">getattr</span></code>, <code class="docutils literal notranslate"><span class="pre">vars()</span></code>, <code class="docutils literal notranslate"><span class="pre">__dict__</span></code>, <code class="docutils literal notranslate"><span class="pre">__import__</span></code>, <code class="docutils literal notranslate"><span class="pre">import_module</span></code>,
+<code class="docutils literal notranslate"><span class="pre">functools.partial</span></code>, <code class="docutils literal notranslate"><span class="pre">__setattr__</span></code> or a method such as <code class="docutils literal notranslate"><span class="pre">update</span></code> too, or by a
+store into its own namespace, unless each is by a constant key into <code class="docutils literal notranslate"><span class="pre">globals()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">vars()</span></code> or <code class="docutils literal notranslate"><span class="pre">locals()</span></code> naming no part of that chain, as
+<a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;ff85eb6">JarryShaw/DictDumper<span>&#64;</span>ff85eb6</a> reads it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4241">#4241</a>); a
+namespace of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> or <a class="reference external" href="https://docs.python.org/3/library/importlib.html#module-importlib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">importlib</span></code></a>, a value out of it or out of
+<code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> or what an import searches, a copy of the namespace, and either module
+are trusted only where each use is a read the scan lists: a key or count of the
+namespace, as <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">keys()</span></code>, <code class="docutils literal notranslate"><span class="pre">len()</span></code>, <code class="docutils literal notranslate"><span class="pre">list()</span></code> or a loop; a value compared,
+truth-tested, a bare expression, in an f-string or given to a reader such as
+<code class="docutils literal notranslate"><span class="pre">isinstance</span></code>, or followed through an item, an attribute, a reading method,
+<code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a loop; a module as an attribute, given to a reader such as <code class="docutils literal notranslate"><span class="pre">vars</span></code> or
+<code class="docutils literal notranslate"><span class="pre">getattr</span></code>, or patched as above; and a name bound once to any, outside a class body,
+never augmented nor spelt as an attribute or a string. An item of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by
+the module’s own name is the module itself. Any other use refuses, as an argument, a
+return value, a container’s item or a <code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run
+without its name, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on, the namespace of a module reached through a
+call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code> changed, and another module’s writes;</p></li>
 <li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
 a helper, under a negation too;</p></li>
 <li><p>a flag or name bound more than once, or one, or the module a flag is read through,
