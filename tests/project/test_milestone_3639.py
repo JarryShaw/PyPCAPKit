@@ -2,7 +2,9 @@
 """#3639: a pull request into ``main``, and the issues it closes, take the released line's milestone.
 
 Ruled in review of #3637: a patch fix sits on the line it ships in, ``PyPCAPKit
-v1.10`` for 1.10.x, not on the next minor's.
+v1.10`` for 1.10.x, not on the next minor's. That holds while a patch is planned,
+so each class here that reads :data:`milestone.PATCH_PLANNED` runs with it on
+(#4265); :mod:`tests.project.test_milestone_4265` runs it off.
 
 * :class:`TestLine` -- the milestone ``__version__`` names, open or closed.
 * :class:`TestShipsInReleasedLine` -- a pull request into ``main`` ships there,
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import unittest
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from tests.project.test_milestone_2218 import (REPO, V19_CLOSED, V110, V111, FakeRest, _Runs, branches, created,
                                                issue, milestone, pull)
@@ -61,7 +64,16 @@ class TestLine(unittest.TestCase):
                 self.assertEqual(milestone.line_milestone(list(found), version), want)
 
 
-class TestShipsInReleasedLine(unittest.TestCase):
+class _Planned(unittest.TestCase):
+
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(milestone, 'PATCH_PLANNED', True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class TestShipsInReleasedLine(_Planned):
     """A pull request into ``main`` ships in its line, except ``develop``'s own or one from a copy of it."""
 
     def test_each_case(self) -> None:
@@ -97,7 +109,7 @@ class TestReadPull(unittest.TestCase):
             milestone.read_pull(lambda *_: {'errors': [{'message': 'Bad credentials'}]}, REPO, 3637)
 
 
-class _Line(_Runs):
+class _Line(_Planned, _Runs):
 
     def setUp(self) -> None:
         super().setUp()
