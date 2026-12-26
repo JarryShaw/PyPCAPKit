@@ -23,7 +23,6 @@ from pcapkit import __version__
 from pcapkit.foundation.extraction import Extractor, Layers
 from pcapkit.foundation.options import DumpOptions, StreamOptions
 from pcapkit.interface import JSON, PLIST, TREE
-from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import EmojiWarning, warn
 

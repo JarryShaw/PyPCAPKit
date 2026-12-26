@@ -44,9 +44,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Mapping, Optional
 
 __all__ = ['DDP', 'DDPContext']
 

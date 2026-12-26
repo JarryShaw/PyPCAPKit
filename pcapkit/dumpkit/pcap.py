@@ -20,10 +20,9 @@ from pcapkit.protocols.misc.pcap.header.protocol import Header
 
 if TYPE_CHECKING:
     from enum import IntEnum as StdlibIntEnum
-    from typing import IO, Any, Optional
+    from typing import IO, Any, Literal, Optional
 
     from aenum import IntEnum as AenumIntEnum
-    from typing_extensions import Literal
 
     from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
     from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo

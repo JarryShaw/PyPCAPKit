@@ -40,9 +40,7 @@ from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, DefaultDict, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, DefaultDict, Literal, Optional, Type
 
     from pcapkit.protocols.schema import Schema
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The names :mod:`pcapkit.utilities.compat` still exports.
+"""What :mod:`pcapkit.utilities.compat` still holds, and when it loads.
 
 At the 3.11 floor (#3699) no export there differs by interpreter version, so the
 module is executed once, as the running interpreter has it, with no
@@ -8,13 +8,12 @@ module is executed once, as the running interpreter has it, with no
 """
 from __future__ import annotations
 
-import builtins
-import collections.abc
-import functools
+import importlib
 import pathlib
+import sys
 import unittest
 
-from tests._support import load_module
+from tests._support import isolate_modules, load_module
 
 #: Test tier (#1958): reads the running interpreter's own standard library, the same on every leg.
 __tier__ = 'LATEST'
@@ -24,33 +23,20 @@ class CompatTests(unittest.TestCase):
     def setUp(self) -> None:
         self.compat = load_module('pcapkit.utilities.compat', 'pcapkit/utilities/compat.py')
 
-    def test_cached_property_only_computes_once(self) -> None:
-        class Demo:
-            def __init__(self) -> None:
-                self.calls = 0
-
-            @self.compat.cached_property
-            def value(self) -> int:
-                self.calls += 1
-                return 42
-
-        demo = Demo()
-        self.assertEqual(demo.value, 42)
-        self.assertEqual(demo.value, 42)
-        self.assertEqual(demo.calls, 1)
-
-    def test_each_export_is_the_standard_library_object(self) -> None:
-        """GitHub issue #3699: nothing below the floor is backported, so each name is the stdlib's own."""
-        expected = {
-            'ModuleNotFoundError': builtins.ModuleNotFoundError,
-            'Collection': collections.abc.Collection,
-            'cached_property': functools.cached_property,
-            'pathlib': pathlib,
-        }
-        self.assertEqual(sorted(self.compat.__all__), sorted(expected))
-        for name, value in expected.items():
+    def test_no_pre_3_8_re_export_remains(self) -> None:
+        """GitHub issue #4254: every supported interpreter has these, so compat exports none of them."""
+        self.assertEqual(self.compat.__all__, [])
+        for name in ('ModuleNotFoundError', 'Collection', 'cached_property', 'pathlib'):
             with self.subTest(name=name):
-                self.assertIs(getattr(self.compat, name), value)
+                self.assertNotIn(name, vars(self.compat))
+
+    def test_compat_loads_before_aenum(self) -> None:
+        """GitHub issue #4254: ``utilities.exceptions`` imports compat so the PyPy aenum fix (#1958) runs first."""
+        isolate_modules(self, ('pcapkit', 'aenum'))
+        importlib.import_module('pcapkit')
+        loaded = list(sys.modules)
+        self.assertIn('pcapkit.utilities.compat', loaded)
+        self.assertLess(loaded.index('pcapkit.utilities.compat'), loaded.index('aenum'))
 
     def test_no_version_gate_remains(self) -> None:
         """GitHub issue #3699: the floor is 3.11, so no ``sys.version_info`` comparison is left."""

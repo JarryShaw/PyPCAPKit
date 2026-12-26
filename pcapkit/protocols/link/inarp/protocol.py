@@ -30,7 +30,7 @@ from pcapkit.protocols.link.arp.protocol import ARP
 from pcapkit.protocols.link.arp.schema import ARP as Schema_ARP
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['InARP']
 

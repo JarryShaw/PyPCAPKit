@@ -177,9 +177,7 @@ from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Optional
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType

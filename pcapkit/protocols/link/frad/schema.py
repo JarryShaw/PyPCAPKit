@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class AddressType(TypedDict):
         """Type of the Q.922 address field (2-octet form)."""

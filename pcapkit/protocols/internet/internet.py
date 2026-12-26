@@ -30,9 +30,7 @@ from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, ClassVar, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, ClassVar, Literal, Optional, Self, Type
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.application.ospf.protocol import OSPF

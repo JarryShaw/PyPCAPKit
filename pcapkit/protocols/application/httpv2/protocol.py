@@ -116,10 +116,9 @@ from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Optional, Tuple
+    from typing import Any, Callable, DefaultDict, Literal, Optional, Tuple
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.protocols.protocol import ProtocolBase
 

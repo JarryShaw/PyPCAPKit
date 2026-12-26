@@ -17,9 +17,7 @@ from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.utilities.exceptions import RegistryError
 
 if TYPE_CHECKING:
-    from typing import Iterable, Optional
-
-    from typing_extensions import Literal
+    from typing import Iterable, Literal, Optional
 
     from pcapkit.foundation.extraction import Formats
 

@@ -64,9 +64,7 @@ from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall, stackle
 from pcapkit.utilities.warnings import SchemaWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, NoReturn, Optional
 
     from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.protochain import ProtoChain

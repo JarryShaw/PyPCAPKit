@@ -3,10 +3,12 @@ Version Compatibility
 
 .. module:: pcapkit.utilities.compat
 
-:mod:`pcapkit.utilities.compat` exports :mod:`pathlib`, :exc:`ModuleNotFoundError`,
-:class:`collections.abc.Collection` and :func:`functools.cached_property`
-straight from the standard library, since :mod:`pcapkit` requires Python 3.11 or
-later (:issue:`3699`).
+:mod:`pcapkit.utilities.compat` exports nothing: its ``__all__`` is empty, since
+:mod:`pcapkit` requires Python 3.11 or later (:issue:`3699`). On PyPy, importing it
+works around |aenum|_ failing to import because its ``aenum._common`` binds no
+``NoneType``, by binding the name there and importing |aenum|_ again
+(:issue:`1958`). :mod:`pcapkit.utilities.exceptions` imports it first, so the
+workaround runs before any module imports |aenum|_.
 
 .. versionremoved:: 1.13.0
 
@@ -22,11 +24,8 @@ later (:issue:`3699`).
    :data:`threading.__excepthook__`, :func:`inspect.get_annotations` and
    :class:`types.UnionType` (:issue:`3699`).
 
-.. class:: cached_property(func)
-
-   :func:`functools.cached_property` itself.
-
-   .. versionchanged:: 1.5.0
-
-      No longer a backport below Python 3.8, which 1.5.0 does not install on
-      (:issue:`2051`).
+   The re-exports of names every supported interpreter has, with no alias:
+   ``pathlib``, ``ModuleNotFoundError``, ``Collection`` and ``cached_property``.
+   Import each from the standard library instead: :mod:`pathlib`, the builtin
+   :exc:`ModuleNotFoundError`, :class:`collections.abc.Collection` and
+   :func:`functools.cached_property` (:issue:`4254`).

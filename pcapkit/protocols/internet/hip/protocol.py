@@ -259,10 +259,10 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn, w
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv6Address
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, NoReturn, Optional
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Literal, Mapping, NoReturn,
+                        NotRequired, Optional)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal, NotRequired
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.hip.schema import Parameter as Schema_Parameter
@@ -316,7 +316,7 @@ def _make_cover(layer: 'HIP', octets: 'bytes', schema: 'Schema_HIP',  # pylint: 
 
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class Locator(TypedDict):
         """Locator dictionary type."""

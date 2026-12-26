@@ -38,9 +38,7 @@ from pcapkit.utilities.exceptions import FieldValueError, NoDefaultValue, Protoc
 __all__ = ['Field']
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, Iterator, Optional
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, Callable, Iterator, Literal, Optional, Self
 
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.schema import Schema

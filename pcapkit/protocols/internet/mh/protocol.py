@@ -574,10 +574,9 @@ if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from datetime import timedelta
     from ipaddress import IPv4Address, IPv6Address, IPv6Network
-    from typing import IO, Any, Callable, DefaultDict, Mapping, NoReturn, Optional, Type
+    from typing import IO, Any, Callable, DefaultDict, Literal, Mapping, NoReturn, Optional, Type
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.multidict import OrderedMultiDict
     from pcapkit.corekit.protochain import ProtoChain

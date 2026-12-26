@@ -44,9 +44,7 @@ if TYPE_CHECKING:
     from datetime import timezone as dt_timezone
     from decimal import Decimal
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
-    from typing import Any, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Mapping, Optional
 
     from pcapkit.const.pcapng.block_type import BlockType as Enum_BlockType
     from pcapkit.const.pcapng.filter_type import FilterType as Enum_FilterType

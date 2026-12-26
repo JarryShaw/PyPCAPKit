@@ -17,9 +17,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
-
-    from typing_extensions import TypeAlias
+    from typing import Optional, TypeAlias
 
     from pcapkit.const.tls.content_type import ContentType as Enum_ContentType
     from pcapkit.foundation.reassembly.data import Completion

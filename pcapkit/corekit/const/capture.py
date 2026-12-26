@@ -28,9 +28,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import Dict
-
-    from typing_extensions import Literal
+    from typing import Dict, Literal
 
 #: PCAP magic numbers, as the octets open the file, mapped to the byte order
 #: (``'big'`` or ``'little'``) and the timestamp resolution (:data:`True` for

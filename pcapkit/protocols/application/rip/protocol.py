@@ -77,9 +77,7 @@ from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext

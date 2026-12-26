@@ -13,7 +13,7 @@ from pcapkit.protocols.schema import Schema, schema_final
 __all__ = ['IPv6_Frag']
 
 if TYPE_CHECKING:
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     from pcapkit.protocols.protocol import ProtocolBase
 

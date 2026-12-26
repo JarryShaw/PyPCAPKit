@@ -8,9 +8,7 @@ from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Type
-
-    from typing_extensions import Literal
+    from typing import Literal, Type
 
     from pcapkit.const.reg.transtype import TransType
     from pcapkit.protocols.data import Data, Packet

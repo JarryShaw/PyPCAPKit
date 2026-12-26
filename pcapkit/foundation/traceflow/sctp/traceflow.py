@@ -25,10 +25,9 @@ from pcapkit.utilities.logging import get_logger
 __all__ = ['SCTP']
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Literal, Optional
 
     from dictdumper.dumper import Dumper
-    from typing_extensions import Literal
 
     from pcapkit.foundation.reassembly.sctp.reassembly import SCTP as SCTP_Reassembly
 

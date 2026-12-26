@@ -56,9 +56,7 @@ from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import Any, NoReturn, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, NoReturn, Optional, Type
 
     from pcapkit.protocols.link.vlan.schema import TCIType
     from pcapkit.protocols.protocol import ProtocolBase

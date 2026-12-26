@@ -8,8 +8,7 @@ from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-
-    from typing_extensions import Literal
+    from typing import Literal
 
     from pcapkit.const.igmp.type import Type as Enum_Type
     from pcapkit.corekit.checksum.internet import ChecksumStatus

@@ -9,15 +9,13 @@ collection class :class:`~pcapkit.corekit.protochain.ProtoChain`.
 
 """
 import collections.abc
+from functools import cached_property
 from typing import TYPE_CHECKING, overload
 
-from pcapkit.utilities.compat import cached_property
 from pcapkit.utilities.exceptions import IndexNotFound
 
 if TYPE_CHECKING:
-    from typing import Iterator, Optional, Type
-
-    from typing_extensions import Self
+    from typing import Iterator, Optional, Self, Type
 
     from pcapkit.protocols.protocol import ProtocolBase
 

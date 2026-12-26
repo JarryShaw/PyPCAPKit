@@ -128,9 +128,7 @@ __all__ = [
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import Any, Callable, Literal, Optional, Self, Type
 
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
@@ -138,7 +136,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class BindingUpdateMessageFlags(TypedDict):
         """Flags for :attr:`BindingUpdateMessage.flags`."""

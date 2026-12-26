@@ -27,9 +27,7 @@ from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities.exceptions import IntError, UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import IO, Any, NoReturn, Optional
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, Literal, NoReturn, Optional, Self
 
 __all__ = ['Application']
 

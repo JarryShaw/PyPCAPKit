@@ -61,15 +61,13 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Callable, Literal, Optional, Type
 
     from pcapkit.corekit.fields.collections import LengthMimic
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class DATAChunkFlags(TypedDict):
         """SCTP DATA chunk flags."""

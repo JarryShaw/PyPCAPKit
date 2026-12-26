@@ -39,9 +39,7 @@ from pcapkit.protocols.application.nbap.data import NBAP as Data_NBAP
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, NoReturn, Optional
 
 __all__ = ['NBAP', 'PDUKind', 'DDMode', 'MessageDiscriminator']
 

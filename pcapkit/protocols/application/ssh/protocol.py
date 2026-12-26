@@ -34,9 +34,7 @@ from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconformi
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Match, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Match, Optional
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.protocols.protocol import ProtocolBase

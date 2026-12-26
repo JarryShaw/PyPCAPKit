@@ -17,9 +17,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
-
-    from typing_extensions import TypeAlias
+    from typing import Optional, TypeAlias
 
     from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
     from pcapkit.const.sctp.payload_protocol_identifier import \

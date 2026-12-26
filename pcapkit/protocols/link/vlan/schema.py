@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class TCIType(TypedDict):
         """Type of 802.1Q/802.1ad VLAN tag control information."""

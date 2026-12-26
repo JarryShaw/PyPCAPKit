@@ -18,9 +18,7 @@ import types
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Callable, Literal, Mapping, Optional
 
 __all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'in_fragment', 'rebuilding',
            'replayed_missing', 'scapy_nd_option_reader', 'scapy_reads_captured']

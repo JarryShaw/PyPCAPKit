@@ -48,9 +48,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase

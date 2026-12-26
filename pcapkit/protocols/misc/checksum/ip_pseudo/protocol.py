@@ -86,9 +86,7 @@ from pcapkit.utilities.exceptions import (CaughtByCaller, FieldValueError, Proto
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Iterable, Mapping, NoReturn, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, NoReturn, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH

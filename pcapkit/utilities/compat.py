@@ -1,21 +1,8 @@
 # -*- coding: utf-8 -*-
 
-import pathlib
 import sys
-from builtins import ModuleNotFoundError
-from collections.abc import Collection
-from functools import cached_property
 
-__all__ = [
-    # exceptions
-    'ModuleNotFoundError',
-
-    # classes
-    'Collection', 'cached_property',
-
-    # modules
-    'pathlib',
-]
+__all__: 'list[str]' = []
 
 # PyPy 8.0 binds ``NoneType`` in ``builtins``, so aenum 3.1.17's ``_common``,
 # which binds its own only on a ``NameError``, binds none, and importing aenum

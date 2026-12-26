@@ -97,10 +97,9 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Optional, Type
+    from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Literal, Optional, Type
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo

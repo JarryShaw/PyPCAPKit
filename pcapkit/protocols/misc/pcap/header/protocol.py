@@ -46,9 +46,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities.exceptions import EndianError, UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import IO, Any, NoReturn, Optional
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, Literal, NoReturn, Optional, Self
 
 __all__ = ['Header']
 

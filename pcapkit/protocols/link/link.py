@@ -36,9 +36,7 @@ from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, ClassVar, DefaultDict, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, ClassVar, DefaultDict, Literal, Optional, Self, Type
 
     from pcapkit.corekit.enum import EnumRegistry
 

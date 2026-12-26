@@ -33,9 +33,8 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Collection, Container, Hashable, Iterator, Optional, Union
-
-    from typing_extensions import Literal
+    from typing import (Any, Callable, Collection, Container, Hashable, Iterator, Literal, Optional,
+                        Union)
 
     #: What an engine does with a value at a site, as :func:`report` takes it.
     Verdict = Literal['accept', 'flag', 'refuse']

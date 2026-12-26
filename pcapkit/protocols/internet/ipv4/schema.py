@@ -50,16 +50,14 @@ __all__ = [
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address
-    from typing import Any, DefaultDict, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, DefaultDict, Literal, Optional, Type
 
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class VerIHLField(TypedDict):
         """Version and header length field."""

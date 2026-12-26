@@ -68,9 +68,7 @@ from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Optional
 
     from pcapkit.const.snmpv2.error_status import ErrorStatus as Enum_ErrorStatus
     from pcapkit.protocols.application.snmp.data import PDU as Data_PDU

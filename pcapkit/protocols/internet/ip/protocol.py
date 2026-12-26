@@ -33,9 +33,7 @@ from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType

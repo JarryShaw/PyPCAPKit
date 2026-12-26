@@ -547,10 +547,10 @@ from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, Protoc
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Iterable, Iterator, Optional, Type, Union
+    from typing import (Any, Callable, DefaultDict, Iterable, Iterator, Literal, Optional, Type,
+                        Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.protocols.protocol import _ET
     from pcapkit.utilities.conformance import Verdict

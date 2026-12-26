@@ -87,9 +87,8 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Optional, Type, TypeVar
-
-    from typing_extensions import Literal, Self
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Literal, Optional, Self, Type,
+                        TypeVar)
 
     from pcapkit.const.pcapng.tls_key_label import TLSKeyLabel as Enum_TLSKeyLabel
     from pcapkit.corekit.fields.field import FieldBase as Field
@@ -99,7 +98,7 @@ if TYPE_CHECKING:
     _ZigBeeKey = TypeVar('_ZigBeeKey', 'ZigBeeNWKKey', 'ZigBeeAPSKey')
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class ByteorderTest(TypedDict):
         """Test for byte order."""

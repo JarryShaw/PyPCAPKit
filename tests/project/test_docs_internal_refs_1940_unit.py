@@ -84,7 +84,6 @@ HELPERS = (
     ('pcapkit/protocols/misc/pcapng.rst', 'pcapkit.protocols.misc.pcapng.schema.OptionEnumField.post_process'),
     ('pcapkit/protocols/protocol.rst', 'pcapkit.protocols.protocol.Protocol._make_mac_addr'),
     ('pcapkit/protocols/protocol.rst', 'pcapkit.protocols.protocol._declared_keywords'),
-    ('pcapkit/utilities/compat.rst', 'pcapkit.utilities.compat.cached_property'),
     ('pcapkit/utilities/exceptions.rst', 'pcapkit.utilities.exceptions.BaseError.__init__'),
     ('pcapkit/vendor/default.rst', 'pcapkit.vendor.default.Vendor.__init__'),
     ('pcapkit/vendor/reg.rst', 'pcapkit.vendor.reg.ethertype.EtherType._insert_range'),
@@ -101,9 +100,6 @@ CONVERTED = (
      ':class:`~pcapkit.const.ftp.command.CommandType`'),
     ('docs/source/contributing/conventions/sentinel-convention.rst', '``NoDefaultType``',
      ':class:`~pcapkit.corekit.sentinels.NoDefaultType`'),
-    # On this page as the re-export of functools.cached_property (#2051).
-    ('docs/source/contributing/conventions/sentinel-convention.rst', '``cached_property``',
-     ':class:`~pcapkit.utilities.compat.cached_property`'),
     ('docs/source/contributing/releasing.rst', '``pcapkit.__version__``',
      ':data:`pcapkit.__version__`'),
     ('docs/source/pcapkit/const/ftp.rst', '``Command.get()``',

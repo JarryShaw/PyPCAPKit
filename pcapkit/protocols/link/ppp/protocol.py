@@ -83,9 +83,8 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, ClassVar, DefaultDict, Optional, Type, Union, overload
-
-    from typing_extensions import Literal
+    from typing import (IO, Any, Callable, ClassVar, DefaultDict, Literal, Optional, Type, Union,
+                        overload)
 
     from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.enum import EnumRegistry

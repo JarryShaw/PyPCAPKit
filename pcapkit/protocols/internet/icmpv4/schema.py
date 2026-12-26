@@ -27,9 +27,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any
-
-    from typing_extensions import TypedDict
+    from typing import Any, TypedDict
 
     from pcapkit.corekit.fields.field import FieldBase as Field
 

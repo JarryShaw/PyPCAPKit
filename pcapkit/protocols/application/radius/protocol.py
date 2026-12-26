@@ -73,10 +73,9 @@ from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Iterable, Optional, Union
+    from typing import Any, Callable, DefaultDict, Iterable, Literal, Optional, Union
 
     from aenum import IntEnum
-    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.link.eap.protocol import EAP

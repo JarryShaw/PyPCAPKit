@@ -16,9 +16,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities.exceptions import RegistryError
 
 if TYPE_CHECKING:
-    from typing import IO, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.foundation.extraction import Engines, Layers, Protocols, VerboseHandler

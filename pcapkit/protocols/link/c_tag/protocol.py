@@ -26,7 +26,7 @@ from pcapkit.protocols.link.vlan.protocol import VLAN
 from pcapkit.protocols.link.vlan.schema import VLAN as Schema_VLAN
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['C_Tag']
 

@@ -135,9 +135,7 @@ from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.protocols.protocol import ProtocolBase

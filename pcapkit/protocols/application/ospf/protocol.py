@@ -114,9 +114,7 @@ from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.const.ospf.packet import Packet as Enum_Packet
     from pcapkit.corekit.checksum.spec import Context

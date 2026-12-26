@@ -56,9 +56,8 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import datetime as dt_type
     from decimal import Decimal
-    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, NoReturn, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import (IO, Any, ClassVar, DefaultDict, Iterable, Literal, Mapping, NoReturn,
+                        Optional, Type)
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry

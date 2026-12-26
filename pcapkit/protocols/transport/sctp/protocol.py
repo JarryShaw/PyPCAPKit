@@ -204,11 +204,10 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import (Any, Callable, ClassVar, DefaultDict, Iterable, Mapping, Optional, Sequence,
-                        Type, TypeVar)
+    from typing import (Any, Callable, ClassVar, DefaultDict, Iterable, Literal, Mapping, Optional,
+                        Sequence, Type, TypeVar)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype import AppType as Enum_AppType
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext

@@ -36,9 +36,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, ClassVar, DefaultDict, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, ClassVar, DefaultDict, Literal, Optional, Type
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema

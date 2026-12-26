@@ -7,7 +7,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
     from pcapkit.const.reg.linktype import LinkType
     from pcapkit.corekit.version import VersionInfo

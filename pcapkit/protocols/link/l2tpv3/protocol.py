@@ -58,9 +58,7 @@ from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry
     from pcapkit.corekit.sentinels import NoValueType

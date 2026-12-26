@@ -134,9 +134,8 @@ from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Union
-
-    from typing_extensions import Literal
+    from typing import (Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Tuple,
+                        Union)
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema

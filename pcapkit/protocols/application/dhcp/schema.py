@@ -25,9 +25,7 @@ __all__ = ['DHCP']
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any
-
-    from typing_extensions import TypedDict
+    from typing import Any, TypedDict
 
     from pcapkit.protocols.protocol import ProtocolBase
 

@@ -33,11 +33,12 @@ use this service, and does it import nothing from* :mod:`pcapkit` *outside*
 under :file:`pcapkit/utilities/`.
 
 :mod:`pcapkit.utilities.compat` **holds compatibility implementations and re-exports
-only.** Where a name or behaviour differs by interpreter version, ``compat`` re-exports
-the right one behind a :data:`sys.version_info` gate rather than a ``getattr`` or
-``hasattr`` probe. Ruled in review of the threading excepthook and ``AppType`` union
-fixes for :issue:`1691` and :issue:`1694`, whose threads do not hold it, and applied to
-the other probes on :issue:`1709`.
+only**; at the 3.11 floor it re-exports nothing and holds only the PyPy |aenum|_ fix
+(:issue:`1958`). Where a name or behaviour differs by interpreter version, ``compat``
+re-exports the right one behind a :data:`sys.version_info` gate rather than a
+``getattr`` or ``hasattr`` probe. Ruled in review of the threading excepthook and
+``AppType`` union fixes for :issue:`1691` and :issue:`1694`, whose threads do not hold
+it, and applied to the other probes on :issue:`1709`.
 :file:`tests/project/test_stdlib_feature_probes_1709_unit.py` fails on a ``getattr``
 or ``hasattr`` call naming its attribute in a string literal, where the receiver is a
 builtin class or a module the file binds with an ``import`` statement, or where the

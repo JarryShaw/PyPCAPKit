@@ -87,10 +87,10 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Type, Union
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Type,
+                        Union)
 
     from mypy_extensions import NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext

@@ -62,9 +62,7 @@ from pcapkit.utilities.exceptions import RegistryError
 __all__ = ['ProtocolContext', 'ContextRegistry']
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Optional, Type
-
-    from typing_extensions import Self
+    from typing import Any, Iterable, Iterator, Optional, Self, Type
 
 _CT = TypeVar('_CT', bound='ProtocolContext')
 

@@ -61,9 +61,7 @@ from pcapkit.utilities.conformance import Rule, Rules
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional, Sequence
 
 
 __all__ = ['HTTPv1']

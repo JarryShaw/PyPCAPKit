@@ -25,7 +25,6 @@ The crawlers need the ``vendor`` extra, ``pip install "pypcapkit[vendor]"``.
 """
 import typing
 
-from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import VendorWarning, warn
 

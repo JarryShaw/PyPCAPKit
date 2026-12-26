@@ -23,9 +23,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import Callable, Optional, Tuple
-
-    from typing_extensions import Literal, Self
+    from typing import Callable, Literal, Optional, Self, Tuple
 
     from pcapkit.corekit.sentinels import NoValueType
 

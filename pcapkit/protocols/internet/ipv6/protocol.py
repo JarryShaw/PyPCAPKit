@@ -62,9 +62,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import IO, Any, ContextManager, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, ContextManager, Literal, Mapping, Optional, Type
 
     from pcapkit.protocols.internet.ah.protocol import AH
     from pcapkit.protocols.internet.ipv6_route.protocol import IPv6_Route

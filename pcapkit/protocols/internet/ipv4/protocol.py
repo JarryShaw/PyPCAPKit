@@ -127,10 +127,10 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Mapping, Optional, Type, overload
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Type,
+                        overload)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH

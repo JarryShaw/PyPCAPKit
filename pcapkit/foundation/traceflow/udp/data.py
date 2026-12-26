@@ -14,10 +14,9 @@ __all__ = ['BufferID', 'Packet', 'Buffer', 'Index', 'Deferred']
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, Optional
+    from typing import Any, Callable, Optional, TypeAlias
 
     from dictdumper.dumper import Dumper
-    from typing_extensions import TypeAlias
 
     from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
     from pcapkit.foundation.traceflow.data import FrameRecord

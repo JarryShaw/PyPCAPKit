@@ -23,9 +23,7 @@ from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.warnings import EngineWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Callable, Literal, Optional
 
     from pcapkit.foundation.extraction import Packet, VerboseHandler
     from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Data

@@ -13,9 +13,7 @@ from typing import TYPE_CHECKING
 from pcapkit.dumpkit.common import DumperBase
 
 if TYPE_CHECKING:
-    from typing import IO, Any
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Literal
 
 __all__ = ['NotImplementedIO']
 

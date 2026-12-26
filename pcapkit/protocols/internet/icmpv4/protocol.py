@@ -126,10 +126,9 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, DefaultDict, Iterable, Mapping, NoReturn, Optional
+    from typing import Any, Callable, DefaultDict, Iterable, Literal, Mapping, NoReturn, Optional
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     TypeParser = Callable[[Schema_ICMPv4Type, NamedArg(Schema_ICMPv4, 'header'), NamedArg(int, 'length')],
                           Data_ICMPv4]

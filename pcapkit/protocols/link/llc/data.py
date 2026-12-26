@@ -7,9 +7,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing import Optional
-
-    from typing_extensions import Literal
+    from typing import Literal, Optional
 
     from pcapkit.const.llc.lsap import LSAP as Enum_LSAP
     from pcapkit.const.llc.modifier_function import ModifierFunction as Enum_ModifierFunction

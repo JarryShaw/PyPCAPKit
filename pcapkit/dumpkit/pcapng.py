@@ -23,10 +23,9 @@ from pcapkit.utilities.exceptions import FormatError
 if TYPE_CHECKING:
     from decimal import Decimal
     from enum import IntEnum as StdlibIntEnum
-    from typing import IO, Any, Optional
+    from typing import IO, Any, Literal, Optional
 
     from aenum import IntEnum as AenumIntEnum
-    from typing_extensions import Literal
 
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame

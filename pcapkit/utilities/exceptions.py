@@ -22,7 +22,9 @@ import traceback
 from threading import __excepthook__ as default_threading_excepthook
 from typing import TYPE_CHECKING
 
-from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
+# Imported first for its side effect: the PyPy aenum fix (#1958) has to run
+# before any pcapkit module imports aenum.
+import pcapkit.utilities.compat  # noqa: F401  # pylint: disable=unused-import
 from pcapkit.utilities.logging import DEVMODE, VERBOSE, get_logger
 
 if TYPE_CHECKING:

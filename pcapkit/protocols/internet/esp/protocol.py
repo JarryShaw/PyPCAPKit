@@ -260,9 +260,7 @@ __all__ = ['ESP', 'ESPStatus', 'Cipher', 'Integrity', 'CipherSuite', 'CIPHER_SUI
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, Callable, NoReturn, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Callable, Literal, NoReturn, Optional, Type
 
     from pcapkit.protocols.protocol import ProtocolBase
 

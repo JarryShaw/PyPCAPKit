@@ -50,9 +50,7 @@ from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Mapping, Optional
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.protocol import ProtocolBase

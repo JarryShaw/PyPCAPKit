@@ -21,10 +21,9 @@ from pcapkit.utilities.warnings import AttributeWarning, warn
 __all__ = ['IP']
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Literal, Optional
 
     from dictdumper.dumper import Dumper
-    from typing_extensions import Literal
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.

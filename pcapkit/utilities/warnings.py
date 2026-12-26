@@ -74,9 +74,7 @@ from pcapkit.utilities.logging import _BAD_FLAGS, BOOLEAN_STATES, VERBOSE, get_l
 
 if TYPE_CHECKING:
     from types import FrameType, TracebackType
-    from typing import List, Optional, Tuple, Type, Union
-
-    from typing_extensions import Self
+    from typing import List, Optional, Self, Tuple, Type, Union
 
     #: A warning held back by :class:`hold_warnings` -- its message, its category,
     #: and the frame it is attributed to, if that frame could be found.

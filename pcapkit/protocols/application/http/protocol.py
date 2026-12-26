@@ -47,9 +47,7 @@ from pcapkit.utilities.conformance import Rules, engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Self, Type
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext

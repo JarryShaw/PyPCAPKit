@@ -55,9 +55,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import IO, Any, Optional, Type
-
-    from typing_extensions import Literal, TypedDict
+    from typing import IO, Any, Literal, Optional, Type, TypedDict
 
     from pcapkit.corekit.fields.collections import LengthMimic, LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
