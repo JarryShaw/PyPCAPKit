@@ -607,7 +607,7 @@ def _has_addresses(ip: 'Any') -> 'bool':
     return 'src' in names and 'dst' in names
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _tshark_version() -> 'tuple[int, ...]':
     """Read the release of the :program:`tshark` that |pyshark|_ runs.
 

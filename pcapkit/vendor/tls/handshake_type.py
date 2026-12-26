@@ -71,9 +71,7 @@ class HandshakeType(Vendor):
 
         """
         name = raw.split(' (', maxsplit=1)[0].lower()
-        if name.endswith(RESERVED_SUFFIX):
-            name = name[:-len(RESERVED_SUFFIX)]
-        return name
+        return name.removesuffix(RESERVED_SUFFIX)
 
     def count(self, data: 'list[str]') -> 'Counter[str]':
         """Count field records.
