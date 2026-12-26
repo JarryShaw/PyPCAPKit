@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""#2051: 1.5.0 requires Python 3.8, and nothing converts the sources.
+"""#2051, #3699: the Python floor, and nothing converts the sources.
 
-The owner ruled on #2040 for a ``requires-python`` of ``>=3.8`` and none of the
-``bpc-*`` backport tools, which are no longer maintained. Pinned here:
+The owner ruled on #2040 for none of the ``bpc-*`` backport tools, which are no
+longer maintained, and on #3699 for a ``requires-python`` of ``>=3.11``, the floor
+of DictDumper 1.0. Pinned here:
 
-* ``requires-python`` is floored at 3.8, and at nothing else;
+* ``requires-python`` is floored at 3.11, and at nothing else;
 * no requirement in :file:`pyproject.toml` names a ``bpc-`` distribution;
 * no requirement carries a ``python_version`` marker that reads the same on every
   version from the floor up, such as ``>= '3.7'`` on ``scapy``;
@@ -16,20 +17,20 @@ from __future__ import annotations
 
 import pathlib
 import re
+import tomllib
 import unittest
-
-try:
-    import tomllib
-except ImportError:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
 
 #: Test tier (#1958): reads pyproject.toml and vermin.ini, the same on every leg.
 __tier__ = 'LATEST'
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: The floor #2051 set.
-FLOOR = (3, 8)
+#: The floor #3699 set.
+FLOOR = (3, 11)
+
+#: The floor the :file:`util/` scripts are held to, ``main``'s 3.8 (#2051): both
+#: branches share them, and ``main``'s 3.8 leg compiles them (#2206).
+UTIL_FLOOR = (3, 8)
 
 #: A ``python_version`` comparison in a requirement's marker.
 MARKER = re.compile(r'''python_version\s*(<=|>=|==|!=|<|>)\s*['"](\d+)\.(\d+)['"]''')
@@ -43,11 +44,9 @@ def constant_from_floor(operator: 'str', version: 'tuple[int, int]') -> 'bool':
 
 
 class RequiresPythonFloorTests(unittest.TestCase):
-    """``requires-python``, the requirements and vermin agree on 3.8."""
+    """``requires-python``, the requirements and vermin agree on 3.11."""
 
     def setUp(self) -> None:
-        if tomllib is None:  # pragma: no cover
-            self.skipTest('tomllib needs Python 3.11')
         self.pyproject = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
 
     def requirements(self) -> 'list[tuple[str, str]]':
@@ -59,10 +58,10 @@ class RequiresPythonFloorTests(unittest.TestCase):
             found += [(f'project.optional-dependencies.{extra}', text) for text in texts]
         return found
 
-    def test_requires_python_is_floored_at_3_8(self) -> None:
+    def test_requires_python_is_floored_at_3_11(self) -> None:
         clauses = [clause.strip() for clause in self.pyproject['project']['requires-python'].split(',')]
         floors = [clause for clause in clauses if clause.startswith('>')]
-        self.assertEqual(floors, ['>=3.8'])
+        self.assertEqual(floors, ['>=3.11'])
 
     def test_no_bpc_requirement_remains(self) -> None:
         stale = [f'{where}: {text}' for where, text in self.requirements()
@@ -95,7 +94,7 @@ class RequiresPythonFloorTests(unittest.TestCase):
 
     def test_vermin_targets_the_floor(self) -> None:
         text = (ROOT / 'vermin.ini').read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'(?m)^targets = (.+)$', text), ['3.8'])
+        self.assertEqual(re.findall(r'(?m)^targets = (.+)$', text), ['3.11'])
 
 
 if __name__ == '__main__':

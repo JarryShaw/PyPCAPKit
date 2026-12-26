@@ -17,16 +17,17 @@ import abc
 import collections.abc
 import contextlib
 import enum
-import inspect
 import itertools
 import sys
 import types
 import typing
-from typing import TYPE_CHECKING, Generic, TypeVar, cast
+from collections.abc import Mapping
+from inspect import get_annotations
+from types import UnionType
+from typing import TYPE_CHECKING, Generic, TypeVar, cast, final
 
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.multidict import MultiDict, OrderedMultiDict, iter_multi_items
-from pcapkit.utilities.compat import Mapping, UnionType, final, get_annotations
 from pcapkit.utilities.exceptions import InfoError, UnsupportedCall, stacklevel
 from pcapkit.utilities.importlib import import_lock
 from pcapkit.utilities.pickle import ReduceAsProtocol2, ReduceToItems
@@ -64,7 +65,7 @@ class FinalisedState(EnumLookup, enum.IntEnum):
     #: Base class.
     BASE = enum.auto()
     #: Finalised. A class reaching this state is also handed to
-    #: :func:`~pcapkit.utilities.compat.final`, so a correctly finalised class
+    #: :func:`typing.final`, so a correctly finalised class
     #: carries *both* markers -- and they answer two different questions, which
     #: is why both are read rather than one standing in for the other.
     #: ``__final__`` answers "may this be subclassed?", for
@@ -89,15 +90,10 @@ def info_final(cls: 'ST', *, _finalised: 'bool' = True) -> 'ST':
         The decorator should only be used on the *final* class. Applying it
         with ``_finalised=True`` seals the class against *subclassing*, which
         :meth:`Info.__init_subclass__` enforces, and marks it with
-        :func:`~pcapkit.utilities.compat.final` -- so ``@info_final`` implies
+        :func:`typing.final` -- so ``@info_final`` implies
         ``@final`` and there is never a reason to write both. Writing both is
         harmless in either order, though; what is not is ``@final`` *without*
-        this decorator, which :meth:`Info.__new__` refuses -- provided ``@final``
-        is :func:`~pcapkit.utilities.compat.final` (or, on Python 3.11 and up,
-        :func:`typing.final` directly). Below 3.11, plain :func:`typing.final`
-        does not set ``__final__`` at all (gh-90500), so a class marked with a
-        user's own ``from typing import final`` on 3.10 is not refused: there is
-        nothing on the class for :meth:`Info.__new__` to read.
+        this decorator, which :meth:`Info.__new__` refuses.
 
         Applying this decorator to the same class a second time only warns: the
         first application already did the work, so the duplicate is redundant
@@ -206,12 +202,6 @@ def info_final(cls: 'ST', *, _finalised: 'bool' = True) -> 'ST':
         else:
             cls.__base_ready__ = True
         return cls
-
-    # NOTE: before 3.9.7, inspect.signature reads ``Info.__new__(*args, **kwargs)`` over any
-    # ``__init__`` (bpo-40897), so a final class, which nothing derives from, states its own.
-    if sys.version_info < (3, 9, 7) and '__signature__' not in cls.__dict__:
-        init = inspect.signature(cls.__init__)  # type: ignore[misc]
-        cls.__signature__ = init.replace(parameters=tuple(init.parameters.values())[1:])  # type: ignore[attr-defined]
 
     cls.__finalised__ = FinalisedState.FINAL
     return final(cls)
@@ -363,7 +353,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
     def __init_subclass__(cls, /, *args: 'Any', **kwargs: 'Any') -> 'None':
         """Refuse to derive from a finalised info class.
 
-        :func:`~pcapkit.utilities.compat.final` is a promise to the type
+        :func:`typing.final` is a promise to the type
         checker and nothing more: it records ``__final__`` on the class and
         leaves the interpreter free to subclass it anyway. Every class
         :func:`info_final` finalises carries a generated ``__init__`` built
@@ -420,7 +410,7 @@ class Info(ReduceAsProtocol2, Mapping[str, VT], Generic[VT], metaclass=InfoMeta)
 
         Raises:
             InfoError: If ``cls`` was marked with
-                :func:`~pcapkit.utilities.compat.final` but never finalised by
+                :func:`typing.final` but never finalised by
                 :func:`info_final`, i.e. it carries ``__final__`` in its own
                 ``__dict__`` without :attr:`FinalisedState.FINAL`.
 

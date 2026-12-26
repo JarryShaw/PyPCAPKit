@@ -10,6 +10,7 @@ support, as is used by :class:`pcapkit.foundation.extraction.Extractor`.
 """
 import decimal
 import functools
+from decimal import localcontext
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.pcapng.block_type import BlockType as Enum_BlockType
@@ -20,7 +21,6 @@ from pcapkit.corekit.const.capture import (BYTE_ORDER_MAGIC, DEFAULT_RESOLUTION,
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.byteorder import family_byteorder
 from pcapkit.foundation.engines.engine import EngineBase
-from pcapkit.utilities.compat import localcontext
 from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.logging import get_logger
 from pcapkit.utilities.warnings import AttributeWarning, DPKTWarning, warn

@@ -231,7 +231,7 @@ class HIPParameterDataRebuildTests(unittest.TestCase):
 
         from pcapkit.protocols.internet.hip import protocol as hip_module
         from pcapkit.protocols.internet.hip.protocol import HIP
-        from pcapkit.utilities.compat import get_annotations
+        from inspect import get_annotations
 
         registry = HIP.__dict__['__parameter__']
         covered = {registry[code] for code, _ in self.cases().values()}

@@ -65,12 +65,8 @@ Each property below has a test for the *wrong* answer as much as the right one:
     leave a one-line way round the rule.
 
 :meth:`VersionPortabilityTests`
-    ``typing.final`` only records ``__final__`` from Python 3.11 on, and the CI
-    matrix runs older versions. A guard reading the dunder is therefore a silent
-    no-op below 3.11 unless ``final`` comes from :mod:`pcapkit.utilities.compat`,
-    whose shim asks ``typing_extensions`` for it below 3.11. This is the test
-    that catches that, and the one that fails first if the import is ever
-    pointed back at :mod:`typing`.
+    The guards read the ``__final__`` that :func:`typing.final` records, which it
+    does from Python 3.11 on (gh-90500), the floor (#3699).
 
 """
 from __future__ import annotations
@@ -416,7 +412,7 @@ class OwnDictRuleTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import FinalisedState, Info
-        from pcapkit.utilities.compat import final
+        from typing import final
 
         class Parent(Info):
             x: int
@@ -447,7 +443,7 @@ class OwnDictRuleTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import FinalisedState, Info
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import InfoError
 
         class Parent(Info):
@@ -525,17 +521,7 @@ class VersionPortabilityTests(unittest.TestCase):
     """The dunder the guard reads has to exist on every supported version."""
 
     def test_finalising_records_the_dunder_in_the_class_namespace(self) -> None:
-        """Without this the guard is a silent no-op below Python 3.11.
-
-        :func:`typing.final` gained the ``__final__`` side effect in 3.11
-        (gh-90500); before that it returns the class untouched. The test matrix
-        runs older versions, so a guard reading the dunder needs ``final`` to
-        come from :mod:`pcapkit.utilities.compat`, which asks
-        ``typing_extensions`` for it below 3.11. On 3.11 and up this assertion
-        holds either way -- it is below 3.11 where it is load-bearing, and it is
-        cheap enough to run everywhere.
-
-        """
+        """Without the dunder in the class's own namespace the guard is a silent no-op."""
         from pcapkit.corekit.infoclass import Info, info_final
         from pcapkit.protocols.schema import Schema, schema_final
 
@@ -550,62 +536,15 @@ class VersionPortabilityTests(unittest.TestCase):
         self.assertIs(SealedInfo.__dict__.get('__final__'), True)
         self.assertIs(SealedSchema.__dict__.get('__final__'), True)
 
-    def test_both_modules_take_final_from_the_compat_shim(self) -> None:
-        """Pinned by identity, because the failure is silent on one version only.
+    def test_both_modules_take_final_from_typing(self) -> None:
+        """Pinned by identity: :func:`typing.final` is the one that records the dunder the guards read."""
+        import typing
 
-        Pointing either import back at :mod:`typing` would leave every test
-        above passing on 3.11+ and every one of them failing below 3.11, i.e.
-        only the older matrix legs going red for a reason nothing in the diff
-        explains.
-        Asserting the identity says which import is the load-bearing one.
-
-        """
         from pcapkit.corekit import infoclass
         from pcapkit.protocols import schema
-        from pcapkit.utilities import compat
 
-        self.assertIs(infoclass.final, compat.final)
-        self.assertIs(schema.final, compat.final)
-
-    def test_the_shim_switches_at_the_version_that_added_the_dunder(self) -> None:
-        """The boundary is 3.11, not 3.8 when the name arrived.
-
-        The two assertions above cannot fail on this interpreter -- on 3.11 and
-        up ``typing_extensions.final`` *is* ``typing.final``, so every reading of
-        them is the same reading. The thing that differs between versions is
-        which branch of the shim runs, and that is only visible in the source, so
-        this reads the boundary out of :mod:`pcapkit.utilities.compat` rather
-        than out of its behaviour. It is the one test here that fails on any
-        interpreter if the shim is pointed back at :mod:`typing` below 3.11.
-
-        Derived from the module's own ``if``, not matched against its text, so
-        reformatting the guard does not fail this and moving the boundary does.
-        The guard's tree is compared with :func:`ast.dump`, which every supported
-        version has, rather than rendered with :func:`ast.unparse`, which is 3.9+.
-
-        """
-        import ast
-        import pathlib
-
-        from pcapkit.utilities import compat
-
-        source = pathlib.Path(compat.__file__).read_text(encoding='utf-8')
-        boundaries = [
-            ast.dump(node.test)
-            for node in ast.walk(ast.parse(source))
-            if isinstance(node, ast.If)
-            for stmt in node.body
-            if isinstance(stmt, ast.ImportFrom) and stmt.module == 'typing_extensions'
-            and any(alias.name == 'final' for alias in stmt.names)
-        ]
-        self.assertEqual(
-            boundaries, [ast.dump(ast.parse('sys.version_info < (3, 11)', mode='eval').body)],
-            'pcapkit.utilities.compat must take `final` from typing_extensions below '
-            '3.11, because that is the version at which typing.final began recording '
-            '__final__ -- the marker Info.__init_subclass__ and '
-            'Schema.__init_subclass__ read. A lower boundary leaves both guards '
-            'reading an attribute nothing set on 3.10.',
-        )
+        self.assertIs(infoclass.final, typing.final)
+        self.assertIs(schema.final, typing.final)
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
@@ -681,7 +620,7 @@ class DecoratorCombinationTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import Info, info_final
-        from pcapkit.utilities.compat import final
+        from typing import final
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
@@ -715,7 +654,7 @@ class DecoratorCombinationTests(unittest.TestCase):
         """
         from pcapkit.corekit.fields.numbers import UInt8Field
         from pcapkit.protocols.schema import Schema, schema_final
-        from pcapkit.utilities.compat import final
+        from typing import final
 
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter('always')
@@ -753,7 +692,7 @@ class DecoratorCombinationTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import Info
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import InfoError
 
         @final
@@ -771,7 +710,7 @@ class DecoratorCombinationTests(unittest.TestCase):
     def test_a_bare_final_schema_is_refused_at_first_construction(self) -> None:
         """The schema-side half, which returns corrupt data without the guard."""
         from pcapkit.protocols.schema import Schema
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import SchemaError
 
         @final
@@ -797,7 +736,7 @@ class DecoratorCombinationTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import FinalisedState, Info
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import InfoError
 
         @final
@@ -814,7 +753,7 @@ class DecoratorCombinationTests(unittest.TestCase):
         """The schema-side half of the test above."""
         from pcapkit.corekit.infoclass import FinalisedState
         from pcapkit.protocols.schema import Schema
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import SchemaError
 
         @final
@@ -847,7 +786,7 @@ class DecoratorCombinationTests(unittest.TestCase):
 
         """
         from pcapkit.corekit.infoclass import FinalisedState, Info
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import InfoError
 
         self.assertEqual(Info.__dict__.get('__finalised__'), FinalisedState.NONE)
@@ -874,7 +813,7 @@ class DecoratorCombinationTests(unittest.TestCase):
         """The schema-side half of the test above."""
         from pcapkit.corekit.infoclass import FinalisedState
         from pcapkit.protocols.schema import Schema
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import SchemaError
 
         self.assertEqual(Schema.__dict__.get('__finalised__'), FinalisedState.NONE)

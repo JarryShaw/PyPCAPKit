@@ -54,9 +54,9 @@ Important:
 """
 import abc
 import collections.abc
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, TypeVar
 
-from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.exceptions import RegistryError
 
 __all__ = ['ProtocolContext', 'ContextRegistry']

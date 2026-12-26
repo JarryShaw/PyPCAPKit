@@ -212,23 +212,13 @@ class OwnAnnotationsTests(unittest.TestCase):
                 info = cls({'a': 1}, b=2)
                 self.assertEqual(list(info.items()), [('a', 1), ('b', 2)])
 
-    def test_annotations_are_read_through_the_compat_shim(self) -> None:
-        """GitHub issue #1709: one version-gated reader, from :mod:`pcapkit.utilities.compat`."""
-        from pcapkit.corekit import infoclass
-        from pcapkit.utilities import compat
+    def test_annotations_are_read_through_inspect(self) -> None:
+        """GitHub issues #1709 and #3699: one reader, :func:`inspect.get_annotations`."""
+        import inspect
 
-        self.assertIs(infoclass.get_annotations, compat.get_annotations)
-
-    def test_the_pre_3_10_reader_gives_the_same_signatures(self) -> None:
-        # NOTE: stands in for the below-3.10 ``compat.get_annotations``, so every leg
-        # checks that branch; this module's future import keeps it sound on 3.14.
         from pcapkit.corekit import infoclass
 
-        def pre_3_10_reader(obj: type) -> dict:
-            return obj.__dict__.get('__annotations__', {})
-
-        with mock.patch.object(infoclass, 'get_annotations', pre_3_10_reader):
-            self.assertEqual(self._signatures(), self.EXPECTED)
+        self.assertIs(infoclass.get_annotations, inspect.get_annotations)
 
     def test_from_dict_rebuilds_a_field_inherited_by_a_field_less_subclass(self) -> None:
         from pcapkit.corekit.infoclass import Info

@@ -181,13 +181,11 @@ class DependencyRequirementTests(unittest.TestCase):
         """Spot checks on the extras the rest of this suite reasons about."""
         declared = _dependency_gates.declared_requirements()
 
-        # A second line caps PyPy below 3.11 (#2040), and ESP's RFC 9227 suites
-        # need gostcrypto (#3009).
+        # No PyPy cap at the 3.11 floor (#3699), and ESP's RFC 9227 suites need
+        # gostcrypto (#3009).
         self.assertEqual(
             [requirement.text for requirement in declared['crypto']],
-            ["cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
-             "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
-             'gostcrypto==1.2.5'])
+            ['cryptography>=3.4', 'gostcrypto==1.2.5'])
         self.assertTrue(_dependency_gates.provided_by(declared['asn1'], 'pycrate'))
         # No ``NGAP`` alias (#3659); pip compares extras case-insensitively.
         self.assertNotIn('ngap', {name.lower() for name in declared})

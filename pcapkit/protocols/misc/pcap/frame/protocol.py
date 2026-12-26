@@ -36,6 +36,7 @@ import decimal
 import io
 import sys
 import time
+from decimal import localcontext
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
@@ -47,7 +48,6 @@ from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.misc.pcap.frame.schema import Frame as Schema_Frame
 from pcapkit.protocols.protocol import ProtocolBase
-from pcapkit.utilities.compat import localcontext
 from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import StreamEOFError, UnsupportedCall, stacklevel

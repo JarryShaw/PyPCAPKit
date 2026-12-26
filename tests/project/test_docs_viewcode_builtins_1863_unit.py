@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Pins viewcode's module index to modules that have source pages.
 
-GitHub issue #1863: an alias to a subscripted ``Tuple``, as each ``BufferID`` is,
-is the builtin :class:`tuple` on every Python the docs build on, so it reports
+GitHub issue #1863: an alias to a subscripted :class:`tuple`, as each ``BufferID``
+is, reports
 ``__module__ == 'builtins'``. Left to itself, viewcode follows that, and its module
 index links a ``builtins.html`` that is never written. ``follow_builtins_alias`` in
 :file:`docs/source/conf.py` keeps viewcode on the module that binds such a name.
 
 The aliases are read from the source, every module-level binding of a subscripted
-``Tuple`` under :mod:`pcapkit`, so a new one is checked without being listed
+:class:`tuple` under :mod:`pcapkit`, so a new one is checked without being listed
 (#3202).
 
 The tests of the hook call it directly and replay the event through Sphinx's own
@@ -43,8 +43,8 @@ EVENT = 'viewcode-follow-imported'
 #: The package scanned for aliases.
 PACKAGE = ROOT / 'pcapkit'
 
-#: The name :mod:`pcapkit.utilities.compat` binds to the builtin :class:`tuple`.
-TUPLE = 'Tuple'
+#: The builtin a ``BufferID`` alias subscripts.
+TUPLE = 'tuple'
 
 
 def _tuple_aliases(tree: 'ast.Module', source: 'str') -> 'tuple[str, ...]':  # pylint: disable=unused-argument
@@ -84,7 +84,7 @@ ALIASES = tuple_aliases()
 
 
 class AliasScanTests(unittest.TestCase):
-    """:func:`tuple_aliases` finds what binds a subscripted ``Tuple`` at runtime, and only that."""
+    """:func:`tuple_aliases` finds what binds a subscripted :class:`tuple` at runtime, and only that."""
 
     @staticmethod
     def scan(source: 'str') -> 'tuple[str, ...]':
@@ -92,21 +92,21 @@ class AliasScanTests(unittest.TestCase):
         return _tuple_aliases(ast.parse(source), source)
 
     def test_finds_annotated_and_plain_bindings(self) -> 'None':
-        source = ("A: 'TypeAlias' = Tuple[int, int]\n"
-                  'B = C = Tuple[int]\n')
+        source = ("A: 'TypeAlias' = tuple[int, int]\n"
+                  'B = C = tuple[int]\n')
         self.assertEqual(self.scan(source), ('A', 'B', 'C'))
 
     def test_leaves_other_bindings(self) -> 'None':
         source = ('if TYPE_CHECKING:\n'
-                  "    A: 'TypeAlias' = Tuple[int]\n"
+                  "    A: 'TypeAlias' = tuple[int]\n"
                   'def f():\n'
-                  '    B = Tuple[int]\n'
+                  '    B = tuple[int]\n'
                   'class K:\n'
-                  '    C = Tuple[int]\n'
+                  '    C = tuple[int]\n'
                   "D: 'TypeAlias' = Union[int, str]\n"
-                  'E = typing.Tuple[int]\n'
+                  'E = builtins.tuple[int]\n'
                   "F: 'TypeAlias'\n"
-                  'G, H = Tuple[int], Tuple[str]\n')
+                  'G, H = tuple[int], tuple[str]\n')
         self.assertEqual(self.scan(source), ())
 
     def test_finds_the_tree_aliases(self) -> 'None':

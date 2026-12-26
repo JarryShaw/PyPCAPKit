@@ -8,7 +8,6 @@
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pcapkit.corekit.infoclass import Info, info_final
-from pcapkit.utilities.compat import Tuple
 
 __all__ = ['BufferID', 'Packet', 'Buffer', 'Index']
 
@@ -29,7 +28,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: :data:`TCP's <pcapkit.foundation.traceflow.tcp.data.BufferID>` is, for the same
 #: reason; see :meth:`TraceFlow.make_bufid
 #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`.
-BufferID: 'TypeAlias' = Tuple[_AT, _AT]
+BufferID: 'TypeAlias' = tuple[_AT, _AT]
 
 
 @info_final

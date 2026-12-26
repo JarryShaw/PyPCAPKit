@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.reassembly.data import Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = [
     'Packet', 'DatagramID', 'Datagram', 'HoleDescriptor', 'Fragment', 'Buffer', 'BufferID',
@@ -36,7 +35,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: number resets on every change of cipher state (:rfc:`6347#section-4.1`), so
 #: a fragment from a new epoch belongs to a fresh buffer rather than the one
 #: its 4-tuple would otherwise name.
-BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int, int]
+BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int, int]
 
 
 @info_final

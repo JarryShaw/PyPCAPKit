@@ -43,6 +43,7 @@ import textwrap
 import traceback
 import types
 import urllib.parse
+from inspect import get_annotations
 from typing import TYPE_CHECKING, Any, Generic, Optional, Type, TypeVar, cast, overload
 
 import aenum
@@ -62,7 +63,7 @@ from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
-from pcapkit.utilities.compat import cached_property, get_annotations
+from pcapkit.utilities.compat import cached_property
 from pcapkit.utilities.contextvars import (beholding, constructing, frame_depth, rebuilding,
                                            replayed_missing)
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,

@@ -13,7 +13,7 @@ compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
 * it runs on the floor's leg alone, once the install succeeded, and is masked
   and reported there as ``Verify package`` is;
 * it compiles exactly the scripts the floor tests parse at
-  :data:`~tests.project.test_requires_python_floor_2051.FLOOR`, found by running
+  :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR`, found by running
   those tests with :func:`ast.parse` recorded, so a test that adds a script, drops
   one or raises one's floor fails here until the step's list follows;
 * a script that does not compile fails it with one annotation at
@@ -46,7 +46,7 @@ from tests._support import bash_argv, scale_timeout
 from tests._workflows import job
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_release_gates import evaluate_condition
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
 
 if TYPE_CHECKING:
     from typing import Any

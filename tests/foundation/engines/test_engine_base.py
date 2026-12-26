@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
-import sys
 import types
 import unittest
 from unittest import mock
 
-#: Test tier (#1958): branches on the running interpreter's version or implementation.
+#: Test tier (#1958): metaclass and ABC machinery.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -119,17 +118,10 @@ class EngineBaseTests(unittest.TestCase):
         dropped by a bare ``super().__init_subclass__()``, and, registration being
         opt-in, the class silently goes unregistered.
 
-        Unguarded by version on purpose: ``protocol`` is not one of the four
-        names that collide with :meth:`abc.ABCMeta.__new__` below Python 3.11, so
-        the guard is reached on every supported version. Verified on 3.10.21,
-        where it raises ``UnsupportedCall`` as it does on 3.14.
-
-        ``name`` is an unrecognised keyword here too, and is checked
-        separately below because it is the one typo whose exception *type* is
-        version-dependent: below 3.11 the metaclass collision fires before the
-        guard, so it is a :exc:`TypeError` rather than an
-        :exc:`~pcapkit.utilities.exceptions.UnsupportedCall`. Loud either way,
-        which is why the guard needs no special case for it.
+        ``name`` is an unrecognised keyword here too, and is checked separately
+        below: it was the typo that collided with :meth:`abc.ABCMeta.__new__`'s
+        parameters below 3.11, which are positional-only from the 3.11 floor
+        (#3699), so it reaches the guard as well.
 
         """
         from pcapkit.foundation.engines.engine import Engine
@@ -147,12 +139,9 @@ class EngineBaseTests(unittest.TestCase):
         register.assert_not_called()
         self.assertIn('protocol', str(caught.exception))
 
-        # ``name=`` is not the registry keyword, so it is a typo. It is
-        # the one whose exception type is version-dependent: the metaclass
-        # collision fires before the guard below 3.11.
-        expected = UnsupportedCall if sys.version_info >= (3, 11) else TypeError
+        # ``name=`` is not the registry keyword, so it is a typo.
         with mock.patch('pcapkit.foundation.extraction.Extractor.register_engine') as register:
-            with self.assertRaises(expected):
+            with self.assertRaises(UnsupportedCall):
                 class Collides(Engine[str], name='no-longer-the-keyword'):
                     def run(self) -> None:
                         pass
@@ -178,10 +167,6 @@ class EngineBaseTests(unittest.TestCase):
         subclass that *wants* registering can still ask for it. Which is why
         ``HTTP``, ``L2TP`` and ``IP`` can be open to inheritance without the
         anti-re-registration guarantee being weakened.
-
-        Runs on every supported version: ``engine`` does not collide with
-        :meth:`abc.ABCMeta.__new__`'s own parameters below 3.11, as ``name``
-        would.
 
         """
         from pcapkit.foundation.engines.engine import Engine

@@ -57,6 +57,7 @@ own:
 
 """
 import inspect
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
@@ -102,7 +103,6 @@ from pcapkit.protocols.application.mqttv5.data import Subscribe as Data_Subscrib
 from pcapkit.protocols.application.mqttv5.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv5.data import UnsubAck as Data_UnsubAck
 from pcapkit.protocols.application.mqttv5.data import Unsubscribe as Data_Unsubscribe
-from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 

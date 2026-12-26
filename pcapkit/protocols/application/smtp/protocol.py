@@ -13,6 +13,7 @@ Message Submission [:rfc:`6409`], the same protocol at TCP port 587
 .. versionadded:: 1.10.0
 
 """
+from enum import StrEnum, auto
 from typing import TYPE_CHECKING
 
 from pcapkit.const.smtp.command import Command as Enum_Command
@@ -26,7 +27,6 @@ from pcapkit.protocols.application.smtp.data import Command as Data_Command
 from pcapkit.protocols.application.smtp.data import MailData as Data_MailData
 from pcapkit.protocols.application.smtp.data import Reply as Data_Reply
 from pcapkit.protocols.application.smtp.schema import SMTP as Schema_SMTP
-from pcapkit.utilities.compat import StrEnum, auto
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import (block_end, closes_reply, decode_text, join_lines, split_lines,
                                      unstuff)

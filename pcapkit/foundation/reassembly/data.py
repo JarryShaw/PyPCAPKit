@@ -11,11 +11,11 @@
 
 """
 
+from enum import StrEnum, auto
 from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.infoclass import Info, info_final
-from pcapkit.utilities.compat import StrEnum, auto
 from pcapkit.utilities.pickle import ReduceAsProtocol2
 
 __all__ = ['ReassemblyData', 'Completion', 'Deferred']
@@ -64,7 +64,7 @@ class Completion(EnumLookup, StrEnum):
     so a caller comparing against a boolean has to compare against a member
     instead.
 
-    It derives from :mod:`pcapkit.utilities.compat`'s ``StrEnum``, as
+    It derives from :class:`enum.StrEnum`, as
     :class:`~pcapkit.protocols.application.httpv1.protocol.Type` does, which buys what a
     plain :class:`enum.Enum` does not: the value survives
     :func:`json.dumps` -- a plain enumeration raises :exc:`TypeError` there, and
@@ -77,8 +77,7 @@ class Completion(EnumLookup, StrEnum):
     ``StrEnum``, alongside :class:`~pcapkit.corekit.enum.EnumRegistry`. The
     properties above hold for it, as ``aenum.StrEnum`` is a :class:`str`
     subclass, but ``isinstance``/``issubclass`` against
-    ``pcapkit.utilities.compat.StrEnum`` does not on Python 3.11 and later,
-    where that name is the stdlib ``enum.StrEnum``.
+    :class:`enum.StrEnum` does not.
 
     Warning:
         Being a :class:`str` whose members other than :attr:`COMPLETE` are
@@ -134,7 +133,7 @@ class Completion(EnumLookup, StrEnum):
             This override is what a :class:`str` base does *not* give -- every
             non-empty string is otherwise truthy, which would make an incomplete
             datagram read as a complete one. ``__str__`` needs no such
-            override: :mod:`pcapkit.utilities.compat`'s ``StrEnum`` already
+            override: :class:`enum.StrEnum` already
             renders a member as its value.
 
         """

@@ -92,7 +92,7 @@ class ReparentedBasesTests(unittest.TestCase):
     def test_completion(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
         from pcapkit.foundation.reassembly.data import Completion
-        from pcapkit.utilities.compat import StrEnum
+        from enum import StrEnum
 
         self.assertEqual(Completion.__bases__, (EnumLookup, StrEnum))
         self.assertIn(EnumLookup, Completion.__mro__)
@@ -100,7 +100,7 @@ class ReparentedBasesTests(unittest.TestCase):
     def test_ftp_type(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
         from pcapkit.protocols.application.ftp.protocol import Type as FTPType
-        from pcapkit.utilities.compat import StrEnum
+        from enum import StrEnum
 
         self.assertEqual(FTPType.__bases__, (EnumLookup, StrEnum))
         self.assertIn(EnumLookup, FTPType.__mro__)
@@ -108,7 +108,7 @@ class ReparentedBasesTests(unittest.TestCase):
     def test_httpv1_type(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
         from pcapkit.protocols.application.httpv1.protocol import Type as HTTPv1Type
-        from pcapkit.utilities.compat import StrEnum
+        from enum import StrEnum
 
         self.assertEqual(HTTPv1Type.__bases__, (EnumLookup, StrEnum))
         self.assertIn(EnumLookup, HTTPv1Type.__mro__)
@@ -125,7 +125,7 @@ class ReparentedBasesTests(unittest.TestCase):
     def test_pdu_kind(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
         from pcapkit.protocols.application.ap.protocol import PDUKind
-        from pcapkit.utilities.compat import StrEnum
+        from enum import StrEnum
 
         self.assertEqual(PDUKind.__bases__, (EnumLookup, StrEnum))
         self.assertIn(EnumLookup, PDUKind.__mro__)
@@ -151,7 +151,7 @@ class ReparentedBasesTests(unittest.TestCase):
     def test_wireguard_key_label(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
         from pcapkit.protocols.misc.pcapng.protocol import WireGuardKeyLabel
-        from pcapkit.utilities.compat import StrEnum
+        from enum import StrEnum
 
         self.assertEqual(WireGuardKeyLabel.__bases__, (EnumLookup, StrEnum))
         self.assertIn(EnumLookup, WireGuardKeyLabel.__mro__)

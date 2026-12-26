@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.reassembly.data import Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = [
     'Packet', 'DatagramID', 'Datagram', 'Fragment', 'Buffer', 'BufferID', 'MessageID',
@@ -35,12 +34,12 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: between the same endpoints (:rfc:`9260#section-1.3`). No address is in it,
 #: as the TSN space is the association's and a chunk may be retransmitted to an
 #: alternate destination address (:rfc:`9260#section-6.4`).
-BufferID: 'TypeAlias' = Tuple[int, int, int]
+BufferID: 'TypeAlias' = tuple[int, int, int]
 
 #: Message ID of an I-DATA user message within its buffer, made of its stream
 #: identifier, its ``U`` bit and its message identifier, which together find the
 #: message a fragment belongs to (:rfc:`8260#section-2.2.3`).
-MessageID: 'TypeAlias' = Tuple[int, bool, int]
+MessageID: 'TypeAlias' = tuple[int, bool, int]
 
 
 @info_final

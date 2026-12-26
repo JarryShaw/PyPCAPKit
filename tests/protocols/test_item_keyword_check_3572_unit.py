@@ -810,7 +810,7 @@ class FreshProcessTests(unittest.TestCase):
         'from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6',
         'from pcapkit.protocols.internet.ipv6.protocol import IPv6',
         'from pcapkit.protocols.protocol import _model_fields',
-        'from pcapkit.utilities.compat import get_annotations',
+        'from inspect import get_annotations',
         'def taken():',
         "    found = {'TROption.return': 'return' in (_model_fields(object.__new__(IPv4)._make_opt_tr) or ())}",
         "    for model, key in ((TROption, 'return'), (ToSField, 'del'), (OptionType, 'class'),",

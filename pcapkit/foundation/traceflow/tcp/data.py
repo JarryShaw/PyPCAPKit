@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.traceflow.data import Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = ['BufferID', 'Packet', 'Buffer', 'Index']
 
@@ -44,7 +43,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: conversation produce the same key; see :meth:`TraceFlow.make_bufid
 #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`. The shape is
 #: unchanged either way.
-BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int]
+BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
 
 
 @info_final

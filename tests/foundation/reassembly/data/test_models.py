@@ -54,7 +54,7 @@ class ReassemblyDataModelTests(unittest.TestCase):
     def test_completion_is_a_string_that_reads_as_a_bool(self) -> None:
         """The contract ``Datagram.completed`` has to keep as a StrEnum.
 
-        Deriving from :class:`~pcapkit.utilities.compat.StrEnum` -- as
+        Deriving from :class:`enum.StrEnum` -- as
         :class:`~pcapkit.protocols.application.httpv1.protocol.Type` does -- buys
         serialisability and comparison against a plain string. What it must not
         cost is the truthiness callers rely on, as for a :obj:`bool` field,
@@ -90,7 +90,7 @@ class ReassemblyDataModelTests(unittest.TestCase):
 
         :class:`~pcapkit.foundation.reassembly.data.Completion` spells its
         values with ``auto()``, which on a
-        :class:`~pcapkit.utilities.compat.StrEnum` returns ``name.lower()``, so
+        :class:`enum.StrEnum` returns ``name.lower()``, so
         a change to ``_generate_next_value_`` could silently alter these
         wire-visible strings without this test noticing unless every member
         and every value is asserted explicitly.

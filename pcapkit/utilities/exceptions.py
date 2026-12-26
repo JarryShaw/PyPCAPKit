@@ -19,10 +19,10 @@ import struct
 import sys
 import threading
 import traceback
+from threading import __excepthook__ as default_threading_excepthook
 from typing import TYPE_CHECKING
 
 from pcapkit.utilities.compat import ModuleNotFoundError  # pylint: disable=redefined-builtin
-from pcapkit.utilities.compat import default_threading_excepthook
 from pcapkit.utilities.logging import DEVMODE, VERBOSE, get_logger
 
 if TYPE_CHECKING:
@@ -437,7 +437,7 @@ def _threading_excepthook(args: 'ExceptHookArgs') -> 'None':
     traceback -- then its own message tersely, with ``limit=0`` against the real
     traceback so a chained exception still comes out right. Anything else is
     handed to ``_previous_threading_excepthook`` -- or
-    :data:`~pcapkit.utilities.compat.default_threading_excepthook`, the
+    :data:`threading.__excepthook__`, the
     interpreter's own default, if nothing was previously installed --
     unchanged, header included, since that path does not touch the default
     hook's own printing at all.

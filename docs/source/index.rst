@@ -11,9 +11,9 @@ analysis.
 
 .. important::
 
-   The whole project requires **Python 3.8** or later. CI supports 3.11 to 3.15, and
-   still tests the end-of-life 3.8 to 3.10 without letting a failure block anything.
-   Their warnings and failures are reported in the
+   The whole project requires **Python 3.11** or later. CI supports 3.11 to 3.15, and
+   never tests the end-of-life 3.8 to 3.10, which pip refuses to install on.
+   Warnings and failures are reported in the
    `CI reports <https://github.com/JarryShaw/PyPCAPKit/discussions/categories/ci-reports>`__
    discussions.
 
@@ -121,11 +121,10 @@ Installation
 
 .. note::
 
-   The sources use 3.8 syntax and nothing converts them, since the ``bpc-*``
-   backport tools are unmaintained (:issue:`2051`), so ``requires-python`` is
-   ``>=3.8`` and pip refuses an older interpreter. 3.8 to 3.10 are end-of-life
-   and best-effort, and individual *engines* stop earlier than the library
-   does; see :ref:`engine-prerequisites`.
+   ``requires-python`` is ``>=3.11``, since :mod:`DictDumper <dictdumper>` 1.0 needs it
+   (:issue:`3699`), and pip refuses an older interpreter: 3.8 to 3.10 are
+   end-of-life and best-effort on the 1.12 releases alone. Individual *engines*
+   stop earlier than the library does; see :ref:`engine-prerequisites`.
 
 Install the current version from PyPI:
 
@@ -210,8 +209,7 @@ once if needed:
      - emoji in the ``--verbose`` messages of
        :mod:`pcapkit-cli <pcapkit.__main__>`, which are plain text without it
    * - ``crypto``
-     - ``cryptography>=3.4``, capped ``<46`` on PyPy older than 3.11, and
-       ``gostcrypto==1.2.5``
+     - ``cryptography>=3.4`` and ``gostcrypto==1.2.5``
      - decrypting :ref:`ESP <esp-algorithm-support>` payloads, and verifying
        :doc:`AH <pcapkit/protocols/internet/ah>` AES-CMAC-96, AES-XCBC-MAC-96 and
        AES-GMAC ICVs and :doc:`HIP <pcapkit/protocols/internet/hip>` signatures
@@ -243,7 +241,7 @@ once if needed:
      - extracting with
        :class:`engine='pypcap' <pcapkit.foundation.engines.pypcap.PyPCAP>`
    * - ``PCAP_CT``
-     - ``pcap-ct>=1.3.0b3`` and ``libpcap>=1.11.0b29``, on Python 3.10 or later
+     - ``pcap-ct>=1.3.0b3`` and ``libpcap>=1.11.0b29``
      - extracting with
        :class:`engine='pcap_ct' <pcapkit.foundation.engines.pcap_ct.PCAP_CT>`
    * - ``PyPCAPFile``
@@ -306,7 +304,7 @@ The remaining extras are for working on :mod:`pcapkit` itself:
      - pylint, mypy and autodoc, which resolve the engine and crawler imports;
        installed as ``.[all,dev]``
    * - ``docs``
-     - ``Sphinx>=9.0`` on Python 3.11 or newer, ``furo``,
+     - ``Sphinx>=9.0``, ``furo``,
        ``sphinx-autodoc-typehints`` pinned to the version in
        :file:`docs/requirements.txt`, ``sphinxext-opengraph``,
        ``sphinx-copybutton``, ``sphinxcontrib-mermaid``, ``typing-extensions``

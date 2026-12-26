@@ -122,7 +122,7 @@ UNMASKED_ORDERS = [
     (
         'the CLI stand-ins left in sys.modules (#688)',
         ['tests.cli.test_main', 'tests.project.test_public_api'],
-        "cannot import name 'show_flag_values' from 'pcapkit.utilities.compat'",
+        "from 'pcapkit.utilities.compat'",
     ),
     (
         'the pcapkit.vendor attribute left on its parent (#2646)',

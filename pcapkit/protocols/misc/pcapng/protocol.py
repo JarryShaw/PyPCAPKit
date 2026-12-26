@@ -52,6 +52,8 @@ import platform
 import struct
 import sys
 import time
+from decimal import localcontext
+from enum import StrEnum
 from typing import TYPE_CHECKING, cast, overload
 
 from pcapkit.const.pcapng.block_type import BlockType as Enum_BlockType
@@ -216,7 +218,6 @@ from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_hel
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.compat import StrEnum, localcontext
 from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp

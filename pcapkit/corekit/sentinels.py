@@ -33,9 +33,8 @@ docstring says what marks them private instead.
 
 """
 import abc
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, final
 
-from pcapkit.utilities.compat import final
 from pcapkit.utilities.pickle import ReduceToName
 
 __all__ = ['Sentinel', 'NULL', 'NO_VALUE', 'NO_DEFAULT']
@@ -94,7 +93,7 @@ class SentinelMeta(abc.ABCMeta):
       module, rebinds during an :func:`isinstance` check (:issue:`1960`).
 
     A concrete sentinel type also gets ``__final__`` set to :obj:`True` here.
-    :func:`~pcapkit.utilities.compat.final` would record the same, but a class
+    :func:`typing.final` would record the same, but a class
     decorator runs only after the ``class`` statement, when the type already
     refuses the write, and :func:`typing.final` skips an attribute it cannot
     set.

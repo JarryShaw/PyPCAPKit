@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import importlib.util
 import re
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -2658,24 +2657,12 @@ class HTTPUnitTests(unittest.TestCase):
         # cannot be simplified away without this failing first.
         self.assertEqual(len(FrameType.Flags.__members__), 0)
 
-        # What makes the guard *necessary* is version-dependent, so it is
-        # asserted per version. From 3.11, ``Enum.__new__`` raises ``TypeError``
-        # for a memberless ``enum.Flag`` subclass (``if not cls._member_map_``)
-        # before the ``_missing_`` hook that earlier interpreters used to hand
-        # back a pseudo-member. Measured either side of the boundary:
-        #
-        #   3.8.20   Flags(0) -> OK <Flags.0: 0>
-        #   3.9.25   Flags(0) -> OK <Flags.0: 0>
-        #   3.10.21  Flags(0) -> OK <Flags.0: 0>
-        #   3.11.15  Flags(0) -> TypeError: <flag 'Flags'> has no members defined
-        #   3.12.13  Flags(0) -> TypeError: ... has no members; specify `names=()` ...
-        #   3.14.7   Flags(0) -> TypeError: ... has no members; specify `names=()` ...
-        #
-        # 3.12 only reworded the message. The guard keys on memberless-ness,
-        # not the version, so it is correct on every supported interpreter.
-        if sys.version_info >= (3, 11):
-            with self.assertRaises(TypeError):
-                FrameType.Flags(0)
+        # What makes the guard *necessary*: from 3.11, ``Enum.__new__`` raises
+        # ``TypeError`` for a memberless ``enum.Flag`` subclass (``if not
+        # cls._member_map_``). 3.12 only reworded the message. The guard keys on
+        # memberless-ness, not the version.
+        with self.assertRaises(TypeError):
+            FrameType.Flags(0)
 
         # The frame schemas that inherit that memberless enum therefore
         # keep the plain ``int`` -- and must not raise on the way.
@@ -2718,7 +2705,7 @@ class HTTPUnitTests(unittest.TestCase):
         """GitHub issue #884: pin every member's exact value and the member set.
 
         :class:`~pcapkit.protocols.application.httpv1.protocol.Type` takes its values
-        from ``auto()``, which on a :class:`~pcapkit.utilities.compat.StrEnum`
+        from ``auto()``, which on a :class:`enum.StrEnum`
         returns ``name.lower()``, so a change to ``_generate_next_value_``
         could silently alter these wire-visible strings without this test
         noticing unless every member and every value is asserted explicitly.

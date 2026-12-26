@@ -123,7 +123,7 @@ class SchemaChildFinalisationTests(unittest.TestCase):
         from pcapkit.corekit.fields.numbers import UInt8Field
         from pcapkit.corekit.infoclass import FinalisedState
         from pcapkit.protocols.schema import Schema
-        from pcapkit.utilities.compat import final
+        from typing import final
         from pcapkit.utilities.exceptions import SchemaError
 
         class Parent(Schema):

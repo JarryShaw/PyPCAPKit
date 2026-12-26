@@ -77,17 +77,14 @@ def run_in_subprocess(code: 'str', devmode: 'bool' = False) -> 'subprocess.Compl
     whatever happens to be on ``sys.path`` by default.
 
     It also binds ``DEFAULT_THREADING_HOOK`` to the interpreter's own default
-    :data:`threading.excepthook`. :data:`threading.__excepthook__` names it only
-    from Python 3.10 (GitHub issue #1691); before that it is the hook a fresh
-    interpreter starts with, so it is read before ``import pcapkit``, whose
-    ``tbtrim`` rule replaces it.
+    :data:`threading.excepthook`, :data:`threading.__excepthook__` (GitHub
+    issue #1691), before ``import pcapkit``, whose ``tbtrim`` rule replaces
+    :data:`threading.excepthook`.
 
     """
     preamble = textwrap.dedent(f'''
-        import sys as _sys
         import threading as _threading
-        DEFAULT_THREADING_HOOK = (_threading.__excepthook__ if _sys.version_info >= (3, 10)
-                                  else _threading.excepthook)
+        DEFAULT_THREADING_HOOK = _threading.__excepthook__
         import pcapkit
         assert pcapkit.__file__.startswith({REPO_ROOT!r}), (
             'wrong tree', pcapkit.__file__, {REPO_ROOT!r})

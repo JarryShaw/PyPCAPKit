@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
-from pcapkit.utilities.compat import Tuple
 
 __all__ = ['BufferID', 'Packet', 'Buffer', 'Index', 'Deferred']
 
@@ -31,7 +30,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: :data:`TCP's <pcapkit.foundation.traceflow.tcp.data.BufferID>` is, for the same
 #: reason; see :meth:`TraceFlow.make_bufid
 #: <pcapkit.foundation.traceflow.traceflow.TraceFlow.make_bufid>`.
-BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int]
+BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
 
 
 class Deferred:

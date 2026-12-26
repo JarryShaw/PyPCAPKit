@@ -159,7 +159,7 @@ def requirement_lines(*lines: 'str') -> 'str':
 
 #: Stand-in ``Requires-Dist`` metadata for :func:`conda_vendor.derive`.
 METADATA = {
-    'core': ['helper>=1', 'oldshim; python_version < "3.8"', 'docsy; extra == "docs"', 'typing-extensions'],
+    'core': ['helper>=1', 'oldshim; python_version < "3.8"', 'docsy; extra == "docs"', 'chardet'],
     'helper': None,
     'crypt': ['ffi; platform_python_implementation != "PyPy"', 'socksy; extra == "socks"'],
     'ffi': ['parser; implementation_name != "PyPy"'],
@@ -188,16 +188,16 @@ class DeriveTests(unittest.TestCase):
                              module.environments(self.PYTHONS), requires)
 
     def test_classes(self) -> None:
-        found = self.found('core', 'crypt[socks]', 'backport; python_version < "3.11"',
+        found = self.found('core', 'crypt[socks]', 'Back_Port; python_version < "3.11"',
                            'newer; python_version >= "3.12"')
         self.assertEqual({name: entry['class'] for name, entry in found.items()},
                          {'core': 'needed', 'helper': 'transitive', 'crypt': 'needed',
                           'ffi': 'transitive', 'parser': 'transitive', 'socksy': 'transitive',
-                          'backport': 'dead', 'newer': 'needed'})
+                          'back-port': 'dead', 'newer': 'needed'})
 
     def test_conda_forge_packages_are_not_vendored(self) -> None:
-        """Asked for directly or by a vendored package, as ``core`` asks for typing-extensions (#3133)."""
-        found = self.found('core', 'chardet', 'Typing_Extensions; python_version < "3.11"')
+        """Asked for directly or by a vendored package, as ``core`` asks for chardet (#3133)."""
+        found = self.found('core', 'aenum', 'CharDet; python_version < "3.11"')
         self.assertEqual(sorted(found), ['core', 'helper'])
 
     def test_lines_carry_no_marker(self) -> None:
