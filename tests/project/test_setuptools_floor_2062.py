@@ -7,8 +7,9 @@ Nothing declares ``py.typed``: :file:`MANIFEST.in` includes ``*.py`` alone, and
 in that release's ``NEWS.rst``), measured: a wheel built with 68.2.2 leaves it
 out, and one built with 69.0.0 has it. Pinned here:
 
-* ``[build-system] requires`` floors setuptools at 69.0.0 or later;
-* every setuptools pin in :file:`conda/pypcapkit/meta.yaml` matches that floor.
+* every ``[build-system] requires`` floor of setuptools, one per Python (#4243), is
+  69.0.0 or later;
+* the setuptools pins in :file:`conda/pypcapkit/meta.yaml` are those floors.
 
 These read the declarations, not a built wheel: they catch the floor being
 lowered, not a later setuptools release dropping the behaviour.
@@ -34,8 +35,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 #: The first setuptools that packages ``py.typed`` without being told to (#2062).
 FIRST_WITH_PY_TYPED = (69, 0, 0)
 
-#: A ``setuptools>=X.Y.Z`` requirement, as either file spells it.
-FLOOR = re.compile(r'^\s*(?:-\s*)?setuptools\s*>=\s*(\d+)\.(\d+)\.(\d+)\s*$')
+#: A ``setuptools>=X.Y.Z`` requirement, as either file spells it, with its marker or selector.
+FLOOR = re.compile(r'^\s*(?:-\s*)?setuptools\s*>=\s*(\d+)\.(\d+)\.(\d+)\s*(?:[;#].*)?$')
 
 
 def floors(lines: 'list[str]') -> 'list[tuple[int, int, int]]':
@@ -58,9 +59,11 @@ class SetuptoolsFloorTests(unittest.TestCase):
         self.floors = floors(requires)
 
     def test_build_floor_ships_py_typed(self) -> None:
-        self.assertEqual(len(self.floors), 1, self.floors)
-        self.assertGreaterEqual(self.floors[0], FIRST_WITH_PY_TYPED,
-                                'setuptools older than 69.0.0 builds wheels without pcapkit/py.typed')
+        self.assertTrue(self.floors, 'the build floors no setuptools')
+        for floor in self.floors:
+            with self.subTest(floor=floor):
+                self.assertGreaterEqual(floor, FIRST_WITH_PY_TYPED,
+                                        'setuptools older than 69.0.0 builds wheels without pcapkit/py.typed')
 
     def test_conda_pins_match_the_build_floor(self) -> None:
         lines = (ROOT / 'conda' / 'pypcapkit' / 'meta.yaml').read_text(encoding='utf-8').splitlines()
