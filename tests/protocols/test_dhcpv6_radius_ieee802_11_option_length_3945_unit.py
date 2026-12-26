@@ -2,7 +2,7 @@
 """DHCPv6's, RADIUS's and 802.11's readers check the Lengths they decode through ``check_length``.
 
 GitHub issue #3945. Each reader whose format fixes the Lengths it decodes refuses
-another as a structural Length of ``pcapkit.corekit.schema.option_length``, under every
+another as a structural Length of ``pcapkit.utilities.conformance``, under every
 ``PCAPKIT_MIMIC`` value, in the wording it refused it in before. Every octet string is
 built here.
 

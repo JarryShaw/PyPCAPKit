@@ -50,7 +50,6 @@ from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_decl
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
@@ -92,6 +91,7 @@ from pcapkit.protocols.transport.dccp.schema import TimestampEcho as Schema_Time
 from pcapkit.protocols.transport.dccp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.dccp.schema import header_length
 from pcapkit.protocols.transport.transport import Transport
+from pcapkit.utilities.conformance import check_length
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn

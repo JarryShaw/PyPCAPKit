@@ -88,7 +88,6 @@ from pcapkit.const.ieee802_11.type import Type as Enum_Type
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.io import _read_stream
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.link.ieee802_11.const import (AUTHENTICATION_WITH_ELEMENTS, DATA_WITH_BODY,
                                                      SUBTYPE)
 from pcapkit.protocols.link.ieee802_11.data import ATIM as Data_ATIM
@@ -129,6 +128,7 @@ from pcapkit.protocols.link.ieee802_11.schema import IEEE802_11 as Schema_IEEE80
 from pcapkit.protocols.link.ieee802_11.schema import Layout, layout
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _replayed_cut
+from pcapkit.utilities.conformance import check_length
 from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -138,9 +138,9 @@ if TYPE_CHECKING:
 
     from typing_extensions import Literal
 
-    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import LengthRule
 
     Subtype = Union[Enum_ManagementSubtype, Enum_ControlSubtype, Enum_DataSubtype, Enum_ExtensionSubtype]
 
@@ -2413,7 +2413,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
 
         Raises:
             ProtocolError: If ``data`` is shorter than ``size``, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`).
 
         """
@@ -2443,11 +2443,11 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
             label: The element, as ``'[Element 48]'`` or ``'[Extension 35]'``.
             data: Element data.
             rule: The Lengths the reader decodes, the fields of a
-                :class:`~pcapkit.corekit.schema.option_length.Length`.
+                :class:`~pcapkit.utilities.conformance.Length`.
 
         Raises:
             ProtocolError: If ``data`` breaks ``rule``, under every engine, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`).
 
         """

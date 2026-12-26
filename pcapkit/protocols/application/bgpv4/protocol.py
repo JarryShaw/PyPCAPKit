@@ -88,7 +88,6 @@ from pcapkit.const.bgp.route_refresh_subtype import RouteRefreshSubtype as Enum_
 from pcapkit.const.bgp.safi import SAFI as Enum_SAFI
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.application.bgp.const import (BGP_FLAG_EXTENDED_LENGTH, BGP_FLAG_OPTIONAL,
                                                      BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
                                                      BGP_FLAG_UNUSED, BGP_HEADER_LENGTH, BGP_MARKER,
@@ -143,7 +142,7 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -153,10 +152,9 @@ if TYPE_CHECKING:
     from aenum import IntEnum
     from typing_extensions import Literal
 
-    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import LengthRule, Verdict
 
     #: Parser of a message registered as a callable -- its Type and the octets past
     #: the header, to its data model or its octets.
@@ -3532,11 +3530,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             name: The capability or attribute, as messages name it.
             data: Value.
             rule: The Lengths its format takes, the fields of a
-                :class:`~pcapkit.corekit.schema.option_length.Length`.
+                :class:`~pcapkit.utilities.conformance.Length`.
 
         Raises:
             ProtocolError: If ``data`` breaks ``rule``, under every engine, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`).
 
         """

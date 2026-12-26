@@ -93,8 +93,7 @@ class StructuralTests(unittest.TestCase):
         self.assertEqual(outcomes(), ('warned', 'warned', 'raised'))
 
     def test_as_check_length_refuses_a_structural_length(self) -> None:
-        from pcapkit.corekit.schema.option_length import check_length
-        from pcapkit.utilities.conformance import report
+        from pcapkit.utilities.conformance import check_length, report
         from pcapkit.utilities.exceptions import ProtocolError
 
         for how in HOWS:

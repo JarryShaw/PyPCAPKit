@@ -37,7 +37,7 @@ BGP_OPTIONAL_NON_TRANSITIVE = frozenset({4, 9, 10, 14, 15})
 
 #: The Lengths each attribute value takes, by the name of its methods in
 #: :attr:`BGPv4.__attribute__ <pcapkit.protocols.application.bgpv4.protocol.BGPv4.__attribute__>`,
-#: each the fields of a :class:`~pcapkit.corekit.schema.option_length.Length` (:issue:`3945`):
+#: each the fields of a :class:`~pcapkit.utilities.conformance.Length` (:issue:`3945`):
 #: one of a fixed length (:rfc:`7606#section-7`, :rfc:`9234#section-5`); a list, a non-zero
 #: multiple of its item within the 65535 octets an Extended Length gives (:rfc:`4271#section-4.3`,
 #: :rfc:`7606#section-7`, :rfc:`8092#section-5`); and an MP_REACH_NLRI or MP_UNREACH_NLRI, its
