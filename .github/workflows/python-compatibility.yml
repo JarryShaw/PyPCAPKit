@@ -152,13 +152,25 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # #3699: see unit-tests.yml `test`'s step of the same name.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: python util/python_floor.py
+
       # The install needs this leg's interpreter, and the check below needs the
       # install, as in unit-tests.yml's `test` job: on a KTLO leg a failed step
       # does not stop the job, so each one waits on the `outcome` it needs.
       # util/pip_install.py annotates a failed install, as in `test` (#1967).
       - name: Install package
         id: install
-        if: ${{ steps.python.outcome == 'success' }}
+        if: ${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 2 || 10 }}
         env:
@@ -198,10 +210,12 @@ jobs:
       # best-effort on a newer interpreter, so this leg is the check. The list is
       # the scripts those tests parse at the floor, as
       # tests/project/test_compat_util_floor_2206.py pins; the version, an
-      # exemption in .github/python-versions.toml.
+      # exemption in .github/python-versions.toml. It needs the leg's interpreter,
+      # not the install, so it still runs where #3699's floor check skips the
+      # install: the scripts it compiles run on this leg whatever the tree's floor.
       - name: Compile the 3.8-floor util scripts
         id: compile-util
-        if: ${{ steps.install.outcome == 'success' && matrix.python-version == '3.8' }}
+        if: ${{ steps.python.outcome == 'success' && matrix.python-version == '3.8' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
         shell: bash
@@ -210,9 +224,9 @@ jobs:
         run: |
           log="$RUNNER_TEMP/compileall-util.log"
           if ! python -m compileall -q \
-              util/_actions.py util/release_conda.py util/release_published.py \
-              util/release_reset_build.py util/release_status.py util/release_tags.py \
-              util/release_tiers.py util/release_upload.py > "$log" 2>&1; then
+              util/_actions.py util/python_floor.py util/release_conda.py \
+              util/release_published.py util/release_reset_build.py util/release_status.py \
+              util/release_tags.py util/release_tiers.py util/release_upload.py > "$log" 2>&1; then
             cat "$log"
             count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
             first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")

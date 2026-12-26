@@ -686,9 +686,21 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # #3699: a wheel built and smoke-tested below the tree's floor proves
+      # nothing, and its isolated build can fail on a ``build-system.requires``
+      # pin that has left that Python behind. Every later step waits on the
+      # install, so the leg stops here and succeeds.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.setup.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+        run: python util/python_floor.py
+
       - name: Install and Setup
         id: install
-        if: ${{ steps.setup.outcome == 'success' }}
+        if: ${{ steps.setup.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         run: |
           set -x
@@ -778,7 +790,8 @@ jobs:
       # #1633: this KTLO leg's outcome despite ``continue-on-error``, for
       # ``release_status``. ``steps.*.outcome`` covers every step with an ``id``:
       # all that can fail here but the TestPyPI upload, never a failure, and
-      # #1634's tag check, which fails every leg alike.
+      # #1634's tag check, which fails every leg alike. #3699: a leg below the
+      # tree's floor built and published nothing, so it records ``skipped``.
       - name: Record this KTLO leg's outcome
         id: ktlo
         if: ${{ !cancelled() && matrix.ktlo == true }}
@@ -786,10 +799,17 @@ jobs:
         env:
           LEG: ${{ matrix.python-version }}
           OUTCOMES: ${{ join(steps.*.outcome, ' ') }}
+          BELOW: ${{ steps.floor.outputs.below }}
         run: |
           case " $OUTCOMES " in
             *" failure "*) result=failure ;;
-            *) result=success ;;
+            *)
+              if [ "${BELOW:-}" = true ]; then
+                result=skipped
+              else
+                result=success
+              fi
+              ;;
           esac
           echo "ktlo_$(printf '%s' "$LEG" | tr -d '.')=$result" >> "$GITHUB_OUTPUT"
           echo "Python $LEG (KTLO, non-blocking): $result (step outcomes: $OUTCOMES)"
@@ -1085,9 +1105,22 @@ jobs:
           conda install -n base --override-channels -c conda-forge -y conda-index
           python -m conda_index "$RUNNER_TEMP/conda-channel"
 
+      # #3699: as unit-tests.yml `test`'s step of the same name, ahead of the
+      # install, which creates this leg's interpreter, so the base environment's
+      # Python asks for the leg's version.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.miniconda.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash -el {0}
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          PCAPKIT_PYTHON_VERSION: ${{ matrix.python-version }}
+        run: python util/python_floor.py --python-version "$PCAPKIT_PYTHON_VERSION"
+
       - name: Install the conda package
         id: install
-        if: ${{ steps.index.outcome == 'success' }}
+        if: ${{ steps.index.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         shell: bash -el {0}
         env:

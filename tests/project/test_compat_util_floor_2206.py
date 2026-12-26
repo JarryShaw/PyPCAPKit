@@ -10,8 +10,8 @@ compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
 3.8-floor util scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
 ``compatibility`` job:
 
-* it runs on the floor's leg alone, once the install succeeded, and is masked
-  and reported there as ``Verify package`` is;
+* it runs on the floor's leg alone, once setup-python succeeded, whether or not
+  the install ran (#3699), and is masked and reported there as ``Verify package`` is;
 * it compiles exactly the scripts the floor tests parse at
   :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR`, found by running
   those tests with :func:`ast.parse` recorded, so a test that adds a script, drops
@@ -144,11 +144,13 @@ class TestTheFloorLegCompilesTheFloorScripts(unittest.TestCase):
 
     def test_it_runs_on_the_floor_leg_alone(self) -> None:
         condition = str(step()['if'])
-        for outcome in ('success', 'failure'):
-            ran = [leg['python-version'] for leg in legs(WORKFLOW, JOB)
-                   if evaluate_condition(condition, {'matrix': leg, 'steps': {'install': {'outcome': outcome}}})]
-            with self.subTest(install=outcome):
-                self.assertEqual(ran, [FLOOR_VERSION] if outcome == 'success' else [])
+        for python in ('success', 'failure'):
+            for install in ('success', 'failure', 'skipped'):
+                context = {'matrix': None, 'steps': {'python': {'outcome': python}, 'install': {'outcome': install}}}
+                ran = [leg['python-version'] for leg in legs(WORKFLOW, JOB)
+                       if evaluate_condition(condition, dict(context, matrix=leg))]
+                with self.subTest(python=python, install=install):
+                    self.assertEqual(ran, [FLOOR_VERSION] if python == 'success' else [])
 
     def test_it_is_masked_and_reported_as_verify_package_is(self) -> None:
         verify = next(spec for spec in job(WORKFLOW, JOB)['steps'] if spec.get('name') == 'Verify package')

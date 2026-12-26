@@ -171,7 +171,7 @@ vermin:
 # Make at the redirect, with the report left unread in the file and the line
 # that would have opened it never reached -- useless as a log.
 # This one writes to stdout and lets vermin's failure propagate, which is what
-# `targets = 3.8` in vermin.ini is for: vermin exits non-zero when the target is
+# vermin.ini's `targets`, the branch's `requires-python` floor, is for: vermin exits non-zero when it is
 # not met.
 vermin-ci:
 	$(RUN) vermin pcapkit $(VERMIN_FLAGS) pcapkit

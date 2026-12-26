@@ -258,11 +258,22 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
+      # #3699: see unit-tests.yml `test`'s step of the same name.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }} (experimental, non-blocking)
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: python util/python_floor.py
+
       # As unit-tests.yml `test`'s install, for the same reasons: util/pip_install.py
       # annotates a failed install, at the job's `warning` (#1967).
       - name: Install package and test dependencies
         id: install
-        if: ${{ steps.python.outcome == 'success' }}
+        if: ${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: true
         timeout-minutes: 10
         shell: bash
