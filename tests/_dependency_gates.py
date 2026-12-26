@@ -207,18 +207,22 @@ rather than remembered:
    trusted only where each use is one :meth:`_Trust._read_only` lists; any
    other refuses, as an argument, a return value, an item of a container or a
    ``with`` item. A namespace reads by a key or a count, as ``in``, ``keys()``,
-   ``len()``, ``list()``, ``iter()`` or a loop over it, gives a value by an
-   item, ``get``, ``items()`` or ``values()``, and a copy by ``copy()`` or
-   ``dict()``, which may also write itself. A value reads where it is compared,
-   truth-tested, a bare expression, in an f-string or given to a reader such as
-   ``isinstance`` or ``len``, and is followed through an item, an attribute, a
-   reading method such as ``get``, ``getattr`` and a loop; an item of
-   ``sys.modules`` by the module's own name is the module, read as above. A
-   module reads as an attribute, given to ``vars``, ``getattr``, ``hasattr``,
-   ``isinstance``, ``id``, ``repr``, ``type`` or ``dir``, or to a patch or
-   ``setattr`` read as above. Each may be bound once to a name outside a class
-   body, never augmented nor spelt as an attribute or a string, whose every
-   load is then followed. A ``def``'s body counts as run on import only where
+   ``len()``, ``list()``, ``iter()``, ``sorted()``, ``tuple()``, ``set()`` or a
+   loop over it, gives a value by an item, ``get``, ``items()`` or ``values()``,
+   and a copy by ``copy()`` or ``dict()``, which may also write itself. A value
+   reads where it is compared, truth-tested, a bare expression, in an f-string
+   or given to a reader such as ``isinstance``, ``len``, ``print`` or, first,
+   ``format``, and is followed through an item, an attribute, a reading method
+   such as ``get``, ``pop`` of ``sys.modules`` too, ``getattr`` and a loop; an
+   item of ``sys.modules`` by the module's own name is the module, read as
+   above. A module reads as an attribute, compared by ``is`` or ``is not`` or
+   with constants only, a bare expression, a test, given to ``vars``,
+   ``getattr``, ``hasattr``, ``isinstance``, ``id``, ``repr``, ``type`` or
+   ``dir``, or to a patch or ``setattr`` read as above. Each may be bound once
+   to a name outside a class body, never augmented nor spelt as an attribute or
+   a string, whose every load is then followed; a value or a copy also by an
+   unpacked assignment or a ``:=``, as JarryShaw/DictDumper@9ce9f50 follows it
+   (#4251). A ``def``'s body counts as run on import only where
    code run on import reads its name. Not read are a ``def`` run without its
    name, a ``setattr`` or ``__setattr__`` passed on, as to ``map``, the
    namespace of a module reached through a call's result, ``sys.path`` or
@@ -1234,10 +1238,11 @@ _LEAVING = frozenset({'copy', 'count', 'index', 'get', 'keys', 'values', 'items'
 #: it, and those of a copy that write only the copy.
 _VALUE_READS = frozenset({'get', 'items', 'values', 'pop', 'popitem', 'setdefault', '__getitem__'})
 _COPY_WRITES = frozenset({'update', 'clear', '__setitem__', '__delitem__', '__ior__'})
-#: The builtins that give only a key or a count of a namespace, those that only read a value, and those that only
-#: read a module given them, as :mod:`sys` or :mod:`importlib`.
-_KEY_READERS = frozenset({'len', 'list', 'iter'})
-_VALUE_READERS = frozenset({'isinstance', 'id', 'repr', 'type', 'len', 'hasattr', 'dir', 'str', 'bool', 'callable'})
+#: The builtins that give only a key or a count of a namespace, those that only read a value, ``format`` the first it
+#: is given only, and those that only read a module given them, as :mod:`sys` or :mod:`importlib`.
+_KEY_READERS = frozenset({'len', 'list', 'iter', 'sorted', 'tuple', 'set'})
+_VALUE_READERS = frozenset({'isinstance', 'id', 'repr', 'type', 'len', 'hasattr', 'dir', 'str', 'bool', 'callable',
+                            'print', 'format'})
 _MODULE_READERS = frozenset({'vars', 'getattr', 'hasattr', 'isinstance', 'id', 'repr', 'type', 'dir'})
 #: The attributes of :mod:`sys` a probe reads, judged as a value of it where reached off it.
 _PROBED = _SEARCHED | frozenset({'modules'})
@@ -1344,6 +1349,9 @@ class _Flow(NamedTuple):
     setters: 'Mapping[str, frozenset[str]]'
     #: The names augmented, and those spelt as an attribute or a string, which a name bound once cannot follow.
     spelt: 'set[str]'
+    #: The names each value is bound to by an unpacked assignment of one target or a ``:=``, as
+    #: JarryShaw/DictDumper@9ce9f50 follows them (#4251).
+    binds: 'dict[int, list[ast.Name]]'
 
 
 class _Trust:
@@ -1458,10 +1466,12 @@ class _Trust:
         a loop over it or one of :data:`_KEY_READERS`, and gives a value by an item, ``get``, ``items()`` or
         ``values()``, and a copy by ``copy()`` or ``dict()``, which may also write itself. A value reads where it
         is compared, truth-tested, a bare expression, in an f-string or given to one of :data:`_VALUE_READERS`, and
-        is followed through an item, an attribute, a reading method of :data:`_LEAVING`, ``getattr`` and a loop. A
-        module reads as an attribute, given to one of :data:`_MODULE_READERS` or to a patch or ``setattr`` read as
-        one. Any of them may be bound to a name once, outside a class body, never augmented nor spelt as an
-        attribute or a string, whose every load is then followed."""
+        is followed through an item, an attribute, a reading method of :data:`_LEAVING`, one of
+        :data:`_TABLE_READERS` of ``sys.modules`` too, ``getattr`` and a loop. A module reads as an attribute,
+        compared by ``is`` or ``is not`` or with constants only, a bare expression, a test, given to one of
+        :data:`_MODULE_READERS` or to a patch or ``setattr`` read as one. Any of them may be bound to a name once,
+        outside a class body, never augmented nor spelt as an attribute or a string, whose every load is then
+        followed; a value or a copy also by an unpacked assignment or a ``:=`` (#4251)."""
         parents = around.parents
         parent = parents.get(id(node))
         grand = parents.get(id(parent)) if parent is not None else None
@@ -1482,19 +1492,27 @@ class _Trust:
         def attribute(attr: 'Optional[str]', holder: 'ast.AST') -> 'bool':
             outer = parents.get(id(holder))
             if isinstance(outer, ast.Call) and outer.func is holder:
-                return attr in _LEAVING and follow(outer, 'value')
+                table = attr in _TABLE_READERS and self._reach(node) == frozenset({'sys.modules'})
+                return (attr in _LEAVING or table) and follow(outer, 'value')
             return follow(holder, 'value')
 
         def key(call: 'ast.Call') -> 'Optional[str]':
             name = call.args[1] if len(call.args) > 1 else None
             return name.value if isinstance(name, ast.Constant) and isinstance(name.value, str) else None
 
-        if isinstance(parent, (ast.Assign, ast.AnnAssign)):
-            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
-            scope = parents.get(id(parent))
+        def classed(statement: 'Optional[ast.AST]') -> 'bool':
+            scope = parents.get(id(statement))
             while scope is not None and not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 scope = parents.get(id(scope))
-            if parent.value is not node or len(targets) != 1 or isinstance(scope, ast.ClassDef):
+            return isinstance(scope, ast.ClassDef)
+
+        names = around.binds.get(id(node))
+        if names is not None:
+            return (kind in ('value', 'copy') and not classed(parent) and bound(names, kind)
+                    and (not isinstance(parent, ast.NamedExpr) or follow(parent, kind)))
+        if isinstance(parent, (ast.Assign, ast.AnnAssign)):
+            targets = parent.targets if isinstance(parent, ast.Assign) else [parent.target]
+            if parent.value is not node or len(targets) != 1 or classed(parent):
                 return False
             if kind in ('value', 'copy'):
                 return bound(targets, kind)
@@ -1505,6 +1523,13 @@ class _Trust:
         if kind == 'module':
             if isinstance(parent, ast.Attribute):
                 return not isinstance(parent.ctx, ast.Load) or parent.attr not in _PROBED or follow(parent, 'value')
+            if isinstance(parent, ast.Expr):
+                return True
+            if isinstance(parent, (ast.If, ast.While, ast.Assert, ast.IfExp)):
+                return parent.test is node
+            if isinstance(parent, ast.Compare):  # any other operand's method is given the module
+                return all(isinstance(op, (ast.Is, ast.IsNot)) for op in parent.ops) or all(
+                    isinstance(item, ast.Constant) for item in (parent.left, *parent.comparators) if item is not node)
             call = parent if isinstance(parent, ast.Call) else grand if isinstance(
                 parent, (ast.keyword, ast.Starred)) else None
             if not isinstance(call, ast.Call) or call.func is node:
@@ -1555,7 +1580,7 @@ class _Trust:
                         or bool(self._setting(parent, around.setters)))
             if parent.func.id == 'getattr':
                 return parent.args[0] is node and attribute(key(parent), parent)
-            return parent.func.id in _VALUE_READERS
+            return parent.func.id != 'format' or parent.args[0] is node
         if isinstance(parent, ast.Subscript):
             if parent.value is not node or not isinstance(parent.ctx, ast.Load):
                 return False
@@ -1587,10 +1612,24 @@ class _Trust:
         spaced = '__dict__' in self._source or 'vars' in self._source
         if not heads and not spaced and 'sys' not in self._source:
             return False
-        around = _Flow({}, {}, set(), patchers, setters, set())
+        around = _Flow({}, {}, set(), patchers, setters, set(), {})
         for parent in _walked(tree):
             for child in ast.iter_child_nodes(parent):
                 around.parents[id(child)] = parent
+            pairs = []  # type: list[tuple[ast.expr, ast.expr]]
+            if isinstance(parent, ast.NamedExpr):
+                around.binds.setdefault(id(parent.value), []).append(parent.target)
+            elif (isinstance(parent, ast.Assign) and len(parent.targets) == 1
+                  and isinstance(parent.targets[0], (ast.Tuple, ast.List))):  # a plain one is read as above
+                pairs.append((parent.targets[0], parent.value))
+            while pairs:
+                target, value = pairs.pop()
+                if isinstance(target, ast.Name):
+                    around.binds.setdefault(id(value), []).append(target)
+                elif (isinstance(target, (ast.Tuple, ast.List)) and isinstance(value, (ast.Tuple, ast.List))
+                      and len(target.elts) == len(value.elts)
+                      and not any(isinstance(item, ast.Starred) for item in (*target.elts, *value.elts))):
+                    pairs.extend(zip(target.elts, value.elts))
             if isinstance(parent, ast.Name) and isinstance(parent.ctx, ast.Load):
                 around.loads.setdefault(parent.id, []).append(parent)
             elif isinstance(parent, ast.AugAssign) and isinstance(parent.target, ast.Name):
@@ -1635,7 +1674,8 @@ class _Trust:
                 if isinstance(node, ast.Attribute):
                     found.add(node.attr)
                 spoiled = spoiled or state(node) or state(node.value)
-            elif isinstance(node, ast.Attribute) and node.attr not in _LEAVING:
+            elif isinstance(node, ast.Attribute) and node.attr not in _LEAVING and not (
+                    node.attr in _TABLE_READERS and self._reach(node.value) == frozenset({'sys.modules'})):
                 spoiled = spoiled or state(node.value) and not under(node.value, 'importlib') or (
                     node.attr in _WRITING and (under(node.value, 'importlib') or under(node.value, 'sys')))
             if not isinstance(node, ast.Call):
