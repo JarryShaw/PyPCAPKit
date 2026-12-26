@@ -27,7 +27,10 @@ requirements:
   host:
     - python {{ python }}.*
     - pip
-    - setuptools>=69.0.0
+    # pyproject.toml's [build-system] floors, one per Python (#4243).
+    - setuptools>=70.0.0  # [py<39]
+    - setuptools>=78.1.1  # [py==39]
+    - setuptools>=84.1.0  # [py>=310]
   # util/conda_vendor.py's CONDA_FORGE names these. A noarch package cannot
   # carry typing_extensions' python_version marker, so it is unconditional.
   run:
