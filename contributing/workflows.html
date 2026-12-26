@@ -2693,16 +2693,20 @@ store into its own namespace, unless each is by a constant key into <code class=
 namespace of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> or <a class="reference external" href="https://docs.python.org/3/library/importlib.html#module-importlib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">importlib</span></code></a>, a value out of it or out of
 <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> or what an import searches, a copy of the namespace, and either module
 are trusted only where each use is a read the scan lists: a key or count of the
-namespace, as <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">keys()</span></code>, <code class="docutils literal notranslate"><span class="pre">len()</span></code>, <code class="docutils literal notranslate"><span class="pre">list()</span></code> or a loop; a value compared,
-truth-tested, a bare expression, in an f-string or given to a reader such as
-<code class="docutils literal notranslate"><span class="pre">isinstance</span></code>, or followed through an item, an attribute, a reading method,
-<code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a loop; a module as an attribute, given to a reader such as <code class="docutils literal notranslate"><span class="pre">vars</span></code> or
-<code class="docutils literal notranslate"><span class="pre">getattr</span></code>, or patched as above; and a name bound once to any, outside a class body,
-never augmented nor spelt as an attribute or a string. An item of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by
-the module’s own name is the module itself. Any other use refuses, as an argument, a
-return value, a container’s item or a <code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run
-without its name, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on, the namespace of a module reached through a
-call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code> changed, and another module’s writes;</p></li>
+namespace, as <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">keys()</span></code>, <code class="docutils literal notranslate"><span class="pre">len()</span></code>, <code class="docutils literal notranslate"><span class="pre">list()</span></code>, <code class="docutils literal notranslate"><span class="pre">sorted()</span></code>, <code class="docutils literal notranslate"><span class="pre">tuple()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">set()</span></code> or a loop; a value compared, truth-tested, a bare expression, in an f-string
+or given to a reader such as <code class="docutils literal notranslate"><span class="pre">isinstance</span></code>, <code class="docutils literal notranslate"><span class="pre">print</span></code> or, first, <code class="docutils literal notranslate"><span class="pre">format</span></code>, or
+followed through an item, an attribute, a reading method, <code class="docutils literal notranslate"><span class="pre">pop</span></code> of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>
+too, <code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a loop; a module as an attribute, compared by <code class="docutils literal notranslate"><span class="pre">is</span></code> or <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span></code>
+or with constants only, a bare expression, a test, given to a reader such as <code class="docutils literal notranslate"><span class="pre">vars</span></code>
+or <code class="docutils literal notranslate"><span class="pre">getattr</span></code>, or patched as above; and a name bound once to any, outside a class
+body, never augmented nor spelt as an attribute or a string, and to a value or a copy
+by an unpacked assignment or <code class="docutils literal notranslate"><span class="pre">:=</span></code> too, as <a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;9ce9f50">JarryShaw/DictDumper<span>&#64;</span>9ce9f50</a> reads them
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4251">#4251</a>). An item of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by the module’s own name is the module
+itself. Any other use refuses, as an argument, a return value, a container’s item or a
+<code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run without its name, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on,
+the namespace of a module reached through a call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code>
+changed, and another module’s writes;</p></li>
 <li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
 a helper, under a negation too;</p></li>
 <li><p>a flag or name bound more than once, or one, or the module a flag is read through,
