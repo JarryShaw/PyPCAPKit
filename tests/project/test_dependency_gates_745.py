@@ -3979,6 +3979,50 @@ class DependencyGateScanTests(unittest.TestCase):
             self.assertEqual(readings(self, self.tmp_path, probe + held + "globals()['other'] = 1", literal),
                              (frozenset(), frozenset({'dpkt'})))
 
+    def test_a_module_compared_or_tested_a_value_bound_by_unpacking_or_a_walrus_and_more_readers_read(self) -> None:
+        """A module compared by ``is`` or with constants only, a bare expression or a test, a value bound by an
+        unpacked assignment or a ``:=``, ``sys.modules.pop``, ``print`` and ``format`` of a value, and ``sorted``,
+        ``tuple`` and ``set`` of a namespace read, as JarryShaw/DictDumper@9ce9f50 reads them; each control beside
+        them, a module bound so too, still refuses (#4251)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
+        chain = 'importlib.util.find_spec(N) is not None'
+        given = '\n\n\ndef g(v):\n    v.clear()\n\n\ng({name})'  # the name bound, handed to a def
+        rows = {
+            'a module compared by is or is not': (
+                'same = importlib.util is not None\nnone = sys is None',
+                ('other = 1\nsame = importlib.util == other',)),
+            'a module compared with constants': ("same = sys == 'x'", ('same = sys in [1]',)),
+            'a module as a bare expression': ('importlib.util', ('found = [importlib.util]',)),
+            'a module tested': (
+                'if importlib.util:\n    pass\nwhile sys:\n    break\nassert sys\nx = 1 if sys else 2',
+                ('x = sys if 1 else 2\nx.meta_path.clear()',)),
+            'a value bound by unpacking': (
+                'a, [b, c] = sys.path, [sys.meta_path, 1]\nn = len(a) + len(b)',
+                ('a, b = sys.path, 1\na.clear()', 'a, *b = sys.path, 1\nn = len(a)',
+                 'a, b = sys, 1\na.meta_path.clear()', 'a, b = sys.meta_path, 1' + given.format(name='a'),
+                 'a, b = sys, 1\n\n\ndef h(m):\n    m.meta_path.clear()\n\n\nh(a)', 'a, b = sys, 1\nn = type(a)',
+                 'class K:\n    a, b = sys.meta_path, 1\n\n\ngetattr(K, chr(97)).clear()',
+                 'a, b = sys.meta_path, 1, 2\nn = len(a)')),
+            'a value bound by a walrus': (
+                'n = len(v := sys.path)\nk = len(v)',
+                ('n = len(v := sys.path)\nv.clear()', 'n = list(v := sys.path)', '(m := sys).meta_path.clear()',
+                 'n = len(w := sys.meta_path)' + given.format(name='w'))),
+            'sys.modules.pop': (
+                "x = sys.modules.pop('zzz', None)\ngone = sys.modules.pop('zzz', None) is None",
+                ('x = sys.path.pop()', 'x = sys.modules.popitem()')),
+            'print and format of a value': (
+                'print(sys.path)\ns = format(sys.meta_path)', ("s = format('', sys.path)",)),
+            'sorted, tuple and set of a namespace': (
+                'k = sorted(vars(sys))\nt = tuple(vars(sys))\ns = set(vars(sys))',
+                ('k = sorted(sys.meta_path)', 't = tuple(sys.meta_path)', 's = set(sys.meta_path)')),
+        }
+        for label, (read, controls) in rows.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + read, chain), (frozenset({'dpkt'}),) * 2)
+            for control in controls:
+                with self.subTest(case=label, control=control):
+                    self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
+
     def test_a_use_the_flow_does_not_list_refuses(self) -> None:
         """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
         rather than falling through to trusted (#4241)."""
@@ -4006,7 +4050,7 @@ class DependencyGateScanTests(unittest.TestCase):
         for label, parent in unlisted.items():
             for kind in ('namespace', 'copy', 'value', 'module'):
                 with self.subTest(parent=label, kind=kind):
-                    flow = _dependency_gates._Flow({id(node): parent}, {}, set(), {}, {}, set())
+                    flow = _dependency_gates._Flow({id(node): parent}, {}, set(), {}, {}, set(), {})
                     self.assertFalse(trust._read_only(node, kind, flow))
 
     def test_the_suite_scan_only_looks_at_modules_pytest_collects(self) -> None:

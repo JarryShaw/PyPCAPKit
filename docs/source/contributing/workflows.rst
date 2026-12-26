@@ -1972,16 +1972,20 @@ requiring nothing:
   namespace of :mod:`sys` or :mod:`importlib`, a value out of it or out of
   ``sys.modules`` or what an import searches, a copy of the namespace, and either module
   are trusted only where each use is a read the scan lists: a key or count of the
-  namespace, as ``in``, ``keys()``, ``len()``, ``list()`` or a loop; a value compared,
-  truth-tested, a bare expression, in an f-string or given to a reader such as
-  ``isinstance``, or followed through an item, an attribute, a reading method,
-  ``getattr`` or a loop; a module as an attribute, given to a reader such as ``vars`` or
-  ``getattr``, or patched as above; and a name bound once to any, outside a class body,
-  never augmented nor spelt as an attribute or a string. An item of ``sys.modules`` by
-  the module's own name is the module itself. Any other use refuses, as an argument, a
-  return value, a container's item or a ``with`` item. Not read are a ``def`` run
-  without its name, a ``setattr`` passed on, the namespace of a module reached through a
-  call's result, a ``from sys import`` changed, and another module's writes;
+  namespace, as ``in``, ``keys()``, ``len()``, ``list()``, ``sorted()``, ``tuple()``,
+  ``set()`` or a loop; a value compared, truth-tested, a bare expression, in an f-string
+  or given to a reader such as ``isinstance``, ``print`` or, first, ``format``, or
+  followed through an item, an attribute, a reading method, ``pop`` of ``sys.modules``
+  too, ``getattr`` or a loop; a module as an attribute, compared by ``is`` or ``is not``
+  or with constants only, a bare expression, a test, given to a reader such as ``vars``
+  or ``getattr``, or patched as above; and a name bound once to any, outside a class
+  body, never augmented nor spelt as an attribute or a string, and to a value or a copy
+  by an unpacked assignment or ``:=`` too, as JarryShaw/DictDumper@9ce9f50 reads them
+  (:issue:`4251`). An item of ``sys.modules`` by the module's own name is the module
+  itself. Any other use refuses, as an argument, a return value, a container's item or a
+  ``with`` item. Not read are a ``def`` run without its name, a ``setattr`` passed on,
+  the namespace of a module reached through a call's result, a ``from sys import``
+  changed, and another module's writes;
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,
