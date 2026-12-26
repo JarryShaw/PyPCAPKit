@@ -172,7 +172,7 @@ class DocumentedEntryTests(unittest.TestCase):
         it registers as that dotted name rather than as a doubled one (#1775).
 
         """
-        page = (ROOT / 'docs' / 'source' / 'pcapkit' / 'utilities' / 'index.rst').read_text(
+        page = (ROOT / 'docs' / 'source' / 'pcapkit' / 'utilities' / 'compat.rst').read_text(
             encoding='utf-8')
         module = page.index('.. module:: pcapkit.utilities.compat')
         self.assertRegex(page[module:], r'(?m)^\.\. function:: final\(')

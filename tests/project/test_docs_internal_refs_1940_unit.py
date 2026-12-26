@@ -84,9 +84,10 @@ HELPERS = (
     ('pcapkit/protocols/misc/pcapng.rst', 'pcapkit.protocols.misc.pcapng.schema.OptionEnumField.post_process'),
     ('pcapkit/protocols/protocol.rst', 'pcapkit.protocols.protocol.Protocol._make_mac_addr'),
     ('pcapkit/protocols/protocol.rst', 'pcapkit.protocols.protocol._declared_keywords'),
+    ('pcapkit/utilities/compat.rst', 'pcapkit.utilities.compat.cached_property'),
+    ('pcapkit/utilities/compat.rst', 'pcapkit.utilities.compat.default_threading_excepthook'),
+    ('pcapkit/utilities/compat.rst', 'pcapkit.utilities.compat.unquote'),
     ('pcapkit/utilities/exceptions.rst', 'pcapkit.utilities.exceptions.BaseError.__init__'),
-    ('pcapkit/utilities/index.rst', 'pcapkit.utilities.compat.cached_property'),
-    ('pcapkit/utilities/index.rst', 'pcapkit.utilities.compat.unquote'),
     ('pcapkit/vendor/default.rst', 'pcapkit.vendor.default.Vendor.__init__'),
     ('pcapkit/vendor/reg.rst', 'pcapkit.vendor.reg.ethertype.EtherType._insert_range'),
 )
