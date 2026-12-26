@@ -21,7 +21,15 @@
 # Failures are held to run.sh's standard: a version that cannot be found, built or
 # measured is written to <out>/missing/ and becomes an explained column, and an
 # engine that cannot be installed is an explained row. Exit status is run.sh's:
-# 0 measured in full, 3 tables written with gaps, 1 no table, 2 bad arguments.
+# 0 measured in full, 3 tables written with gaps, 1 no table, 2 bad arguments;
+# and its own 4, nothing measured, as every version asked for is below the
+# checked-out tree's requires-python (#4259).
+#
+# A version below that floor is dropped from the list before anything is built,
+# rather than left to fail its install: util/python_floor.py, run on the
+# version's own interpreter, writes a notice naming the version and the floor,
+# as #3699's step does for a matrix leg. Where the floor cannot be read, or the
+# checkout has no util/python_floor.py, every version is measured as before.
 #
 # Written for bash 3.2, which is what macOS ships as /bin/bash, and for Git Bash
 # on Windows, where a virtualenv's interpreter is under Scripts/ and a hosted
@@ -62,7 +70,8 @@ options:
   -h, --help       this message
 
 exit status: 0 measured in full; 3 tables written, some version not measured in
-full; 1 no table; 2 bad arguments.
+full; 1 no table; 2 bad arguments; 4 every version below the checked-out tree's
+requires-python, so nothing measured.
 USAGE
 }
 
@@ -174,6 +183,34 @@ export BENCH_IMAGE="${IMAGE}"
 mkdir -p "${OUT_DIR}/missing" "${WORK_DIR}"
 rm -f "${OUT_DIR}/missing/"*.txt "${OUT_DIR}"/*.json "${OUT_DIR}"/*.rst "${OUT_DIR}"/*.txt \
     "${OUT_DIR}/table.md" "${OUT_DIR}/table-versions.md"
+
+# #4259: the floor, on each version's own interpreter, before anything is built.
+# `below=true` from a reader that exits 0 alone drops a version; anything else,
+# including a reader that did not run or failed, keeps it, so the check fails
+# open. A version with no interpreter is kept for the loop below to make a gap.
+# The output file is written as a Windows path where cygpath has one, as that
+# interpreter is not Git Bash's.
+FLOOR_SCRIPT="${REPO_ROOT}/util/python_floor.py"
+KEPT=''
+for version in ${VERSIONS}; do
+    if [ -f "${FLOOR_SCRIPT}" ] && python="$(interpreter "${version}")"; then
+        floor_out="${WORK_DIR}/floor-${version}.out"
+        rm -f "${floor_out}"
+        # The reader appends in text mode, so on Windows the line ends `\r\n`.
+        if GITHUB_OUTPUT="$(cygpath -w "${floor_out}" 2>/dev/null || echo "${floor_out}")" LEG="Python ${version}" \
+                "${python}" "${FLOOR_SCRIPT}" --pyproject "${REPO_ROOT}/pyproject.toml" \
+                && grep -qx -e 'below=true' -e $'below=true\r' "${floor_out}" 2>/dev/null; then
+            continue
+        fi
+    fi
+    KEPT="${KEPT} ${version}"
+done
+if [ -z "${KEPT}" ]; then
+    echo "native.sh: every version asked for is below the checked-out tree's requires-python;" >&2
+    echo '    there is nothing to measure.' >&2
+    exit 4
+fi
+VERSIONS="${KEPT}"
 
 GAPS=0
 record_missing() {

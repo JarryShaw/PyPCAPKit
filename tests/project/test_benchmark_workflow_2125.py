@@ -233,8 +233,10 @@ class TestTheJobs(unittest.TestCase):
         self.assertEqual(list(jobs), ['python-versions', 'benchmark', 'discussion'])
         self.assertEqual(jobs['benchmark']['needs'], ['python-versions'])
         self.assertEqual(jobs['discussion']['needs'], ['benchmark'])
-        # A failed or partial benchmark still posts.
-        self.assertEqual(jobs['discussion']['if'], "${{ always() && needs.benchmark.result != 'skipped' }}")
+        # A failed or partial benchmark still posts; one that measured nothing, as
+        # every version was below the floor, does not (#4259).
+        self.assertEqual(jobs['discussion']['if'], "${{ always() && needs.benchmark.result != 'skipped' "
+                                                   "&& needs.benchmark.outputs.status != 'skipped' }}")
 
     def test_one_leg_on_the_chosen_runner(self) -> None:
         """Every version on one machine, as the per-version table's absolute times require."""
