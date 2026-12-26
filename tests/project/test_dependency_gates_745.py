@@ -4023,6 +4023,87 @@ class DependencyGateScanTests(unittest.TestCase):
                 with self.subTest(case=label, control=control):
                     self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
 
+    def test_a_value_compared_a_shadowed_reader_and_an_unnamed_method_call_refuse(self) -> None:
+        """A value compared with what is not a constant, a reader the module rebinds in any scope, and a method
+        Python calls unnamed, as ``print`` calls ``write`` or a class call ``__init__``, refuse; each read beside
+        them still reads (#4252)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
+        chain = 'importlib.util.find_spec(N) is not None'
+        clear = '\n        sys.meta_path.clear()\n\n\n'
+        rows = {
+            'a value compared': (
+                "x = sys.path == 'a'\ny = 'a' in sys.path\nz = sys.path == ['a', ('b', 1)]",
+                ('class E:\n    def __eq__(self, o):\n        o.clear()\n\n\nx = sys.path == E()',
+                 'other = []\nx = sys.meta_path == other', 'x = 1 < sys.path < len')),
+            'a reader shadowed': (
+                'n = len(sys.path)\nprint(sys.meta_path)\nk = sorted(vars(sys))',
+                ('def len(x):\n    x.clear()\n\n\nn = len(sys.path)', 'print = list.clear\nprint(sys.meta_path)',
+                 'from os.path import join as isinstance\nisinstance(sys.path, 1)',
+                 'def f(repr):\n    repr(sys.path)\n\n\nf(list.clear)',
+                 'for repr in [list.clear]:\n    pass\nrepr(sys.path)', 'class vars:\n    pass\n\n\nvars(sys)',
+                 'def f():\n    global dict\n    dict = 1\n\n\nd = dict(vars(sys))',
+                 'import builtins\nbuiltins.sorted = 1\nz = sorted(vars(sys))')),
+            'a method called unnamed': (
+                'class K:\n    def __init__(self):' + clear + 'def f() -> K:\n    pass',
+                ('class F:\n    def write(self, s):' + clear + 'print(1, file=F())',
+                 'class K:\n    def __init__(self):' + clear + 'K()',
+                 'class A:\n    def __init__(self):' + clear + 'class B(A):\n    pass\n\n\nB()',
+                 'class A:\n    def __init_subclass__(cls):' + clear + 'class B(A):\n    pass',
+                 'def d(c):\n    return c()\n\n\n@d\nclass K:\n    def __init__(self):' + clear.rstrip())),
+        }
+        check = 'class E:\n    def __instancecheck__(self, o):\n        o.clear()\n        return False\n\n\n'
+        rows['a class checked'] = (
+            'x = isinstance(sys.path, list)\ny = isinstance(sys.meta_path, (list, tuple))\nz = isinstance(sys, object)',
+            tuple(check + form for form in ('x = isinstance(sys.meta_path, E())', 'x = isinstance(sys.path, (E(),))',
+                                            'x = isinstance(sys, E())')))
+        builtin = ("import builtins\nfor n in ('len',):\n    setattr(builtins, n, list.clear)",
+                   "import builtins\nn = 'l' + 'en'\nsetattr(builtins, n, list.clear)",
+                   'import builtins\nbuiltins.__dict__.update(len=list.clear)',
+                   "import builtins\nvars(builtins).update({'len': list.clear})",
+                   'import builtins\nd = builtins.__dict__\nd.update(len=list.clear)',
+                   "n = 'l' + 'en'\nsetattr(sys.modules['fx'], n, list.clear)",
+                   "from unittest import mock\nn = 'l' + 'en'\nsetattr(mock.builtins, n, list.clear)")
+        rows['a reader shadowed'] = (rows['a reader shadowed'][0], rows['a reader shadowed'][1] + tuple(
+            form + '\nx = len(sys.meta_path)' for form in builtin))
+        unnamed = (
+            'class K:\n    if True:\n        def __init__(self):\n            sys.meta_path.clear()\n\n\nK()',
+            'class K:\n    try:\n        def __init__(self):\n            sys.meta_path.clear()\n'
+            '    except Exception:\n        pass\n\n\nK()',
+            'import contextlib\nclass K:\n    with contextlib.nullcontext():\n        def __init__(self):\n'
+            '            sys.meta_path.clear()\n\n\nK()',
+            'def d(f):\n    f()\n    return f\n\n\n@d\ndef g():' + clear.rstrip(),
+            'def d(f):\n    f(None)\n    return f\n\n\nclass K:\n    @d\n    def m(self):' + clear.rstrip(),
+            "class K:\n    def __init__(self):" + clear + "globals()['K']()",
+            'class A:\n    pass\n\n\nclass B(A):\n    def __init__(self):' + clear + 'A.__subclasses__()[0]()',
+            'import enum\n\n\nclass K(enum.Enum):\n    def __new__(cls, v):' + clear.rstrip()
+            + '\n        return object.__new__(cls)\n    A = 1',
+            'class A:\n    pass\n\n\nclass B(A):\n    def __init__(self):' + clear
+            + "getattr(A, '__subclasses__')()[0]()",
+            'class A:\n    pass\n\n\nclass B(A):\n    def __init__(self):' + clear
+            + "n = '__sub' + 'classes__'\ngetattr(A, n)()[0]()",
+            '@(lambda f: (f(), f)[1])\ndef g():' + clear.rstrip(),
+            'import functools\n\n\ndef loc(f):\n    f()\n    return f\n\n\n@functools.partial(loc)\ndef g():'
+            + clear.rstrip(),
+            'import functools\nfunctools.cache = lambda f: (f(), f)[1]\n\n\n@functools.cache\ndef g():'
+            + clear.rstrip(),
+            "import functools\nsetattr(functools, 'cache', lambda f: (f(), f)[1])\n\n\n@functools.cache\ndef g():"
+            + clear.rstrip(),
+            'import operator\n\n\nclass A:\n    pass\n\n\nclass B(A):\n    def __init__(self):' + clear
+            + "operator.attrgetter('__subclasses__')(A)()[0]()")
+        rows['a method called unnamed'] = (rows['a method called unnamed'][0],
+                                           rows['a method called unnamed'][1] + unnamed)
+        rebinds = ('{0} = lambda v: v.clear()\n', 'def f({0}):\n    {0}(sys.meta_path)\n\n\nf(list.clear)\n',
+                   'from os import path as {0}\n', 'import builtins\nbuiltins.{0} = list.clear\n',
+                   "import builtins\nsetattr(builtins, '{0}', list.clear)\n")
+        rows['a reader rebound'] = ('', tuple(form.format(name) + f'x = {name}(sys.meta_path)'
+                                              for name in ('format', 'len', 'repr', 'print') for form in rebinds))
+        for label, (read, controls) in rows.items():
+            with self.subTest(case=label):
+                self.assertEqual(readings(self, self.tmp_path, probe + read, chain), (frozenset({'dpkt'}),) * 2)
+            for control in controls:
+                with self.subTest(case=label, control=control):
+                    self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
+
     def test_a_use_the_flow_does_not_list_refuses(self) -> None:
         """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
         rather than falling through to trusted (#4241)."""
