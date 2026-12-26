@@ -337,6 +337,9 @@ place of the images. A hosted runner is already a fresh VM per job, so container
 add a build per version and no isolation. `native.sh` builds the virtualenvs the
 `Dockerfile` builds, with `pypcap` where `python-images.txt`'s column says so, runs
 `benchmark.py` in each and `report.py` over them all, with `run.sh`'s exit statuses.
+It first runs `util/python_floor.py` on each version's interpreter and drops a version
+below the checked-out tree's `requires-python` with a notice; with every version below
+it, it exits `4` and builds nothing (#4259).
 The workflow measures the engines' interpreters from `.github/python-versions.toml`, all
 in one job, since the per-version table's absolute times compare only within one
 machine, and posts the ratio table to the `benchmark: weekly engine benchmark report`
