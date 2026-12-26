@@ -26,7 +26,6 @@ gone once the ``with`` block exits, even on failure.
 from __future__ import annotations
 
 import importlib.util
-import sys
 import unittest
 import warnings
 from typing import TYPE_CHECKING
@@ -35,7 +34,7 @@ from unittest import mock
 if TYPE_CHECKING:
     from typing import Any
 
-#: Test tier (#1958): branches on the running interpreter's version or implementation.
+#: Test tier (#1958): metaclass and ABC machinery.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -114,25 +113,21 @@ class ProtocolCodeOptInTests(unittest.TestCase):
         register.assert_not_called()
         self.assertIn('codes', str(caught.exception))
 
-    def test_name_keyword_collision_is_pinned_per_python_version(self) -> None:
-        """``name=`` collides with :meth:`abc.ABCMeta.__new__` on 3.10, not 3.11+.
+    def test_name_keyword_reaches_the_guard(self) -> None:
+        """``name=`` is refused as an unrecognised keyword.
 
         Mirrors ``test_reassembly_subclass_rejects_unrecognised_keyword`` in
         ``tests/foundation/reassembly/test_reassembly_base.py``: ``mcls``,
-        ``name``, ``bases`` and ``namespace`` are positional-or-keyword on
-        3.10 and positional-only from 3.11, so the same misspelled keyword
-        surfaces a different exception depending on interpreter version.
-        ``Protocol``/``ProtocolBase`` never gave ``name`` a meaning, so this
-        is purely about which exception reaches the caller, not a real
-        keyword clash in the API.
+        ``name``, ``bases`` and ``namespace`` of :meth:`abc.ABCMeta.__new__`
+        are positional-only from the 3.11 floor (#3699), so the keyword reaches
+        the guard. ``Protocol``/``ProtocolBase`` never gave ``name`` a meaning.
         """
         from pcapkit.protocols.internet.internet import Internet
         from pcapkit.utilities.exceptions import UnsupportedCall
 
-        expected = UnsupportedCall if sys.version_info >= (3, 11) else TypeError
         with mock.patch('pcapkit.foundation.registry.protocols.register_protocol_code') as register:
-            with self.assertRaises(expected):
-                class Collides(Internet, name='collides-with-ABCMeta-on-3.10'):
+            with self.assertRaises(UnsupportedCall):
+                class Misnamed(Internet, name='name-is-not-a-registry-keyword'):
                     __layer__ = 'Internet'
 
         register.assert_not_called()

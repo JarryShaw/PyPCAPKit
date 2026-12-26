@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import importlib.util
 import pathlib
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
 from tests._support import reimport_once_per_class
 
-#: Test tier (#1958): branches on the running interpreter's version or implementation.
+#: Test tier (#1958): metaclass and ABC machinery.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -273,14 +272,11 @@ class TraceFlowBaseTests(unittest.TestCase):
         register.assert_not_called()
         self.assertIn('traceflow', str(caught.exception))
 
-        # ``name=`` is the mistake a user makes, by analogy with
-        # ``Engine``, and it is one of the four colliding names -- so which
-        # exception surfaces is version-dependent. Pinned rather than skipped.
-        expected = UnsupportedCall if sys.version_info >= (3, 11) else TypeError
+        # ``name=`` is the mistake a user makes, by analogy with ``Engine``.
         with mock.patch('pcapkit.foundation.extraction.Extractor.register_traceflow') as register:
-            with self.assertRaises(expected):
-                class Collides(TraceFlow[str, DummyBuffer, DummyIndex, DummyPacket],
-                               name='collides-with-ABCMeta-on-3.10'):
+            with self.assertRaises(UnsupportedCall):
+                class Misnamed(TraceFlow[str, DummyBuffer, DummyIndex, DummyPacket],
+                               name='name-is-not-a-registry-keyword'):
                     def dump(self, packet: DummyPacket) -> None:
                         self.trace(packet)
 

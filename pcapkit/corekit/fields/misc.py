@@ -2,13 +2,13 @@
 """miscellaneous field class"""
 
 import io
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, TypeVar, cast
 
 from pcapkit.corekit.fields.field import FieldBase
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_pending
 from pcapkit.corekit.sentinels import NO_VALUE
-from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.exceptions import FieldError, NoDefaultValue
 from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 

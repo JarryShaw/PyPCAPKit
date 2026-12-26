@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.reassembly.data import Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = [
     'DatagramID', 'Datagram', 'Run', 'Buffer', 'BufferID',
@@ -30,7 +29,7 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID -- one direction of a TCP connection, its source address and port
 #: and its destination address and port, as for TCP reassembly.
-BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int]
+BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
 
 
 @info_final

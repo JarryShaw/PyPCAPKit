@@ -1,27 +1,22 @@
 # -*- coding: utf-8 -*-
-"""#2040: the ``crypto`` and ``all`` extras cap ``cryptography`` on PyPy below 3.11, and only there.
+"""#2040, #3699: the ``crypto`` and ``all`` extras ask for ``cryptography`` uncapped everywhere.
 
-45.0.7 is the newest ``cryptography`` with a manylinux ``pp310`` wheel. Without
-the cap pip on the ``pypy3.10`` leg builds the newest release's sdist, which
-fails, so the leg never runs a test. Each environment below gets exactly one live
+#2040 capped it below 46 on PyPy older than 3.11, the newest release with a
+manylinux ``pp310`` wheel. At the 3.11 floor (#3699) no such PyPy installs this
+package, so the cap went with it. Each environment below gets exactly one live
 ``cryptography`` requirement from each extra, read from :file:`pyproject.toml`
-and evaluated with :mod:`packaging.markers`: capped on PyPy 3.10, uncapped on
-PyPy 3.11 and on CPython 3.10.
+and evaluated with :mod:`packaging.markers`, and none is capped.
 
 """
 
 from __future__ import annotations
 
 import pathlib
+import tomllib
 import unittest
 
 from packaging.requirements import Requirement
 from packaging.version import Version
-
-try:
-    import tomllib
-except ImportError:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
 
 #: Test tier (#1958): reads pyproject.toml, which is the same on every interpreter.
 __tier__ = 'LATEST'
@@ -29,10 +24,9 @@ __tier__ = 'LATEST'
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PYPROJECT = ROOT / 'pyproject.toml'
 
-#: The newest release with a manylinux ``pp310`` wheel, and the first without one.
-LAST_PP310 = Version('45.0.7')
+#: The first release with no manylinux ``pp310`` wheel, which #2040's cap excluded.
 FIRST_WITHOUT = Version('46.0.0')
-#: The release ``pypy3.10`` resolves to without the cap, whose sdist fails there.
+#: The release ``pypy3.10`` resolved to without the cap.
 NEWEST = Version('50.0.2')
 
 
@@ -51,13 +45,11 @@ def env(implementation: 'str', python: 'str') -> 'dict[str, str]':
 
 
 ENVS = {
-    'PyPy 3.10': env('PyPy', '3.10'),
     'PyPy 3.11': env('PyPy', '3.11'),
-    'CPython 3.10': env('CPython', '3.10'),
+    'CPython 3.11': env('CPython', '3.11'),
 }
 
 
-@unittest.skipIf(tomllib is None, 'tomllib, which reads pyproject.toml, needs Python 3.11+')
 class TestCryptographyCap(unittest.TestCase):
     """Which ``cryptography`` each extra asks for, per interpreter."""
 
@@ -77,20 +69,12 @@ class TestCryptographyCap(unittest.TestCase):
                          f'not one: {[str(requirement) for requirement in found]}')
         return found[0]
 
-    def test_pypy310_is_capped_at_the_last_release_with_a_pp310_wheel(self) -> 'None':
+    def test_every_interpreter_stays_uncapped(self) -> 'None':
         for extra in ('crypto', 'all'):
-            with self.subTest(extra=extra):
-                specifier = self.live(extra, 'PyPy 3.10').specifier
-                self.assertIn(LAST_PP310, specifier)
-                self.assertIn(Version('3.4'), specifier)
-                self.assertNotIn(FIRST_WITHOUT, specifier)
-                self.assertNotIn(NEWEST, specifier)
-
-    def test_every_other_interpreter_stays_uncapped(self) -> 'None':
-        for extra in ('crypto', 'all'):
-            for name in ('PyPy 3.11', 'CPython 3.10'):
+            for name in ENVS:
                 with self.subTest(extra=extra, env=name):
                     specifier = self.live(extra, name).specifier
+                    self.assertIn(FIRST_WITHOUT, specifier)
                     self.assertIn(NEWEST, specifier)
                     self.assertIn(Version('3.4'), specifier)
                     self.assertNotIn(Version('3.3'), specifier)

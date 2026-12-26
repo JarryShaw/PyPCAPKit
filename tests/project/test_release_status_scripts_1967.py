@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_release_gates import job_blocks
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
 from util import release_status
 
 if TYPE_CHECKING:

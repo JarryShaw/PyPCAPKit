@@ -4,13 +4,13 @@
 import operator
 import urllib.parse as urllib_parse
 from typing import TYPE_CHECKING, Any, Generic, TypeVar
+from urllib.parse import unquote
 
 from pcapkit.corekit.fields.field import Field
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities.chardet import detect
-from pcapkit.utilities.compat import Dict, unquote
 from pcapkit.utilities.exceptions import FieldValueError
 
 __all__ = [
@@ -259,7 +259,7 @@ class DecodedString(str):
         return str(self), self.raw
 
 
-class BitField(_TextField[Dict[str, Any]]):
+class BitField(_TextField[dict[str, Any]]):
     """Bit value for protocol fields.
 
     Args:

@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
 
 if TYPE_CHECKING:
     from typing import Callable, Optional

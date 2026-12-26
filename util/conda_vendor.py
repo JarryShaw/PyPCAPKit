@@ -83,7 +83,6 @@ FILE = ROOT / 'conda' / 'requirements.txt'
 CONDA_FORGE = {
     'aenum': 'aenum',
     'chardet': 'chardet',
-    'typing-extensions': 'typing_extensions',
 }
 #: The platforms the package installs on, by conda subdir, as ``sys.platform``,
 #: ``platform.system()`` and ``platform.machine()`` read there, for the markers

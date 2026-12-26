@@ -16,7 +16,8 @@ import collections.abc
 import io
 import itertools
 import sys
-from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast, final
 
 from pcapkit.corekit.decorators import prepare
 from pcapkit.corekit.fields.collections import ListField, OptionField
@@ -27,7 +28,6 @@ from pcapkit.corekit.fields.strings import PaddingField
 from pcapkit.corekit.infoclass import FinalisedState
 from pcapkit.corekit.schema.short_read import Cut, cut_at, cut_pending, record_cut
 from pcapkit.corekit.sentinels import NO_VALUE
-from pcapkit.utilities.compat import Mapping, final
 from pcapkit.utilities.exceptions import (NoDefaultValue, ProtocolError, ProtocolUnbound,
                                           SchemaError, stacklevel)
 from pcapkit.utilities.importlib import import_lock
@@ -85,13 +85,9 @@ def schema_final(cls: '_ST', *, _finalised: 'bool' = True) -> '_ST':
     Notes:
         Use it on the *final* class only. With ``_finalised=True`` it seals the
         class against *subclassing*, which :meth:`Schema.__init_subclass__`
-        enforces, and marks it with :func:`~pcapkit.utilities.compat.final`, so
+        enforces, and marks it with :func:`typing.final`, so
         ``@schema_final`` implies ``@final``; writing both is harmless.
-        :meth:`Schema.__new__` refuses ``@final`` *without* this decorator,
-        where ``@final`` is :func:`~pcapkit.utilities.compat.final`, or
-        :func:`typing.final` on Python 3.11 and up. Below 3.11,
-        :func:`typing.final` sets no ``__final__`` (gh-90500), so a class
-        marked with it is not refused.
+        :meth:`Schema.__new__` refuses ``@final`` *without* this decorator.
 
         Applying it to the same class a second time only warns, and the class
         comes back finalised and usable.
@@ -873,7 +869,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
     def __init_subclass__(cls, /, *args: 'Any', **kwargs: 'Any') -> 'None':
         """Refuse to derive from a finalised schema.
 
-        :func:`~pcapkit.utilities.compat.final` only informs the type checker:
+        :func:`typing.final` only informs the type checker:
         it records ``__final__`` and leaves the class subclassable. A schema
         :func:`schema_final` finalises carries an ``__init__`` generated from
         its :attr:`__fields__` at that moment, which cannot set a field a
@@ -926,7 +922,7 @@ class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=Schem
 
         Raises:
             SchemaError: If ``cls`` was marked with
-                :func:`~pcapkit.utilities.compat.final` but never finalised by
+                :func:`typing.final` but never finalised by
                 :func:`schema_final`, i.e. it carries ``__final__`` in its own
                 ``__dict__`` without
                 :attr:`~pcapkit.corekit.infoclass.FinalisedState.FINAL`.

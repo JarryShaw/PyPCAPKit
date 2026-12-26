@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import importlib.util
-import sys
 import unittest
 from typing import Tuple
 from unittest import mock
 
-#: Test tier (#1958): branches on the running interpreter's version or implementation.
+#: Test tier (#1958): metaclass and ABC machinery.
 __tier__ = 'ALL'
 
 RUNTIME_DEPS = ('tbtrim', 'aenum', 'chardet', 'dictdumper')
@@ -219,15 +218,11 @@ class ReassemblyBaseTests(unittest.TestCase):
         register.assert_not_called()
         self.assertIn('reassembly', str(caught.exception))
 
-        # ``name=`` is the mistake a user makes, by analogy with
-        # ``Engine``, and it is one of the four colliding names -- so which
-        # exception surfaces is version-dependent. Pinned rather than skipped, so
-        # the behaviour below 3.11 is recorded rather than merely untested.
-        expected = UnsupportedCall if sys.version_info >= (3, 11) else TypeError
+        # ``name=`` is the mistake a user makes, by analogy with ``Engine``.
         with mock.patch('pcapkit.foundation.extraction.Extractor.register_reassembly') as register:
-            with self.assertRaises(expected):
-                class Collides(Reassembly[DummyPacket, DummyDatagram, Tuple[str], DummyBuffer],
-                               name='collides-with-ABCMeta-on-3.10'):
+            with self.assertRaises(UnsupportedCall):
+                class Misnamed(Reassembly[DummyPacket, DummyDatagram, Tuple[str], DummyBuffer],
+                               name='name-is-not-a-registry-keyword'):
                     def reassembly(self, info: DummyPacket) -> None:
                         super().reassembly(info)
 

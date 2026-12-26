@@ -34,7 +34,7 @@ from unittest import mock
 
 from tests._support import scale_timeout
 from tests._workflows import job, steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
 from util import release_conda
 
 if TYPE_CHECKING:

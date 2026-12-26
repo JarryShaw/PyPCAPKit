@@ -12,7 +12,6 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.utilities import config
-from pcapkit.utilities.compat import List
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
@@ -128,7 +127,7 @@ class _FieldReads:
         return getattr(self._option, name)
 
 
-class ListField(FieldBase[List[_TL]], Generic[_TL]):
+class ListField(FieldBase[list[_TL]], Generic[_TL]):
     """Field list for protocol fields.
 
     Args:

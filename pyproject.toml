@@ -6,8 +6,8 @@ requires = [
     # package as untyped (#2062). Measured on both sides of the bump. It is also
     # above 62.3.0, the floor for ``package-data`` globs that read ``**`` as any
     # depth, which the ``pcapkit._extern`` entry below needs (#1814) -- 61.0.0
-    # and 62.2.0 read it as ``*``, measured. 69.0.0 still
-    # supports Python 3.8, the ``requires-python`` floor.
+    # and 62.2.0 read it as ``*``, measured. 69.0.0 supports Python 3.11, the
+    # ``requires-python`` floor.
     "setuptools>=69.0.0",
 ]
 build-backend = "setuptools.build_meta"
@@ -27,18 +27,16 @@ maintainers = [
     { name="Jarry Shaw" },
 ]
 license = { text="BSD 3-Clause License" }
-# 3.8 is the floor (#2051): the sources use 3.8 syntax (assignment expressions,
-# positional-only parameters) and nothing converts them for an older Python, as
-# the ``bpc-*`` backport tools are no longer maintained. No upper bound: there is no
-# Python 4 for one to exclude, and a cap here is copied into the metadata of
-# every project that depends on this one.
+# 3.11 is the floor (#3699): DictDumper 1.0, which ``dependencies`` below
+# requires, imports ``typing.Self`` at run time and declares ``>=3.11`` itself. No
+# upper bound: there is no Python 4 for one to exclude, and a cap here is copied
+# into the metadata of every project that depends on this one.
 #
 # CI sorts versions into tiers (#1633), declared in .github/python-versions.toml
 # (#1660), which a tier change edits. **3.11 through 3.15** are supported and
-# blocking. **3.8 through 3.10** are KTLO: end-of-life, still built and tested,
-# never blocking, and a failure there is a warning on a green leg (#1672). The
-# ``PCAP_CT`` extra needs 3.10 regardless.
-requires-python = ">=3.8"
+# blocking. **3.8 through 3.10** are KTLO for the 1.12 releases alone, whose floor
+# is 3.8: pip installs nothing below this one.
+requires-python = ">=3.11"
 description = "PyPCAPKit: comprehensive network packet analysis library"
 readme = { file = "README.md", content-type = "text/markdown" }
 keywords = [ "network", "pcap", "packet" ]
@@ -55,10 +53,8 @@ classifiers = [
     "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    # The supported tier only (#1633). A version classifier is a claim of
-    # support, which the KTLO tier (3.8-3.10) is by definition not: its tests
-    # may fail, as a warning that blocks nothing. ``requires-python`` above is
-    # what keeps those versions installable.
+    # The supported tier only (#1633): a version classifier is a claim of
+    # support, which the KTLO tier (3.8-3.10), below the floor, is not.
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -78,9 +74,6 @@ dependencies = [
     "chardet",               # for bytes decode
     "aenum",                 # for const types
     "tbtrim>=0.2.1",         # for refined exceptions
-
-    # version compatibility
-    "typing-extensions; python_version < '3.11'",
 ]
 
 [project.urls]
@@ -99,18 +92,15 @@ cli = [ "emoji" ]
 # for ESP payload decryption and HIP signature verification, c.f.
 # pcapkit.protocols.internet.esp.protocol and pcapkit.protocols.internet.hip.protocol
 #
-# Capped below 46 on PyPy older than 3.11 (#2040): 45.0.7 is the newest release
-# with a manylinux ``pp310`` wheel, and the newest release's sdist build stops at
-# PyO3's minimum, 3.11. On PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
-# 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats both
-# lines.
+# Uncapped on PyPy too: on PyPy 8.1.1 no wheel matches ``pypy312_pp81``, and
+# 51.0.1's sdist builds with Rust and imports (#3461). ``all`` below repeats the
+# line.
 #
 # ``gostcrypto`` carries the block ciphers and HMAC-Streebog that ESP's RFC 9227
 # suites run on (#3009). It is pinned to the release every leg runs, so another
 # release is taken by a change of its own; ``all`` repeats the pin too.
 crypto = [
-    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
-    "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "cryptography>=3.4",
     "gostcrypto==1.2.5",
 ]
 # for pycrate's ASN.1 codecs: the aligned PER of the 3GPP and O-RAN application
@@ -176,19 +166,13 @@ PyPCAP = [ "pypcap; python_version < '3.12'" ]
 # what supplies the ctypes bindings this engine runs on, and that should not be
 # implicit in a transitive dependency.
 #
-# The ``>= '3.10'`` marker is the same courtesy as the ceilings above, pointing
-# the other way. Taken from the wheel metadata rather than guessed: ``pcap-ct``
-# 1.3.0b3 declares ``Requires-Python: <4.0.0,>=3.9.0`` and ``libpcap``
-# 1.11.0b29 declares ``<4.0.0,>=3.10.0``, so 3.10 is the binding floor. The
-# marker is load-bearing rather than decorative, because this project's own
-# ``requires-python`` is ``>=3.8`` (see the note above it): without the
-# marker, ``pip install pypcapkit[PCAP_CT]`` on a 3.8 or 3.9 interpreter would try
-# to resolve two distributions that exclude it and fail the whole install, where
-# with it the extra simply resolves to nothing there. CI installs it only in
-# engine-tests' PCAP_CT cell, on 3.10 upwards, so the marker excludes none of those.
+# No ``python_version`` marker: from the wheel metadata, ``pcap-ct`` 1.3.0b3
+# declares ``Requires-Python: <4.0.0,>=3.9.0`` and ``libpcap`` 1.11.0b29
+# ``<4.0.0,>=3.10.0``, both below this project's own ``requires-python``. CI
+# installs the extra only in engine-tests' PCAP_CT cell.
 PCAP_CT = [
-    "pcap-ct>=1.3.0b3; python_version >= '3.10'",
-    "libpcap>=1.11.0b29; python_version >= '3.10'",
+    "pcap-ct>=1.3.0b3",
+    "libpcap>=1.11.0b29",
 ]
 # pypcapfile 0.12.0's ``linklayer`` module imports :mod:`imp`, removed in Python
 # 3.12, and ``savefile`` imports ``linklayer`` -- so the package installs cleanly
@@ -229,12 +213,11 @@ vendor = [ "requests[socks]", "beautifulsoup4[html5lib]", "pycrate" ]
 # beta they did not ask for. Install either explicitly: ``pip install
 # pypcapkit[PyPCAP]`` or ``pip install pypcapkit[PCAP_CT]``.
 #
-# The two ``cryptography`` lines and ``gostcrypto`` are the ``crypto`` extra's, with
-# its PyPy cap (#2040) and pin (#3009).
+# The ``cryptography`` line and ``gostcrypto`` are the ``crypto`` extra's, with its
+# pin (#3009).
 all = [
     "emoji",
-    "cryptography>=3.4; platform_python_implementation != 'PyPy' or python_version >= '3.11'",
-    "cryptography>=3.4,<46; platform_python_implementation == 'PyPy' and python_version < '3.11'",
+    "cryptography>=3.4",
     "gostcrypto==1.2.5",
     "pycrate",
 ]
@@ -264,8 +247,8 @@ dev = [
 ]
 docs = [
     # Sphinx 9.0 is the first to register the hyphenated version-directive
-    # aliases, and none that has them runs below 3.11 (#3923).
-    "Sphinx>=9.0; python_version >= '3.11'", "furo",
+    # aliases (#3923).
+    "Sphinx>=9.0", "furo",
     # Pinned to the release ``docs/requirements.txt`` pins, because
     # ``docs/source/conf.py`` imports that release's private modules and is
     # written against it alone (#1856). tests/project/test_docs_typehints_pin_1856_unit.py

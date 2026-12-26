@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """#3201, #3461: which ``cryptography`` the ``crypto`` and ``all`` extras ask for on PyPy.
 
-PyPy 3.10 is capped below 46 (#2040); PyPy 3.11 and 3.12 take the newest release,
-whose sdist builds and imports on PyPy 8.1.1 (#3461). Each extra's requirements are read from
+PyPy 3.11 and 3.12 take the newest release, whose sdist builds and imports on
+PyPy 8.1.1 (#3461); #2040's cap for PyPy 3.10 went with the 3.11 floor (#3699). Each extra's requirements are read from
 :file:`pyproject.toml` and evaluated with :mod:`packaging.markers`, in the marker
 environments of #2040's test. The same evaluation derives
 :data:`tests._dependency_gates.PYPY_EXCLUSIONS`, which the dependency-gate guard reads.
@@ -12,6 +12,7 @@ environments of #2040's test. The same evaluation derives
 from __future__ import annotations
 
 import pathlib
+import tomllib
 import unittest
 from typing import TYPE_CHECKING
 
@@ -26,11 +27,6 @@ from tests.project.test_pypy310_cryptography_cap_2040 import env
 if TYPE_CHECKING:
     from typing import Optional
 
-try:
-    import tomllib
-except ImportError:  # pragma: no cover
-    tomllib = None  # type: ignore[assignment]
-
 #: Test tier (#1958): reads pyproject.toml, which is the same on every interpreter.
 __tier__ = 'LATEST'
 
@@ -38,18 +34,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PYPROJECT = ROOT / 'pyproject.toml'
 VERSIONS = ROOT / '.github' / 'python-versions.toml'
 
-#: The first release with no manylinux ``pp310`` wheel, which #2040's cap excludes.
+#: The first release with no manylinux ``pp310`` wheel, which #2040's cap excluded.
 FIRST_WITHOUT_PP310 = Version('46.0.0')
 #: What each interpreter gets from each extra, in order.
 EXPECTED = (
     ('CPython', '3.12', 'included'),
-    ('PyPy', '3.10', 'capped'),
     ('PyPy', '3.11', 'included'),
     ('PyPy', '3.12', 'included'),
 )
 
 
-@unittest.skipIf(tomllib is None, 'tomllib, which reads pyproject.toml, needs Python 3.11+')
 class TestCryptographyOnPyPy312(unittest.TestCase):
     """Which ``cryptography`` each extra asks for, and what PyPy goes without."""
 

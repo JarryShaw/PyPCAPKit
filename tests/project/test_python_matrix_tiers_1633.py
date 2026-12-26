@@ -289,11 +289,13 @@ class TestTheSupportedTierBlocks(unittest.TestCase):
         listed = re.findall(r'"Programming Language :: Python :: (3\.\d+)"', text)
         self.assertEqual(listed, list(SUPPORTED))
 
-    def test_requires_python_is_the_oldest_ktlo_version(self) -> None:
-        """``requires-python`` is ``>=3.8`` (#2051), the oldest version a KTLO leg runs."""
+    def test_requires_python_is_the_oldest_supported_version(self) -> None:
+        """``requires-python`` is ``>=3.11`` (#3699), the oldest supported version; each KTLO version is below it."""
         text = (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
-        self.assertEqual(re.findall(r'(?m)^requires-python = (.+)$', text), ['">=3.8"'])
-        self.assertEqual(min(KTLO, key=lambda v: tuple(map(int, v.split('.')))), '3.8')
+        self.assertEqual(re.findall(r'(?m)^requires-python = (.+)$', text), ['">=3.11"'])
+        versions = {version: tuple(map(int, version.split('.'))) for version in SUPPORTED + KTLO}
+        self.assertEqual(min(SUPPORTED, key=versions.__getitem__), '3.11')
+        self.assertEqual([version for version in KTLO if versions[version] >= (3, 11)], [])
 
     def test_ci_timing_pairs_the_coverage_leg_with_supported_legs_only(self) -> None:
         spec = importlib.util.spec_from_file_location('ci_timing_1633', ROOT / 'util' / 'ci_timing.py')

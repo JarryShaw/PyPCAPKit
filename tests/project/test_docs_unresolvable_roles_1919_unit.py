@@ -165,18 +165,6 @@ class DeadTargetTests(unittest.TestCase):
 class DocumentedEntryTests(unittest.TestCase):
     """The names cited as contract (#1919) have an entry of their own."""
 
-    def test_compat_final_has_an_entry_under_its_module(self) -> 'None':
-        """``pcapkit.utilities.compat.final`` is what ``@info_final`` tells callers to use.
-
-        Written bare under the page's ``.. module:: pcapkit.utilities.compat``, so
-        it registers as that dotted name rather than as a doubled one (#1775).
-
-        """
-        page = (ROOT / 'docs' / 'source' / 'pcapkit' / 'utilities' / 'index.rst').read_text(
-            encoding='utf-8')
-        module = page.index('.. module:: pcapkit.utilities.compat')
-        self.assertRegex(page[module:], r'(?m)^\.\. function:: final\(')
-
     def test_enummeta_registry_is_documented(self) -> 'None':
         """The class-level ``registry`` that serves ``Option.registry[type]``."""
         page = (ROOT / 'docs' / 'source' / 'pcapkit' / 'protocols' / 'index.rst').read_text(

@@ -64,7 +64,7 @@ class FTPUnitTests(unittest.TestCase):
         """GitHub issue #884: pin every member's exact value and the member set.
 
         :class:`~pcapkit.protocols.application.ftp.protocol.Type` takes its values from
-        ``auto()``, which on a :class:`~pcapkit.utilities.compat.StrEnum`
+        ``auto()``, which on a :class:`enum.StrEnum`
         returns ``name.lower()``, so a change to ``_generate_next_value_``
         could silently alter these wire-visible strings without this test
         noticing unless every member and every value is asserted explicitly.

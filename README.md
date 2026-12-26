@@ -12,8 +12,8 @@ Compared with [Scapy](https://scapy.net), [DPKT](https://dpkt.readthedocs.io) an
 packet through a more *Pythonic* interface. Where that depth is not needed, the same
 interface drives those tools as third-party extraction engines.
 
-Requires **Python 3.8** or later. CI supports 3.11 to 3.15, and tests the end-of-life
-3.8 to 3.10 without letting a failure block anything. Their warnings and failures are
+Requires **Python 3.11** or later. CI supports 3.11 to 3.15, and never tests the
+end-of-life 3.8 to 3.10, which pip refuses to install on. Warnings and failures are
 reported in the [CI reports](https://github.com/JarryShaw/PyPCAPKit/discussions/categories/ci-reports)
 discussions.
 
@@ -56,14 +56,14 @@ pip install "pypcapkit[DPKT,crypto]"
 | Extra | Installs | For |
 |---|---|---|
 | `cli` | `emoji` | Emoji in the `--verbose` messages of `pcapkit-cli`, which are plain text without it |
-| `crypto` | `cryptography>=3.4`, capped `<46` on PyPy older than 3.11, and `gostcrypto==1.2.5` | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [AH](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html) AES-CMAC-96, AES-XCBC-MAC-96 and AES-GMAC ICVs and [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
+| `crypto` | `cryptography>=3.4` and `gostcrypto==1.2.5` | Decrypting [ESP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/esp.html#esp-algorithm-support) payloads, and verifying [AH](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/ah.html) AES-CMAC-96, AES-XCBC-MAC-96 and AES-GMAC ICVs and [HIP](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/internet/hip.html) signatures |
 | `asn1` | `pycrate` | Decoding and constructing [3GPP and O-RAN application protocol](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/ap.html), [SNMPv1](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/snmpv1.html), [SNMPv2c](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/snmpv2c.html) and [SNMPv3](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/snmpv3.html) messages and [DHCPv6](https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/application/dhcpv6.html)'s Kerberos options |
 | `all` | The requirements of `cli`, `crypto` and `asn1` | Those features together, without any engine |
 | `DPKT` | `dpkt` | Extracting with [`engine='dpkt'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.dpkt.DPKT) |
 | `Scapy` | `scapy>=2.6.0` | Extracting with [`engine='scapy'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.scapy.Scapy) |
 | `PyShark` | `pyshark` | Extracting with [`engine='pyshark'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pyshark.PyShark) |
 | `PyPCAP` | `pypcap`, on Python 3.11 or older | Extracting with [`engine='pypcap'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcap.PyPCAP) |
-| `PCAP_CT` | `pcap-ct>=1.3.0b3` and `libpcap>=1.11.0b29`, on Python 3.10 or later | Extracting with [`engine='pcap_ct'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT) |
+| `PCAP_CT` | `pcap-ct>=1.3.0b3` and `libpcap>=1.11.0b29` | Extracting with [`engine='pcap_ct'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pcap_ct.PCAP_CT) |
 | `PyPCAPFile` | `pypcapfile`, on Python 3.11 or older | Extracting with [`engine='pypcapfile'`](https://jarryshaw.github.io/PyPCAPKit/pcapkit/foundation/engines/3rdparty.html#pcapkit.foundation.engines.pypcapfile.PyPCAPFile) |
 
 `vendor`, `dev`, `docs` and `test` are for working on `pcapkit` itself, and are listed under

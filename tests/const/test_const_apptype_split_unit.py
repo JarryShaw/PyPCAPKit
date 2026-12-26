@@ -731,7 +731,7 @@ class AppTypeSplitTests(unittest.TestCase):
         (``tcp``, iterating **LSB-first**), which dispatched every composite
         containing it into the TCP registry whatever else it named. #759's fix
         decoded the bits through
-        :func:`~pcapkit.utilities.compat.show_flag_values` and answered
+        :func:`enum.show_flag_values` and answered
         :exc:`~pcapkit.utilities.exceptions.ProtocolError` naming every
         transport whose bit was set. The owner's ruling on #836 retires that
         decoding instead of refining it: with ``TransportProtocol`` not a flag,
@@ -879,8 +879,7 @@ class AppTypeSplitTests(unittest.TestCase):
         vendor update moves (GitHub issue #1820), so a member the sweep never
         reached still fails it.
 
-        "Multi-bit" is not checked with :func:`~pcapkit.utilities.compat.
-        show_flag_values`, decoding ``member.proto`` into its set bits:
+        "Multi-bit" is not checked with :func:`enum.show_flag_values`, decoding ``member.proto`` into its set bits:
         ``TransportProtocol``'s real values are sequential ``auto()`` values
         (``tcp=1, udp=2, sctp=3, dccp=4``; GitHub issue #860 step 2 PR 2), and
         ``sctp``'s own value, ``3``, is binary ``11`` -- two bits -- despite
@@ -1481,7 +1480,7 @@ class AppTypeSplitTests(unittest.TestCase):
         ``.get('bogus')`` mint 9, which is exactly ``1 | 8``, the bits ``tcp``
         and ``dccp`` declare there. A :meth:`AppType._dispatch` that decodes
         every ``proto`` through
-        :func:`~pcapkit.utilities.compat.show_flag_values`, genuine member or
+        :func:`enum.show_flag_values`, genuine member or
         not, then answers "tcp|dccp names 2 transport protocols" for a name
         that named neither. (A ``max_val * 2`` doubling mints 16 instead,
         keeping every minted value a fresh single bit.) Refusing the mint

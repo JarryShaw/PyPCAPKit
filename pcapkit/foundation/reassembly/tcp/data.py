@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.reassembly.data import Completion, Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = [
     'Packet', 'DatagramID', 'Datagram', 'HoleDescriptor',
@@ -32,7 +31,7 @@ if TYPE_CHECKING:
 _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID.
-BufferID: 'TypeAlias' = Tuple[_AT, int, _AT, int]
+BufferID: 'TypeAlias' = tuple[_AT, int, _AT, int]
 
 #: Open bound of the :class:`HoleDescriptor` list. A hole whose ``last`` is
 #: this value is still open above, and one whose ``first`` is its negation

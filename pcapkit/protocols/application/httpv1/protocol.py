@@ -41,6 +41,7 @@ HTTP/1.* message is:
 
 """
 import re
+from enum import StrEnum, auto
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.http.method import Method as Enum_Method
@@ -56,7 +57,6 @@ from pcapkit.protocols.application.httpv1.data import RequestHeader as Data_Requ
 from pcapkit.protocols.application.httpv1.data import ResponseHeader as Data_ResponseHeader
 from pcapkit.protocols.application.httpv1.schema import HTTPv1 as Schema_HTTP
 from pcapkit.utilities.chardet import detect
-from pcapkit.utilities.compat import StrEnum, auto
 from pcapkit.utilities.conformance import Rule, Rules
 from pcapkit.utilities.exceptions import ProtocolError
 

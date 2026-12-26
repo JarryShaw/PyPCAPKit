@@ -1663,8 +1663,7 @@ def follow_builtins_alias(app: 'Sphinx', modname: 'Optional[str]',  # pylint: di
                           attribute: str) -> 'Optional[str]':
     """Keep viewcode on the module that binds a name whose object reports :mod:`builtins`.
 
-    The ``BufferID`` aliases are subscripted ``Tuple``, and ``Tuple`` in
-    :mod:`pcapkit.utilities.compat` is the builtin :class:`tuple`, so each alias
+    The ``BufferID`` aliases are subscripted builtin :class:`tuple`, so each alias
     reports ``__module__ == 'builtins'``. viewcode followed that, recorded a
     module with no source, and listed it in its module index, which then linked a
     ``builtins.html`` that is never written (:issue:`1863`).

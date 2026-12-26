@@ -46,6 +46,7 @@ the Control Packets of `MQTT Version 3.1.1`_, the OASIS Standard of Protocol Lev
 
 """
 import inspect
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from pcapkit.const.mqtt.connect_return_code import ConnectReturnCode as Enum_ConnectReturnCode
@@ -68,7 +69,6 @@ from pcapkit.protocols.application.mqttv311.data import SubAck as Data_SubAck
 from pcapkit.protocols.application.mqttv311.data import Subscribe as Data_Subscribe
 from pcapkit.protocols.application.mqttv311.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv311.data import Unsubscribe as Data_Unsubscribe
-from pcapkit.utilities.compat import Mapping
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 

@@ -225,17 +225,13 @@ class TestStringFieldUnquote(unittest.TestCase):
     def test_unquote_decodes_as_python_3_9_does(self) -> None:
         self.check_table()
 
-    def test_unquote_is_the_compat_one(self) -> None:
-        """The field unquotes through :func:`pcapkit.utilities.compat.unquote`.
+    def test_unquote_is_the_urllib_one(self) -> None:
+        """The field unquotes through :func:`urllib.parse.unquote`, with no backport (#3699)."""
+        import urllib.parse
 
-        That is where the version gate lives, and
-        :mod:`tests.utilities.test_compat` runs both of its branches, the pre-3.9
-        one included, on every Python.
-        """
         from pcapkit.corekit.fields import strings
-        from pcapkit.utilities import compat
 
-        self.assertIs(strings.unquote, compat.unquote)
+        self.assertIs(strings.unquote, urllib.parse.unquote)
 
     def test_a_value_that_is_not_bytes_still_goes_to_urllib(self) -> None:
         """Only :obj:`bytes` take the 3.9 path; anything else goes to :mod:`urllib`.

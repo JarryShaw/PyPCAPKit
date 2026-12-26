@@ -49,7 +49,6 @@ import importlib.util
 import inspect
 import pkgutil
 import re
-import sys
 import unittest
 from typing import TYPE_CHECKING
 
@@ -61,7 +60,7 @@ from tests.const import census
 if TYPE_CHECKING:
     from typing import Optional
 
-#: Test tier (#1958): branches on the running interpreter's version or implementation.
+#: Test tier (#1958): enum mechanics.
 __tier__ = 'ALL'
 
 #: An integer no wire field in the library is wide enough to carry. Shared with
@@ -257,12 +256,8 @@ class _StdIntEnum(enum.IntEnum):
     A = 0
 
 
-class _StdStrEnum(str, enum.Enum):
-    """A built-in string enumeration.
-
-    Spelled ``(str, enum.Enum)`` rather than :class:`enum.StrEnum`, which is
-    3.11+, because CI tests 3.8-3.10 (KTLO, #1633).
-    """
+class _StdStrEnum(enum.StrEnum):
+    """A built-in string enumeration."""
 
     A = 'a'
 
@@ -612,7 +607,6 @@ class ConstFlagCompositeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             TransportProtocol(0x10)
 
-    @unittest.skipIf(sys.version_info < (3, 11), 'enum.STRICT is 3.11+')
     def test_a_bounded_flag_matches_the_built_in_under_its_strict_boundary(self) -> None:
         """Where the built-in flag parity claim lands.
 

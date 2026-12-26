@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.reassembly.data import Completion, Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = [
     'Packet', 'DatagramID', 'Datagram', 'Buffer', 'BufferID',
@@ -31,7 +30,7 @@ if TYPE_CHECKING:
 _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 
 #: Buffer ID.
-BufferID: 'TypeAlias' = Tuple[_AT, _AT, int, 'TransType']
+BufferID: 'TypeAlias' = tuple[_AT, _AT, int, 'TransType']
 
 
 @info_final

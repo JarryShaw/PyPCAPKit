@@ -4,12 +4,12 @@
 import collections.abc
 import datetime
 import decimal
+from decimal import localcontext
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.infoclass import info_final
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.protocols.data import Data, Protocol
-from pcapkit.utilities.compat import localcontext
 
 __all__ = [
     'PCAPNG',

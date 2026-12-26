@@ -14,6 +14,7 @@ Network News Transfer Protocol (NNTP) [:rfc:`3977`] at TCP port 119
 .. versionadded:: 1.12.0
 
 """
+from enum import StrEnum, auto
 from typing import TYPE_CHECKING
 
 from pcapkit.const.nntp.command import Command as Enum_Command
@@ -33,7 +34,6 @@ from pcapkit.protocols.application.nntp.data import Block as Data_Block
 from pcapkit.protocols.application.nntp.data import Command as Data_Command
 from pcapkit.protocols.application.nntp.data import Response as Data_Response
 from pcapkit.protocols.application.nntp.schema import NNTP as Schema_NNTP
-from pcapkit.utilities.compat import StrEnum, auto
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import block_end, join_lines, split_lines, unstuff

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""#3862: Lint's pylint checks against the 3.8 floor, and its summary says when it found nothing.
+"""#3862: Lint's pylint checks against the requires-python floor, and its summary says when it found nothing.
 
 * :class:`TestTheFloor`: the Makefile's ``PYLINT_FLAGS`` pass ``requires-python``'s
   floor as ``--py-version``. pylint otherwise assumes the Python it runs on, the
@@ -45,7 +45,7 @@ class TestTheFloor(unittest.TestCase):
         [flags] = re.findall(r'(?m)^PYLINT_FLAGS = (.*)$', (ROOT / 'Makefile').read_text(encoding='utf-8'))
         floor = re.findall(r'(?m)^requires-python = ">=([\d.]+)"$',
                            (ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
-        self.assertEqual(floor, ['3.8'])
+        self.assertEqual(floor, ['3.11'])
         self.assertEqual(re.findall(r'--py-version[= ](\S+)', flags), floor)
 
 

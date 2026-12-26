@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING, Generic, Optional, TypeVar
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.packet import DeferredPacket
 from pcapkit.foundation.traceflow.data import Deferred
-from pcapkit.utilities.compat import Tuple
 
 __all__ = ['End', 'Direction', 'BufferID', 'Packet', 'Buffer', 'Index']
 
@@ -37,12 +36,12 @@ _AT = TypeVar('_AT', 'IPv4Address', 'IPv6Address')
 #: and its peer's port. Every packet sent to it carries that tag
 #: (:rfc:`9260#section-8.5`), whatever address it is sent to
 #: (:rfc:`9260#section-6.4`).
-End: 'TypeAlias' = Tuple[int, int, int]
+End: 'TypeAlias' = tuple[int, int, int]
 
 #: One direction of an association, i.e. ``(end, inbound)``.
 #:
 #: The packets sent to ``end`` if ``inbound``, else the packets it sends.
-Direction: 'TypeAlias' = Tuple[End, bool]
+Direction: 'TypeAlias' = tuple[End, bool]
 
 #: Buffer ID, i.e. ``(port, tag, port, tag)``.
 #:
@@ -50,7 +49,7 @@ Direction: 'TypeAlias' = Tuple[End, bool]
 #: its destination's, a tag the packet did not carry :data:`None`. A plain
 #: :obj:`tuple`, as :data:`TCP's <pcapkit.foundation.traceflow.tcp.data.BufferID>`
 #: is, for the same reason.
-BufferID: 'TypeAlias' = Tuple[int, Optional[int], int, Optional[int]]
+BufferID: 'TypeAlias' = tuple[int, Optional[int], int, Optional[int]]
 
 
 @info_final

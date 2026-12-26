@@ -28,7 +28,7 @@ import unittest
 
 from tests._support import scale_timeout
 from tests._workflows import load, steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 UTIL = ROOT / 'util'

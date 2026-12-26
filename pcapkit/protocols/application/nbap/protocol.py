@@ -25,6 +25,7 @@ enumerations of those fields, and its own data model,
 .. versionadded:: 1.12.0
 
 """
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from aenum import IntEnum
@@ -35,7 +36,6 @@ from pcapkit.corekit.enum import EnumLookup
 from pcapkit.protocols.application.ap.protocol import AP, Criticality, _convert, _revert
 from pcapkit.protocols.application.ap.schema import AP as Schema_AP
 from pcapkit.protocols.application.nbap.data import NBAP as Data_NBAP
-from pcapkit.utilities.compat import StrEnum
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:

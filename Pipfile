@@ -37,11 +37,10 @@ cryptography = "*"
 # these two: ``allow_prereleases`` below stays commented out, since switching it
 # on would let every other package in this file resolve to a beta as well.
 #
-# The marker matches the PCAP_CT extra in pyproject.toml. ``libpcap`` 1.11.0b29
-# declares ``Requires-Python: <4.0.0,>=3.10.0``, which is the binding floor
-# (``pcap-ct`` itself allows 3.9).
-pcap-ct = {version = ">=1.3.0b3",markers = "python_version >= '3.10'"}
-libpcap = {version = ">=1.11.0b29",markers = "python_version >= '3.10'"}
+# No marker, as in the PCAP_CT extra in pyproject.toml: both declare a
+# ``Requires-Python`` below its floor.
+pcap-ct = ">=1.3.0b3"
+libpcap = ">=1.11.0b29"
 pypcapfile = "*"
 beautifulsoup4 = {extras = ["html5lib"],version = "*"}
 requests = {extras = ["socks"],version = "*"}
