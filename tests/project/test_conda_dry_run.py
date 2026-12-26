@@ -78,13 +78,14 @@ LEFT_OUT = {
 #: The one ``if:`` a dry-run job may carry, on the ``conda-test`` jobs, as Create Release has it.
 KEPT_IF = "${{ !cancelled() && needs.conda-build.result == 'success' }}"
 #: The ``if:``\ s the ``conda-test`` jobs' steps carry, by step and in order, as Create
-#: Release has them: each runs once the step before it succeeded, and the summary on
-#: a KTLO leg.
+#: Release has them: each runs once an earlier step succeeded, the install also waits
+#: for a leg at or above the tree's Python floor (#3699), and the summary on a KTLO leg.
 KEPT_STEP_IFS = [
     ("Pick the latest attempt's package", "${{ steps.download.outcome == 'success' }}"),
     ('Conda environment creation and activation', "${{ steps.pick.outcome == 'success' }}"),
     ('Index the local channel', "${{ steps.miniconda.outcome == 'success' }}"),
-    ('Install the conda package', "${{ steps.index.outcome == 'success' }}"),
+    ("Check the tree's Python floor", "${{ steps.miniconda.outcome == 'success' }}"),
+    ('Install the conda package', "${{ steps.index.outcome == 'success' && steps.floor.outputs.below != 'true' }}"),
     ('Test the conda package', "${{ steps.install.outcome == 'success' }}"),
     ('KTLO summary', '${{ !cancelled() && matrix.ktlo == true }}'),
 ]
