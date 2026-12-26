@@ -2024,12 +2024,30 @@ requiring nothing:
   by an unpacked assignment or ``:=`` too, as JarryShaw/DictDumper@9ce9f50 reads them
   (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
-  chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins`
-  is written, bound or passed on. A method's body runs where its class is read other
-  than as a base or an annotation, and a ``def``'s where a decorator is applied that is
-  not a builtin's name, an import chain the module never writes, or a call of one given
-  no ``lambda`` nor ``def`` or ``class`` of the module; a builtin's name an import binds
-  counts as an import (:issue:`4252`). An item of ``sys.modules`` by the module's own
+  chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
+  bound, or used other than read as below. Every probe refuses where a name an import
+  binds to :mod:`sys`, :mod:`os`, :mod:`importlib` or a module under it is bound again
+  in any scope, as a ``lambda``'s or a ``def``'s parameter (:issue:`4267`). It refuses
+  where a star import may bind the probe's head, and a star import leaves no reader
+  trusted. It refuses where the module uses a namespace whose owner the scan cannot
+  trace to an import, as ``print.__self__.__dict__``, other than to load an item of it,
+  call ``get``, ``copy``, ``keys``, ``values``, ``items``, ``__getitem__`` or
+  ``__contains__`` on it, test ``in`` it or take its ``len``, or to bind it, as
+  DictDumper's reader does, to a name outside a class body, in a module that reaches no
+  namespace of its own nor a frame's, as through ``globals()``, ``f_locals``,
+  ``__globals__``, ``sys.modules`` or ``import __main__``, and never spells the name as
+  a string or an attribute, whose every use is one of these. Such an owner counts as
+  :mod:`builtins` where its chain starts at a name the module never binds, or binds by a
+  loop, an unpacked assignment, a parameter or more than once, but not off a method's
+  ``self``, its first positional parameter with no default outside a ``staticmethod``,
+  so a method called unbound by any route, with a non-instance as ``self``, as
+  ``C.m(print)``, is not traced. A method's body runs where its class is read other than
+  as a base or an annotation, and a ``def``'s where a decorator is applied that is not a
+  builtin's name, an import chain the module never writes, or a call of one given no
+  ``lambda`` nor ``def`` or ``class`` of the module; a builtin's name an import binds
+  counts as an import (:issue:`4252`), and a write through a name bound to a module's
+  namespace, as ``d = vars(m)``, writes that module (:issue:`4267`). An item of
+  ``sys.modules`` by the module's own
   name is the module itself. Any other use refuses, as an argument, a return value, a
   container's item or a ``with`` item. Not read are a ``def`` run without its name, a
   ``setattr`` passed on, what an imported decorator runs, the namespace of a module
