@@ -27,7 +27,8 @@ requirements:
   host:
     - python {{ python }}.*
     - pip
-    - setuptools>=69.0.0
+    # Mirrors pyproject.toml's [build-system] floor (#4243).
+    - setuptools>=84.1.0
   # util/conda_vendor.py's CONDA_FORGE names these.
   run:
     - python >=3.11

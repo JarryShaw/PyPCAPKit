@@ -1396,6 +1396,7 @@ class _Decorators:
 
     def __init__(self, tree: 'ast.Module') -> None:
         self._imported, self._local = _imported(tree), _rebound(tree)
+        patchers = _call_aliases(tree, frozenset({'patch'}))
         roots, names, callables = set(), set(), set()  # type: set[str], set[str], set[str]
         for node in _walked(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -1408,6 +1409,27 @@ class _Decorators:
                 target, key = node.func.value, node.args[0] if node.args else None
             elif isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in ('setattr', 'delattr'):
                 target, key = (node.args[0] if node.args else None), (node.args[1] if len(node.args) > 1 else None)
+            elif isinstance(node, ast.Subscript) and not isinstance(node.ctx, ast.Load) and _namespace_of(node.value):
+                target, key = _namespace_of(node.value), _key(node)  # ``vars(m)['x'] = f`` (#4260)
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and node.func.attr not in _LEAVING and _namespace_of(node.func.value) is not None):
+                target = _namespace_of(node.func.value)  # ``m.__dict__.update(...)``
+            elif isinstance(node, ast.Call) and _patch_method(node, patchers) in ('', 'object', 'dict', 'multiple'):
+                method = _patch_method(node, patchers)
+                target = _argument(node, 0, 'in_dict' if method == 'dict' else 'target')
+                key = _argument(node, 1, 'attribute') if method == 'object' else None
+                if method in ('', 'dict') and isinstance(target, ast.Constant) and isinstance(target.value, str):
+                    head, _, key_name = target.value.replace(':', '.').rpartition('.')
+                    target, key = ast.Name(head.partition('.')[0] or key_name), ast.Constant(key_name)
+                elif isinstance(target, ast.JoinedStr) and target.values:  # an f-string, by what it spells
+                    head, tail = (str(getattr(target.values[index], 'value', '')).replace(':', '.')
+                                  for index in (0, -1))
+                    if isinstance(target.values[0], ast.Constant) and '.' in head:
+                        target = ast.Name(head.partition('.')[0])
+                    elif isinstance(target.values[-1], ast.Constant) and '.' in tail:
+                        key = ast.Constant(tail.rpartition('.')[2])  # its attribute, off a module it cannot spell
+                space = _namespace_of(target) if target is not None else None
+                target = target if space is None or space is target else space  # as ``patch.dict(vars(m))``
             else:
                 continue
             spelt = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '*'
@@ -1416,14 +1438,22 @@ class _Decorators:
                 roots.add(root.id)
                 spelt = '' if spelt == '*' else spelt
             names.add(spelt)
-        while True:  # a name bound to a ``lambda`` or to such a name
+        while True:  # a name bound to what holds a ``lambda`` or such a name, other than as what it calls (#4260)
             more = {name for name, bound in _bindings_of(tree).items() if name not in callables and any(
-                isinstance(value, ast.Lambda) or isinstance(value, ast.Name) and value.id in callables
-                for value in bound)}
+                value is not None and self._holds(value, callables) for value in bound)}
             if not more:
                 break
             callables |= more
         self._roots, self._names, self._callables = frozenset(roots), frozenset(names), frozenset(callables)
+
+    @staticmethod
+    def _holds(node: 'ast.AST', callables: 'Iterable[str]') -> 'bool':
+        """Whether ``node`` holds a ``lambda`` or a name in ``callables``, as a starred argument or an item does; a
+        call's function and a name ``node`` binds itself, such as a comprehension variable, do not count (#4260)."""
+        called = {id(item.func) for item in ast.walk(node) if isinstance(item, ast.Call)}
+        inner = {item.id for item in ast.walk(node) if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Store)}
+        return any(isinstance(item, ast.Lambda) or isinstance(item, ast.Name) and item.id in callables
+                   and item.id not in inner and id(item) not in called for item in ast.walk(node))
 
     def chain(self, node: 'ast.AST') -> 'bool':
         """Whether ``node`` is a name or attribute chain off one bound only by imports, which the module stores to,
@@ -1457,8 +1487,19 @@ def _literal(node: 'ast.AST') -> 'bool':
 def _rebound(tree: 'ast.Module') -> 'frozenset[str]':
     """Every name ``tree`` may rebind in any scope, which a reader called by it cannot be trusted as: one stored or
     deleted, as an attribute or an item by a string too, a ``def``, ``class``, import, parameter or capture, or
-    declared ``global`` or ``nonlocal`` (#4252)."""
+    declared ``global`` or ``nonlocal`` (#4252), but not a ``lambda``'s parameter its body never calls (#4260)."""
     found = set()  # type: set[str]
+    lambdas, kept = set(), set()  # type: set[str], set[str]
+    for node in _walked(tree):  # a ``lambda``'s parameter its body never calls rebinds no reader (#4260)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            spec = node.args
+            names = {item.arg for item in (*spec.posonlyargs, *spec.args, *spec.kwonlyargs, spec.vararg, spec.kwarg)
+                     if item is not None}
+            called = {call.func.id for call in ast.walk(node.body) if isinstance(call, ast.Call)
+                      and isinstance(call.func, ast.Name)} if isinstance(node, ast.Lambda) else names
+            lambdas |= names - called
+            kept |= names & called
+    lambdas -= kept
     for node in _walked(tree):
         if isinstance(node, (ast.Name, ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
             key = _key(node) if isinstance(node, ast.Subscript) else None
@@ -1467,7 +1508,7 @@ def _rebound(tree: 'ast.Module') -> 'frozenset[str]':
             found.update(node.names)
         elif isinstance(node, ast.alias):
             found.add((node.asname or node.name).partition('.')[0])
-        elif isinstance(node, ast.arg):
+        elif isinstance(node, ast.arg) and node.arg not in lambdas:
             found.add(node.arg)
         else:
             found.update(name for name in (getattr(node, 'name', None), getattr(node, 'rest', None))
@@ -1840,13 +1881,15 @@ class _Trust:
             root = node
             while isinstance(root, ast.Attribute):
                 root = root.value
+            parts = {part for path in self._reach(node) or () for part in path.split('.')[1:]}  # an alias too (#4260)
             return (isinstance(root, ast.Name) and root.id in _imported(self._tree) and not under(node, 'builtins')
-                    and not under(node, 'sys.modules') and not set(_dotted(node).split('.')[1:]) & {
+                    and not under(node, 'sys.modules') and not (set(_dotted(node).split('.')[1:]) | parts) & {
                         'builtins', '__builtins__', 'modules', '__dict__', '__globals__'})
 
         def builtin(node: 'Optional[ast.AST]') -> 'bool':  # the namespace of builtins, or ``__builtins__`` (#4252)
             space = _namespace_of(node) if node is not None else None
-            return space is not None and (space is node or under(space, 'builtins'))
+            return space is not None and (space is node or under(space, 'builtins') or any(
+                'builtins' in path.split('.') for path in self._reach(space) or ()))  # as off ``unittest.mock``
 
         for node in _walked(tree):
             if isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
