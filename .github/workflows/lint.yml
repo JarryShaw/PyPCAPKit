@@ -16,7 +16,7 @@ name: "Lint"
 # Promotion order, cheapest first:
 #   * bandit -- clean (#2145): each finding was a false positive and carries
 #     a justified `# nosec`. Promotable.
-#   * vermin -- clean (#2145): meets vermin.ini's 3.8 target. Promotable.
+#   * vermin -- clean (#2145): meets vermin.ini's target. Promotable.
 #   * mypy -- the `unused-ignore`s and the pyshark link-type tables are clean
 #     (#2145); the rest is real typing work.
 #   * pylint -- not realistically promotable: `unused-argument`,
@@ -143,7 +143,7 @@ jobs:
       # `vermin-ci`, not `vermin`: that target redirects the report into temp/,
       # out of this log. Same flags, via $(VERMIN_FLAGS).
       #
-      # vermin.ini's `targets = 3.8` matches `requires-python` (#2051). Comments
+      # vermin.ini's `targets` matches the branch's `requires-python` floor (#2051). Comments
       # are parsed (#2145), so the `# novermin` markers on compat.py's
       # version-gated imports count, and builtin generics in evaluated
       # annotations are spelt with `typing` aliases.

@@ -227,8 +227,10 @@ def report() -> 'int':
     if ktlo_310 or ktlo_pypy310 or ktlo_pypy311:
         say('notice', 'KTLO legs (non-blocking)',
             f"pypi 3.10={ktlo_310 or 'not run'} pypy3.10={ktlo_pypy310 or 'not run'} "
-            f"pypy3.11={ktlo_pypy311 or 'not run'}. End-of-life Python, built and published but never blocking "
-            "(#1633); no result changes this run's verdict.")
+            f"pypy3.11={ktlo_pypy311 or 'not run'}. End-of-life Python, never blocking (#1633): a "
+            "success leg built and published, a failure one failed but blocks nothing, and a skipped one was "
+            "below the tree's requires-python floor and built nothing (#3699); no result changes this run's "
+            "verdict.")
 
     # #3691: ``pypi-ktlo`` has ``pypi``'s ``if:``, so only a skip beside ``pypi``'s is its gates'.
     if var('PCAPKIT_PYPI_KTLO_JOB') != 'success' \

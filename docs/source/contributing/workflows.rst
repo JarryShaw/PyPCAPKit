@@ -1254,6 +1254,33 @@ Every job holding KTLO legs works the same way:
   ``ANNOTATION_LEVEL``: ``warning`` on a KTLO leg, ``error`` on a supported one.
   ``engine-tests``' KTLO cells, a step of their own with ``continue-on-error: true``,
   report the same way.
+* A leg below the checked-out tree's ``requires-python`` is skipped by name
+  (:issue:`3699`), since the workflows on ``main`` sync into ``develop``, whose floor
+  may pass a KTLO version ``main`` still holds. :file:`util/python_floor.py` reads
+  the floor from :file:`pyproject.toml` with pip's specifier logic and, below it,
+  writes a notice naming the leg's version and the floor and sets ``below``, so the
+  install skips, the rest of the leg with it, and the job succeeds, as on a failed
+  KTLO install. Its step, ``Check the tree's Python floor``, runs ahead of the
+  install in each job that installs or builds the package on a matrix Python:
+
+  * ``unit-tests.yml``'s ``test``, ``integration`` and ``pypcap-parity`` (and so their
+    KTLO twins and ``test-latest-tier``), ``python-compatibility.yml``'s
+    ``compatibility`` and ``experimental.yml``'s ``experimental``, on the leg's
+    interpreter;
+  * ``create-release.yml``'s ``pypi`` and ``pypi-ktlo``, ahead of ``pip install
+    build``, as a wheel built below the floor proves nothing and its isolated build
+    can fail on a ``build-system.requires`` pin past that Python;
+  * the ``conda-test`` jobs of ``create-release.yml``, ``cron-conda.yml`` and
+    ``conda-dry-run.yml`` (and so their KTLO twins), whose install creates the leg's
+    interpreter, on the base environment's, with ``--python-version`` naming the
+    leg's; and
+  * each ``engine-tests`` cell, which stops there with a row of the cells' table.
+
+  Where the script cannot read the floor or the leg's version, it warns, sets
+  ``below=false`` and the install runs as before. ``Compile the 3.8-floor util scripts`` waits on
+  setup-python rather than the install, so it still runs where the floor skips
+  that. :file:`tests/project/test_python_floor_3699.py` pins the
+  verdict, the fail-open cases and the steps.
 * Never job-level ``continue-on-error`` alone: it passes the *run*, but the leg's
   check run still concludes ``failure``, which shows the commit red.
   ``unit-tests.yml``'s KTLO jobs
@@ -1281,9 +1308,10 @@ Every job holding KTLO legs works the same way:
   45: they took at most 0.57 and 1.93 (jobs 144428852674 and 143996526719), and the
   rest 0.37 (job 146783065690).
   ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
-  GitHub's default is 360, and a KTLO leg's setup-python, install, ``Verify package``
-  and ``Compile the 3.8-floor util scripts`` at 2, 2, 1 and 1, which leave the rest 4.
-  They took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
+  GitHub's default is 360, and a KTLO leg's setup-python, ``Check the tree's Python
+  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the 3.8-floor util
+  scripts`` at 2, 1, 2, 1 and 1, which leave the rest 3.
+  All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
   143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
   leg's 1.05 (job 146785337665). A supported leg's caps are its job's.
 
@@ -1378,9 +1406,11 @@ the first, as "added matrix values can be overwritten" (`Workflow syntax
 ``junit-unit-<version>-part-<part>``, every part but the last with no ``junit.xml``.
 No ruleset context names a PyPy leg, so the new names change no required check.
 
-Nothing below ``requires-python``'s 3.8 is in any matrix (:issue:`2051`):
-pip refuses such an
-interpreter at install, so a leg there could only prove the refusal. Nor are
+Nothing below 3.8, ``main``'s ``requires-python`` floor, is in any matrix
+(:issue:`2051`): pip refuses such an interpreter at install, so a leg there could
+only prove the refusal. A branch with a higher floor shares these matrices, and
+skips each leg below its floor by name rather than leaving pip to refuse it
+(:issue:`3699`, see :ref:`the tiers <ktlo-tier>`). Nor are
 3.8 and 3.9 in ``engine-tests``, which installs every interpreter on
 ``ubuntu-latest``, where setup-python has no Ubuntu 26.04 build of any of them. Nor
 are they in ``pypcap-parity``, which also runs on ``ubuntu-latest``; none of them
@@ -2266,6 +2296,10 @@ to a script. Each script's docstring says what it does; each has tests under
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.
      - ❌ install with ``pip install -e '.[test,DPKT,crypto,asn1]'``
+   * - :file:`util/python_floor.py`
+     - ``Check the tree's Python floor``, ahead of the install in each job the
+       :ref:`KTLO tier <ktlo-tier>` lists (:issue:`3699`).
+     - ❌
    * - :file:`util/discussion_report.py`
      - ``Post the report to Discussions`` in the ``discussion`` job of
        ``ci-timing.yml``, ``cron-vendor.yml``, ``cron-conda.yml``,
@@ -2356,7 +2390,10 @@ file-size cap every test command of ``unit-tests.yml`` takes.
 :file:`util/regenerate_samples.py` is standard library only but runs on the leg's
 interpreter, since the generator it runs imports ``pcapkit``, and so does
 :file:`util/pip_install.py`, since it installs into that interpreter; it runs on
-every version the matrices hold, the experimental tier included. :file:`util/apt_packages.py` runs on
+every version the matrices hold, the experimental tier included. So does
+:file:`util/python_floor.py`, since it asks whether that interpreter meets the floor;
+it runs before anything is installed, so it takes :mod:`tomllib` and ``packaging``
+where the interpreter has them and the copies pip vendors otherwise. :file:`util/apt_packages.py` runs on
 ``/usr/bin/python3``, as the apt shell needed no interpreter of the leg's, and runs
 under ``sudo`` the commands that shell ran. Its ``plan`` and ``install`` both read
 the job's ``APT_PACKAGES``, so the cache key always describes the set installed.
@@ -2387,7 +2424,8 @@ since the scripts on ``/usr/bin/python3`` and on every leg's interpreter import 
 Their project tests parse these scripts and the helper with ``ast.parse(...,
 feature_version=(3, 8))``, which is best-effort on a newer interpreter, so the
 authoritative check is ``Compile the 3.8-floor util scripts`` in
-``python-compatibility.yml``'s ``compatibility`` job: on the 3.8 leg alone, it runs
+``python-compatibility.yml``'s ``compatibility`` job: on the 3.8 leg alone, once
+setup-python succeeded, whether or not the install ran (:issue:`3699`), it runs
 ``python -m compileall -q`` over the scripts those tests hold to 3.8, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
 (:issue:`2206`). A script held to a later floor, as :file:`util/python_versions.py`
