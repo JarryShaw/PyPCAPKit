@@ -154,7 +154,8 @@ class TestTheEngineCells(_Scratch):
         """Its summary lines are rows: the steps that run it write the header."""
         writer = step('unit-tests.yml', 'engine-tests', WRITER)
         lines = [line.strip() for line in writer['run'].splitlines() if '"$GITHUB_STEP_SUMMARY"' in line]
-        self.assertEqual(len(lines), 2)
+        # Not installable as expected, passed, and #3699's below the floor.
+        self.assertEqual(len(lines), 3)
         for line in lines:
             self.assertRegex(line, r'^echo "\| \$PY \| \$ENGINE \| \$EXPECT \| [^|$]+ \|" \| tee ')
 

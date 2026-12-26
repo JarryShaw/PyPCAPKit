@@ -101,7 +101,8 @@ SUMMARISED = (
     ('python-compatibility.yml', 'compatibility'),
 )
 #: The steps that copy the summary through util/_actions.py's JOB_SUMMARY_COPY.
-COPYING = ('Check coverage data', 'Report coverage', 'KTLO summary', 'Experimental summary')
+COPYING = ('Check coverage data', 'Report coverage', 'KTLO summary', 'Experimental summary',
+           "Check the tree's Python floor")
 #: The shell's copy of a summary line.
 TEE = '| tee -a "$RUNNER_TEMP/job-summary.md" >> "$GITHUB_STEP_SUMMARY"'
 

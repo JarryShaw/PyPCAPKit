@@ -1254,7 +1254,8 @@ Test Cases
 **Largely done.** There is a systematic test suite under ``tests/``, and it runs
 in CI against Python 3.11 through 3.15, per
 ``.github/workflows/unit-tests.yml``, and against the end-of-life 3.8 through 3.10
-on legs whose failures block nothing.
+on legs whose failures block nothing, which run where the tree's
+``requires-python`` admits them and are skipped by name where it does not.
 The module count is measurable:
 
 .. code-block:: shell

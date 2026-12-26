@@ -88,7 +88,7 @@ REFERENCE_STATUS = textwrap.dedent(r'''
     ktlo_pypy310="${PCAPKIT_PYPI_KTLO_PYPY310:-}"
     ktlo_pypy311="${PCAPKIT_PYPI_KTLO_PYPY311:-}"
     if [ -n "${ktlo_310}${ktlo_pypy310}${ktlo_pypy311}" ]; then
-      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, built and published but never blocking (#1633); no result changes this run's verdict."
+      echo "::notice title=KTLO legs (non-blocking)::pypi 3.10=${ktlo_310:-not run} pypy3.10=${ktlo_pypy310:-not run} pypy3.11=${ktlo_pypy311:-not run}. End-of-life Python, never blocking (#1633): a success leg built and published, a failure one failed but blocks nothing, and a skipped one was below the tree's requires-python floor and built nothing (#3699); no result changes this run's verdict."
     fi
 
     # #3691: nothing gating needs pypi-ktlo, which has pypi's if:, so a leg

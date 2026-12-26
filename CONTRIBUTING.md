@@ -172,8 +172,8 @@ constants, and `tests/project/test_isort_clean.py`, which the `test` extra's `is
 on a file whose imports `make isort` would reorder.
 
 One trap: `make vermin` redirects its report into `temp/vermin.txt`, so when vermin finds code that
-misses `vermin.ini`'s `targets = 3.8` and exits 1, Make stops at the redirect with
-`make: *** [vermin] Error 1` and the report unread in the file. `make vermin-ci` runs the same flags
+misses `vermin.ini`'s `targets`, the branch's `requires-python` floor, and exits 1, Make stops at the
+redirect with `make: *** [vermin] Error 1` and the report unread in the file. `make vermin-ci` runs the same flags
 to stdout, which is why CI uses it. Running the lot before you push saves a review round.
 
 ### Format of the Commit Message

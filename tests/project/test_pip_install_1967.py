@@ -53,6 +53,9 @@ MATRIX_SITES = {
     ('pypcap-parity', 'Install package, test and generator dependencies'):
         'test,Scapy,DPKT,cli,PyShark,PyPCAP,PyPCAPFile',
 }
+#: The guard of an install on a matrix Python, which also waits on #3699's floor check
+#: (tests/project/test_python_floor_3699.py); a ``latest``-only install waits on setup-python alone.
+MATRIX_IF = "${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}"
 #: The matrix sites' caps: ``test``'s is less on a KTLO leg alone (#3480).
 MATRIX_CAPS = {'test': '${{ matrix.ktlo && 3 || 45 }}'}
 #: The jobs on ``latest`` alone, which have no KTLO leg; each step sets ``error``.
@@ -86,7 +89,7 @@ ELSEWHERE = {
     ('experimental.yml', 'experimental'): ({
         'name': 'Install package and test dependencies',
         'id': 'install',
-        'if': "${{ steps.python.outcome == 'success' }}",
+        'if': MATRIX_IF,
         'continue-on-error': True,
         'timeout-minutes': 10,
         'shell': 'bash',
@@ -118,7 +121,7 @@ ELSEWHERE = {
     ('python-compatibility.yml', 'compatibility'): ({
         'name': 'Install package',
         'id': 'install',
-        'if': "${{ steps.python.outcome == 'success' }}",
+        'if': MATRIX_IF,
         'continue-on-error': '${{ matrix.ktlo == true }}',
         'timeout-minutes': '${{ matrix.ktlo && 2 || 10 }}',
         'env': {'LEG': MATRIX_LEG},
@@ -314,7 +317,7 @@ class TestTheStepsRunTheScript(unittest.TestCase):
             with self.subTest(job=job_id):
                 step = self.step(job_id, name)
                 self.assertEqual(step['id'], 'install')
-                self.assertEqual(step['if'], "${{ steps.python.outcome == 'success' }}")
+                self.assertEqual(step['if'], MATRIX_IF)
                 self.assertEqual(step['continue-on-error'], '${{ matrix.ktlo == true }}')
                 self.assertEqual(step['env'], {'LEG': MATRIX_LEG})
                 self.assertEqual(step.get('shell'), None if job_id == 'pypcap-parity' else 'bash')

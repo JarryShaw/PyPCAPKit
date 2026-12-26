@@ -704,7 +704,8 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
     def test_a_leg_that_cannot_install_stops_there(self) -> None:
         """The install needs setup-python's interpreter, and every later step needs the install.
 
-        ``outcome``, not ``conclusion``: ``continue-on-error`` turns a failed step's
+        The install also waits on #3699's floor check, which
+        :file:`tests/project/test_python_floor_3699.py` pins. ``outcome``, not ``conclusion``: ``continue-on-error`` turns a failed step's
         conclusion into ``success``, so only its outcome still says it failed. Compat
         and ``pypcap-parity`` follow it too (#1672). ``KTLO summary`` is the one step
         that has to run after a failed install, to report it, with ``Name the job
@@ -719,13 +720,19 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
             with self.subTest(workflow=name, job=job_id):
                 self.assertEqual(setup.get('id'), 'python')
                 self.assertEqual(steps[index].get('id'), 'install')
-                self.assertEqual(steps[index].get('if'), "${{ steps.python.outcome == 'success' }}")
+                self.assertEqual(steps[index].get('if'),
+                                 "${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}")
             for step in steps[index + 1:]:
                 condition = str(step.get('if', ''))
                 if 'matrix.coverage' in condition:
                     continue  # the `latest` leg only, which a failed install fails anyway
                 if step.get('name') in ('KTLO summary', 'Experimental summary', 'Name the job summary',
                                         'Upload the job summary'):
+                    continue
+                if step.get('name') == 'Compile the 3.8-floor util scripts':
+                    # #3699: it needs the leg's interpreter alone, so it runs where the floor skips the
+                    # install; tests/project/test_compat_util_floor_2206.py pins its condition.
+                    self.assertIn("steps.python.outcome == 'success'", condition)
                     continue
                 with self.subTest(workflow=name, job=job_id, step=step.get('name') or step.get('uses')):
                     self.assertIn("steps.install.outcome == 'success'", condition)

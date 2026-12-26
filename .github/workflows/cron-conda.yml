@@ -935,9 +935,22 @@ jobs:
           conda install -n base --override-channels -c conda-forge -y conda-index
           python -m conda_index "$RUNNER_TEMP/conda-channel"
 
+      # #3699: as unit-tests.yml `test`'s step of the same name, ahead of the
+      # install, which creates this leg's interpreter, so the base environment's
+      # Python asks for the leg's version.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.miniconda.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash -el {0}
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          PCAPKIT_PYTHON_VERSION: ${{ matrix.python-version }}
+        run: python util/python_floor.py --python-version "$PCAPKIT_PYTHON_VERSION"
+
       - name: Install the conda package
         id: install
-        if: ${{ steps.index.outcome == 'success' }}
+        if: ${{ steps.index.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         shell: bash -el {0}
         env:

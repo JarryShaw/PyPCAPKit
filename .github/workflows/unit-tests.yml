@@ -166,6 +166,25 @@ jobs:
         shell: bash
         run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
+      # #3699: a leg below the checked-out tree's requires-python, as a branch
+      # whose floor has passed a KTLO version holds one, is skipped by name
+      # rather than left to fail its install: util/python_floor.py, on the
+      # leg's own interpreter, writes a notice naming the leg's version and the
+      # floor and sets `below`. The install runs only where `below` is not
+      # `true`, so every later step, which waits on its `outcome`, is skipped
+      # and the job succeeds. A genuine install failure is still the next
+      # step's to report. tests/project/test_python_floor_3699.py checks every
+      # job that installs on a matrix Python runs this first.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: python util/python_floor.py
+
       # DPKT (#729), crypto and asn1 (#738) are here so the unit-tier tests
       # gated on them run instead of skipping. PyPI has no Linux cryptography
       # wheel for PyPy 8.0.1's pypy311_pp80 ABI or PyPy 8.1.1's pypy312_pp81, so
@@ -183,7 +202,7 @@ jobs:
       # either fails the job; on a KTLO leg the annotation is a warning (#1672).
       - name: Install package and test dependencies
         id: install
-        if: ${{ steps.python.outcome == 'success' }}
+        if: ${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 3 || 45 }}
         shell: bash
@@ -629,6 +648,17 @@ jobs:
         shell: bash
         run: echo "PIP_CONSTRAINT=$GITHUB_WORKSPACE/.github/constraints.txt" >> "$GITHUB_ENV"
 
+      # #3699: see the `test` job's step of the same name.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: python util/python_floor.py
+
       # Scapy builds examples/generators/pcap.py's and legacy.py's captures;
       # pcapng.py needs requests (#1894), from the test extra. DPKT (#729) and
       # `cli` (#738) unlock the gated methods under tests/integration, which
@@ -639,7 +669,7 @@ jobs:
       # A KTLO leg that cannot install stops here, as in the `test` job above.
       - name: Install package, test and generator dependencies
         id: install
-        if: ${{ steps.python.outcome == 'success' }}
+        if: ${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         shell: bash
         env:
@@ -999,6 +1029,17 @@ jobs:
           . "$RUNNER_TEMP/venv-$PY/bin/activate"
           python --version
 
+          # #3699: a cell below the checked-out tree's requires-python skips its
+          # install and tests, with the notice util/python_floor.py writes for a
+          # matrix leg; its own output file, and no summary line, since this
+          # step's summary is the cells' table.
+          GITHUB_OUTPUT="$RUNNER_TEMP/floor-$PY.out" GITHUB_STEP_SUMMARY='' LEG="$CELL_NAME" \
+            python util/python_floor.py
+          if grep -qx 'below=true' "$RUNNER_TEMP/floor-$PY.out"; then
+            echo "| $PY | $ENGINE | $EXPECT | below requires-python, skipped |" | tee -a "$RUNNER_TEMP/job-summary.md" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
           python -m pip install -U pip setuptools wheel
           python -m pip install -e '.[test]'
 
@@ -1309,11 +1350,22 @@ jobs:
           path: ${{ runner.temp }}/apt-debs/*.deb
           key: ${{ steps.apt-plan.outputs.key }}
 
+      # #3699: see the `test` job's step of the same name.
+      - name: Check the tree's Python floor
+        id: floor
+        if: ${{ steps.python.outcome == 'success' }}
+        continue-on-error: ${{ matrix.ktlo == true }}
+        shell: bash
+        env:
+          LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
+          JOB_SUMMARY_COPY: ${{ runner.temp }}/job-summary.md
+        run: python util/python_floor.py
+
       # As in the `test` job (#1672): a KTLO leg whose setup or install failed
       # stops there instead of testing the image's `python`.
       - name: Install package, test and generator dependencies
         id: install
-        if: ${{ steps.python.outcome == 'success' }}
+        if: ${{ steps.python.outcome == 'success' && steps.floor.outputs.below != 'true' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         env:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}

@@ -634,7 +634,9 @@ class TestAKTLOFailureIsAWarning(unittest.TestCase):
         supported_py = live_outputs()['engine-supported'].split()[0]
         self.assertLessEqual(commands(ktlo['run']), {'group', 'endgroup', 'warning'})
         cell = steps['Write the per-cell script']['run'].split("<<'CELL'\n", 1)[1].split('\nCELL\n', 1)[0]
-        self.assertLessEqual(commands(cell), {'${ANNOTATION_LEVEL}', 'notice'})
+        # #3699: util/python_floor.py, which each cell runs, warns where it cannot read the floor and
+        # fails open, so a supported cell is not failed by it.
+        self.assertLessEqual(commands(cell), {'${ANNOTATION_LEVEL}', 'notice', 'warning'})
         expected = ("::{} title=Scapy failed to install on Python {}::This cell expects 'supported', "
                     'which requires a successful install. pip exited 1.')
         for py, level in ((ktlo_py, 'warning'), (supported_py, 'error')):
@@ -761,9 +763,11 @@ class TestAnExperimentalLegIsNonBlockingTheSameWay(unittest.TestCase):
     def test_each_step_names_the_leg_by_its_tier(self) -> None:
         """``LEG`` in an annotation's title: ``(experimental, non-blocking)``."""
         named = [step for step in self.spec['steps'] if 'LEG' in (step.get('env') or {})]
-        # #1740's `Containment summary` titles the tests' causes by the leg, as the others do.
+        # #1740's `Containment summary` titles the tests' causes by the leg, as the others do;
+        # #3699's floor check titles its notice so.
         self.assertEqual([label(step) for step in named],
-                         ['Install package and test dependencies', 'Containment summary', EXPERIMENTAL_SUMMARY])
+                         ["Check the tree's Python floor", 'Install package and test dependencies',
+                          'Containment summary', EXPERIMENTAL_SUMMARY])
         for leg in legs(*EXPERIMENTAL_JOB):
             for step in named:
                 with self.subTest(python=leg['python-version'], step=label(step)):
