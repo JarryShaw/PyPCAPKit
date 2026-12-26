@@ -375,3 +375,26 @@ their joined names, as settled on :issue:`3153`:
    as :mod:`pcapkit.protocols.internet.hopopt` is;
 *  the modules of :mod:`pcapkit.const` and :mod:`pcapkit.vendor`, which their
    crawlers generate (:ref:`const-vendor-pairing`).
+
+Annotation Spelling
+~~~~~~~~~~~~~~~~~~~
+
+**An annotation spells a union** ``X | Y`` **and an optional value** ``X | None``,
+**and subscripts the built-in generic**, as in ``list[int]`` and ``dict[str, int]``,
+rather than ``Optional``, ``Union``, ``List`` or the other :mod:`typing` aliases.
+Ruled by the owner on :issue:`4269`; every interpreter the ``requires-python`` floor
+of :file:`pyproject.toml` admits evaluates them at run time. The spelling sits inside
+the package's idiom from :issue:`642`: an annotation is a string, a name only an
+annotation uses is imported under ``if TYPE_CHECKING:``, and
+:file:`tests/project/test_annotation_names.py` checks that every name such a string
+uses is one its module binds. The rule binds new and edited annotations; the
+existing ones are rewritten on :issue:`4271`. One reader tells the spellings apart:
+:meth:`Info.from_dict <pcapkit.corekit.infoclass.Info.from_dict>` resolves
+annotations at run time, where a name imported only for type checking is absent, so
+it rebuilds a nested :class:`~pcapkit.corekit.infoclass.Info` from ``'X | None'``
+but not from ``'Optional[X]'``, and from neither ``'list[X]'`` nor ``'List[X]'``. So
+changing an :class:`~pcapkit.corekit.infoclass.Info` field's annotation between
+``'Optional[X]'`` and ``'X | None'`` changes what ``from_dict`` returns for that
+field, and such an edit must keep
+:file:`tests/corekit/test_info_annotation_spelling_4269_unit.py`, which pins those
+cases, and the field's own round-trip tests green.
