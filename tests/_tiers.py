@@ -197,6 +197,7 @@ import unicodedata
 from typing import TYPE_CHECKING, NamedTuple
 
 if TYPE_CHECKING:
+    from types import ModuleType
     from typing import Mapping, Optional
 
 __all__ = [
@@ -216,6 +217,7 @@ __all__ = [
     'guard_unavailable_reason', 'handled_lines', 'sample_path_calls', 'sample_root_join_calls',
     'audit_module', 'check_unit_tier_read', 'explain',
     'skip_idiom_modules', 'skip_idiom_test_ids', 'fixture_tier_paths',
+    'clear_reader_caches',
 ]
 
 #: Repository root, i.e. the parent of the directory holding this file. The
@@ -2426,3 +2428,27 @@ def fixture_tier_paths(tier: 'Optional[str]' = None) -> 'tuple[str, ...]':
         paths = kept
 
     return tuple(sorted(paths))
+
+
+def clear_reader_caches(module: 'ModuleType') -> 'None':
+    """Empty every unbounded cache ``module`` defines, freeing the trees they hold (#4253).
+
+    The caches outlive the test module that filled them, and once they hold every
+    parsed tree, each later :func:`gc.collect` walks it. :mod:`tests.conftest` calls
+    this for :mod:`tests._dependency_gates` and this module as a worker leaves a
+    test module. A cache is found by its ``cache_info``, so one added later is
+    covered with no list to update.
+
+    A ``maxsize=1`` cache is kept: it holds one suite-wide summary, such as
+    :func:`tests._dependency_gates._suite_readings`, which costs a minute to
+    rebuild, and a worker under ``--dist load`` crosses into and out of a
+    module's tests many times.
+
+    """
+    for value in tuple(vars(module).values()):
+        info = getattr(value, 'cache_info', None)
+        if getattr(value, '__module__', None) != module.__name__ or not callable(info):
+            continue
+        maxsize = info().maxsize
+        if maxsize is None or maxsize > 1:
+            value.cache_clear()

@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """Suite-wide :program:`pytest` configuration.
 
-Besides session hooks documented where they are defined -- the warm import
-and coverage flush in :func:`pytest_sessionstart` and
-:func:`pytest_sessionfinish`, the timer release in
-:func:`pytest_timeout_cancel_timer`, and the periodic garbage collection in
+Besides session hooks documented where they are defined -- the warm import and
+coverage flush in :func:`pytest_sessionstart` and :func:`pytest_sessionfinish`,
+the timer release in :func:`pytest_timeout_cancel_timer`, and the periodic
+garbage collection and dependency-gate cache drop in
 :func:`pytest_runtest_protocol` -- it holds the following. The first is
-:func:`restore_module_table`, the guard that
-puts the :mod:`pcapkit` region of :data:`sys.modules` back after every test; see
-its own docstring for why it is here rather than left to each test file.
+:func:`restore_module_table`, the guard that puts the :mod:`pcapkit` region of
+:data:`sys.modules` back after every test; see its own docstring for why it is
+here rather than left to each test file.
 
 The second is the collection-time half of the tier guard described in
 :mod:`tests._tiers`. Every unit-tier module about to be run is read and checked
@@ -57,8 +57,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests._support import ISOLATED_PREFIXES, restore_modules, snapshot_modules
-from tests._tiers import (PROBE_MODULE_NAME, ROOT, TierGuardWarning, audit_module, guard_unavailable_reason,
-                          is_unit_tier)
+from tests._tiers import (PROBE_MODULE_NAME, ROOT, TierGuardWarning, audit_module, clear_reader_caches,
+                          guard_unavailable_reason, is_unit_tier)
 
 try:
     import fcntl
@@ -383,10 +383,36 @@ def _collect_periodically() -> 'bool':
     return True
 
 
+def _drop_reader_caches(item: 'pytest.Item', nextitem: 'Optional[pytest.Item]') -> 'None':
+    """Empty the reader caches of the test helper modules as a worker leaves a module (#4253).
+
+    Kept across modules, the unbounded caches of :mod:`tests._dependency_gates`
+    and :mod:`tests._tiers` hold every parsed tree, and each later
+    :func:`gc.collect` walks it: a test timing its own collections, as
+    :file:`tests/protocols/test_frame_layer_limit_1610_unit.py` does, runs out
+    of its time limit. Done here rather than in a ``tearDownModule`` per
+    consumer, so a new consumer is covered without one.
+
+    Args:
+        item: The test just finished.
+        nextitem: The test after it, or :data:`None` at the end of the run.
+
+    """
+    if nextitem is not None and nextitem.path == item.path:
+        return
+    for name in ('tests._dependency_gates', 'tests._tiers'):
+        module = sys.modules.get(name)
+        if module is not None:
+            clear_reader_caches(module)
+
+
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_protocol(item: 'pytest.Item',
                             nextitem: 'Optional[pytest.Item]') -> 'Iterator[None]':
     """Collect cyclic garbage every :data:`GC_EVERY` tests, so workers stay in memory (#1964).
+
+    Before that, :func:`_drop_reader_caches` runs, so a collection never walks
+    the trees a finished module's dependency-gate and tier reads left cached.
 
     The experimental leg's 3.14t job runs its xdist workers under one 12G
     memory scope, and was OOM-killed whenever their sum crossed it: the
@@ -411,11 +437,12 @@ def pytest_runtest_protocol(item: 'pytest.Item',
     this file, so they keep the collector's own schedule.
 
     Args:
-        item: The test about to run, unused.
-        nextitem: The test after it, unused.
+        item: The test about to run.
+        nextitem: The test after it.
 
     """
     yield
+    _drop_reader_caches(item, nextitem)
     _collect_periodically()
 
 
