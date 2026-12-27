@@ -2049,9 +2049,25 @@ requiring nothing:
   namespace, as ``d = vars(m)``, writes that module (:issue:`4267`). An item of
   ``sys.modules`` by the module's own
   name is the module itself. Any other use refuses, as an argument, a return value, a
-  container's item or a ``with`` item. Not read are a ``def`` run without its name, a
-  ``setattr`` passed on, what an imported decorator runs, the namespace of a module
-  reached through a call's result, a ``from sys import`` changed, and another module's
+  container's item or a ``with`` item. Code ``exec`` or ``eval`` called by name with a
+  namespace of its own is given, or ``compile`` is, is read beside the module's
+  statements, :mod:`sys` reached by ``__import__`` too, where it is a string the scan
+  spells or bytes decoding to one, through names bound once to such strings, ``str()``,
+  ``str.join`` or a call of a ``def`` or ``lambda`` taking nothing that only returns
+  one; each builtin it calls reads as rebound unless its namespace is a display or
+  ``dict()`` of constant keys naming none, or a name bound once to one only runners are
+  given, and a ``lambda`` naming a runner, ``compile``, ``locals``, ``vars`` or
+  ``globals``, or loading a parameter other than as what it returns, rebinds its
+  parameters. ``isinstance`` refuses where the module may give a class a hook, by naming
+  ``__instancecheck__``, ``__subclasscheck__`` or ``__subclasshook__`` anywhere, storing
+  what the scan cannot spell, ``type()`` of a namespace of computed keys or
+  ``new_class`` given a body, and ``count``, ``index``, ``get`` or ``__contains__``
+  where given anything but constants,
+  displays of them or a name bound once to a string, as JarryShaw/DictDumper@e975208
+  reads them (:issue:`4287`). Not read are a ``def`` run without its name, a ``setattr``
+  passed on, what an imported decorator runs, the namespace of a module reached
+  through a call's result, a ``from sys import`` changed, code a runner is given that
+  the scan cannot resolve so, as a parameter or a name bound twice, and another module's
   writes;
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;

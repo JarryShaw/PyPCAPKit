@@ -193,7 +193,11 @@ rather than remembered:
    searches, as JarryShaw/DictDumper@ff85eb6 reads it (:class:`_Trust`, #4241).
    A store into the module's own namespace refuses it too, unless each is by a
    constant key into ``globals()``, ``vars()`` or ``locals()``, which refuses
-   only a probe whose chain holds that key (:func:`_own_keys`). It reaches
+   only a probe whose chain holds that key (:func:`_own_keys`), and so does code
+   a runner called by name with a namespace of its own is given, or ``compile``
+   is, read beside the module's statements where :func:`_code_text` resolves it,
+   each builtin it calls rebound where that namespace may bind it
+   (:func:`_runs_unread`, #4287). It reaches
    :mod:`sys` and :mod:`importlib` through ``getattr``, ``vars()``, a
    ``__dict__``, ``__import__`` and ``import_module`` too, :mod:`sys` as another
    module's attribute, as ``os.sys``, and ``importlib._bootstrap`` as
@@ -1257,9 +1261,14 @@ _SEARCHED = frozenset({'path', 'meta_path', 'path_hooks', 'path_importer_cache'}
 #: The attributes a store of which, on anything, may change what any probe finds: a module's class, a function's
 #: code and the importer; ``*`` stands for one the scan cannot spell.
 _SPOILERS = frozenset({'__class__', '__code__', '__import__', '*'})
-#: The methods of a list or a mapping that leave it as it is.
+#: The methods of a list or a mapping that leave it as it is, and those of them that compare what they are given
+#: with each item or key, read only as :func:`_given_settled` reads it.
 _LEAVING = frozenset({'copy', 'count', 'index', 'get', 'keys', 'values', 'items', '__contains__', '__getitem__',
                       '__iter__', '__len__'})
+_MATCHING = frozenset({'count', 'index', '__contains__', 'get', '__getitem__'})
+#: The hooks ``isinstance`` runs of a class it is given, or of one an ABC among them reaches, each given what it
+#: checks.
+_HOOKS = frozenset({'__instancecheck__', '__subclasscheck__', '__subclasshook__'})
 #: The methods of a namespace of builtins, or of an owner the scan cannot trace, that only read it (#4267).
 _NAMESPACE_READS = frozenset({'get', 'copy', 'keys', 'values', 'items', '__getitem__', '__contains__'})
 #: The names by which a module reaches a namespace of its own, or a frame's, as a name, an attribute, a string or an
@@ -1509,10 +1518,34 @@ def _literal(node: 'ast.AST') -> 'bool':
         _literal(item) for item in node.elts)
 
 
+#: The builtins giving a namespace of the scope they are called in.
+_SCOPES = frozenset({'locals', 'vars', 'globals'})
+
+
+def _lambda_calls(node: 'ast.Lambda', names: 'set[str]') -> 'set[str]':
+    """Which of ``names``, the parameters of ``node``, its body may call: each it loads anywhere but as what a
+    ``lambda`` returns, or a branch of an ``if`` expression that is, since what is given or holds it may call it, or
+    stores; all where it names one of :data:`_CODE_RUNNERS` or :data:`_SCOPES`, whose code or namespace reaches
+    each, as JarryShaw/DictDumper@e975208 reads them (#4287)."""
+    returned, called = {id(node.body)}, set()  # type: set[int], set[str]
+    for item in ast.walk(node.body):
+        if isinstance(item, ast.Lambda):
+            returned.add(id(item.body))
+        elif isinstance(item, ast.IfExp) and id(item) in returned:
+            returned.update((id(item.body), id(item.orelse)))
+        if getattr(item, 'id', getattr(item, 'attr', None)) in _CODE_RUNNERS | _SCOPES and isinstance(
+                item, (ast.Name, ast.Attribute)):
+            return names
+        if isinstance(item, ast.Name) and (id(item) not in returned or not isinstance(item.ctx, ast.Load)):
+            called.add(item.id)
+    return names & called
+
+
 def _rebound(tree: 'ast.Module') -> 'frozenset[str]':
     """Every name ``tree`` may rebind in any scope, which a reader called by it cannot be trusted as: one stored or
     deleted, as an attribute or an item by a string too, a ``def``, ``class``, import, parameter or capture, or
-    declared ``global`` or ``nonlocal`` (#4252), but not a ``lambda``'s parameter its body never calls (#4260)."""
+    declared ``global`` or ``nonlocal`` (#4252), but not a ``lambda``'s parameter its body only returns
+    (:func:`_lambda_calls`, #4260)."""
     found = set()  # type: set[str]
     lambdas, kept = set(), set()  # type: set[str], set[str]
     for node in _walked(tree):  # a ``lambda``'s parameter its body never calls rebinds no reader (#4260)
@@ -1520,8 +1553,7 @@ def _rebound(tree: 'ast.Module') -> 'frozenset[str]':
             spec = node.args
             names = {item.arg for item in (*spec.posonlyargs, *spec.args, *spec.kwonlyargs, spec.vararg, spec.kwarg)
                      if item is not None}
-            called = {call.func.id for call in ast.walk(node.body) if isinstance(call, ast.Call)
-                      and isinstance(call.func, ast.Name)} if isinstance(node, ast.Lambda) else names
+            called = _lambda_calls(node, names) if isinstance(node, ast.Lambda) else names
             lambdas |= names - called
             kept |= names & called
     lambdas -= kept
@@ -1563,10 +1595,11 @@ class _Flow(NamedTuple):
 
 
 class _Trust:
-    """Whether a probe of one module calls the probe it names, read the first time a probe asks (#4241)."""
+    """Whether a probe of one module calls the probe it names, read the first time a probe asks (#4241); ``code``
+    where the code a runner is given is read too (:func:`_runs_unread`), as it is already in what it reads."""
 
-    def __init__(self, tree: 'ast.Module', source: 'str', own: 'str') -> None:
-        self._tree, self._source, self._own = tree, source, own
+    def __init__(self, tree: 'ast.Module', source: 'str', own: 'str', code: 'bool' = True) -> None:
+        self._tree, self._source, self._own, self._code = tree, source, own, code
         self._read = None  # type: Optional[tuple[bool, frozenset[str], frozenset[str]]]
 
     def _reach(self, node: 'Optional[ast.AST]', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
@@ -1656,10 +1689,14 @@ class _Trust:
                                                             or self._under(owner, 'sys'))
 
     def _module(self, node: 'ast.AST', heads: 'frozenset[str]') -> 'bool':
-        """Whether ``node``, a name of ``heads`` or a chain naming one of :data:`_IMPORTLIB_MODULES` or ``sys``, as
-        ``os.sys`` does (#4250), may be :mod:`sys`, :mod:`importlib` or a module under it (:meth:`_reach`)."""
+        """Whether ``node``, a name of ``heads``, a chain naming one of :data:`_IMPORTLIB_MODULES` or ``sys``, as
+        ``os.sys`` does (#4250), or a call of :data:`_IMPORTERS`, as code a runner is given reaches :mod:`sys`
+        (:func:`_runs_unread`), may be :mod:`sys`, :mod:`importlib` or a module under it (:meth:`_reach`)."""
         if isinstance(node, ast.Name):
             if not isinstance(node.ctx, ast.Load) or node.id not in heads:
+                return False
+        elif isinstance(node, ast.Call):
+            if _dotted(node.func).rpartition('.')[2] not in _IMPORTERS:
                 return False
         elif not (isinstance(node, ast.Attribute) and (node.attr in _IMPORTLIB_MODULES or node.attr == 'sys')
                   and isinstance(node.ctx, ast.Load)):
@@ -1703,7 +1740,8 @@ class _Trust:
             outer = parents.get(id(holder))
             if isinstance(outer, ast.Call) and outer.func is holder:
                 table = attr in _TABLE_READERS and self._reach(node) == frozenset({'sys.modules'})
-                return (attr in _LEAVING or table) and follow(outer, 'value')
+                return ((attr in _LEAVING or table) and (attr not in _MATCHING or _given_settled(
+                    outer, self._tree, self._own)) and follow(outer, 'value'))
             return follow(holder, 'value')
 
         def key(call: 'ast.Call') -> 'Optional[str]':
@@ -1718,7 +1756,7 @@ class _Trust:
                 return all(classes(element) for element in item.elts)
             root, imported = _chained(item), _imported(self._tree)
             if (not isinstance(item, (ast.Name, ast.Attribute)) or not isinstance(root, ast.Name)
-                    or '*' in around.shadowed):  # as by a star import (#4267)
+                    or '*' in around.shadowed or _hooked(self._tree, self._own)):  # as by a star import (#4267)
                 return False
             if isinstance(item, ast.Name):
                 return item.id not in around.shadowed or item.id in imported
@@ -2047,6 +2085,8 @@ class _Trust:
                         _namespace_of(target), 'sys')))
         if not spoiled:
             spoiled = self._used(tree, patchers, setters, frozenset(found))
+        if not spoiled and self._code:
+            spoiled = _runs_unread(self._tree, self._source, own)
         self._read = spoiled or bool(found & _SPOILERS), frozenset(found), rebound
         return self._read
 
@@ -2403,6 +2443,248 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
             given += [keyword.value for keyword in node.keywords if not (compiling and keyword.arg == 'mode')]
             if any(naming(value) for value in given):
                 return True
+    return False
+
+
+#: The runners, and ``compile``, which makes a code object a runner may be given.
+_CODE_RUNNERS = _RUNNERS | frozenset({'compile'})
+
+
+def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
+    """Whether code ``tree``, the module ``own`` is the last part of the name of, gives a runner called by name with
+    a namespace of its own, or gives ``compile`` called by name or off ``builtins``, may change what a probe finds,
+    as ``exec('sys.meta_path.clear()', {})`` does, the code read as :func:`_code_text` resolves it, at the module's
+    top level beside its statements, as JarryShaw/DictDumper@e975208 reads it. The code calls the builtins its
+    namespace, as globals or locals, may bind, so each it calls reads as rebound, unless that namespace is a display
+    or ``dict()`` of constant keys naming none of them, or a name bound once to one whose every load is a runner's
+    namespace; code ``compile`` makes may run with any. Code that does not parse runs nothing, and each runner's
+    code is read so in turn. A runner reached any other way, or given no namespace, :func:`_namespace_written`
+    reads as writing the module's."""
+    if not any(name in source for name in _CODE_RUNNERS):
+        return False
+
+    def compiling(node: 'Optional[ast.AST]') -> 'bool':
+        return isinstance(node, ast.Call) and _dotted(node.func) in ('compile', 'builtins.compile')
+
+    def code_of(call: 'ast.Call') -> 'Optional[ast.expr]':
+        return _argument(call, 0, 'source')
+
+    def spaces(call: 'ast.Call') -> 'list[Optional[ast.expr]]':
+        return [_argument(call, 1, 'globals'), _argument(call, 2, 'locals')]
+
+    body, texts, todo = list(tree.body), [], [tree]  # type: list[ast.stmt], list[str], list[ast.Module]
+    rebound = set()  # type: set[str]
+    while todo:
+        current = todo.pop()
+        walked = _walked(current)
+        runs = [node for node in walked if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                and node.func.id in _RUNNERS]
+        compiles = [node for node in walked if compiling(node)]
+        if not runs and not compiles:
+            continue
+        bound, stored = _bindings_of(current), _code_stores(current, own)
+        handed = {id(space) for run in runs for space in spaces(run) if space is not None}
+        loads = {}  # type: dict[str, list[ast.Name]]
+        for node in walked:
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+                loads.setdefault(node.id, []).append(node)
+
+        def binding(space: 'Optional[ast.AST]', named: 'bool' = True) -> 'Optional[frozenset[str]]':
+            if space is None:
+                return frozenset()
+            if isinstance(space, ast.Dict):
+                keys = [key.value for key in space.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)]
+                return frozenset(keys) if len(keys) == len(space.keys) else None
+            if (isinstance(space, ast.Call) and isinstance(space.func, ast.Name) and space.func.id == 'dict'
+                    and 'dict' not in bound and not space.args and all(item.arg for item in space.keywords)):
+                return frozenset(item.arg for item in space.keywords if item.arg)
+            values = bound.get(space.id, ()) if named and isinstance(space, ast.Name) else ()
+            if (len(values) == 1 and values[0] is not None and not stored & {'*', space.id}  # type: ignore[union-attr]
+                    and all(id(load) in handed for load in loads[space.id])):  # type: ignore[union-attr]
+                return binding(values[0], False)
+            return None
+
+        codes = []  # type: list[tuple[Optional[ast.expr], Optional[frozenset[str]]]]
+        given = set()  # type: set[int]
+        for run in runs:
+            code = code_of(run)
+            given.add(id(code))
+            binds = [binding(space) for space in spaces(run)]
+            codes.append((code_of(code) if compiling(code) else code,  # type: ignore[arg-type]
+                          None if None in binds else frozenset().union(*binds)))  # type: ignore[arg-type]
+        codes.extend((code_of(node), None) for node in compiles if id(node) not in given)
+        for code, binds in codes:
+            text = _code_text(code, current, own)
+            try:
+                parsed = ast.parse(text) if text is not None else None
+            except (SyntaxError, ValueError):
+                parsed = None
+            if parsed is None:
+                continue
+            called = {node.func.id for node in ast.walk(parsed)
+                      if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
+            rebound.update(called if binds is None else called & binds)
+            if text not in texts:
+                texts.append(text)  # type: ignore[arg-type]
+                body.extend(parsed.body)
+                todo.append(parsed)
+    if not texts:
+        return False
+    body += [ast.parse(f'{name} = None').body[0] for name in sorted(rebound)]
+    joined = ast.Module(body=body, type_ignores=[])
+    return _Trust(joined, '\n'.join((source, *texts)), own, code=False)._replaced()[0]
+
+
+@functools.lru_cache(maxsize=None)
+def _code_stores(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
+    """The names ``tree``, the module ``own`` is the last part of the name of, may rebind with no binding of them
+    written, which :func:`_code_text` and :func:`_runs_unread` do not follow: each stored as an attribute, given to
+    ``setattr`` or ``delattr``, stored by item into ``globals()``, ``vars()``, ``locals()`` or a ``__dict__``, or
+    patched (:func:`_patched_once`), ``*`` for one it cannot :func:`spell <_spelt>`."""
+    found = set(_patched_once(tree, own))
+    for node in _walked(tree):
+        name = None  # type: Optional[ast.AST]
+        if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load):
+            found.add(node.attr)
+            continue
+        if isinstance(node, ast.Subscript) and not isinstance(node.ctx, ast.Load) and (
+                isinstance(node.value, ast.Attribute) and node.value.attr == '__dict__'
+                or isinstance(node.value, ast.Call) and _dotted(node.value.func) in ('globals', 'vars', 'locals')):
+            name = _key(node)
+        elif isinstance(node, ast.Call) and _dotted(node.func).rpartition('.')[2] in _WRITERS:
+            name = _argument(node, 1, 'name')
+        else:
+            continue
+        found.add(_spelt(name, own) or '*')
+    return frozenset(found)
+
+
+def _code_text(node: 'Optional[ast.AST]', tree: 'ast.Module', own: 'str') -> 'Optional[str]':
+    """The string ``node``, code a runner of ``tree``, the module ``own`` is the last part of the name of, is given,
+    holds where it is a constant, as JarryShaw/DictDumper@e975208 reads it: what :func:`_spelt` spells of it, once
+    each name in it bound once, by an assignment, to such a string and stored by nothing :func:`_code_stores` reads,
+    each ``str()`` of one, ``str.join`` of a display of them, and each call, given nothing, of a ``def`` bound once,
+    undecorated and taking nothing, whose body only returns one, or of a name bound once to a ``lambda`` taking
+    nothing that returns one, is put as that string; a bytes constant, or a name bound once to one, given alone, as
+    the UTF-8 it decodes to, since the runners take it so, and one that does not decode runs nothing; :data:`None`
+    for anything else, as a parameter, a name bound twice, an item of a container, a class attribute,
+    ``str.replace`` or any other call."""
+    bound, stored = _bindings_of(tree), _code_stores(tree, own)
+    defs = {}  # type: dict[str, list[ast.FunctionDef | ast.AsyncFunctionDef]]
+    for item in _walked(tree):
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            defs.setdefault(item.name, []).append(item)
+
+    def kept(name: 'str', names: 'frozenset[str]') -> 'bool':
+        return name not in names and not stored & {'*', name}
+
+    def bare(spec: 'ast.arguments') -> 'bool':
+        return not (spec.posonlyargs or spec.args or spec.kwonlyargs or spec.vararg or spec.kwarg)
+
+    def string(value: 'Optional[ast.AST]', names: 'frozenset[str]') -> 'Optional[str | bytes]':
+        found = None if value is None else put(copy.deepcopy(value), names)
+        if isinstance(found, ast.Constant) and isinstance(found.value, bytes):
+            return found.value
+        return None if found is None else _spelt(found, own)
+
+    def constant(item: 'ast.AST', names: 'frozenset[str]') -> 'Optional[str | bytes]':
+        if isinstance(item, ast.Name) and isinstance(item.ctx, ast.Load) and kept(item.id, names):
+            values = bound.get(item.id, ())
+            return string(values[0], names | {item.id}) if len(values) == 1 and values[0] is not None else None
+        if (isinstance(item, ast.Call) and isinstance(item.func, ast.Attribute) and item.func.attr == 'join'
+                and len(item.args) == 1 and not item.keywords and isinstance(item.args[0], (ast.List, ast.Tuple))):
+            joint, parts = string(item.func.value, names), [string(part, names) for part in item.args[0].elts]
+            return joint.join(parts) if isinstance(joint, str) and all(  # type: ignore[arg-type]
+                isinstance(part, str) for part in parts) else None  # a str.join of strings
+        if not (isinstance(item, ast.Call) and isinstance(item.func, ast.Name) and not item.keywords
+                and kept(item.func.id, names)):
+            return None
+        called = item.func.id
+        if called == 'str' and called not in bound and len(item.args) == 1:
+            found = string(item.args[0], names)
+            return found if isinstance(found, str) else None
+        made = bound.get(called, ())
+        if not item.args and len(made) == 1 and isinstance(made[0], ast.Lambda):
+            return string(made[0].body, names | {called}) if bare(made[0].args) else None
+        if item.args or made != (None,) or len(defs.get(called, ())) != 1:
+            return None
+        function = defs[called][0]
+        statements = list(function.body)
+        if statements and isinstance(statements[0], ast.Expr) and isinstance(statements[0].value, ast.Constant):
+            statements = statements[1:]  # its docstring
+        if (function.decorator_list or not bare(function.args) or len(statements) != 1
+                or not isinstance(statements[0], ast.Return)):
+            return None
+        return string(statements[0].value, names | {called})
+
+    def put(item: 'ast.AST', names: 'frozenset[str]') -> 'ast.AST':
+        class Put(ast.NodeTransformer):
+            def visit_Name(self, node: 'ast.Name') -> 'ast.AST':
+                found = constant(node, names)
+                return node if found is None else ast.Constant(value=found)
+
+            def visit_Call(self, node: 'ast.Call') -> 'ast.AST':
+                found = constant(node, names)
+                return self.generic_visit(node) if found is None else ast.Constant(value=found)
+        return Put().visit(item)
+
+    found = string(node, frozenset())
+    if not isinstance(found, bytes):
+        return found
+    try:
+        return found.decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+
+
+def _given_settled(call: 'ast.Call', tree: 'ast.Module', own: 'str') -> 'bool':
+    """Whether ``call``, of one of :data:`_MATCHING` in ``tree``, the module ``own`` is the last part of the name of,
+    is given only constants, displays of them or names bound once to a string the scan spells that nothing stores
+    (:func:`_code_stores`), since the method of what it is given runs on each item or key, as
+    ``sys.meta_path.count(E())`` gives ``E.__eq__`` each finder (JarryShaw/DictDumper@e975208, #4287)."""
+    def settled(node: 'Optional[ast.AST]') -> 'bool':
+        if isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+            return all(map(settled, node.elts))
+        if isinstance(node, ast.Dict):
+            return all(map(settled, (*node.keys, *node.values)))
+        if isinstance(node, ast.Name):
+            values = _bindings_of(tree).get(node.id, ())
+            return (len(values) == 1 and values[0] is not None and _spelt(values[0], own) is not None
+                    and not _code_stores(tree, own) & {'*', node.id})
+        return isinstance(node, ast.Constant)
+
+    return not call.keywords and all(map(settled, call.args))
+
+
+@functools.lru_cache(maxsize=None)
+def _hooked(tree: 'ast.Module', own: 'str') -> 'bool':
+    """Whether ``tree``, the module ``own`` is the last part of the name of, may give a class one of :data:`_HOOKS`:
+    where it names one anywhere, by a ``def``, a name, an attribute, a keyword or an import, or in a string; stores
+    an attribute or an item by a name the scan cannot spell (:func:`_code_stores`); or makes a class by ``type``
+    given anything but a display of strings as its namespace, or by ``new_class`` given a body, as
+    JarryShaw/DictDumper@e975208 reads it (#4287)."""
+    if '*' in _code_stores(tree, own):
+        return True
+    for node in _walked(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            named = {node.name}
+        elif isinstance(node, ast.alias):
+            named = {*node.name.split('.'), node.asname}
+        else:
+            named = {getattr(node, field, None) for field in ('id', 'attr', 'arg')}
+        if named & _HOOKS or isinstance(node, ast.Constant) and isinstance(node.value, str) and any(
+                hook in node.value for hook in _HOOKS):
+            return True
+        if not isinstance(node, ast.Call):
+            continue
+        called = _dotted(node.func).rpartition('.')[2]
+        spread = any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+            keyword.arg in (None, 'exec_body') for keyword in node.keywords)
+        if called == 'new_class' and (spread or len(node.args) > 3):
+            return True
+        if called == 'type' and len(node.args) == 3 and not (isinstance(node.args[2], ast.Dict) and all(
+                isinstance(key, ast.Constant) and isinstance(key.value, str) for key in node.args[2].keys)):
+            return True
     return False
 
 
