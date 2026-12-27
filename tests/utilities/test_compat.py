@@ -33,10 +33,20 @@ class CompatTests(unittest.TestCase):
     def test_compat_loads_before_aenum(self) -> None:
         """GitHub issue #4254: ``utilities.exceptions`` imports compat so the PyPy aenum fix (#1958) runs first."""
         isolate_modules(self, ('pcapkit', 'aenum'))
+        # Recorded as each import starts: ``sys.modules`` holds them as each ends, and
+        # on PyPy compat ends after the aenum its own body imports.
+        started: 'list[str]' = []
+
+        class StartOrder:
+            def find_spec(self, name: str, path: object, target: object = None) -> None:
+                started.append(name)
+
+        finder = StartOrder()
+        sys.meta_path.insert(0, finder)
+        self.addCleanup(sys.meta_path.remove, finder)
         importlib.import_module('pcapkit')
-        loaded = list(sys.modules)
-        self.assertIn('pcapkit.utilities.compat', loaded)
-        self.assertLess(loaded.index('pcapkit.utilities.compat'), loaded.index('aenum'))
+        self.assertIn('pcapkit.utilities.compat', started)
+        self.assertLess(started.index('pcapkit.utilities.compat'), started.index('aenum'))
 
     def test_no_version_gate_remains(self) -> None:
         """GitHub issue #3699: the floor is 3.11, so no ``sys.version_info`` comparison is left."""
