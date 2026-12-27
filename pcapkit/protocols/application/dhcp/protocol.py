@@ -92,7 +92,6 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_text,
                                                 read_compressed_name, text_to_labels)
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import record_cut
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.dhcp.const import (_MIMIC_SIZES, CHADDR_LENGTH, HEADER_LENGTH,
@@ -138,7 +137,7 @@ from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_Vendo
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -149,8 +148,7 @@ if TYPE_CHECKING:
     from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import LengthRule
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import LengthRule, Verdict
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -209,7 +207,7 @@ def _wireshark_subnet_selection(data: 'bytes') -> 'bool':
     Returns:
         Whether it is a multiple of 4, which it reads without expert info;
         otherwise it flags the length, which
-        :func:`~pcapkit.corekit.schema.option_length.check_length` checks.
+        :func:`~pcapkit.utilities.conformance.check_length` checks.
 
     """
     return not len(data) % 4
@@ -2512,11 +2510,11 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             code: Option code.
             data: Option data.
             rule: The Lengths the reader decodes, the fields of a
-                :class:`~pcapkit.corekit.schema.option_length.Length`.
+                :class:`~pcapkit.utilities.conformance.Length`.
 
         Raises:
             ProtocolError: If ``data`` breaks ``rule``, under every engine, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`); :meth:`_read_dhcp_data`
                 keeps its octets, and :meth:`_check_dhcp_size` reports those of an
                 option of a fixed size.
@@ -2530,7 +2528,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
 
         :data:`~pcapkit.protocols.application.dhcp.const.SIZES` gives the size
         its RFC sets, and
-        :func:`~pcapkit.corekit.schema.option_length.check_length` checks it.
+        :func:`~pcapkit.utilities.conformance.check_length` checks it.
         Under :data:`~pcapkit.utilities.config.MIMIC` ``'dpkt'`` and
         ``'scapy'``, another length is read and built silently, and under
         ``'wireshark'`` it is where Wireshark reads the option with no expert

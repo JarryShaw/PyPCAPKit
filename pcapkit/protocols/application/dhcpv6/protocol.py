@@ -72,7 +72,6 @@ from pcapkit.corekit.infoclass import Info
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.domain_name import make_name, name_to_text, read_name, text_to_labels
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.protocols.application.dhcp.data import ArchitectureTypes as Data_ArchitectureTypes
 from pcapkit.protocols.application.dhcp.data import ClientNDI as Data_ClientNDI
 from pcapkit.protocols.application.dhcp.data import Number as Data_Number
@@ -204,7 +203,7 @@ from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.contextvars import beholding, frame_depth
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
                                           UnexpectedKeyword)
@@ -218,8 +217,8 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
+    from pcapkit.utilities.conformance import LengthRule
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -4933,12 +4932,12 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             code: Option code.
             data: The octets.
             rule: The Lengths the reader decodes, the fields of a
-                :class:`~pcapkit.corekit.schema.option_length.Length`; a multiple
+                :class:`~pcapkit.utilities.conformance.Length`; a multiple
                 is bounded by the 16-bit Option Length.
 
         Raises:
             ProtocolError: If ``data`` breaks ``rule``, under every engine, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`).
 
         """

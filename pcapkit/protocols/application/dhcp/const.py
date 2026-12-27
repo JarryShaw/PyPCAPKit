@@ -78,7 +78,7 @@ SIZES = {
 #: The Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names reads an
 #: option of :data:`SIZES` at, by its code, as :ref:`mimic-mode-dhcp` has them
 #: (:issue:`3946`, :issue:`3945`): each the fields of a
-#: :class:`~pcapkit.corekit.schema.option_length.Length`, or ``'accept'`` where the
+#: :class:`~pcapkit.utilities.conformance.Length`, or ``'accept'`` where the
 #: engine reads every Length silently, as DPKT's ``DHCP.unpack`` and Scapy 2.8.0's
 #: ``DHCPOptionsField.m2i`` do. Wireshark's ``dhcp_handle_basic_types`` flags
 #: another Length, but its handlers read an Option Overload or a DHCP Message Type

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """GitHub issue #3945: an option Length checked through ``check_length``.
 
-:func:`pcapkit.corekit.schema.option_length.check_length` checks a Length against the
+:func:`pcapkit.utilities.conformance.check_length` checks a Length against the
 specification's rule, or against the rule the engine ``PCAPKIT_MIMIC`` names checks it
 by, wherever a ``Rules`` table gives the engine one (#4229). An engine's
 flag reports as unset where the specification refuses the Length (#3316 B), and warns
@@ -48,7 +48,7 @@ def outcome(how, length, site, *, rule=RULE, table=rules, **kwargs):  # type: ig
     ``table`` is called for the table to pass, unless :data:`None`.
 
     """
-    from pcapkit.corekit.schema.option_length import check_length
+    from pcapkit.utilities.conformance import check_length
     from pcapkit.utilities.exceptions import ProtocolError
 
     from tests._support import collect_protocol_warnings
@@ -72,7 +72,7 @@ class LengthTests(unittest.TestCase):
     """``Length.wants`` words what each form of rule asks of a Length it breaks."""
 
     def test_wording(self) -> None:
-        from pcapkit.corekit.schema.option_length import Length
+        from pcapkit.utilities.conformance import Length
 
         cases = (
             (Length(6), {6: None, 5: 'not 6', 7: 'not 6'}),

@@ -41,7 +41,6 @@ from pcapkit.const.radius.code import Code as Enum_Code
 from pcapkit.const.radius.extended_attribute import ExtendedAttribute as Enum_ExtendedAttribute
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LENGTH, RADIUS_FIXED,
@@ -68,7 +67,7 @@ from pcapkit.protocols.application.radius.data import Time as Data_Time
 from pcapkit.protocols.application.radius.data import TLVs as Data_TLVs
 from pcapkit.protocols.application.radius.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.radius.schema import RADIUS as Schema_RADIUS
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, Rules, check_length, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -80,9 +79,8 @@ if TYPE_CHECKING:
     from typing_extensions import Literal
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
-    from pcapkit.corekit.schema.option_length import LengthRule
     from pcapkit.protocols.link.eap.protocol import EAP
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import LengthRule, Verdict
 
     #: Code of an attribute, its Type, or the ``Type.Extended-Type`` of one in
     #: an extended space.
@@ -1766,7 +1764,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             dtype: Data type, as :attr:`__attribute__` names it.
             data: Value.
             rule: The octets it takes, the fields of a
-                :class:`~pcapkit.corekit.schema.option_length.Length`;
+                :class:`~pcapkit.utilities.conformance.Length`;
                 :data:`None` for those of
                 :data:`~pcapkit.protocols.application.radius.const.RADIUS_FIXED`,
                 or else at least those of
@@ -1774,7 +1772,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
 
         Raises:
             ProtocolError: If ``data`` breaks ``rule``, as
-                :func:`~pcapkit.corekit.schema.option_length.check_length`
+                :func:`~pcapkit.utilities.conformance.check_length`
                 refuses a structural Length (:issue:`3945`).
 
         """

@@ -46,7 +46,7 @@ OPTION_LENGTHS = {
 }
 
 #: The engines' rules for :data:`OPTION_LENGTHS`, by option type, as
-#: :func:`~pcapkit.corekit.schema.option_length.check_length` reads them. Wireshark's
+#: :func:`~pcapkit.utilities.conformance.check_length` reads them. Wireshark's
 #: ``dissect_options`` flags another Length and reads on, but on a protocol tree an NDP
 #: Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.
 _MIMIC_OPTION_LENGTHS = Rules(

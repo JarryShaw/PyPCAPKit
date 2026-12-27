@@ -16,14 +16,16 @@ refuses. :func:`report` is the one path both take from a site's verdicts, the
 specification's and, through :func:`engine_verdict`, the engine's (:issue:`3945`),
 and it reports a value the specification allows, or a structural refusal, too
 (:issue:`4198`). A site's verdicts are :class:`Rule` records of a :class:`Rules`
-table (:issue:`4225`).
+table (:issue:`4225`). :func:`check_length` takes that path for an option's Length,
+by the :class:`Length` rules a protocol's ``const`` module holds as tuples of their
+fields (:issue:`3945`).
 
 .. versionadded:: 1.10.0
 
 """
 import collections.abc
 import dataclasses
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import constructing
@@ -31,14 +33,17 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Collection, Hashable, Iterator, Optional, Union
+    from typing import Any, Callable, Collection, Container, Hashable, Iterator, Optional, Union
 
     from typing_extensions import Literal
 
     #: What an engine does with a value at a site, as :func:`report` takes it.
     Verdict = Literal['accept', 'flag', 'refuse']
+    #: A rule, as :class:`Length` or a tuple of its fields.
+    LengthRule = Union['Length', tuple]
 
-__all__ = ['Rule', 'Rules', 'nonconforming', 'anomalous', 'engine_verdict', 'report']
+__all__ = ['Rule', 'Rules', 'nonconforming', 'anomalous', 'engine_verdict', 'report',
+           'Length', 'check_length']
 
 #: The engines :envvar:`PCAPKIT_MIMIC` names, as :data:`~pcapkit.utilities.config.MIMIC`
 #: reads them.
@@ -336,6 +341,125 @@ def report(message: 'str', *, refused: 'Optional[bool]' = True, verdict: 'Option
     if structural and (verdict == 'refuse' or (verdict is None and refused)):
         raise ProtocolError(message)
     _report(message, 'refuse' if verdict == 'refuse' else None, refused=bool(refused))
+
+
+class Length(NamedTuple):
+    """The Lengths an option takes, as its specification or an engine checks them.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The Length, as a minimum unless :attr:`exact`; a :class:`range` of the
+    #: Lengths; or each of the Lengths.
+    value: 'int | range | tuple[int, ...]'
+    #: Whether an :class:`int` :attr:`value` is the one Length, rather than the least.
+    exact: 'bool' = True
+    #: Of the Lengths an engine's rule flags, those the option's specification
+    #: gives, which are built and warned of (:issue:`3354`); :data:`None` for
+    #: every one, where the specification constrains none.
+    allowed: 'Optional[Container[int]]' = ()
+    #: The Lengths an engine refuses rather than flags, where its reading runs
+    #: past the octets it has (:issue:`3296`); flagged where :attr:`value` holds
+    #: them, as an engine's own check passes them (:issue:`3966`).
+    refused: 'Container[int]' = ()
+
+    def wants(self, length: 'int') -> 'Optional[str]':
+        """What the rule wants of ``length``, where ``length`` breaks it.
+
+        Args:
+            length: The Length read.
+
+        Returns:
+            ``'not 6'``, ``'below 6'``, ``'not 2 plus a multiple of 17'``,
+            ``'not 3 to 8'`` or ``'not 6, 8 or 10'``, as :attr:`value` gives;
+            ``'too short to read'`` where :attr:`value` holds a Length of
+            :attr:`refused`; :data:`None` where ``length`` meets the rule.
+
+        """
+        value = self.value
+        if isinstance(value, int):
+            met = length == value or (not self.exact and length > value)
+        else:
+            met = length in value
+        if met:
+            return 'too short to read' if length in self.refused else None
+        if isinstance(value, int):
+            return f'{"not" if self.exact else "below"} {value}'
+        if isinstance(value, range):
+            if value.step == 1:
+                return f'not {value.start} to {value.stop - 1}'
+            return f'not {value.start} plus a multiple of {value.step}'
+        *head, last = value
+        if len(head) > 1 and last - head[0] == len(head):
+            return f'not {head[0]} to {last}'
+        return f'not {", ".join(map(str, head))} or {last}' if head else f'not {last}'
+
+
+def check_length(length: 'int', rule: 'Optional[LengthRule]', table: 'Optional[Rules]', site: 'Hashable', *,
+                 name: 'str', refused: 'bool' = True, structural: 'bool' = False,
+                 message: 'Union[str, Callable[..., str]]' = '{name} length {length} is {wants}') -> 'None':
+    """Report an option Length its specification or the engine mimicked does not allow.
+
+    Where ``table`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
+    an entry at ``site``, as :func:`engine_verdict` reads it, the entry decides:
+    ``'accept'`` reads every Length silently, and a rule flags a Length it breaks,
+    which is refused where the rule's :attr:`~Length.refused` holds it, warned of
+    and built where its :attr:`~Length.allowed` does, and otherwise as unset
+    (:issue:`3316`). Elsewhere ``rule``, the specification's, decides: a Length it
+    breaks is refused as :func:`nonconforming` does, on every path where it is
+    ``structural``, and warned of and built, as :func:`anomalous` does, where not
+    ``refused``.
+
+    Args:
+        length: The Length read.
+        rule: The specification's rule for the option, a :class:`Length` or a
+            tuple of its fields; :data:`None` for none.
+        table: The engines' rules, a :class:`Rules` table whose verdict at a
+            site is a rule, a :class:`Length` or a tuple of its fields, or
+            ``'accept'``; :data:`None` for none.
+        site: The option's site in ``table``.
+        name: What the report calls the option, led by the protocol's alias, as
+            ``'PPP: <CCPOption.Deflate: 26> option'``.
+        refused: Whether the specification refuses a Length it does not allow;
+            :data:`False` where it reads the option on, as a PPP Configure-Reject
+            echoes the options it rejects (:rfc:`1661#section-5.4`).
+        structural: Whether a Length the specification refuses leaves nothing
+            more to decode, a structural failure (:ref:`rfc-conformance`), so it
+            is refused on a parse and a rebuild too, for the caller to keep the
+            option raw.
+        message: The report, a template of ``name``, ``length`` and ``wants``,
+            what :meth:`Length.wants` words, or a callable taking them as
+            keywords, so a protocol keeps its own wording.
+
+    Raises:
+        ProtocolError: Where a ``structural`` Length breaks ``rule``, and as
+            :func:`report` raises.
+
+    Warns:
+        ProtocolWarning: ``message``, as :func:`report` warns.
+
+    .. versionadded:: 1.13.0
+
+    """
+    entry = None if table is None else engine_verdict(table, site)
+    if entry == 'accept':
+        return
+    verdict = None  # type: Optional[Verdict]
+    if entry is None:
+        wants = None if rule is None else Length(*rule).wants(length)
+    else:
+        entry = Length(*entry)
+        wants = entry.wants(length)
+        verdict = 'refuse' if length in entry.refused else 'flag'
+        refused = refused and entry.allowed is not None and length not in entry.allowed
+    if wants is None:
+        return
+    fields = {'name': name, 'length': length, 'wants': wants}
+    text = message(**fields) if callable(message) else message.format(**fields)
+    if structural and refused and verdict is None:
+        raise ProtocolError(text)
+    report(text, refused=refused, verdict=verdict)
 
 
 def _report(message: 'str', mimic: 'Optional[Literal["accept", "refuse"]]', *, refused: 'bool') -> 'None':

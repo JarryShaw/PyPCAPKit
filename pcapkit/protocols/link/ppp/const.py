@@ -228,7 +228,7 @@ _OPTION_LENGTH = {
 #: checks, by the control protocol whose options it reads and the option type,
 #: as :ref:`mimic-mode-ppp` has them (:issue:`3885`, :issue:`3874`): each
 #: ``(length, exact, allowed)`` or ``(length, exact, allowed, refused)``, the
-#: fields of a :class:`~pcapkit.corekit.schema.option_length.Length` -- the Length
+#: fields of a :class:`~pcapkit.utilities.conformance.Length` -- the Length
 #: the engine checks the option against, exactly or as a minimum, the flagged
 #: Lengths the option's specification gives, :data:`None` for every one, and
 #: those the engine's reading runs past -- or ``'accept'`` where the engine

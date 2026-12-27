@@ -3,7 +3,7 @@
 
 GitHub issue #3945. Each DHCP option reader, and each BGP-4 capability and attribute
 reader, whose format fixes the Lengths it decodes refuses another as a structural
-Length of ``pcapkit.corekit.schema.option_length``: on a parse and a rebuild the option
+Length of ``pcapkit.utilities.conformance``: on a parse and a rebuild the option
 or value keeps its octets, reported as each protocol reports it, and an option of a
 fixed size as ``SIZES`` has it (#3946). Every octet string is built here.
 

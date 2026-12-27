@@ -54,7 +54,6 @@ from pcapkit.const.ppp.tncp_option import TNCPOption as Enum_TNCPOption
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.context import ProtocolContext
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.corekit.schema.option_length import check_length
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.ppp.const import (_MIMIC_CBCP_ADDRESS, _MIMIC_CBCP_CALLBACK_ADDRESS,
@@ -79,7 +78,7 @@ from pcapkit.protocols.link.ppp.schema import LCPFormatPacket as Schema_LCPForma
 from pcapkit.protocols.link.ppp.schema import LinkQualityReport as Schema_LinkQualityReport
 from pcapkit.protocols.link.ppp.schema import Option as Schema_Option
 from pcapkit.protocols.link.ppp.schema import VSNCPPacket as Schema_VSNCPPacket
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
