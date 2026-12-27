@@ -441,6 +441,9 @@ SITES = {'engine-tests': ENGINE_STEPS, 'pypcap-parity': PARITY_STEPS}
 #: cache to plan or collect for, as (workflow, step name). Each is pinned by its
 #: workflow's own test, as :mod:`tests.project.test_benchmark_workflow_2125`.
 ELSEWHERE = {('benchmark.yml', 'Install libpcap headers and tshark')}
+#: The steps that name the script only to compile it: the 3.8 leg's check of the
+#: :file:`util/` scripts held to 3.8, this one among them (#4280).
+COMPILED = {('python-compatibility.yml', 'Compile the 3.8-floor util scripts')}
 APPARMOR = 'Let tshark read the checkout past its AppArmor profile'
 #: Text only inline apt shell holds.
 INLINE = ('apt-get', 'dpkg', 'debconf-set-selections', 'apt-mirrors', '/var/cache/apt', 'apt_install')
@@ -579,7 +582,9 @@ class TestTheStepsRunTheScript(unittest.TestCase):
                     found.extend(f'{path.name} {job} {item.get("name")!r}: {piece}'
                                  for piece in INLINE if piece in run)
                     listed = {(WORKFLOW, name) for name in covered} | ELSEWHERE
-                    if SCRIPT in run and (path.name, item.get('name')) not in listed:
+                    if (path.name, item.get('name')) in COMPILED:
+                        self.assertIn('python -m compileall -q', run)
+                    elif SCRIPT in run and (path.name, item.get('name')) not in listed:
                         found.append(f'{path.name} {job} {item.get("name")!r}: unlisted')
         self.assertEqual(found, [])
 

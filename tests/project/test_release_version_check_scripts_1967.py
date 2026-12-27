@@ -14,7 +14,7 @@
 * :class:`TestAPlantedDivergenceIsCaught` changes each script in a copy, one
   plant at a time, and requires the cases to tell it from the shell.
 * :class:`TestTheStepsRunTheScripts` pins each step to its script, and the
-  scripts to :file:`util/`, the standard library and Python 3.8's syntax.
+  scripts to :file:`util/`, the standard library and their :file:`util/` floor (#4280).
 
 The steps run with no ``shell:``, so on the runner's ``bash -e``, and ``bash``
 prefixes each of its own errors with the script's path and line, which
@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 
 if TYPE_CHECKING:
     from typing import Optional, Union
@@ -824,18 +824,18 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
                     with self.subTest(job=job, step=step.get('name'), line=line):
                         self.assertNotIn(line, step.get('run', ''))
 
-    def test_the_scripts_need_only_util_and_python_3_8(self) -> None:
-        """Each imports only :file:`util/` and the standard library, and parses at the floor.
+    def test_the_scripts_need_only_util_and_their_util_floor(self) -> None:
+        """Each imports only :file:`util/` and the standard library, and parses at its :file:`util/` floor.
 
-        ``feature_version`` is best-effort on a newer interpreter, so the 3.8
-        compat leg's ``Compile the 3.8-floor util scripts`` is the authoritative
-        check (#2206).
+        ``feature_version`` is best-effort on a newer interpreter, so for a script
+        held to 3.8 the 3.8 compat leg's ``Compile the 3.8-floor util scripts`` is
+        the authoritative check (#2206).
 
         """
         allowed = {'__future__', 'argparse', 'os', 're', 'subprocess', 'sys', 'typing', '_actions', 'util'}
         for name in ('release_tiers.py', 'release_published.py'):
             with self.subTest(script=name):
-                tree = ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=FLOOR)
+                tree = ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=util_floor(f'util/{name}'))
                 imported = {alias.name.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.Import)
                             for alias in node.names}
                 imported |= {str(node.module).split('.')[0] for node in ast.walk(tree)
