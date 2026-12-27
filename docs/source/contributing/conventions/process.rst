@@ -420,22 +420,29 @@ Milestones and the Project Board
 ``PyPCAPKit v1.5``). A milestone collects the work of its line, its ``X.Y.0`` and the
 patch releases after it, and **closes once that** ``X.Y.0`` **is published**
 (:issue:`3580`), with ``due_on`` set to its tag's date, as the owner ruled for 1.7 and
-every line after (:issue:`2942`). **A pull request into** ``main`` **and the issues it
-closes take the released line's milestone**, the one ``main``'s ``__version__`` names,
-open or closed, so a patch fix is not counted against the next minor: ruled in review
-of :pr:`3637` (:issue:`3634`). An issue stays there only while such a pull request
-closes it, so one closed unmerged hands its issues back to the lowest open milestone.
-A minor release's merge into ``main``, from a copy of ``develop``, carries the next
-line's work, so the rule leaves it out. Work closed without shipping -- an unmerged
+every line after (:issue:`2942`). **While a patch release of the released line is
+planned, a pull request into** ``main`` **and the issues it closes take that line's
+milestone**, the one ``main``'s ``__version__`` names, open or closed, so a patch fix is
+not counted against the next minor: ruled in review of :pr:`3637` (:issue:`3634`). An
+issue stays there only while such a pull request closes it, so one closed unmerged
+hands its issues back to the lowest open milestone. **While none is planned, they take
+the milestone every other item takes**, since their work ships in the next minor
+through the sync into ``develop`` (:issue:`4265`). ``PATCH_PLANNED`` in
+:file:`util/milestone.py` records which: a one-line commit turns it on as the patch's
+scope issue is filed, and :ref:`the release steps <release-lines>` turn it off once
+that patch is published, unless another is planned. A minor release's merge into
+``main``, from a copy of ``develop``, carries the next line's work, so the rule leaves
+it out. Work closed without shipping -- an unmerged
 pull request, an issue closed as not planned -- takes no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,
 and settles it as the item closes (:doc:`../workflows`). A manual run is a dry run,
 reporting what a backfill would change, unless its ``dry_run`` input is unticked. A
 backfill takes the items without a milestone above the bound ``backfill_bound`` draws
 at the previous release, and none where no release precedes; a pull request into
-``main`` among them brings the issues it closes. A milestone already set by hand to
-another release is kept, except on a pull request into ``main`` and the issues it
-closes. **Every other item's milestone follows the release, not** ``__version__``:
+``main`` among them brings the issues it closes while a patch is planned. A milestone
+already set by hand to another release is kept, except, while a patch is planned, on a
+pull request into ``main`` and the issues it closes. **Every other item's milestone
+follows the release, not** ``__version__``:
 once a line's milestone closes, the version still names the line's last release, so
 the closed milestone gives way to the lowest open one above it. The owner ruled that on
 :issue:`2548` over bumping ``__version__`` to a development release after each tag,

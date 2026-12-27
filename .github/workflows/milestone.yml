@@ -10,8 +10,9 @@ name: Milestone
 # documented under "Milestone" in docs/source/contributing/workflows.rst; a
 # pull request into main other than develop's own or one from its
 # merge/develop-* copy (#3737), and the issues it closes, take the milestone of
-# the line `pcapkit.__version__` names (#3639). A missing milestone is a
-# warning, never created.
+# the line `pcapkit.__version__` names (#3639) only while util/milestone.py's
+# PATCH_PLANNED is on, and target_milestone otherwise (#4265). A missing
+# milestone is a warning, never created.
 #
 # SECURITY. `pull_request_target` gives this run a write token on events a
 # stranger can cause, so it must never execute anything the pull request
