@@ -30,6 +30,7 @@ message of :rfc:`2205`, whose structure is described as below:
 """
 import collections
 import ipaddress
+import itertools
 import math
 import struct
 from collections.abc import Iterable, Mapping
@@ -973,7 +974,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         octets = [data[offset:offset + width] for offset in range(0, len(data), width)]
         # NOTE: Octets of one width compare as the addresses they hold do.
-        if any(later < earlier for earlier, later in zip(octets, octets[1:])):
+        if any(later < earlier for earlier, later in itertools.pairwise(octets)):
             report(f'{self.alias}: {name} address lower than the one before it',
                    verdict=engine_verdict(_MIMIC_RULES, 'rsvp'))
         return Data_Scope(addresses=tuple(ipaddress.ip_address(item) for item in octets))

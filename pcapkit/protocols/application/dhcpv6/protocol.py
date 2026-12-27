@@ -51,6 +51,7 @@ import copy
 import enum
 import hmac
 import ipaddress
+import itertools
 import urllib.parse
 import uuid
 from typing import TYPE_CHECKING, cast
@@ -3143,7 +3144,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         keys = [param.key for param in params]
         if not addresses:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv6 addresses: none', 'dnr_addresses')
-        if any(later <= earlier for earlier, later in zip(keys, keys[1:])):
+        if any(later <= earlier for earlier, later in itertools.pairwise(keys)):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid service parameters: keys {keys}, not '
                                    'strictly increasing', 'dnr_key_order')
         for key in keys:

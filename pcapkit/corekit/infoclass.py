@@ -151,8 +151,8 @@ def info_final(cls: 'ST', *, _finalised: 'bool' = True) -> 'ST':
             if cls_ is Info:
                 break
 
-            # NOTE: Reversed so superclass annotations come first. Each class gives only its own,
-            # as below 3.10 a field-less class reads its base's (bpo-43901, #1692).
+            # NOTE: Reversed so superclass annotations come first.
+            # ``get_annotations`` gives a class its own fields only, so each is read from its declaring class (#1692).
             for key in reversed(get_annotations(cls_)):
                 # NOTE: We skip duplicated annotations to avoid duplicate
                 # argument in function definition.
@@ -1157,16 +1157,13 @@ def _as_info_type(hint: 'Any') -> 'Optional[Type[Info]]':
         The class the annotation names, or :data:`None`.
 
     Note:
-        Both guards below are load-bearing on Python 3.9 and 3.10, where a
-        :class:`types.GenericAlias` such as ``list[Packet]`` satisfies
-        ``isinstance(hint, type)`` while :func:`issubclass` still refuses it
-        with :exc:`TypeError` -- which would otherwise escape
-        :meth:`Info.from_dict` for any :class:`Info` class that carries such an
-        annotation. From 3.11 on the ``isinstance`` is already
-        :data:`False`, so only the older interpreters reach the
-        :exc:`TypeError`; ``NestedTypeResolverTests`` in
-        :file:`tests/corekit/test_from_dict_roundtrip_unit.py` pins the shape
-        on every version by handing this function an object that mimics it.
+        A :class:`types.GenericAlias` such as ``list[Packet]`` already fails
+        ``isinstance(hint, type)``, so the :exc:`TypeError` guard below is
+        reached only by an object that passes it while :func:`issubclass`
+        refuses it, and keeps that error from escaping
+        :meth:`Info.from_dict`; ``NestedTypeResolverTests`` in
+        :file:`tests/corekit/test_from_dict_roundtrip_unit.py` pins it by
+        handing this function an object of that shape.
 
     """
     origin = typing.get_origin(hint)
@@ -1174,7 +1171,7 @@ def _as_info_type(hint: 'Any') -> 'Optional[Type[Info]]':
         # NOTE: a union of exactly one non-``None`` member is ``Optional`` of
         # that member, so it unwraps to it; anything else is not an ``Info``.
         args = [arg for arg in getattr(hint, '__args__', ()) if arg is not _NONE_TYPE]
-        is_union = origin is typing.Union or (UnionType is not None and origin is UnionType)
+        is_union = origin is typing.Union or origin is UnionType
         hint = args[0] if is_union and len(args) == 1 else None
 
     if not isinstance(hint, type):

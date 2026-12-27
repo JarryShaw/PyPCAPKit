@@ -140,7 +140,7 @@ def _passes_raw(value: 'Any', nested: 'bool' = False) -> 'bool':
     return False
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _schema_slots(schema: 'Type[Schema]') -> 'tuple[str, ...]':
     """Names of the fields of ``schema`` that hold a schema.
 
@@ -606,7 +606,7 @@ def _is_type_checking(test: 'ast.expr') -> 'bool':
             or (isinstance(test, ast.Attribute) and test.attr == 'TYPE_CHECKING'))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _typing_only_fields(module: 'str') -> 'Optional[dict[str, frozenset[str]]]':
     """Name the fields each class of a module annotates only for the type checkers.
 
@@ -645,7 +645,7 @@ def _typing_only_fields(module: 'str') -> 'Optional[dict[str, frozenset[str]]]':
     return found
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _fields_of(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
     """Name every key the ``to_dict()`` of a data model can carry.
 
@@ -671,7 +671,7 @@ def _fields_of(model: 'Type[Info]') -> 'Optional[frozenset[str]]':
     return frozenset(fields)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _runtime_fields(model: 'Type[Info]') -> 'Mapping[str, Any]':
     """Name the fields every instance of a data model holds, with their annotations.
 
@@ -762,7 +762,7 @@ def _model_fields(func: 'Callable[..., Any]') -> 'Optional[frozenset[str]]':
                            None if owner is None else type(owner))  # type: ignore[arg-type]  # a class is hashable
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _builder_fields(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 'Optional[frozenset[str]]':
     """Compute :func:`_model_fields`, once for each builder and the class it is bound to.
 
@@ -819,7 +819,7 @@ def _builder_models(function: 'Callable[..., Any]', owner: 'Optional[type]') -> 
     return models
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _own_models(function: 'Callable[..., Any]', owner: 'type') -> 'tuple[Type[Info], ...]':
     """Compute :func:`_builder_models`, once for each builder and the class it is bound to."""
     return tuple(_builder_models(function, owner))
@@ -847,7 +847,7 @@ def _foreign_fields(func: 'Callable[..., Any]', fields: 'Mapping[str, Any]') -> 
     return _layout_foreign_fields(getattr(func, '__func__', func), cls, select(fields))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _layout_foreign_fields(function: 'Callable[..., Any]', owner: 'Optional[type]',
                            layout: 'Type[Info]') -> 'frozenset[str]':
     """Compute :func:`_foreign_fields`, once for each builder, the class it is bound to and the layout picked.
@@ -924,7 +924,7 @@ def _alias_fields(func: 'Callable[..., Any]') -> 'Mapping[str, frozenset[str]]':
     return _builder_alias_fields(getattr(func, '__func__', func), cls)  # type: ignore[arg-type]  # a class is hashable
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _builder_alias_fields(function: 'Callable[..., Any]',
                           owner: 'Optional[type]') -> 'Mapping[str, frozenset[str]]':
     """Compute :func:`_alias_fields`, once for each builder and the class it is bound to.
@@ -955,7 +955,7 @@ def _builder_alias_fields(function: 'Callable[..., Any]',
     return types.MappingProxyType(found)
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound: 'bool') -> 'frozenset[str]':
     """Name the keywords a builder's signature takes, once for each builder.
 
@@ -978,7 +978,7 @@ def _signature_keywords(function: 'Callable[..., Any]', positional: 'int', bound
                      if param.kind in (inspect.Parameter.POSITIONAL_OR_KEYWORD, inspect.Parameter.KEYWORD_ONLY))
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _keyword_defaults(function: 'Callable[..., Any]', positional: 'int', bound: 'bool') -> 'Mapping[str, Any]':
     """Give the default of each keyword a builder's signature takes, once for each builder.
 

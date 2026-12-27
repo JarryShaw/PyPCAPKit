@@ -203,7 +203,7 @@ def _ppe_thresholds_length(octet: 'int') -> 'int':
     octet (:ieee:`802.11ax-2021` §9.4.2.248.5).
 
     """
-    bits = 7 + bin((octet >> 3) & 0b1111).count('1') * ((octet & 0b111) + 1) * 6
+    bits = 7 + ((octet >> 3) & 0b1111).bit_count() * ((octet & 0b111) + 1) * 6
     return (bits + 7) // 8
 
 

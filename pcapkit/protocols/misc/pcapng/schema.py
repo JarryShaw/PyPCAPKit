@@ -2109,7 +2109,7 @@ def _split_names(resol: 'str') -> 'list[str]':
     """
     raw = resol.raw if isinstance(resol, DecodedString) else resol.encode('utf-8')
     names = []  # type: list[str]
-    for octets in (raw[:-1] if raw.endswith(b'\x00') else raw).split(b'\x00') if raw else ():
+    for octets in raw.removesuffix(b'\x00').split(b'\x00') if raw else ():
         text = octets.decode('utf-8', 'replace')
         names.append(text if text.encode('utf-8') == octets else DecodedString(text, octets))
     return names

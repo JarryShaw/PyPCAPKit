@@ -1059,7 +1059,7 @@ class Extractor(Generic[_P]):
 
         # NOTE: registered extensions carry the leading dot but the value returned is bare, so
         # strip it once here; per-frame names otherwise read ``Frame 1..json`` (#358).
-        ext = registered[1:] if registered.startswith('.') else registered
+        ext = registered.removeprefix('.')
 
         if (parent := os.path.split(fout)[0]):
             os.makedirs(parent, exist_ok=True)

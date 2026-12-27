@@ -362,7 +362,7 @@ def _pcap_reader() -> 'Type[PCAPReader]':
     return _Reader
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _loopback_protocol(base: 'Type[DPKTPacket]', ip: 'Type[DPKTPacket]', ip6: 'Type[DPKTPacket]',
                        linktype: 'int') -> 'Type[DPKTPacket]':
     """A :class:`dpkt.loopback.Loopback` that reads the address family by link type.
