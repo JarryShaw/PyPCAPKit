@@ -2442,19 +2442,30 @@ and ``build`` on conda's base ``python`` under the login shell, from
 pin runs each, and a script whose behaviour no other test pins is also checked
 against the step's inline shell form, on the same cases and for the same status,
 output and calls (:pr:`3174`).
-:file:`util/_actions.py` is standard library only, and keeps to 3.8's syntax,
-since the scripts on ``/usr/bin/python3`` and on every leg's interpreter import it.
-Their project tests parse these scripts and the helper with ``ast.parse(...,
-feature_version=(3, 8))``, which is best-effort on a newer interpreter, so the
-authoritative check is ``Compile the 3.8-floor util scripts`` in
-``python-compatibility.yml``'s ``compatibility`` job: on the 3.8 leg alone, once
-setup-python succeeded, whether or not the install ran (:issue:`3699`), it runs
-``python -m compileall -q`` over the scripts those tests hold to 3.8, at the job's
+:file:`util/` has two syntax floors, set by the interpreter each script runs on
+(:issue:`4280`). A script that a matrix leg's own interpreter runs, or a runner
+image's own ``python3`` before any setup-python, or conda's base ``python``, keeps
+to 3.8's syntax, the oldest version :file:`.github/python-versions.toml` holds, and
+imports only the standard library and other such scripts: the images' Pythons differ
+by label, and a ``-latest`` label can name the older image while it migrates.
+:file:`util/_actions.py` is one, as they import it. This floor rises only once the
+oldest versions have left the file and every image's own Python has passed them.
+:file:`util/python_versions.py` runs on an image's ``python3`` too, but reads the
+file with :mod:`tomllib`, so :file:`tests/project/test_python_versions_1660.py` holds
+it to 3.11 instead. Every other script runs only on setup-python's ``latest``, on
+Read the Docs, from :file:`docs/source/conf.py`, or by hand, and keeps to 3.14's
+syntax: this floor follows the Python :file:`.readthedocs.yaml` pins, as
+``UTIL_LATEST`` does. ``UTIL_FLOOR_SCRIPTS`` in
+:file:`tests/project/test_requires_python_floor_2051.py` lists the 3.8 scripts,
+each with its reason, and that module parses each script at its floor with
+``ast.parse(..., feature_version=...)``. That is best-effort on a newer
+interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
+3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:
+on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
+(:issue:`3699`), it runs ``python -m compileall -q`` over them, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
-(:issue:`2206`). A script held to a later floor, as :file:`util/python_versions.py`
-is to 3.11 for ``tomllib``, is left out, and
-:file:`tests/project/test_compat_util_floor_2206.py` fails when the step's list and
-the tests' differ.
+(:issue:`2206`), and :file:`tests/project/test_compat_util_floor_2206.py` fails
+when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ.
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of

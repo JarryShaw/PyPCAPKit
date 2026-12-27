@@ -546,9 +546,11 @@ class ProjectPinRuleTests(unittest.TestCase):
             'names it in prose': 'MESSAGE = "run python -c \'import pcapkit\' to check"\n'
                                  'PATH = "util/bump_version.py"\n',
             'a dotted name, not imported': 'NAME = "pcapkit.foundation.extraction"\n',
+            # #4280: a script held to util/'s 3.8 floor, since this module runs on every
+            # leg and reads the file with the leg's own parser.
             'a script that imports nothing, by path': 'import importlib.util\nfrom tests._tiers import ROOT\n'
                                                       'importlib.util.spec_from_file_location('
-                                                      '"c", ROOT / "util" / "ci_timing.py")\n',
+                                                      '"c", ROOT / "util" / "release_tags.py")\n',
             'a helper whose other names would': 'from tests._tiers import ROOT, is_unit_tier\n',
             # #2899: a function body runs when it is called, not on import, and of a
             # module object only the attributes read run.

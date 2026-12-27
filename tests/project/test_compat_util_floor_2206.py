@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """#2206: ``Compat Python 3.8 (KTLO)`` compiles the :file:`util/` scripts held to 3.8.
 
-The project tests that hold a :file:`util/` script to ``requires-python``'s floor
-parse it with ``ast.parse(..., feature_version=FLOOR)``, which CPython documents
-as best-effort: on 3.14 it accepts parenthesized context managers, relaxed
+The project tests that hold a :file:`util/` script to 3.8 parse it with
+``ast.parse(..., feature_version=UTIL_FLOOR)``, which CPython documents as
+best-effort: on 3.14 it accepts parenthesized context managers, relaxed
 decorators, ``a[*b]`` and quotes reused inside an f-string, none of which 3.8
 compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
 ``compileall`` of :mod:`pcapkit`. Pinned here, of the step ``Compile the
@@ -12,10 +12,12 @@ compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
 
 * it runs on the floor's leg alone, once setup-python succeeded, whether or not
   the install ran (#3699), and is masked and reported there as ``Verify package`` is;
-* it compiles exactly the scripts the floor tests parse at
-  :data:`~tests.project.test_requires_python_floor_2051.FLOOR`, found by running
-  those tests with :func:`ast.parse` recorded, so a test that adds a script, drops
-  one or raises one's floor fails here until the step's list follows;
+* it compiles exactly
+  :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR_SCRIPTS`, the
+  scripts a leg's interpreter or a runner image's ``python3`` runs (#4280), so adding a script there, dropping
+  one or moving one to
+  :data:`~tests.project.test_requires_python_floor_2051.UTIL_LATEST` fails here
+  until the step's list follows;
 * a script that does not compile fails it with one annotation at
   ``ANNOTATION_LEVEL`` naming the first error.
 
@@ -27,10 +29,6 @@ module is what keeps it in step with the tests.
 
 from __future__ import annotations
 
-import ast
-import functools
-import importlib
-import inspect
 import os
 import pathlib
 import re
@@ -40,13 +38,12 @@ import sys
 import tempfile
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import job
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_release_gates import evaluate_condition
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR, UTIL_FLOOR_SCRIPTS
 
 if TYPE_CHECKING:
     from typing import Any
@@ -60,7 +57,7 @@ WORKFLOW = 'python-compatibility.yml'
 JOB = 'compatibility'
 STEP = 'Compile the 3.8-floor util scripts'
 #: The floor as the matrix spells the leg's version.
-FLOOR_VERSION = '.'.join(map(str, FLOOR))
+FLOOR_VERSION = '.'.join(map(str, UTIL_FLOOR))
 #: A :file:`util/` script named in a step's ``run:``.
 UTIL_SCRIPT = re.compile(r'\butil/[\w-]+\.py\b')
 #: The leg the step is for, as its annotations name it.
@@ -73,52 +70,6 @@ def step() -> 'dict[str, Any]':
     if len(found) != 1:
         raise AssertionError(f'{WORKFLOW} {JOB} holds {len(found)} steps named {STEP!r}')
     return found[0]
-
-
-@functools.lru_cache(maxsize=None)
-def floor_scripts() -> 'frozenset[str]':
-    """Each :file:`util/` script a ``tests/project`` test parses with ``feature_version=FLOOR``.
-
-    Every test whose source passes ``feature_version`` runs once with
-    :func:`ast.parse` recorded, and each source parsed at :data:`FLOOR` is matched
-    to the :file:`util/` file holding that text.
-
-    """
-    by_text = {path.read_text(encoding='utf-8'): f'util/{path.name}' for path in UTIL.glob('*.py')}
-    parsed = []  # type: list[str]
-    real = ast.parse
-
-    def record(source: 'Any', *args: 'Any', **kwargs: 'Any') -> 'Any':
-        if kwargs.get('feature_version') == FLOOR:
-            parsed.append(source)
-        return real(source, *args, **kwargs)
-
-    for path in sorted((ROOT / 'tests' / 'project').glob('test_*.py')):
-        if path.name == pathlib.Path(__file__).name or 'feature_version=' not in path.read_text(encoding='utf-8'):
-            continue
-        module = importlib.import_module(f'tests.project.{path.stem}')
-        for case in iterate(unittest.defaultTestLoader.loadTestsFromModule(module)):
-            method = getattr(type(case), case._testMethodName)  # pylint: disable=protected-access
-            if 'feature_version=' not in inspect.getsource(method):
-                continue
-            result = unittest.TestResult()
-            with mock.patch.object(ast, 'parse', record):
-                unittest.TestSuite([case]).run(result)
-            if not result.wasSuccessful() or result.skipped:
-                raise AssertionError(f'{case.id()} did not pass, so what it parses is unknown: '
-                                     f'{result.failures + result.errors + result.skipped}')
-    unknown = [source[:80] for source in parsed if source not in by_text]
-    if unknown:
-        raise AssertionError(f'a floor test parses text no util/ script holds: {unknown}')
-    return frozenset(by_text[source] for source in parsed)
-
-
-def iterate(suite: 'unittest.TestSuite') -> 'list[unittest.TestCase]':
-    """Every test case in ``suite``, nested suites flattened."""
-    found = []  # type: list[unittest.TestCase]
-    for item in suite:
-        found.extend(iterate(item) if isinstance(item, unittest.TestSuite) else [item])
-    return found
 
 
 def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path') -> 'subprocess.CompletedProcess[str]':
@@ -135,12 +86,12 @@ def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path') -> 'subprocess.CompletedP
 class TestTheFloorLegCompilesTheFloorScripts(unittest.TestCase):
     """The 3.8 leg's compile covers what the floor tests can only best-effort check."""
 
-    def test_it_compiles_exactly_the_scripts_the_floor_tests_parse(self) -> None:
-        compiled = sorted(set(UTIL_SCRIPT.findall(step()['run'])))
-        self.assertIn('util/_actions.py', floor_scripts(), 'the recording sees the helper TestStandardLibraryOnly '
-                                                           'parses from setUp')
-        self.assertNotIn('util/python_versions.py', floor_scripts(), 'a script held to a higher floor is left out')
-        self.assertEqual(compiled, sorted(floor_scripts()))
+    def test_it_compiles_exactly_the_util_floor_scripts(self) -> None:
+        compiled = UTIL_SCRIPT.findall(step()['run'])
+        self.assertIn('util/_actions.py', UTIL_FLOOR_SCRIPTS, 'the helper the floor scripts import is one')
+        self.assertNotIn('util/python_versions.py', UTIL_FLOOR_SCRIPTS, 'a script held to a higher floor is left out')
+        self.assertEqual(compiled, sorted(set(compiled)), 'the list is sorted, each script once')
+        self.assertEqual(compiled, sorted(UTIL_FLOOR_SCRIPTS))
 
     def test_it_runs_on_the_floor_leg_alone(self) -> None:
         condition = str(step()['if'])
