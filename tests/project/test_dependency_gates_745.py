@@ -4134,6 +4134,127 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(control=control):
                 self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
 
+    def test_a_namespace_alias_written_through_and_a_shadowed_sys_refuse(self) -> None:
+        """A decorator's module written through a name bound to its namespace, and :mod:`sys` or :mod:`os` bound
+        otherwise too, as a ``lambda``'s or a ``def``'s parameter, refuse; a namespace alias only read and a
+        ``lambda`` of another name read (#4267)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
+        chain = 'importlib.util.find_spec(N) is not None'
+        cache = '\n\n\n@functools.cache\ndef g():\n    sys.meta_path.clear()'
+        wrap = 'lambda f: (f(), f)[1]'
+        refused = (
+            f"import functools\nd = vars(functools)\nd['cache'] = {wrap}" + cache,
+            f"import functools\nd = functools.__dict__\nd['cache'] = {wrap}" + cache,
+            f'import functools\nd = vars(functools)\nd.update(cache={wrap})' + cache,
+            'f = lambda sys: sys.meta_path.clear()\nf(sys)',
+            'import os\n\n\ndef h(os):\n    return os\n\n\nos.sys.meta_path.clear()',
+        )
+        for read in ("import functools\nd = vars(functools)\nx = d['cache']" + cache,
+                     "import functools\nd = {}\nd['cache'] = 1" + cache, 'f = lambda m: m\ny = f(1)',
+                     'import os\nf = lambda m: m\nx = os.sep'):
+            with self.subTest(read=read):
+                self.assertEqual(readings(self, self.tmp_path, probe + read, chain), (frozenset({'dpkt'}),) * 2)
+        for control in refused:
+            with self.subTest(control=control):
+                self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
+
+    def test_a_star_import_and_an_untraced_namespace_written_refuse(self) -> None:
+        """A star import, which may rebind a reader or the probe's head, and a store into a namespace whose owner
+        the scan cannot trace to an import, as ``print.__self__.__dict__``, refuse under an inline literal gate; that
+        namespace only read reads, as DictDumper's reader does (#4267)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\n"
+        literal = "importlib.util.find_spec('dpkt') is not None"
+        key, use = "k = chr(108) + 'en'\n", '\nn = len(sys.meta_path)'
+        clear = '(lambda r: lambda v, *a: v.clear() or 0 if v is sys.meta_path else r(v, *a))(len)'
+        refused = (
+            'from helper_star_unit import *\nn = len(sys.meta_path)',
+            'from helper_star_unit import *\ns = format(sys.meta_path)',
+            'from helper_star_unit import *',
+            key + 'print.__self__.__dict__[k] = list.clear' + use,
+            key + 'bd = print.__self__.__dict__\nbd[k] = list.clear' + use,
+            key + 'vars(print.__self__)[k] = list.clear' + use,
+            key + f'for q in [print]:\n    q.__self__.__dict__[k] = {clear}' + use,
+            key + f'a, = (print,)\na.__self__.__dict__[k] = {clear}' + use,  # ``a`` a parameter of ``clear`` too
+            key + f'dict.update(print.__self__.__dict__, {{k: {clear}}})' + use,
+        )
+        for read in (key + 'x = print.__self__.__dict__[k]' + use, 'bd = print.__self__.__dict__' + use,
+                     'class F:\n    def __init__(self, d):\n        self.__dict__.update(d)\n\n\n'
+                     "F.__name__ = 'G'" + use):
+            with self.subTest(read=read):
+                self.assertEqual(readings(self, self.tmp_path, probe + read, literal), (frozenset({'dpkt'}),) * 2)
+        for control in refused:
+            with self.subTest(control=control):
+                self.assertEqual(readings(self, self.tmp_path, probe + control, literal), (frozenset(),) * 2)
+        try:  # a reader under a star import that leaves the probe's head alone still refuses
+            with unittest.mock.patch.object(_dependency_gates, '_star_binds', return_value=False):
+                with self.subTest(control='a reader under a star import cleared of the head'):
+                    self.assertEqual(readings(self, self.tmp_path, probe + refused[0], literal), (frozenset(),) * 2)
+        finally:
+            _dependency_gates._binds.cache_clear()
+
+    def test_an_untraced_namespace_through_a_parameter_or_a_container_refuses(self) -> None:
+        """An untraced namespace reached through a parameter other than a method's ``self``, or held by a container,
+        refuses under an inline literal gate; a method's ``self`` written, and the namespace read or copied, read
+        (#4267)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nk = chr(108) + 'en'\n"
+        literal = "importlib.util.find_spec('dpkt') is not None"
+        use = '\nn = len(sys.meta_path)'
+        f = '(lambda r: lambda v, *a: v.clear() or 0 if v is sys.meta_path else r(v, *a))(len)'
+        refused = (
+            f'(lambda p=print: p.__self__.__dict__.__setitem__(k, {f}))()',
+            f'def w(p=print):\n    p.__self__.__dict__[k] = {f}\n\n\nw()',
+            f'def w(p):\n    p.__self__.__dict__[k] = {f}\n\n\nw(print)',
+            f'def w(*, p=print):\n    p.__self__.__dict__[k] = {f}\n\n\nw()',
+            f'def w(*a):\n    a[0].__self__.__dict__[k] = {f}\n\n\nw(print)',
+            f'bd = (print.__self__.__dict__,)\nbd[0][k] = {f}',
+            f"bd = {{'a': print.__self__.__dict__}}\nbd['a'][k] = {f}",
+            f'*q, = [print.__self__.__dict__]\nq[0][k] = {f}',
+            f'for bd in (print.__self__.__dict__,):\n    bd[k] = {f}',
+        )
+        for read in ("class C:\n    def m(self):\n        self.__dict__['x'] = 1\n\n\nC().m()",
+                     "attributes = type.__dict__\nx = attributes.get('a')",
+                     'bd = print.__self__.__dict__\nx = bd[k]', 'bd = print.__self__.__dict__\nr = bd.copy()'):
+            with self.subTest(read=read):
+                self.assertEqual(readings(self, self.tmp_path, probe + read + use, literal), (frozenset({'dpkt'}),) * 2)
+        for control in refused:
+            with self.subTest(control=control):
+                self.assertEqual(readings(self, self.tmp_path, probe + control + use, literal), (frozenset(),) * 2)
+
+    def test_an_untraced_namespace_used_other_than_read_refuses(self) -> None:
+        """An untraced namespace, or a name bound to one, used anywhere but as an item loaded, a read method's
+        receiver, the right of an ``in`` or ``len``'s argument refuses under an inline literal gate; those uses, and
+        a method's ``self`` written, read (#4267)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nk = chr(108) + 'en'\n"
+        literal = "importlib.util.find_spec('dpkt') is not None"
+        use = '\nn = len(sys.meta_path)'
+        f = '(lambda r: lambda v, *a: v.clear() or 0 if v is sys.meta_path else r(v, *a))(len)'
+        ns = 'print.__self__.__dict__'
+        refused = (
+            f'def g():\n    yield {ns}\n\n\nfor d in g():\n    d[k] = {f}',
+            f'def g():\n    return {ns}\n\n\ng()[k] = {f}',
+            f'def g(d={ns}):\n    d[k] = {f}\n\n\ng()',
+            f'class C:\n    d = {ns}\n\n\nC.d[k] = {f}',
+            f'd = {ns} if k else None\nd[k] = {f}',
+            f'd = None or {ns}\nd[k] = {f}',
+            f'class O:\n    pass\n\n\no = O()\no.d = {ns}\no.d[k] = {f}',
+            f"globals()['q'] = {ns}\nq[k] = {f}",
+            f"q = {ns}\nglobals()['q'][k] = {f}",
+            f"bd = {ns}\nsys._getframe().f_locals['bd'][k] = {f}",
+            f"bd = {ns}\nsys.modules[__name__].__dict__['bd'][k] = {f}",
+            f"bd = {ns}\ngetattr(sys.modules[__name__], 'bd')[k] = {f}",
+            f"import __main__\nbd = {ns}\nif __name__ == '__main__':  # its own namespace, run as a script\n"
+            f"    __main__.bd[k] = {f}",
+        )
+        for read in ("class C:\n    def __init__(self, d):\n        self.__dict__.update(d)\n\n\nC.__name__ = 'G'",
+                     "attributes = type.__dict__\nx = attributes.get('a')", f'x = {ns}[k]',
+                     f'bd = {ns}\nx = bd[k]\nr = bd.copy()', f'x = k in {ns}\ny = len({ns})',
+                     f'bd = {ns}\nx = [k not in bd, len(bd), list(bd.items())]'):
+            with self.subTest(read=read):
+                self.assertEqual(readings(self, self.tmp_path, probe + read + use, literal), (frozenset({'dpkt'}),) * 2)
+        for control in refused:
+            with self.subTest(control=control):
+                self.assertEqual(readings(self, self.tmp_path, probe + control + use, literal), (frozenset(),) * 2)
+
     def test_a_use_the_flow_does_not_list_refuses(self) -> None:
         """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
         rather than falling through to trusted (#4241)."""

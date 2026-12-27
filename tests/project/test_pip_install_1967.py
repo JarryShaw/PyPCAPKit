@@ -134,6 +134,11 @@ ELSEWHERE_INLINE = frozenset({
     ('experimental.yml', 'current', 'Install requests'),
     ('experimental.yml', 'experimental', "Install the watcher's requests"),
 })
+#: The steps that name the script only to compile it: the 3.8 leg's check of the
+#: :file:`util/` scripts held to 3.8, this one among them (#4280).
+ELSEWHERE_COMPILED = frozenset({
+    ('python-compatibility.yml', 'compatibility', 'Compile the 3.8-floor util scripts'),
+})
 
 #: A stand-in ``pip``: it appends its arguments to ``calls``, then does what
 #: ``PIP_<STEP>`` says, ``STEP`` ``UPGRADE`` or ``INSTALL``: ``OUTPUT`` lines, each
@@ -386,18 +391,27 @@ class TestTheOtherWorkflowsRunTheScript(unittest.TestCase):
                 for step in body.get('steps', []):
                     where = (name, job_id, step.get('name'))
                     run = str(step.get('run', ''))
-                    if re.search(r'pip install|pip_install\.py', run) and where not in sites | ELSEWHERE_INLINE:
+                    listed = sites | ELSEWHERE_INLINE | ELSEWHERE_COMPILED
+                    if re.search(r'pip install|pip_install\.py', run) and where not in listed:
                         found.append(f'{name} {job_id} {step.get("name")!r}')
                     found.extend(f'{name} {job_id} {step.get("name")!r}: {piece}' for piece in INLINE if piece in run)
         self.assertEqual(found, [])
 
     def test_the_listed_steps_still_install(self) -> None:
-        """So :data:`ELSEWHERE_INLINE` names nothing stale."""
+        """So :data:`ELSEWHERE_INLINE` and :data:`ELSEWHERE_COMPILED` name nothing stale."""
         for name, job_id, step_name in ELSEWHERE_INLINE:
             with self.subTest(workflow=name, job=job_id, step=step_name):
                 found = [entry for entry in steps(WORKFLOWS / name, job_id) if entry.get('name') == step_name]
                 self.assertEqual(len(found), 1)
                 self.assertIn('pip install', str(found[0]['run']))
+        for name, job_id, step_name in ELSEWHERE_COMPILED:
+            with self.subTest(workflow=name, job=job_id, step=step_name):
+                found = [entry for entry in steps(WORKFLOWS / name, job_id) if entry.get('name') == step_name]
+                self.assertEqual(len(found), 1)
+                run = str(found[0]['run'])
+                self.assertIn('python -m compileall -q', run)
+                self.assertIn('util/pip_install.py', run)
+                self.assertNotIn('pip install', run)
 
 
 if __name__ == '__main__':

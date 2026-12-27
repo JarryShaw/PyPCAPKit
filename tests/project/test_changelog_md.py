@@ -37,6 +37,11 @@ import textwrap
 import unittest
 from unittest import mock
 
+try:
+    import tomllib
+except ImportError:  # pragma: no cover
+    tomllib = None  # type: ignore[assignment]
+
 from tests._support import load_source
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -905,12 +910,14 @@ class RepositoryStateTests(unittest.TestCase):
         # ``MANIFEST.in`` prunes ``docs/``, so the trailer's link is the only route
         # from the shipped changelog to the rest of the history. If the two drift,
         # the sdist points at a page that may not exist.
-        pyproject = (ROOT / 'pyproject.toml').read_text(encoding='utf-8')
-        declared = re.search(r'(?m)^changelog\s*=\s*"([^"]+)"', pyproject)
+        if tomllib is None:  # pragma: no cover
+            self.skipTest('tomllib needs Python 3.11')
+        pyproject = tomllib.loads((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))
+        declared = pyproject.get('project', {}).get('urls', {}).get('changelog')
 
         self.assertIsNotNone(declared, 'pyproject.toml declares no [project.urls].changelog')
         assert declared is not None
-        self.assertEqual(changelog_md.DOCS_URL, declared.group(1))
+        self.assertEqual(changelog_md.DOCS_URL, declared)
 
     def test_committed_changelog_is_in_step_with_the_newest_entry(self) -> None:
         if not changelog_md.INDEX.is_file():
