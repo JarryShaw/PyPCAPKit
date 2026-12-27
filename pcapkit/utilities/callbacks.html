@@ -11,8 +11,9 @@
 <meta name="description" content="pcapkit.utilities.callbacks holds run_callbacks(), which calls every registered callback whatever an earlier one raised. Reassembly and flow tracing run their callbacks through it, so both follow t..." />
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Keyword Aliases" href="functools.html"><link rel="prev" title="Abstract Classes" href="inspect.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/utilities/callbacks.html">
+        <link rel="prefetch" href="../../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Running Callbacks - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="lines.html">Text Protocol Lines</a></li>
@@ -768,7 +773,7 @@
 registered callback whatever an earlier one raised. Reassembly and flow tracing run
 their callbacks through it, so both follow the ruling recorded on
 <a class="reference internal" href="../../contributing/conventions/reassembly-integration.html#reassembly-integration"><span class="std std-ref">Reassembly Integration</span></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2881">#2881</a>). It behaves the same on every
-interpreter, so it is not in <a class="reference internal" href="index.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">compat</span></code></a>; see
+interpreter, so it is not in <a class="reference internal" href="compat.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">compat</span></code></a>; see
 <a class="reference internal" href="../../contributing/conventions/utilities-or-corekit.html#utilities-or-corekit"><span class="std std-ref">Choosing Between utilities and corekit</span></a>.</p>
 <div class="versionadded">
 <p><span class="versionmodified added">Added in version 1.7.0.</span></p>

@@ -11,8 +11,9 @@
 <meta name="description" content="pcapkit.utilities.exceptions holds pcapkit ’s exceptions, each refining a built-in one, grouped below by that built-in. Loud and Quiet Errors: A BaseError is loud by default: it is logged once at l..." />
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="User Defined Warnings" href="warnings.html"><link rel="prev" title="Module Utilities" href="index.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/utilities/exceptions.html">
+        <link rel="prefetch" href="../../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>User Defined Exceptions - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="lines.html">Text Protocol Lines</a></li>
@@ -1534,7 +1539,7 @@ default hook always prints first – the one piece of that output
 traceback – then its own message tersely, with <code class="docutils literal notranslate"><span class="pre">limit=0</span></code> against the real
 traceback so a chained exception still comes out right. Anything else is
 handed to <code class="docutils literal notranslate"><span class="pre">_previous_threading_excepthook</span></code> – or
-<a class="reference internal" href="index.html#pcapkit.utilities.compat.default_threading_excepthook" title="pcapkit.utilities.compat.default_threading_excepthook"><code class="xref py py-data docutils literal notranslate"><span class="pre">default_threading_excepthook</span></code></a>, the
+<a class="reference internal" href="compat.html#pcapkit.utilities.compat.default_threading_excepthook" title="pcapkit.utilities.compat.default_threading_excepthook"><code class="xref py py-data docutils literal notranslate"><span class="pre">default_threading_excepthook</span></code></a>, the
 interpreter’s own default, if nothing was previously installed –
 unchanged, header included, since that path does not touch the default
 hook’s own printing at all.</p>

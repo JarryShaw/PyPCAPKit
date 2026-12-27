@@ -11,8 +11,9 @@
 <meta name="description" content="At a Glance:,,,,,,, Workflow, File, push, pull_request, schedule, workflow_run(from), other,,, CodeQL, codeql-analysis.yml, main, develop, main, develop, Sat 02:00, –, –,, Unit Tests, unit-tests.ym..." />
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Maintenance Workflow" href="maintenance.html"><link rel="prev" title="Release Process" href="releasing.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/contributing/workflows.html">
+        <link rel="prefetch" href="../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>GitHub Actions Workflows - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
@@ -1394,37 +1399,41 @@ milestone titled <code class="docutils literal notranslate"><span class="pre">Py
 closed, the open <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v&lt;major&gt;.&lt;minor&gt;</span></code> with the lowest release above it,
 compared as numbers so <code class="docutils literal notranslate"><span class="pre">v1.10</span></code> follows <code class="docutils literal notranslate"><span class="pre">v1.9</span></code> (<code class="docutils literal notranslate"><span class="pre">target_milestone</span></code>,
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2548">#2548</a>);</p></li>
-<li><p>a pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> instead gets the milestone with that title, open or
-closed – <code class="docutils literal notranslate"><span class="pre">1.10.1</span></code> gives <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.10</span></code> (<code class="docutils literal notranslate"><span class="pre">line_milestone</span></code>) – and each
-issue it closes that the rule above gives a milestone moves there with it, as the
-pull request opens, reopens and merges (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3639">#3639</a>). <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own pull
-request into <code class="docutils literal notranslate"><span class="pre">main</span></code>, or one from a copy of it named <code class="docutils literal notranslate"><span class="pre">merge/develop-*</span></code>, a minor
-release’s merge, keeps the rule above (<code class="docutils literal notranslate"><span class="pre">ships_in_released_line</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>);</p></li>
+<li><p>while <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> is on, a pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> instead gets the
+milestone with that title, open or closed – <code class="docutils literal notranslate"><span class="pre">1.10.1</span></code> gives <code class="docutils literal notranslate"><span class="pre">PyPCAPKit</span> <span class="pre">v1.10</span></code>
+(<code class="docutils literal notranslate"><span class="pre">line_milestone</span></code>) – and each issue it closes that the rule above gives a
+milestone moves there with it, as the pull request opens, reopens and merges
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3639">#3639</a>). <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code>, or one from a copy of
+it named <code class="docutils literal notranslate"><span class="pre">merge/develop-*</span></code>, a minor release’s merge, keeps the rule above
+(<code class="docutils literal notranslate"><span class="pre">ships_in_released_line</span></code>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>). While it is off, as it is unless a patch
+release of the line is planned, every pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> keeps the rule
+above, and so do the issues it closes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4265">#4265</a>);</p></li>
 <li><p>a pull request closed unmerged, or an issue closed as not planned or as a
 duplicate, loses any milestone it has;</p></li>
 <li><p>an issue closed with no reason recorded is left as it is.</p></li>
 </ul>
 <p><strong>A milestone already on an item wins over the one the rule gives.</strong> An item that
 holds a different milestone, such as a later release set by hand, keeps it on open,
-reopen and close; the milestone is given only to an item that has none. A pull
-request into <code class="docutils literal notranslate"><span class="pre">main</span></code> and the issues it closes are one exception: they take the
-released line’s milestone over any other, since merging there ships them in that line.
-A pull request from a fork moves its issues only once it merges, since anyone can open
-one. Removal is the other exception: an unmerged or not-planned close takes away
-whichever milestone the item holds, since work closed without shipping belongs to no
-release.</p>
+reopen and close; the milestone is given only to an item that has none. While
+<code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> is on, a pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> and the issues it closes are one
+exception: they take the released line’s milestone over any other, since merging there
+ships them in that line. A pull request from a fork moves its issues only once it
+merges, since anyone can open one. Removal is the other exception: an unmerged or
+not-planned close takes away whichever milestone the item holds, since work closed
+without shipping belongs to no release.</p>
 <p><strong>An issue sits on the released line only while a pull request into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code>
-<strong>closes it.</strong> One from this repository closed unmerged hands each open issue it closes
-that holds the line’s milestone back to the one an open item takes, unless another
-open pull request from this repository into <code class="docutils literal notranslate"><span class="pre">main</span></code> closes it too (<code class="docutils literal notranslate"><span class="pre">handed_back</span></code>).
+<strong>closes it</strong>, with <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> on. One from this repository closed unmerged
+then hands each open issue it closes that holds the line’s milestone back to the one
+an open item takes, unless another open pull request from this repository into
+<code class="docutils literal notranslate"><span class="pre">main</span></code> closes it too (<code class="docutils literal notranslate"><span class="pre">handed_back</span></code>).
 An issue holding any other milestone keeps it, since that one was set by hand, and a
 fork’s pull request hands none back, as it moved none.</p>
-<p>A minor’s release pull request opens before <code class="docutils literal notranslate"><span class="pre">main</span></code>’s <code class="docutils literal notranslate"><span class="pre">__version__</span></code> names its line,
-so it and the issues it closes sit on the line before until it merges. Retargeting a
-pull request moves no milestone, because <code class="docutils literal notranslate"><span class="pre">edited</span></code> is not one of the workflow’s
-triggers, and its close does not correct one moved off <code class="docutils literal notranslate"><span class="pre">main</span></code>: the issues it moved
-keep the line’s milestone, and so does the pull request if it merges, so theirs are
-set by hand.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> on, a minor’s release pull request opens before <code class="docutils literal notranslate"><span class="pre">main</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">__version__</span></code> names its line, so it and the issues it closes sit on the line before
+until it merges. Retargeting a pull request moves no milestone, because <code class="docutils literal notranslate"><span class="pre">edited</span></code> is
+not one of the workflow’s triggers, and its close does not correct one moved off
+<code class="docutils literal notranslate"><span class="pre">main</span></code>: the issues it moved keep the line’s milestone, and so does the pull request
+if it merges, so theirs are set by hand.</p>
 <p>The run re-reads the item through the API rather than trusting the event payload, and
 a pull request’s branches and the issues it closes, and the pull requests closing an
 issue it hands back, through GraphQL (<code class="docutils literal notranslate"><span class="pre">read_pull</span></code>, <code class="docutils literal notranslate"><span class="pre">closed_by</span></code>).
@@ -1440,14 +1449,15 @@ or, while that one is open, numbered above its highest-numbered item
 because a patch release’s pull requests into <code class="docutils literal notranslate"><span class="pre">main</span></code> take that milestone after it
 closes. Items at or below the bound belong to releases already made, and those among
 them without a milestone were left so by hand. A pull request into <code class="docutils literal notranslate"><span class="pre">main</span></code> that the
-backfill lists brings the issues it closes, as its own run does. One closed unmerged
-hands none back, since its own run did, and a milestone an issue was given after that
-was set by hand. With no earlier milestone to bound it, the backfill warns and changes
-nothing. Its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a dispatch reports what it
-would change until it is unticked. Its updates go out a second apart, under GitHub’s
-secondary rate limit on content-creating requests, and a request refused with a rate
-limit is retried a bounded number of times, after the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> GitHub sends or
-an exponential backoff from a minute. The <code class="docutils literal notranslate"><span class="pre">Set</span> <span class="pre">the</span> <span class="pre">milestone</span></code> step picks the mode.</p>
+backfill lists brings the issues it closes, as its own run does while <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code>
+is on. One closed unmerged hands none back, since its own run did, and a milestone an
+issue was given after that was set by hand. With no earlier milestone to bound it, the
+backfill warns and changes nothing. Its <code class="docutils literal notranslate"><span class="pre">dry_run</span></code> input is ticked by default, so a
+dispatch reports what it would change until it is unticked. Its updates go out a second
+apart, under GitHub’s secondary rate limit on content-creating requests, and a request
+refused with a rate limit is retried a bounded number of times, after the
+<code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> GitHub sends or an exponential backoff from a minute. The
+<code class="docutils literal notranslate"><span class="pre">Set</span> <span class="pre">the</span> <span class="pre">milestone</span></code> step picks the mode.</p>
 <p>Runs on one item share a concurrency group with <code class="docutils literal notranslate"><span class="pre">queue:</span> <span class="pre">max</span></code>, as Project Status’s
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue
 order is not guaranteed, but each run re-reads the item, so the last to execute
@@ -1988,7 +1998,7 @@ So are the conda KTLO legs of <code class="docutils literal notranslate"><span c
 matches, and warns where it did not pass beside a <code class="docutils literal notranslate"><span class="pre">pypi</span></code> that ran. In
 <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code> a KTLO leg shares its job with supported legs.
 Every job holding KTLO legs works the same way:</p>
-<ul class="simple">
+<ul>
 <li><p>Every step that can fail on a KTLO leg has an <code class="docutils literal notranslate"><span class="pre">id</span></code> and
 <code class="docutils literal notranslate"><span class="pre">continue-on-error:</span> <span class="pre">${{</span> <span class="pre">matrix.ktlo</span> <span class="pre">==</span> <span class="pre">true</span> <span class="pre">}}</span></code> (see the comment above
 <code class="docutils literal notranslate"><span class="pre">test-ktlo</span></code>), unless it is masked on every leg, as the timings uploads are.
@@ -2004,6 +2014,39 @@ job-summary line, through
 <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>: <code class="docutils literal notranslate"><span class="pre">warning</span></code> on a KTLO leg, <code class="docutils literal notranslate"><span class="pre">error</span></code> on a supported one.
 <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>’ KTLO cells, a step of their own with <code class="docutils literal notranslate"><span class="pre">continue-on-error:</span> <span class="pre">true</span></code>,
 report the same way.</p></li>
+<li><p>A leg below the checked-out tree’s <code class="docutils literal notranslate"><span class="pre">requires-python</span></code> is skipped by name
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), since the workflows on <code class="docutils literal notranslate"><span class="pre">main</span></code> sync into <code class="docutils literal notranslate"><span class="pre">develop</span></code>, whose floor
+may pass a KTLO version <code class="docutils literal notranslate"><span class="pre">main</span></code> still holds. <code class="file docutils literal notranslate"><span class="pre">util/python_floor.py</span></code> reads
+the floor from <code class="file docutils literal notranslate"><span class="pre">pyproject.toml</span></code> with pip’s specifier logic and, below it,
+writes a notice naming the leg’s version and the floor and sets <code class="docutils literal notranslate"><span class="pre">below</span></code>, so the
+install skips, the rest of the leg with it, and the job succeeds, as on a failed
+KTLO install. Its step, <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">tree's</span> <span class="pre">Python</span> <span class="pre">floor</span></code>, runs ahead of the
+install in each job that installs or builds the package on a matrix Python:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code> and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> (and so their
+KTLO twins and <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>), <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">compatibility</span></code> and <code class="docutils literal notranslate"><span class="pre">experimental.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">experimental</span></code>, on the leg’s
+interpreter;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>, ahead of <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span>
+<span class="pre">build</span></code>, as a wheel built below the floor proves nothing and its isolated build
+can fail on a <code class="docutils literal notranslate"><span class="pre">build-system.requires</span></code> pin past that Python;</p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">conda-test</span></code> jobs of <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code> and
+<code class="docutils literal notranslate"><span class="pre">conda-dry-run.yml</span></code> (and so their KTLO twins), whose install creates the leg’s
+interpreter, on the base environment’s, with <code class="docutils literal notranslate"><span class="pre">--python-version</span></code> naming the
+leg’s;</p></li>
+<li><p>each <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code> cell, which stops there with a row of the cells’ table; and</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">benchmark.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">benchmark</span></code>, where <code class="file docutils literal notranslate"><span class="pre">examples/benchmark/native.sh</span></code>
+runs it on each version’s interpreter before building anything and drops a
+version below the floor from its list (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4259">#4259</a>). A dispatch naming only
+such versions makes it exit 4, which the step reads as <code class="docutils literal notranslate"><span class="pre">skipped</span></code>, and the run
+posts nothing.</p></li>
+</ul>
+<p>Where the script cannot read the floor or the leg’s version, it warns, sets
+<code class="docutils literal notranslate"><span class="pre">below=false</span></code> and the install runs as before. <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> waits on
+setup-python rather than the install, so it still runs where the floor skips
+that. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_python_floor_3699.py</span></code> pins the
+verdict, the fail-open cases and the steps.</p>
+</li>
 <li><p>Never job-level <code class="docutils literal notranslate"><span class="pre">continue-on-error</span></code> alone: it passes the <em>run</em>, but the leg’s
 check run still concludes <code class="docutils literal notranslate"><span class="pre">failure</span></code>, which shows the commit red.
 <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s KTLO jobs
@@ -2030,9 +2073,10 @@ are 1 and 3 minutes, which with the tests’ 40 leave the job’s other steps 1 
 45: they took at most 0.57 and 1.93 (jobs 144428852674 and 143996526719), and the
 rest 0.37 (job 146783065690).
 <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job is capped at 10 minutes, where
-GitHub’s default is 360, and a KTLO leg’s setup-python, install, <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code>
-and <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> at 2, 2, 1 and 1, which leave the rest 4.
-They took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
+GitHub’s default is 360, and a KTLO leg’s setup-python, <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">tree's</span> <span class="pre">Python</span>
+<span class="pre">floor</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), install, <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code> and <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span>
+<span class="pre">scripts</span></code> at 2, 1, 2, 1 and 1, which leave the rest 3.
+All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
 143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
 leg’s 1.05 (job 146785337665). A supported leg’s caps are its job’s.</p></li>
 </ul>
@@ -2121,9 +2165,11 @@ the first, as “added matrix values can be overwritten” (<a class="reference 
 <code class="docutils literal notranslate"><span class="pre">jobs.&lt;job_id&gt;.strategy.matrix.include</span></code>). Each part uploads
 <code class="docutils literal notranslate"><span class="pre">junit-unit-&lt;version&gt;-part-&lt;part&gt;</span></code>, every part but the last with no <code class="docutils literal notranslate"><span class="pre">junit.xml</span></code>.
 No ruleset context names a PyPy leg, so the new names change no required check.</p>
-<p>Nothing below <code class="docutils literal notranslate"><span class="pre">requires-python</span></code>’s 3.8 is in any matrix (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2051">#2051</a>):
-pip refuses such an
-interpreter at install, so a leg there could only prove the refusal. Nor are
+<p>Nothing below 3.8, <code class="docutils literal notranslate"><span class="pre">main</span></code>’s <code class="docutils literal notranslate"><span class="pre">requires-python</span></code> floor, is in any matrix
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2051">#2051</a>): pip refuses such an interpreter at install, so a leg there could
+only prove the refusal. A branch with a higher floor shares these matrices, and
+skips each leg below its floor by name rather than leaving pip to refuse it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>, see <a class="reference internal" href="#ktlo-tier"><span class="std std-ref">the tiers</span></a>). Nor are
 3.8 and 3.9 in <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>, which installs every interpreter on
 <code class="docutils literal notranslate"><span class="pre">ubuntu-latest</span></code>, where setup-python has no Ubuntu 26.04 build of any of them. Nor
 are they in <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>, which also runs on <code class="docutils literal notranslate"><span class="pre">ubuntu-latest</span></code>; none of them
@@ -2694,19 +2740,28 @@ namespace of <a class="reference external" href="https://docs.python.org/3/libra
 <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> or what an import searches, a copy of the namespace, and either module
 are trusted only where each use is a read the scan lists: a key or count of the
 namespace, as <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">keys()</span></code>, <code class="docutils literal notranslate"><span class="pre">len()</span></code>, <code class="docutils literal notranslate"><span class="pre">list()</span></code>, <code class="docutils literal notranslate"><span class="pre">sorted()</span></code>, <code class="docutils literal notranslate"><span class="pre">tuple()</span></code>,
-<code class="docutils literal notranslate"><span class="pre">set()</span></code> or a loop; a value compared, truth-tested, a bare expression, in an f-string
-or given to a reader such as <code class="docutils literal notranslate"><span class="pre">isinstance</span></code>, <code class="docutils literal notranslate"><span class="pre">print</span></code> or, first, <code class="docutils literal notranslate"><span class="pre">format</span></code>, or
-followed through an item, an attribute, a reading method, <code class="docutils literal notranslate"><span class="pre">pop</span></code> of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code>
-too, <code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a loop; a module as an attribute, compared by <code class="docutils literal notranslate"><span class="pre">is</span></code> or <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span></code>
+<code class="docutils literal notranslate"><span class="pre">set()</span></code> or a loop; a value compared by <code class="docutils literal notranslate"><span class="pre">is</span></code> or <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span></code> or with constants only,
+truth-tested, a bare expression, in an f-string or given to a reader such as
+<code class="docutils literal notranslate"><span class="pre">isinstance</span></code>, <code class="docutils literal notranslate"><span class="pre">print</span></code> or, first, <code class="docutils literal notranslate"><span class="pre">format</span></code>, or followed through an item, an
+attribute, a reading method, <code class="docutils literal notranslate"><span class="pre">pop</span></code> of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> too, <code class="docutils literal notranslate"><span class="pre">getattr</span></code> or a loop; a
+module as an attribute, compared by <code class="docutils literal notranslate"><span class="pre">is</span></code> or <code class="docutils literal notranslate"><span class="pre">is</span> <span class="pre">not</span></code>
 or with constants only, a bare expression, a test, given to a reader such as <code class="docutils literal notranslate"><span class="pre">vars</span></code>
 or <code class="docutils literal notranslate"><span class="pre">getattr</span></code>, or patched as above; and a name bound once to any, outside a class
 body, never augmented nor spelt as an attribute or a string, and to a value or a copy
 by an unpacked assignment or <code class="docutils literal notranslate"><span class="pre">:=</span></code> too, as <a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;9ce9f50">JarryShaw/DictDumper<span>&#64;</span>9ce9f50</a> reads them
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4251">#4251</a>). An item of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by the module’s own name is the module
-itself. Any other use refuses, as an argument, a return value, a container’s item or a
-<code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run without its name, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on,
-the namespace of a module reached through a call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code>
-changed, and another module’s writes;</p></li>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4251">#4251</a>). A reader refuses where the module binds its name in any scope, and
+every reader where a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> names what the scan cannot spell on anything but a
+chain off an import other than <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a>, or the namespace of <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a>
+is written, bound or passed on. A method’s body runs where its class is read other
+than as a base or an annotation, and a <code class="docutils literal notranslate"><span class="pre">def</span></code>’s where a decorator is applied that is
+not a builtin’s name, an import chain the module never writes, or a call of one given
+no <code class="docutils literal notranslate"><span class="pre">lambda</span></code> nor <code class="docutils literal notranslate"><span class="pre">def</span></code> or <code class="docutils literal notranslate"><span class="pre">class</span></code> of the module; a builtin’s name an import binds
+counts as an import (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4252">#4252</a>). An item of <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by the module’s own
+name is the module itself. Any other use refuses, as an argument, a return value, a
+container’s item or a <code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run without its name, a
+<code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on, what an imported decorator runs, the namespace of a module
+reached through a call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code> changed, and another module’s
+writes;</p></li>
 <li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
 a helper, under a negation too;</p></li>
 <li><p>a flag or name bound more than once, or one, or the module a flag is read through,
@@ -2989,7 +3044,12 @@ job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_
 <code class="docutils literal notranslate"><span class="pre">gate</span></code>, at <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></td>
 <td><p>❌ install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">-e</span> <span class="pre">'.[test,DPKT,crypto,asn1]'</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/discussion_report.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/python_floor.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">tree's</span> <span class="pre">Python</span> <span class="pre">floor</span></code>, ahead of the install in each job the
+<a class="reference internal" href="#ktlo-tier"><span class="std std-ref">KTLO tier</span></a> lists (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>).</p></td>
+<td><p>❌</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/discussion_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Post</span> <span class="pre">the</span> <span class="pre">report</span> <span class="pre">to</span> <span class="pre">Discussions</span></code> in the <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job of
 <code class="docutils literal notranslate"><span class="pre">ci-timing.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-vendor.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>,
 <code class="docutils literal notranslate"><span class="pre">cron-python-versions.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">lint.yml</span></code>, <code class="docutils literal notranslate"><span class="pre">deploy-pages.yml</span></code>,
@@ -2997,13 +3057,13 @@ job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_
 <code class="docutils literal notranslate"><span class="pre">benchmark.yml</span></code> (see <a class="reference internal" href="#ci-reports">CI Reports</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/check_suite_report.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/check_suite_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Write</span> <span class="pre">the</span> <span class="pre">run</span> <span class="pre">report</span></code> in the <code class="docutils literal notranslate"><span class="pre">discussion</span></code> job of
 <code class="docutils literal notranslate"><span class="pre">coverage-comment.yml</span></code>, for Unit Tests, and of <code class="docutils literal notranslate"><span class="pre">ci-reports.yml</span></code>, for
 Experimental Tests and Python Compatibility (see <a class="reference internal" href="#ci-reports">CI Reports</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/apt_packages.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/apt_packages.py</span></code></p></td>
 <td><p>The apt steps of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code> and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>
 (and so its KTLO twin): the plan, install and collect steps, as
 <code class="docutils literal notranslate"><span class="pre">apt_packages.py</span> <span class="pre">plan</span></code>, <code class="docutils literal notranslate"><span class="pre">install</span></code> and <code class="docutils literal notranslate"><span class="pre">collect</span></code>, and of
@@ -3014,19 +3074,19 @@ Experimental Tests and Python Compatibility (see <a class="reference internal" h
 stay inline.</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code></p></td>
 <td><p>No step: it is imported by the scripts that share its annotations, step
 outputs, job summary lines and logged runs (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2047">#2047</a>), and its
 environment read as bytes where Windows has no <code class="docutils literal notranslate"><span class="pre">os.environb</span></code>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2120">#2120</a>).</p></td>
 <td><p>❌ imported only</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/codeql_report.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/codeql_report.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Write</span> <span class="pre">the</span> <span class="pre">report</span></code> in <code class="docutils literal notranslate"><span class="pre">codeql-analysis.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">discussion</span></code> (see <a class="reference internal" href="#ci-reports">CI
 Reports</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tags.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tags.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">release</span> <span class="pre">tags</span> <span class="pre">name</span> <span class="pre">this</span> <span class="pre">run's</span> <span class="pre">commit</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">github</span></code>, <code class="docutils literal notranslate"><span class="pre">pypi</span></code> (and so <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>), <code class="docutils literal notranslate"><span class="pre">conda-build</span></code> and <code class="docutils literal notranslate"><span class="pre">conda</span></code>,
 as <code class="docutils literal notranslate"><span class="pre">release_tags.py</span> <span class="pre">check</span></code>,
@@ -3035,35 +3095,35 @@ and <code class="docutils literal notranslate"><span class="pre">Check</span> <s
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1748">#1748</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_upload.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_upload.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Upload</span> <span class="pre">package</span> <span class="pre">to</span> <span class="pre">GitHub</span> <span class="pre">Release</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code> (and
 so <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>) and <code class="docutils literal notranslate"><span class="pre">conda</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1640">#1640</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/index_listed.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/index_listed.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">PyPI</span> <span class="pre">lists</span> <span class="pre">this</span> <span class="pre">leg's</span> <span class="pre">files</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">pypi</span></code>
 (and so <code class="docutils literal notranslate"><span class="pre">pypi-ktlo</span></code>), at the job’s <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3893">#3893</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_status.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_status.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Report</span> <span class="pre">why</span> <span class="pre">this</span> <span class="pre">run</span> <span class="pre">did</span> <span class="pre">or</span> <span class="pre">did</span> <span class="pre">not</span> <span class="pre">release</span> <span class="pre">anything</span></code> in
 <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">release_status</span></code>, on the image’s <code class="docutils literal notranslate"><span class="pre">python3</span></code>
 after a checkout of <code class="file docutils literal notranslate"><span class="pre">util/</span></code> alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tiers.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_tiers.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Read</span> <span class="pre">the</span> <span class="pre">released</span> <span class="pre">Python</span> <span class="pre">versions</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, on setup-python’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1660">#1660</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_published.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_published.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">PyPI</span> <span class="pre">publish</span> <span class="pre">completeness</span></code> and <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">Anaconda</span> <span class="pre">publish</span>
 <span class="pre">completeness</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">version_check</span></code>, as
 <code class="docutils literal notranslate"><span class="pre">release_published.py</span> <span class="pre">pypi</span></code> and <code class="docutils literal notranslate"><span class="pre">anaconda</span></code>, on setup-python’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/888">#888</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_conda.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_conda.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">whether</span> <span class="pre">this</span> <span class="pre">leg</span> <span class="pre">is</span> <span class="pre">already</span> <span class="pre">on</span> <span class="pre">Anaconda</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s
 <code class="docutils literal notranslate"><span class="pre">conda</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">leg</span></code>; <code class="docutils literal notranslate"><span class="pre">Find</span> <span class="pre">the</span> <span class="pre">conda</span> <span class="pre">package</span></code> in that
 job and in <code class="docutils literal notranslate"><span class="pre">cron-conda.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">conda-dist</span></code>, as <code class="docutils literal notranslate"><span class="pre">release_conda.py</span>
@@ -3072,7 +3132,7 @@ job and in <code class="docutils literal notranslate"><span class="pre">cron-con
 <code class="docutils literal notranslate"><span class="pre">release_conda.py</span> <span class="pre">build</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1822">#1822</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3133">#3133</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3917">#3917</a>).</p></td>
 <td><p>❌</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="file docutils literal notranslate"><span class="pre">util/release_reset_build.py</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Reset</span> <span class="pre">Build</span> <span class="pre">Number</span></code> in <code class="docutils literal notranslate"><span class="pre">create-release.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">tag</span></code>, on the image’s
 <code class="docutils literal notranslate"><span class="pre">python3</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1634">#1634</a>).
 <code class="docutils literal notranslate"><span class="pre">Create</span> <span class="pre">Tag</span></code> before it stays inline.</p></td>
@@ -3094,7 +3154,10 @@ file-size cap every test command of <code class="docutils literal notranslate"><
 <code class="file docutils literal notranslate"><span class="pre">util/regenerate_samples.py</span></code> is standard library only but runs on the leg’s
 interpreter, since the generator it runs imports <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code>, and so does
 <code class="file docutils literal notranslate"><span class="pre">util/pip_install.py</span></code>, since it installs into that interpreter; it runs on
-every version the matrices hold, the experimental tier included. <code class="file docutils literal notranslate"><span class="pre">util/apt_packages.py</span></code> runs on
+every version the matrices hold, the experimental tier included. So does
+<code class="file docutils literal notranslate"><span class="pre">util/python_floor.py</span></code>, since it asks whether that interpreter meets the floor;
+it runs before anything is installed, so it takes <a class="reference external" href="https://docs.python.org/3/library/tomllib.html#module-tomllib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tomllib</span></code></a> and <code class="docutils literal notranslate"><span class="pre">packaging</span></code>
+where the interpreter has them and the copies pip vendors otherwise. <code class="file docutils literal notranslate"><span class="pre">util/apt_packages.py</span></code> runs on
 <code class="docutils literal notranslate"><span class="pre">/usr/bin/python3</span></code>, as the apt shell needed no interpreter of the leg’s, and runs
 under <code class="docutils literal notranslate"><span class="pre">sudo</span></code> the commands that shell ran. Its <code class="docutils literal notranslate"><span class="pre">plan</span></code> and <code class="docutils literal notranslate"><span class="pre">install</span></code> both read
 the job’s <code class="docutils literal notranslate"><span class="pre">APT_PACKAGES</span></code>, so the cache key always describes the set installed.
@@ -3125,7 +3188,8 @@ since the scripts on <code class="docutils literal notranslate"><span class="pre
 Their project tests parse these scripts and the helper with <code class="docutils literal notranslate"><span class="pre">ast.parse(...,</span>
 <span class="pre">feature_version=(3,</span> <span class="pre">8))</span></code>, which is best-effort on a newer interpreter, so the
 authoritative check is <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> in
-<code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job: on the 3.8 leg alone, it runs
+<code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job: on the 3.8 leg alone, once
+setup-python succeeded, whether or not the install ran (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), it runs
 <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">compileall</span> <span class="pre">-q</span></code> over the scripts those tests hold to 3.8, at the job’s
 <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>, beside <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code>’s compile of <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2206">#2206</a>). A script held to a later floor, as <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code>

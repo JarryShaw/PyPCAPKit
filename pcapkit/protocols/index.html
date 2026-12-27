@@ -11,8 +11,9 @@
 <meta name="description" content="pcapkit.protocols holds the protocol families. Root Protocol, Link Layer, Internet Layer, Transport Layer, Application Layer, Auxiliary Protocols. Every protocol class subclasses ProtocolBase, pars..." />
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Root Protocol" href="protocol.html"><link rel="prev" title="Registry Management" href="../foundation/registry.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/pcapkit/protocols/index.html">
+        <link rel="prefetch" href="../../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Protocol Family - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../utilities/logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utilities/compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../utilities/lines.html">Text Protocol Lines</a></li>
@@ -1340,7 +1345,7 @@ in the <code class="docutils literal notranslate"><span class="pre">packet</span
 <dt class="sig sig-object py" id="pcapkit.protocols.schema.Schema.__init_subclass__">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">__init_subclass__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/pcapkit/protocols/schema.html#Schema.__init_subclass__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pcapkit.protocols.schema.Schema.__init_subclass__" title="Link to this definition">¶</a></dt>
 <dd><p>Refuse to derive from a finalised schema.</p>
-<p><a class="reference internal" href="../utilities/index.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a> only informs the type checker:
+<p><a class="reference internal" href="../utilities/compat.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a> only informs the type checker:
 it records <code class="docutils literal notranslate"><span class="pre">__final__</span></code> and leaves the class subclassable. A schema
 <a class="reference internal" href="#pcapkit.protocols.schema.schema_final" title="pcapkit.protocols.schema.schema_final"><code class="xref py py-func docutils literal notranslate"><span class="pre">schema_final()</span></code></a> finalises carries an <code class="docutils literal notranslate"><span class="pre">__init__</span></code> generated from
 its <a class="reference internal" href="#pcapkit.protocols.schema.Schema.__fields__" title="pcapkit.protocols.schema.Schema.__fields__"><code class="xref py py-attr docutils literal notranslate"><span class="pre">__fields__</span></code></a> at that moment, which cannot set a field a
@@ -1389,7 +1394,7 @@ lock (<a class="extlink-issue reference external" href="https://github.com/Jarry
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../utilities/exceptions.html#pcapkit.utilities.exceptions.SchemaError" title="pcapkit.utilities.exceptions.SchemaError"><strong>SchemaError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">cls</span></code> was marked with
-    <a class="reference internal" href="../utilities/index.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a> but never finalised by
+    <a class="reference internal" href="../utilities/compat.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a> but never finalised by
     <a class="reference internal" href="#pcapkit.protocols.schema.schema_final" title="pcapkit.protocols.schema.schema_final"><code class="xref py py-func docutils literal notranslate"><span class="pre">schema_final()</span></code></a>, i.e. it carries <code class="docutils literal notranslate"><span class="pre">__final__</span></code> in its own
     <code class="docutils literal notranslate"><span class="pre">__dict__</span></code> without
     <a class="reference internal" href="../corekit/infoclass.html#pcapkit.corekit.infoclass.FinalisedState.FINAL" title="pcapkit.corekit.infoclass.FinalisedState.FINAL"><code class="xref py py-attr docutils literal notranslate"><span class="pre">FINAL</span></code></a>.</p>
@@ -1560,10 +1565,10 @@ for an <a class="reference internal" href="#pcapkit.protocols.schema._EnumRegist
 <p class="admonition-title">Notes</p>
 <p>Use it on the <em>final</em> class only. With <code class="docutils literal notranslate"><span class="pre">_finalised=True</span></code> it seals the
 class against <em>subclassing</em>, which <a class="reference internal" href="#pcapkit.protocols.schema.Schema.__init_subclass__" title="pcapkit.protocols.schema.Schema.__init_subclass__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Schema.__init_subclass__()</span></code></a>
-enforces, and marks it with <a class="reference internal" href="../utilities/index.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a>, so
+enforces, and marks it with <a class="reference internal" href="../utilities/compat.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a>, so
 <code class="docutils literal notranslate"><span class="pre">&#64;schema_final</span></code> implies <code class="docutils literal notranslate"><span class="pre">&#64;final</span></code>; writing both is harmless.
 <a class="reference internal" href="#pcapkit.protocols.schema.Schema.__new__" title="pcapkit.protocols.schema.Schema.__new__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Schema.__new__()</span></code></a> refuses <code class="docutils literal notranslate"><span class="pre">&#64;final</span></code> <em>without</em> this decorator,
-where <code class="docutils literal notranslate"><span class="pre">&#64;final</span></code> is <a class="reference internal" href="../utilities/index.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a>, or
+where <code class="docutils literal notranslate"><span class="pre">&#64;final</span></code> is <a class="reference internal" href="../utilities/compat.html#pcapkit.utilities.compat.final" title="pcapkit.utilities.compat.final"><code class="xref py py-func docutils literal notranslate"><span class="pre">final()</span></code></a>, or
 <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.final" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">typing.final()</span></code></a> on Python 3.11 and up. Below 3.11,
 <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.final" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">typing.final()</span></code></a> sets no <code class="docutils literal notranslate"><span class="pre">__final__</span></code> (gh-90500), so a class
 marked with it is not refused.</p>

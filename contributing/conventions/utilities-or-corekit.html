@@ -11,8 +11,9 @@
 <meta name="description" content="Which of the two support packages a module belongs in. Settled by the owner on#1712, over sorting modules by packet knowledge or by who uses them: this rule can be checked from the import graph alo..." />
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Reassembly Integration" href="reassembly-integration.html"><link rel="prev" title="Testing a Change" href="test-coverage.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/contributing/conventions/utilities-or-corekit.html">
+        <link rel="prefetch" href="../../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Choosing Between utilities and corekit - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
@@ -778,7 +783,7 @@ use this service, and does it import nothing from</em> <a class="reference inter
 <code class="docutils literal notranslate"><span class="pre">TYPE_CHECKING</span></code> imports alike.
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_utilities_import_boundary_1735_unit.py</span></code> checks every module
 under <code class="file docutils literal notranslate"><span class="pre">pcapkit/utilities/</span></code>.</p>
-<p><a class="reference internal" href="../../pcapkit/utilities/index.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> <strong>holds compatibility implementations and re-exports
+<p><a class="reference internal" href="../../pcapkit/utilities/compat.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> <strong>holds compatibility implementations and re-exports
 only.</strong> Where a name or behaviour differs by interpreter version, <code class="docutils literal notranslate"><span class="pre">compat</span></code> re-exports
 the right one behind a <a class="reference external" href="https://docs.python.org/3/library/sys.html#sys.version_info" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">sys.version_info</span></code></a> gate rather than a <code class="docutils literal notranslate"><span class="pre">getattr</span></code> or
 <code class="docutils literal notranslate"><span class="pre">hasattr</span></code> probe. Ruled in review of the threading excepthook and <code class="docutils literal notranslate"><span class="pre">AppType</span></code> union

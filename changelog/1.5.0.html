@@ -11,8 +11,9 @@
 <meta name="description" content="Documentation of this release The largest release since 1.0, and the first recorded here as it happened rather than reconstructed. New extraction engines, ESP with payload decryption, SCTP and NGAP..." />
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="1.4.1 – 2026-08-22" href="1.4.1.html"><link rel="prev" title="1.5.1 – 2026-10-30" href="1.5.1.html">
         <link rel="canonical" href="https://jarryshaw.github.io/PyPCAPKit/changelog/1.5.0.html">
+        <link rel="prefetch" href="../_static/PyPCAPKit.svg" as="image">
 
-    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
+    <link rel="shortcut icon" href="../_static/PyPCAPKit.png"><!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>1.5.0 – 2026-10-29 - PyPCAPKit</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -198,6 +199,9 @@
     <div class="sidebar-container">
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="../_static/PyPCAPKit.svg" alt="Logo"/>
+  </div>
   
   <span class="sidebar-brand-text">PyPCAPKit</span>
   
@@ -417,6 +421,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/logging.html">Logging System</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/config.html">Configuration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/chardet.html">Character Set Detection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/compat.html">Version Compatibility</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/datetime.html">Timestamp Conversion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/seqnum.html">Sequence Number Arithmetic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../pcapkit/utilities/lines.html">Text Protocol Lines</a></li>
@@ -1241,7 +1246,7 @@ code catching <code class="docutils literal notranslate"><span class="pre">TypeE
 <code class="docutils literal notranslate"><span class="pre">&#64;info_final</span> <span class="pre">&#64;final</span></code> and <code class="docutils literal notranslate"><span class="pre">&#64;final</span> <span class="pre">&#64;info_final</span></code> both finalise silently; the re-entry
 check keys on <code class="docutils literal notranslate"><span class="pre">__finalised__</span></code> rather than <code class="docutils literal notranslate"><span class="pre">__final__</span></code>, because only the former
 records <em>the decorator</em> having run. <code class="docutils literal notranslate"><span class="pre">&#64;info_final</span></code> twice warns and returns the class
-unchanged. <a class="reference internal" href="../pcapkit/utilities/index.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> takes <code class="docutils literal notranslate"><span class="pre">final</span></code> from <code class="docutils literal notranslate"><span class="pre">typing_extensions</span></code>
+unchanged. <a class="reference internal" href="../pcapkit/utilities/compat.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> takes <code class="docutils literal notranslate"><span class="pre">final</span></code> from <code class="docutils literal notranslate"><span class="pre">typing_extensions</span></code>
 below 3.11 rather than 3.8, because <code class="docutils literal notranslate"><span class="pre">typing.final</span></code> only records <code class="docutils literal notranslate"><span class="pre">__final__</span></code> from
 3.11. The guard cannot fire on the library’s own classes (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/778">#778</a>).</p></li>
 <li><p><strong>a breaking change to</strong> <a class="reference internal" href="../pcapkit/corekit/infoclass.html#pcapkit.corekit.infoclass.Info.to_dict" title="pcapkit.corekit.infoclass.Info.to_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Info.to_dict()</span></code></a>: it returns an
@@ -3981,7 +3986,7 @@ be suppressed will raise. Suppress them deliberately with
 means no record at any level and no longer sets <code class="docutils literal notranslate"><span class="pre">sys.tracebacklimit</span></code>, and the
 <code class="docutils literal notranslate"><span class="pre">pcapkit.utilities.warnings.DEVMODE</span></code> re-export is gone; its home is
 <a class="reference internal" href="../pcapkit/utilities/logging.html#module-pcapkit.utilities.logging" title="pcapkit.utilities.logging"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.logging</span></code></a>.</p></li>
-<li><p><a class="reference internal" href="../pcapkit/utilities/index.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> exports <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#module-pathlib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pathlib</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ModuleNotFoundError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ModuleNotFoundError</span></code></a>,
+<li><p><a class="reference internal" href="../pcapkit/utilities/compat.html#module-pcapkit.utilities.compat" title="pcapkit.utilities.compat"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.utilities.compat</span></code></a> exports <a class="reference external" href="https://docs.python.org/3/library/pathlib.html#module-pathlib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pathlib</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ModuleNotFoundError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">ModuleNotFoundError</span></code></a>,
 <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">collections.abc.Collection</span></code></a> and <a class="reference external" href="https://docs.python.org/3/library/functools.html#functools.cached_property" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">functools.cached_property()</span></code></a> as the
 standard library has them: their fallbacks for interpreters below 3.8 are removed
 with that floor (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2051">#2051</a>, <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/2053">#2053</a>).</p></li>

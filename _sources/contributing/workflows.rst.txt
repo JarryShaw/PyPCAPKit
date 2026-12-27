@@ -647,39 +647,43 @@ closes, by the rule under "Milestones and the Project Board" in
   closed, the open ``PyPCAPKit v<major>.<minor>`` with the lowest release above it,
   compared as numbers so ``v1.10`` follows ``v1.9`` (``target_milestone``,
   :issue:`2548`);
-* a pull request into ``main`` instead gets the milestone with that title, open or
-  closed -- ``1.10.1`` gives ``PyPCAPKit v1.10`` (``line_milestone``) -- and each
-  issue it closes that the rule above gives a milestone moves there with it, as the
-  pull request opens, reopens and merges (:issue:`3639`). ``develop``'s own pull
-  request into ``main``, or one from a copy of it named ``merge/develop-*``, a minor
-  release's merge, keeps the rule above (``ships_in_released_line``, :issue:`3737`);
+* while ``PATCH_PLANNED`` is on, a pull request into ``main`` instead gets the
+  milestone with that title, open or closed -- ``1.10.1`` gives ``PyPCAPKit v1.10``
+  (``line_milestone``) -- and each issue it closes that the rule above gives a
+  milestone moves there with it, as the pull request opens, reopens and merges
+  (:issue:`3639`). ``develop``'s own pull request into ``main``, or one from a copy of
+  it named ``merge/develop-*``, a minor release's merge, keeps the rule above
+  (``ships_in_released_line``, :issue:`3737`). While it is off, as it is unless a patch
+  release of the line is planned, every pull request into ``main`` keeps the rule
+  above, and so do the issues it closes (:issue:`4265`);
 * a pull request closed unmerged, or an issue closed as not planned or as a
   duplicate, loses any milestone it has;
 * an issue closed with no reason recorded is left as it is.
 
 **A milestone already on an item wins over the one the rule gives.** An item that
 holds a different milestone, such as a later release set by hand, keeps it on open,
-reopen and close; the milestone is given only to an item that has none. A pull
-request into ``main`` and the issues it closes are one exception: they take the
-released line's milestone over any other, since merging there ships them in that line.
-A pull request from a fork moves its issues only once it merges, since anyone can open
-one. Removal is the other exception: an unmerged or not-planned close takes away
-whichever milestone the item holds, since work closed without shipping belongs to no
-release.
+reopen and close; the milestone is given only to an item that has none. While
+``PATCH_PLANNED`` is on, a pull request into ``main`` and the issues it closes are one
+exception: they take the released line's milestone over any other, since merging there
+ships them in that line. A pull request from a fork moves its issues only once it
+merges, since anyone can open one. Removal is the other exception: an unmerged or
+not-planned close takes away whichever milestone the item holds, since work closed
+without shipping belongs to no release.
 
 **An issue sits on the released line only while a pull request into** ``main``
-**closes it.** One from this repository closed unmerged hands each open issue it closes
-that holds the line's milestone back to the one an open item takes, unless another
-open pull request from this repository into ``main`` closes it too (``handed_back``).
+**closes it**, with ``PATCH_PLANNED`` on. One from this repository closed unmerged
+then hands each open issue it closes that holds the line's milestone back to the one
+an open item takes, unless another open pull request from this repository into
+``main`` closes it too (``handed_back``).
 An issue holding any other milestone keeps it, since that one was set by hand, and a
 fork's pull request hands none back, as it moved none.
 
-A minor's release pull request opens before ``main``'s ``__version__`` names its line,
-so it and the issues it closes sit on the line before until it merges. Retargeting a
-pull request moves no milestone, because ``edited`` is not one of the workflow's
-triggers, and its close does not correct one moved off ``main``: the issues it moved
-keep the line's milestone, and so does the pull request if it merges, so theirs are
-set by hand.
+With ``PATCH_PLANNED`` on, a minor's release pull request opens before ``main``'s
+``__version__`` names its line, so it and the issues it closes sit on the line before
+until it merges. Retargeting a pull request moves no milestone, because ``edited`` is
+not one of the workflow's triggers, and its close does not correct one moved off
+``main``: the issues it moved keep the line's milestone, and so does the pull request
+if it merges, so theirs are set by hand.
 
 The run re-reads the item through the API rather than trusting the event payload, and
 a pull request's branches and the issues it closes, and the pull requests closing an
@@ -697,14 +701,15 @@ or, while that one is open, numbered above its highest-numbered item
 because a patch release's pull requests into ``main`` take that milestone after it
 closes. Items at or below the bound belong to releases already made, and those among
 them without a milestone were left so by hand. A pull request into ``main`` that the
-backfill lists brings the issues it closes, as its own run does. One closed unmerged
-hands none back, since its own run did, and a milestone an issue was given after that
-was set by hand. With no earlier milestone to bound it, the backfill warns and changes
-nothing. Its ``dry_run`` input is ticked by default, so a dispatch reports what it
-would change until it is unticked. Its updates go out a second apart, under GitHub's
-secondary rate limit on content-creating requests, and a request refused with a rate
-limit is retried a bounded number of times, after the ``Retry-After`` GitHub sends or
-an exponential backoff from a minute. The ``Set the milestone`` step picks the mode.
+backfill lists brings the issues it closes, as its own run does while ``PATCH_PLANNED``
+is on. One closed unmerged hands none back, since its own run did, and a milestone an
+issue was given after that was set by hand. With no earlier milestone to bound it, the
+backfill warns and changes nothing. Its ``dry_run`` input is ticked by default, so a
+dispatch reports what it would change until it is unticked. Its updates go out a second
+apart, under GitHub's secondary rate limit on content-creating requests, and a request
+refused with a rate limit is retried a bounded number of times, after the
+``Retry-After`` GitHub sends or an exponential backoff from a minute. The
+``Set the milestone`` step picks the mode.
 
 Runs on one item share a concurrency group with ``queue: max``, as Project Status's
 do, so a quick open, close and reopen never overlap and none is cancelled. Queue
@@ -1254,6 +1259,38 @@ Every job holding KTLO legs works the same way:
   ``ANNOTATION_LEVEL``: ``warning`` on a KTLO leg, ``error`` on a supported one.
   ``engine-tests``' KTLO cells, a step of their own with ``continue-on-error: true``,
   report the same way.
+* A leg below the checked-out tree's ``requires-python`` is skipped by name
+  (:issue:`3699`), since the workflows on ``main`` sync into ``develop``, whose floor
+  may pass a KTLO version ``main`` still holds. :file:`util/python_floor.py` reads
+  the floor from :file:`pyproject.toml` with pip's specifier logic and, below it,
+  writes a notice naming the leg's version and the floor and sets ``below``, so the
+  install skips, the rest of the leg with it, and the job succeeds, as on a failed
+  KTLO install. Its step, ``Check the tree's Python floor``, runs ahead of the
+  install in each job that installs or builds the package on a matrix Python:
+
+  * ``unit-tests.yml``'s ``test``, ``integration`` and ``pypcap-parity`` (and so their
+    KTLO twins and ``test-latest-tier``), ``python-compatibility.yml``'s
+    ``compatibility`` and ``experimental.yml``'s ``experimental``, on the leg's
+    interpreter;
+  * ``create-release.yml``'s ``pypi`` and ``pypi-ktlo``, ahead of ``pip install
+    build``, as a wheel built below the floor proves nothing and its isolated build
+    can fail on a ``build-system.requires`` pin past that Python;
+  * the ``conda-test`` jobs of ``create-release.yml``, ``cron-conda.yml`` and
+    ``conda-dry-run.yml`` (and so their KTLO twins), whose install creates the leg's
+    interpreter, on the base environment's, with ``--python-version`` naming the
+    leg's;
+  * each ``engine-tests`` cell, which stops there with a row of the cells' table; and
+  * ``benchmark.yml``'s ``benchmark``, where :file:`examples/benchmark/native.sh`
+    runs it on each version's interpreter before building anything and drops a
+    version below the floor from its list (:issue:`4259`). A dispatch naming only
+    such versions makes it exit 4, which the step reads as ``skipped``, and the run
+    posts nothing.
+
+  Where the script cannot read the floor or the leg's version, it warns, sets
+  ``below=false`` and the install runs as before. ``Compile the 3.8-floor util scripts`` waits on
+  setup-python rather than the install, so it still runs where the floor skips
+  that. :file:`tests/project/test_python_floor_3699.py` pins the
+  verdict, the fail-open cases and the steps.
 * Never job-level ``continue-on-error`` alone: it passes the *run*, but the leg's
   check run still concludes ``failure``, which shows the commit red.
   ``unit-tests.yml``'s KTLO jobs
@@ -1281,9 +1318,10 @@ Every job holding KTLO legs works the same way:
   45: they took at most 0.57 and 1.93 (jobs 144428852674 and 143996526719), and the
   rest 0.37 (job 146783065690).
   ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
-  GitHub's default is 360, and a KTLO leg's setup-python, install, ``Verify package``
-  and ``Compile the 3.8-floor util scripts`` at 2, 2, 1 and 1, which leave the rest 4.
-  They took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
+  GitHub's default is 360, and a KTLO leg's setup-python, ``Check the tree's Python
+  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the 3.8-floor util
+  scripts`` at 2, 1, 2, 1 and 1, which leave the rest 3.
+  All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
   143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
   leg's 1.05 (job 146785337665). A supported leg's caps are its job's.
 
@@ -1378,9 +1416,11 @@ the first, as "added matrix values can be overwritten" (`Workflow syntax
 ``junit-unit-<version>-part-<part>``, every part but the last with no ``junit.xml``.
 No ruleset context names a PyPy leg, so the new names change no required check.
 
-Nothing below ``requires-python``'s 3.8 is in any matrix (:issue:`2051`):
-pip refuses such an
-interpreter at install, so a leg there could only prove the refusal. Nor are
+Nothing below 3.8, ``main``'s ``requires-python`` floor, is in any matrix
+(:issue:`2051`): pip refuses such an interpreter at install, so a leg there could
+only prove the refusal. A branch with a higher floor shares these matrices, and
+skips each leg below its floor by name rather than leaving pip to refuse it
+(:issue:`3699`, see :ref:`the tiers <ktlo-tier>`). Nor are
 3.8 and 3.9 in ``engine-tests``, which installs every interpreter on
 ``ubuntu-latest``, where setup-python has no Ubuntu 26.04 build of any of them. Nor
 are they in ``pypcap-parity``, which also runs on ``ubuntu-latest``; none of them
@@ -1973,19 +2013,28 @@ requiring nothing:
   ``sys.modules`` or what an import searches, a copy of the namespace, and either module
   are trusted only where each use is a read the scan lists: a key or count of the
   namespace, as ``in``, ``keys()``, ``len()``, ``list()``, ``sorted()``, ``tuple()``,
-  ``set()`` or a loop; a value compared, truth-tested, a bare expression, in an f-string
-  or given to a reader such as ``isinstance``, ``print`` or, first, ``format``, or
-  followed through an item, an attribute, a reading method, ``pop`` of ``sys.modules``
-  too, ``getattr`` or a loop; a module as an attribute, compared by ``is`` or ``is not``
+  ``set()`` or a loop; a value compared by ``is`` or ``is not`` or with constants only,
+  truth-tested, a bare expression, in an f-string or given to a reader such as
+  ``isinstance``, ``print`` or, first, ``format``, or followed through an item, an
+  attribute, a reading method, ``pop`` of ``sys.modules`` too, ``getattr`` or a loop; a
+  module as an attribute, compared by ``is`` or ``is not``
   or with constants only, a bare expression, a test, given to a reader such as ``vars``
   or ``getattr``, or patched as above; and a name bound once to any, outside a class
   body, never augmented nor spelt as an attribute or a string, and to a value or a copy
   by an unpacked assignment or ``:=`` too, as JarryShaw/DictDumper@9ce9f50 reads them
-  (:issue:`4251`). An item of ``sys.modules`` by the module's own name is the module
-  itself. Any other use refuses, as an argument, a return value, a container's item or a
-  ``with`` item. Not read are a ``def`` run without its name, a ``setattr`` passed on,
-  the namespace of a module reached through a call's result, a ``from sys import``
-  changed, and another module's writes;
+  (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
+  every reader where a ``setattr`` names what the scan cannot spell on anything but a
+  chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins`
+  is written, bound or passed on. A method's body runs where its class is read other
+  than as a base or an annotation, and a ``def``'s where a decorator is applied that is
+  not a builtin's name, an import chain the module never writes, or a call of one given
+  no ``lambda`` nor ``def`` or ``class`` of the module; a builtin's name an import binds
+  counts as an import (:issue:`4252`). An item of ``sys.modules`` by the module's own
+  name is the module itself. Any other use refuses, as an argument, a return value, a
+  container's item or a ``with`` item. Not read are a ``def`` run without its name, a
+  ``setattr`` passed on, what an imported decorator runs, the namespace of a module
+  reached through a call's result, a ``from sys import`` changed, and another module's
+  writes;
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,
@@ -2270,6 +2319,10 @@ to a script. Each script's docstring says what it does; each has tests under
        job's ``ANNOTATION_LEVEL``, and of ``unittest-ordering``, ``project-tests`` and
        ``gate``, at ``error``.
      - ❌ install with ``pip install -e '.[test,DPKT,crypto,asn1]'``
+   * - :file:`util/python_floor.py`
+     - ``Check the tree's Python floor``, ahead of the install in each job the
+       :ref:`KTLO tier <ktlo-tier>` lists (:issue:`3699`).
+     - ❌
    * - :file:`util/discussion_report.py`
      - ``Post the report to Discussions`` in the ``discussion`` job of
        ``ci-timing.yml``, ``cron-vendor.yml``, ``cron-conda.yml``,
@@ -2360,7 +2413,10 @@ file-size cap every test command of ``unit-tests.yml`` takes.
 :file:`util/regenerate_samples.py` is standard library only but runs on the leg's
 interpreter, since the generator it runs imports ``pcapkit``, and so does
 :file:`util/pip_install.py`, since it installs into that interpreter; it runs on
-every version the matrices hold, the experimental tier included. :file:`util/apt_packages.py` runs on
+every version the matrices hold, the experimental tier included. So does
+:file:`util/python_floor.py`, since it asks whether that interpreter meets the floor;
+it runs before anything is installed, so it takes :mod:`tomllib` and ``packaging``
+where the interpreter has them and the copies pip vendors otherwise. :file:`util/apt_packages.py` runs on
 ``/usr/bin/python3``, as the apt shell needed no interpreter of the leg's, and runs
 under ``sudo`` the commands that shell ran. Its ``plan`` and ``install`` both read
 the job's ``APT_PACKAGES``, so the cache key always describes the set installed.
@@ -2391,7 +2447,8 @@ since the scripts on ``/usr/bin/python3`` and on every leg's interpreter import 
 Their project tests parse these scripts and the helper with ``ast.parse(...,
 feature_version=(3, 8))``, which is best-effort on a newer interpreter, so the
 authoritative check is ``Compile the 3.8-floor util scripts`` in
-``python-compatibility.yml``'s ``compatibility`` job: on the 3.8 leg alone, it runs
+``python-compatibility.yml``'s ``compatibility`` job: on the 3.8 leg alone, once
+setup-python succeeded, whether or not the install ran (:issue:`3699`), it runs
 ``python -m compileall -q`` over the scripts those tests hold to 3.8, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
 (:issue:`2206`). A script held to a later floor, as :file:`util/python_versions.py`
