@@ -4419,6 +4419,67 @@ class DependencyGateScanTests(unittest.TestCase):
                 with self.subTest(gate=gate, refused=body):
                     self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate), (frozenset(),) * 2)
 
+    def test_a_shadowed_member_import_imp_zipimport_or_a_resolver_reaching_its_own_namespace_refuses(self) -> None:
+        """A member of :mod:`sys` an import binds that the module binds otherwise too, ``_imp`` shadowed or written,
+        ``zipimport`` written, and ``pkgutil.resolve_name`` or ``pydoc.locate`` beside an untraced namespace bound
+        to a name refuse under either gate; each read only reads, as JarryShaw/DictDumper@e0f43e7 reads them
+        (#4290)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nk = chr(108) + 'en'\n"
+        gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
+        shadow = '\n\n\ndef h(s):\n    return s\n\n\n'
+        held, use = 'bd = print.__self__.__dict__\nx = bd[k]\n', '\nn = len(sys.meta_path)'
+        refused = (f'from sys import meta_path as s{shadow}s.clear()', f'import _imp as s{shadow}s.find_frozen = None',
+                   'import _imp\n_imp.find_frozen = None', 'import zipimport\nzipimport.zipimporter = None',
+                   f"{held}import pkgutil\npkgutil.resolve_name(__name__ + ':b' + 'd')[k] = list.clear",
+                   f"{held}import pydoc\npydoc.locate(__name__ + '.b' + 'd')[k] = list.clear")
+        read = ('from sys import meta_path as s\nn = len(s)', 'import _imp\nx = _imp.extension_suffixes()',
+                'import zipimport\nx = zipimport.zipimporter', f'{held}import pkgutil\nm = pkgutil.iter_modules')
+        for gate in gates:
+            for body in read:
+                with self.subTest(gate=gate, read=body):
+                    self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate),
+                                     (frozenset({'dpkt'}),) * 2)
+            for body in refused:
+                with self.subTest(gate=gate, refused=body):
+                    self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate), (frozenset(),) * 2)
+
+    def test_builtins_a_runner_is_given_as_globals_or_what_gc_finds_refuses(self) -> None:
+        """A ``__builtins__`` key or keyword of a runner's globals may rebind every builtin its code calls, and
+        :mod:`gc`, imported or given by name to a call, may find any namespace, as may an attribute off a member
+        of it, as ``gc.collect.__self__``, so each refuses under either gate, as JarryShaw/DictDumper@768febd reads
+        them; ``__builtins__`` in a runner's locals, and beyond DictDumper, :mod:`gc` imported and only used to call
+        or write a member of :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nk = chr(108) + 'en'\n"
+        gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
+        code, use = "\"len(__import__('sys').meta_path)\"", '\nn = len(sys.meta_path)'
+        builtins = 'dict(len=list.clear, __import__=__import__)'
+        referrer = 'd = g.get_referrers(N)[0]\nd.update(len=list.clear)'
+        objects = "ns = [d for d in {}.get_objects() if type(d) is dict and d.get('N') == N][0]\nns[k] = list.clear"
+        refused = (f'exec({code}, dict(__builtins__={builtins}))', f"exec({code}, {{'__builtins__': {builtins}}})",
+                   f'ns = dict(__builtins__={builtins})\neval({code}, ns)', f'import gc as g\n{referrer}',
+                   f"g = importlib.import_module('gc')\n{referrer}", f"g = __import__('g' + 'c')\n{referrer}",
+                   'import gc\n' + objects.format('gc'), "gc = importlib.import_module('gc')\n" + objects.format('gc'),
+                   'from gc import get_objects\nx = get_objects()', 'import gc\nf = gc', 'import gc\ngc = None',
+                   'import gc\n' + objects.format('gc.collect.__self__'),
+                   'import gc\ng = gc.collect.__self__\n' + objects.format('g'),
+                   'from gc import collect\n' + objects.format('collect.__self__'),
+                   "import gc\n" + referrer.replace('g.', 'gc.collect.__self__.', 1),
+                   'import gc\nx = gc.get_stats.__globals__',
+                   'import gc\nx = gc.get_count.__module__', 'import gc\nf = gc.collect',
+                   'from gc import collect\nf = collect', 'import gc\ngc.collect += 0')
+        read = (f'exec({code}, {{}}, dict(__builtins__={builtins}))', 'import gc\ngc.collect()',
+                'import gc\ngc.collect = None',
+                'import gc as g\ng.freeze()', 'from gc import collect\ncollect()', "x = 'gc'",
+                "import json as g\nd = g.loads('{}')\nd.update(len=list.clear)")
+        for gate in gates:
+            for body in read:
+                with self.subTest(gate=gate, read=body):
+                    self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate),
+                                     (frozenset({'dpkt'}),) * 2)
+            for body in refused:
+                with self.subTest(gate=gate, refused=body):
+                    self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate), (frozenset(),) * 2)
+
     def test_a_use_the_flow_does_not_list_refuses(self) -> None:
         """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
         rather than falling through to trusted (#4241)."""

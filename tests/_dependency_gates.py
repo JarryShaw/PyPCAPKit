@@ -196,13 +196,14 @@ rather than remembered:
    only a probe whose chain holds that key (:func:`_own_keys`), and so does code
    a runner called by name with a namespace of its own is given, or ``compile``
    is, read beside the module's statements where :func:`_code_text` resolves it,
-   each builtin it calls rebound where that namespace may bind it
-   (:func:`_runs_unread`, #4287). It reaches
+   each builtin it calls rebound where that namespace may bind it, every one where
+   its globals hold ``__builtins__`` (:func:`_runs_unread`, #4287, #4290). It reaches
    :mod:`sys` and :mod:`importlib` through ``getattr``, ``vars()``, a
    ``__dict__``, ``__import__`` and ``import_module`` too, :mod:`sys` as another
    module's attribute, as ``os.sys``, and ``importlib._bootstrap`` as
    ``_frozen_importlib``, its other name, as JarryShaw/DictDumper@e8f152c reads
-   it (:func:`_also`, #4250), ``setattr`` through
+   it (:func:`_also`, #4250), ``_imp`` and :mod:`zipimport` as modules under it
+   (#4290), ``setattr`` through
    ``functools.partial`` and ``__setattr__``, and a writing method, as
    ``update`` or ``__ior__``, of anything under either (:data:`_WRITING`). The
    namespace of either, ``vars()`` or a ``__dict__``, a value out of it or out
@@ -231,10 +232,16 @@ rather than remembered:
    (:func:`_rebound`), and every reader where a ``setattr`` names what the scan
    cannot spell on anything but a chain off an import other than
    :mod:`builtins`, or the namespace of :mod:`builtins` is bound, or used other
-   than read as below (#4252). Every probe refuses where a name an import binds to
-   :mod:`sys`, :mod:`os`, :mod:`importlib` or a module under it is bound again, as
-   a parameter (#4267). It refuses where a star import may bind the probe's head,
-   and a star import leaves no reader trusted. It refuses where the module uses a
+   than read as below (#4252), or :mod:`gc` is reached, by an import or a call
+   given a string spelling it, but for a member of :data:`_GC_LEAVING` called off
+   an import of it, as ``gc.collect()``, or written, as ``gc.collect = None``,
+   which rebinds no namespace; a bare load, as ``gc.collect``, and an attribute
+   off one, as ``gc.collect.__self__``, reach it (#4290). Every probe refuses
+   where a name an import binds to :mod:`sys`, :mod:`os`, :mod:`importlib` or a
+   module under it, a member of any but :mod:`os` too, is bound again, as a
+   parameter (#4267, #4290). It refuses
+   where a star import may bind the probe's head, and a star import leaves no
+   reader trusted. It refuses where the module uses a
    namespace whose owner the scan cannot trace to an import, as
    ``print.__self__.__dict__``, other than to load an item of it, call one of
    :data:`_NAMESPACE_READS` on it, test ``in`` it or take its ``len``, or to bind
@@ -1275,7 +1282,11 @@ _NAMESPACE_READS = frozenset({'get', 'copy', 'keys', 'values', 'items', '__getit
 #: import; ``vars`` too where it is not called on something (#4267).
 _OWN_NAMESPACE = frozenset({'globals', 'locals', 'f_locals', 'f_globals', 'f_back', '__globals__', 'gi_frame',
                             'cr_frame', 'ag_frame', 'tb_frame', 'getargvalues', 'modules', '__import__',
-                            'import_module', 'getmodule', '__main__'})
+                            'import_module', 'getmodule', 'resolve_name', 'locate', '__main__'})
+#: The members of :mod:`gc` that give out no object, so no namespace a reader may be rebound through (#4290).
+_GC_LEAVING = frozenset({'collect', 'disable', 'enable', 'isenabled', 'freeze', 'unfreeze', 'get_freeze_count',
+                         'get_count', 'get_threshold', 'set_threshold', 'get_debug', 'get_stats', 'is_tracked',
+                         'is_finalized'})
 #: The methods of a namespace, ``vars()`` or a ``__dict__``, its copy or a value out of either, that give a value of
 #: it, and those of a copy that write only the copy.
 _VALUE_READS = frozenset({'get', 'items', 'values', 'pop', 'popitem', 'setdefault', '__getitem__'})
@@ -1288,18 +1299,20 @@ _VALUE_READERS = frozenset({'isinstance', 'id', 'repr', 'type', 'len', 'hasattr'
 _MODULE_READERS = frozenset({'vars', 'getattr', 'hasattr', 'isinstance', 'id', 'repr', 'type', 'dir'})
 #: The attributes of :mod:`sys` a probe reads, judged as a value of it where reached off it.
 _PROBED = _SEARCHED | frozenset({'modules'})
-#: The modules under :mod:`importlib` a chain off it may name.
+#: The modules under :mod:`importlib` a chain off it may name, :data:`_FROZEN`'s too.
 _IMPORTLIB_MODULES = frozenset({'abc', 'machinery', 'metadata', 'readers', 'resources', 'simple', 'util',
-                                '_abc', '_bootstrap', '_bootstrap_external'})
-#: The modules of :mod:`importlib` the interpreter also binds by another name, as JarryShaw/DictDumper@e8f152c reads
-#: ``_frozen_importlib`` as ``importlib._bootstrap`` (#4250).
-_FROZEN = {'_frozen_importlib': 'importlib._bootstrap', '_frozen_importlib_external': 'importlib._bootstrap_external'}
+                                '_abc', '_bootstrap', '_bootstrap_external', '_imp', 'zipimport'})
+#: The modules of the import machinery read by an :mod:`importlib` name: one the interpreter also binds them by, as
+#: JarryShaw/DictDumper@e8f152c reads ``_frozen_importlib`` as ``importlib._bootstrap`` (#4250), or, for
+#: :mod:`zipimport`, whose importer leads ``sys.path_hooks``, one under :mod:`importlib` (#4290).
+_FROZEN = {'_frozen_importlib': 'importlib._bootstrap', '_frozen_importlib_external': 'importlib._bootstrap_external',
+           '_imp': 'importlib._imp', 'zipimport': 'importlib.zipimport'}
 
 
 def _also(paths: 'frozenset[str]') -> 'frozenset[str]':
     """``paths``, dotted names, and what each is as well: :mod:`sys` from an attribute ``sys`` of another module on,
     as ``os.sys.path`` is ``sys.path``, and a module of :data:`_FROZEN` by its :mod:`importlib` name (#4250)."""
-    if not any('.sys' in path or path.startswith('_frozen_importlib') for path in paths):
+    if not any('.sys' in path or path.partition('.')[0] in _FROZEN for path in paths):
         return paths
     found = set(paths)
     for path in paths:
@@ -1941,9 +1954,9 @@ class _Trust:
                 pairs = [(alias.asname or alias.name, f'{node.module}.{alias.name}') for alias in node.names]
             else:
                 continue
-            spoiled = spoiled or any(name not in imported and any(
-                path in ('sys', 'os', 'importlib') or path.startswith('importlib.') and path[10:] in _IMPORTLIB_MODULES
-                for path in _also(frozenset({path}))) for name, path in pairs)
+            spoiled = spoiled or any(name not in imported and any(  # a member of sys or importlib too (#4290)
+                path == 'os' or path.partition('.')[0] in ('sys', 'importlib') for path in _also(frozenset({path})))
+                for name, path in pairs)
 
         def state(node: 'Optional[ast.AST]') -> 'bool':
             return (isinstance(node, ast.Name) and node.id in tables or under(node, 'importlib')
@@ -2000,6 +2013,31 @@ class _Trust:
                 isinstance(node.ctx, ast.Load)) else None
             if isinstance(name, ast.Name):
                 uses.setdefault(name.id, []).append(name)
+
+        def calling(node: 'ast.AST') -> 'bool':  # the function a call calls, so never itself handed on
+            outer = parents.get(id(node))
+            return isinstance(outer, ast.Call) and outer.func is node
+
+        def leaving(use: 'ast.AST') -> 'bool':  # a member of _GC_LEAVING called or written, as ``gc.collect()``
+            member = parents.get(id(use))
+            if not isinstance(member, ast.Attribute) or member.attr not in _GC_LEAVING:
+                return False  # an attribute off it, as ``gc.collect.__self__``, is gc again (#4290)
+            return calling(member) if isinstance(member.ctx, ast.Load) else not isinstance(
+                parents.get(id(member)), ast.AugAssign)  # which hands the member to what it adds
+
+        def collecting(node: 'ast.AST') -> 'bool':  # gc reached, but for leaving() uses of an import of it (#4290)
+            if isinstance(node, ast.Call):
+                return any(named(arg).partition('.')[0] == 'gc' for arg in (
+                    *node.args, *(keyword.value for keyword in node.keywords)))
+            if isinstance(node, ast.ImportFrom):
+                return not node.level and node.module == 'gc' and any(
+                    alias.name not in _GC_LEAVING or not all(calling(use) for use in uses.get(
+                        alias.asname or alias.name, ())) for alias in node.names)
+            names = [alias.asname or 'gc' for alias in node.names
+                     if alias.name.partition('.')[0] == 'gc'] if isinstance(node, ast.Import) else []
+            return any(imported.get(name) != frozenset({'gc'}) or not all(leaving(use) for use in uses.get(name, ()))
+                       for name in names)
+
         bound = _bindings_of(self._tree)
         raw = list(_walked(self._tree))
         called = {id(node.func) for node in raw if isinstance(node, ast.Call) and node.args}
@@ -2057,6 +2095,8 @@ class _Trust:
                 found.add('*')  # a name bound to the namespace of builtins may rebind any reader (#4252)
             if held(node) and not read(node):
                 found.add('*')  # written, passed on, held or returned, any reader may be rebound (#4252, #4267)
+            if collecting(node):
+                found.add('*')  # what gc finds, any namespace among it, may rebind any reader (#4290)
             if not isinstance(node, ast.Call):
                 continue
             method = _patch_method(node, patchers)
@@ -2303,7 +2343,8 @@ def _namespace_written_in(tree: 'ast.Module', source: 'str' = '', own: 'Optional
     :func:`names it reads nowhere <_patched_unread>` is not written. The suite reads a frame's and another module's
     namespace, and runs code in namespaces of its own, which writes none of its names. What only a computation
     reaches is not followed: a string computed, or held in a name or a container, the module reached other than as
-    :func:`_the_module` reads it, what :mod:`gc` finds, or a module the code a runner runs imports.
+    :func:`_the_module` reads it, or a module the code a runner runs imports; what :mod:`gc` may find refuses every
+    probe instead (:class:`_Trust`, #4290).
 
     """
     walked = list(_walked(tree))
@@ -2456,10 +2497,10 @@ def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
     as ``exec('sys.meta_path.clear()', {})`` does, the code read as :func:`_code_text` resolves it, at the module's
     top level beside its statements, as JarryShaw/DictDumper@e975208 reads it. The code calls the builtins its
     namespace, as globals or locals, may bind, so each it calls reads as rebound, unless that namespace is a display
-    or ``dict()`` of constant keys naming none of them, or a name bound once to one whose every load is a runner's
-    namespace; code ``compile`` makes may run with any. Code that does not parse runs nothing, and each runner's
-    code is read so in turn. A runner reached any other way, or given no namespace, :func:`_namespace_written`
-    reads as writing the module's."""
+    or ``dict()`` of constant keys naming none of them, nor ``__builtins__`` as globals (#4290), or a name bound once
+    to one whose every load is a runner's namespace; code ``compile`` makes may run with any. Code that does not
+    parse runs nothing, and each runner's code is read so in turn. A runner reached any other way, or given no
+    namespace, :func:`_namespace_written` reads as writing the module's."""
     if not any(name in source for name in _CODE_RUNNERS):
         return False
 
@@ -2510,6 +2551,8 @@ def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
             code = code_of(run)
             given.add(id(code))
             binds = [binding(space) for space in spaces(run)]
+            if binds[0] is not None and '__builtins__' in binds[0]:  # globals holding builtins may bind any (#4290)
+                binds[0] = None
             codes.append((code_of(code) if compiling(code) else code,  # type: ignore[arg-type]
                           None if None in binds else frozenset().union(*binds)))  # type: ignore[arg-type]
         codes.extend((code_of(node), None) for node in compiles if id(node) not in given)
