@@ -127,7 +127,7 @@ class _FieldReads:
         return getattr(self._option, name)
 
 
-class ListField(FieldBase[list[_TL]], Generic[_TL]):
+class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
     """Field list for protocol fields.
 
     Args:
@@ -225,7 +225,7 @@ class ListField(FieldBase[list[_TL]], Generic[_TL]):
             new_self._count = new_self._count_callback(packet)
         return new_self
 
-    def pack(self, value: 'Optional[list[_TL]]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: 'Optional[bytes | list[_TL]]', packet: 'dict[str, Any]') -> 'bytes':
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -240,11 +240,19 @@ class ListField(FieldBase[list[_TL]], Generic[_TL]):
         as its octets rather than iterated item by item, as is a bytes-like
         item, read as :func:`~pcapkit.corekit.schema.octets.as_octets` reads it.
 
+        Raises:
+            FieldValueError: If ``value`` is bytes-like and the items are
+                schemas, as :meth:`unpack` reads them, or if an item of an
+                untyped list is neither a schema nor bytes-like.
+
         .. versionchanged:: 1.13.0
 
            Any bytes-like value or item packs as its octets, where one other
            than :obj:`bytes` was refused, an item of a typed list with
-           :exc:`TypeError` (:issue:`4215`).
+           :exc:`TypeError` (:issue:`4215`). A bytes-like value of a list of
+           schemas is refused with :exc:`~pcapkit.utilities.exceptions.FieldValueError`,
+           where non-empty octets raised :exc:`AttributeError` and empty ones
+           packed nothing (:issue:`4256`).
 
         """
         if value is None:
@@ -253,6 +261,10 @@ class ListField(FieldBase[list[_TL]], Generic[_TL]):
             octets = as_octets(value)
             if octets is not None:
                 return octets
+        # NOTE: Items are schemas as ``unpack`` decides; octets would hand each an int (#4256).
+        elif (isinstance(self._item_type, SchemaField) and not isinstance(value, (list, tuple))
+              and as_octets(value) is not None):
+            raise FieldValueError(f'Field {self.name} has invalid value: octets, not a list of schemas.')
 
         from pcapkit.protocols.schema import Schema  # pylint: disable=import-outside-toplevel
 
@@ -676,7 +688,7 @@ class OptionField(ListField, Generic[_TS]):
             and type_field._length_callback is None  # pylint: disable=protected-access
         ) else None
 
-    def pack(self, value: 'Optional[list[_TS]]', packet: 'dict[str, Any]') -> 'bytes':
+    def pack(self, value: 'Optional[bytes | list[_TS]]', packet: 'dict[str, Any]') -> 'bytes':
         """Pack field value into :obj:`bytes`.
 
         Args:
@@ -691,9 +703,20 @@ class OptionField(ListField, Generic[_TS]):
         while it packs to the ``__remainder_offset__`` they were read at, as a
         nested schema's remainder is (:issue:`3236`).
 
+        Raises:
+            FieldValueError: If ``value`` is bytes-like, since :meth:`unpack`
+                reads the field as a list of options.
+
         .. versionadded:: 1.10.0
 
+        .. versionchanged:: 1.13.0
+
+           A bytes-like value is refused, where it was written as its octets
+           (:issue:`4256`).
+
         """
+        if not isinstance(value, (list, tuple)) and as_octets(value) is not None:
+            raise FieldValueError(f'Field {self.name} has invalid value: octets, not a list of options.')
         if self._option_length is None or not isinstance(value, (list, tuple)):
             return super().pack(value, packet)
 

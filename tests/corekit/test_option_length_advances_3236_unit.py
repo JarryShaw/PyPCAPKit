@@ -258,6 +258,7 @@ class TCPOptionLengthTests(OptionLengthTestCase):
 
     def test_the_surplus_follows_the_option(self) -> None:
         from pcapkit.protocols.transport.tcp.schema import TCP, MaximumSegmentSize
+        from pcapkit.utilities.exceptions import FieldValueError
 
         with reported():
             option = TCP.unpack(tcp(MSS_OVER)).options[0]
@@ -268,7 +269,9 @@ class TCPOptionLengthTests(OptionLengthTestCase):
         # NOTE: Packing to a width other than the one the surplus was read at drops it.
         rebuilt.__dict__['__remainder_offset__'] = 3
         self.assertEqual(field.pack([rebuilt], {}), bytes(MSS_OVER[:4]))
-        self.assertEqual(field.pack(b'\x01\x01', {}), b'\x01\x01')
+        # NOTE: The list holds options alone, so octets are refused (#4256).
+        with self.assertRaisesRegex(FieldValueError, 'octets, not a list of options'):
+            field.pack(b'\x01\x01', {})
 
 
 class IPv6OptsOptionLengthTests(OptionLengthTestCase):
