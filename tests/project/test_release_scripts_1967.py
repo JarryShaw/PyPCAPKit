@@ -28,7 +28,7 @@ import unittest
 
 from tests._support import scale_timeout
 from tests._workflows import load, steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 UTIL = ROOT / 'util'
@@ -427,7 +427,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         """
         for name in ('release_tags.py', 'release_upload.py'):
             with self.subTest(script=name):
-                ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=FLOOR)
+                ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=util_floor(f'util/{name}'))
 
 
 if __name__ == '__main__':

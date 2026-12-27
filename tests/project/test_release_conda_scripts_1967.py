@@ -34,7 +34,7 @@ from unittest import mock
 
 from tests._support import scale_timeout
 from tests._workflows import job, steps
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 from util import release_conda
 
 if TYPE_CHECKING:
@@ -471,7 +471,8 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         authoritative check.
 
         """
-        ast.parse((UTIL / 'release_conda.py').read_text(encoding='utf-8'), feature_version=FLOOR)
+        ast.parse((UTIL / 'release_conda.py').read_text(encoding='utf-8'),
+                  feature_version=util_floor('util/release_conda.py'))
 
 
 if __name__ == '__main__':

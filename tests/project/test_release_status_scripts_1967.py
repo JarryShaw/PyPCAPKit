@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_release_gates import job_blocks
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 from util import release_status
 
 if TYPE_CHECKING:
@@ -786,7 +786,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         allowed = {'__future__', 'argparse', 'os', 'subprocess', 'sys', 'typing', '_actions', 'util'}
         for name in ('release_status.py',):
             with self.subTest(script=name):
-                tree = ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=FLOOR)
+                tree = ast.parse((UTIL / name).read_text(encoding='utf-8'), feature_version=util_floor(f'util/{name}'))
                 imported = {alias.name.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.Import)
                             for alias in node.names}
                 imported |= {str(node.module).split('.')[0] for node in ast.walk(tree)

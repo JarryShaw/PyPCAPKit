@@ -53,9 +53,9 @@ job = "pypcap-parity"
 where = "env.APT_CACHE_SAVE"
 value = "3.11"
 
-# The util/ scripts held to requires-python's 3.8 compile on the leg whose
-# parser is 3.8's (#2206): ast's feature_version is best-effort on a newer
-# interpreter. Raising the floor moves this with it.
+# The util/ scripts held to UTIL_FLOOR
+# (tests/project/test_requires_python_floor_2051.py) compile on that version's
+# leg (#2206): ast's feature_version is best-effort on a newer interpreter.
 [[exemptions]]
 workflow = "python-compatibility.yml"
 job = "compatibility"

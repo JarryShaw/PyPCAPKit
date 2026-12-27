@@ -2,7 +2,7 @@
 """#2047: :file:`util/_actions.py`, the GitHub Actions plumbing the ``util/`` scripts share.
 
 * :class:`TestStandardLibraryOnly` holds the helper to the standard library and
-  to the syntax of ``requires-python``'s floor, 3.8, since
+  to the syntax of :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR`, since
   :file:`util/pip_install.py` imports it on every interpreter the matrices hold,
   before anything is installed.
 * :class:`TestCommands`, :class:`TestFiles` and :class:`TestRun` pin each
@@ -35,7 +35,7 @@ from unittest import mock
 
 from tests._support import scale_timeout
 from tests._workflows import WORKFLOWS, load
-from tests.project.test_requires_python_floor_2051 import FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 from util import _actions, release_conda, release_tiers
 
 if TYPE_CHECKING:
@@ -127,7 +127,7 @@ class TestStandardLibraryOnly(unittest.TestCase):
         authoritative check.
 
         """
-        ast.parse(self.source, filename=str(HELPER), feature_version=FLOOR)
+        ast.parse(self.source, filename=str(HELPER), feature_version=util_floor('util/_actions.py'))
 
     def test_it_imports_only_what_3_8_has(self) -> None:
         extra = sorted(imported(self.source) - STDLIB_38)
