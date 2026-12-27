@@ -203,6 +203,7 @@ from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _fields_of
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.contextvars import beholding, frame_depth
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, RegistryError,
@@ -211,6 +212,8 @@ from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, hold_w
                                         warn_missing_extra)
 
 if TYPE_CHECKING:
+    from contextlib import AbstractContextManager
+    from contextvars import Token
     from ipaddress import IPv6Address
     from typing import (Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Tuple,
                         Type, Union)
@@ -2461,16 +2464,11 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
            rather than reporting them past it (:issue:`3945`).
 
         """
-        token = self._enter_dhcpv6_layer(code)
         # NOTE: A message refused, as a short one is, leaves the option its octets, so its
         # warnings go with it (#2308, #2973); one kept hands them to this layer's hold (#3945).
-        trial = beholding.set(True)
-        try:
+        with self._enter_dhcpv6_layer(code), scoped_set(beholding, True):
             with hold_warnings(hand_on=True, discard_on_error=True):
                 message = DHCP(data, len(data), context=self._exctx)  # type: ignore[abstract]
-        finally:
-            beholding.reset(trial)
-            frame_depth.reset(token)
         return Data_EncapsulatedDHCPv4(message=message.info)
 
     def _read_opt_s46_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Rule':
@@ -4997,23 +4995,21 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 allows.
 
         """
-        token = self._enter_dhcpv6_layer(code)
-        try:
+        with self._enter_dhcpv6_layer(code):
             entries, remainder = self._split_dhcpv6_options(data)
             if remainder:
                 raise ProtocolError(f'{self.alias}: [Option {code}] invalid options: {remainder!r} ends them')
             return self._read_dhcpv6_options(entries)
-        finally:
-            frame_depth.reset(token)
 
-    def _enter_dhcpv6_layer(self, code: 'Enum_Option') -> 'Any':
+    def _enter_dhcpv6_layer(self, code: 'Enum_Option') -> 'AbstractContextManager[Token[int]]':
         """Count one more layer of the frame, for an option's nested contents.
 
         Args:
             code: Option code.
 
         Returns:
-            The token to reset :data:`~pcapkit.utilities.contextvars.frame_depth` with.
+            The block :data:`~pcapkit.utilities.contextvars.frame_depth` counts the layer
+            for, through :func:`~pcapkit.utilities.compat.scoped_set` (:issue:`4277`).
 
         Raises:
             ProtocolError: If the layer is past :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT`.
@@ -5023,7 +5019,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         limit = config.FRAME_LAYER_LIMIT
         if limit != -1 and depth > limit:
             raise ProtocolError(f'{self.alias}: [Option {code}] nested past the limit of {limit} layers')
-        return frame_depth.set(depth)
+        return scoped_set(frame_depth, depth)
 
     def _read_dhcpv6_uint(self, code: 'Enum_Option', data: 'bytes', *, size: 'int') -> 'Data_Number':
         """Read an option carrying one unsigned integer.
@@ -5181,11 +5177,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 :data:`~pcapkit.utilities.config.FRAME_LAYER_LIMIT` allows.
 
         """
-        token = self._enter_dhcpv6_layer(code)
-        try:
+        with self._enter_dhcpv6_layer(code):
             message = DHCPv6(data, len(data), context=self._exctx)
-        finally:
-            frame_depth.reset(token)
         return message.info
 
     def _make_dhcpv6_message(self, code: 'Enum_Option', message: 'Any') -> 'bytes':

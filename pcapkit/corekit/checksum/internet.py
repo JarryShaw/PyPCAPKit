@@ -31,6 +31,7 @@ import struct
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.enum import EnumLookup
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import frame_length, in_fragment, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, warn
@@ -241,8 +242,5 @@ def fragment_payload(fragment: 'bool') -> 'Iterator[None]':
         fragment: Whether the IP layer is a fragment; an atomic one is not.
 
     """
-    token = in_fragment.set(fragment)
-    try:
+    with scoped_set(in_fragment, fragment):
         yield
-    finally:
-        in_fragment.reset(token)

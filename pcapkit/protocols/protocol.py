@@ -64,6 +64,7 @@ from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import (beholding, constructing, frame_depth, rebuilding,
                                            replayed_missing)
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,
@@ -2594,11 +2595,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        token = constructing.set('fields')
-        try:
+        with scoped_set(constructing, 'fields'):
             self.__post_init__(**fields)
-        finally:
-            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
         return self
 
@@ -2699,23 +2697,19 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         framing = data.get('__framing__')
         counted = isinstance(framing, int) and not isinstance(framing, bool) and framing >= 0
         self.__framing__ = cast('int', framing) if counted else None
-        token = constructing.set('data')
         # NOTE: The rebuild parses its payloads afresh, and only the frame's lengths told their parse
         # of a cut no layer bounds, so each is told the cut its info records (#4101).
-        replayed = _replayed_cuts.set(_payload_cuts(data))
-        missing = replayed_missing.set(_payload_missing(data))
-        try:
-            self._initialise(context=context)
-            if 'file' in keywords or 'length' in keywords:
-                self.__named_fields__ = _named_fields(keywords)
-            self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
-            self._info.__update__(packet=self.packet.payload)
-        finally:
-            replayed_missing.reset(missing)
-            _replayed_cuts.reset(replayed)
-            constructing.reset(token)
-            del self.__short_read__
-            vars(self).pop('__framing__', None)
+        with (scoped_set(constructing, 'data'), scoped_set(_replayed_cuts, _payload_cuts(data)),
+              scoped_set(replayed_missing, _payload_missing(data))):
+            try:
+                self._initialise(context=context)
+                if 'file' in keywords or 'length' in keywords:
+                    self.__named_fields__ = _named_fields(keywords)
+                self.__post_init__(None, width, **keywords)  # type: ignore[call-overload]
+                self._info.__update__(packet=self.packet.payload)
+            finally:
+                del self.__short_read__
+                vars(self).pop('__framing__', None)
 
         return self
 
@@ -3363,11 +3357,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         self._initialise(context=context)
         if 'file' in fields or 'length' in fields:
             self.__named_fields__ = _named_fields(fields)
-        token = constructing.set('fields')
-        try:
+        with scoped_set(constructing, 'fields'):
             self.__post_init__(**fields)
-        finally:
-            constructing.reset(token)
         self._info.__update__(packet=self.packet.payload)
 
     def _initialise(self, layer: 'Optional[str]' = None,
@@ -4320,12 +4311,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 NoPayload  # pylint: disable=import-outside-toplevel
             return NoPayload.from_fields()
 
-        token, rebuilt = frame_depth.set(frame_depth.get() + 1), rebuilding.set(True)
-        try:
+        with scoped_set(frame_depth, frame_depth.get() + 1), scoped_set(rebuilding, True):
             return proto.from_data(data[name])
-        finally:
-            rebuilding.reset(rebuilt)
-            frame_depth.reset(token)
 
     @staticmethod
     def _lookup_registry(registry: 'DefaultDict[Any, _VT]', code: 'Any') -> '_VT':
@@ -4976,8 +4963,7 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 return raw
 
         captured = min(length, len(file_))
-        token = frame_depth.set(depth)
-        try:
+        with scoped_set(frame_depth, depth):
             # NOTE: Under ``beholder`` a layer that raises is replaced at any length,
             # so its warnings are held however much was captured (#2516).
             with hold_warnings(beholding.get() or _short_of_hint(klass, captured)) as held:
@@ -4992,8 +4978,6 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 length_hint = getattr(next_, '__length_hint__', None)
                 hint = None if length_hint is None else length_hint()
                 held.discard = hint is not None and captured < hint and captured < next_.length
-        finally:
-            frame_depth.reset(token)
         if held.discard:
             from pcapkit.protocols.misc.raw.protocol import Raw  # isort: skip # pylint: disable=import-outside-toplevel
             next_ = Raw._from_parent(file_, length, **stops, **state)  # pylint: disable=protected-access
@@ -5044,11 +5028,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         # NOTE: Only the stops set, so ``analyze`` is called as a caller giving none would call it.
         stops = {name: value for name, value in (('layer', layer), ('protocol', protocol), ('context', context))
                  if value is not None}  # type: dict[str, Any]
-        token = _analyze_state.set(state)
-        try:
+        with scoped_set(_analyze_state, state):
             return cls.analyze(proto, payload, **stops)
-        finally:
-            _analyze_state.reset(token)
 
     @staticmethod
     def _analyze_next_layer(klass: 'Type[ProtocolBase]', payload: 'bytes', code: 'Any', /, *,
@@ -5122,27 +5103,25 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         eof, error = False, ''
         # NOTE: ``beholding`` as well, so a trial block inside the parse, as TLS's, drops its
         # warnings on a raise rather than reporting them past this one (#2308).
-        token = beholding.set(True)
-        try:
-            with hold_warnings() as held:
-                try:
-                    with CaughtByCaller(ProtocolError):
-                        return klass._from_parent(payload_io, len(payload), **stops, **state)  # pylint: disable=protected-access
-                except Exception:
-                    held.discard = True
-                    raise
-        except Exception as exc:
-            eof, error = isinstance(exc, StructError) and exc.eof, str(exc)  # pylint: disable=no-member
-            # NOTE: Keyed on the class, as ``beholder`` keys it: a refusal is quiet (#2588), and
-            # any other error, a quiet end-of-file StructError included, is logged at WARNING.
-            if not isinstance(exc, ProtocolError):
-                logger.warning(error, stack_info=DEVMODE, stacklevel=stacklevel())
+        with scoped_set(beholding, True):
+            try:
+                with hold_warnings() as held:
+                    try:
+                        with CaughtByCaller(ProtocolError):
+                            return klass._from_parent(payload_io, len(payload), **stops, **state)  # pylint: disable=protected-access
+                    except Exception:
+                        held.discard = True
+                        raise
+            except Exception as exc:
+                eof, error = isinstance(exc, StructError) and exc.eof, str(exc)  # pylint: disable=no-member
+                # NOTE: Keyed on the class, as ``beholder`` keys it: a refusal is quiet (#2588), and
+                # any other error, a quiet end-of-file StructError included, is logged at WARNING.
+                if not isinstance(exc, ProtocolError):
+                    logger.warning(error, stack_info=DEVMODE, stacklevel=stacklevel())
 
-                if VERBOSE:
-                    logger.error('The following error occurred while parsing the packet:')
-                    traceback.print_exc()
-        finally:
-            beholding.reset(token)
+                    if VERBOSE:
+                        logger.error('The following error occurred while parsing the packet:')
+                        traceback.print_exc()
 
         if TYPE_CHECKING:
             fallback: 'Type[ProtocolBase]'

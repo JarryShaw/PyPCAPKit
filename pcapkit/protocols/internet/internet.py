@@ -24,6 +24,7 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import frame_length, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
@@ -441,11 +442,8 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
         """
         # NOTE: IPv6 parses its upper layer after the headers it walked, and its walk stops short
         # only of a header kept raw, so no rebuilt upper layer reads this place.
-        token = _exthdr_rebuilt.set(cls._rebuilt_exthdr_depth() + 1)
-        try:
+        with scoped_set(_exthdr_rebuilt, cls._rebuilt_exthdr_depth() + 1):
             return super()._make_payload(data)
-        finally:
-            _exthdr_rebuilt.reset(token)
 
     def _next_layer_class(self, proto: 'Optional[int]', file_: 'bytes', length: 'int',
                           extension: 'bool' = False) -> 'tuple[Type[ProtocolBase], dict[str, Any]]':

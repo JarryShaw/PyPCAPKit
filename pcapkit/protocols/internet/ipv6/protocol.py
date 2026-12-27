@@ -56,6 +56,7 @@ from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
@@ -648,11 +649,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # NOTE: Rebuilt in wire order ahead of the upper layer, and quietly, as a payload is: this
         # header's parse walks the same octets and reports what they carry, once (#2711, #3401).
         if chain:
-            token = rebuilding.set(True)
-            try:
+            with scoped_set(rebuilding, True):
                 headers = b''.join(proto.from_data(info).data for proto, info in chain)
-            finally:
-                rebuilding.reset(token)
             payload = headers + upper.data
 
         return {
@@ -732,12 +730,9 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             # make protocol name
             # NOTE: Counted after every header walked, as if each were dissected by the one before;
             # ESP dissects its decrypted payload even when walked, and those layers count on.
-            token = frame_depth.set(depth + len(_protos))
-            try:
+            with scoped_set(frame_depth, depth + len(_protos)):
                 next_ = self._import_next_layer(proto, packet=context, version=6, extension=True,
                                                 payload=payload)  # type: ignore[misc,call-arg]
-            finally:
-                frame_depth.reset(token)
             info = next_.info
 
             # A layer with no ``next`` field ends the walk, as RFC 8200 section 4
@@ -821,14 +816,11 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             from pcapkit.corekit.checksum.internet import fragment_payload  # isort: skip # pylint: disable=import-outside-toplevel
             frags = self._exthdr.getlist(Enum_ExtensionHeader.IPv6_Frag)  # type: ignore[arg-type]
             scope = fragment_payload(any(frag.info.get('offset') or frag.info.get('mf') for frag in frags))
-        token = frame_depth.set(depth + len(_protos))
-        try:
+        with scoped_set(frame_depth, depth + len(_protos)):
             with scope:
                 return super()._decode_next_layer(ipv6, None if opaque else proto, raw_len, packet=packet,
                                                   ipv6_exthdr=ProtoChain.from_list(_protos),  # type: ignore[arg-type]
                                                   payload=payload)
-        finally:
-            frame_depth.reset(token)
 
     @staticmethod
     def _exthdr_key(alias: 'str') -> 'str':

@@ -48,6 +48,7 @@ from pcapkit.protocols.misc.pcap.frame.data import Frame as Data_Frame
 from pcapkit.protocols.misc.pcap.frame.data import FrameInfo as Data_FrameInfo
 from pcapkit.protocols.misc.pcap.frame.schema import Frame as Schema_Frame
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import StreamEOFError, UnsupportedCall, stacklevel
@@ -386,11 +387,8 @@ class Frame(ProtocolBase[Data_Frame, Schema_Frame],
 
         # NOTE: The octets *present*, ``cap_len``, never the on-wire ``len`` (#2236); a layer stating
         # no length cannot see the cut, so the layers below are told both lengths (#2653).
-        token = frame_length.set((_ilen, _olen))
-        try:
+        with scoped_set(frame_length, (_ilen, _olen)):
             return self._decode_next_layer(frame, self._ghdr.network, frame.cap_len)
-        finally:
-            frame_length.reset(token)
 
     def make(self, *,
              timestamp: 'Optional[float | Decimal | int | dt_type]' = None,

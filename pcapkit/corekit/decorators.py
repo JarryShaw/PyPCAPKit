@@ -30,6 +30,7 @@ import os
 import traceback
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import beholding, rebuilding
 from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, StreamEOFError,
                                           StructError, stacklevel)
@@ -184,14 +185,11 @@ def beholder(
         rebuilt = rebuilding.get()
         try:
             # call method
-            token = beholding.set(True)
-            try:
+            with scoped_set(beholding, True):
                 # NOTE: The whole call is quiet for a ProtocolError, which the ``except`` below
                 # records; the recovery runs after it, loud unless an outer block is active (#2588).
                 with CaughtByCaller(Exception if rebuilt else ProtocolError):
                     return func(*args, **kwargs)
-            finally:
-                beholding.reset(token)
         except Exception as exc:
             if isinstance(exc, StructError) and exc.eof:  # pylint: disable=no-member
                 from pcapkit.protocols.misc.no_payload.protocol import NoPayload as protocol  # isort: skip # pylint: disable=import-outside-toplevel
