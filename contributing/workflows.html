@@ -2776,9 +2776,25 @@ counts as an import (<a class="extlink-issue reference external" href="https://g
 namespace, as <code class="docutils literal notranslate"><span class="pre">d</span> <span class="pre">=</span> <span class="pre">vars(m)</span></code>, writes that module (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4267">#4267</a>). An item of
 <code class="docutils literal notranslate"><span class="pre">sys.modules</span></code> by the module’s own
 name is the module itself. Any other use refuses, as an argument, a return value, a
-container’s item or a <code class="docutils literal notranslate"><span class="pre">with</span></code> item. Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run without its name, a
-<code class="docutils literal notranslate"><span class="pre">setattr</span></code> passed on, what an imported decorator runs, the namespace of a module
-reached through a call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code> changed, and another module’s
+container’s item or a <code class="docutils literal notranslate"><span class="pre">with</span></code> item. Code <code class="docutils literal notranslate"><span class="pre">exec</span></code> or <code class="docutils literal notranslate"><span class="pre">eval</span></code> called by name with a
+namespace of its own is given, or <code class="docutils literal notranslate"><span class="pre">compile</span></code> is, is read beside the module’s
+statements, <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> reached by <code class="docutils literal notranslate"><span class="pre">__import__</span></code> too, where it is a string the scan
+spells or bytes decoding to one, through names bound once to such strings, <code class="docutils literal notranslate"><span class="pre">str()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">str.join</span></code> or a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> taking nothing that only returns
+one; each builtin it calls reads as rebound unless its namespace is a display or
+<code class="docutils literal notranslate"><span class="pre">dict()</span></code> of constant keys naming none, or a name bound once to one only runners are
+given, and a <code class="docutils literal notranslate"><span class="pre">lambda</span></code> naming a runner, <code class="docutils literal notranslate"><span class="pre">compile</span></code>, <code class="docutils literal notranslate"><span class="pre">locals</span></code>, <code class="docutils literal notranslate"><span class="pre">vars</span></code> or
+<code class="docutils literal notranslate"><span class="pre">globals</span></code>, or loading a parameter other than as what it returns, rebinds its
+parameters. <code class="docutils literal notranslate"><span class="pre">isinstance</span></code> refuses where the module may give a class a hook, by naming
+<code class="docutils literal notranslate"><span class="pre">__instancecheck__</span></code>, <code class="docutils literal notranslate"><span class="pre">__subclasscheck__</span></code> or <code class="docutils literal notranslate"><span class="pre">__subclasshook__</span></code> anywhere, storing
+what the scan cannot spell, <code class="docutils literal notranslate"><span class="pre">type()</span></code> of a namespace of computed keys or
+<code class="docutils literal notranslate"><span class="pre">new_class</span></code> given a body, and <code class="docutils literal notranslate"><span class="pre">count</span></code>, <code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">get</span></code> or <code class="docutils literal notranslate"><span class="pre">__contains__</span></code>
+where given anything but constants,
+displays of them or a name bound once to a string, as <a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;e975208">JarryShaw/DictDumper<span>&#64;</span>e975208</a>
+reads them (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4287">#4287</a>). Not read are a <code class="docutils literal notranslate"><span class="pre">def</span></code> run without its name, a <code class="docutils literal notranslate"><span class="pre">setattr</span></code>
+passed on, what an imported decorator runs, the namespace of a module reached
+through a call’s result, a <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">sys</span> <span class="pre">import</span></code> changed, code a runner is given that
+the scan cannot resolve so, as a parameter or a name bound twice, and another module’s
 writes;</p></li>
 <li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
 a helper, under a negation too;</p></li>
