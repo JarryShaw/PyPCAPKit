@@ -47,9 +47,10 @@ It runs in one of these modes:
   numbered above its highest-numbered item (:func:`backfill_bound`), for
   ``workflow_dispatch``. Items at or below that bound belong to releases already
   made, and the ones among them without a milestone were left without one on
-  purpose. A pull request into :data:`RELEASED` that a backfill lists brings the
-  issues it closes, as ``--item`` does. One closed unmerged hands none back, since
-  its own run did, and a milestone an issue was given after that was set by hand.
+  purpose. While :data:`PATCH_PLANNED`, a pull request into :data:`RELEASED` that
+  a backfill lists brings the issues it closes, as ``--item`` does. One closed
+  unmerged hands none back, since its own run did, and a milestone an issue was
+  given after that was set by hand.
 
 Updates are sent :data:`WRITE_INTERVAL` apart, under GitHub's secondary rate
 limit on content-creating requests, and a request refused for a rate limit is
@@ -599,9 +600,10 @@ def main(argv: 'Optional[list[str]]' = None, rest: 'Rest' = gh_rest,
                               'backfill; no item was changed.', title=ANNOTATION)
             return 0
         print(f'backfilling items {bound.describe()} without a milestone')
-        # A pull request into RELEASED replaces the change an issue it closes would
-        # get on its own, whichever of the two is listed first. One closed unmerged
-        # is listed again by every backfill; its own run handed its issues back.
+        # While PATCH_PLANNED, a pull request into RELEASED replaces the change an
+        # issue it closes would get on its own, whichever of the two is listed
+        # first. One closed unmerged is listed again by every backfill; its own run
+        # handed its issues back.
         by_number = {}  # type: dict[int, Change]
         for item in unmilestoned(rest, args.repo, bound):
             for change in changes_for(rest, args.repo, item, version, found, hand_back=False):
