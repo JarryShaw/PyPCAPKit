@@ -197,9 +197,13 @@ rather than remembered:
    a runner called by name with a namespace of its own is given, or ``compile``
    is, read beside the module's statements where :func:`_code_text` resolves it,
    each builtin it calls rebound where that namespace may bind it, every one where
-   its globals hold ``__builtins__`` (:func:`_runs_unread`, #4287, #4290). It reaches
+   its globals hold ``__builtins__``, or its locals where the module binds the
+   runner's name, and ``compile`` called off what may be :mod:`builtins` is a
+   runner (:func:`_runs_unread`, #4287, #4290, #4292). It reaches
    :mod:`sys` and :mod:`importlib` through ``getattr``, ``vars()``, a
-   ``__dict__``, ``__import__`` and ``import_module`` too, :mod:`sys` as another
+   ``__dict__``, an item of one by a key the scan cannot spell, ``__import__``,
+   ``import_module``, ``resolve_name`` and ``locate`` by any name (#4292),
+   :mod:`sys` as another
    module's attribute, as ``os.sys``, and ``importlib._bootstrap`` as
    ``_frozen_importlib``, its other name, as JarryShaw/DictDumper@e8f152c reads
    it (:func:`_also`, #4250), ``_imp`` and :mod:`zipimport` as modules under it
@@ -241,10 +245,12 @@ rather than remembered:
    module under it, a member of any but :mod:`os` too, is bound again, as a
    parameter (#4267, #4290). It refuses
    where a star import may bind the probe's head, and a star import leaves no
-   reader trusted. It refuses where the module uses a
+   reader trusted, as does a store, ``setattr`` or patch on :mod:`builtins` of
+   a member of :data:`_MACHINERY_BUILTINS` (#4292). It refuses where the module uses a
    namespace whose owner the scan cannot trace to an import, as
-   ``print.__self__.__dict__``, other than to load an item of it, call one of
-   :data:`_NAMESPACE_READS` on it, test ``in`` it or take its ``len``, or to bind
+   ``print.__self__.__dict__``, other than to load an item of it or ``get`` one
+   by a key the scan spells, read a ``copy()`` of it so, call one of
+   :data:`_NAMESPACE_READS` on it, test ``in`` it or take its ``len`` (#4292), or to bind
    it, as DictDumper's reader does, to a name outside a class body, in a module
    that reaches no namespace of its own nor a frame's, by a name of
    :data:`_OWN_NAMESPACE` or ``vars`` uncalled, and never spells the name as a
@@ -360,6 +366,7 @@ first job to gain the unrelated ``vendor`` extra with nothing wrong to report.
 from __future__ import annotations
 
 import ast
+import builtins
 import collections.abc
 import copy
 import functools
@@ -1276,8 +1283,9 @@ _MATCHING = frozenset({'count', 'index', '__contains__', 'get', '__getitem__'})
 #: The hooks ``isinstance`` runs of a class it is given, or of one an ABC among them reaches, each given what it
 #: checks.
 _HOOKS = frozenset({'__instancecheck__', '__subclasscheck__', '__subclasshook__'})
-#: The methods of a namespace of builtins, or of an owner the scan cannot trace, that only read it (#4267).
-_NAMESPACE_READS = frozenset({'get', 'copy', 'keys', 'values', 'items', '__getitem__', '__contains__'})
+#: The methods of a namespace of builtins, or of an owner the scan cannot trace, that only read its keys (#4267,
+#: #4292).
+_NAMESPACE_READS = frozenset({'keys', '__contains__'})
 #: The names by which a module reaches a namespace of its own, or a frame's, as a name, an attribute, a string or an
 #: import; ``vars`` too where it is not called on something (#4267).
 _OWN_NAMESPACE = frozenset({'globals', 'locals', 'f_locals', 'f_globals', 'f_back', '__globals__', 'gi_frame',
@@ -1311,8 +1319,9 @@ _FROZEN = {'_frozen_importlib': 'importlib._bootstrap', '_frozen_importlib_exter
 
 def _also(paths: 'frozenset[str]') -> 'frozenset[str]':
     """``paths``, dotted names, and what each is as well: :mod:`sys` from an attribute ``sys`` of another module on,
-    as ``os.sys.path`` is ``sys.path``, and a module of :data:`_FROZEN` by its :mod:`importlib` name (#4250)."""
-    if not any('.sys' in path or path.partition('.')[0] in _FROZEN for path in paths):
+    as ``os.sys.path`` is ``sys.path``, or one the scan cannot spell, as ``getattr(os, k)`` may be (#4292), and a
+    module of :data:`_FROZEN` by its :mod:`importlib` name (#4250)."""
+    if not any('.sys' in path or '.*' in path or path.partition('.')[0] in _FROZEN for path in paths):
         return paths
     found = set(paths)
     for path in paths:
@@ -1320,9 +1329,45 @@ def _also(paths: 'frozenset[str]') -> 'frozenset[str]':
         if parts[0] in _FROZEN:
             parts[:1] = _FROZEN[parts[0]].split('.')
             found.add('.'.join(parts))
-        if 'sys' in parts[1:]:
-            found.add('.'.join(parts[len(parts) - 1 - parts[::-1].index('sys'):]))
+        for part in ('sys', '*'):
+            if part in parts[1:]:
+                found.add('.'.join(['sys', *parts[len(parts) - parts[::-1].index(part):]]))
     return frozenset(found)
+
+
+#: The attributes of the standard library that hold :mod:`builtins` under another name, as
+#: JarryShaw/DictDumper@3fc43f3 found them (#4292).
+_BUILTINS_HELD = frozenset({'enum.bltns'})
+#: The builtins the import machinery loads, as ``PathFinder`` loads ``isinstance``: each global a function of
+#: :mod:`importlib._bootstrap`, :mod:`importlib._bootstrap_external` or :mod:`importlib.util` loads from
+#: :mod:`builtins`, by :mod:`dis`, but ``print``, loaded only under ``-v`` (JarryShaw/DictDumper@3fc43f3, #4292).
+_MACHINERY_BUILTINS = frozenset({
+    'AttributeError', 'DeprecationWarning', 'EOFError', 'Exception', 'FileExistsError', 'FileNotFoundError',
+    'ImportError', 'ImportWarning', 'IndexError', 'KeyError', 'ModuleNotFoundError', 'NotADirectoryError',
+    'NotImplemented', 'NotImplementedError', 'OSError', 'PermissionError', 'RecursionError', 'RuntimeError',
+    'StopIteration', 'TypeError', 'ValueError', '__import__', 'any', 'bool', 'bytearray', 'compile', 'delattr', 'dict',
+    'exec', 'getattr', 'hasattr', 'hash', 'id', 'int', 'isinstance', 'iter', 'len', 'list', 'max', 'memoryview', 'next',
+    'object', 'range', 'repr', 'reversed', 'set', 'setattr', 'sorted', 'staticmethod', 'str', 'super', 'tuple', 'type',
+    'vars'})
+#: The callables :meth:`_Trust._reach` reads as giving the module, or the attribute, the string they are given names.
+_FETCHERS = frozenset({'__import__', 'import_module', 'resolve_name', 'locate'})
+
+
+def _builtins_path(path: 'str') -> 'bool':
+    """Whether the dotted ``path`` may name :mod:`builtins` or its namespace: one with a part ``builtins``,
+    ``__builtins__`` or one the scan cannot spell, as ``inspect.builtins``, or one off :data:`_BUILTINS_HELD`
+    (#4292)."""
+    parts = path.split('.')
+    return bool({'builtins', '__builtins__', '*'} & set(parts)) or any(
+        '.'.join(parts[:index]) in _BUILTINS_HELD for index in range(2, len(parts) + 1))
+
+
+def _builtins_space(node: 'Optional[ast.AST]') -> 'bool':
+    """Whether ``node`` is an item or ``get`` of anything by the key ``__builtins__``, the namespace of
+    :mod:`builtins`, as ``f.__globals__['__builtins__']`` is (#4292)."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in ('get', '__getitem__'):
+        return bool(node.args) and _spelt(node.args[0], _RAISES) == '__builtins__'
+    return isinstance(node, ast.Subscript) and _spelt(node.slice, _RAISES) == '__builtins__'
 
 
 def _probe_paths(name: 'str', tree: 'ast.Module', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
@@ -1614,18 +1659,28 @@ class _Trust:
     def __init__(self, tree: 'ast.Module', source: 'str', own: 'str', code: 'bool' = True) -> None:
         self._tree, self._source, self._own, self._code = tree, source, own, code
         self._read = None  # type: Optional[tuple[bool, frozenset[str], frozenset[str]]]
+        self._spreads = None  # type: Optional[frozenset[str]]
+        self._methods = None  # type: Optional[tuple[str, ...]]
 
     def _reach(self, node: 'Optional[ast.AST]', seen: 'frozenset[str]' = frozenset()) -> 'Optional[frozenset[str]]':
         """The dotted names ``node`` may be, ``*`` for a part the scan cannot spell: a name bound only by imports,
         or once to what it reads, an attribute, ``getattr`` of one, an item or ``get`` of what ``vars()`` or a
         ``__dict__`` is the namespace of, an entry of ``sys.modules``, and what ``__import__`` or
-        ``import_module`` is given, each with what :func:`_also` reads it as too; :data:`None` for anything else."""
+        ``import_module`` is given, each with what :func:`_also` reads it as too; :data:`None` for anything else.
+        Beyond those, as JarryShaw/DictDumper@3fc43f3 reads them (#4292): a ``copy()`` of a namespace is it, an
+        item ``__builtins__`` of anything and the ``__self__`` of a builtin function the module never binds, as
+        ``print.__self__``, are :mod:`builtins`, a name a loop over a namespace's ``values()`` or ``items()``
+        binds, or an item of a comprehension over one, may be anything, and a call reached by any name, as
+        ``im('_imp')`` after ``from importlib import import_module as im``, is read as the importer, or as
+        ``resolve_name`` or ``locate``, it reaches."""
         def reach(child: 'Optional[ast.AST]') -> 'Optional[frozenset[str]]':
             return self._reach(child, seen)
 
         def joined(base: 'Optional[frozenset[str]]', key: 'Optional[ast.AST | str]') -> 'Optional[frozenset[str]]':
             spelt = _spelt(key, self._own) if isinstance(key, ast.AST) else key
             part = '*' if spelt is None else spelt
+            if part == '__builtins__':
+                return frozenset({'builtins'})
             return None if base is None else _also(frozenset(
                 part if path == 'sys.modules' else f'{path}.{part}' for path in base))
 
@@ -1634,27 +1689,91 @@ class _Trust:
         if isinstance(node, ast.Name):
             paths = _imported(self._tree).get(node.id)
             bound = _bindings_of(self._tree).get(node.id, ())
+            if paths is None and node.id in self._spread():
+                return frozenset({'*'})
             if paths is not None or node.id in seen or len(bound) != 1 or bound[0] is None:
                 return paths if paths is None else _also(paths)
             return self._reach(bound[0], seen | {node.id})
         namespace = _namespace_of(node) if node is not None else None
         if namespace is not None and namespace is not node:
             return reach(namespace)
+        if (isinstance(node, ast.Attribute) and node.attr == '__self__' and isinstance(node.value, ast.Name)
+                and not _bindings_of(self._tree).get(node.value.id)
+                and getattr(getattr(builtins, node.value.id, None), '__self__', None) is builtins):
+            return frozenset({'builtins'})
         if isinstance(node, ast.Attribute):
             return joined(reach(node.value), node.attr)
         if isinstance(node, ast.Subscript):
+            if isinstance(node.value, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+                return reach(node.value.elt)
             return joined(reach(node.value), node.slice)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'copy'
+                and not node.args and not node.keywords and _namespace_of(node.func.value) is not None):
+            return reach(node.func.value)
         if not isinstance(node, ast.Call) or not node.args:
             return None
-        called = _dotted(node.func).rpartition('.')[2]
-        if called == 'getattr' and len(node.args) > 1:
+        called = {_dotted(node.func).rpartition('.')[2]} | {path.rpartition('.')[2] for path in (
+            reach(node.func) if isinstance(node.func, (ast.Name, ast.Call, ast.Subscript)) else None) or ()}
+        if 'getattr' in called and len(node.args) > 1:
             return joined(reach(node.args[0]), node.args[1])
-        if isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+        if isinstance(node.func, ast.Attribute) and node.func.attr in ('get', '__getitem__'):
             return joined(reach(node.func.value), node.args[0])
-        if called in ('__import__', 'import_module'):
+        if called & _FETCHERS:
             spelt = _spelt(node.args[0], self._own)
+            spelt = None if spelt is None else spelt.replace(':', '.')
             return frozenset({'*'}) if spelt is None else _also(frozenset({spelt, spelt.partition('.')[0]}))
         return None
+
+    def _spread(self) -> 'frozenset[str]':
+        """The names a ``for`` or a comprehension over ``values()`` or ``items()`` of a namespace, or of a copy of
+        one, binds, as ``for v in vars(os).values()`` binds ``v``, which may be :mod:`sys` (#4292)."""
+        if self._spreads is None:
+            bound = _bindings_of(self._tree)
+            self._spreads = frozenset(target.id for node in _walked(self._tree) if isinstance(
+                node, (ast.For, ast.AsyncFor, ast.comprehension)) and isinstance(node.iter, ast.Call)
+                and isinstance(node.iter.func, ast.Attribute) and node.iter.func.attr in ('values', 'items')
+                and _spaced(node.iter.func.value, bound) is not None
+                for target in ast.walk(node.target) if isinstance(target, ast.Name))
+        return self._spreads
+
+    def _selves(self) -> 'tuple[str, ...]':
+        """A method's first positional parameter, with no default, outside a ``staticmethod``, as ``self`` or
+        ``cls`` (#4267)."""
+        if self._methods is None:
+            self._methods = tuple(
+                (method.args.posonlyargs or method.args.args)[0].arg for scope in _walked(self._tree)
+                if isinstance(scope, ast.ClassDef) for method in scope.body
+                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and (method.args.posonlyargs or method.args.args)
+                and len(method.args.defaults) < len(method.args.posonlyargs) + len(method.args.args)
+                and not any(_dotted(deco).rpartition('.')[2] == 'staticmethod' for deco in method.decorator_list))
+        return self._methods
+
+    def _untraced(self, owner: 'ast.AST') -> 'bool':
+        """Whether ``owner`` starts off a name the module never binds, as ``print.__self__`` does, or binds by a
+        loop, an unpacked assignment, a parameter or more than once, but a method's ``self`` (#4267)."""
+        root, seen, bindings = _chained(owner), set(), _bindings_of(self._tree)  # type: Any, set[str], Any
+        selves = self._selves()
+        while isinstance(root, ast.Name) and root.id not in seen:
+            values = bindings.get(root.id, ())
+            if not values:
+                return True
+            if selves.count(root.id) == len(values):  # only ever a method's ``self``
+                return False
+            if len(values) != 1 or values[0] is None:  # a loop or unpacked target, or one of several
+                return True
+            seen.add(root.id)
+            root = _chained(values[0])
+        return not isinstance(root, ast.Name)
+
+    def _builtins_owner(self, node: 'ast.AST') -> 'Optional[bool]':
+        """Whether ``node`` is :mod:`builtins` or its namespace: :data:`True` where :meth:`_reach` traces it to a
+        path :func:`_builtins_path` reads so, :data:`None` where :meth:`_untraced`, as a parameter, :data:`False`
+        else, as JarryShaw/DictDumper@3fc43f3 reads it (#4292)."""
+        paths = self._reach(node)
+        if paths is not None:
+            return any(_builtins_path(path) for path in paths)
+        return None if self._untraced(node) else False
 
     def _under(self, node: 'Optional[ast.AST]', head: 'str', unknown: 'bool' = False) -> 'bool':
         """Whether ``node`` may be ``head`` or an attribute of it (:meth:`_reach`), or, where ``head`` holds a
@@ -1975,36 +2094,30 @@ class _Trust:
                     and not under(node, 'sys.modules') and not (set(_dotted(node).split('.')[1:]) | parts) & {
                         'builtins', '__builtins__', 'modules', '__dict__', '__globals__'})
 
+        bound = _bindings_of(self._tree)
+
+        def unbound(space: 'ast.AST') -> 'bool':  # off a name the module never binds, as ``print.__self__`` (#4267)
+            root = _chained(space)
+            return isinstance(root, ast.Name) and not bound.get(root.id)
+
+        def space_of(node: 'Optional[ast.AST]') -> 'Optional[ast.AST]':  # an item ``__builtins__`` too (#4292)
+            return node if _builtins_space(node) else _namespace_of(node) if node is not None else None
+
         def builtin(node: 'Optional[ast.AST]') -> 'bool':  # the namespace of builtins, or ``__builtins__`` (#4252)
-            space = _namespace_of(node) if node is not None else None
-            return space is not None and (space is node or under(space, 'builtins') or any(
-                'builtins' in path.split('.') for path in self._reach(space) or ()))  # as off ``unittest.mock``
-
-        selves = [  # a method's first positional parameter, with no default, as ``self`` or ``cls`` (#4267)
-            (method.args.posonlyargs or method.args.args)[0].arg for scope in _walked(self._tree)
-            if isinstance(scope, ast.ClassDef) for method in scope.body
-            if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and (method.args.posonlyargs or method.args.args)
-            and len(method.args.defaults) < len(method.args.posonlyargs) + len(method.args.args)
-            and not any(_dotted(deco).rpartition('.')[2] == 'staticmethod' for deco in method.decorator_list)]
-
-        def untraced(owner: 'ast.AST') -> 'bool':  # off a name the module never binds, as ``print.__self__`` (#4267)
-            root, seen, bindings = _chained(owner), set(), _bindings_of(self._tree)  # type: Any, set[str], Any
-            while isinstance(root, ast.Name) and root.id not in seen:
-                values = bindings.get(root.id, ())
-                if not values:
-                    return True
-                if selves.count(root.id) == len(values):  # only ever a method's ``self``
-                    return False
-                if len(values) != 1 or values[0] is None:  # a loop or unpacked target, or one of several
-                    return True
-                seen.add(root.id)
-                root = _chained(values[0])
-            return not isinstance(root, ast.Name)
+            space = space_of(node)
+            return space is not None and (space is node or not unbound(space) and (under(space, 'builtins') or any(
+                'builtins' in path.split('.') for path in self._reach(space) or ())))  # as off ``unittest.mock``
 
         def held(node: 'ast.AST') -> 'bool':  # a namespace of builtins, or of an owner the scan cannot trace (#4267)
-            space = _namespace_of(node)
-            return space is not None and (builtin(node) or self._reach(space) is None and untraced(space))
+            space = space_of(node)
+            return space is not None and (builtin(node) or (self._reach(space) is None or unbound(space))
+                                          and self._untraced(space))
+
+        def machinery(owner: 'Optional[ast.AST]', name: 'str', path: 'str' = '') -> 'bool':
+            # a builtin the import machinery loads set on what may be builtins, as ``builtins.isinstance = ...`` makes
+            # ``PathFinder`` find nothing, or one by a name the scan cannot spell (#4292)
+            return (name == '*' or name in _MACHINERY_BUILTINS) and (
+                _builtins_path(path) if owner is None else self._builtins_owner(owner) is True)
 
         parents = {id(child): node for node in _walked(tree) for child in ast.iter_child_nodes(node)}
         uses = {}  # type: dict[str, list[ast.AST]]
@@ -2038,11 +2151,12 @@ class _Trust:
             return any(imported.get(name) != frozenset({'gc'}) or not all(leaving(use) for use in uses.get(name, ()))
                        for name in names)
 
-        bound = _bindings_of(self._tree)
         raw = list(_walked(self._tree))
         called = {id(node.func) for node in raw if isinstance(node, ast.Call) and node.args}
         spelt = frozenset(node.value if isinstance(node, ast.Constant) else node.attr for node in raw if isinstance(
             node, ast.Attribute) or isinstance(node, ast.Constant) and isinstance(node.value, str))
+        if any(isinstance(node, ast.Constant) and node.value == '__builtins__' for node in raw):
+            found.add('*')  # the string, as a runner's key, may reach the namespace of builtins (#4292)
         introspected = bool(spelt & _OWN_NAMESPACE) or any(  # a namespace of its own or a frame's reached (#4267)
             isinstance(node, ast.Name) and (node.id in _OWN_NAMESPACE or node.id == 'vars' and id(node) not in called)
             or isinstance(node, (ast.Import, ast.ImportFrom)) and any(
@@ -2061,15 +2175,26 @@ class _Trust:
 
         def read(node: 'ast.AST', seen: 'frozenset[str]' = frozenset()) -> 'bool':
             """Whether ``node``, a namespace :func:`held` or a name bound to one, is only read where it is: an item
-            of it loaded, one of :data:`_NAMESPACE_READS` called on it, the right of an ``in``, ``len`` of it, or it
-            bound to a name outside a class body, in a module that reaches no namespace of its own nor a frame's
-            (:data:`_OWN_NAMESPACE`), never spelt as a string or an attribute, each use of which is too (#4267)."""
+            of it loaded or ``get`` by a key the scan spells, one of :data:`_NAMESPACE_READS` called on it, a
+            ``copy()`` of it read so but not bound, the right of an ``in``, ``len`` of it, or it bound to a name
+            outside a class body, in a module that reaches no namespace of its own nor a frame's
+            (:data:`_OWN_NAMESPACE`), never spelt as a string or an attribute, each use of which is too (#4267). An
+            item by a key it cannot spell, ``values()`` and ``items()`` give a value unread, as ``getattr`` by such a
+            key does (#4292)."""
             parent = parents.get(id(node))
-            if isinstance(parent, ast.Subscript):
-                return parent.value is node and isinstance(parent.ctx, ast.Load)
+            if isinstance(parent, ast.Subscript):  # by a key the scan spells, as ``getattr`` by it (#4292)
+                return (parent.value is node and isinstance(parent.ctx, ast.Load)
+                        and _spelt(parent.slice, own) is not None)
             if isinstance(parent, ast.Attribute):
                 call = parents.get(id(parent))
-                return parent.attr in _NAMESPACE_READS and isinstance(call, ast.Call) and call.func is parent
+                if not (isinstance(call, ast.Call) and call.func is parent):
+                    return False
+                if parent.attr in ('get', '__getitem__'):
+                    return bool(call.args) and _spelt(call.args[0], own) is not None
+                if parent.attr == 'copy':  # a copy bound to a name gives its values unread (#4292)
+                    return not isinstance(parents.get(id(call)), (ast.Assign, ast.AnnAssign, ast.NamedExpr)) and read(
+                        call, seen)
+                return parent.attr in _NAMESPACE_READS
             if isinstance(parent, ast.Compare):
                 return parent.comparators[-1] is node and isinstance(parent.ops[-1], (ast.In, ast.NotIn))
             if isinstance(parent, ast.Call):
@@ -2086,6 +2211,7 @@ class _Trust:
             if isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
                 if isinstance(node, ast.Attribute):
                     found.add(node.attr)
+                    spoiled = spoiled or machinery(node.value, node.attr)
                 spoiled = spoiled or state(node) or state(node.value)
             elif isinstance(node, ast.Attribute) and node.attr not in _LEAVING and not (
                     node.attr in _TABLE_READERS and self._reach(node.value) == frozenset({'sys.modules'})):
@@ -2113,11 +2239,21 @@ class _Trust:
                 if name != '*' or under(owner, 'importlib', unknown=True) or under(owner, 'builtins') or builtin(owner):
                     found.add(name)
                 spoiled = spoiled or under(owner, 'importlib') or under(owner, f'sys.{name}') or (
-                    (name == '*' or name in _PROBED) and under(owner, 'sys'))
+                    (name == '*' or name in _PROBED) and under(owner, 'sys')) or owner is not None and (
+                    machinery(owner, name) or isinstance(owner, ast.Constant) and machinery(None, name, named(owner)))
             if method in ('', 'dict'):
                 spelt = named(target)
                 if spelt != '*':
                     found.add(spelt.rpartition('.')[2])
+                where, _, name = spelt.rpartition('.')
+                if method == '':
+                    spoiled = spoiled or machinery(None, name, where)
+                elif name == '__dict__':  # ``patch.dict`` of the namespace of builtins (#4292)
+                    values = _argument(node, 1, 'values')
+                    keys = [keyword.arg or '*' for keyword in node.keywords if keyword.arg != 'clear'] + (
+                        [] if values is None else [named(key) for key in values.keys] if isinstance(
+                            values, ast.Dict) else ['*'])
+                    spoiled = spoiled or any(machinery(None, key, where) for key in keys)
                 spoiled = (spoiled or method == '' and spelt == '*' or any(
                     head == 'importlib' or head == 'sys' and attribute in (*_SEARCHED, 'modules', '__dict__')
                     for head, _, attribute in (path.partition('.') for path in _also(frozenset({spelt}))))
@@ -2504,8 +2640,10 @@ def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
     if not any(name in source for name in _CODE_RUNNERS):
         return False
 
-    def compiling(node: 'Optional[ast.AST]') -> 'bool':
-        return isinstance(node, ast.Call) and _dotted(node.func) in ('compile', 'builtins.compile')
+    def compiling(node: 'Optional[ast.AST]') -> 'bool':  # off what may be builtins too, as ``print.__self__`` (#4292)
+        return isinstance(node, ast.Call) and (_dotted(node.func) in ('compile', 'builtins.compile') or isinstance(
+            node.func, ast.Attribute) and node.func.attr == 'compile'
+            and trust._builtins_owner(node.func.value) is not False)
 
     def code_of(call: 'ast.Call') -> 'Optional[ast.expr]':
         return _argument(call, 0, 'source')
@@ -2518,6 +2656,12 @@ def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
     while todo:
         current = todo.pop()
         walked = _walked(current)
+        trust = _Trust(current, source, own, code=False)
+        parents = {id(child): node for node in walked for child in ast.iter_child_nodes(node)}
+        if any(isinstance(node, ast.Attribute) and node.attr == 'compile' and isinstance(node.ctx, ast.Load)
+               and not (isinstance(parents.get(id(node)), ast.Call) and parents[id(node)].func is node)
+               and trust._builtins_owner(node.value) is not False for node in walked):
+            return True  # ``compile`` off what may be builtins held, whose code the scan cannot follow (#4292)
         runs = [node for node in walked if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
                 and node.func.id in _RUNNERS]
         compiles = [node for node in walked if compiling(node)]
@@ -2551,7 +2695,10 @@ def _runs_unread(tree: 'ast.Module', source: 'str', own: 'str') -> 'bool':
             code = code_of(run)
             given.add(id(code))
             binds = [binding(space) for space in spaces(run)]
-            if binds[0] is not None and '__builtins__' in binds[0]:  # globals holding builtins may bind any (#4290)
+            # globals holding builtins may bind any (#4290), as may locals given a runner the module binds, as a
+            # ``def`` or an import, which may run the code with them as its globals (#4292)
+            if any(given is not None and '__builtins__' in given for given in (
+                    binds if run.func.id in bound else binds[:1])):  # type: ignore[attr-defined]
                 binds[0] = None
             codes.append((code_of(code) if compiling(code) else code,  # type: ignore[arg-type]
                           None if None in binds else frozenset().union(*binds)))  # type: ignore[arg-type]

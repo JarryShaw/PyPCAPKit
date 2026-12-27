@@ -2004,8 +2004,11 @@ requiring nothing:
   to a ``getattr`` of one by a constant name, or one the module may rebind or redirect
   on import, through a part of that chain, a ``__class__``, ``__code__`` or
   ``__import__``, :mod:`importlib`, ``_imp`` or :mod:`zipimport` (:issue:`4290`),
-  ``sys.modules`` or what an import searches, reached by ``getattr``, ``vars()``,
-  ``__dict__``, ``__import__``, ``import_module``, ``functools.partial``,
+  a builtin the import machinery loads, as ``isinstance``, set on what may be
+  :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
+  (:issue:`4292`), ``sys.modules`` or what an import searches, reached by ``getattr``,
+  ``vars()``, ``__dict__``, ``__import__``, ``import_module``, by any name, as
+  ``resolve_name`` and ``locate`` are too (:issue:`4292`), ``functools.partial``,
   ``__setattr__`` or a method such as ``update`` too, or by a store into its own
   namespace, unless each is by a constant key into ``globals()``,
   ``vars()`` or ``locals()`` naming no part of that chain, as
@@ -2037,9 +2040,9 @@ requiring nothing:
   :issue:`4290`). It refuses where a star import may bind the probe's head, and a star
   import leaves no reader trusted. It refuses where the module uses a namespace whose
   owner the scan cannot trace to an import, as ``print.__self__.__dict__``, other than
-  to load an item of it,
-  call ``get``, ``copy``, ``keys``, ``values``, ``items``, ``__getitem__`` or
-  ``__contains__`` on it, test ``in`` it or take its ``len``, or to bind it, as
+  to load an item of it or call ``get`` or ``__getitem__`` on it by a key the scan
+  spells, call ``keys`` or ``__contains__`` on it, take a ``copy`` read so and not
+  bound (:issue:`4292`), test ``in`` it or take its ``len``, or to bind it, as
   DictDumper's reader does, to a name outside a class body, in a module that reaches no
   namespace of its own nor a frame's, as through ``globals()``, ``f_locals``,
   ``__globals__``, ``sys.modules``, ``import __main__``, ``pkgutil.resolve_name`` or
@@ -2056,7 +2059,11 @@ requiring nothing:
   counts as an import (:issue:`4252`), and a write through a name bound to a module's
   namespace, as ``d = vars(m)``, writes that module (:issue:`4267`). An item of
   ``sys.modules`` by the module's own
-  name is the module itself. Any other use refuses, as an argument, a return value, a
+  name is the module itself. An item, ``get`` or ``__getitem__`` of a namespace or a
+  copy of one by a key the scan cannot spell, and a name a loop or a comprehension over
+  its ``values()`` or ``items()`` binds, may be :mod:`sys`, as ``getattr`` by such a key
+  may, and an item ``__builtins__`` of anything is :mod:`builtins` (:issue:`4292`). Any
+  other use refuses, as an argument, a return value, a
   container's item or a ``with`` item. Code ``exec`` or ``eval`` called by name with a
   namespace of its own is given, or ``compile`` is, is read beside the module's
   statements, :mod:`sys` reached by ``__import__`` too, where it is a string the scan
@@ -2064,9 +2071,14 @@ requiring nothing:
   ``str.join`` or a call of a ``def`` or ``lambda`` taking nothing that only returns
   one; each builtin it calls reads as rebound unless its namespace is a display or
   ``dict()`` of constant keys naming none, nor ``__builtins__`` as globals
-  (:issue:`4290`), or a name bound once to one only runners are given, and a
+  (:issue:`4290`) or as the locals of a runner's name the module binds, as a ``def`` or
+  an import, which may run the code with them as globals (:issue:`4292`), or a name
+  bound once to one only runners are given, and a
   ``lambda`` naming a runner, ``compile``, ``locals``, ``vars`` or ``globals``, or
   loading a parameter other than as what it returns, rebinds its parameters.
+  ``compile`` off what may be :mod:`builtins`, or an owner the scan cannot trace, counts
+  as a runner, and refuses held uncalled; the string ``'__builtins__'`` anywhere rebinds
+  every reader (:issue:`4292`).
   ``isinstance`` refuses where the module may give a class a hook, by naming
   ``__instancecheck__``, ``__subclasscheck__`` or ``__subclasshook__`` anywhere, storing
   what the scan cannot spell, ``type()`` of a namespace of computed keys or
