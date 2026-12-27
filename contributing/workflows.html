@@ -3183,19 +3183,30 @@ and <code class="docutils literal notranslate"><span class="pre">build</span></c
 pin runs each, and a script whose behaviour no other test pins is also checked
 against the step’s inline shell form, on the same cases and for the same status,
 output and calls (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3174">#3174</a>).
-<code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code> is standard library only, and keeps to 3.8’s syntax,
-since the scripts on <code class="docutils literal notranslate"><span class="pre">/usr/bin/python3</span></code> and on every leg’s interpreter import it.
-Their project tests parse these scripts and the helper with <code class="docutils literal notranslate"><span class="pre">ast.parse(...,</span>
-<span class="pre">feature_version=(3,</span> <span class="pre">8))</span></code>, which is best-effort on a newer interpreter, so the
-authoritative check is <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> in
-<code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job: on the 3.8 leg alone, once
-setup-python succeeded, whether or not the install ran (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), it runs
-<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">compileall</span> <span class="pre">-q</span></code> over the scripts those tests hold to 3.8, at the job’s
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code> has two syntax floors, set by the interpreter each script runs on
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4280">#4280</a>). A script that a matrix leg’s own interpreter runs, or a runner
+image’s own <code class="docutils literal notranslate"><span class="pre">python3</span></code> before any setup-python, or conda’s base <code class="docutils literal notranslate"><span class="pre">python</span></code>, keeps
+to 3.8’s syntax, the oldest version <code class="file docutils literal notranslate"><span class="pre">.github/python-versions.toml</span></code> holds, and
+imports only the standard library and other such scripts: the images’ Pythons differ
+by label, and a <code class="docutils literal notranslate"><span class="pre">-latest</span></code> label can name the older image while it migrates.
+<code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code> is one, as they import it. This floor rises only once the
+oldest versions have left the file and every image’s own Python has passed them.
+<code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code> runs on an image’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> too, but reads the
+file with <a class="reference external" href="https://docs.python.org/3/library/tomllib.html#module-tomllib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tomllib</span></code></a>, so <code class="file docutils literal notranslate"><span class="pre">tests/project/test_python_versions_1660.py</span></code> holds
+it to 3.11 instead. Every other script runs only on setup-python’s <code class="docutils literal notranslate"><span class="pre">latest</span></code>, on
+Read the Docs, from <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code>, or by hand, and keeps to 3.14’s
+syntax: this floor follows the Python <code class="file docutils literal notranslate"><span class="pre">.readthedocs.yaml</span></code> pins, as
+<code class="docutils literal notranslate"><span class="pre">UTIL_LATEST</span></code> does. <code class="docutils literal notranslate"><span class="pre">UTIL_FLOOR_SCRIPTS</span></code> in
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_requires_python_floor_2051.py</span></code> lists the 3.8 scripts,
+each with its reason, and that module parses each script at its floor with
+<code class="docutils literal notranslate"><span class="pre">ast.parse(...,</span> <span class="pre">feature_version=...)</span></code>. That is best-effort on a newer
+interpreter, so the authoritative check of the 3.8 scripts is <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span>
+<span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> in <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job:
+on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), it runs <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">compileall</span> <span class="pre">-q</span></code> over them, at the job’s
 <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>, beside <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code>’s compile of <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2206">#2206</a>). A script held to a later floor, as <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code>
-is to 3.11 for <code class="docutils literal notranslate"><span class="pre">tomllib</span></code>, is left out, and
-<code class="file docutils literal notranslate"><span class="pre">tests/project/test_compat_util_floor_2206.py</span></code> fails when the step’s list and
-the tests’ differ.</p>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2206">#2206</a>), and <code class="file docutils literal notranslate"><span class="pre">tests/project/test_compat_util_floor_2206.py</span></code> fails
+when the step’s list and <code class="docutils literal notranslate"><span class="pre">UTIL_FLOOR_SCRIPTS</span></code> differ.</p>
 <p>The scripts a person runs as well, or alone, sit beside the CI-only ones in
 <code class="file docutils literal notranslate"><span class="pre">util/</span></code> rather than in a directory of their own, as ruled in review of
 <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/2050">#2050</a>; no issue holds the ruling.
