@@ -204,7 +204,10 @@ jobs:
           fi
 
       # native.sh's exit status 3 is a table with gaps, each explained in it,
-      # so it warns; anything else but 0 is no table and fails.
+      # so it warns; 4 is every version below the checked-out tree's
+      # requires-python, each named in util/python_floor.py's notice, so the run
+      # ends there with nothing measured (#4259); anything else but 0 is no table
+      # and fails.
       - name: Run examples/benchmark/native.sh
         id: measure
         env:
@@ -237,6 +240,7 @@ jobs:
             0) echo 'status=success' >> "$GITHUB_OUTPUT" ;;
             3) echo 'status=warning' >> "$GITHUB_OUTPUT"
                echo '::warning title=Not every Python version measured in full::The tables explain each gap.' ;;
+            4) echo 'status=skipped' >> "$GITHUB_OUTPUT" ;;
             *) echo 'status=failure' >> "$GITHUB_OUTPUT"
                exit "$code" ;;
           esac
@@ -292,11 +296,13 @@ jobs:
   # #2030: posts the ratio table, with its absolute-time footnote, on
   # `always()` like ci-timing.yml's, so a run with gaps is posted too.
   # util/discussion_report.py writes a warning rather than failing, including
-  # for a run that wrote no report; `continue-on-error` covers the rest.
+  # for a run that wrote no report; `continue-on-error` covers the rest. A run
+  # whose every version was below the floor measured nothing, so has nothing to
+  # post (#4259).
   discussion:
     name: Post the engine benchmark report
     needs: [ benchmark ]
-    if: ${{ always() && needs.benchmark.result != 'skipped' }}
+    if: ${{ always() && needs.benchmark.result != 'skipped' && needs.benchmark.outputs.status != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     continue-on-error: true

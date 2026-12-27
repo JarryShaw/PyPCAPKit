@@ -1273,8 +1273,13 @@ Every job holding KTLO legs works the same way:
   * the ``conda-test`` jobs of ``create-release.yml``, ``cron-conda.yml`` and
     ``conda-dry-run.yml`` (and so their KTLO twins), whose install creates the leg's
     interpreter, on the base environment's, with ``--python-version`` naming the
-    leg's; and
-  * each ``engine-tests`` cell, which stops there with a row of the cells' table.
+    leg's;
+  * each ``engine-tests`` cell, which stops there with a row of the cells' table; and
+  * ``benchmark.yml``'s ``benchmark``, where :file:`examples/benchmark/native.sh`
+    runs it on each version's interpreter before building anything and drops a
+    version below the floor from its list (:issue:`4259`). A dispatch naming only
+    such versions makes it exit 4, which the step reads as ``skipped``, and the run
+    posts nothing.
 
   Where the script cannot read the floor or the leg's version, it warns, sets
   ``below=false`` and the install runs as before. ``Compile the 3.8-floor util scripts`` waits on

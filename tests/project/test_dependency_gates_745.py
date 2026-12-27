@@ -4102,6 +4102,38 @@ class DependencyGateScanTests(unittest.TestCase):
                 with self.subTest(case=label, control=control):
                     self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
 
+    def test_a_starred_or_item_argument_a_namespace_written_chain_and_an_aliased_builtins_refuse(self) -> None:
+        """A local reached by a starred or subscripted decorator argument, a chain written through its namespace or a
+        patch, and :mod:`builtins` reached by an alias refuse; a ``lambda``'s parameter its body never calls reads
+        (#4260)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
+        chain = 'importlib.util.find_spec(N) is not None'
+        local = 'import functools\n\n\ndef loc(f):\n    f()\n    return f\n\n\n'
+        run = '\ndef g():\n    sys.meta_path.clear()'
+        cache, wrap = '\n\n\n@functools.cache' + run, 'lambda f: (f(), f)[1]'
+        refused = (
+            local + 'args = (loc,)\n\n\n@functools.partial(*args)' + run,
+            local + 't = [loc]\n\n\n@functools.partial(t[0])' + run,
+            f"import functools\nvars(functools)['cache'] = {wrap}" + cache,
+            f"import functools\nfunctools.__dict__['cache'] = {wrap}" + cache,
+            f'import functools\nfunctools.__dict__.update(cache={wrap})' + cache,
+            "import functools\nfrom unittest import mock\n"
+            f"mock.patch.object(functools, 'cache', {wrap}).start()" + cache,
+            f"import functools\nfrom unittest import mock\nmock.patch('functools.cache', {wrap}).start()" + cache,
+            "from unittest.mock import builtins as b\nn = 'l' + 'en'\nsetattr(b, n, list.clear)\n"
+            'x = len(sys.meta_path)',
+            "import unittest.mock\nn = 'l' + 'en'\nunittest.mock.builtins.__dict__[n] = list.clear\n"
+            'x = len(sys.meta_path)',
+            'x = (lambda len: len(sys.meta_path))(list.clear)',
+        )
+        for read in ('x = (lambda len: len)(1)\ny = len(sys.path)',
+                     "import unittest\nHAS = len(sys.path) > 0\n\n\n@unittest.skipUnless(HAS, 'x')" + run):
+            with self.subTest(read=read):
+                self.assertEqual(readings(self, self.tmp_path, probe + read, chain), (frozenset({'dpkt'}),) * 2)
+        for control in refused:
+            with self.subTest(control=control):
+                self.assertEqual(readings(self, self.tmp_path, probe + control, chain), (frozenset(),) * 2)
+
     def test_a_use_the_flow_does_not_list_refuses(self) -> None:
         """A namespace, a value, a copy or a module used where :meth:`_Trust._read_only` lists no reading refuses,
         rather than falling through to trusted (#4241)."""

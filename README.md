@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/JarryShaw/PyPCAPKit/main/docs/PyPCAPKit.svg" alt="PyPCAPKit logo" width="200">
+</p>
+
 # PyPCAPKit -- Comprehensive Network Packet Analysis Library
 
 > For technical and maintenance information, see the

@@ -394,6 +394,12 @@ html_theme = 'furo'
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ['_static']
 
+# The logo, which furo shows above the project name in the sidebar, and the favicon,
+# both copied into ``_static`` from docs/. The favicon is the PNG export, since not
+# every browser shows an SVG one.
+html_logo = '../PyPCAPKit.svg'
+html_favicon = '../PyPCAPKit.png'
+
 #: Whether Read the Docs is building this, which sets ``READTHEDOCS`` and gives the
 #: version's URL in ``READTHEDOCS_CANONICAL_URL`` (#3077).
 READTHEDOCS = bool(os.environ.get('READTHEDOCS'))
