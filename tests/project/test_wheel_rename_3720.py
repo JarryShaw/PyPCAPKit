@@ -90,6 +90,7 @@ class WheelRenameTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
         stub = pathlib.Path(cls.temp.name) / 'stub'
         (stub / 'pcapkit').mkdir(parents=True)
         (stub / 'pcapkit' / '__init__.py').write_text('', encoding='utf-8')
@@ -97,19 +98,11 @@ class WheelRenameTests(unittest.TestCase):
                                              encoding='utf-8')
         out = pathlib.Path(cls.temp.name) / 'built'
         out.mkdir()
-        try:
-            result = subprocess.run([sys.executable, '-c', BUILD, str(out)], cwd=stub,  # nosec
-                                    capture_output=True, text=True, check=False, timeout=scale_timeout(300))
-            if result.returncode != 0:
-                raise AssertionError(result.stdout + result.stderr)
-        except BaseException:
-            cls.temp.cleanup()
-            raise
+        result = subprocess.run([sys.executable, '-c', BUILD, str(out)], cwd=stub,  # nosec
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(300))
+        if result.returncode != 0:
+            raise AssertionError(result.stdout + result.stderr)
         cls.built = out / result.stdout.strip().splitlines()[-1]
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls.temp.cleanup()
 
     def retag(self, name: 'str', major: 'int', minor: 'int') -> 'pathlib.Path':
         """The built wheel's copy after the script runs as implementation ``name`` at ``major.minor``."""
