@@ -11,8 +11,7 @@ from pcapkit.protocols.data import Data, Protocol
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address
-
-    from typing_extensions import Literal
+    from typing import Literal
 
     from pcapkit.const.ipv4.classification_level import ClassificationLevel
     from pcapkit.const.ipv4.option_number import OptionNumber

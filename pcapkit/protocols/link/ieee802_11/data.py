@@ -16,7 +16,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
     from pcapkit.const.ieee802_11.control_subtype import ControlSubtype
     from pcapkit.const.ieee802_11.data_subtype import DataSubtype

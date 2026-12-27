@@ -54,9 +54,7 @@ from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Optional, Union
-
-    from typing_extensions import Literal
+    from typing import Any, Callable, DefaultDict, Literal, Optional, Union
 
     from pcapkit.protocols.link.eap.data import TypeData as Data_TypeData
 

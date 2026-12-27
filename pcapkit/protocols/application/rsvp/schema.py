@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class VersionFlags(TypedDict):
         """Version and flags, the first octet."""

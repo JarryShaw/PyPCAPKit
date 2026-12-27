@@ -44,9 +44,7 @@ from pcapkit.corekit.schema.declared_length import replay_declared
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length, replayed_missing
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Iterable, Iterator, Mapping, Optional, TypeVar
-
-    from typing_extensions import Literal
+    from typing import Any, Callable, Iterable, Iterator, Literal, Mapping, Optional, TypeVar
 
     from pcapkit.corekit.infoclass import Info
     from pcapkit.protocols.protocol import ProtocolBase

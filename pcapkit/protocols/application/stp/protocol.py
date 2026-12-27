@@ -68,9 +68,7 @@ from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.const.stp.bpdu_type import BPDUType as Enum_BPDUType
     from pcapkit.const.stp.protocol_version import ProtocolVersion as Enum_ProtocolVersion

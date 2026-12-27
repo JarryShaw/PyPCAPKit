@@ -24,10 +24,9 @@ __all__ = [
 if TYPE_CHECKING:
     from collections import defaultdict
     from enum import IntEnum as StdlibEnum
-    from typing import IO, Any, Callable, Optional, Type
+    from typing import IO, Any, Callable, Literal, Optional, Self, Type
 
     from aenum import IntEnum as AenumEnum
-    from typing_extensions import Literal, Self
 
     from pcapkit.protocols.schema import Schema
 

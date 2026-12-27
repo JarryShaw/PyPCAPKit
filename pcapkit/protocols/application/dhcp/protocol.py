@@ -143,9 +143,8 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type, Union
-
-    from typing_extensions import Literal, Self
+    from typing import (Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Self,
+                        Tuple, Type, Union)
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.utilities.conformance import LengthRule, Verdict

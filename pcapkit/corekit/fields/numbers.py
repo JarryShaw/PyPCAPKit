@@ -32,10 +32,9 @@ __all__ = [
 
 if TYPE_CHECKING:
     from enum import IntEnum as StdlibEnum
-    from typing import Any, Callable, Mapping, Optional, Type
+    from typing import Any, Callable, Literal, Mapping, Optional, Self, Type
 
     from aenum import IntEnum as AenumEnum
-    from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype import AppType, TransportProtocol
     from pcapkit.corekit.sentinels import NoValueType

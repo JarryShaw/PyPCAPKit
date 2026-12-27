@@ -180,10 +180,10 @@ from pcapkit.utilities.warnings import RegistryWarning, warn
 if TYPE_CHECKING:
     from datetime import timedelta
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
+    from typing import (Any, Callable, ClassVar, DefaultDict, Iterable, Literal, Mapping, Optional,
+                        Type)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo

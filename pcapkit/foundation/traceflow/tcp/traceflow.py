@@ -20,10 +20,9 @@ from pcapkit.utilities.logging import get_logger
 __all__ = ['TCP']
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
+    from typing import Any, Literal, Optional
 
     from dictdumper.dumper import Dumper
-    from typing_extensions import Literal
 
     from pcapkit.foundation.reassembly.tcp.reassembly import TCP as TCP_Reassembly
 

@@ -66,9 +66,7 @@ from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Literal, NoReturn, Optional
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.ipv4.protocol import IPv4

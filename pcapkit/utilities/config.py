@@ -48,9 +48,7 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.utilities.warnings import ConfigWarning, _importer_stacklevel, warn
 
 if TYPE_CHECKING:
-    from typing import Collection, Optional
-
-    from typing_extensions import Literal
+    from typing import Collection, Literal, Optional
 
 __all__ = [
     # limits

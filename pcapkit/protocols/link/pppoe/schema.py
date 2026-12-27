@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class VersionType(TypedDict):
         """Version and type of PPPoE packet."""

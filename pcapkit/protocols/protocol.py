@@ -43,6 +43,7 @@ import textwrap
 import traceback
 import types
 import urllib.parse
+from functools import cached_property
 from inspect import get_annotations
 from typing import TYPE_CHECKING, Any, Generic, Optional, Type, TypeVar, cast, overload
 
@@ -63,7 +64,6 @@ from pcapkit.protocols.data import Packet as Data_Packet
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.chardet import detect
-from pcapkit.utilities.compat import cached_property
 from pcapkit.utilities.contextvars import (beholding, constructing, frame_depth, rebuilding,
                                            replayed_missing)
 from pcapkit.utilities.exceptions import (BaseError, CaughtByCaller, FormatError, ProtocolError,
@@ -78,10 +78,10 @@ from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, Unknow
 if TYPE_CHECKING:
     from enum import IntEnum as StdlibEnum
     from types import FrameType
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Iterator, Mapping, Optional, Type
+    from typing import (IO, Any, Callable, DefaultDict, Iterable, Iterator, Literal, Mapping,
+                        Optional, Self, Type)
 
     from aenum import IntEnum as AenumEnum
-    from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype import AppType
     from pcapkit.corekit.context import ProtocolContext

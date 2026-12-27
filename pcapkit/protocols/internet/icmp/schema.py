@@ -39,9 +39,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Optional
-
-    from typing_extensions import TypedDict
+    from typing import Any, Optional, TypedDict
 
     class ExtensionVersion(TypedDict):
         """Version and reserved bits of the Extension Header."""

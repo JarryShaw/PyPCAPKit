@@ -86,10 +86,9 @@ from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import IO, Any, Callable, DefaultDict, NoReturn, Optional
+    from typing import IO, Any, Callable, DefaultDict, Literal, NoReturn, Optional
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.internet.ipv6.protocol import IPv6

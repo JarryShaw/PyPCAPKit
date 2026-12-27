@@ -22,9 +22,7 @@ __all__ = ['IGMPv3', 'Query', 'QueryExtension', 'Report', 'GroupRecord', 'GroupR
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Optional
-
-    from typing_extensions import TypedDict
+    from typing import Any, Optional, TypedDict
 
     from pcapkit.protocols.protocol import ProtocolBase
 

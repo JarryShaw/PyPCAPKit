@@ -38,9 +38,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import Any, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional, Type
 
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field

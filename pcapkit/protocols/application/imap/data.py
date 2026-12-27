@@ -11,9 +11,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
-    from typing import Optional
-
-    from typing_extensions import Literal
+    from typing import Literal, Optional
 
     from pcapkit.const.imap.command import Command as Enum_Command
     from pcapkit.const.imap.response_code import ResponseCode as Enum_ResponseCode

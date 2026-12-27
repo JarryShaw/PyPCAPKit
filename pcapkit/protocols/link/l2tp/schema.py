@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import Literal, TypedDict
+    from typing import Literal, TypedDict
 
     class FlagsType(TypedDict):
         """Flags of L2TP packet."""

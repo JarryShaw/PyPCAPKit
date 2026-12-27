@@ -42,9 +42,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Mapping, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, ClassVar, DefaultDict, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.sentinels import NoValueType

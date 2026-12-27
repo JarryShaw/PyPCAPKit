@@ -19,8 +19,9 @@ from pcapkit.utilities.logging import get_logger
 __all__ = ['UDP']
 
 if TYPE_CHECKING:
+    from typing import Literal
+
     from dictdumper.dumper import Dumper
-    from typing_extensions import Literal
 
 #: logging.Logger: Module-level logger, a child of the package-wide
 #: :data:`pcapkit.utilities.logging.logger`.

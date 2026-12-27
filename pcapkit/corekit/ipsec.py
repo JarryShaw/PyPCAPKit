@@ -30,9 +30,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Optional, Type
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional, Type
 
     from pcapkit.const.esp.cipher import Cipher
 

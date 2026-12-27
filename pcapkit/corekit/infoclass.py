@@ -34,10 +34,8 @@ from pcapkit.utilities.pickle import ReduceAsProtocol2, ReduceToItems
 from pcapkit.utilities.warnings import InfoWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Collection, ItemsView, Iterable, Iterator, NoReturn, Optional,
+    from typing import (Any, Collection, ItemsView, Iterable, Iterator, NoReturn, Optional, Self,
                         SupportsIndex, Type)
-
-    from typing_extensions import Self
 
 __all__ = ['Info', 'info_final', 'MultiInfo', 'OrderedMultiInfo']
 

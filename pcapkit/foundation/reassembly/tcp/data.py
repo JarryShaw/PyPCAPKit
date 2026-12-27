@@ -21,9 +21,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
-
-    from typing_extensions import TypeAlias
+    from typing import Optional, TypeAlias
 
     from pcapkit.const.reg.apptype import TCP as AppType_TCP
     from pcapkit.protocols.protocol import ProtocolBase

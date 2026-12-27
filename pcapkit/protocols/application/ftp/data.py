@@ -8,9 +8,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
-    from typing import Optional
-
-    from typing_extensions import Literal
+    from typing import Literal, Optional
 
     from pcapkit.const.ftp.command import Command
     from pcapkit.const.ftp.return_code import ReturnCode

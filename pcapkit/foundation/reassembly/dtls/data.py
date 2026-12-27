@@ -20,9 +20,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
-
-    from typing_extensions import TypeAlias
+    from typing import Optional, TypeAlias
 
     from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
     from pcapkit.foundation.reassembly.data import Completion

@@ -52,9 +52,7 @@ _IT = TypeVar('_IT', bound='Info')
 _PT = TypeVar('_PT', bound='Info')
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, DefaultDict, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import Any, Callable, DefaultDict, Literal, Optional, Self, Type
 
     from pcapkit.corekit.infoclass import Info
 

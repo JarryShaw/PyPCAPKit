@@ -212,9 +212,8 @@ from pcapkit.utilities.warnings import (ProtocolWarning, RegistryWarning, hold_w
 
 if TYPE_CHECKING:
     from ipaddress import IPv6Address
-    from typing import Any, Callable, DefaultDict, Iterable, Mapping, Optional, Tuple, Type, Union
-
-    from typing_extensions import Literal
+    from typing import (Any, Callable, DefaultDict, Iterable, Literal, Mapping, Optional, Tuple,
+                        Type, Union)
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4

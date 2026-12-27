@@ -29,7 +29,7 @@ from pcapkit.protocols.application.ap.protocol import AP
 from pcapkit.protocols.application.ap.schema import AP as Schema_AP
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['HNBAP']
 

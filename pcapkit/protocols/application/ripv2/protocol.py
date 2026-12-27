@@ -78,9 +78,7 @@ from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Mapping, Optional
 
     from pcapkit.protocols.application.rip.data import Trigger as Data_Trigger
     from pcapkit.protocols.application.rip.data import Update as Data_Update

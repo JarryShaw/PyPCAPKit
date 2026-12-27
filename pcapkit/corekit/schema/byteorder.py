@@ -38,9 +38,7 @@ from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 __all__ = ['packet_byteorder', 'byteorder_callback', 'family_byteorder']
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
     from pcapkit.corekit.fields.numbers import NumberField
 

@@ -12,7 +12,7 @@ from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 __all__ = ['NTPControl']
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class Flags(TypedDict):
         """Leap Indicator, Version Number and Mode, the first octet."""

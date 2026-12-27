@@ -61,9 +61,7 @@ from pcapkit.protocols.application.stp.protocol import STP
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
     from pcapkit.protocols.application.stp.data import BridgeID as Data_BridgeID
     from pcapkit.protocols.application.stp.data import Flags as Data_Flags

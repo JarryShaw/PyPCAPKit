@@ -21,9 +21,7 @@ from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase, _nothing_to_parse
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, ClassVar, Iterable, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, ClassVar, Iterable, Literal, Optional, Self, Type
 
     from pcapkit.corekit.module import ModuleDescriptor
     from pcapkit.corekit.sentinels import NoValueType

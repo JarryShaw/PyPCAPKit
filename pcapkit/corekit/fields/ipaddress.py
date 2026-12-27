@@ -34,9 +34,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
-    from typing import Any, Callable, Optional
-
-    from typing_extensions import Literal, Self
+    from typing import Any, Callable, Literal, Optional, Self
 
     from pcapkit.corekit.sentinels import NoValueType
 

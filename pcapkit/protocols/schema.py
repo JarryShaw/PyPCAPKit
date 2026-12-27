@@ -37,9 +37,7 @@ from pcapkit.utilities.warnings import RegistryWarning, SchemaWarning, UnknownFi
 if TYPE_CHECKING:
     from collections import OrderedDict
     from enum import Enum
-    from typing import IO, Any, Callable, DefaultDict, Iterable, Iterator, Optional, Type
-
-    from typing_extensions import Self
+    from typing import IO, Any, Callable, DefaultDict, Iterable, Iterator, Optional, Self, Type
 
 __all__ = ['Schema', 'EnumSchema', 'schema_final']
 

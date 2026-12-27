@@ -39,9 +39,7 @@ _IT = TypeVar('_IT', bound='tuple')
 _BT = TypeVar('_BT', bound='Info')
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, List, Optional, Type
-
-    from typing_extensions import Self
+    from typing import Any, Callable, List, Optional, Self, Type
 
     from pcapkit.corekit.infoclass import Info
     from pcapkit.corekit.module import ModuleDescriptor

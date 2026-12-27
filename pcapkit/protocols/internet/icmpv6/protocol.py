@@ -289,11 +289,10 @@ from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Mapping, Optional, Tuple,
-                        Union)
+    from typing import (Any, Callable, DefaultDict, Dict, Iterable, List, Literal, Mapping,
+                        Optional, Tuple, Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.protocols.internet.icmpv6.schema import DuplicateAddressStatus, EDARFlags
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo

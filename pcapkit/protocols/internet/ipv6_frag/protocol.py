@@ -34,9 +34,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import IO, Any, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Literal, NoReturn, Optional
 
     from pcapkit.corekit.protochain import ProtoChain
     from pcapkit.protocols.protocol import ProtocolBase

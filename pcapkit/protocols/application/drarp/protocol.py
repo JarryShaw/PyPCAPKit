@@ -29,7 +29,7 @@ from pcapkit.protocols.link.arp.data import ARP as Data_ARP
 from pcapkit.protocols.link.arp.schema import ARP as Schema_ARP
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['DRARP']
 

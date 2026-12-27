@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from typing import Any
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import NotRequired, TypedDict
+    from typing import NotRequired, TypedDict
 
     class ANSIKeyLengthTest(TypedDict):
         """Length test for ASN.1 encoded data, see

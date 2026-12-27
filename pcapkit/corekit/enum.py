@@ -70,9 +70,7 @@ from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, EnumKeyError
 from pcapkit.utilities.pickle import reduce_to
 
 if TYPE_CHECKING:
-    from typing import Any, Type
-
-    from typing_extensions import Self
+    from typing import Any, Self, Type
 
 __all__ = ['EnumLookup', 'EnumRegistry']
 

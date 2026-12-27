@@ -224,10 +224,8 @@ from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, Protoc
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Callable, ClassVar, DefaultDict, Iterator, Mapping, MutableMapping,
-                        Optional, Sequence, Tuple, Type, Union)
-
-    from typing_extensions import Literal
+    from typing import (Any, Callable, ClassVar, DefaultDict, Iterator, Literal, Mapping,
+                        MutableMapping, Optional, Sequence, Tuple, Type, Union)
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.fields.numbers import BitmapField

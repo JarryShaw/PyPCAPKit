@@ -20,9 +20,7 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Callable, Optional
-
-    from typing_extensions import TypeAlias
+    from typing import Any, Callable, Optional, TypeAlias
 
     from pcapkit.const.reg.transtype import TransType
     from pcapkit.protocols.protocol import ProtocolBase

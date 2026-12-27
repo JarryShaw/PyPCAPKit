@@ -44,9 +44,7 @@ from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.lines import closes_reply, decode_text, split_lines
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, NoReturn, Optional
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
 

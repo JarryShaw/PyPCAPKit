@@ -36,9 +36,7 @@ from pcapkit.utilities.exceptions import (CaughtByCaller, ProtocolError, StreamE
 from pcapkit.utilities.logging import DEVMODE, VERBOSE, get_logger
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, Optional, Type, TypeVar
-
-    from typing_extensions import Concatenate, ParamSpec
+    from typing import IO, Any, Callable, Concatenate, Optional, ParamSpec, Type, TypeVar
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema

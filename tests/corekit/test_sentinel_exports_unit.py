@@ -413,12 +413,13 @@ class SentinelPopulationTests(unittest.TestCase):
         """The carve-out's case is gone with the 3.8 floor (#2051).
 
         Read rather than imported, as the backport it sat in was never bound on
-        an interpreter that runs this suite.
+        an interpreter that runs this suite. Its re-export of
+        :func:`functools.cached_property` went too (#4254).
 
         """
         source = (ROOT / 'pcapkit' / 'utilities' / 'compat.py').read_text(encoding='utf-8')
         self.assertNotIn('_NOT_FOUND', source)
-        self.assertRegex(source, r'(?m)^from functools import cached_property$')
+        self.assertNotIn('cached_property', source)
 
     def test_the_sentinel_table_has_a_row_per_sentinel_and_no_more(self) -> 'None':
         """Counted from the table itself, so a new sentinel cannot be half-added."""

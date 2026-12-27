@@ -25,7 +25,7 @@ from pcapkit.protocols.application.tls.protocol import TLS
 from pcapkit.protocols.application.tls.schema import TLS as Schema_TLS
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['SSLv3']
 

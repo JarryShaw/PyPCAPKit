@@ -39,16 +39,14 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional, Type
-
-    from typing_extensions import Self
+    from typing import Any, Callable, Optional, Self, Type
 
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
 
 if SPHINX_TYPE_CHECKING:  # pragma: no cover
-    from typing_extensions import TypedDict
+    from typing import TypedDict
 
     class FrameFlags(TypedDict):
         """HTTP frame specific flags."""

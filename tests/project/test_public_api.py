@@ -183,10 +183,10 @@ AGGREGATORS = (
 #: :mod:`pcapkit.utilities`. ``ROOT`` is bound only on the non-``DEVMODE`` branch,
 #: so exporting it would make ``from pcapkit import *`` raise
 #: :exc:`AttributeError` under ``PCAPKIT_DEVMODE=1`` -- a fresh #515 rather than a
-#: fix for one. :mod:`pcapkit.vendor` likewise imports ``ModuleNotFoundError``,
-#: ``stacklevel``, ``VendorWarning`` and ``warn`` only to warn when ``requests``
-#: or ``bs4`` is missing; they are :mod:`pcapkit.utilities`' names, and listing
-#: them would hand them to that same crawler loop.
+#: fix for one. :mod:`pcapkit.vendor` likewise imports ``stacklevel``,
+#: ``VendorWarning`` and ``warn`` only to warn when ``requests`` or ``bs4`` is
+#: missing; they are :mod:`pcapkit.utilities`' names, and listing them would hand
+#: them to that same crawler loop.
 DELIBERATE_NON_EXPORTS = {
     'pcapkit': ('BaseError', 'DEVMODE', 'DevModeWarning', 'ROOT'),
     'pcapkit.corekit.fields': ('Field',),
@@ -200,8 +200,7 @@ DELIBERATE_NON_EXPORTS = {
     'pcapkit.protocols.internet': ('Internet',),
     'pcapkit.protocols.link': ('Link',),
     'pcapkit.protocols.transport': ('Transport',),
-    'pcapkit.vendor': ('ModuleNotFoundError', 'Vendor', 'VendorWarning',
-                       'stacklevel', 'warn'),
+    'pcapkit.vendor': ('Vendor', 'VendorWarning', 'stacklevel', 'warn'),
 }
 
 

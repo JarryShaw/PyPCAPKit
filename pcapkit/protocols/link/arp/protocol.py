@@ -44,6 +44,7 @@ below:
 
 """
 import ipaddress
+from functools import cached_property
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.arp.hardware import Hardware as Enum_Hardware
@@ -55,14 +56,11 @@ from pcapkit.protocols.link.arp.data import Address as Data_Address
 from pcapkit.protocols.link.arp.data import Type as Data_Type
 from pcapkit.protocols.link.arp.schema import ARP as Schema_ARP
 from pcapkit.protocols.link.link import Link
-from pcapkit.utilities.compat import cached_property
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema

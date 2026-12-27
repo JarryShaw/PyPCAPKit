@@ -28,9 +28,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Iterable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Mapping, Optional
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema

@@ -9,9 +9,7 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import Optional
-
-    from typing_extensions import Literal
+    from typing import Literal, Optional
 
     from pcapkit.const.icmp.mobility_subtype import MobilitySubtype as Enum_MobilitySubtype
     from pcapkit.const.icmpv6.aro_status import AROStatus as Enum_AROStatus

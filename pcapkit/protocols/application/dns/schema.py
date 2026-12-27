@@ -28,9 +28,7 @@ from pcapkit.protocols.schema import Schema, schema_final
 __all__ = ['DNS']
 
 if TYPE_CHECKING:
-    from typing import Any, Optional, Sequence
-
-    from typing_extensions import TypedDict
+    from typing import Any, Optional, Sequence, TypedDict
 
     from pcapkit.protocols.protocol import ProtocolBase
 

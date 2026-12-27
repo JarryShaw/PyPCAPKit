@@ -11,9 +11,7 @@ from pcapkit.corekit.infoclass import info_final
 from pcapkit.protocols.data import Protocol
 
 if TYPE_CHECKING:
-    from typing import Optional
-
-    from typing_extensions import Literal
+    from typing import Literal, Optional
 
     from pcapkit.const.ssh.message_number import MessageNumber as Enum_MessageNumber
     from pcapkit.protocols.application.ssh.protocol import Type as SSH_Type

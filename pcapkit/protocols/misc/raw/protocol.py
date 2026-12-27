@@ -21,9 +21,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import IO, Any, NoReturn, Optional
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Literal, NoReturn, Optional
 
 __all__ = ['Raw']
 

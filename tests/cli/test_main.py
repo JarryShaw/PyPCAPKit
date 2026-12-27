@@ -13,9 +13,11 @@ stand-ins are *emptier* than what they replace, which is the quiet kind. Issue
 #688 is this file binding module names there -- the stand-ins above, the bare
 ``pcapkit.foundation`` parent they hang from, and ``pcapkit.__main__`` itself
 -- and putting none of them back. Paired with :mod:`tests.project.test_public_api`,
-that gives a run of ``ImportError: cannot import name 'show_flag_values' from
+that gave a run of ``ImportError: cannot import name 'show_flag_values' from
 'pcapkit.utilities.compat'`` errors and one for ``SeekError``, because the real
-library's next import finds a ``pcapkit.utilities.compat`` carrying exactly one name.
+library's next import found the ``pcapkit.utilities.compat`` stand-in this file then
+bound, carrying exactly one name. :mod:`pcapkit.__main__` no longer imports compat
+(#4254), so that stand-in is gone; the others remain.
 
 That is the same defect as issues #660 and #674, and it is fixed the same way:
 :func:`tests._support.isolate_modules` in ``setUp``, which purges the region on
@@ -114,7 +116,7 @@ class CLIMainTests(unittest.TestCase):
         The regression assertion for issue #688, and exact in every
         direction a restore can be wrong: a name this test added, a name it
         dropped, and a name it rebound to something else. Absence matters as much
-        as presence -- ``pcapkit.utilities.compat`` did not exist before a test
+        as presence -- ``pcapkit.utilities.exceptions`` did not exist before a test
         here ran on a cold table, so it must not exist after one either, and a
         check written as a :meth:`dict.update` of the snapshot would have missed
         exactly that.
@@ -189,10 +191,6 @@ class CLIMainTests(unittest.TestCase):
         interface_module.PLIST = 'PLIST'
         interface_module.TREE = 'TREE'
         sys.modules['pcapkit.interface'] = interface_module
-
-        compat_module = types.ModuleType('pcapkit.utilities.compat')
-        compat_module.ModuleNotFoundError = ModuleNotFoundError
-        sys.modules['pcapkit.utilities.compat'] = compat_module
 
         exceptions_module = types.ModuleType('pcapkit.utilities.exceptions')
         exceptions_module.stacklevel = lambda: 1

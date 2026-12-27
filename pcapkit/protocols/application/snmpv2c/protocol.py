@@ -47,9 +47,7 @@ from pcapkit.protocols.application.snmpv2c.schema import SNMPv2c as Schema_SNMPv
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Optional
 
     from pcapkit.const.snmpv2.error_status import ErrorStatus as Enum_ErrorStatus
     from pcapkit.const.snmpv2.pdu_type import PDUType as Enum_PDUType

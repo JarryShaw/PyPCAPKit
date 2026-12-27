@@ -41,9 +41,7 @@ from pcapkit.protocols.application.bgpv2.data import Open as Data_Open
 from pcapkit.protocols.application.bgpv2.schema import BGPv2 as Schema_BGPv2
 
 if TYPE_CHECKING:
-    from typing import Any, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Mapping, Optional
 
     from pcapkit.protocols.application.bgp.data import Message as Data_Message
     from pcapkit.protocols.protocol import ProtocolBase

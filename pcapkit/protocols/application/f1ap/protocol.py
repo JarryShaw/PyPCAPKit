@@ -36,9 +36,7 @@ from pcapkit.protocols.application.ap.schema import AP as Schema_AP
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Literal, Optional
 
 __all__ = ['F1AP', 'PDUKind']
 

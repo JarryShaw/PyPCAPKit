@@ -32,9 +32,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
-    from typing import Any, Iterable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Mapping, Optional
 
     from pcapkit.const.dhcp.message_type import MessageType as Enum_MessageType
     from pcapkit.protocols.application.dhcp.data import Option as Data_Option

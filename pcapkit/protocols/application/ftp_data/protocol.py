@@ -27,7 +27,7 @@ from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.misc.raw.protocol import Raw
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
 

@@ -139,9 +139,7 @@ from pcapkit.utilities.exceptions import UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import SchemaWarning, warn
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Iterable, Mapping, NoReturn, Optional, Protocol, Type
-
-    from typing_extensions import Literal
+    from typing import IO, Any, Iterable, Literal, Mapping, NoReturn, Optional, Protocol, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.protochain import ProtoChain

@@ -234,11 +234,10 @@ if TYPE_CHECKING:
     from datetime import timedelta, timezone
     from decimal import Decimal
     from ipaddress import IPv4Address, IPv4Interface, IPv6Address, IPv6Interface
-    from typing import (IO, Any, Callable, ClassVar, Counter, DefaultDict, Iterable, Mapping,
-                        NoReturn, Optional, Tuple, Type, TypeVar, Union)
+    from typing import (IO, Any, Callable, ClassVar, Counter, DefaultDict, Iterable, Literal,
+                        Mapping, NoReturn, Optional, Tuple, Type, TypeVar, Union)
 
     from mypy_extensions import DefaultArg, KwArg, NamedArg
-    from typing_extensions import Literal
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.corekit.enum import EnumRegistry

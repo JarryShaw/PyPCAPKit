@@ -67,9 +67,7 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Mapping, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Iterable, Literal, Mapping, Optional
 
     from pcapkit.corekit.checksum.spec import Context
     from pcapkit.protocols.protocol import ProtocolBase

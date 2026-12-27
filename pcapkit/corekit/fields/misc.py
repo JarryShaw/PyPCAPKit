@@ -20,9 +20,7 @@ __all__ = [
 ]
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, Optional, Type
-
-    from typing_extensions import Literal, Self
+    from typing import IO, Any, Callable, Literal, Optional, Self, Type
 
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase

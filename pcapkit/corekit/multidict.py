@@ -18,9 +18,7 @@ from pcapkit.utilities.exceptions import MissingKeyError, UnsupportedCall
 from pcapkit.utilities.pickle import ReduceToItems, ReduceToName
 
 if TYPE_CHECKING:
-    from typing import Any, Iterable, Iterator, Mapping, NoReturn, Optional
-
-    from typing_extensions import Literal, Self
+    from typing import Any, Iterable, Iterator, Literal, Mapping, NoReturn, Optional, Self
 
 __all__ = ['MultiDict', 'OrderedMultiDict']
 

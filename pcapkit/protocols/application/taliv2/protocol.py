@@ -23,7 +23,7 @@ from pcapkit.protocols.application.tali.protocol import TALI
 from pcapkit.protocols.application.tali.schema import TALI as Schema_TALI
 
 if TYPE_CHECKING:
-    from typing_extensions import Literal
+    from typing import Literal
 
 __all__ = ['TALIv2']
 

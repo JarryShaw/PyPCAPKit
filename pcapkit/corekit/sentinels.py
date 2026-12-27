@@ -40,9 +40,7 @@ from pcapkit.utilities.pickle import ReduceToName
 __all__ = ['Sentinel', 'NULL', 'NO_VALUE', 'NO_DEFAULT']
 
 if TYPE_CHECKING:
-    from typing import Any, NoReturn, Type
-
-    from typing_extensions import Literal, Self
+    from typing import Any, Literal, NoReturn, Self, Type
 
 #: str: Key a sentinel type carries in its own :attr:`~object.__dict__` once
 #: :meth:`SentinelMeta.__new__` has built it. From then on the type refuses

@@ -91,10 +91,9 @@ from pcapkit.utilities.conformance import (Rule, Rules, anomalous, engine_verdic
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import IO, Any, Callable, Optional, Type, Union
+    from typing import IO, Any, Callable, Literal, Optional, Self, Type, Union
 
     from aenum import IntEnum
-    from typing_extensions import Literal, Self
 
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.sentinels import NoValueType

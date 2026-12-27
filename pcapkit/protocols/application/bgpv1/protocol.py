@@ -56,9 +56,7 @@ from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional
-
-    from typing_extensions import Literal
+    from typing import Any, Callable, Literal, Optional
 
     from pcapkit.protocols.application.bgp.data import Message as Data_Message
     from pcapkit.protocols.protocol import ProtocolBase
