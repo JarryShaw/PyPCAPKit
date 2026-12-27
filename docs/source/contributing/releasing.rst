@@ -10,13 +10,14 @@ Release Process
    sweep, the version bump, the Conda Dry Run dispatch and the** ``github-release``
    **approval.** A minor release adds the test-suite audit, the merge of ``develop``
    into ``main``, and its milestones: the next line's opened before the release is
-   published, and its own closed once it is (`Release Lines`_). The bump moves
-   :data:`pcapkit.__version__`, with :file:`CITATION.cff` moved to match (`The Version
-   Bump`_), and Conda Dry Run, dispatched on ``main`` at the bump, must be green before
-   the approval (`Release Lines`_). Everything else --
-   the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*``
-   tag and its commit to ``main`` -- is produced by
-   ``.github/workflows/create-release.yml`` and is never hand-made.
+   published, and its own closed once it is (`Release Lines`_). A patch release adds
+   turning ``PATCH_PLANNED`` off once it is published, unless another is planned. The
+   bump moves :data:`pcapkit.__version__`, with :file:`CITATION.cff` moved to match
+   (`The Version Bump`_), and Conda Dry Run, dispatched on ``main`` at the bump, must
+   be green before the approval (`Release Lines`_). Everything else -- the ``v*`` tag,
+   the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*`` tag and its
+   commit to ``main`` -- is produced by ``.github/workflows/create-release.yml`` and is
+   never hand-made.
 
 .. _release-lines:
 
@@ -91,6 +92,11 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
 #. **At a minor release, the milestone closes once the release is published**
    (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
    that moves the next line's issues to *Todo* (:doc:`workflows`).
+#. **At a patch release,** ``PATCH_PLANNED`` **in** :file:`util/milestone.py` **turns
+   off once the release is published**, by a one-line commit to ``main``, unless
+   another patch of the line is planned: ``main``'s next pull requests then take the
+   next minor's milestone, as their work ships there (:issue:`4265`, :ref:`process`).
+   It was turned on as the patch's scope issue was filed.
 
 The Version Bump
 ----------------
