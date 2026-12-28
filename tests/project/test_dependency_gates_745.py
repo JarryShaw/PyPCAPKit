@@ -2135,6 +2135,7 @@ class DependencyGateScanTests(unittest.TestCase):
         root = self.tmp_path / f'suite{len(list(self.tmp_path.iterdir()))}'
         (root / 'tests').mkdir(parents=True)
         for name, text in {'__init__.py': '', **files}.items():
+            (root / 'tests' / name).parent.mkdir(parents=True, exist_ok=True)
             write_module(root / 'tests', name, text)
         module = write_module(root / 'tests', 'test_read_unit.py', GATED.format(
             header='import sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n' + body
@@ -2149,6 +2150,50 @@ class DependencyGateScanTests(unittest.TestCase):
             finally:
                 for cache in caches:
                     cache.cache_clear()
+
+    def test_a_name_another_module_run_on_import_sets_on_the_module_refuses(self) -> None:
+        """A module of this repository the test module imports, or a string names, or one those import in turn,
+        that spells its name and stores, patches or ``patch.multiple``-s a name on it as it is imported, or cannot be
+        read, may rebind ``N``, so the flag refuses, as does any such module where a relative import or one on the
+        way cannot be read; one setting another name, one never imported, one setting it only in a function, and one
+        under a dot directory read (#4319)."""
+        own = "sys.modules['tests.test_read_unit']"
+        refused = {
+            'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
+            'a store on the module imported': {
+                'w.py': "import tests.test_read_unit\ntests.test_read_unit.N = 'yaml'\n"},
+            'patch.multiple given **': {'w.py': (
+                f"import sys\nfrom unittest import mock\nkw = {{}}\nmock.patch.multiple({own}, **kw).start()\n")},
+            'patch.object': {'w.py': f"import sys\nfrom unittest import mock\nmock.patch.object({own}, 'N', 1).start()\n"},
+            'a module that does not parse': {'w.py': 'def (:\n    test_read_unit\n'},
+            'a store by a module it imports in turn': {
+                'w.py': 'import tests.v\n', 'v.py': f"import sys\n{own}.N = 'yaml'\n"},
+            'a store by a module two imports deep': {
+                'w.py': 'import tests.v\n', 'v.py': 'import tests.u\n', 'u.py': f"import sys\n{own}.N = 'yaml'\n"},
+            'a store by any module where one it imports in turn does not parse': {
+                'w.py': 'import tests.bad\n', 'bad.py': 'def (:\n', 'z.py': f"import sys\n{own}.N = 'yaml'\n"},
+        }
+        for label, files in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, 'import tests.w'), frozenset())
+        for label, (files, body) in {
+            'a store by any module beside a relative import': (
+                {'z.py': f"import sys\n{own}.N = 'yaml'\n"}, 'from . import w'),
+            'a store by a module a string names': (
+                {'w.py': f"import sys\n{own}.N = 'yaml'\n"}, "import importlib\nimportlib.import_module('tests.w')"),
+        }.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset())
+        read = {
+            'another name stored': ({'w.py': f"import sys\n{own}.T = 'yaml'\n"}, 'import tests.w'),
+            'a module never imported': ({'w.py': f"import sys\n{own}.N = 'yaml'\n"}, ''),
+            'a store in a function': ({'w.py': f"import sys\n\n\ndef f():\n    {own}.N = 'yaml'\n"}, 'import tests.w'),
+            'a store under a dot directory beside a relative import': (
+                {'.hidden/store.py': f"import sys\n{own}.N = 'yaml'\n"}, 'from . import w'),
+        }
+        for label, (files, body) in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
 
     def test_a_string_target_through_an_import_binding_another_name_reads_its_own_module(self) -> None:
         """A string target whose first part an import binds to a module of another name, ``import tests.x as t``,
@@ -4069,6 +4114,31 @@ class DependencyGateScanTests(unittest.TestCase):
                                     ('a store in __dict__', "xml.__dict__['dom'] = M"),
                                     ('a string patch', "mock.patch('xml.dom', M).start()"),
                                     ('patch.object', "mock.patch.object(xml, 'dom', M).start()"))},
+            'site named to a call by a name bound twice': ("S = 'json'\nS = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name bound twice by a walrus': (
+                "S = 'json'\n(S := 'site')\nx = __import__(S)", chain),
+            'site started by a name augmented': ("S = 'si'\nS += 'te'\nx = __import__(S)", chain),
+            'site named to a call by a name a loop rebinds': (
+                "S = 'json'\nfor S in ('site',):\n    pass\nx = __import__(S)", chain),
+            'site named to a call by a loop target': ("for S in ['site']:\n    x = __import__(S)", chain),
+            'site named to a call by a name a global in a def rebinds': (
+                "S = 'json'\ndef put():\n    global S\n    S = 'site'\nput()\nx = __import__(S)", chain),
+            'site named to a call by a name a global in a def rebinds to a parameter': (
+                "S = 'json'\ndef put(v):\n    global S\n    S = v\nput(chr(115) + 'ite')\nx = __import__(S)", chain),
+            'site named to a call by an item of a list holding a name bound once': (
+                "S = 'site'\nS2 = [S]\nx = __import__(S2[0])", chain),
+            'site named to a call by a list holding a name bound once, starred': (
+                "S = 'site'\nS2 = [S]\nx = __import__(*S2)", chain),
+            'site named to a call by a conditional of a name bound once': (
+                "S = 'site'\nS2 = S if N else S\nx = __import__(S2)", chain),
+            'site named to a call by an item of a dict': ("S2 = {'a': 'site'}\nx = __import__(S2['a'])", chain),
+            'site named to a call by a key of a dict': ("S2 = {'site': 1}\nx = __import__([*S2][0])", chain),
+            'site named to a call by the else arm alone of a conditional': (
+                "S2 = 'json' if N else 'site'\nx = __import__(S2)", chain),
+            'site named to a call by an item of a concatenation of lists': (
+                "S = 'site'\nx = __import__((['json'] + [S])[1])", chain),
+            'site named to a call by a loop over a name bound once to a list': (
+                "L = ['site']\nfor S in L:\n    x = __import__(S)", chain),
             'a dict mock of sys.path_importer_cache a name bound once names': (
                 f"T = 'sys.path_importer_cache'\nmock.patch.dict(T, {uncached}).start()", chain),
             "a dict mock of _imp's namespace a name bound once names": (
@@ -4126,6 +4196,16 @@ class DependencyGateScanTests(unittest.TestCase):
                 "S = 'json'\nS2 = S\nx = __import__(S2)", chain),
             'a concatenation a call is given whose name bound once spells it as sql': (
                 "S = 'ql'\nx = __import__('s' + S)", chain),
+            'another module named to a call by a name bound twice': ("S = 'json'\nS = 'sys'\nx = __import__(S)", chain),
+            'another module named to a call by a loop target': ("for S in ('json', 'sys'):\n    x = __import__(S)", chain),
+            'another module named to a call by a list holding a name bound once': (
+                "S = 'json'\nS2 = [S]\nx = __import__(*S2)", chain),
+            'another module named to a call by a loop over a name bound once to a list': (
+                "L = ['json']\nfor S in L:\n    x = __import__(S)", chain),
+            'a call given pairs a loop unpacks, one of them spelling gc': (
+                "P = (('gc.auto', '0'),)\nx = tuple(o for k, v in P for o in ('-c', f'{k}={v}'))", chain),
+            'another module named to a call by a name a loop and a parameter bind besides': (
+                "S = 'json'\nfor S in L:\n    pass\ndef f(S):\n    pass\nx = __import__(S)", chain),
             'another module named to a call beside another name stored on the module': (
                 "S = 'json'\nM.T = 'site'\nx = __import__(S)", chain),
             'another module named to a call by a name stored on another module': (
@@ -6301,8 +6381,8 @@ class DependencyGateDegradationTests(unittest.TestCase):
 
     def test_a_module_is_read_by_its_encoding_cookie_and_one_that_cannot_be_decoded_is_skipped(self) -> None:
         """A test module or a module it imports is read as Python decodes it, by its encoding cookie (PEP 263);
-        a test module that does not decode so gates nothing, as one that does not parse, as
-        JarryShaw/DictDumper@ef0b736 pins it (#4319)."""
+        a test module that does not decode so gates nothing, as one that does not parse, and a module it imports
+        may set anything on it, as JarryShaw/DictDumper@ef0b736 pins it (#4319)."""
         header = "import importlib.util\nN = 'json'\n"
         conditions = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('json') is not None")
         cookie = b'# -*- coding: latin-1 -*-\n# \xe9\n'
@@ -6312,6 +6392,8 @@ class DependencyGateDegradationTests(unittest.TestCase):
             'a test module whose cookie names no codec': (b'# coding: nosuch\n', {}, '', None),
             'a module it imports in latin-1': (
                 b'', {'other.py': cookie + b'X = 1\n'}, 'from tests import other\n', frozenset({'json'})),
+            'a module it imports that does not decode': (
+                b'', {'other.py': b'X = 1\n# \xff\n'}, 'from tests import other\n', frozenset()),
             'a module it never imports that does not decode': (
                 b'', {'other.py': b'X = 1\n# \xff\n'}, '', frozenset({'json'})),
         }  # type: dict[str, tuple[bytes, dict[str, bytes], str, Optional[frozenset[str]]]]
