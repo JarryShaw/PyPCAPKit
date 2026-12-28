@@ -524,6 +524,12 @@ class ScannerTests(unittest.TestCase):
                   'def f():\n    """Function, #4."""\n    # plain #5\n    return "#6"\n')
         self.assertEqual([match for _, match in scan_python(source)], ['#1', '#3', '#4', '#2'])
 
+    def test_numbers_a_doc_comment_run_from_its_own_first_line(self) -> 'None':
+        self.assertEqual(list(scan_python('#: First.\nX = 1\n#: Second, #7.\nY = 2\n')), [(3, '#7')])
+
+    def test_skips_an_empty_comments_indented_block(self) -> 'None':
+        self.assertEqual(self.matches('..\n   a comment on #78\n\nEnd #12.\n'), ['#12'])
+
     def test_allowed_entries_still_match(self) -> None:
         found = {(path, text) for path, _, text in repository_matches()}
         self.assertEqual(sorted(ALLOWED - found), [], 'stale ALLOWED entries')
@@ -583,6 +589,10 @@ class RefreshScriptTests(unittest.TestCase):
     def test_render_writes_the_committed_form(self) -> None:
         self.assertEqual(issue_pr_kinds.render(KINDS), KINDS_FILE.read_text('utf-8'))
         self.assertEqual(issue_pr_kinds.OUTPUT, KINDS_FILE)
+
+    def test_render_sorts_each_roles_numbers(self) -> 'None':
+        self.assertEqual(issue_pr_kinds.render({5: 'pr', 3: 'issue', 2: 'pr', 1: 'issue'}),
+                         '{\n  "issue": [\n    1, 3\n  ],\n  "pr": [\n    2, 5\n  ]\n}\n')
 
     @unittest.skipIf(shutil.which('jq') is None, 'needs jq')
     def test_the_filter_reads_each_items_role(self) -> None:

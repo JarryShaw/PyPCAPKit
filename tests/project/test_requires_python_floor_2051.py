@@ -465,6 +465,10 @@ class UtilFloorTests(unittest.TestCase):
                 path = ROOT / name
                 ast.parse(path.read_text(encoding='utf-8'), filename=str(path), feature_version=UTIL_FLOOR)
 
+    def test_only_absolute_imports_are_read(self) -> 'None':
+        tree = ast.parse('from .json import loads\nfrom util import _actions\n')
+        self.assertEqual(util_imports(tree), {'util/_actions.py'})
+
     def test_the_floor_scripts_import_only_floor_scripts_and_the_standard_library(self) -> None:
         for name in sorted(UTIL_FLOOR_SCRIPTS):
             with self.subTest(script=name):
@@ -576,6 +580,9 @@ class UtilFloorSetTests(unittest.TestCase):
                 found = {script: set(pythons) for _, script, pythons in script_runs(documents, '3.15')
                          if script == 'util/bump_version.py'}
                 self.assertEqual(found, {'util/bump_version.py': expected} if expected else {})
+        documents = {'probe.yml': {'defaults': {'run': {'shell': 'bash -el {0}'}}, 'jobs': {'probe': {'steps': [
+            latest, conda, run]}}}}
+        self.assertEqual([pythons for _, _, pythons in script_runs(documents, '3.15')], [frozenset({'conda'})])
         documents = {'probe.yml': {'jobs': {'probe': {'steps': [{'run': 'python util/conda-build.py'}]}}}}
         self.assertEqual([script for _, script, _ in script_runs(documents, '3.15')], ['util/conda-build.py'])
         documents = {'probe.yml': {'jobs': {'probe': {'steps': [
@@ -603,6 +610,9 @@ class ConditionTests(unittest.TestCase):
                                     ("${{ case(matrix.coverage, 'yes', '') == '' && 0 == '' }}", {True})):
             with self.subTest(condition=condition):
                 self.assertEqual(outcomes(condition, leg), expected)
+
+    def test_a_path_reads_a_value_the_condition_does_not_name(self) -> 'None':
+        self.assertEqual(outcomes("${{ steps.a.outputs.v == '' || steps.a.outputs.v == 'x' }}", {}), {True, False})
 
     def test_a_form_outside_the_subset_raises(self) -> None:
         for condition in ('${{ toJSON(github) }}', '${{ case(true, 1) }}', '${{ always(1) }}',

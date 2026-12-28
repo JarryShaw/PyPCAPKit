@@ -3362,6 +3362,10 @@ class TestTheExpressionEvaluator(unittest.TestCase):
         self.assertTrue(self.evaluate('${{ true || false && false }}'))
         self.assertTrue(self.evaluate('${{ (false || true) && true }}'))
 
+    def test_not_binds_tighter_than_equality(self) -> 'None':
+        """``(!x) == 'failure'`` is false where ``!(x == 'failure')`` would be true."""
+        self.assertFalse(self.evaluate("${{ !needs.version_check.result == 'failure' }}"))
+
     def test_or_short_circuits_without_evaluating_its_right_operand(self) -> None:
         """Which is exactly what a ``true ||`` prefix does to a whole gate.
 
@@ -3373,6 +3377,15 @@ class TestTheExpressionEvaluator(unittest.TestCase):
         self.assertTrue(self.evaluate("${{ true || steps.nope.outputs.x == 'y' }}"))
         with self.assertRaises(UnsupportedExpression):
             self.evaluate("${{ false || steps.nope.outputs.x == 'y' }}")
+
+    def test_or_returns_an_operand_rather_than_a_boolean(self) -> 'None':
+        self.assertTrue(self.evaluate("${{ (needs.nope.result || 'x') == 'x' }}"))
+
+    def test_an_empty_string_is_false(self) -> 'None':
+        self.assertFalse(self.evaluate("${{ '' }}"))
+
+    def test_null_compares_as_zero(self) -> 'None':
+        self.assertTrue(self.evaluate('${{ needs.nope.result == 0 }}'))
 
     def test_a_bare_expression_is_accepted_as_well_as_an_interpolated_one(self) -> None:
         """Actions accepts both for ``if:``; this workflow only uses the second."""
