@@ -2517,10 +2517,15 @@ each with its reason, and that module parses each script at its floor with
 interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
 3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:
 on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
-(:issue:`3699`), it runs ``python -m compileall -q`` over them, at the job's
+(:issue:`3699`), it runs ``python -m compileall -q -f`` over them, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
 (:issue:`2206`), and :file:`tests/project/test_compat_util_floor_2206.py` fails
-when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ.
+when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ. Both compiles run with
+``PYTHONWARNINGS=error::SyntaxWarning`` on their command line alone, so a
+``SyntaxWarning`` fails the compile while ``import pcapkit`` and pip run without it
+(:issue:`4293`): an invalid escape does from CPython 3.12, and a ``return`` in
+``finally`` from 3.14. ``-f`` compiles a module whose :file:`.pyc` is fresh, which
+would otherwise warn of nothing.
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of
