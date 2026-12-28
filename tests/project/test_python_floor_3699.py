@@ -44,6 +44,7 @@ from tests._workflows import WORKFLOWS, load, steps
 from tests.project.test_python_matrix_tiers_1633 import bash, release_status
 from tests.project.test_release_gates import STATUS, evaluate_condition
 from tests.project.test_release_tags_the_run_sha_1634 import script_command
+from tests.project.test_requires_python_floor_2051 import executes
 from util import python_floor
 
 if TYPE_CHECKING:
@@ -88,7 +89,7 @@ def installing_jobs() -> 'dict[tuple[str, str], list[dict[str, Any]]]':
             matrix_python = any('actions/setup-python' in str(step.get('uses', ''))
                                 and 'matrix.python-version' in str((step.get('with') or {}).get('python-version'))
                                 for step in steps)
-            if matrix_python and any('util/pip_install.py' in str(step.get('run', '')) for step in steps):
+            if matrix_python and any(executes(step.get('run'), 'util/pip_install.py') for step in steps):
                 found[(path.name, job_id)] = steps
     return found
 

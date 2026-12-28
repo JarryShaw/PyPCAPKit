@@ -828,8 +828,8 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         """Each imports only :file:`util/` and the standard library, and parses at its :file:`util/` floor.
 
         ``feature_version`` is best-effort on a newer interpreter, so for a script
-        held to 3.8 the 3.8 compat leg's ``Compile the 3.8-floor util scripts`` is
-        the authoritative check (#2206).
+        held to 3.8 the compat legs' ``Compile the util scripts``, 3.8's
+        included, is the authoritative check (#2206).
 
         """
         allowed = {'__future__', 'argparse', 'os', 're', 'subprocess', 'sys', 'typing', '_actions', 'util'}

@@ -1287,7 +1287,7 @@ Every job holding KTLO legs works the same way:
     posts nothing.
 
   Where the script cannot read the floor or the leg's version, it warns, sets
-  ``below=false`` and the install runs as before. ``Compile the 3.8-floor util scripts`` waits on
+  ``below=false`` and the install runs as before. ``Compile the util scripts`` waits on
   setup-python rather than the install, so it still runs where the floor skips
   that. :file:`tests/project/test_python_floor_3699.py` pins the
   verdict, the fail-open cases and the steps.
@@ -1319,7 +1319,7 @@ Every job holding KTLO legs works the same way:
   rest 0.37 (job 146783065690).
   ``python-compatibility.yml``'s ``compatibility`` job is capped at 10 minutes, where
   GitHub's default is 360, and a KTLO leg's setup-python, ``Check the tree's Python
-  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the 3.8-floor util
+  floor`` (:issue:`3699`), install, ``Verify package`` and ``Compile the util
   scripts`` at 2, 1, 2, 1 and 1, which leave the rest 3.
   All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
   143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
@@ -2551,19 +2551,21 @@ each with its reason; that module derives them from the workflows and fails on a
 step that runs a :file:`util/` script on a Python it cannot place
 (:issue:`4295`), and parses every script at 3.8's syntax with
 ``ast.parse(..., feature_version=...)``. That is best-effort on a newer
-interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
-3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:
-on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
-(:issue:`3699`), it runs ``python -m compileall -q -f`` over them, at the job's
+interpreter, so the authoritative check is ``Compile the util scripts`` in
+``python-compatibility.yml``'s ``compatibility`` job: on every leg, once
+setup-python succeeded, whether or not the install ran (:issue:`3699`), it runs
+``python -m compileall -q -f`` over every :file:`util/` script, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
 (:issue:`2206`), and :file:`tests/project/test_compat_util_floor_2206.py` fails
-when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ. Both compiles run with
+when the step's list and the :file:`util/` scripts git tracks differ. Both compiles run with
 ``PYTHONWARNINGS=error::SyntaxWarning`` on their command line alone, so a
 ``SyntaxWarning`` fails the compile while ``import pcapkit`` and pip run without it
 (:issue:`4293`): an invalid escape does from CPython 3.12, and a ``return`` in
 ``finally`` from 3.14. ``-f`` compiles a module whose :file:`.pyc` is fresh, which
-would otherwise warn of nothing. No step compiles the other :file:`util/` scripts on
-3.8, so their syntax has no exact check.
+would otherwise warn of nothing. Each leg compiles the scripts with its own parser,
+under the warnings it raises, as any leg's Python may run a floor script or parse
+another for the readers above (:issue:`4294`), so the 3.8 leg holds every
+:file:`util/` script to 3.8's grammar (:issue:`4309`).
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of
