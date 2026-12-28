@@ -13,8 +13,10 @@ copy, so a test may edit what it gets without the next caller seeing the edit.
 * **The top-level** ``on:`` **key is spelt** ``'on'``. YAML 1.1, which PyYAML
   implements, reads a plain ``on`` as the boolean :data:`True`, where GitHub reads
   the trigger key.
-* **Without PyYAML** (the ``test`` extra) every helper raises
-  :exc:`unittest.SkipTest`, so a test that needs one skips.
+* **Without PyYAML** (the ``test`` extra) :func:`load`, :func:`loads`,
+  :func:`job` and :func:`steps` raise :exc:`unittest.SkipTest`, so a test that
+  needs one skips. :func:`pinned` and :func:`versions` read a parsed ``uses`` or
+  the raw text and need no PyYAML (#4313).
 * **Every action is pinned to a commit** (#1968), written
   ``uses: owner/repo@<sha> # vX.Y.Z``. A parsed ``uses`` holds only
   ``owner/repo@<sha>``, since YAML drops the comment, so :func:`pinned` checks

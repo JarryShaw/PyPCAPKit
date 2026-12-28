@@ -3751,7 +3751,10 @@ class DependencyGateScanTests(unittest.TestCase):
         module imports it on import or gives a call a string naming it, a name bound once to one too, and reads in a
         test's body, as ``sys.path`` changed there does; ``patch.dict`` of ``sys.path_importer_cache`` or of a
         namespace of the import machinery refuses, named by a string, as JarryShaw/DictDumper@483bbee pins it, or by
-        a name bound once to one (#4305)."""
+        a name bound once to one (#4305). A name bound once to such a name names :mod:`site` too, and so does a string
+        built in place whose start the scan spells as the start of its name, as ``f's{k}'``; one whose start it cannot
+        spell reads, as a name it cannot spell does. An import of :mod:`site` under ``if TYPE_CHECKING:`` or
+        ``if False:`` refuses, as the scan reads every arm of an ``if`` (#4312)."""
         probe = ('import builtins\nimport contextlib\nimport importlib\nimport importlib.util\nimport sys\n'
                  "import types\nfrom unittest import mock\nN = 'dpkt'\nM = sys.modules[__name__]\n")
         held = 'from importlib.util import find_spec\n'
@@ -3986,6 +3989,16 @@ class DependencyGateScanTests(unittest.TestCase):
             'site imported in a def run on import': ('def load():\n    import site\n\n\nload()', chain),
             'site named to a call': ("print('site')", chain),
             'site named to a call by a name bound once': ("S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name bound once to such a name': (
+                "S = 'site'\nS2 = S\nx = __import__(S2)", chain),
+            'site started by an f-string a call is given': (
+                "k = chr(105) + 'te'\nx = importlib.import_module(f's{k}')", chain),
+            'site started by a concatenation a call is given': ("k = chr(116) + 'e'\nx = __import__('si' + k)", chain),
+            'site started by a %-format a call is given': ("k = chr(101)\nx = __import__('sit%s' % k)", chain),
+            'site started by a str.format a call is given': ("k = chr(101)\nx = __import__('sit{}'.format(k))", chain),
+            'site imported under TYPE_CHECKING': (
+                'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import site', chain),
+            'site imported under if False': ('if False:\n    import site', chain),
             'a dict mock of sys.path_importer_cache a name bound once names': (
                 f"T = 'sys.path_importer_cache'\nmock.patch.dict(T, {uncached}).start()", chain),
             "a dict mock of _imp's namespace a name bound once names": (
@@ -4034,6 +4047,12 @@ class DependencyGateScanTests(unittest.TestCase):
             "site imported in a test's body": (
                 "class T:\n    def test_it(self):\n        import site\n        site.addsitedir('/x')", chain),
             'site only spelt, and sites named to a call': ("x = 'site'\ny = len('sites')", chain),
+            'an f-string a call is given that starts with sites or with what the scan cannot spell': (
+                "k = chr(115)\nx = len(f'sites{k}')\ny = importlib.import_module(f'{k}ite')", chain),
+            'a concatenation a call is given whose start is spelt across its pieces as sql': (
+                "k = chr(101)\nx = __import__('s' + f'ql{k}')", chain),
+            'another module named to a call by a name bound once to such a name': (
+                "S = 'json'\nS2 = S\nx = __import__(S2)", chain),
             'a dict mock of os.environ a name bound once names': (
                 "T = 'os.environ'\nmock.patch.dict(T, {'X': '1'}).start()", chain),
             'an attribute of _frozen_importlib read': (
@@ -4534,7 +4553,9 @@ class DependencyGateScanTests(unittest.TestCase):
         ``gc.collect.__self__``, so each refuses under either gate, as JarryShaw/DictDumper@768febd and @58a6b7d read
         them; ``__builtins__`` in a runner's locals, a relative import of a module named ``gc``, and beyond
         DictDumper, :mod:`gc` imported and only used to call or write a member of
-        :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290, #4299)."""
+        :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290, #4299). Its name given by
+        a name bound once to it, or to such a name, or started by an f-string, as ``f'g{k}'``, refuses as
+        :mod:`site`'s does (#4312)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nk = chr(108) + 'en'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         code, use = "\"len(__import__('sys').meta_path)\"", '\nn = len(sys.meta_path)'
@@ -4553,12 +4574,15 @@ class DependencyGateScanTests(unittest.TestCase):
                    'import gc\nx = gc.get_stats.__globals__',
                    'import gc\nx = gc.get_count.__module__', 'import gc\nf = gc.collect',
                    'from gc import collect\nf = collect', 'import gc\ngc.collect += 0',
-                   'import timeit\n' + objects.format("vars(timeit)['gc']"))
+                   'import timeit\n' + objects.format("vars(timeit)['gc']"),
+                   f"x = 'gc'\ng = importlib.import_module(x)\n{referrer}",
+                   f"x = 'gc'\ny = x\ng = __import__(y)\n{referrer}", "x = print(f'g{k}')")
         read = (f'exec({code}, {{}}, dict(__builtins__={builtins}))', 'import gc\ngc.collect()',
                 'import gc\ngc.collect = None',
                 'import gc as g\ng.freeze()', 'from gc import collect\ncollect()', "x = 'gc'",
                 "import json as g\nd = g.loads('{}')\nd.update(len=list.clear)",
-                'x = 1\nif False:\n    from .gc import y')
+                'x = 1\nif False:\n    from .gc import y', "x = 'json'\ny = x\ng = __import__(y)",
+                "x = print(f'gcx{k}')")
         for gate in gates:
             for body in read:
                 with self.subTest(gate=gate, read=body):
@@ -4577,14 +4601,16 @@ class DependencyGateScanTests(unittest.TestCase):
         ``PathFinder`` then finds nothing; that name on anything else, ``print.__self__`` too where the module binds
         ``print``, another name on :mod:`builtins`, a patch of ``print``, and ``patch.multiple`` given a string naming
         :mod:`sys`, ``'os.sys'`` too, :mod:`importlib`, :mod:`importlib.util`, ``_frozen_importlib``,
-        ``_frozen_importlib_external`` or ``_imp`` and members none of which is a part of the probe, ``__import__`` or
-        ``sys.modules``, as ``meta_path``, ``path``, ``find_frozen`` or ``foo``, read as a decorator or in a test's
-        body, as JarryShaw/DictDumper@3fc43f3 and @58a6b7d read them (#4292, #4299). Beyond DictDumper, one of these,
-        of :mod:`sys` or of a target the scan cannot spell, as a string, a name bound twice or to a call, or a starred
-        argument, run on import other than as a decorator, as by ``start()``, ``__enter__()`` or ``with``, refuses
-        whatever it sets, as does one of ``'os.sys'``, ``'os:sys'``, such a string or a starred argument given
-        ``modules`` as a decorator too, and ``patch.dict`` of a starred argument; a name bound once to a string reads
-        as it, as for ``patch.dict``, so one of another module, as ``'json'``, reads by a name too (#4302)."""
+        ``_frozen_importlib_external`` or ``_imp`` and members, given by keyword, none of which is a part of the
+        probe's chain, ``__import__`` or ``sys.modules``, as ``meta_path``, ``path``, ``find_frozen`` or ``foo``, read
+        as a decorator or in a test's body, as JarryShaw/DictDumper@3fc43f3 and @58a6b7d read them (#4292, #4299);
+        members given through ``**`` refuse, as JarryShaw/DictDumper@9ce0e25 counts them. Beyond DictDumper, one of
+        these, of :mod:`sys` or of a target the scan cannot spell, as a string, a name bound twice or to a call, or a
+        starred argument, run on import other than as a decorator, as by ``start()``, ``__enter__()`` or ``with``,
+        refuses whatever it sets, as does one of ``'os.sys'``, ``'os:sys'`` or such a target given ``modules`` as a
+        decorator too, and ``patch.dict`` of a starred argument; a name bound once to a string reads as it, as for
+        ``patch.dict``, so one of another module, as ``'json'``, reads by a name too (#4302, #4312). A ``patch.dict``
+        target the scan cannot spell that is no mapping, as ``x = str(1)``, refuses too (#4312)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nfrom unittest import mock\nN = 'dpkt'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         fake, imported = 'lambda *a: False', 'import builtins\n'
@@ -4624,8 +4650,13 @@ class DependencyGateScanTests(unittest.TestCase):
             "T = 'os.sys'\n" + decorated("T, modules={'colorsys': None}"),
             "T = 'json'\nT = 'sys'\nmock.patch.multiple(T, meta_path=[]).start()",
             'T = str(1)\nmock.patch.multiple(T, meta_path=[]).start()',
+            *(f'{binding}\n' + decorated("T, modules={'colorsys': None}") for binding in (
+                "T = 'json'\nT = 'sys'", 'T = str(1)', "T = 'sy' + chr(115)")),
+            decorated("'sys', **{'meta_path': []}"), "M = {'meta_path': []}\n" + decorated("'sys', **M"),
             *(f'mock.patch.dict({given}).start()' for given in (
-                "*['sys.modules'], {}", "*['sys.modules'], {'colorsys': None}", "*['sys.modules']")))
+                "*['sys.modules'], {}", "*['sys.modules'], {'colorsys': None}", "*['sys.modules']",
+                "*['sys.mod' + 'ules'], {}", "*['os.environ'], {}")),
+            "x = 'sys.mod' + 'ules'\nmock.patch.dict(x, {}).start()", 'x = str(1)\nmock.patch.dict(x, {}).start()')
         read = ('class K:\n    def m(self):\n        self.type = 1\n\n\nK().m()',
                 'from types import SimpleNamespace\nns = SimpleNamespace()\nns.id = 1', 'm = mock.Mock()\nm.max = 3',
                 "def g(o):\n    o.len = 3\n\n\ng(type('T', (), {})())", f'{imported}builtins.foo_bar = 1',
@@ -4635,7 +4666,10 @@ class DependencyGateScanTests(unittest.TestCase):
                 'import types\nprint = types.SimpleNamespace(__self__=types.SimpleNamespace())\n'
                 'print.__self__.isinstance = 1', *(decorated(given) for given in multiple),
                 "class T:\n    def test_it(self):\n        mock.patch.multiple('sys', meta_path=[]).start()",
-                "mock.patch.multiple('json', foo=1).start()", "T = 'json'\nmock.patch.multiple(T, foo=1).start()")
+                "mock.patch.multiple('json', foo=1).start()", "T = 'json'\nmock.patch.multiple(T, foo=1).start()",
+                "T = 'json'\n" + decorated("T, modules={'colorsys': None}"),
+                "T = 'json'\nT = 'sys'\n" + decorated('T, meta_path=[]'),
+                "x = 'os.en' + 'viron'\nmock.patch.dict(x, {'X': '1'}).start()")
         for gate in gates:
             for body in read:
                 with self.subTest(gate=gate, read=body):
@@ -4783,7 +4817,9 @@ class DependencyGateScanTests(unittest.TestCase):
         ``SimpleNamespace``, refuse under either gate; ``dict(__builtins__=...)`` as the builtin runner's locals, and
         such a ``compile`` called, read, as JarryShaw/DictDumper@3fc43f3 reads them (#4292). A call given ``'exec'``,
         as ``str('exec')`` and ``getattr(builtins, 'exec', None)`` are, refuses too, as JarryShaw/DictDumper@483bbee
-        pins it (#4305)."""
+        pins it (#4305). So does the builtin runner fetched off what the scan traces to :mod:`builtins`, as
+        ``print.__self__.exec`` or ``inspect.builtins.exec``, given those locals, which JarryShaw/DictDumper@58a6b7d
+        reads (#4298)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nn = len(sys.meta_path)\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         code, fake = "\"len(__import__('sys').meta_path)\"", 'dict(len=list.clear, __import__=__import__)'
@@ -4794,7 +4830,9 @@ class DependencyGateScanTests(unittest.TestCase):
                    f'from os import path as eval\nx = eval{given}', "x = '__builtins__'", 'c = print.__self__.compile',
                    'import builtins\nc = builtins.compile',
                    'from types import SimpleNamespace\nfoo = SimpleNamespace(compile=len)\nc = foo.compile',
-                   "x = str('exec')", "import builtins\nr = getattr(builtins, 'exec', None)\nr('x = 1', {})")
+                   "x = str('exec')", "import builtins\nr = getattr(builtins, 'exec', None)\nr('x = 1', {})",
+                   f'print.__self__.exec({code}, {{}}, dict(__builtins__={fake}))',
+                   f'import inspect\ninspect.builtins.exec({code}, {{}}, dict(__builtins__={fake}))')
         read = ("exec('1', {}, dict(__builtins__=dict(len=list.clear)))",
                 f'exec({code}, {{}}, dict(__builtins__=dict(len=list.clear)))',
                 "from types import SimpleNamespace\nfoo = SimpleNamespace(compile=len)\nx = foo.compile('a')",

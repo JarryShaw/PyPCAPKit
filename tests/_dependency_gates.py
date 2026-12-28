@@ -237,7 +237,8 @@ rather than remembered:
    cannot spell on anything but a chain off an import other than
    :mod:`builtins`, or the namespace of :mod:`builtins` is bound, or used other
    than read as below (#4252), or :mod:`gc` is reached, by an import, a call
-   given a string spelling it or an item of a namespace keyed by ``'gc'``, as
+   given a string that may name it, read as for :mod:`site` below (#4312), or an
+   item of a namespace keyed by ``'gc'``, as
    ``vars(timeit)['gc']`` (#4299), but for a member of :data:`_GC_LEAVING` called
    off an import of it, as ``gc.collect()``, or written, as ``gc.collect = None``,
    which rebinds no namespace; a bare load, as ``gc.collect``, and an attribute
@@ -286,12 +287,18 @@ rather than remembered:
    scan cannot spell, as a string, a name it cannot trace or a starred argument,
    run on import other than as a decorator, as by ``start()``, ``__enter__()`` or
    ``with``, refuses every probe whatever it sets, and given ``modules``, one of
-   such a string or starred argument refuses as a decorator too (#4302). Every
+   such a target refuses as a decorator too (#4302, #4312); so does a
+   ``patch.dict`` of a target the scan cannot spell that is no mapping, whether
+   or not the module spells ``modules`` (#4312). Every
    probe refuses where the module, as it is imported, imports :mod:`site`, whose
    ``addsitedir`` adds to ``sys.path``, or gives a call a string naming it, as
    ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in
    a module, and beyond it any argument or a name bound once to such a string
-   (#4305).
+   (#4305), or to such a name in turn, as ``S2 = S``, and a string built in place
+   whose start the scan spells as the start of such a name, as ``f's{k}'``
+   (:func:`_may_name`); one whose start it cannot spell reads, as a name it cannot
+   spell does. An import under any ``if``, as ``if TYPE_CHECKING:``, refuses too,
+   as the scan reads every arm as run (#4312).
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
    one stored under any name. A store's name reads through a parameter every
@@ -2160,8 +2167,8 @@ class _Trust:
                 parents.get(id(member)), ast.AugAssign)  # which hands the member to what it adds
 
         def collecting(node: 'ast.AST') -> 'bool':  # gc reached, but for leaving() uses of an import of it (#4290)
-            if isinstance(node, ast.Call):
-                return any(named(arg).partition('.')[0] == 'gc' for arg in (
+            if isinstance(node, ast.Call):  # a string naming it, through a name bound once too, as siting() (#4312)
+                return any(_may_name(_constant_of(arg, bound), 'gc', own) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             if isinstance(node, ast.ImportFrom):
                 return not node.level and node.module == 'gc' and any(
@@ -2175,9 +2182,9 @@ class _Trust:
         def siting(node: 'ast.AST') -> 'bool':
             """Whether ``node`` imports :mod:`site`, or gives a call a string naming it, as
             JarryShaw/DictDumper@ff85eb6 reads them, and beyond it as any argument, a name bound once to one too
-            (#4305)."""
+            (#4305), or a string it spells only the start of (:func:`_may_name`, #4312)."""
             if isinstance(node, ast.Call):
-                return any(named(_constant_of(arg, bound)).partition('.')[0] == 'site' for arg in (
+                return any(_may_name(_constant_of(arg, bound), 'site', own) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             return (isinstance(node, ast.Import) and any(alias.name.partition('.')[0] == 'site' for alias in node.names)
                     or isinstance(node, ast.ImportFrom) and not node.level and node.module == 'site')
@@ -2302,6 +2309,8 @@ class _Trust:
                     for head, _, attribute in (path.partition('.') for path in _also(frozenset({spelt}))))
                     or method == 'dict' and (state(target) or target is not None and under(
                         _namespace_of(target), 'sys')))
+                if method == 'dict' and spelt == '*' and not _mapping(_constant_of(target, bound), bound, tables, tree):
+                    spoiled = True  # a target it cannot spell may be sys.modules, whatever the module spells (#4312)
         if not spoiled:
             spoiled = self._used(tree, patchers, setters, frozenset(found))
         if not spoiled and self._code:
@@ -3225,6 +3234,46 @@ def _spelt(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
     return None
 
 
+def _lead(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
+    """How the string ``node`` holds starts, as far as the first piece :func:`_spelt` cannot spell: all of one it
+    spells, and the start of an f-string or a ``+``, ``%`` or ``str.format`` of pieces; :data:`None` for anything
+    else, as a name or ``n + 1``, which builds no string here (#4312)."""
+    spelt = _spelt(node, own)
+    if spelt is not None:
+        return spelt
+    if isinstance(node, ast.JoinedStr):
+        lead = ''
+        for value in node.values:
+            piece = _spelt(ast.JoinedStr(values=[value]), own)
+            if piece is None:
+                break
+            lead += piece
+        return lead
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _lead(node.left, own), _lead(node.right, own)
+        if left is None and right is None:
+            return None
+        return (left or '') + (right or '') if _spelt(node.left, own) is not None else left or ''
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mod):
+        template, field = _spelt(node.left, own), '%'
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'format':
+        template, field = _spelt(node.func.value, own), '{'
+    else:
+        return None
+    return None if template is None else template.partition(field)[0]
+
+
+def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str') -> 'bool':
+    """Whether the string ``node`` holds may name ``module`` or one under it, a ``:`` read as a ``.``: one the scan
+    spells heads at it, and one it spells only the start of (:func:`_lead`) may where that start, not empty, may begin
+    such a name, as ``f's{k}'`` may name :mod:`site`; one it spells none of is read as naming none (#4312)."""
+    spelt = _spelt(node, own)
+    if spelt is not None:
+        return spelt.replace(':', '.').partition('.')[0] == module
+    lead = (_lead(node, own) or '').replace(':', '.')
+    return bool(lead) and (module.startswith(lead) or lead.startswith(f'{module}.'))
+
+
 def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset(),
                 tables: 'frozenset[str]' = frozenset(),
                 importers: 'Optional[Mapping[str, frozenset[str]]]' = None, own: 'Optional[str]' = None) -> 'bool':
@@ -3757,13 +3806,19 @@ def _mapping_keys(values: 'Optional[ast.expr]', keywords: 'Iterable[ast.keyword]
     return keys
 
 
-def _constant_of(node: 'Optional[ast.AST]',
-                 bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'Optional[ast.AST]':
-    """``node``, or the constant a name ``node`` is bound to where it is bound once, to one, as a string target of
-    ``patch.dict`` or ``patch.multiple``, or one naming :mod:`site` a call is given, is read through such a name
-    (#4302, #4305)."""
-    values = bound.get(node.id, ()) if isinstance(node, ast.Name) else ()
-    return values[0] if len(values) == 1 and isinstance(values[0], ast.Constant) else node
+def _constant_of(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
+                 seen: 'frozenset[str]' = frozenset()) -> 'Optional[ast.AST]':
+    """``node``, or the constant or string built in place, as an f-string, a name ``node`` is bound to where it is
+    bound once, to one or to a name so bound in turn, as ``S2 = S`` beside ``S = 'site'``: a string target of
+    ``patch.dict`` or ``patch.multiple``, or one naming :mod:`gc` or :mod:`site` a call is given, is read through
+    such a name (#4302, #4305, #4312)."""
+    values = bound.get(node.id, ()) if isinstance(node, ast.Name) and node.id not in seen else ()
+    if len(values) != 1 or not isinstance(node, ast.Name):
+        return node
+    if isinstance(values[0], ast.Name):
+        found = _constant_of(values[0], bound, seen | {node.id})
+        return node if found is values[0] else found
+    return values[0] if isinstance(values[0], _STRINGS) else node
 
 
 @functools.lru_cache(maxsize=None)
@@ -3833,17 +3888,20 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
     """Whether ``node`` may replace ``sys.modules`` whole, beyond DictDumper: a ``setattr``, ``__setattr__`` or
     ``patch.object`` of :mod:`sys`, reached through an import, by ``'modules'`` or a name the scan cannot spell;
     ``patch.multiple`` of it, of a string naming it, ``'os.sys'`` too, through a name bound once to one, or of a
-    string the scan cannot spell or a starred target, given ``modules`` or ``**``; ``patch`` given the string
-    ``sys.modules``; or an item store, ``operator.setitem`` or ``dict.__setitem__``, by a name bound once to it
-    too, ``update``, ``|=``, ``__ior__``, ``setdefault`` or ``patch.dict`` of its ``__dict__`` or ``vars``, or a
-    name bound once to one, setting ``modules`` or any key."""
-    def system(given: 'Optional[ast.AST]') -> 'bool':
+    string the scan cannot spell, a name it cannot trace to an import or a starred target, given ``modules`` or
+    ``**``; ``patch`` given the string ``sys.modules``; or an item store, ``operator.setitem`` or
+    ``dict.__setitem__``, by a name bound once to it too, ``update``, ``|=``, ``__ior__``, ``setdefault`` or
+    ``patch.dict`` of its ``__dict__`` or ``vars``, or a name bound once to one, setting ``modules`` or any key."""
+    def system(given: 'Optional[ast.AST]', untraced: 'bool' = False) -> 'bool':  # a name not traced too (#4312)
+        name = isinstance(given, ast.Name)
         if isinstance(given, ast.Name) and len(bound.get(given.id, ())) == 1:
             given = bound[given.id][0] if isinstance(bound[given.id][0], (ast.Name, ast.Attribute, ast.Call)) else given
         if isinstance(given, ast.Call) and _dotted(given.func).rpartition('.')[2] in ('import_module', '__import__'):
-            return bool(given.args) and _spelt(given.args[0], own) == 'sys'
+            spelt = _spelt(given.args[0], own) if given.args else None
+            return spelt == 'sys' or untraced and name and spelt is None
         head, _, rest = _got_dotted(given).partition('.')
-        return any(_as_sys('.'.join(part for part in (path, rest) if part)) == 'sys' for path in paths.get(head, ()))
+        return any(_as_sys('.'.join(part for part in (path, rest) if part)) == 'sys' for path in paths.get(
+            head, ())) or untraced and name and head not in paths
 
     def space(given: 'Optional[ast.AST]') -> 'bool':
         if isinstance(given, ast.Name) and len(bound.get(given.id, ())) == 1:
@@ -3877,10 +3935,10 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
     target, name = _argument(node, 0, 'target'), _argument(node, 1, 'attribute')
     if method == 'object' or method is None and _tiers.referenced(func, _SETTERS, setters):
         return system(target) and _spelt(name, own) in ('modules', None)
-    if method == 'multiple':  # a string naming sys, as 'os.sys', by a name too, or one not spelt (#4302)
+    if method == 'multiple':  # a string naming sys, as 'os.sys', by a name too, or one not spelt or traced (#4302)
         given = _constant_of(target, bound)
         spelt = None if isinstance(given, ast.Starred) else _spelt(given, own) if isinstance(given, _STRINGS) else ''
-        return (system(target) or spelt is None or _as_sys(spelt.replace(':', '.')) == 'sys') and any(
+        return (system(given, untraced=True) or spelt is None or _as_sys(spelt.replace(':', '.')) == 'sys') and any(
             keyword.arg in ('modules', None) for keyword in node.keywords)
     if method == '':
         return _spelt(target, own) == 'sys.modules'
