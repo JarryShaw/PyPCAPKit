@@ -101,9 +101,10 @@ this repository alone and a bypass actor on the ``main`` and ``develop`` ruleset
 (:issue:`4311`). Its comments, labels, issues and pull requests, its cancels and
 re-runs of Actions runs, and its pushes, to ``main``, ``develop``, a pull request's
 branch or ``sync/main``, go out as ``pypcapkit-agent[bot]``, so a reader tells its
-posts from the owner's by their author. A commit it makes keeps its author and names
-the App as committer, as the owner ruled on :issue:`4311`. It acts with an installation
-token minted on its host from the App's private key, which never leaves the host
+posts from the owner's by their author. Every commit the coordinator or an agent writes
+names the App as author and committer; only the owner's merge of a pull request carries
+his name, as he ruled on :issue:`4311`. The coordinator acts with an installation token
+minted on its host from the App's private key, which never leaves the host
 (`Token Helper`_). Its posts from before the App are under the owner's login, so every
 brief says that on an older thread the author does not tell the two apart, and that the
 coordinator sets the labels by hand, so no agent reads them as automation. The
@@ -959,8 +960,8 @@ Token Helper
 *  Mints an installation token for the App, from a JWT signed with its private key,
    and caches it, minting a fresh one near expiry. It never prints the token.
 *  **Output**: the command's own, run with the token in its environment and as git's
-   credential, and the App as git's committer, so its ``gh`` calls and pushes act as
-   the App.
+   credential, and the App as git's author and committer, so its ``gh`` calls, pushes
+   and commits act as the App.
 
 Sweep Enumerator
 ~~~~~~~~~~~~~~~~
