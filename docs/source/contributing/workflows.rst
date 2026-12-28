@@ -2522,7 +2522,9 @@ Read the Docs, from :file:`docs/source/conf.py`, or by hand, and keeps to 3.14's
 syntax: this floor follows the Python :file:`.readthedocs.yaml` pins, as
 ``UTIL_LATEST`` does. ``UTIL_FLOOR_SCRIPTS`` in
 :file:`tests/project/test_requires_python_floor_2051.py` lists the 3.8 scripts,
-each with its reason, and that module parses each script at its floor with
+each with its reason; that module derives them from the workflows and fails on a
+step that runs a :file:`util/` script on a Python it cannot place
+(:issue:`4295`), and parses each script at its floor with
 ``ast.parse(..., feature_version=...)``. That is best-effort on a newer
 interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
 3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:

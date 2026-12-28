@@ -8,7 +8,8 @@ The owner ruled on #2040 for a ``requires-python`` of ``>=3.8`` and none of the
 * no requirement in :file:`pyproject.toml` names a ``bpc-`` distribution;
 * no requirement carries a ``python_version`` marker that reads the same on every
   version from the floor up, such as ``>= '3.7'`` on ``scapy``;
-* :file:`vermin.ini` targets the floor.
+* :file:`vermin.ini` targets the floor;
+* the README and the docs index each name it, as JarryShaw/DictDumper@4f1b560 pins.
 
 #4280 gives :file:`util/` two floors, by the interpreter each script runs on:
 
@@ -120,6 +121,12 @@ def util_floor(name: 'str') -> 'tuple[int, int]':
     return UTIL_FLOOR if name in UTIL_FLOOR_SCRIPTS else UTIL_OWN_FLOORS.get(name, UTIL_LATEST)
 
 
+#: Each sentence stating the ``requires-python`` floor, by file, the version it names as its group.
+FLOOR_SENTENCES = {
+    'README.md': re.compile(r'Requires\s+\*\*Python\s+(\d+(?:\.\d+)*)\*\*\s+or\s+later'),
+    'docs/source/index.rst': re.compile(r'requires\s+\*\*Python\s+(\d+(?:\.\d+)*)\*\*\s+or\s+later'),
+}
+
 #: A ``python_version`` comparison in a requirement's marker.
 MARKER = re.compile(r'''python_version\s*(<=|>=|==|!=|<|>)\s*['"](\d+)\.(\d+)['"]''')
 
@@ -132,7 +139,7 @@ def constant_from_floor(operator: 'str', version: 'tuple[int, int]') -> 'bool':
 
 
 class RequiresPythonFloorTests(unittest.TestCase):
-    """``requires-python``, the requirements and vermin agree on 3.8."""
+    """``requires-python``, the requirements, vermin and the prose stating the floor agree on 3.8."""
 
     def setUp(self) -> None:
         if tomllib is None:  # pragma: no cover
@@ -185,6 +192,23 @@ class RequiresPythonFloorTests(unittest.TestCase):
     def test_vermin_targets_the_floor(self) -> None:
         text = (ROOT / 'vermin.ini').read_text(encoding='utf-8')
         self.assertEqual(re.findall(r'(?m)^targets = (.+)$', text), ['3.8'])
+
+    def check_floor_sentence(self, path: 'str') -> None:
+        """``path`` names the ``requires-python`` floor once; :file:`util/update_python_versions.py` rewrites
+        no such sentence."""
+        floors = [clause.strip()[2:].strip() for clause in self.pyproject['project']['requires-python'].split(',')
+                  if clause.strip().startswith('>=')]
+        self.assertEqual(len(floors), 1, floors)
+        found = FLOOR_SENTENCES[path].findall((ROOT / path).read_text(encoding='utf-8'))
+        self.assertEqual(found, floors, f"{path} states a floor other than requires-python's")
+
+    def test_the_readme_names_the_floor(self) -> None:
+        self.check_floor_sentence('README.md')
+
+    def test_the_docs_index_names_the_floor(self) -> None:
+        if not (ROOT / 'docs' / 'source' / 'index.rst').is_file():
+            self.skipTest('docs/source/index.rst is not shipped in the source distribution')
+        self.check_floor_sentence('docs/source/index.rst')
 
 
 def util_imports(tree: 'ast.Module') -> 'set[str]':

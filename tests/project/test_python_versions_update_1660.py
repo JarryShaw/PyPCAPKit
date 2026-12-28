@@ -582,6 +582,19 @@ class TestTheTiers(unittest.TestCase):
                       plan['renamed'])
         self.assertEqual(len(notes(plan, 'held')), 1)
 
+    def test_pypy_releases_are_ordered_as_numbers(self) -> None:
+        """PyPy 8.10.0 follows 8.9.0, as the newest stable release and as the newest build of its line."""
+        sources = as_of_the_file(snapshot())
+        linux = [{'filename': 'pypy.tar.bz2', 'arch': 'x64', 'platform': 'linux'}]
+        sources['pypy'] += [{'pypy_version': pypy, 'python_version': python, 'stable': True, 'files': linux}
+                            for pypy, python in (('8.9.0', '3.13.1'), ('8.10.0', '3.13.2'))]
+        result = updater().compute_pypy(frozen()['versions']['pypy'], context(sources))
+        self.assertEqual(result.entries, {'pypy3.10': {'tier': 'ktlo'}, 'pypy3.11': {'tier': 'ktlo'},
+                                          'pypy3.13': {'tier': 'supported'}})
+        self.assertEqual((result.reasons['pypy3.11'], result.reasons['pypy3.13']),
+                         ('not in PyPy 8.10.0; its newest stable build is PyPy 8.0.0',
+                          'in PyPy 8.10.0, the newest stable release'))
+
     def test_an_end_of_life_version_the_file_does_not_list_is_not_added(self) -> None:
         """3.6 and older are end-of-life; 3.6's builds are for retired images, 3.5's too."""
         sources = add_build(as_of_the_file(snapshot()), '3.6.15', True, (('linux', '24.04', 'x64'),))
@@ -661,6 +674,44 @@ class TestTheTiers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '^' + re.escape("w.yml other runs on '${{ inputs.runner }}', "
                                                                 'which this cannot read') + '$'):
             updater().workflow_labels({'w.yml': {'jobs': jobs}})
+
+    def test_a_reference_ending_at_no_output_of_the_script_reads_nothing(self) -> None:
+        """A job output read through ``fromJSON`` or written as no expression, or a step running another command,
+        holds no output of the script: a job installing ``latest`` from it installs nothing from the file, and
+        legs named from it are refused by name (#4307)."""
+        module = updater()
+        name, job_id = module.REQUIRED_JOB
+        setup = {'uses': 'actions/setup-python@x', 'with': {'python-version': '${{ matrix.python-version }}'}}
+
+        def workflows(form: 'str', run: 'str') -> 'dict[str, Any]':
+            # ``python-versions`` runs ``run`` as step ``read`` and hands on each output ``form`` reads.
+            hands_on = {'runs-on': 'ubuntu-latest', 'steps': [{'id': 'read', 'run': run}],
+                        'outputs': {output: form % output for output in ('latest', 'compatibility')}}
+            latest = {'runs-on': 'ubuntu-latest', 'steps': [{'uses': 'actions/setup-python@x', 'with': {
+                'python-version': '${{ needs.python-versions.outputs.latest }}'}}]}
+            legs = {'name': 'Compat Python ${{ matrix.python-version }}', 'runs-on': 'ubuntu-22.04', 'steps': [setup],
+                    'strategy': {'matrix': '${{ fromJSON(needs.python-versions.outputs.compatibility) }}'}}
+            return {name: {'jobs': {'python-versions': hands_on, 'latest': latest, job_id: legs}}}
+
+        values = {'latest': '3.12', 'compatibility': '{"python-version": ["3.11", "3.12"]}'}
+        read = '${{ steps.read.outputs.%s }}'
+        self.assertEqual(module.workflow_labels(workflows(read, module.SCRIPT_STEP)),
+                         {'default': ['ubuntu-22.04'], 'supported': ['ubuntu-22.04'], 'latest': ['ubuntu-latest']})
+        self.assertEqual(module.required_contexts(workflows(read, module.SCRIPT_STEP), values),
+                         ['Required checks passed', 'Compat Python 3.11', 'Compat Python 3.12'])
+        cases = {
+            'a job output read through fromJSON': ('${{ fromJSON(steps.read.outputs.%s) }}', module.SCRIPT_STEP),
+            'a job output that is no expression': ('steps.read.outputs.%s', module.SCRIPT_STEP),
+            'a step running another command': (read, 'python3 util/python_versions.py'),
+        }
+        for label, (form, run) in cases.items():
+            with self.subTest(case=label):
+                with self.assertRaisesRegex(ValueError, '^found no job installing the tiers, or none installing '
+                                                        'latest$'):
+                    module.workflow_labels(workflows(form, run))
+                with self.assertRaisesRegex(ValueError, f'^{re.escape(f"{name} {job_id}")} names its legs from no '
+                                                        'matrix the tier file writes$'):
+                    module.required_contexts(workflows(form, run), values)
 
     def test_each_implementation_is_one_entry(self) -> None:
         """Another implementation is one more source and entry here, and its spelling in python_versions.py.
@@ -789,6 +840,28 @@ class TestTheRewrite(unittest.TestCase):
         status, printed = run_main(scratch(self), ['update', '--sources', str(sources)])
         self.assertEqual(status, 0, printed)
         self.assertIn('\nrulesets 23497679 and 28079111: remove Compat Python 3.11\n', printed)
+
+    def test_legs_read_through_no_output_of_the_script_are_one_error(self) -> None:
+        """Each way the compatibility legs' matrix ends at no output of the script stops ``update`` by name (#4307)."""
+        root = scratch(self)
+        path = root / updater().WORKFLOW_DIR / updater().REQUIRED_JOB[0]
+        text = path.read_text(encoding='utf-8')
+        sources = save_sources(self, as_of_the_file(snapshot()))
+        read = 'compatibility: ${{ steps.read.outputs.compatibility }}'
+        cases = {
+            'a job output read through fromJSON': (read,
+                                                   'compatibility: ${{ fromJSON(steps.read.outputs.compatibility) }}'),
+            'a job output that is no expression': (read, 'compatibility: steps.read.outputs.compatibility'),
+            'a step running another command': (f'run: {updater().SCRIPT_STEP}', 'run: python3 util/python_versions.py'),
+        }
+        for label, (old, new) in cases.items():
+            with self.subTest(case=label):
+                self.assertEqual(text.count(old), 1)
+                path.write_text(text.replace(old, new), encoding='utf-8')
+                self.assertEqual(run_main(root, ['update', '--sources', str(sources)]),
+                                 (1, '::error title=Cannot update the Python version tiers::ValueError: '
+                                     f'{" ".join(updater().REQUIRED_JOB)} names its legs from no matrix the tier '
+                                     'file writes\n'))
 
     def test_a_second_run_after_a_change_writes_nothing(self) -> None:
         sources = three_eleven_ends_and_three_sixteen_ships(snapshot())
