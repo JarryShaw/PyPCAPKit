@@ -298,8 +298,12 @@ rather than remembered:
    (#4305), or to such a name in turn, as ``S2 = S``, and a string built in place
    whose start the scan spells as the start of such a name, as ``f's{k}'``, or
    ``f'{S}'`` through such a name or a ``:=`` (:func:`_may_name`, #4315); one whose
-   start it cannot spell reads, as a name it cannot spell does. An import under
-   any ``if``, as ``if TYPE_CHECKING:``, refuses too,
+   start it cannot spell reads, as a name it cannot spell does. A name the module
+   stores, augments or deletes on anything but a name only ``import`` statements
+   bind to a top-level module, as ``json`` and not ``xml.dom``, or patches on
+   itself, refuses where it would be read so, as ``S`` beside ``M.S = 'site'`` or
+   ``L[0].S = 'site'`` (:func:`_own_attributes`, #4317).
+   An import under any ``if``, as ``if TYPE_CHECKING:``, refuses too,
    as the scan reads every arm as run (#4312).
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
@@ -2125,6 +2129,7 @@ class _Trust:
                         'builtins', '__builtins__', 'modules', '__dict__', '__globals__'})
 
         bound = _bindings_of(self._tree)
+        loose = _own_attributes(self._tree, own)
 
         def unbound(space: 'ast.AST') -> 'bool':  # off a name the module never binds, as ``print.__self__`` (#4267)
             root = _chained(space)
@@ -2170,7 +2175,7 @@ class _Trust:
 
         def collecting(node: 'ast.AST') -> 'bool':  # gc reached, but for leaving() uses of an import of it (#4290)
             if isinstance(node, ast.Call):  # a string naming it, through a name bound once too, as siting() (#4312)
-                return any(_may_name(arg, 'gc', own, bound) for arg in (
+                return any(_may_name(arg, 'gc', own, bound, loose) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             if isinstance(node, ast.ImportFrom):
                 return not node.level and node.module == 'gc' and any(
@@ -2184,9 +2189,10 @@ class _Trust:
         def siting(node: 'ast.AST') -> 'bool':
             """Whether ``node`` imports :mod:`site`, or gives a call a string naming it, as
             JarryShaw/DictDumper@ff85eb6 reads them, and beyond it as any argument, a name bound once to one too
-            (#4305), or a string it spells only the start of (:func:`_may_name`, #4312)."""
+            (#4305), a string it spells only the start of (:func:`_may_name`, #4312), or one holding a name of
+            ``loose`` (#4317)."""
             if isinstance(node, ast.Call):
-                return any(_may_name(arg, 'site', own, bound) for arg in (
+                return any(_may_name(arg, 'site', own, bound, loose) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             return (isinstance(node, ast.Import) and any(alias.name.partition('.')[0] == 'site' for alias in node.names)
                     or isinstance(node, ast.ImportFrom) and not node.level and node.module == 'site')
@@ -3283,11 +3289,15 @@ class _Resolved(ast.NodeTransformer):
 
 
 def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str',
-              bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'bool':
+              bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]', loose: 'frozenset[str]' = frozenset()) -> 'bool':
     """Whether the string ``node`` holds may name ``module`` or one under it, a ``:`` read as a ``.``, its names and
     any ``:=`` :class:`resolved <_Resolved>`, as ``f'{S}'`` beside ``S = 'site'`` (#4315): one the scan spells heads at
     it, and one it spells only the start of (:func:`_lead`) may where that start, not empty, may begin such a name, as
-    ``f's{k}'`` may name :mod:`site`; one it spells none of is read as naming none (#4312)."""
+    ``f's{k}'`` may name :mod:`site`; one it spells none of is read as naming none (#4312). One holding a name of
+    ``loose`` that it would resolve may name any, since that name may hold any string (:func:`_own_attributes`)."""
+    if node is not None and loose and any(isinstance(sub, ast.Name) and sub.id in loose
+                                          and _constant_of(sub, bound) is not sub for sub in ast.walk(node)):
+        return True
     if _spelt(node, own) is None and node is not None and any(isinstance(sub, ast.NamedExpr) or isinstance(
             sub, ast.Name) and _constant_of(sub, bound) is not sub for sub in ast.walk(node)):
         node = _Resolved(bound).visit(copy.deepcopy(node))
@@ -3332,6 +3342,38 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
     return found and (isinstance(key, ast.Name) and key.id == '__name__'
                       or isinstance(key, ast.Attribute) and key.attr == 'name'
                       and isinstance(key.value, ast.Name) and key.value.id == '__spec__')
+
+
+@functools.lru_cache(maxsize=None)
+def _own_attributes(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
+    """The names ``tree`` may write as attributes of the module itself, ``own`` the last part of its name: those it
+    :func:`patches <_patched>`, and those it stores, augments or deletes on anything but a name only ``import``
+    statements bind, each to a top-level module but this one, and none of these writes, as ``json`` beside
+    ``import json``; so ``M.S`` beside ``M = sys.modules[__name__]``, ``L[0].S`` beside ``L = [M]``, ``m.S`` in a def
+    given ``M`` and ``xml.dom.S``, which ``setattr(xml, 'dom', M)`` may make the module, count; and each name bound
+    once to a string or name holding one of them, in turn (#4317)."""
+    walked, bound = _walked(tree), _bindings_of(tree)
+    loose = set(_patched_once(tree, own)) - {'*'}  # a '*' spoils every probe (_Trust._replaced)
+    stores = [node for node in walked if isinstance(node, ast.Attribute) and not isinstance(node.ctx, ast.Load)]
+    if stores:
+        imports = {}  # type: dict[str, list[str]]
+        for node in walked:
+            for alias in node.names if isinstance(node, ast.Import) else ():
+                top = alias.name.partition('.')[0]  # `import a.b as c` binds c to a.b as it then is: no proof
+                imports.setdefault(alias.asname or top, []).append('' if alias.asname and top != alias.name else top)
+        written = frozenset(node.attr for node in stores) | loose
+        others = {name for name, tops in imports.items()
+                  if name not in written and len(tops) == len(bound.get(name, ()))
+                  and all(top and not _names_module(top, own) for top in tops)}
+        loose.update(node.attr for node in stores if not (isinstance(node.value, ast.Name) and node.value.id in others))
+    while loose:
+        more = {name for name, values in bound.items() if name not in loose and len(values) == 1
+                and isinstance(values[0], (ast.Name, *_STRINGS))
+                and any(isinstance(sub, ast.Name) and sub.id in loose for sub in ast.walk(values[0]))}
+        if not more:
+            break
+        loose |= more
+    return frozenset(loose)
 
 
 def _maybe_module(node: 'Optional[ast.AST]', own: 'str') -> 'bool':
