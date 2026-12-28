@@ -2004,8 +2004,8 @@ requiring nothing:
   to a ``getattr`` of one by a constant name, or one the module may rebind or redirect
   on import, through a part of that chain, a ``__class__``, ``__code__`` or
   ``__import__``, :mod:`importlib`, ``_imp`` or :mod:`zipimport` (:issue:`4290`),
-  a builtin the import machinery loads, as ``isinstance``, set on what may be
-  :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
+  a builtin the import machinery loads, as ``isinstance``, set on what the scan traces
+  to :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
   (:issue:`4292`), ``sys.modules`` or what an import searches, reached by ``getattr``,
   ``vars()``, ``__dict__``, ``__import__``, ``import_module``, by any name, as
   ``resolve_name`` and ``locate`` are too (:issue:`4292`), ``functools.partial``,
@@ -2029,10 +2029,12 @@ requiring nothing:
   (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
-  bound, or used other than read as below, or :mod:`gc` is imported or a call is given a
-  string spelling it, as ``import_module('gc')``, unless only imported and used to call
-  a member giving out no object, as ``gc.collect()``, or to write one, which rebinds no
-  namespace; a bare load or an attribute off one, as ``gc.collect.__self__``, reaches it
+  bound, or used other than read as below, or :mod:`gc` is imported, a call is
+  given a string spelling it, as ``import_module('gc')``, or an item of a
+  namespace is keyed by ``'gc'``, as ``vars(timeit)['gc']`` (:issue:`4299`),
+  unless only imported and used to call a member giving out no object, as
+  ``gc.collect()``, or to write one, which rebinds no namespace; a bare load or an
+  attribute off one, as ``gc.collect.__self__``, reaches it
   (:issue:`4290`). Every probe refuses where a name an import binds to :mod:`sys`,
   :mod:`os`, :mod:`importlib` or a module under it, ``_imp`` and :mod:`zipimport`
   among them, or to a member of any but :mod:`os`, as ``from sys import meta_path``, is
@@ -2089,7 +2091,25 @@ requiring nothing:
   passed on, what an imported decorator runs, the namespace of a module reached
   through a call's result, a ``from sys import`` changed, code a runner is given that
   the scan cannot resolve so, as a parameter or a name bound twice, and another module's
-  writes;
+  writes. The scan reads a test module as written, as JarryShaw/DictDumper#550 bounds
+  its own, so a reach routed through other code is not read either: another module's
+  attribute other than those named here, as ``timeit.gc``, a frame's ``f_builtins``, and
+  a string another module runs, as ``timeit.timeit`` does. ``patch.multiple`` given a
+  string target, or a name bound once to one as for ``patch.dict``, reads as setting a
+  member of :mod:`sys` or of the import machinery only where it is a part of the probe's
+  chain, ``__import__``, what ``**`` gives or, on a string naming :mod:`sys`,
+  ``'os.sys'`` too, ``modules``, and a builtin the import machinery loads only where the
+  string names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads as a
+  decorator (:issue:`4299`, :issue:`4302`). A ``patch.multiple`` of :mod:`sys`, of the
+  import machinery or of a target the scan cannot spell, as a string, a name it cannot
+  trace or a starred argument, run on import other than as a decorator, as by
+  ``start()``, ``__enter__()`` or ``with``, refuses whatever it sets, and given
+  ``modules``, one of such a string or starred argument refuses as a decorator too
+  (:issue:`4302`). Every probe refuses where the module, as it is imported, imports
+  :mod:`site`, whose ``addsitedir`` adds to ``sys.path``, or gives a call a string naming
+  it, as ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in a
+  module, and beyond it any argument or a name bound once to such a string
+  (:issue:`4305`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,
@@ -2497,30 +2517,46 @@ and ``build`` on conda's base ``python`` under the login shell, from
 pin runs each, and a script whose behaviour no other test pins is also checked
 against the step's inline shell form, on the same cases and for the same status,
 output and calls (:pr:`3174`).
-:file:`util/` has two syntax floors, set by the interpreter each script runs on
+:file:`util/` has two floors, set by the interpreter each script runs on
 (:issue:`4280`). A script that a matrix leg's own interpreter runs, or a runner
 image's own ``python3`` before any setup-python, or conda's base ``python``, keeps
 to 3.8's syntax, the oldest version :file:`.github/python-versions.toml` holds, and
 imports only the standard library and other such scripts: the images' Pythons differ
 by label, and a ``-latest`` label can name the older image while it migrates.
-:file:`util/_actions.py` is one, as they import it. This floor rises only once the
+:file:`util/_actions.py` is one, as they import it. :file:`util/python_floor.py` and
+:file:`util/update_python_versions.py` also import the third-party modules
+``FLOOR_THIRD_PARTY`` in :file:`tests/project/test_requires_python_floor_2051.py`
+lists, each with its reason. This floor rises only once the
 oldest versions have left the file and every image's own Python has passed them.
 :file:`util/python_versions.py` runs on an image's ``python3`` too, but reads the
 file with :mod:`tomllib`, so :file:`tests/project/test_python_versions_1660.py` holds
-it to 3.11 instead. Every other script runs only on setup-python's ``latest``, on
-Read the Docs, from :file:`docs/source/conf.py`, or by hand, and keeps to 3.14's
-syntax: this floor follows the Python :file:`.readthedocs.yaml` pins, as
-``UTIL_LATEST`` does. ``UTIL_FLOOR_SCRIPTS`` in
+its standard library to 3.11 instead. Every other script runs only on setup-python's
+``latest``, on Read the Docs, from :file:`docs/source/conf.py`, or by hand, and may
+use 3.14's standard library and typing: this floor follows the Python
+:file:`.readthedocs.yaml` pins, as ``UTIL_LATEST`` does. Each keeps to 3.8's syntax
+all the same, since ``_read_module`` in :file:`tests/_tiers.py` and the dependency
+reader in :file:`tests/_dependency_gates.py` take a file they cannot parse on a
+leg's Python for one that varies or reaches anything, without a word
+(:issue:`4306`).
+``UTIL_FLOOR_SCRIPTS`` in
 :file:`tests/project/test_requires_python_floor_2051.py` lists the 3.8 scripts,
-each with its reason, and that module parses each script at its floor with
+each with its reason; that module derives them from the workflows and fails on a
+step that runs a :file:`util/` script on a Python it cannot place
+(:issue:`4295`), and parses every script at 3.8's syntax with
 ``ast.parse(..., feature_version=...)``. That is best-effort on a newer
 interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
 3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:
 on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
-(:issue:`3699`), it runs ``python -m compileall -q`` over them, at the job's
+(:issue:`3699`), it runs ``python -m compileall -q -f`` over them, at the job's
 ``ANNOTATION_LEVEL``, beside ``Verify package``'s compile of :mod:`pcapkit`
 (:issue:`2206`), and :file:`tests/project/test_compat_util_floor_2206.py` fails
-when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ.
+when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ. Both compiles run with
+``PYTHONWARNINGS=error::SyntaxWarning`` on their command line alone, so a
+``SyntaxWarning`` fails the compile while ``import pcapkit`` and pip run without it
+(:issue:`4293`): an invalid escape does from CPython 3.12, and a ``return`` in
+``finally`` from 3.14. ``-f`` compiles a module whose :file:`.pyc` is fresh, which
+would otherwise warn of nothing. No step compiles the other :file:`util/` scripts on
+3.8, so their syntax has no exact check.
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of

@@ -11,7 +11,10 @@
   config for a later step to reuse: a push goes over the deploy key's ssh, or
   through ``gh auth setup-git`` with the release App's token. Coverage Comment
   stops on a head sha or run attempt of another shape before its first ``gh``
-  call, and posts nothing for a run that uploaded no summary.
+  call, and posts nothing for a run that uploaded no summary. Run against
+  :data:`tests._support.FAKE_GH`, which applies its ``--jq`` with ``jq``, it
+  comments on the open pull request whose head is the run's, by number, and on
+  no other, editing its own earlier comment there rather than posting another.
 * :class:`TestCaps`: every job that runs steps has a whole-minute
   ``timeout-minutes``. A call of a reusable workflow cannot take one, so it calls
   a workflow here, held to the same test.
@@ -20,18 +23,23 @@
 
 from __future__ import annotations
 
+import json
 import os
+import pathlib
 import re
+import shlex
+import shutil
 import subprocess  # nosec: B404
+import sys
+import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
 from tests._steps import BASH
-from tests._support import bash_argv
+from tests._support import FAKE_GH, bash_argv, scale_timeout
 
 if TYPE_CHECKING:
-    import pathlib
     from typing import Any, Iterator
 
 #: Test tier (#1958): reads the workflow files, a question about the tree.
@@ -133,6 +141,69 @@ class TestUntrustedInput(unittest.TestCase):
                 done = subprocess.run(bash_argv('-e', '-c', guards, executable=str(BASH)),  # nosec: B603
                                       env={**env, **change}, capture_output=True, text=True, check=False, timeout=30)
                 self.assertEqual((done.returncode, done.stdout), (status, output), done.stderr)
+
+    @unittest.skipIf(shutil.which('jq') is None or not BASH or os.name == 'nt', 'needs jq, bash and a POSIX shell')
+    def test_coverage_comment_comments_on_the_open_pr_whose_head_is_the_runs(self) -> None:
+        """The step under ``bash -e``, as a step with no ``shell:`` runs, against :data:`tests._support.FAKE_GH`.
+
+        The API lists the open pull requests from the run's head branch, and the step takes the number of the one at
+        the run's head sha. It edits the comment it posted for an earlier run rather than posting another.
+
+        """
+        (step,) = _workflows.steps('coverage-comment.yml', 'comment')
+        self.assertNotIn('shell', step)
+        repo, head, older = 'JarryShaw/PyPCAPKit', '0123456789abcdef' * 2 + '01234567', 'fedcba98' * 5
+        tmp = tempfile.TemporaryDirectory(prefix='pcapkit-3861-')
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / 'bin').mkdir()
+        for name, text in (('gh', FAKE_GH), ('python3', f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')):
+            (root / 'bin' / name).write_text(text, encoding='utf-8')
+            (root / 'bin' / name).chmod(0o755)
+        summary = root / 'artifacts' / 'coverage-summary-1' / 'coverage-summary.json'
+        summary.parent.mkdir(parents=True)
+        summary.write_text(json.dumps({'tests': 'success', 'total': 100.0, 'python': '3.15',
+                                       'packages': [['pcapkit/corekit', 10, 0, 4, 0, 100.0]]}), encoding='utf-8')
+        replies, runner, calls = root / 'replies', root / 'runner', root / 'calls'
+        replies.mkdir()
+        runner.mkdir()
+        prefix = f'repos_{repo.replace("/", "_")}'
+        (replies / f'POST-{prefix}_issues_7_comments.json').write_text('{}', encoding='utf-8')
+        (replies / f'PATCH-{prefix}_issues_comments_2718281828.json').write_text('{}', encoding='utf-8')
+        jq = os.path.dirname(shutil.which('jq') or '')
+        env = {**{name: 'x' for name in step['env']}, 'PATH': f'{root / "bin"}:{jq}:/usr/bin:/bin', 'LC_ALL': 'C',
+               'REPO': repo, 'RUN_ID': '51336728506', 'RUN_ATTEMPT': '1', 'RUN_CONCLUSION': 'success',
+               'HEAD_SHA': head, 'HEAD_OWNER': 'octo', 'HEAD_BRANCH': 'feature', 'RUNNER_TEMP': str(runner),
+               'CALLS': str(calls), 'REPLIES': str(replies), 'ARTIFACTS': str(root / 'artifacts')}
+        pull = {'number': 7, 'id': 3141592653, 'state': 'open', 'head': {'label': 'octo:feature', 'sha': head}}
+        lookup = f'api -X GET repos/{repo}/pulls -f state=open -f head=octo:feature'
+        read = [lookup, f'run download 51336728506 --repo {repo} --pattern coverage-summary-* --dir {runner}/coverage',
+                f'api --paginate repos/{repo}/issues/7/comments']
+        post = f'api -X POST repos/{repo}/issues/7/comments -F body=@{runner}/body.md'
+        patch = f'api -X PATCH repos/{repo}/issues/comments/2718281828 -F body=@{runner}/body.md'
+        # `None`: the comment the case before posted, beside a reader's quoting it and another of the bot's.
+        for case, pulls, comments, made in (
+                ('at the head', [pull], [], [*read, post]),
+                ('commented before', [pull], None, [*read, patch]),
+                ('at an older sha', [{**pull, 'head': {**pull['head'], 'sha': older}}], [], [lookup]),
+                ('none open', [], [], [lookup])):
+            with self.subTest(case=case):
+                if comments is None:
+                    body = (runner / 'body.md').read_text(encoding='utf-8')
+                    comments = [{'id': 1, 'user': {'login': 'octo'}, 'body': f'> {body}'},
+                                {'id': 2, 'user': {'login': 'github-actions[bot]'}, 'body': 'Another report'},
+                                {'id': 2718281828, 'user': {'login': 'github-actions[bot]'}, 'body': body}]
+                (replies / f'GET-{prefix}_issues_7_comments.json').write_text(json.dumps(comments), encoding='utf-8')
+                (replies / f'GET-{prefix}_pulls.json').write_text(json.dumps(pulls), encoding='utf-8')
+                calls.write_text('', encoding='utf-8')
+                done = subprocess.run(bash_argv('-e', '-c', step['run'], executable=str(BASH)),  # nosec: B603
+                                      env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                # Each call's --jq is the step's own, which the stand-in applies.
+                lines = calls.read_text(encoding='utf-8').splitlines()
+                self.assertEqual([call.partition(' --jq ')[0] for call in lines], made)
+                notice = f'::notice::No open PR has {head} as its head; nothing to comment on.\n'
+                self.assertEqual(done.stdout, '' if len(made) > 1 else notice)
 
 
 @unittest.skipUnless(_workflows.HAS_YAML, _workflows.NO_YAML)

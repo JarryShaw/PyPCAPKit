@@ -8,7 +8,8 @@
 * :class:`TestTheModes` covers ``--mode``: ``scheduled`` posts every run;
   ``push`` posts a run that warned or failed, then one green run after it.
 * :class:`TestTheFailuresWarn` covers every path that posts nothing for a fault:
-  one ``::warning`` and exit 0, so reporting never fails a run.
+  one ``::warning`` and exit 0, so reporting never fails a run. A bad command
+  line alone exits 2.
 * :class:`TestTheWorkflowsPost` pins the ``discussion`` job of
   :file:`ci-timing.yml` and :file:`cron-vendor.yml`: the only job holding
   ``discussions: write``, every other job's permissions as :data:`PERMISSIONS`
@@ -57,7 +58,8 @@ STATUSES = ('success', 'warning', 'failure', 'cancelled', 'skipped')
 
 #: The stand-in ``gh``: ``gh api graphql --input -`` only, answered from
 #: ``$FAKE_GH_STATE`` and logged, one JSON line a call, to ``$FAKE_GH_LOG``. A
-#: ``partial`` fail answers the data beside its errors, as GraphQL may.
+#: ``partial`` fail answers the data beside its errors, as GraphQL may; a ``data``
+#: fail answers its own ``data`` in place of the call's.
 FAKE_GH = textwrap.dedent('''\
     import json, os, sys
 
@@ -84,6 +86,9 @@ FAKE_GH = textwrap.dedent('''\
             sys.exit(0)
         if fail.get('kind') == 'errors':
             print(json.dumps({'data': None, 'errors': [{'type': 'FORBIDDEN', 'message': fail['message']}]}))
+            sys.exit(0)
+        if fail.get('kind') == 'data':
+            print(json.dumps({'data': fail['data']}))
             sys.exit(0)
         print(json.dumps({'errors': [{'type': 'FORBIDDEN', 'message': fail['message']}]}))
         print('gh: ' + fail['message'], file=sys.stderr)
@@ -387,7 +392,7 @@ class TestTheModes(_FakeGitHub):
 
 
 class TestTheFailuresWarn(_FakeGitHub):
-    """Whatever goes wrong, one ``::warning`` and exit 0."""
+    """Whatever goes wrong, one ``::warning`` and exit 0; a bad command line, exit 2."""
 
     def test_a_missing_category_warns_and_exits_0(self) -> None:
         self.update(categories=[{'id': 'DIC_general', 'name': 'General'}])
@@ -446,6 +451,17 @@ class TestTheFailuresWarn(_FakeGitHub):
     def test_an_answer_that_is_not_json_warns(self) -> None:
         self.update(fail={'op': '*', 'kind': 'garbage', 'message': ''})
         self.assert_one_warning(self.script(), 'no JSON')
+
+    def test_a_repository_that_cannot_be_read_warns(self) -> None:
+        self.update(fail={'op': 'discussionCategories', 'kind': 'data', 'data': {'repository': None}})
+        self.assert_one_warning(self.script(), f'{WARNING}{REPO} could not be read, so the report was not posted.')
+        self.assertEqual(self.calls(), ['discussionCategories'])
+
+    def test_a_fault_in_the_script_warns(self) -> None:
+        """An answer of the wrong shape breaks the script itself, which must not fail the run either."""
+        self.update(fail={'op': 'discussionCategories', 'kind': 'data', 'data': {}})
+        self.assert_one_warning(self.script(), f"{WARNING}KeyError: 'repository'. The report was not posted.")
+        self.assertEqual(self.calls(), ['discussionCategories'])
 
     def test_no_gh_warns(self) -> None:
         empty = self.tmp / 'empty'

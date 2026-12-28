@@ -177,8 +177,11 @@ OTHER = {'number': 11, 'title': 'Backlog', 'state': 'open', 'closed_at': None}
 #: v1.5 after its final tag, while ``__version__`` still names it (#2548).
 V15_CLOSED = dict(V15, state='closed', closed_at=created(2500))
 V17 = {'number': 13, 'title': 'PyPCAPKit v1.7', 'state': 'open', 'closed_at': None}
+V18_CLOSED = {'number': 19, 'title': 'PyPCAPKit v1.8', 'state': 'closed', 'closed_at': created(2900)}
 V19_CLOSED = {'number': 20, 'title': 'PyPCAPKit v1.9', 'state': 'closed', 'closed_at': created(3000)}
+V19 = dict(V19_CLOSED, state='open', closed_at=None)
 V110 = {'number': 21, 'title': 'PyPCAPKit v1.10', 'state': 'open', 'closed_at': None}
+V110_CLOSED = dict(V110, state='closed', closed_at=created(3100))
 V111 = {'number': 22, 'title': 'PyPCAPKit v1.11', 'state': 'open', 'closed_at': None}
 V20 = {'number': 23, 'title': 'PyPCAPKit v2.0', 'state': 'open', 'closed_at': None}
 
@@ -197,6 +200,7 @@ class TestTarget(unittest.TestCase):
             ('own closed, none later', '1.5.1', (V14, V15_CLOSED, OTHER), None),
             ('own absent, a later one open', '1.5.1', (V14, V16, OTHER), None),
             ('v1.10 follows v1.9', '1.9.2', (V20, V111, V19_CLOSED, V110), V110),
+            ('own closed, v1.9 and v1.10 open', '1.8.2', (V18_CLOSED, V110, V19), V19),
         ]
         for case, version, found, want in cases:
             with self.subTest(case=case):
@@ -467,6 +471,19 @@ class TestBackfill(_Runs):
                 self.assertEqual(fake.patches, want)
                 self.assertEqual(out.splitlines()[0],
                                  f'backfilling items above #{newest.get(9, 0)} without a milestone')
+
+    def test_the_previous_release_is_found_numerically(self) -> None:
+        # v1.9, closed as #3000 was created, is the release before v1.10; v1.10, closed as #3100 was, before v1.11.
+        for version, found, want, bound in (
+                ('1.10.0', (V013, V18_CLOSED, V19_CLOSED, V110), [(3001, 21), (3101, 21)], 3000),
+                ('1.11.0', (V19_CLOSED, V110_CLOSED, V111), [(3101, 22)], 3100)):
+            with self.subTest(version=version):
+                self.write_version(version)
+                fake = FakeRest([issue(2999), issue(3001), issue(3101)], found=found)
+                _, out = self.run_main(['--backfill'], fake)
+                self.assertEqual(fake.patches, want)
+                self.assertEqual(out.splitlines()[0],
+                                 f'backfilling items created after {created(bound)} without a milestone')
 
     def test_a_close_time_is_read_as_a_time(self) -> None:
         # #3639: an item created the second the milestone closed is at the bound.

@@ -67,7 +67,7 @@ class ApiError(Exception):
 
 
 def severity(alert: 'dict[str, Any]') -> 'str':
-    """The severity :data:`SEVERITIES` files ``alert`` under."""
+    """The first of the rule's ``security_severity_level`` and ``severity`` in :data:`SEVERITIES`, else ``'none'``."""
     rule = alert.get('rule') or {}
     for value in (rule.get('security_severity_level'), rule.get('severity')):
         if value in SEVERITIES:

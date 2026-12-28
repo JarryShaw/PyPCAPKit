@@ -621,6 +621,10 @@ class TestTheReport(unittest.TestCase):
         self.assertEqual(outputs['status'], 'warning')
         self.assertIn('- `Python pypy3.10 (KTLO)`: `install failed on Python pypy3.10 (KTLO, non-blocking)`', report)
 
+    def test_a_neutral_job_passes(self) -> None:
+        found = check_suite_report.assess(nodes(GREEN, ('Docs build', 'NEUTRAL', [])), 'success', 'push', {})
+        self.assertEqual((found.status, found.failed), ('success', []))
+
     def test_a_job_that_failed_without_failing_the_run_is_a_warning(self) -> None:
         outputs, report, _ = self.report('success', check_runs(GREEN, ('Python 3.9 (KTLO)', 'FAILURE', [])))
         self.assertEqual(outputs['status'], 'warning')
@@ -840,6 +844,10 @@ class TestTheFit(unittest.TestCase):
         self.assertEqual(closed.count('```'), 2, closed)
         unbroken = check_suite_report.cut('```' + 'x' * 100, 60)
         self.assertEqual((len(unbroken), unbroken.count('```')), (60, 2), unbroken)
+
+    def test_a_cut_ends_at_a_line_only_where_one_is_near(self) -> None:
+        # The only line break is far from the room's end, so the cut keeps the text past it.
+        self.assertEqual(check_suite_report.cut('a\n' + 'x' * 100, 60), 'a\n' + 'x' * 54)
 
     def test_no_room_leaves_a_summary_out_and_says_so(self) -> None:
         self.assertEqual(check_suite_report.fit([('job', 'x' * 1000)], 50, self.URL), [])
