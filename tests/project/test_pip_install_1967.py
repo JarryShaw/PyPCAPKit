@@ -134,10 +134,10 @@ ELSEWHERE_INLINE = frozenset({
     ('experimental.yml', 'current', 'Install requests'),
     ('experimental.yml', 'experimental', "Install the watcher's requests"),
 })
-#: The steps that name the script only to compile it: each compat leg's check of the
-#: :file:`util/` scripts held to 3.8, this one among them (#4280).
+#: The steps that name the script only to compile it: each compat leg's compile of
+#: every :file:`util/` script (#4309).
 ELSEWHERE_COMPILED = frozenset({
-    ('python-compatibility.yml', 'compatibility', 'Compile the floor util scripts'),
+    ('python-compatibility.yml', 'compatibility', 'Compile the util scripts'),
 })
 
 #: A stand-in ``pip``: it appends its arguments to ``calls``, then does what

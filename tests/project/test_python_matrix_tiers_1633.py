@@ -732,7 +732,7 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
                 if step.get('name') in ('KTLO summary', 'Experimental summary', 'Name the job summary',
                                         'Upload the job summary'):
                     continue
-                if step.get('name') == 'Compile the floor util scripts':
+                if step.get('name') == 'Compile the util scripts':
                     # #3699: it needs the leg's interpreter alone, so it runs where the floor skips the
                     # install; tests/project/test_compat_util_floor_2206.py pins its condition.
                     self.assertIn("steps.python.outcome == 'success'", condition)

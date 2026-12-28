@@ -779,7 +779,7 @@ class TestTheStepsRunTheScripts(unittest.TestCase):
         """The sparse checkout holds :file:`util/`, and the image's ``python3`` nothing installed.
 
         ``feature_version`` is best-effort on a newer interpreter, so the compat
-        legs' ``Compile the floor util scripts``, 3.8's included, is the
+        legs' ``Compile the util scripts``, 3.8's included, is the
         authoritative check (#2206).
 
         """

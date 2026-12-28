@@ -418,9 +418,9 @@ class UtilFloorTests(unittest.TestCase):
     the standard library and other floor scripts.
 
     ``feature_version`` is best-effort on a newer interpreter (#2206): it rejects ``match`` but reads PEP 614's
-    decorators and PEP 701's f-strings. So ``Compile the floor util scripts`` on every compat leg, 3.8's included,
-    is the authoritative check of :data:`UTIL_FLOOR_SCRIPTS`, as :file:`tests/project/test_compat_util_floor_2206.py`
-    pins, and the other scripts have no exact one.
+    decorators and PEP 701's f-strings. So ``Compile the util scripts`` on every compat leg, 3.8's included,
+    is the authoritative check of every script (#4309), as :file:`tests/project/test_compat_util_floor_2206.py`
+    pins.
 
     """
 
