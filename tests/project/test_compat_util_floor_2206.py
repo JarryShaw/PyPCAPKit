@@ -20,7 +20,7 @@ scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
   grammar too (#4306), and adding a script or dropping one fails here until the
   step's list follows;
 * a script that does not compile fails it with one annotation at
-  ``ANNOTATION_LEVEL`` naming the first error;
+  ``ANNOTATION_LEVEL`` counting the failures and naming the first;
 * it and ``Verify package`` run their ``compileall`` with ``-f`` and
   ``PYTHONWARNINGS=error::SyntaxWarning``, which no step's or job's ``env`` sets, so
   a ``SyntaxWarning`` fails the compile and nothing else (#4293): an invalid escape
@@ -38,6 +38,7 @@ from __future__ import annotations
 import os
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -102,7 +103,9 @@ def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path', script: 'str | None' = No
     bindir = tmp / 'bin'
     if not bindir.exists():
         bindir.mkdir()
-        (bindir / 'python').symlink_to(sys.executable)
+        # A launcher: a symlink to a venv's interpreter loses the venv's packages, which Verify package's import needs.
+        (bindir / 'python').write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+        (bindir / 'python').chmod(0o755)
     env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
     env.update(PATH=f'{bindir}{os.pathsep}{os.environ["PATH"]}', RUNNER_TEMP=str(tmp),
                ANNOTATION_LEVEL='warning', LEG=LEG)
@@ -110,10 +113,10 @@ def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path', script: 'str | None' = No
                           cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
 
-def annotation(line: 'int') -> 'str':
-    """The step's one annotation when the first error is in :file:`util/release_tags.py`, at ``line``."""
-    return (f'::warning title=util/ does not compile on {LEG.replace(",", "%2C")}::1 scripts fail to compile, '
-            f'the first at File "util/release_tags.py", line {line}; see this step\'s log.')
+def annotation(first: 'str', line: 'int', count: 'int' = 1) -> 'str':
+    """The step's one annotation when ``count`` scripts fail to compile, the first at ``line`` of ``first``."""
+    return (f'::warning title=util/ does not compile on {LEG.replace(",", "%2C")}::{count} scripts fail to compile, '
+            f'the first at File "{first}", line {line}; see this step\'s log.')
 
 
 class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
@@ -160,7 +163,8 @@ class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
 
 
 class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
-    """The step's script, run against a copy of :file:`util/`."""
+    """The step's script, run against a copy of :file:`util/`, and ``Verify package``'s against one of
+    :mod:`pcapkit`."""
 
     def setUp(self) -> None:
         self.tmp = pathlib.Path(tempfile.mkdtemp())
@@ -180,7 +184,7 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
         result = run_step(self.tree, self.tmp)
         self.assertEqual(result.returncode, 1)
         annotations = [line for line in result.stdout.splitlines() if line.startswith('::')]
-        self.assertEqual(annotations, [annotation(lines + 1)])
+        self.assertEqual(annotations, [annotation('util/release_tags.py', lines + 1)])
 
     def test_a_syntax_warning_fails_it_from_the_cpython_raising_it(self) -> None:
         """#4293: with one annotation from that CPython on, and quietly before it. A run without
@@ -199,9 +203,56 @@ class TestAScriptThatDoesNotCompileFailsTheStep(unittest.TestCase):
                 result = run_step(self.tree, self.tmp)
                 if sys.version_info >= since:
                     annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]
-                    self.assertEqual((result.returncode, annotations), (1, [annotation(text.count('\n') + line)]))
+                    self.assertEqual((result.returncode, annotations),
+                                     (1, [annotation('util/release_tags.py', text.count('\n') + line)]))
                 else:
                     self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
+
+    def test_each_script_off_the_floor_set_fails_on_a_syntax_warning(self) -> None:
+        """#4293, #4309: in every script off the floor set, from the CPython raising it, with one annotation
+        counting them all, and quietly before it."""
+        if sys.implementation.name != 'cpython':
+            self.skipTest("Python Compatibility's legs are CPython")
+        others = sorted(set(tracked_util_scripts()) - set(UTIL_FLOOR_SCRIPTS))
+        self.assertTrue(others)
+        texts = {name: (self.tree / name).read_text(encoding='utf-8') for name in others}
+        for warning, (code, line, since) in SYNTAX_WARNINGS.items():
+            with self.subTest(warning=warning):
+                for name, text in texts.items():
+                    (self.tree / name).write_text(text + code, encoding='utf-8')
+                result = run_step(self.tree, self.tmp)
+                if sys.version_info >= since:
+                    annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]
+                    first = annotation(others[0], texts[others[0]].count('\n') + line, len(others))
+                    self.assertEqual((result.returncode, annotations), (1, [first]))
+                else:
+                    self.assertEqual((result.returncode, result.stdout, result.stderr), (0, '', ''))
+
+    def test_verify_package_fails_on_a_syntax_warning_from_the_python_raising_it(self) -> None:
+        """#4293: in a module of a copy of :mod:`pcapkit`, from the CPython raising it, with one annotation, and
+        quietly without ``PYTHONWARNINGS``. The import prints the version, so stderr alone is quiet."""
+        if sys.implementation.name != 'cpython':
+            self.skipTest("Python Compatibility's legs are CPython")
+        shutil.copytree(ROOT / 'pcapkit', self.tree / 'pcapkit', ignore=shutil.ignore_patterns('__pycache__'))
+        target = self.tree / 'pcapkit' / 'utilities' / 'warnings.py'
+        text = target.read_text(encoding='utf-8')
+        length, verify = text.count('\n'), step('Verify package')['run']
+        quiet = verify.replace('PYTHONWARNINGS=error::SyntaxWarning ', '')
+        self.assertNotIn('PYTHONWARNINGS', quiet)
+        for warning, (code, line, since) in SYNTAX_WARNINGS.items():
+            with self.subTest(warning=warning):
+                target.write_text(text + code, encoding='utf-8')
+                result = run_step(self.tree, self.tmp, quiet)
+                self.assertEqual((result.returncode, result.stderr), (0, ''))
+                result = run_step(self.tree, self.tmp, verify)
+                if sys.version_info >= since:
+                    annotations = [entry for entry in result.stdout.splitlines() if entry.startswith('::')]
+                    self.assertEqual((result.returncode, annotations), (1, [
+                        f'::warning title=pcapkit does not compile on {LEG.replace(",", "%2C")}::1 modules fail to '
+                        f'compile, the first at File "pcapkit/utilities/warnings.py", line {length + line}; see this '
+                        "step's log."]))
+                else:
+                    self.assertEqual((result.returncode, result.stderr), (0, ''))
 
 
 if __name__ == '__main__':

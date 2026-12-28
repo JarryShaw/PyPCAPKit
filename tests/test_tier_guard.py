@@ -257,6 +257,23 @@ class ProjectPinRuleTests(unittest.TestCase):
         with self.subTest(call='is_project_pin'):
             self.assertIs(_tiers.is_project_pin(probe), True)
 
+    def test_the_files_a_module_may_run_by_path_are_followed(self) -> None:
+        """A file a module runs by path under :data:`~tests._tiers.LOADABLE_DIRS`, or at the root, is read, so one
+        that imports the package makes the module vary; one under :file:`pcapkit/` is not."""
+        cases = {'tests/varying.py': True, 'util/varying.py': True, 'examples/varying.py': True,
+                 'docs/source/varying.py': True, 'root_varying.py': True, 'pcapkit/varying.py': False}
+        with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+            root = pathlib.Path(temp).resolve()
+            (root / 'tests' / 'project').mkdir(parents=True)
+            probes = {}  # type: dict[str, pathlib.Path]
+            for number, name in enumerate(cases):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text('import pcapkit\n', encoding='utf-8')
+                probes[name] = root / 'tests' / 'project' / f'test_probe{number}.py'
+                probes[name].write_text(f'import runpy\nrunpy.run_path({name!r})\n', encoding='utf-8')
+            self.classify_in(root)
+            self.assertEqual({name: _tiers.varies_by_interpreter(probe) for name, probe in probes.items()}, cases)
+
     def test_helpers_that_import_each_other_are_each_read_once(self) -> None:
         """The walk reads each region once, so helpers importing each other end it, and it passes over one it has
         read rather than stopping there: helpers that each import such a pair are each read, whichever the walk

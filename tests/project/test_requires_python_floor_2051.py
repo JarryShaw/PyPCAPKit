@@ -16,7 +16,8 @@ The owner ruled on #2040 for a ``requires-python`` of ``>=3.8`` and none of the
 * :data:`UTIL_FLOOR_SCRIPTS`, the scripts a matrix leg's interpreter, a runner
   image's ``python3`` or conda's base ``python`` runs, as :func:`floor_set`
   derives them from the workflows (#4295), and the scripts they import, parse at
-  :data:`UTIL_FLOOR`, and import only each other and the standard library;
+  :data:`UTIL_FLOOR`, and import only each other, the standard library and what
+  :data:`FLOOR_THIRD_PARTY` allows them;
 * every other :file:`util/` script may use :data:`UTIL_LATEST`'s standard library
   and typing, or the older ones :data:`UTIL_OWN_FLOORS` names, but parses at
   :data:`UTIL_FLOOR` too (#4306).
@@ -354,8 +355,10 @@ def script_runs(documents: 'dict[str, Any]', latest: 'str') -> 'Iterator[tuple[s
 
     A job starts on the runner image's Python, ``image``. A setup-python moves it to its
     own, as :func:`setup_python` names it, one with ``update-environment: false`` only
-    to its ``python-path``, and one that may not run leaves the Python before it possible.
-    After setup-miniconda, a login shell's ``python`` is conda's base, ``conda``. A step
+    to its ``python-path``, and one that may not run leaves the Python before it possible;
+    one whose version reads empty moves nothing. A variable holding a setup-python's
+    ``python-path`` reads its Python, any other variable an unplaced one. After
+    setup-miniconda, a login shell's ``python`` is conda's base, ``conda``. A step
     whose ``if:`` cannot hold on a leg, and a comment line, run nothing there.
 
     """
@@ -428,7 +431,7 @@ def workflows() -> 'dict[str, Any]':
 
 class UtilFloorTests(unittest.TestCase):
     """#4280, #4306: every :file:`util/` script parses at :data:`UTIL_FLOOR`, and a floor script imports only
-    the standard library and other floor scripts.
+    the standard library, other floor scripts and what :data:`FLOOR_THIRD_PARTY` allows it.
 
     ``feature_version`` is best-effort on a newer interpreter (#2206): it rejects ``match`` but reads PEP 614's
     decorators and PEP 701's f-strings. So ``Compile the util scripts`` on every compat leg, 3.8's included,
@@ -550,6 +553,10 @@ class UtilFloorSetTests(unittest.TestCase):
                  {'latest', 'unset pythonLocation'}),
                 ([{'run': '"$(command -v python || command -v python3)" util/bump_version.py ktlo'}], {}, {'image'}),
                 ([watcher, by_path], {}, {'latest'}),
+                ([dict(leg, id='w', **{'with': dict(leg['with'], **{'update-environment': False})}), by_path],
+                 legs_of, {'leg', 'latest'}),
+                ([latest, dict(by_path, env={'W': '${{ steps.x.outputs.python-path }}'})], {}, {'unplaced W'}),
+                ([leg, run], {'strategy': {'matrix': {'python-version': ['']}}}, {'image'}),
                 ([aside, {'run': 'python3 util/bump_version.py'}], {}, {'image'}),
                 ([{'run': '"$W" util/bump_version.py'}], {}, {'unplaced W'}),
                 ([latest, {'run': '"$(command -v python3)" util/bump_version.py'}], {},
@@ -586,6 +593,7 @@ class ConditionTests(unittest.TestCase):
         for condition, expected in ((None, {True}), (True, {True}), (False, {False}), ('false', {False}),
                                     ("${{ matrix.python-version == '3.8' }}", {True}),
                                     ("matrix.python-version != '3.8'", {False}),
+                                    ('${{ steps.v.outputs.version == matrix.python-version }}', {True, False}),
                                     ('${{ always() }}', {True}), ('${{ !cancelled() }}', {True, False}),
                                     ("${{ failure() && steps.r.outcome == 'failure' }}", {True, False}),
                                     ('${{ fromJSON(steps.v.outputs.ok) }}', {True, False}),
