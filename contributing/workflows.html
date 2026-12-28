@@ -2042,7 +2042,7 @@ such versions makes it exit 4, which the step reads as <code class="docutils lit
 posts nothing.</p></li>
 </ul>
 <p>Where the script cannot read the floor or the leg’s version, it warns, sets
-<code class="docutils literal notranslate"><span class="pre">below=false</span></code> and the install runs as before. <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> waits on
+<code class="docutils literal notranslate"><span class="pre">below=false</span></code> and the install runs as before. <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">util</span> <span class="pre">scripts</span></code> waits on
 setup-python rather than the install, so it still runs where the floor skips
 that. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_python_floor_3699.py</span></code> pins the
 verdict, the fail-open cases and the steps.</p>
@@ -2074,7 +2074,7 @@ are 1 and 3 minutes, which with the tests’ 40 leave the job’s other steps 1 
 rest 0.37 (job 146783065690).
 <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job is capped at 10 minutes, where
 GitHub’s default is 360, and a KTLO leg’s setup-python, <code class="docutils literal notranslate"><span class="pre">Check</span> <span class="pre">the</span> <span class="pre">tree's</span> <span class="pre">Python</span>
-<span class="pre">floor</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), install, <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code> and <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">3.8-floor</span> <span class="pre">util</span>
+<span class="pre">floor</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), install, <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code> and <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">util</span>
 <span class="pre">scripts</span></code> at 2, 1, 2, 1 and 1, which leave the rest 3.
 All but the floor check took at most 0.20, 0.18, 0.05 and 0.02 minutes (jobs 143962616236,
 143964192637, 146785337665 and 145522297343), and the rest 0.73 of the slowest
@@ -2757,7 +2757,8 @@ by an unpacked assignment or <code class="docutils literal notranslate"><span cl
 every reader where a <code class="docutils literal notranslate"><span class="pre">setattr</span></code> names what the scan cannot spell on anything but a
 chain off an import other than <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a>, or the namespace of <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a> is
 bound, or used other than read as below, or <a class="reference external" href="https://docs.python.org/3/library/gc.html#module-gc" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">gc</span></code></a> is imported, a call is
-given a string spelling it, as <code class="docutils literal notranslate"><span class="pre">import_module('gc')</span></code>, or an item of a
+given a string that may name it, as <code class="docutils literal notranslate"><span class="pre">import_module('gc')</span></code>, read as for <a class="reference external" href="https://docs.python.org/3/library/site.html#module-site" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">site</span></code></a>
+below (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4312">#4312</a>), or an item of a
 namespace is keyed by <code class="docutils literal notranslate"><span class="pre">'gc'</span></code>, as <code class="docutils literal notranslate"><span class="pre">vars(timeit)['gc']</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4299">#4299</a>),
 unless only imported and used to call a member giving out no object, as
 <code class="docutils literal notranslate"><span class="pre">gc.collect()</span></code>, or to write one, which rebinds no namespace; a bare load or an
@@ -2822,11 +2823,28 @@ writes. The scan reads a test module as written, as JarryShaw/DictDumper#550 bou
 its own, so a reach routed through other code is not read either: another module’s
 attribute other than those named here, as <code class="docutils literal notranslate"><span class="pre">timeit.gc</span></code>, a frame’s <code class="docutils literal notranslate"><span class="pre">f_builtins</span></code>, and
 a string another module runs, as <code class="docutils literal notranslate"><span class="pre">timeit.timeit</span></code> does. <code class="docutils literal notranslate"><span class="pre">patch.multiple</span></code> given a
-string target reads as setting a member of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> or of the import machinery only
-where it is a part of the probe’s chain, <code class="docutils literal notranslate"><span class="pre">__import__</span></code>, what <code class="docutils literal notranslate"><span class="pre">**</span></code> gives or, on
-<code class="docutils literal notranslate"><span class="pre">'sys'</span></code>, <code class="docutils literal notranslate"><span class="pre">modules</span></code>, and a builtin the import machinery loads only where the string
-names <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a>, so <code class="docutils literal notranslate"><span class="pre">patch.multiple('sys',</span> <span class="pre">meta_path=[])</span></code> reads
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4299">#4299</a>);</p></li>
+string target, or a name bound once to one as for <code class="docutils literal notranslate"><span class="pre">patch.dict</span></code>, reads as setting a
+member of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a> or of the import machinery only where it is a part of the probe’s
+chain, <code class="docutils literal notranslate"><span class="pre">__import__</span></code>, what <code class="docutils literal notranslate"><span class="pre">**</span></code> gives or, on a string naming <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>,
+<code class="docutils literal notranslate"><span class="pre">'os.sys'</span></code> too, <code class="docutils literal notranslate"><span class="pre">modules</span></code>, and a builtin the import machinery loads only where the
+string names <a class="reference external" href="https://docs.python.org/3/library/builtins.html#module-builtins" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">builtins</span></code></a>, so <code class="docutils literal notranslate"><span class="pre">patch.multiple('sys',</span> <span class="pre">meta_path=[])</span></code> reads as a
+decorator (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4299">#4299</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4302">#4302</a>). A <code class="docutils literal notranslate"><span class="pre">patch.multiple</span></code> of <a class="reference external" href="https://docs.python.org/3/library/sys.html#module-sys" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">sys</span></code></a>, of the
+import machinery or of a target the scan cannot spell, as a string, a name it cannot
+trace, a <code class="docutils literal notranslate"><span class="pre">:=</span></code> or a starred argument, run on import other than as a decorator, as by
+<code class="docutils literal notranslate"><span class="pre">start()</span></code>, <code class="docutils literal notranslate"><span class="pre">__enter__()</span></code> or <code class="docutils literal notranslate"><span class="pre">with</span></code>, refuses whatever it sets, and given
+<code class="docutils literal notranslate"><span class="pre">modules</span></code>, one of such a target refuses as a decorator too (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4302">#4302</a>,
+<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4312">#4312</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4315">#4315</a>); so does a <code class="docutils literal notranslate"><span class="pre">patch.dict</span></code> of a target the scan cannot
+spell that is no mapping, whether or not the module spells <code class="docutils literal notranslate"><span class="pre">modules</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4312">#4312</a>). Every probe refuses where the module, as it is imported, imports
+<a class="reference external" href="https://docs.python.org/3/library/site.html#module-site" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">site</span></code></a>, whose <code class="docutils literal notranslate"><span class="pre">addsitedir</span></code> adds to <code class="docutils literal notranslate"><span class="pre">sys.path</span></code>, or gives a call a string naming
+it, as <code class="docutils literal notranslate"><span class="pre">__import__('site')</span></code>, shapes <a class="reference external" href="mailto:JarryShaw/DictDumper&#37;&#52;&#48;ff85eb6">JarryShaw/DictDumper<span>&#64;</span>ff85eb6</a> reads anywhere in a
+module, and beyond it any argument or a name bound once to such a string
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4305">#4305</a>), or to such a name in turn, as <code class="docutils literal notranslate"><span class="pre">S2</span> <span class="pre">=</span> <span class="pre">S</span></code>, and a string built in place
+whose start the scan spells as the start of such a name, as <code class="docutils literal notranslate"><span class="pre">f's{k}'</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">f'{S}'</span></code> through such a name or a <code class="docutils literal notranslate"><span class="pre">:=</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4315">#4315</a>); one whose start it
+cannot spell reads, as a name it cannot spell does. An import under any
+<code class="docutils literal notranslate"><span class="pre">if</span></code>, as <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">TYPE_CHECKING:</span></code>, refuses too, as the scan reads every arm as run
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4312">#4312</a>);</p></li>
 <li><p>a call of a <code class="docutils literal notranslate"><span class="pre">def</span></code>, <code class="docutils literal notranslate"><span class="pre">class</span></code> or <code class="docutils literal notranslate"><span class="pre">lambda</span></code> of the module that it does not follow as
 a helper, under a negation too;</p></li>
 <li><p>a flag or name bound more than once, or one, or the module a flag is read through,
@@ -3248,30 +3266,48 @@ and <code class="docutils literal notranslate"><span class="pre">build</span></c
 pin runs each, and a script whose behaviour no other test pins is also checked
 against the step’s inline shell form, on the same cases and for the same status,
 output and calls (<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3174">#3174</a>).
-<code class="file docutils literal notranslate"><span class="pre">util/</span></code> has two syntax floors, set by the interpreter each script runs on
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code> has two floors, set by the interpreter each script runs on
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4280">#4280</a>). A script that a matrix leg’s own interpreter runs, or a runner
 image’s own <code class="docutils literal notranslate"><span class="pre">python3</span></code> before any setup-python, or conda’s base <code class="docutils literal notranslate"><span class="pre">python</span></code>, keeps
 to 3.8’s syntax, the oldest version <code class="file docutils literal notranslate"><span class="pre">.github/python-versions.toml</span></code> holds, and
 imports only the standard library and other such scripts: the images’ Pythons differ
 by label, and a <code class="docutils literal notranslate"><span class="pre">-latest</span></code> label can name the older image while it migrates.
-<code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code> is one, as they import it. This floor rises only once the
+<code class="file docutils literal notranslate"><span class="pre">util/_actions.py</span></code> is one, as they import it. <code class="file docutils literal notranslate"><span class="pre">util/python_floor.py</span></code> and
+<code class="file docutils literal notranslate"><span class="pre">util/update_python_versions.py</span></code> also import the third-party modules
+<code class="docutils literal notranslate"><span class="pre">FLOOR_THIRD_PARTY</span></code> in <code class="file docutils literal notranslate"><span class="pre">tests/project/test_requires_python_floor_2051.py</span></code>
+lists, each with its reason. This floor rises only once the
 oldest versions have left the file and every image’s own Python has passed them.
 <code class="file docutils literal notranslate"><span class="pre">util/python_versions.py</span></code> runs on an image’s <code class="docutils literal notranslate"><span class="pre">python3</span></code> too, but reads the
 file with <a class="reference external" href="https://docs.python.org/3/library/tomllib.html#module-tomllib" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tomllib</span></code></a>, so <code class="file docutils literal notranslate"><span class="pre">tests/project/test_python_versions_1660.py</span></code> holds
-it to 3.11 instead. Every other script runs only on setup-python’s <code class="docutils literal notranslate"><span class="pre">latest</span></code>, on
-Read the Docs, from <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code>, or by hand, and keeps to 3.14’s
-syntax: this floor follows the Python <code class="file docutils literal notranslate"><span class="pre">.readthedocs.yaml</span></code> pins, as
-<code class="docutils literal notranslate"><span class="pre">UTIL_LATEST</span></code> does. <code class="docutils literal notranslate"><span class="pre">UTIL_FLOOR_SCRIPTS</span></code> in
+its standard library to 3.11 instead. Every other script runs only on setup-python’s
+<code class="docutils literal notranslate"><span class="pre">latest</span></code>, on Read the Docs, from <code class="file docutils literal notranslate"><span class="pre">docs/source/conf.py</span></code>, or by hand, and may
+use 3.14’s standard library and typing: this floor follows the Python
+<code class="file docutils literal notranslate"><span class="pre">.readthedocs.yaml</span></code> pins, as <code class="docutils literal notranslate"><span class="pre">UTIL_LATEST</span></code> does. Each keeps to 3.8’s syntax
+all the same, since <code class="docutils literal notranslate"><span class="pre">_read_module</span></code> in <code class="file docutils literal notranslate"><span class="pre">tests/_tiers.py</span></code> and the dependency
+reader in <code class="file docutils literal notranslate"><span class="pre">tests/_dependency_gates.py</span></code> take a file they cannot parse on a
+leg’s Python for one that varies or reaches anything, without a word
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4306">#4306</a>).
+<code class="docutils literal notranslate"><span class="pre">UTIL_FLOOR_SCRIPTS</span></code> in
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_requires_python_floor_2051.py</span></code> lists the 3.8 scripts,
-each with its reason, and that module parses each script at its floor with
+each with its reason; that module derives them from the workflows and fails on a
+step that runs a <code class="file docutils literal notranslate"><span class="pre">util/</span></code> script on a Python it cannot place
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4295">#4295</a>), and parses every script at 3.8’s syntax with
 <code class="docutils literal notranslate"><span class="pre">ast.parse(...,</span> <span class="pre">feature_version=...)</span></code>. That is best-effort on a newer
-interpreter, so the authoritative check of the 3.8 scripts is <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span>
-<span class="pre">3.8-floor</span> <span class="pre">util</span> <span class="pre">scripts</span></code> in <code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job:
-on the 3.8 leg alone, once setup-python succeeded, whether or not the install ran
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), it runs <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">compileall</span> <span class="pre">-q</span></code> over them, at the job’s
+interpreter, so the authoritative check is <code class="docutils literal notranslate"><span class="pre">Compile</span> <span class="pre">the</span> <span class="pre">util</span> <span class="pre">scripts</span></code> in
+<code class="docutils literal notranslate"><span class="pre">python-compatibility.yml</span></code>’s <code class="docutils literal notranslate"><span class="pre">compatibility</span></code> job: on every leg, once
+setup-python succeeded, whether or not the install ran (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3699">#3699</a>), it runs
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">compileall</span> <span class="pre">-q</span> <span class="pre">-f</span></code> over every <code class="file docutils literal notranslate"><span class="pre">util/</span></code> script, at the job’s
 <code class="docutils literal notranslate"><span class="pre">ANNOTATION_LEVEL</span></code>, beside <code class="docutils literal notranslate"><span class="pre">Verify</span> <span class="pre">package</span></code>’s compile of <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a>
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2206">#2206</a>), and <code class="file docutils literal notranslate"><span class="pre">tests/project/test_compat_util_floor_2206.py</span></code> fails
-when the step’s list and <code class="docutils literal notranslate"><span class="pre">UTIL_FLOOR_SCRIPTS</span></code> differ.</p>
+when the step’s list and the <code class="file docutils literal notranslate"><span class="pre">util/</span></code> scripts git tracks differ. Both compiles run with
+<code class="docutils literal notranslate"><span class="pre">PYTHONWARNINGS=error::SyntaxWarning</span></code> on their command line alone, so a
+<code class="docutils literal notranslate"><span class="pre">SyntaxWarning</span></code> fails the compile while <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pcapkit</span></code> and pip run without it
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4293">#4293</a>): an invalid escape does from CPython 3.12, and a <code class="docutils literal notranslate"><span class="pre">return</span></code> in
+<code class="docutils literal notranslate"><span class="pre">finally</span></code> from 3.14. <code class="docutils literal notranslate"><span class="pre">-f</span></code> compiles a module whose <code class="file docutils literal notranslate"><span class="pre">.pyc</span></code> is fresh, which
+would otherwise warn of nothing. Each leg compiles the scripts with its own parser,
+under the warnings it raises, as any leg’s Python may run a floor script or parse
+another for the readers above (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4294">#4294</a>), so the 3.8 leg holds every
+<code class="file docutils literal notranslate"><span class="pre">util/</span></code> script to 3.8’s grammar (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4309">#4309</a>).</p>
 <p>The scripts a person runs as well, or alone, sit beside the CI-only ones in
 <code class="file docutils literal notranslate"><span class="pre">util/</span></code> rather than in a directory of their own, as ruled in review of
 <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/2050">#2050</a>; no issue holds the ruling.

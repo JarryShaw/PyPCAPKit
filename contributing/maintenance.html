@@ -873,11 +873,20 @@ inside a time budget, returning a verdict.</p></td>
 </tbody>
 </table>
 </div>
-<p><strong>One GitHub account posts everything.</strong> The coordinator posts under the owner’s
-login, so an agent reading a thread cannot tell their comments apart. Every brief says
-so, and that the coordinator sets the labels by hand, so no agent reads them as
-automation. The coordinator tells the two apart by the ids of its own posts, which the
-post gate records (<a class="reference internal" href="#helper-scripts">Helper Scripts</a>).</p>
+<p><strong>The coordinator writes to GitHub as a GitHub App</strong>, <em>PyPCAPKit Agent</em>, installed on
+this repository alone and a bypass actor on the <code class="docutils literal notranslate"><span class="pre">main</span></code> and <code class="docutils literal notranslate"><span class="pre">develop</span></code> rulesets
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4311">#4311</a>). Its comments, labels, issues and pull requests, its cancels and
+re-runs of Actions runs, and its pushes, to <code class="docutils literal notranslate"><span class="pre">main</span></code>, <code class="docutils literal notranslate"><span class="pre">develop</span></code>, a pull request’s
+branch or <code class="docutils literal notranslate"><span class="pre">sync/main</span></code>, go out as <code class="docutils literal notranslate"><span class="pre">pypcapkit-agent[bot]</span></code>, so a reader tells its
+posts from the owner’s by their author. Every commit the coordinator or an agent writes
+names the App as author and committer; only the owner’s merge of a pull request carries
+his name, as he ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4311">#4311</a>. The coordinator acts with an installation token
+minted on its host from the App’s private key, which never leaves the host
+(<a class="reference internal" href="#token-helper">Token Helper</a>). Its posts from before the App are under the owner’s login, so every
+brief says that on an older thread the author does not tell the two apart, and that the
+coordinator sets the labels by hand, so no agent reads them as automation. The
+coordinator knows its own posts by their ids, which the post gate records
+(<a class="reference internal" href="#helper-scripts">Helper Scripts</a>).</p>
 </section>
 <section id="the-recurring-loops">
 <h2>The Recurring Loops<a class="headerlink" href="#the-recurring-loops" title="Link to this heading">¶</a></h2>
@@ -905,9 +914,9 @@ re-creates a missing one from its file.</p>
 <tbody>
 <tr class="row-even"><td><p>Decision watch</p></td>
 <td><p>3 min</p></td>
-<td><p>comments past the watermark; the last human comment of every open
-<code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> item and pull request; inline review comments and review
-bodies</p></td>
+<td><p>comments past the watermarks; the newest comment by a person or the
+coordinator on every open <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> item and pull request; inline
+review comments and review bodies</p></td>
 <td><p>the post gate</p></td>
 <td><p>reconciliation comments, state-label swaps, dispatches</p></td>
 </tr>
@@ -996,13 +1005,14 @@ dispatches, or says it did not.</p>
 <ol class="arabic simple">
 <li><p><strong>Read past the watermark</strong>, which is a comment id rather than a timestamp, since
 comment timestamps can go non-monotonic across a daylight-saving change and a
-time cutoff then hides new comments. The watermark only ever advances to the
-highest id a <em>read</em> returned, never to the id of a post just made, since a ruling can land between the
-read and the post.</p></li>
+time cutoff then hides new comments. Inline review comments and reviews keep a
+watermark each, since their ids are numbered apart from issue comments’. A watermark
+only ever advances to the highest id a <em>read</em> returned, never to the id of a post
+just made, since a ruling can land between the read and the post.</p></li>
 <li><p><strong>Read every open</strong> <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> <strong>item and every open pull request by
-number</strong>, taking its last human comment, whatever the watermark says. A repo-wide
-newest-first read is buried by the coordinator’s own bursts of posts, and this read
-catches a ruling the watermark misses.</p></li>
+number</strong>, taking its newest comment by a person or the coordinator, whatever the
+watermark says. A repo-wide newest-first read is buried by the coordinator’s own
+bursts of posts, and this read catches a ruling the watermark misses.</p></li>
 <li><p><strong>Read the other channels.</strong> Inline review comments and review bodies have their
 own endpoints, and a comment in an unsubmitted review is visible only through
 GraphQL. Read each inline comment’s body, not its count, including on a pull
@@ -1631,8 +1641,9 @@ and are squashed into it just before the <code class="docutils literal notransla
 fix-round threshold; no other push or post, no label, reviewer request or notes store
 edit, and no changelog edit outside the release’s central changelog pull request, a
 single-change patch release’s own pull request or a direct change fixing a nit in an
-existing entry; no sub-agents; no kill by pattern; labels are set by hand, and one
-login posts everything;</p></li>
+existing entry; no sub-agents; no kill by pattern; labels are set by hand, and the
+coordinator posts as <code class="docutils literal notranslate"><span class="pre">pypcapkit-agent[bot]</span></code>, its posts from before the App under
+the owner’s login;</p></li>
 <li><p>the parallel streams and the files each owns, which are off limits;</p></li>
 <li><p>the prose budget – the documentation rules apply to code comments too;</p></li>
 <li><p>what to report: each commit’s sha as soon as it exists, so the cross-review starts
@@ -1665,16 +1676,24 @@ rebuild from its description.</p>
 <section id="decision-watch-reader">
 <h3>Decision Watch Reader<a class="headerlink" href="#decision-watch-reader" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p><strong>Input</strong>: the watermark, a comment id.</p></li>
+<li><p><strong>Input</strong>: the watermark, an issue comment’s id. It keeps the inline and review
+watermarks itself.</p></li>
 <li><p>Reads the repository’s issue comments newest-first, a page of a hundred, and keeps
 those past the watermark. Each is tagged <code class="docutils literal notranslate"><span class="pre">MINE</span></code> if its id is in the own-post
-file, <code class="docutils literal notranslate"><span class="pre">BOT</span></code> if a bot or Copilot wrote it, and <code class="docutils literal notranslate"><span class="pre">NEW</span></code> otherwise.</p></li>
-<li><p>Lists the open pull requests and the open <code class="docutils literal notranslate"><span class="pre">needs:</span> <span class="pre">decision</span></code> issues, and for each
-prints any comment past the watermark that is neither the coordinator’s nor a bot’s.</p></li>
+file or the App wrote it, <code class="docutils literal notranslate"><span class="pre">BOT</span></code> if another login ending <code class="docutils literal notranslate"><span class="pre">[bot]</span></code> wrote it, and
+<code class="docutils literal notranslate"><span class="pre">NEW</span></code> otherwise, <code class="docutils literal notranslate"><span class="pre">Copilot</span></code>’s included, since <a class="reference internal" href="#decision-watch">Decision Watch</a> reads it as a
+channel event.</p></li>
+<li><p>Lists the open pull requests, reads every inline comment and review on each, and
+keeps those past their kind’s watermark, tagged the same way and marked <code class="docutils literal notranslate"><span class="pre">INLINE</span></code>
+or <code class="docutils literal notranslate"><span class="pre">REVIEW</span></code>. A kind’s watermark advances to the highest id of that kind it read,
+on a run with no <code class="docutils literal notranslate"><span class="pre">NEW</span></code> of that kind or one the coordinator marks as having read
+them. It prints these and the issue comments it kept in id order, each with its
+tag, item and author.</p></li>
 <li><p><strong>Independently of the watermark</strong>, prints <code class="docutils literal notranslate"><span class="pre">NEW</span> <span class="pre">DECISION-OPEN</span></code> for every decision
-item whose newest human comment is not the coordinator’s.</p></li>
-<li><p>Prints every open pull request’s inline comments and non-empty review bodies.</p></li>
-<li><p><strong>Output</strong> ends with the highest comment id it read.</p></li>
+item whose newest comment, <code class="docutils literal notranslate"><span class="pre">BOT</span></code> ones aside, is <code class="docutils literal notranslate"><span class="pre">NEW</span></code>, so a reply as the App
+closes it.</p></li>
+<li><p><strong>Output</strong> ends with the inline and review watermarks, then the highest
+issue-comment id it read.</p></li>
 </ul>
 </section>
 <section id="post-gate">
@@ -1689,6 +1708,17 @@ with a non-zero exit</strong> on any <code class="docutils literal notranslate">
 own-post file, and moves the watermark to the highest id the <em>pre-post</em> read saw,
 never to its own post.</p></li>
 <li><p>Every comment goes through it; nothing posts around it.</p></li>
+</ul>
+</section>
+<section id="token-helper">
+<h3>Token Helper<a class="headerlink" href="#token-helper" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Input</strong>: a command and its arguments.</p></li>
+<li><p>Mints an installation token for the App, from a JWT signed with its private key,
+and caches it, minting a fresh one near expiry. It never prints the token.</p></li>
+<li><p><strong>Output</strong>: the command’s own, run with the token in its environment and as git’s
+credential, and the App as git’s author and committer, so its <code class="docutils literal notranslate"><span class="pre">gh</span></code> calls, pushes
+and commits act as the App.</p></li>
 </ul>
 </section>
 <section id="sweep-enumerator">
@@ -1751,9 +1781,10 @@ and this page.</p></li>
 <li><p><strong>Tooling</strong>: an authenticated <code class="docutils literal notranslate"><span class="pre">gh</span></code> with write access; the repository’s virtual
 environment for tests, never installed into while agents use it; a separate one
 built from <code class="file docutils literal notranslate"><span class="pre">docs/requirements.txt</span></code> for any docs build; a scratch directory
-outside the repository.</p></li>
-<li><p><strong>State</strong>: initialise the watermark to the newest comment id, and an empty
-own-post file.</p></li>
+outside the repository; the App installed on the repository and its private key on
+the host, so the coordinator posts and pushes as the App (<a class="reference internal" href="#token-helper">Token Helper</a>).</p></li>
+<li><p><strong>State</strong>: initialise the watermark to the newest issue-comment id, the inline and
+review watermarks to the newest id of each kind, and an empty own-post file.</p></li>
 <li><p><strong>Helpers</strong>: write the scripts above, and dry-run the pruner.</p></li>
 <li><p><strong>Policy files</strong>: one per loop, plus the worker and reviewer brief templates, with
 the list of parallel streams in the worker’s.</p></li>
@@ -1951,6 +1982,7 @@ the Main-CI Watch</a>)</p></td>
 <li><a class="reference internal" href="#helper-scripts">Helper Scripts</a><ul>
 <li><a class="reference internal" href="#decision-watch-reader">Decision Watch Reader</a></li>
 <li><a class="reference internal" href="#post-gate">Post Gate</a></li>
+<li><a class="reference internal" href="#token-helper">Token Helper</a></li>
 <li><a class="reference internal" href="#sweep-enumerator">Sweep Enumerator</a></li>
 <li><a class="reference internal" href="#post-merge-sweep-runner">Post-Merge Sweep Runner</a></li>
 <li><a class="reference internal" href="#worktree-pruner">Worktree Pruner</a></li>

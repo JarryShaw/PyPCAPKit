@@ -96,11 +96,20 @@ Actors and Roles
      - The workflows on :doc:`workflows`, read at job level.
      - Settles readiness by itself: green is necessary, not sufficient.
 
-**One GitHub account posts everything.** The coordinator posts under the owner's
-login, so an agent reading a thread cannot tell their comments apart. Every brief says
-so, and that the coordinator sets the labels by hand, so no agent reads them as
-automation. The coordinator tells the two apart by the ids of its own posts, which the
-post gate records (`Helper Scripts`_).
+**The coordinator writes to GitHub as a GitHub App**, *PyPCAPKit Agent*, installed on
+this repository alone and a bypass actor on the ``main`` and ``develop`` rulesets
+(:issue:`4311`). Its comments, labels, issues and pull requests, its cancels and
+re-runs of Actions runs, and its pushes, to ``main``, ``develop``, a pull request's
+branch or ``sync/main``, go out as ``pypcapkit-agent[bot]``, so a reader tells its
+posts from the owner's by their author. Every commit the coordinator or an agent writes
+names the App as author and committer; only the owner's merge of a pull request carries
+his name, as he ruled on :issue:`4311`. The coordinator acts with an installation token
+minted on its host from the App's private key, which never leaves the host
+(`Token Helper`_). Its posts from before the App are under the owner's login, so every
+brief says that on an older thread the author does not tell the two apart, and that the
+coordinator sets the labels by hand, so no agent reads them as automation. The
+coordinator knows its own posts by their ids, which the post gate records
+(`Helper Scripts`_).
 
 The Recurring Loops
 -------------------
@@ -121,9 +130,9 @@ re-creates a missing one from its file.
      - Writes
    * - Decision watch
      - 3 min
-     - comments past the watermark; the last human comment of every open
-       ``needs: decision`` item and pull request; inline review comments and review
-       bodies
+     - comments past the watermarks; the newest comment by a person or the
+       coordinator on every open ``needs: decision`` item and pull request; inline
+       review comments and review bodies
      - the post gate
      - reconciliation comments, state-label swaps, dispatches
    * - Board sweep
@@ -209,13 +218,14 @@ Decision Watch
 
 #. **Read past the watermark**, which is a comment id rather than a timestamp, since
    comment timestamps can go non-monotonic across a daylight-saving change and a
-   time cutoff then hides new comments. The watermark only ever advances to the
-   highest id a *read* returned, never to the id of a post just made, since a ruling can land between the
-   read and the post.
+   time cutoff then hides new comments. Inline review comments and reviews keep a
+   watermark each, since their ids are numbered apart from issue comments'. A watermark
+   only ever advances to the highest id a *read* returned, never to the id of a post
+   just made, since a ruling can land between the read and the post.
 #. **Read every open** ``needs: decision`` **item and every open pull request by
-   number**, taking its last human comment, whatever the watermark says. A repo-wide
-   newest-first read is buried by the coordinator's own bursts of posts, and this read
-   catches a ruling the watermark misses.
+   number**, taking its newest comment by a person or the coordinator, whatever the
+   watermark says. A repo-wide newest-first read is buried by the coordinator's own
+   bursts of posts, and this read catches a ruling the watermark misses.
 #. **Read the other channels.** Inline review comments and review bodies have their
    own endpoints, and a comment in an unsubmitted review is visible only through
    GraphQL. Read each inline comment's body, not its count, including on a pull
@@ -872,8 +882,9 @@ Briefs
    fix-round threshold; no other push or post, no label, reviewer request or notes store
    edit, and no changelog edit outside the release's central changelog pull request, a
    single-change patch release's own pull request or a direct change fixing a nit in an
-   existing entry; no sub-agents; no kill by pattern; labels are set by hand, and one
-   login posts everything;
+   existing entry; no sub-agents; no kill by pattern; labels are set by hand, and the
+   coordinator posts as ``pypcapkit-agent[bot]``, its posts from before the App under
+   the owner's login;
 *  the parallel streams and the files each owns, which are off limits;
 *  the prose budget -- the documentation rules apply to code comments too;
 *  what to report: each commit's sha as soon as it exists, so the cross-review starts
@@ -910,16 +921,24 @@ rebuild from its description.
 Decision Watch Reader
 ~~~~~~~~~~~~~~~~~~~~~
 
-*  **Input**: the watermark, a comment id.
+*  **Input**: the watermark, an issue comment's id. It keeps the inline and review
+   watermarks itself.
 *  Reads the repository's issue comments newest-first, a page of a hundred, and keeps
    those past the watermark. Each is tagged ``MINE`` if its id is in the own-post
-   file, ``BOT`` if a bot or Copilot wrote it, and ``NEW`` otherwise.
-*  Lists the open pull requests and the open ``needs: decision`` issues, and for each
-   prints any comment past the watermark that is neither the coordinator's nor a bot's.
+   file or the App wrote it, ``BOT`` if another login ending ``[bot]`` wrote it, and
+   ``NEW`` otherwise, ``Copilot``'s included, since `Decision Watch`_ reads it as a
+   channel event.
+*  Lists the open pull requests, reads every inline comment and review on each, and
+   keeps those past their kind's watermark, tagged the same way and marked ``INLINE``
+   or ``REVIEW``. A kind's watermark advances to the highest id of that kind it read,
+   on a run with no ``NEW`` of that kind or one the coordinator marks as having read
+   them. It prints these and the issue comments it kept in id order, each with its
+   tag, item and author.
 *  **Independently of the watermark**, prints ``NEW DECISION-OPEN`` for every decision
-   item whose newest human comment is not the coordinator's.
-*  Prints every open pull request's inline comments and non-empty review bodies.
-*  **Output** ends with the highest comment id it read.
+   item whose newest comment, ``BOT`` ones aside, is ``NEW``, so a reply as the App
+   closes it.
+*  **Output** ends with the inline and review watermarks, then the highest
+   issue-comment id it read.
 
 Post Gate
 ~~~~~~~~~
@@ -933,6 +952,16 @@ Post Gate
    own-post file, and moves the watermark to the highest id the *pre-post* read saw,
    never to its own post.
 *  Every comment goes through it; nothing posts around it.
+
+Token Helper
+~~~~~~~~~~~~
+
+*  **Input**: a command and its arguments.
+*  Mints an installation token for the App, from a JWT signed with its private key,
+   and caches it, minting a fresh one near expiry. It never prints the token.
+*  **Output**: the command's own, run with the token in its environment and as git's
+   credential, and the App as git's author and committer, so its ``gh`` calls, pushes
+   and commits act as the App.
 
 Sweep Enumerator
 ~~~~~~~~~~~~~~~~
@@ -992,9 +1021,10 @@ Bootstrapping a New Coordinator
 #. **Tooling**: an authenticated ``gh`` with write access; the repository's virtual
    environment for tests, never installed into while agents use it; a separate one
    built from :file:`docs/requirements.txt` for any docs build; a scratch directory
-   outside the repository.
-#. **State**: initialise the watermark to the newest comment id, and an empty
-   own-post file.
+   outside the repository; the App installed on the repository and its private key on
+   the host, so the coordinator posts and pushes as the App (`Token Helper`_).
+#. **State**: initialise the watermark to the newest issue-comment id, the inline and
+   review watermarks to the newest id of each kind, and an empty own-post file.
 #. **Helpers**: write the scripts above, and dry-run the pruner.
 #. **Policy files**: one per loop, plus the worker and reviewer brief templates, with
    the list of parallel streams in the worker's.
