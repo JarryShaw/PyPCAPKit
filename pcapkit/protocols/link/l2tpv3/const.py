@@ -4,7 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['CONTROL_HEADER_LENGTH', 'LENGTH_BIT', 'SEQUENCE_BIT', 'CONTROL_RESERVED', 'DATA_RESERVED']
 
@@ -34,7 +34,7 @@ DATA_RESERVED = 0x7FF0
 #: (``'session_id'``). Wireshark reads each unchecked
 #: (:file:`dissectors/packet-l2tp.c`), and DPKT and Scapy are as unset
 #: (:ref:`mimic-mode-l2tpv3`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('control_bits', 'wireshark', 'accept'),
     Rule('session_id', 'wireshark', 'accept'),
 )

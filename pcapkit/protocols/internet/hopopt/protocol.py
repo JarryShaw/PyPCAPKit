@@ -773,7 +773,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                     if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
                         if code == Enum_Option.PadN:  # yet report a pad that is not zeros (#3945)
                             check_padding(schema[2:], name=f'{self.alias}: [OptNo {code}]',
-                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                                          verdict=engine_verdict(_MIMIC_PADN.options))
                         continue
 
                     opt = schema  # type: bytes | Schema_Option
@@ -786,7 +786,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                         # without a pad holds its field, not octets, so it is silent.
                         if code == Enum_Option.PadN and isinstance(pad, bytes):
                             check_padding(pad, name=f'{self.alias}: [OptNo {code}]',
-                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                                          verdict=engine_verdict(_MIMIC_PADN.options))
                         continue
 
                     opt = schema
@@ -808,11 +808,11 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                     if code in (Enum_Option.Pad1, Enum_Option.PadN):  # ignore padding options by default
                         if code == Enum_Option.PadN:  # yet report a pad that is not zeros (#3945)
                             check_padding(args.get('pad', b''), name=f'{self.alias}: [OptNo {code}]',
-                                          verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                                          verdict=engine_verdict(_MIMIC_PADN.options))
                             model = getattr(args.get('opt'), 'pad', None)  # the data model's, which it builds
                             if isinstance(model, bytes):
                                 check_padding(model, name=f'{self.alias}: [OptNo {code}]',
-                                              verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                                              verdict=engine_verdict(_MIMIC_PADN.options))
                         continue
 
                     opt = meth(code, **args)
@@ -969,7 +969,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
             # NOTE: A schema built without its padding holds the field, not octets, so is silent.
             if isinstance(schema.pad, bytes):
                 check_padding(schema.pad, name=f'{self.alias}: [OptNo {code}]',
-                              verdict=engine_verdict(_MIMIC_PADN, 'options'))
+                              verdict=engine_verdict(_MIMIC_PADN.options))
 
         opt = Data_PadOption(
             type=schema.type,
@@ -1187,7 +1187,7 @@ class HOPOPT(IPv6_Ext[Data_HOPOPT, Schema_HOPOPT],
                     or (tid_type == Enum_TaggerID.IPv6 and tid_len != 15):
                 nonconforming(f'{self.alias}: [OptNo {schema.type}] invalid TaggerID length: '
                               f'{tid_len} for type {tid_type.name}',
-                              mimic=engine_verdict(_MIMIC_OPTIONS, 'tid_len'))
+                              mimic=engine_verdict(_MIMIC_OPTIONS.tid_len))
 
             opt = Data_SMFIdentificationBasedDPDOption(
                 type=schema.type,

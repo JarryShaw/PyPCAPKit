@@ -457,7 +457,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         if elided and isinstance(dst_val, ipaddress.IPv4Address):
             anomalous(f'IPv6-Route: [TypeNo {Enum_Routing.RPL_Source_Route_Header}] behind IPv4, with no IPv6 '
                       'Destination Address for the prefix CmprI or CmprE elides',
-                      mimic=engine_verdict(_MIMIC_RULES, 'rpl_elided'))
+                      mimic=engine_verdict(_MIMIC_RULES.rpl_elided))
 
         self.ip = addr
         return self

@@ -6,7 +6,7 @@
 """
 
 from pcapkit.const.dhcp.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['HEADER_LENGTH', 'MAGIC_COOKIE', 'SNAME_LENGTH', 'FILE_LENGTH', 'CHADDR_LENGTH', 'MINIMUMS', 'SIZES']
 
@@ -84,7 +84,7 @@ SIZES = {
 #: another Length, but its handlers read an Option Overload or a DHCP Message Type
 #: of an octet or more, and a Client Machine Identifier of any Length, silently,
 #: and refuse a DHCP Message Type of no octets, which they read past.
-_MIMIC_SIZES = Rules(
+_MIMIC_SIZES = RuleSet(
     *(Rule(code, ('dpkt', 'scapy'), 'accept') for code in SIZES),
     Rule(Enum_Option.Overload, 'wireshark', (1, False)),
     Rule(Enum_Option.DHCP_Msg_Type, 'wireshark', (1, False, (), (0,))),

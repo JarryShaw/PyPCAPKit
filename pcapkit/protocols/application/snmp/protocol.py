@@ -76,7 +76,7 @@ from pcapkit.protocols.application.snmp.data import Value as Data_Value
 from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra
 
@@ -88,7 +88,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import Site, Verdict
 
 __all__ = ['SNMP', 'ValueType', 'load_pycrate']
 
@@ -168,12 +168,15 @@ def load_pycrate(action: 'str') -> 'Any':
     return _PYCRATE
 
 
-def _rules(table: 'Mapping[str, Mapping[str, Verdict]]') -> 'Rules':
+def _rules(table: 'Mapping[str, Mapping[str, Verdict]]', empty: 'Iterable[str]' = ()) -> 'RuleSet':
     """A member's verdicts, given as its ``const`` module's ``{site: {engine:
-    verdict}}`` table, as the :class:`~pcapkit.utilities.conformance.Rules` its
-    ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`."""
-    return Rules(*(Rule(site, engine, verdict) for site, engines in table.items()
-                   for engine, verdict in engines.items()))
+    verdict}}`` table, as the :class:`~pcapkit.utilities.conformance.RuleSet` its
+    ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`: a
+    site with no engine, and each of ``empty``, a base's site the member reads with
+    no record, is declared empty."""
+    return RuleSet(*(Rule(site, engine, verdict) for site, engines in table.items()
+                     for engine, verdict in engines.items()),
+                   empty=(*(site for site, engines in table.items() if not engines), *empty))
 
 
 def _unbounded(spec: 'Any') -> 'Any':
@@ -277,7 +280,8 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
     #: Each site's verdicts, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: each member that
     #: checks a site has its own, so a site a member shares reads that member's.
-    _mimic = Rules()
+    if TYPE_CHECKING:
+        _mimic: 'RuleSet'
 
     ##########################################################################
     # Properties.
@@ -642,10 +646,10 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 pending.extend(node[4])
         if indefinite:
             report(f'{type(self).__name__}: invalid encoding: an indefinite length, where only '
-                   'the definite form is used', verdict=engine_verdict(self._mimic, 'definite'))
+                   'the definite form is used', verdict=engine_verdict(self._mimic.definite))
         if any(leaf[1] for leaf in leaves):
             report(f'{type(self).__name__}: invalid encoding: a constructed encoding of a simple '
-                   'type, where only the primitive form is used', verdict=engine_verdict(self._mimic, 'primitive'))
+                   'type, where only the primitive form is used', verdict=engine_verdict(self._mimic.primitive))
 
     def _read_pdu(self, choice: 'tuple[str, dict[str, Any]]', tag: 'int') -> 'Data_PDU | Data_BulkPDU':
         """Read a ``PDUs`` alternative (:rfc:`3416#section-3`).
@@ -751,9 +755,9 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
 
         """
         if isinstance(pdu, Data_BulkPDU):
-            self._check_range(pdu.request_id, 'request-id', SNMP_INT32_MIN, SNMP_INT32_MAX, 'bound')
-            self._check_range(pdu.non_repeaters, 'non-repeaters', 0, SNMP_MAX_BINDINGS, 'bound')
-            self._check_range(pdu.max_repetitions, 'max-repetitions', 0, SNMP_MAX_BINDINGS, 'bound')
+            self._check_range(pdu.request_id, 'request-id', SNMP_INT32_MIN, SNMP_INT32_MAX, self._mimic.bound)
+            self._check_range(pdu.non_repeaters, 'non-repeaters', 0, SNMP_MAX_BINDINGS, self._mimic.bound)
+            self._check_range(pdu.max_repetitions, 'max-repetitions', 0, SNMP_MAX_BINDINGS, self._mimic.bound)
         else:
             self._check_range(pdu.request_id, 'request-id', SNMP_INT32_MIN, SNMP_INT32_MAX,
                               self._integer_site(contents[0]))
@@ -775,7 +779,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         syntax, content = value.syntax, value.value
         kind = SNMP_VALUE_TYPES[syntax]
         if syntax == ValueType.INTEGER:
-            self._check_range(cast('int', content), kind, SNMP_INT32_MIN, SNMP_INT32_MAX, 'integer32')
+            self._check_range(cast('int', content), kind, SNMP_INT32_MIN, SNMP_INT32_MAX, self._mimic.integer32)
         elif syntax in (ValueType.COUNTER, ValueType.TICKS, ValueType.UNSIGNED):
             self._check_range(cast('int', content), kind, 0, SNMP_UINT32_MAX,
                               self._range_site(octets, signed=syntax == ValueType.UNSIGNED))
@@ -784,14 +788,14 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                               self._range_site(octets, signed=False))
         elif syntax == ValueType.STRING and len(cast('bytes', content)) > SNMP_STRING_MAX:
             report(f'{type(self).__name__}: invalid {kind}: {len(cast("bytes", content))} '
-                   f'octets, past {SNMP_STRING_MAX}', verdict=engine_verdict(self._mimic, 'string'))
+                   f'octets, past {SNMP_STRING_MAX}', verdict=engine_verdict(self._mimic.string))
         elif syntax == ValueType.ADDRESS and isinstance(content, bytes):
             report(f'{type(self).__name__}: invalid {kind}: {len(content)} octet(s), not '
-                   f'{SNMP_ADDRESS_LENGTH}', verdict=engine_verdict(self._mimic, 'address'))
+                   f'{SNMP_ADDRESS_LENGTH}', verdict=engine_verdict(self._mimic.address))
         elif syntax == ValueType.OBJECT:
             self._check_oid(cast('tuple[int, ...]', content), kind, named=False)
 
-    def _check_range(self, value: 'int', name: 'str', low: 'int', high: 'int', site: 'str') -> 'None':
+    def _check_range(self, value: 'int', name: 'str', low: 'int', high: 'int', site: 'Site') -> 'None':
         """Report an INTEGER outside its range.
 
         Args:
@@ -804,7 +808,7 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         if not low <= value <= high:
             report(f'{type(self).__name__}: invalid {name}: {value}, past {low} to {high}',
-                   verdict=engine_verdict(self._mimic, site))
+                   verdict=engine_verdict(site))
 
     def _check_oid(self, arcs: 'tuple[int, ...]', name: 'str', *, named: 'bool') -> 'None':
         """Report an OBJECT IDENTIFIER of more than 128 sub-identifiers, or one past
@@ -820,22 +824,20 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         large = [arc for arc in arcs if arc > SNMP_UINT32_MAX]
         if large:
             report(f'{type(self).__name__}: invalid {name}: sub-identifier {large[0]}, past '
-                   f'{SNMP_UINT32_MAX}', verdict=engine_verdict(self._mimic, 'oid_name' if named else 'oid'))
+                   f'{SNMP_UINT32_MAX}', verdict=engine_verdict(self._mimic.oid_name if named else self._mimic.oid))
         elif len(arcs) > SNMP_OID_ARCS:
             report(f'{type(self).__name__}: invalid {name}: {len(arcs)} sub-identifiers, past '
-                   f'{SNMP_OID_ARCS}', verdict=engine_verdict(self._mimic, 'oid'))
+                   f'{SNMP_OID_ARCS}', verdict=engine_verdict(self._mimic.oid))
 
-    @staticmethod
-    def _integer_site(octets: 'bytes') -> 'str':
+    def _integer_site(self, octets: 'bytes') -> 'Site':
         """The mimic site of a PDU's request-id or error-index, by the octets
         Wireshark reads: ``'integer'`` where it reads them, up to
         :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64`, or one
         more, a leading zero; ``'integer_long'`` past that, which it flags."""
         fits = len(octets) <= SNMP_MIMIC_INT64 or (len(octets) == SNMP_MIMIC_INT64 + 1 and octets[0] == 0)
-        return 'integer' if fits else 'integer_long'
+        return self._mimic.integer if fits else self._mimic.integer_long
 
-    @staticmethod
-    def _range_site(octets: 'bytes', *, signed: 'bool') -> 'str':
+    def _range_site(self, octets: 'bytes', *, signed: 'bool') -> 'Site':
         """The mimic site of a Counter32, TimeTicks, Counter64 or Unsigned32, by the
         octets Wireshark reads.
 
@@ -853,8 +855,8 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         if len(octets) <= SNMP_MIMIC_INT64 or (not signed and len(octets) == SNMP_MIMIC_INT64 + 1
                                                and octets[0] == 0):
-            return 'range'
-        return 'range_long'
+            return self._mimic.range
+        return self._mimic.range_long
 
     def _read_value(self, choice: 'tuple[str, Any]') -> 'Data_Value':
         """Read a variable binding's value.

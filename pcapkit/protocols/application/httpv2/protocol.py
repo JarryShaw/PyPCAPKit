@@ -110,7 +110,7 @@ from pcapkit.protocols.application.httpv2.schema import \
     WindowUpdateFrame as Schema_WindowUpdateFrame
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -298,7 +298,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
     #: reads past, as :attr:`HTTP._mimic
     #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
     #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
-    _mimic = Rules(
+    _mimic = RuleSet(
         # A frame on a stream its type is not sent on (RFC 9113, section 6).
         Rule('stream', ('wireshark', 'dpkt', 'scapy'), 'accept'),
         # A SETTINGS ACK with settings, or a SETTINGS Length no multiple of 6 (section 6.5).
@@ -475,7 +475,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         rules = _HTTP2_FRAME_RULES.get(int(schema.type))
         sid = schema.stream['sid']
         if rules is not None and rules[1] is not None and bool(sid) is not rules[1]:
-            self._conform('stream', f'HTTP/2: [Type {schema.type}] invalid stream identifier: {sid}')
+            self._conform(self._mimic.stream, f'HTTP/2: [Type {schema.type}] invalid stream identifier: {sid}')
 
         name = self._lookup_registry(self.__frame__, schema.type)
         if isinstance(name, str):
@@ -1041,7 +1041,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         """
         if header.length % 6:
-            self._conform('settings', f'HTTP/2: [Type {header.type}] invalid length: '
+            self._conform(self._mimic.settings, f'HTTP/2: [Type {header.type}] invalid length: '
                                       f'{header.length}, not a multiple of 6')
 
         flag = Data_SettingsFrameFlags(
@@ -1052,19 +1052,19 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         })
 
         if flag.ACK and header.length != 0:
-            self._conform('ack', f'HTTP/2: [Type {header.type}] invalid length for an ACK: {header.length}')
+            self._conform(self._mimic.ack, f'HTTP/2: [Type {header.type}] invalid length for an ACK: {header.length}')
 
         # NOTE: Only the settings the data holds whole; one a capture cut is read as zeros past it.
         record = cut_at(schema)
         for setting in schema.settings if record is None else schema.settings[:record.count // 6]:
             if setting.id == Enum_Setting.ENABLE_PUSH and setting.value not in (0, 1):
-                self._conform('enable_push', f'HTTP/2: [Type {header.type}] invalid '
+                self._conform(self._mimic.enable_push, f'HTTP/2: [Type {header.type}] invalid '
                                              f'SETTINGS_ENABLE_PUSH: {setting.value}')
             elif setting.id == Enum_Setting.INITIAL_WINDOW_SIZE and setting.value > 0x7FFFFFFF:
-                self._conform('window_size', f'HTTP/2: [Type {header.type}] invalid '
+                self._conform(self._mimic.window_size, f'HTTP/2: [Type {header.type}] invalid '
                                              f'SETTINGS_INITIAL_WINDOW_SIZE: {setting.value}')
             elif setting.id == Enum_Setting.MAX_FRAME_SIZE and not 0x4000 <= setting.value <= 0xFFFFFF:
-                self._conform('frame_size', f'HTTP/2: [Type {header.type}] invalid '
+                self._conform(self._mimic.frame_size, f'HTTP/2: [Type {header.type}] invalid '
                                             f'SETTINGS_MAX_FRAME_SIZE: {setting.value}')
 
         # NOTE: Every pair, not a mapping: an identifier may repeat and applies in order
@@ -1136,7 +1136,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
             self._check_padding(header, schema.pad_len, 5)
         promised = schema.stream['sid']
         if not promised or promised % 2:
-            self._conform('promised', f'HTTP/2: [Type {header.type}] invalid promised stream identifier: '
+            self._conform(self._mimic.promised, f'HTTP/2: [Type {header.type}] invalid promised stream identifier: '
                                       f'{promised}')
 
         data = Data_PushPromiseFrame(
@@ -1289,7 +1289,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         """
         self._check_size(header)
         if header.length >= 4 and not schema.size['incr']:
-            self._conform('increment', f'HTTP/2: [Type {header.type}] invalid window size increment: 0')
+            self._conform(self._mimic.increment, f'HTTP/2: [Type {header.type}] invalid window size increment: 0')
 
         data = Data_WindowUpdateFrame(
             length=header.length,
@@ -2047,7 +2047,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         """
         size = _HTTP2_FRAME_SIZE[header.type]
         if header.length != size:
-            self._conform('short' if header.length < size else 'long',
+            self._conform(self._mimic.short if header.length < size else self._mimic.long,
                           f'HTTP/2: [Type {header.type}] invalid length: {header.length}, not {size}',
                           header.type)
 
@@ -2063,7 +2063,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
 
         """
         if pad_len > header.length - fixed:
-            self._conform('padding', f'HTTP/2: [Type {header.type}] invalid pad length: {pad_len}, '
+            self._conform(self._mimic.padding, f'HTTP/2: [Type {header.type}] invalid pad length: {pad_len}, '
                                      f'past the {header.length - fixed} octet(s) left')
 
     def _check_dependency(self, header: 'Schema_HTTP', dependency: 'int') -> 'None':
@@ -2076,7 +2076,7 @@ class HTTPv2(HTTPBase[Data_HTTP, Schema_HTTP],
         """
         sid = header.stream['sid']
         if sid and dependency == sid:
-            self._conform('dependency', f'HTTP/2: [Type {header.type}] stream {sid} depends on itself')
+            self._conform(self._mimic.dependency, f'HTTP/2: [Type {header.type}] stream {sid} depends on itself')
 
     @staticmethod
     def _read_http_flags(schema: 'Schema_FrameType') -> 'Data_Flags':

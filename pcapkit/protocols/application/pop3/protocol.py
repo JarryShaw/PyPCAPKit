@@ -343,9 +343,9 @@ class POP3(Application[Data_POP3, Schema_POP3],
         text = None if raw is None else self._decode_text(raw, 'utf-8')
         if report and len(first) + 2 > POP3_STATUS_MAX:
             nonconforming(f'POP3: invalid status line length: {len(first) + 2}',
-                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
+                          mimic=engine_verdict(_MIMIC_RULES.pop3))
         if report and isinstance(text, bytes):
-            nonconforming('POP3: invalid status text: not UTF-8', mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
+            nonconforming('POP3: invalid status text: not UTF-8', mimic=engine_verdict(_MIMIC_RULES.pop3))
         # NOTE: A response code is ASCII, so Latin-1 matches it in text that is not UTF-8 too.
         code = None if raw is None else POP3_RESP_CODE.match(raw.decode('latin-1'))
         return Data_Response(
@@ -401,7 +401,7 @@ class POP3(Application[Data_POP3, Schema_POP3],
             return None
         challenge = match.group('challenge')
         if report and POP3_BASE64.match(challenge) is None:
-            nonconforming('POP3: invalid challenge: not Base64', mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
+            nonconforming('POP3: invalid challenge: not Base64', mimic=engine_verdict(_MIMIC_RULES.pop3))
         return Data_Challenge(
             type=Type.CHALLENGE,
             challenge=self._decode_text(challenge, 'ascii'),
@@ -445,10 +445,10 @@ class POP3(Application[Data_POP3, Schema_POP3],
         args = tuple(self._decode_text(arg, encoding) for arg in match.group('args').split(b' ')[1:])
         if report and len(lines[0]) + 2 > POP3_COMMAND_MAX:
             nonconforming(f'POP3: invalid command line length: {len(lines[0]) + 2}',
-                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
+                          mimic=engine_verdict(_MIMIC_RULES.pop3))
         if report and any(isinstance(arg, bytes) for arg in args):
             nonconforming(f'POP3: invalid parameter: not {encoding.upper()}',
-                          mimic=engine_verdict(_MIMIC_RULES, 'pop3'))
+                          mimic=engine_verdict(_MIMIC_RULES.pop3))
         return Data_Command(
             type=Type.COMMAND,
             cmmd=cmmd,

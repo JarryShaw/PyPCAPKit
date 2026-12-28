@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The Length tables ``check_length`` reads are ``Rule`` records of a ``Rules`` table.
+"""The Length tables ``check_length`` reads are ``Rule`` records of a ``RuleSet`` table.
 
 GitHub issue #4229, #4225's Q4 (a): PPP's ``_MIMIC_OPTION_LENGTH``, DHCP's
 ``_MIMIC_SIZES`` and DCCP's ``_MIMIC_OPTION_LENGTHS`` give each engine's rule at a
@@ -24,7 +24,7 @@ from pcapkit.const.ppp.protocol import Protocol as PPP_Protocol
 from pcapkit.protocols.application.dhcp import const as dhcp
 from pcapkit.protocols.link.ppp import const as ppp
 from pcapkit.protocols.transport.dccp import const as dccp
-from pcapkit.utilities.conformance import Rules
+from pcapkit.utilities.conformance import RuleSet
 
 #: Test tier (#1958): per-protocol table checks, interpreter-independent pure Python.
 __tier__ = 'LATEST'
@@ -124,22 +124,22 @@ DCCP = {
 }
 
 
-def snapshot(table: 'Rules') -> 'dict[object, dict[str, object]]':
+def snapshot(table: 'RuleSet') -> 'dict[object, dict[str, object]]':
     """Each engine's verdict at each site ``table`` holds a record for, where it gives one."""
     found = {}  # type: dict[object, dict[str, object]]
     for site in dict.fromkeys(rule.site for rule in table):
-        verdicts = ((engine, table.verdict(site, engine)) for engine in ENGINES)
+        verdicts = ((engine, table[site].verdict(engine)) for engine in ENGINES)
         found[site] = {engine: verdict for engine, verdict in verdicts if verdict is not None}
     return found
 
 
 class TableTests(unittest.TestCase):
-    """Each table is a ``Rules`` table, and gives every engine's rule its mapping gave."""
+    """Each table is a ``RuleSet`` table, and gives every engine's rule its mapping gave."""
 
     def test_each_table_is_rules(self) -> None:
         for table in (ppp._MIMIC_OPTION_LENGTH, dhcp._MIMIC_SIZES, dccp._MIMIC_OPTION_LENGTHS):
             with self.subTest(table=table):
-                self.assertIsInstance(table, Rules)
+                self.assertIsInstance(table, RuleSet)
 
     def test_every_verdict(self) -> None:
         for table, expected in ((ppp._MIMIC_OPTION_LENGTH, PPP), (dhcp._MIMIC_SIZES, DHCP),

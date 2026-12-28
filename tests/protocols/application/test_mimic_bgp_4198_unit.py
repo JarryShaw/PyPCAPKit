@@ -121,7 +121,7 @@ class BGPTableTests(unittest.TestCase):
         for args, verdicts in CLASSFUL:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES, *args), verdicts.get(value))  # type: ignore[arg-type]
+                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
 
     def test_bgpv4(self) -> None:
         from pcapkit.protocols.application.bgpv4.protocol import _MIMIC_RULES, BGPv4
@@ -133,7 +133,7 @@ class BGPTableTests(unittest.TestCase):
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
                     expected = verdicts.get(value)  # type: ignore[arg-type]
-                    self.assertEqual(engine_verdict(_MIMIC_RULES, *given), expected)
+                    self.assertEqual(engine_verdict(_MIMIC_RULES[given[0]], *given[1:]), expected)
 
 
 class BGPClassfulMarkerTests(unittest.TestCase):

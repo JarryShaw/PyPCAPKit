@@ -566,29 +566,29 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             scoped: msgData, as :meth:`read` reads it.
 
         """
-        self._check_range(header['msgID'], 'msgID', 0, SNMP_INT32_MAX, 'bound')
-        self._check_range(header['msgMaxSize'], 'msgMaxSize', SNMPV3_MAX_SIZE_MIN, SNMP_INT32_MAX, 'bound')
+        self._check_range(header['msgID'], 'msgID', 0, SNMP_INT32_MAX, self._mimic.bound)
+        self._check_range(header['msgMaxSize'], 'msgMaxSize', SNMPV3_MAX_SIZE_MIN, SNMP_INT32_MAX, self._mimic.bound)
         size = len(header['msgFlags'])
         if size != SNMPV3_FLAGS_LENGTH:
             report(f'SNMPv3: invalid msgFlags: {size} octet(s), not {SNMPV3_FLAGS_LENGTH}',
-                   verdict=engine_verdict(self._mimic, 'flags_size'))
+                   verdict=engine_verdict(self._mimic.flags_size))
         if flags.reserved:
             report(f'SNMPv3: invalid msgFlags: reserved bits {flags.reserved:#x} set',
-                   verdict=engine_verdict(self._mimic, 'reserved'))
+                   verdict=engine_verdict(self._mimic.reserved))
         if flags.priv and not flags.auth:
             report('SNMPv3: invalid msgFlags: the privFlag without the authFlag',
-                   verdict=engine_verdict(self._mimic, 'level'))
+                   verdict=engine_verdict(self._mimic.level))
         if flags.priv == isinstance(scoped, Data_ScopedPDU):
             form = 'a plaintext ScopedPDU' if flags.priv else 'an encryptedPDU'
             state = 'set' if flags.priv else 'clear'
             report(f'SNMPv3: invalid msgData: {form} with the privFlag {state}',
-                   verdict=engine_verdict(self._mimic, 'privacy'))
+                   verdict=engine_verdict(self._mimic.privacy))
         if isinstance(scoped, Data_ScopedPDU):
             confirmed = int(scoped.pdu.type) in SNMPV3_CONFIRMED
             if flags.reportable != confirmed:
                 report(f'SNMPv3: invalid msgFlags: the reportableFlag {int(flags.reportable)} '
-                       f'for a {scoped.pdu.type.name}', verdict=engine_verdict(self._mimic, 'reportable'))
-        self._check_range(header['msgSecurityModel'], 'msgSecurityModel', 1, SNMP_INT32_MAX, 'bound')
+                       f'for a {scoped.pdu.type.name}', verdict=engine_verdict(self._mimic.reportable))
+        self._check_range(header['msgSecurityModel'], 'msgSecurityModel', 1, SNMP_INT32_MAX, self._mimic.bound)
 
     def _check_usm(self, usm: 'Data_USM') -> 'None':
         """Report a field of ``UsmSecurityParameters`` breaking its rule
@@ -598,16 +598,16 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
             usm: The ``UsmSecurityParameters``.
 
         """
-        self._check_range(usm.engine_boots, 'msgAuthoritativeEngineBoots', 0, SNMP_INT32_MAX, 'bound')
-        self._check_range(usm.engine_time, 'msgAuthoritativeEngineTime', 0, SNMP_INT32_MAX, 'bound')
+        self._check_range(usm.engine_boots, 'msgAuthoritativeEngineBoots', 0, SNMP_INT32_MAX, self._mimic.bound)
+        self._check_range(usm.engine_time, 'msgAuthoritativeEngineTime', 0, SNMP_INT32_MAX, self._mimic.bound)
         if len(usm.user_name) > SNMPV3_USER_NAME_MAX:
             report(f'SNMPv3: invalid msgUserName: {len(usm.user_name)} octets, past '
-                   f'{SNMPV3_USER_NAME_MAX}', verdict=engine_verdict(self._mimic, 'user_name'))
+                   f'{SNMPV3_USER_NAME_MAX}', verdict=engine_verdict(self._mimic.user_name))
         elif not usm.user_name:
             # NOTE: RFC 3414 allows it, as discovery sends it; Wireshark's SIZE(1..32) flags
             # it, which the mimic owes as a warning, never a refusal (#3359).
             report('SNMPv3: msgUserName: empty, which Wireshark flags', refused=None,
-                   verdict=engine_verdict(self._mimic, 'user_name_empty'))
+                   verdict=engine_verdict(self._mimic.user_name_empty))
 
     def _make_flag(self, value: 'Any', name: 'str') -> 'bool':
         """Check a msgFlags bit given to :meth:`make`.

@@ -26,7 +26,7 @@ from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.family import VersionedBase
-from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.link import _MIMIC_CDP, Link
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -373,7 +373,7 @@ class LinuxSLL(VersionedBase[_PT, _ST], Link[_PT, _ST], Generic[_PT, _ST]):  # p
         elif arphrd_type in self.__proto__:
             protocol = self._lookup_next_layer(self.__proto__, arphrd_type)
         else:
-            return self._import_ethertype(proto, length, site='ethertype', packet=packet)
+            return self._import_ethertype(proto, length, site=_MIMIC_CDP.ethertype, packet=packet)
 
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,

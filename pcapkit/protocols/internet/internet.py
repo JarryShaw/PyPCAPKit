@@ -25,7 +25,7 @@ from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
 from pcapkit.utilities.contextvars import frame_length, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -53,7 +53,7 @@ _exthdr_rebuilt = contextvars.ContextVar('_exthdr_rebuilt', default=0)
 #: another extension header (``'extension'``), or named by a carrier other than
 #: IPv6, as IPv4 (``'carrier'``), where neither DPKT nor Scapy reads one
 #: (:issue:`3975`).
-_MIMIC_HOPOPT_PLACEMENT = Rules(
+_MIMIC_HOPOPT_PLACEMENT = RuleSet(
     Rule('extension', 'wireshark', 'flag'),
     Rule('extension', ('dpkt', 'scapy'), 'accept'),
     Rule('carrier', 'wireshark', 'flag'),
@@ -546,7 +546,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             if header is None or not field_cut(header, 'proto' if 'proto' in header.__fields__ else 'next'):
                 report(f'{self.alias}: Hop-by-Hop Options header follows {self.alias}, where RFC 8200 allows '
                        'one only immediately after an IPv6 header',
-                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'carrier'))
+                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT.carrier))
 
         # NOTE: The length this layer hands on bounds the payload, so a cut past it is none of
         # the next layer's (#2653); a layer declaring none hands the frame's cut on (#2689).

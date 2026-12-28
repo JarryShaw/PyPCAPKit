@@ -229,7 +229,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             raise ProtocolError(f'{self.alias}: unsupported mode: {mode}, reserved for private use')
         self._alias = f'NTPv{version}'
         if mode == Enum_Mode.Reserved_0:
-            report(f'{self.alias}: invalid mode: 0, which is reserved', verdict=engine_verdict(_NTP_MIMIC, 'mode'))
+            report(f'{self.alias}: invalid mode: 0, which is reserved', verdict=engine_verdict(_NTP_MIMIC.mode))
 
         signed = version < 4
         ntp = Data_NTPMessage(
@@ -471,7 +471,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         if b'\x00' in text or not all(0x20 <= octet <= 0x7E for octet in text):
             name = 'kiss code' if stratum == 0 and version == 4 else 'reference identifier'
             report(f'{self.alias}: invalid {name}: {value!r}, not zero-padded ASCII',
-                   verdict=engine_verdict(_NTP_MIMIC, 'reference_id'))
+                   verdict=engine_verdict(_NTP_MIMIC.reference_id))
             return value
         # NOTE: Looked up by value, as ``get()`` looks a str up by name first.
         if stratum == 0 and version == 4:
@@ -590,10 +590,10 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
         size = int.from_bytes(span[2:4], 'big')
         if size < NTP_EXTENSION_MIN:
             report(f'{self.alias}: invalid extension field length: {size}, '
-                   f'short of {NTP_EXTENSION_MIN} octets', verdict=engine_verdict(_NTP_MIMIC, 'extension_short'))
+                   f'short of {NTP_EXTENSION_MIN} octets', verdict=engine_verdict(_NTP_MIMIC.extension_short))
         elif size % 4:
             report(f'{self.alias}: invalid extension field length: {size}, not a multiple of 4',
-                   verdict=engine_verdict(_NTP_MIMIC, 'extension_unaligned'))
+                   verdict=engine_verdict(_NTP_MIMIC.extension_unaligned))
         return Data_ExtensionField(type=Enum_ExtensionField.get(code), length=size, value=span[4:])
 
     def _make_extension_fields(self, fields: 'Iterable[Data_ExtensionField | Mapping[str, Any]]') -> 'list[bytes]':

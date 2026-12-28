@@ -147,13 +147,13 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             raise ProtocolError(f'ForCES: invalid length: {words} word(s) of {len(data)} octet(s)')
         if rsvd:
             nonconforming(f'ForCES: invalid rsvd field: {rsvd:#x}, not zero',
-                          mimic=engine_verdict(_MIMIC_RULES, 'forces'))
+                          mimic=engine_verdict(_MIMIC_RULES.forces))
 
         kind = Enum_MessageType.get(data[1])
         correlator = int.from_bytes(data[12:20], 'big')
         if correlator and data[1] == FORCES_TEARDOWN:
             nonconforming(f'ForCES: invalid correlator: {correlator:#018x} of {kind.name}, not zero',
-                          mimic=engine_verdict(_MIMIC_RULES, 'forces'))
+                          mimic=engine_verdict(_MIMIC_RULES.forces))
         bits = int.from_bytes(data[20:24], 'big')
         flags = Data_Flags(**{name: (bits >> shift) & ((1 << width) - 1)
                               for name, (shift, width) in FORCES_FLAGS.items()})
@@ -162,7 +162,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
         for code, size_, value, padding in self._read_tlvs(data[FORCES_HEADER_LENGTH:]):
             tlv_type = Enum_TLVType.get(code)
             report(f'ForCES: unknown TLV type: {code:#06x} at the top level',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'tlv_type', code))
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES.tlv_type, code))
             if code != FORCES_LFBSELECT:
                 tlvs.append(Data_TLV(type=tlv_type, length=size_, value=value, padding=padding))
                 continue
@@ -171,7 +171,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             operations = []  # type: list[Data_OperTLV]
             for oper, oper_size, oper_value, oper_padding in self._read_tlvs(value[8:]):
                 report(f'ForCES: unsupported OPER-TLV type: {oper:#06x}',
-                       refused=None, verdict=engine_verdict(_MIMIC_RULES, 'oper_tlv_type', oper))
+                       refused=None, verdict=engine_verdict(_MIMIC_RULES.oper_tlv_type, oper))
                 operations.append(Data_OperTLV(type=Enum_OperTLVType.get(oper), length=oper_size,
                                                value=oper_value, padding=oper_padding))
             tlvs.append(Data_LFBSelectTLV(type=tlv_type, length=size_,
@@ -324,7 +324,7 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
             padding = data[pos + size:end]
             if any(padding):
                 nonconforming(f'ForCES: invalid padding: {padding!r} is not zeros',
-                              mimic=engine_verdict(_MIMIC_RULES, 'forces'))
+                              mimic=engine_verdict(_MIMIC_RULES.forces))
             tlvs.append((code, size, data[pos + FORCES_TLV_LENGTH:pos + size], padding))
             pos = end
         return tlvs

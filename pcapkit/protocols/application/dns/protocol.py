@@ -81,7 +81,7 @@ from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepa
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -239,7 +239,7 @@ def _dpkt_name_length(size: 'int') -> 'bool':
 #: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-dns` lists (:issue:`4198`).
-_DNS_MIMIC = Rules(
+_DNS_MIMIC = RuleSet(
     Rule('name_pointer', ('wireshark', 'scapy'), 'accept'),
     Rule('name_pointer', 'dpkt', 'refuse'),
     Rule('name_length', ('wireshark', 'scapy'), 'accept'),
@@ -1769,12 +1769,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             # expand_dns_name and dns_get_str follow it silently.
             report(f'{self.alias}: invalid domain name: compression pointer at offset {forward[0]} '
                    f'refers to offset {forward[1]}, not a prior one',
-                   verdict=engine_verdict(_DNS_MIMIC, 'name_pointer'))
+                   verdict=engine_verdict(_DNS_MIMIC.name_pointer))
         size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return
         report(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}',
-               verdict=engine_verdict(_DNS_MIMIC, 'name_length', size))
+               verdict=engine_verdict(_DNS_MIMIC.name_length, size))
 
     def _read_dns_opt(self, name: 'Data_Name', udp_payload_size: 'int', ttl: 'int',
                       rdata: 'bytes') -> 'Data_OPT':

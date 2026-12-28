@@ -1750,5 +1750,5 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         # NOTE: A Length the cut left as zero declares nothing to check (#3832).
         if lengths is None or cut_on_its_own(schema, 'length'):
             return
-        check_length(schema.length, (lengths,), _MIMIC_OPTION_LENGTHS, schema.type,
+        check_length(schema.length, (lengths,), _MIMIC_OPTION_LENGTHS.get(schema.type),
                      name=f'{self.alias}: [Opt {schema.type}]', message='{name} invalid length: {length}, {wants}')

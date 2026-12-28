@@ -171,7 +171,7 @@ class TransportVerdictTests(unittest.TestCase):
             table = load(module, '_MIMIC_RULES')
             for value in VALUES:
                 with self.subTest(case=case['name'], mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(table, site), case['verdicts'].get(value) if value else None)
+                    self.assertEqual(engine_verdict(table[site]), case['verdicts'].get(value) if value else None)
 
     def test_each_site_reports_its_verdict(self) -> None:
         for case in cases():

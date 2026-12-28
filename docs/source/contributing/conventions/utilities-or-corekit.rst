@@ -275,7 +275,7 @@ does. Those modules import a ``const`` module, so it imports nothing from
 :mod:`pcapkit` but :mod:`pcapkit.const`, :mod:`pcapkit.corekit.const`, another
 ``const`` module and :mod:`pcapkit.utilities.conformance`, whose
 :class:`~pcapkit.utilities.conformance.Rule` records its Mimic Mode tables hold
-(:issue:`4225`), outside an ``if TYPE_CHECKING:`` block, defines no function or
+in a :class:`~pcapkit.utilities.conformance.RuleSet` call (:issue:`4225`), outside an ``if TYPE_CHECKING:`` block, defines no function or
 class, a ``Rule``'s ``when`` there being a lambda, and its ``__all__`` lists its
 public constants. The same test fails on a
 constant a ``protocol``, ``schema`` or ``data`` module binds, and on a ``const``

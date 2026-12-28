@@ -433,7 +433,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         # and DPKT and Scapy read it silently (#3947). One the cut left as zero is the short read's.
         if udp.len < 8 and not jumbogram and not cut_on_its_own(schema, 'len'):
             report(f'{self.alias}: Length {udp.len} is below its header length 8, so the rest of the data '
-                   'is its payload, kept raw as no Length bounds it', verdict=engine_verdict(_MIMIC_RULES, 'length'))
+                   'is its payload, kept raw as no Length bounds it', verdict=engine_verdict(_MIMIC_RULES.length))
 
         return self._decode_next_layer(udp, (udp.srcport.port, udp.dstport.port), udp.len - 8)
 

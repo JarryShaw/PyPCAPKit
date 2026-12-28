@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -12,7 +12,7 @@ __all__ = []  # type: list[str]
 #: or is silent on (:ref:`mimic-mode-mh`). Wireshark's :file:`packet-mip6.c`
 #: reads each silently, and Scapy's :file:`scapy/layers/inet6.py` the MH-LLA
 #: Option-Code and the CGA Parameters.
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('lla_code', ('wireshark', 'scapy'), 'accept'),
     Rule('cga_collision_count', ('wireshark', 'scapy'), 'accept'),
     Rule('cga_public_key', ('wireshark', 'scapy'), 'accept'),

@@ -4,7 +4,7 @@
 .. versionadded:: 1.12.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'RSERPOOL_HEADER_LENGTH', 'RSERPOOL_TLV_LENGTH', 'RSERPOOL_ALIGN', 'RSERPOOL_DEPTH',
@@ -69,6 +69,6 @@ RSERPOOL_POLICY_FIELDS = {
 #: (:file:`dissectors/packet-asap.c`, :file:`dissectors/packet-enrp.c`) check
 #: none of the rules, and neither DPKT nor Scapy dissects ASAP or ENRP
 #: (:ref:`mimic-mode-rserpool`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('rserpool', 'wireshark', 'accept'),
 )

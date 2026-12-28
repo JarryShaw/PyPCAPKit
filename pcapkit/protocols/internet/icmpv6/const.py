@@ -35,7 +35,7 @@ from pcapkit.const.icmpv6.router_renumbering_code import \
     RouterRenumberingCode as Enum_RouterRenumberingCode
 from pcapkit.const.icmpv6.time_exceeded_code import TimeExceededCode as Enum_TimeExceededCode
 from pcapkit.const.icmpv6.type import Type as Enum_Type
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumLookup
@@ -355,7 +355,7 @@ SPARE_BITS = {
 #: ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
-RESERVED_MIMIC = Rules(
+RESERVED_MIMIC = RuleSet(
     Rule('reserved', 'wireshark', 'accept',
          when=lambda name: name not in {'CryptoIDParametersOption', 'NDPSignatureOption'}),
     Rule('reserved', 'dpkt', 'accept', when=lambda name: name in {'DestinationUnreachable', 'TimeExceeded'}),

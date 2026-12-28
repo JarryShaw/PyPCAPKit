@@ -316,7 +316,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif proto in (engine_verdict(_MIMIC_CDP, 'ethertype') or ()):
+        elif proto in (engine_verdict(_MIMIC_CDP.ethertype) or ()):
             protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
         else:
             protocol = self._lookup_next_layer(self.__proto__, proto)

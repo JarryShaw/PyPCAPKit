@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -14,7 +14,7 @@ __all__ = []  # type: list[str]
 #: or inside an address (``'route_boundary'``); and a Timestamp pointer below 5
 #: (``'ts_pointer'``), or inside an entry (``'ts_boundary'``)
 #: (:ref:`mimic-mode-ipv4`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('trailer', ('dpkt', 'scapy'), 'accept'),
     Rule('tso', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('route_pointer', ('dpkt', 'scapy'), 'accept'),

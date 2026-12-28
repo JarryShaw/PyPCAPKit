@@ -220,7 +220,7 @@ if TYPE_CHECKING:
 
     from pcapkit.const.reg.apptype.udp import UDP as AppType_UDP
     from pcapkit.protocols.application.dhcpv4.protocol import DHCPv4
-    from pcapkit.utilities.conformance import LengthRule
+    from pcapkit.utilities.conformance import LengthRule, Site
 
     #: Parser of an option's data, given its code and octets.
     OptionParser = Callable[[Enum_Option, bytes], Union[Data_OptionData, bytes]]
@@ -812,7 +812,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         schema = self.__header__
         msg_type = self._read_dhcpv6_type(schema.msg_type)
-        self._rules = []  # type: list[tuple[str, str]]  # pylint: disable=attribute-defined-outside-init
+        self._rules = []  # type: list[tuple[str, Site]]  # pylint: disable=attribute-defined-outside-init
         entries, remainder = self._split_dhcpv6_options(schema.options)
         options = self._read_dhcpv6_options(entries)
 
@@ -837,7 +837,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             )
             if all(option.code != Enum_Option.OPTION_DHCPV4_MSG for option in options):
                 self._read_dhcpv6_rule(f'{self.alias}: invalid {msg_type.name}: no DHCPv4 Message option, '
-                                       'which it must carry', 'dhcpv4_msg')
+                                       'which it must carry', _DHCPV6_MIMIC.dhcpv4_msg)
         elif dhcpv6_failover(msg_type):
             header = FAILOVER_LENGTH
             dhcpv6 = Data_FailoverMessage(
@@ -857,8 +857,8 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             )
         self._length = header + len(schema.options)
         for message, site in self._rules:
-            report(message, refused=None if site in DHCPV6_MIMIC_FLAG else True,
-                   verdict=engine_verdict(_DHCPV6_MIMIC, site))
+            report(message, refused=None if site.key in DHCPV6_MIMIC_FLAG else True,
+                   verdict=engine_verdict(site))
         self._read_dhcpv6_auth(dhcpv6, header, entries)
         return dhcpv6
 
@@ -1095,11 +1095,11 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         if msg_type == Enum_MessageType.DHCPV4_QUERY:
             if flags & ~UNICAST_FLAG:
-                self._read_dhcpv6_rule(f'{self.alias}: invalid flags: {flags:#08x}, MBZ bits set', 'query_flags')
+                self._read_dhcpv6_rule(f'{self.alias}: invalid flags: {flags:#08x}, MBZ bits set', _DHCPV6_MIMIC.query_flags)
             return Data_QueryFlags(unicast=bool(flags & UNICAST_FLAG), mbz=flags & ~UNICAST_FLAG)
         if flags:
             self._read_dhcpv6_rule(f'{self.alias}: invalid flags: {flags:#08x}, which must be zero',
-                                   'response_flags')
+                                   _DHCPV6_MIMIC.response_flags)
         return flags
 
     def _make_dhcpv6_flags(self, msg_type: 'Enum_MessageType', flags: 'Any') -> 'int':
@@ -1129,7 +1129,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 return mbz | (UNICAST_FLAG if given.get('unicast', False) else 0)
         return self._make_uint(flags, bits=24, name='flags')
 
-    def _read_dhcpv6_rule(self, message: 'str', site: 'str') -> 'None':
+    def _read_dhcpv6_rule(self, message: 'str', site: 'Site') -> 'None':
         """Record a value breaking a rule, which :meth:`read` reports once the
         message is read.
 
@@ -1366,7 +1366,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         codes = tuple(Enum_Option.get(value) for value in self._read_uints(
             data, size=2, what=f'[Option {code}] option code'))
         if not codes and code == Enum_Option.OPTION_S46_PRIORITY:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid option codes: none', 's46_priority')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid option codes: none', _DHCPV6_MIMIC.s46_priority)
         return Data_OptionCodes(codes=codes)
 
     def _read_opt_uint8(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Number':
@@ -1493,7 +1493,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             message = data[2:].decode('utf-8')
         except UnicodeDecodeError:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid status message: {data[2:]!r}, '
-                                   'not UTF-8', 'status_message')
+                                   'not UTF-8', _DHCPV6_MIMIC.status_message)
         return Data_StatusCode(status=Enum_StatusCode.get(int.from_bytes(data[:2], 'big')), message=message)
 
     def _read_opt_empty(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Empty':
@@ -1514,11 +1514,11 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         empty = Data_Empty()
         if data:
             if code == Enum_Option.OPTION_RAPID_COMMIT:
-                site = 'rapid_commit'
+                site = _DHCPV6_MIMIC.rapid_commit
             elif code == Enum_Option.OPTION_RECONF_ACCEPT:
-                site = 'reconf_accept'
+                site = _DHCPV6_MIMIC.reconf_accept
             else:
-                site = 'addr_reg_enable'
+                site = _DHCPV6_MIMIC.addr_reg_enable
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid length: {len(data)}, where it '
                                    'carries no data', site)
             empty.__update__([('excess', data)])
@@ -1542,7 +1542,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         classes = self._read_dhcpv6_vectors(code, data)
         if not classes:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid classes: none', 'user_class')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid classes: none', _DHCPV6_MIMIC.user_class)
         return Data_UserClass(classes=classes)
 
     def _read_opt_vendor_class(self, code: 'Enum_Option',  # type: ignore[override]
@@ -1606,9 +1606,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         if not data and code == Enum_Option.OPTION_SUBSCRIBER_ID:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid length: 0, under its minimum of 1',
-                                   'subscriber_id')
+                                   _DHCPV6_MIMIC.subscriber_id)
         elif not data and code == Enum_Option.OPTION_INTERFACE_ID:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] empty interface-id', 'interface_id')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] empty interface-id', _DHCPV6_MIMIC.interface_id)
         return Data_Identifier(identifier=data)
 
     def _read_opt_msg_type(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ReconfigureMessage':
@@ -1631,7 +1631,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         msg_type = Enum_MessageType.get(data[0])
         if msg_type not in RECONFIGURE_TYPES:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid message type: {data[0]}, not '
-                                   'Renew, Rebind or Information-request', 'reconf_msg')
+                                   'Renew, Rebind or Information-request', _DHCPV6_MIMIC.reconf_msg)
         return Data_ReconfigureMessage(msg_type=msg_type)
 
     def _read_opt_domains(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DomainList':
@@ -1717,7 +1717,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         preferred, valid = self._read_uints(data[:8], size=4, what=f'[Option {code}] lifetime')
         if data[8] > 128:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid prefix length: {data[8]}, over 128',
-                                   'prefix_length')
+                                   _DHCPV6_MIMIC.prefix_length)
         return Data_IAPrefix(preferred_lifetime=preferred, valid_lifetime=valid, prefix_length=data[8],
                              prefix=ipaddress.IPv6Address(data[9:25]),
                              options=self._read_dhcpv6_nested(code, data[25:]))
@@ -1785,14 +1785,14 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         country = data[1:3]
         if not (country.isalpha() and country.isupper()):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid country code: {country!r}, not two '
-                                   'capital ASCII letters', 'civic_country')
+                                   'capital ASCII letters', _DHCPV6_MIMIC.civic_country)
         elements = []  # type: list[Data_CivicAddressElement]
         pos = 3
         while pos < len(data):
             value, end = self._read_vector(data, pos + 1, size=1, what=f'[Option {code}] civic address value')
             elements.append(Data_CivicAddressElement(
                 ca_type=data[pos], ca_value=self._read_dhcpv6_string(code, value, encoding='UTF-8',
-                                                                     name='civic address value', site='civic_value')))
+                                                                     name='civic address value', site=_DHCPV6_MIMIC.civic_value)))
             pos = end
         return Data_GeoconfCivic(what=data[0], country_code=country.decode('ascii') if country.isascii() else country,
                                  elements=tuple(elements))
@@ -1838,10 +1838,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         flags = data[0]
         if flags >> 3:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid flags: {flags:#04x}, MBZ bits set',
-                                   'fqdn_mbz')
+                                   _DHCPV6_MIMIC.fqdn_mbz)
         if flags & 0x04 and flags & 0x01:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid flags: {flags:#04x}, N set with S',
-                                   'fqdn_no_update')
+                                   _DHCPV6_MIMIC.fqdn_no_update)
         return Data_ClientFQDN(
             flags=Data_FQDNFlags(n=bool(flags & 0x04), o=bool(flags & 0x02), s=bool(flags & 0x01), mbz=flags >> 3),
             name=self._read_dhcpv6_fqdn(code, data[1:]),
@@ -2012,7 +2012,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         sources = sum(1 for suboption in suboptions if suboption.code in TIME_SOURCES)
         if sources != 1:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid suboptions: {sources} time sources, '
-                                   'not one', 'ntp_server_none' if not sources else 'ntp_server_many')
+                                   'not one', _DHCPV6_MIMIC.ntp_server_none if not sources else _DHCPV6_MIMIC.ntp_server_many)
         return Data_NTPServer(suboptions=tuple(suboptions))
 
     def _read_opt_url(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
@@ -2032,7 +2032,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         try:
             return Data_Text(text=data.decode('ascii'))
         except UnicodeDecodeError:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {data!r}, not ASCII', 'url')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {data!r}, not ASCII', _DHCPV6_MIMIC.url)
         return Data_Text(text=data)
 
     def _read_opt_bootfile_param(self, code: 'Enum_Option', data: 'bytes') -> 'Data_BootFileParameters':
@@ -2051,7 +2051,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
 
         """
         return Data_BootFileParameters(parameters=tuple(
-            self._read_dhcpv6_string(code, value, encoding='UTF-8', name='parameter', site='bootfile_param')
+            self._read_dhcpv6_string(code, value, encoding='UTF-8', name='parameter', site=_DHCPV6_MIMIC.bootfile_param)
             for value in self._read_dhcpv6_vectors(code, data)))
 
     def _read_opt_arch_types(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ArchitectureTypes':
@@ -2072,7 +2072,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         types = self._read_uints(data, size=2, what=f'[Option {code}] type')
         if not types:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid types: none', 'arch_types')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid types: none', _DHCPV6_MIMIC.arch_types)
         return Data_ArchitectureTypes(types=types)
 
     def _read_opt_nii(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ClientNDI':
@@ -2128,7 +2128,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         if geoloc.datum in GEOLOC_DATUMS and (abs(geoloc.latitude) > 90 or abs(geoloc.longitude) > 180):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid coordinates: {geoloc.latitude}, '
                                    f'{geoloc.longitude}, past 90 degrees of latitude or 180 of longitude',
-                                   'geoloc_coordinates')
+                                   _DHCPV6_MIMIC.geoloc_coordinates)
         return geoloc
 
     def _read_opt_rsoo(self, code: 'Enum_Option', data: 'bytes') -> 'Data_RelaySuppliedOptions':
@@ -2152,7 +2152,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         options = self._read_dhcpv6_nested(code, data)
         if not options:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: none', 'rsoo_options')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid options: none', _DHCPV6_MIMIC.rsoo_options)
         return Data_RelaySuppliedOptions(options=options)
 
     def _read_opt_pd_exclude(self, code: 'Enum_Option', data: 'bytes') -> 'Data_PDExclude':
@@ -2178,7 +2178,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._check_dhcpv6_length(code, data, (range(2, 1 + 16 + 1),))
         if not 0 < data[0] <= 128:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid prefix length: {data[0]}, not 1 to 128',
-                                   'pd_exclude_len')
+                                   _DHCPV6_MIMIC.pd_exclude_len)
         return Data_PDExclude(prefix_len=data[0], subnet_id=data[1:])
 
     def _read_opt_vss(self, code: 'Enum_Option', data: 'bytes') -> 'Data_VirtualSubnetSelection':
@@ -2206,14 +2206,14 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         if kind == VSS_NVT_ASCII:
             if octets.endswith(b'\x00'):
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid VPN identifier: {octets!r}, '
-                                       'null-terminated', 'vss_nul')
-            info = self._read_dhcpv6_string(code, octets, encoding='ASCII', name='VPN identifier', site='vss_ascii')
+                                       'null-terminated', _DHCPV6_MIMIC.vss_nul)
+            info = self._read_dhcpv6_string(code, octets, encoding='ASCII', name='VPN identifier', site=_DHCPV6_MIMIC.vss_ascii)
         elif kind == VSS_VPN_ID and len(octets) != VPN_ID_LENGTH:
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid VPN-ID: {octets!r}, not '
                                 f'{VPN_ID_LENGTH} octets')
         elif kind == VSS_GLOBAL and octets:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid VSS information: {octets!r}, for the '
-                                   'global, default VPN', 'vss_global')
+                                   'global, default VPN', _DHCPV6_MIMIC.vss_global)
         return Data_VirtualSubnetSelection(type=kind, information=info)
 
     def _read_opt_mip6_hnp(self, code: 'Enum_Option', data: 'bytes') -> 'Data_HomeNetworkPrefix':
@@ -2257,12 +2257,12 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         names = self._read_opt_domains(code, data[17:]).names
         if reserved:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
-                                   'must be zero', 'rdnss_reserved')
+                                   'must be zero', _DHCPV6_MIMIC.rdnss_reserved)
         if prf == 0b10:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid preference: 0b10, reserved', 'rdnss_prf')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid preference: 0b10, reserved', _DHCPV6_MIMIC.rdnss_prf)
         if not names:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid domains and networks: none',
-                                   'rdnss_names')
+                                   _DHCPV6_MIMIC.rdnss_names)
         return Data_RDNSSSelection(address=ipaddress.IPv6Address(data[:16]), reserved=reserved, prf=prf,
                                    names=names)
 
@@ -2333,7 +2333,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         transport = data[4]
         if transport in KRB_TRANSPORT_RESERVED:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid transport type: {transport}, reserved',
-                                   'krb_transport')
+                                   _DHCPV6_MIMIC.krb_transport)
         octets = data[KRB_KDC_LENGTH:]
         realm = self._read_dhcpv6_kerberos(code, octets, kind='Realm')
         return Data_KerberosKDC(priority=int.from_bytes(data[:2], 'big'), weight=int.from_bytes(data[2:4], 'big'),
@@ -2390,7 +2390,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             attributes.append(Data_RADIUSAttribute(type=data[pos], value=data[pos + 2:end]))
             pos = end
         if not attributes:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid attributes: none', 'radius_attributes')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid attributes: none', _DHCPV6_MIMIC.radius_attributes)
         return Data_RADIUS(attributes=tuple(attributes))
 
     def _read_opt_addrsel(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AddressSelection':
@@ -2413,7 +2413,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         reserved = data[0] >> 2
         if reserved:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
-                                   'must be zero', 'addrsel_reserved')
+                                   'must be zero', _DHCPV6_MIMIC.addrsel_reserved)
         return Data_AddressSelection(reserved=reserved, a=bool(data[0] & 0x02), p=bool(data[0] & 0x01),
                                      options=self._read_dhcpv6_nested(code, data[1:]))
 
@@ -2496,13 +2496,13 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         prefix6_len, ipv6_prefix, end = self._read_dhcpv6_length_prefix(code, data, 7)
         if ea_len > 48:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid EA-bits length: {ea_len}, over 48',
-                                   's46_ea_len')
+                                   _DHCPV6_MIMIC.s46_ea_len)
         if prefix4_len > ipaddress.IPV4LENGTH:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv4 prefix length: {prefix4_len}, '
-                                   f'over {ipaddress.IPV4LENGTH}', 's46_prefix4_len')
+                                   f'over {ipaddress.IPV4LENGTH}', _DHCPV6_MIMIC.s46_prefix4_len)
         elif int(ipv4_prefix) & ((1 << (ipaddress.IPV4LENGTH - prefix4_len)) - 1):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv4 prefix: {ipv4_prefix}, bits set '
-                                   f'past its {prefix4_len} bits', 's46_ipv4_prefix')
+                                   f'past its {prefix4_len} bits', _DHCPV6_MIMIC.s46_ipv4_prefix)
         return Data_S46Rule(f=bool(flags & 0x01), reserved=flags >> 1, ea_len=ea_len, prefix4_len=prefix4_len,
                             ipv4_prefix=ipv4_prefix, prefix6_len=prefix6_len, ipv6_prefix=ipv6_prefix,
                             options=self._read_dhcpv6_nested(code, data[end:]))
@@ -2571,10 +2571,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         offset, psid_len = data[:2]
         if offset > 15:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid PSID offset: {offset}, over 15',
-                                   's46_psid_offset')
+                                   _DHCPV6_MIMIC.s46_psid_offset)
         if psid_len > 16:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] PSID length: {psid_len}, past the 16 bits of '
-                                   'its PSID', 's46_psid_len')
+                                   'its PSID', _DHCPV6_MIMIC.s46_psid_len)
         return Data_S46PortParameters(offset=offset, psid_len=psid_len, psid=int.from_bytes(data[2:], 'big'))
 
     def _read_opt_s46_container(self, code: 'Enum_Option', data: 'bytes') -> 'Data_S46Container':
@@ -2595,7 +2595,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If its options are malformed.
 
         """
-        return Data_S46Container(options=self._read_dhcpv6_container(code, data, 's46_container'))
+        return Data_S46Container(options=self._read_dhcpv6_container(code, data, _DHCPV6_MIMIC.s46_container))
 
     def _read_opt_4rd(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRD':
         """Read the OPTION_4RD option (:rfc:`7600#section-4.9`).
@@ -2614,7 +2614,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             ProtocolError: If its options are malformed.
 
         """
-        return Data_FourRD(options=self._read_dhcpv6_container(code, data, '4rd_container'))
+        return Data_FourRD(options=self._read_dhcpv6_container(code, data, _DHCPV6_MIMIC['4rd_container']))
 
     def _read_opt_4rd_map_rule(self, code: 'Enum_Option', data: 'bytes') -> 'Data_FourRDMapRule':
         """Read the OPTION_4RD_MAP_RULE option (:rfc:`7600#section-4.9`).
@@ -2657,10 +2657,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         pmtu = int.from_bytes(data[2:], 'big')
         if reserved:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#04x}, which '
-                                   'must be zero', '4rd_reserved')
+                                   'must be zero', _DHCPV6_MIMIC['4rd_reserved'])
         if pmtu < MIN_DOMAIN_PMTU:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid domain PMTU: {pmtu}, under its minimum '
-                                   f'of {MIN_DOMAIN_PMTU}', '4rd_pmtu')
+                                   f'of {MIN_DOMAIN_PMTU}', _DHCPV6_MIMIC['4rd_pmtu'])
         return Data_FourRDNonMapRule(h=bool(data[0] & 0x80), reserved=reserved, t=bool(data[0] & 0x01),
                                      traffic_class=data[1], domain_pmtu=pmtu)
 
@@ -2684,7 +2684,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._check_dhcpv6_length(code, data, ((16, 16 + 16),))
         if data[0] & 0x7F:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid Z bits: {data[0] & 0x7F:#04x}, which '
-                                   'must be zero', 'mpl_reserved')
+                                   'must be zero', _DHCPV6_MIMIC.mpl_reserved)
         fields = {}  # type: dict[str, int]
         pos = 1
         for key, name, size, reserved in MPL_PARAMETERS:
@@ -2692,7 +2692,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             pos += size
             if reserved and fields[key] in (0, (1 << 8 * size) - 1):
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name}: {fields[key]}, reserved',
-                                       'mpl_value')
+                                       _DHCPV6_MIMIC.mpl_value)
         return Data_MPLParameters(p=bool(data[0] & 0x80), z=data[0] & 0x7F, **fields,
                                   domain_address=ipaddress.IPv6Address(data[16:]) if data[16:] else None)
 
@@ -2715,7 +2715,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         self._read_dhcpv6_size(code, data, 2, exact=True)
         if data[0]:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved octet: {data[0]:#04x}, '
-                                   'which must be zero', 'ani_att')
+                                   'which must be zero', _DHCPV6_MIMIC.ani_att)
         return Data_AccessTechnologyType(reserved=data[0], att=data[1])
 
     def _read_opt_ani_name(self, code: 'Enum_Option', data: 'bytes') -> 'Data_Text':
@@ -2734,7 +2734,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         try:
             return Data_Text(text=data.decode('utf-8'))
         except UnicodeDecodeError:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, not UTF-8', 'ani_name')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, not UTF-8', _DHCPV6_MIMIC.ani_name)
         return Data_Text(text=data)
 
     def _read_opt_ani_bssid(self, code: 'Enum_Option', data: 'bytes') -> 'Data_AccessPointBSSID':
@@ -2776,10 +2776,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         url = data.split(b' ', 1)[0]
         if not url.isascii():
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {url!r}, not ASCII', 'url')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {url!r}, not ASCII', _DHCPV6_MIMIC.url)
         if url[:6].lower() != b'https:':
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URL: {url!r}, not of the https scheme',
-                                   'mud_scheme')
+                                   _DHCPV6_MIMIC.mud_scheme)
         try:
             return Data_Text(text=data.decode('ascii'))
         except UnicodeDecodeError:
@@ -2815,7 +2815,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             length, prefix, pos = self._read_dhcpv6_length_prefix(code, data, pos, name=f'{name} prefix')
             if length not in lengths:
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid {name} prefix length: {length}, not '
-                                       f'one of {", ".join(map(str, sorted(lengths)))}', 'prefix64_length')
+                                       f'one of {", ".join(map(str, sorted(lengths)))}', _DHCPV6_MIMIC.prefix64_length)
             fields[length_key], fields[prefix_key] = length, prefix
         self._read_dhcpv6_size(code, data, pos, exact=True)
         return Data_Prefix64(**fields)
@@ -2857,7 +2857,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         flags = int.from_bytes(data, 'big')
         if flags >> 1:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid flags: {flags:#06x}, MBZ bits set',
-                                   'connect_flags')
+                                   _DHCPV6_MIMIC.connect_flags)
         return Data_ConnectFlags(f=bool(flags & 0x0001), mbz=flags >> 1)
 
     def _read_opt_dns_removal_info(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DNSRemovalInfo':
@@ -2896,7 +2896,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         flags = int.from_bytes(data, 'big')
         if flags >> 4:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid flags: {flags:#06x}, MBZ bits set',
-                                   'dns_flags')
+                                   _DHCPV6_MIMIC.dns_flags)
         return Data_DNSFlags(u=bool(flags & 0x0008), s=bool(flags & 0x0004), r=bool(flags & 0x0002),
                              f=bool(flags & 0x0001), mbz=flags >> 4)
 
@@ -2948,12 +2948,12 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         if data.endswith(b'\x00'):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, null-terminated',
-                                   'relationship_nul')
+                                   _DHCPV6_MIMIC.relationship_nul)
         try:
             return Data_Text(text=data.decode('utf-8'))
         except UnicodeDecodeError:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid name: {data!r}, not UTF-8',
-                                   'relationship_name')
+                                   _DHCPV6_MIMIC.relationship_name)
         return Data_Text(text=data)
 
     def _read_opt_server_flags(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ServerFlags':
@@ -2976,7 +2976,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         flags = data[0]
         if flags >> 3:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid flags: {flags:#04x}, MBZ bits set',
-                                   'server_flags')
+                                   _DHCPV6_MIMIC.server_flags)
         return Data_ServerFlags(a=bool(flags & 0x04), s=bool(flags & 0x02), c=bool(flags & 0x01), mbz=flags >> 3)
 
     def _read_opt_server_state(self, code: 'Enum_Option', data: 'bytes') -> 'Data_ServerState':
@@ -3017,13 +3017,13 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         """
         uris = []  # type: list[Union[str, bytes]]
         for value in self._read_dhcpv6_vectors(code, data):
-            uri = self._read_dhcpv6_string(code, value, encoding='ASCII', name='URI', site='sztp_uri')
+            uri = self._read_dhcpv6_string(code, value, encoding='ASCII', name='URI', site=_DHCPV6_MIMIC.sztp_uri)
             if isinstance(uri, str) and not _sztp_uri_conforms(uri):
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid URI: {uri!r}, not of the form '
-                                       'https://<ip-address-or-hostname>[:<port>]', 'sztp_uri')
+                                       'https://<ip-address-or-hostname>[:<port>]', _DHCPV6_MIMIC.sztp_uri)
             uris.append(uri)
         if not uris:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid bootstrap server list: no URI', 'sztp_uri')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid bootstrap server list: no URI', _DHCPV6_MIMIC.sztp_uri)
         return Data_SZTPRedirect(uris=tuple(uris))
 
     def _read_opt_ia_ll(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IALL':
@@ -3093,9 +3093,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         for quadrant, count in collections.Counter(item.quadrant for item in quadrants).items():
             if count > 1:
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid quadrants: {quadrant}, {count} '
-                                       'times', 'slap_quadrant')
+                                       'times', _DHCPV6_MIMIC.slap_quadrant)
         if not quadrants:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no quadrant', 'slap_quad_empty')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no quadrant', _DHCPV6_MIMIC.slap_quad_empty)
         return Data_SLAPQuadrants(quadrants=quadrants)
 
     def _read_opt_dnr(self, code: 'Enum_Option', data: 'bytes') -> 'Data_EncryptedDNS':
@@ -3139,16 +3139,16 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             pos = end
         keys = [param.key for param in params]
         if not addresses:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv6 addresses: none', 'dnr_addresses')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid IPv6 addresses: none', _DHCPV6_MIMIC.dnr_addresses)
         if any(later <= earlier for earlier, later in itertools.pairwise(keys)):
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid service parameters: keys {keys}, not '
-                                   'strictly increasing', 'dnr_key_order')
+                                   'strictly increasing', _DHCPV6_MIMIC.dnr_key_order)
         for key in keys:
             if key in DNR_HINTS:
                 self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid service parameters: '
-                                       f'{DNR_HINTS[key]}, superseded by its IPv6 addresses', 'dnr_hint')
+                                       f'{DNR_HINTS[key]}, superseded by its IPv6 addresses', _DHCPV6_MIMIC.dnr_hint)
         if not params:
-            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no service parameter', 'dnr_svc_params')
+            self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] no service parameter', _DHCPV6_MIMIC.dnr_svc_params)
         return Data_EncryptedDNS(service_priority=priority, adn=name, addresses=addresses, svc_params=tuple(params))
 
     def _read_opt_dist_manager(self, code: 'Enum_Option', data: 'bytes') -> 'Data_DistributionManager':
@@ -3174,7 +3174,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         transport = int.from_bytes(data[:2], 'big')
         if not transport & DOMTLS_TRANSPORT:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid supported transport: {transport:#06x}, '
-                                   'DomTLS not set', 'dist_manager')
+                                   'DomTLS not set', _DHCPV6_MIMIC.dist_manager)
         return Data_DistributionManager(transport=transport, name=self._read_opt_domain(code, data[2:]).name)
 
     def _read_opt_ia_srv6_locator(self, code: 'Enum_Option', data: 'bytes') -> 'Data_IASRv6Locator':
@@ -3226,10 +3226,10 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         locator, trailing = self._read_dhcpv6_prefix(data[16:end], bits)
         if reserved:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid reserved bits: {reserved:#08x}, '
-                                   'which must be zero', 'ialocator_reserved')
+                                   'which must be zero', _DHCPV6_MIMIC.ialocator_reserved)
         if trailing:
             self._read_dhcpv6_rule(f'{self.alias}: [Option {code}] invalid locator: {locator}, bits set past its '
-                                   f'{bits} bits', 'ialocator_locator')
+                                   f'{bits} bits', _DHCPV6_MIMIC.ialocator_locator)
         return Data_IALocator(preferred_lifetime=preferred, valid_lifetime=valid, algorithm=data[8],
                               reserved=reserved, lb_len=lb_len, ln_len=ln_len, fun_len=fun_len, arg_len=arg_len,
                               locator=locator, options=self._read_dhcpv6_nested(code, data[end:]))
@@ -4938,7 +4938,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), rule, None, code, name=f'{self.alias}: [Option {code}]', structural=True,
+        check_length(len(data), rule, None, name=f'{self.alias}: [Option {code}]', structural=True,
                      message='{name} invalid length: {length}')
 
     def _read_dhcpv6_hwaddr(self, hardware: 'Enum_Hardware', data: 'bytes') -> 'Union[str, bytes]':
@@ -5398,7 +5398,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             raise ProtocolError(f'{self.alias}: [Option {code}] invalid {name} length: {length}, over 128')
         return self._make_pack(length, size=1) + self._make_dhcpv6_prefix(code, value, length, name=name)
 
-    def _read_dhcpv6_container(self, code: 'Enum_Option', data: 'bytes', site: 'str') -> 'tuple[Data_Option, ...]':
+    def _read_dhcpv6_container(self, code: 'Enum_Option', data: 'bytes', site: 'Site') -> 'tuple[Data_Option, ...]':
         """Read the options of a softwire container option, each of which it
         carries a bounded number of, as
         :data:`~pcapkit.protocols.application.dhcpv6.const.SOFTWIRE_CONTAINERS`
@@ -5428,7 +5428,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         return options
 
     def _read_dhcpv6_string(self, code: 'Enum_Option', data: 'bytes', *, encoding: 'str', name: 'str',
-                            site: 'str') -> 'Union[str, bytes]':
+                            site: 'Site') -> 'Union[str, bytes]':
         """Read text of an option, in the encoding its specification names.
 
         Args:

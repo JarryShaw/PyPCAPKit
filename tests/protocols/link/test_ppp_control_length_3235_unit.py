@@ -69,11 +69,11 @@ class TestPPPControlLength(unittest.TestCase):
         """Under ``wireshark``, whose verdict on LCP's Length is set to ``value`` (#3761)."""
         from pcapkit.const.ppp.protocol import Protocol
         from pcapkit.protocols.link.ppp import protocol
-        from pcapkit.utilities.conformance import Rule, Rules
+        from pcapkit.utilities.conformance import Rule, RuleSet
 
         lcp = Protocol.Link_Control_Protocol
-        table = Rules(Rule(lcp, 'wireshark', value),
-                      *(rule for rule in protocol._MIMIC_SHORT_LENGTH if rule.site != lcp))
+        table = RuleSet(Rule(lcp, 'wireshark', value),
+                        *(rule for rule in protocol._MIMIC_SHORT_LENGTH if rule.site != lcp))
         with mimic('wireshark'), mock.patch.object(protocol, '_MIMIC_SHORT_LENGTH', table):
             yield
 

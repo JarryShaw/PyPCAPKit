@@ -67,7 +67,7 @@ from pcapkit.protocols.application.radius.data import Time as Data_Time
 from pcapkit.protocols.application.radius.data import TLVs as Data_TLVs
 from pcapkit.protocols.application.radius.data import VendorSpecific as Data_VendorSpecific
 from pcapkit.protocols.application.radius.schema import RADIUS as Schema_RADIUS
-from pcapkit.utilities.conformance import Rule, Rules, check_length, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, check_length, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -178,7 +178,7 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
 #: (:file:`scapy/layers/radius.py`) checks none, and reads a packet short of its
 #: Length on the wire; DPKT's ``UDP`` dispatches no port to its ``RADIUS``
 #: (:ref:`mimic-mode-radius`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('wire', 'scapy', 'accept'),
     Rule('length', 'wireshark', 'refuse'),
     Rule('length', 'scapy', 'accept'),
@@ -566,17 +566,17 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             if (cut.field == 'attributes' and length is not None and length < schema.length and frame_depth.get()
                     and not constructing.get()):
                 report(f'{self.alias}: length {schema.length} past the {length} octet(s) on the wire',
-                       structural=True, verdict=engine_verdict(_MIMIC_RULES, 'wire'))
+                       structural=True, verdict=engine_verdict(_MIMIC_RULES.wire))
             octets = octets[:cut.count] if cut.field == 'attributes' else b''
         # NOTE: A cut at or before the Length leaves it zeros, so its check is the short read's; past
         # it the Length was read, as ``is_radius`` reads it (#3890).
         if not (field_cut(schema, 'length') or RADIUS_HEADER_LENGTH <= schema.length <= RADIUS_MAX_LENGTH):
             report(f'{self.alias}: invalid length: {schema.length}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'length'))
+                   verdict=engine_verdict(_MIMIC_RULES.length))
         if not cut_on_its_own(schema, 'code'):
             # NOTE: A Code IANA leaves unassigned or reserves is invalid (RFC 2865 section 3); Wireshark
             # refuses any its table does not list, IANA's or not.
-            verdict = engine_verdict(_MIMIC_RULES, 'code', schema.code)  # type: Optional[Verdict]
+            verdict = engine_verdict(_MIMIC_RULES.code, schema.code)  # type: Optional[Verdict]
             if schema.code.name == 'Unassigned' or schema.code.name.startswith('Reserved'):
                 report(f'{self.alias}: invalid code: {int(schema.code)}', verdict=verdict)
             else:
@@ -1096,7 +1096,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {name} invalid prefix: {prefix!r}') from exc
         if reserved:
             report(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         return Data_IPv6Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network,
                                prefix_size=len(prefix))
 
@@ -1143,10 +1143,10 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             raise ProtocolError(f'{self.alias}: {name} invalid prefix: {data[2:]!r}') from exc
         if reserved:
             report(f'{self.alias}: {name} reserved field set: {reserved:#04x}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         if not int(network.network_address) and prefix_length != 32:
             report(f'{self.alias}: {name} prefix length {prefix_length} of 0.0.0.0, not 32',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         return Data_IPv4Prefix(reserved=reserved, prefix_length=prefix_length, prefix=network)
 
     def _read_attr_tlv(self, code: 'AttributeCode', data: 'bytes') -> 'Data_TLVs':
@@ -1633,7 +1633,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             with CaughtByCaller(ProtocolError):
                 return parser(code, data)
         except ProtocolError as exc:
-            report(str(exc), verdict=engine_verdict(_MIMIC_RULES, 'value',
+            report(str(exc), verdict=engine_verdict(_MIMIC_RULES.value,
                                                     self._lookup_registry(self.__attribute__, code), data))
         return data
 
@@ -1689,12 +1689,12 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         if value.more:
             if length != RADIUS_FRAGMENT_LENGTH:
                 report(f'{self.alias}: {name} M flag set on a {length}-octet attribute',
-                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                       verdict=engine_verdict(_MIMIC_RULES.rule))
             following = entries[index + 1] if index + 1 < len(entries) else None
             if not value.truncation and (following is None or following[0] != type_
                                          or following[2][:1] != octets[:1]):
                 report(f'{self.alias}: {name} M flag set, with no fragment following',
-                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                       verdict=engine_verdict(_MIMIC_RULES.rule))
             return value
         previous = entries[index - 1] if index else None
         if previous is not None and previous[0] == type_ and previous[2][:1] == octets[:1] \
@@ -1727,7 +1727,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
                     and self._lookup_registry(self.__attribute__, code) == 'concat'):
                 warned.add(code)
                 report(f'{self.alias}: {self._radius_name(code)} attributes not consecutive',
-                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                       verdict=engine_verdict(_MIMIC_RULES.rule))
             seen.add(code)
             previous = code
 
@@ -1778,7 +1778,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         if rule is None:
             fixed = RADIUS_FIXED.get(dtype)
             rule = (fixed, True) if fixed is not None else (RADIUS_MINIMUM[dtype], False)
-        check_length(len(data), rule, None, dtype, name=self.alias, structural=True,
+        check_length(len(data), rule, None, name=self.alias, structural=True,
                      message=lambda name, length, wants: f'{name}: {self._radius_name(code)} invalid {dtype}: '
                                                          f'{length} octet(s)')
 
@@ -1801,7 +1801,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
         value = int(code) << 8 | octet
         if octet in RADIUS_RESERVED_EXTENDED_TYPES:
             report(f'{self.alias}: {self._radius_name(value)} reserved Extended-Type',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         try:
             return Enum_ExtendedAttribute.get(value)
         except ValueError:

@@ -49,7 +49,7 @@ from pcapkit.protocols.link.eap.data import Text as Data_Text
 from pcapkit.protocols.link.eap.schema import EAP as Schema_EAP
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -122,7 +122,7 @@ def _scapy_bare_typed(typed: 'bool', untyped: 'bool', bare: 'bool') -> 'bool':
 #: ``dissect_eap`` (:file:`epan/dissectors/packet-eap.c`) and Scapy 2.8.0's ``EAP``
 #: (:file:`scapy/layers/eap.py`), as DPKT has no EAP (:ref:`mimic-mode-eap`).
 #: A predicate is called with what its site reads of the octets.
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     # A Length below 4, given whether the Code is a Request or a Response, whether it is a Success
     # or a Failure, and whether the packet ends there, where Wireshark reads the Type of the first
     # and Scapy of all but the second, and each throws on finding none.
@@ -262,17 +262,17 @@ class EAP(Link[Data_EAP, Schema_EAP],
         if not field_cut(schema, 'length') and schema.length < 4:
             untyped = schema.code in (Enum_Code.Success, Enum_Code.Failure)
             report(f'{self.alias}: invalid length: {schema.length}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'length', typed, untyped, bare))
+                   verdict=engine_verdict(_MIMIC_RULES.length, typed, untyped, bare))
         elif not field_cut(schema, 'type') and typed and schema.type is None:
-            report(f'{self.alias}: {schema.code!r} has no Type', verdict=engine_verdict(_MIMIC_RULES, 'type', bare))
+            report(f'{self.alias}: {schema.code!r} has no Type', verdict=engine_verdict(_MIMIC_RULES.type, bare))
         if schema.code in (Enum_Code.Success, Enum_Code.Failure) and schema.data:
             report(f'{self.alias}: {schema.code!r} carries {len(schema.data)} octet(s) of data',
-                   verdict=engine_verdict(_MIMIC_RULES, 'eap'))
+                   verdict=engine_verdict(_MIMIC_RULES.eap))
         if schema.code == Enum_Code.Request and (
                 schema.type == Enum_MethodType.Legacy_Nak
                 or (schema.type == Enum_MethodType.Reserved_for_the_Expanded_Type
                     and schema.data[:7] == EXPANDED_NAK)):
-            report(f'{self.alias}: a Nak in a Request', verdict=engine_verdict(_MIMIC_RULES, 'eap'))
+            report(f'{self.alias}: a Nak in a Request', verdict=engine_verdict(_MIMIC_RULES.eap))
 
         data = schema.data  # type: Union[Data_TypeData, bytes]
         if schema.type is not None:
@@ -508,7 +508,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
         name = f'{self.alias}: [Type {type}]'
         if type == Enum_MethodType.Legacy_Nak:
             if not data or any(0 < octet < 4 for octet in data):
-                report(f'{name} invalid desired types: {data!r}', verdict=engine_verdict(_MIMIC_RULES, 'eap'))
+                report(f'{name} invalid desired types: {data!r}', verdict=engine_verdict(_MIMIC_RULES.eap))
             return
         if type == Enum_MethodType.Reserved_for_the_Expanded_Type:
             body = data[7:]
@@ -518,7 +518,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
                     body[index + 1:index + 4] == b'\x00\x00\x00'
                     and 0 < int.from_bytes(body[index + 4:index + 8], 'big') < 4
                     for index in range(0, len(body), 8)))):
-                report(f'{name} invalid Expanded Nak types: {body!r}', verdict=engine_verdict(_MIMIC_RULES, 'eap'))
+                report(f'{name} invalid Expanded Nak types: {body!r}', verdict=engine_verdict(_MIMIC_RULES.eap))
             return
 
         rules = TEXT_RULES.get((type, code), frozenset())
@@ -545,10 +545,10 @@ class EAP(Link[Data_EAP, Schema_EAP],
         # a null or one not UTF-8 among them, and reads on.
         identity = type == Enum_MethodType.Identity
         if problem is not None:
-            report(f'{name} {problem}', verdict=engine_verdict(_MIMIC_RULES, 'text', identity))
+            report(f'{name} {problem}', verdict=engine_verdict(_MIMIC_RULES.text, identity))
         elif identity:
             report(f'{name} identity not printable ASCII: {data!r}', refused=None,
-                   verdict=engine_verdict(_MIMIC_RULES, 'identity', data))
+                   verdict=engine_verdict(_MIMIC_RULES.identity, data))
 
     def _lookup_type(self, type: 'Enum_MethodType') -> 'tuple[TypeParser, TypeConstructor]':  # pylint: disable=redefined-builtin
         """Look up the parser and constructor of a Type's Type-Data.

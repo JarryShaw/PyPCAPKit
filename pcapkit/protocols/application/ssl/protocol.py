@@ -541,7 +541,7 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -840,7 +840,7 @@ def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     kind = int(authority.identifier_type)
     identifier = authority.identifier
     if (kind not in _IDENTIFIER_TYPES and constructing.get() != 'data'
-            and engine_verdict(_SSL_MIMIC, 'identifier_type') != 'accept'):
+            and engine_verdict(_SSL_MIMIC.identifier_type) != 'accept'):
         raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
     if kind in _SHA1_HASH_TYPES:
         if identifier is None or len(identifier) != _SHA1_HASH_LENGTH:
@@ -2502,7 +2502,7 @@ def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
 
 #: Each site's verdicts, as :class:`~pcapkit.utilities.conformance.Rule` records
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads (:ref:`mimic-mode-ssl`).
-_SSL_MIMIC = Rules(
+_SSL_MIMIC = RuleSet(
     # A value SSL._conform reports, given the record's DTLS-ness and the site's refused_by
     # and flagged_by. Wireshark's dissectors, in packet-tls.c, packet-dtls.c and
     # packet-tls-utils.c, read every other value on silently, and so do DPKT's and Scapy's
@@ -3315,7 +3315,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             kind = item.identifier_type
             if kind not in _IDENTIFIER_TYPES:
                 report(f'{self.alias}: [Extension {ext_type}] unknown identifier_type {kind}',
-                       verdict=engine_verdict(_SSL_MIMIC, 'identifier_type'), structural=True)
+                       verdict=engine_verdict(_SSL_MIMIC.identifier_type), structural=True)
             if kind in _SHA1_HASH_TYPES:
                 identifier = item.sha1_hash  # type: Optional[bytes]
             else:
@@ -6136,7 +6136,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         # parameters, as from an empty vector (``scapy/layers/tls/keyexchange.py``).
         if params is not None:
             report(f'{self.alias}: invalid format: server_key_exchange.params: no key Scapy loads', refused=None,
-                   verdict=engine_verdict(_SSL_MIMIC, 'server_key_exchange', self._dtls, params), structural=True)
+                   verdict=engine_verdict(_SSL_MIMIC.server_key_exchange, self._dtls, params), structural=True)
         for name in empty:
             self._conform(f'invalid server_key_exchange.{name}: empty')
         return Data_ServerKeyExchange(psk_identity_hint=hint, params=params, algorithm=algorithm,
@@ -11583,4 +11583,4 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             another.
 
         """
-        return engine_verdict(_SSL_MIMIC, 'ssl', self._dtls, refused_by, flagged_by)
+        return engine_verdict(_SSL_MIMIC.ssl, self._dtls, refused_by, flagged_by)

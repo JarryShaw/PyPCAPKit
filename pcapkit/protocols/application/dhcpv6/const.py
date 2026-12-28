@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.dhcpv6.message_type import MessageType as Enum_MessageType
 from pcapkit.const.dhcpv6.ntp_suboption import NTPSuboption as Enum_NTPSuboption
 from pcapkit.const.dhcpv6.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -223,7 +223,9 @@ DHCPV6_MIMIC_FLAG = {
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them:
 #: ``'accept'`` for the engines of :data:`DHCPV6_MIMIC_ACCEPT`, and ``'flag'``
 #: for those of :data:`DHCPV6_MIMIC_FLAG` (:issue:`4198`).
-_DHCPV6_MIMIC = Rules(
+_DHCPV6_MIMIC = RuleSet(
     *(Rule(site, engines, 'accept') for site, engines in DHCPV6_MIMIC_ACCEPT.items() if engines),
     *(Rule(site, engines, 'flag') for site, engines in DHCPV6_MIMIC_FLAG.items() if engines),
+    empty=(site for site in (*DHCPV6_MIMIC_ACCEPT, *DHCPV6_MIMIC_FLAG)
+           if not DHCPV6_MIMIC_ACCEPT.get(site) and not DHCPV6_MIMIC_FLAG.get(site)),
 )

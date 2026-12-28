@@ -3445,7 +3445,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             # NOTE: A schema built without its padding holds the field, not octets, so is silent.
             if isinstance(padding, bytes):
                 check_padding(padding, name=f'{self.alias}: [OptNo {code}]',
-                              verdict=engine_verdict(_MIMIC_PADN, 'mh'))
+                              verdict=engine_verdict(_MIMIC_PADN.mh))
 
         data = Data_PadOption(
             type=schema.type,
@@ -3682,7 +3682,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         if schema.code != Enum_LLACode.MN and not field_cut(schema, 'code'):
             report(f'{self.alias}: [Opt {schema.type}] Option-Code: {int(schema.code)} is not 2 (MN)',
-                   verdict=engine_verdict(_MIMIC_RULES, 'lla_code'))
+                   verdict=engine_verdict(_MIMIC_RULES.lla_code))
 
         data = Data_LinkLayerAddressOption(
             type=schema.type,
@@ -3879,19 +3879,19 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         for param in schema.parameters:
             if param.collision_count not in (0, 1, 2) and not field_cut(param, 'collision_count'):
                 report(f'{self.alias}: [Opt {schema.type}] Collision Count: {param.collision_count} is not 0, 1 '
-                       'or 2', verdict=engine_verdict(_MIMIC_RULES, 'cga_collision_count'))
+                       'or 2', verdict=engine_verdict(_MIMIC_RULES.cga_collision_count))
             key = param.public_key
             # NOTE: The cut is the option's, on its parameters, so the key's own check cannot see it (#2727).
             cut = field_cut(schema, 'parameters', 25 + len(key))
             if not cut and (key[:1] != b'\x30' or len(key) < 2 or der_size(key)[1] is not None):
                 if not field_cut(param, 'public_key'):
                     report(f'{self.alias}: [Opt {schema.type}] invalid public key: not one DER SEQUENCE',
-                           verdict=engine_verdict(_MIMIC_RULES, 'cga_public_key'))
+                           verdict=engine_verdict(_MIMIC_RULES.cga_public_key))
             elif not cut and not spki_shaped(key):
                 # NOTE: dissect_mip6_opt_cgar and MIP6OptCGAParams read the parameters as octets, silently (#3234).
                 if not field_cut(param, 'public_key'):
                     report(f'{self.alias}: [Opt {schema.type}] invalid public key: not a SubjectPublicKeyInfo',
-                           verdict=engine_verdict(_MIMIC_RULES, 'cga_public_key'))
+                           verdict=engine_verdict(_MIMIC_RULES.cga_public_key))
 
         data = Data_CGAParametersOption(
             type=schema.type,
@@ -4572,10 +4572,10 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         prefix_length = schema.flags['prefix_length']
         if prefix_length == 0 and not field_cut(schema, 'flags'):
             report(f'{self.alias}: [Opt {schema.type}] Prefix-len: 0 is invalid',
-                   verdict=engine_verdict(_MIMIC_RULES, 'ipv4_hoa_prefix_zero'))
+                   verdict=engine_verdict(_MIMIC_RULES.ipv4_hoa_prefix_zero))
         elif prefix_length > 32 and not field_cut(schema, 'flags'):
             report(f'{self.alias}: [Opt {schema.type}] Prefix-len: {prefix_length} exceeds 32', refused=False,
-                   verdict=engine_verdict(_MIMIC_RULES, 'ipv4_hoa_prefix_length'))
+                   verdict=engine_verdict(_MIMIC_RULES.ipv4_hoa_prefix_length))
 
         data = Data_IPv4HomeAddressOption(
             type=schema.type,
@@ -4801,7 +4801,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
         """
         if schema.prefix_length > 128 and not field_cut(schema, 'prefix_length'):
             report(f'{self.alias}: [Opt {schema.type}] Prefix Length: {schema.prefix_length} exceeds 128',
-                   verdict=engine_verdict(_MIMIC_RULES, 'ipv6_ap_prefix_length'))
+                   verdict=engine_verdict(_MIMIC_RULES.ipv6_ap_prefix_length))
 
         data = Data_IPv6AddressPrefixOption(
             type=schema.type,
@@ -5358,7 +5358,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
 
         if ipv6_flag == ipv4_flag and not field_cut(schema, 'flags'):
             report(f'{self.alias}: [Opt {schema.type}] K and N flags: both {"set" if ipv6_flag else "clear"}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'redirect_flags'))
+                   verdict=engine_verdict(_MIMIC_RULES.redirect_flags))
 
         data = Data_RedirectOption(
             type=schema.type,
@@ -11298,7 +11298,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
             return cast('IntEnum', member)
         if not field_cut(schema, field):
             report(f'{self.alias}: {name}: {value} is no {namespace.__name__}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'closed'))
+                   verdict=engine_verdict(_MIMIC_RULES.closed))
         return value
 
     def _read_mh_options(self, options_schema: 'list[Schema_Option]') -> 'Option':
@@ -11463,7 +11463,7 @@ class MH(IPv6_Ext[Data_MH, Schema_MH],
                 # NOTE: A schema built without its padding holds the field, not octets, so is silent.
                 if code == Enum_FlowIDSuboption.PadN and isinstance(padding, bytes):
                     check_padding(padding, name=f'{self.alias}: [FID SubOpt {code}]',
-                                  verdict=engine_verdict(_MIMIC_PADN, 'fid'))
+                                  verdict=engine_verdict(_MIMIC_PADN.fid))
                 data = Data_PadFlowIdentificationSuboption(
                     type=code,
                     length=size,

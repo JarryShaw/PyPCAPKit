@@ -64,7 +64,7 @@ def verdict(package: str, name: str, site: str, value: Optional[str], *args: Any
     from pcapkit.utilities.conformance import engine_verdict
 
     with mimic(value):
-        return engine_verdict(table(package, name), site, *args)
+        return engine_verdict(table(package, name)[site], *args)
 
 
 class TableTests(unittest.TestCase):
@@ -308,7 +308,7 @@ class KeyTests(unittest.TestCase):
     def test_each_site_reads_its_key(self) -> None:
         from unittest import mock
 
-        from pcapkit.utilities.conformance import Rule, Rules
+        from pcapkit.utilities.conformance import Rule, RuleSet
         from pcapkit.utilities.exceptions import ProtocolError
 
         for module, name, key, layer, octets, reported in KEYS:
@@ -317,7 +317,11 @@ class KeyTests(unittest.TestCase):
             target = f'pcapkit.protocols.internet.{module}.{name}'
             raw = octets()
             kwargs = {'extension': True} if cls_name in ('IPv6_Route', 'HOPOPT', 'IPv6_Opts') else {}
-            for table, silent in ((Rules(Rule(key, 'dpkt', 'accept')), True), (Rules(), False)):
+            # NOTE: The table's other sites are declared empty, so none of them gives a verdict.
+            original = getattr(importlib.import_module(f'pcapkit.protocols.internet.{module}'), name)
+            others = ({rule.site for rule in original} | set(original._empty)) - {key}  # pylint: disable=protected-access
+            for table, silent in ((RuleSet(Rule(key, 'dpkt', 'accept'), empty=others), True),
+                                  (RuleSet(empty={key, *others}), False)):
                 with self.subTest(key=key, module=module, table=table):
                     refused = []  # type: list[str]
                     with mimic('dpkt'), mock.patch(target, table), collect_protocol_warnings() as caught:

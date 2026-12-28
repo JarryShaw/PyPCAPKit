@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -15,7 +15,7 @@ __all__ = []  # type: list[str]
 #: the rules. Wireshark's dissectors in :file:`epan/dissectors/packet-ipv6.c`
 #: flag some, as unset, and throw past the data on others; a callable works
 #: Wireshark's verdict out from the header.
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     # Flagged by Wireshark: a Type 0 Hdr Ext Len odd or Segments Left past it, an RPL Pad with CmprI
     # and CmprE both 0, an SRH Segments Left past Last Entry.
     Rule('rt0_length', ('dpkt', 'scapy'), 'accept'),

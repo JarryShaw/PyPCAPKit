@@ -462,7 +462,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
 
         self._check_flags(type_, flags)
         self._check_connect_flags(connect)
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         if connect & 0x40 and not connect & 0x80:
             report('MQTT v3.1.1: invalid CONNECT: Password Flag set without the User Name Flag', verdict=mimic)
         if not client_id and not connect & 0x02:
@@ -736,7 +736,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, requested in entries:
             self._check_topic_filter(topic_filter)
@@ -813,7 +813,7 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
         for code in body[offset:]:
             if code not in MQTTV311_SUBACK_CODES:
                 report(f'MQTT v3.1.1: invalid SUBACK return code: {code:#04x}, reserved',
-                       verdict=engine_verdict(self._mimic, 'value'))
+                       verdict=engine_verdict(self._mimic.value))
         return Data_SubAck(
             version=MQTTV311_LEVEL,
             type=type_,

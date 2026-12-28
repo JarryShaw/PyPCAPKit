@@ -354,7 +354,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # missing its option. Wireshark flags one beside a Next Header but 0, as a cut one reads, or 59 (#3536).
         if not schema.length and schema.next not in (Enum_TransType.HOPOPT, Enum_TransType.IPv6_NoNxt):
             report(f'{self.alias}: Payload Length 0 leaves no payload for Next Header {int(schema.next)}',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'empty'))
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES.empty))
 
         # update packet info
         if __packet__ is None:
@@ -380,7 +380,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             cut = not (frame_depth.get() or constructing.get() == 'fields' or config.MIMIC == 'wireshark')
             for error in jumbogram_errors(schema.length, schema.next, rest,
                                           None if config.MIMIC == 'wireshark' and not sized else fragment, cut=cut):
-                report(f'{self.alias}: {error}', verdict=engine_verdict(_MIMIC_RULES, 'jumbogram'))
+                report(f'{self.alias}: {error}', verdict=engine_verdict(_MIMIC_RULES.jumbogram))
         return ipv6
 
     def make(self, *,
@@ -721,7 +721,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             if ex_proto == Enum_ExtensionHeader.HOPOPT and _protos:
                 report(f'{self.alias}: Hop-by-Hop Options header follows {_protos[-1].alias}, where RFC 8200 '
                        'allows one only immediately after the IPv6 header',
-                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT, 'extension'))
+                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT.extension))
 
             # NOTE: The Payload Length left bounds this header, so with all of it present a longer
             # header is malformed, not capture-cut, which its option area is told (#2694).

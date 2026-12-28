@@ -465,7 +465,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             if (type(packet).__fixed__ is None and packet.length < 4
                     and cut_at(schema) is None):
                 report(f'{self.alias}: invalid control packet length: {packet.length}',
-                       verdict=engine_verdict(_MIMIC_SHORT_LENGTH, schema.protocol))
+                       verdict=engine_verdict(_MIMIC_SHORT_LENGTH.get(schema.protocol)))
             parser, _ = self._lookup_control(schema.protocol)
             control_packet = parser(schema.protocol, packet)
         multilink = self._read_multilink(schema)
@@ -808,7 +808,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             return None
         if fields['reserved']:
             report(f'{self.alias}: invalid Multilink reserved bits: {fields["reserved"]:#x}, not zero',
-                   verdict=engine_verdict(_MIMIC_RULES, 'multilink_reserved'))
+                   verdict=engine_verdict(_MIMIC_RULES.multilink_reserved))
         return Data_MultilinkHeader(
             begin=bool(fields['begin']),
             end=bool(fields['end']),
@@ -1157,7 +1157,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
         # NOTE: A receiver drops any other Code ([MS-CBCP] sections 3.1.5.1 and 3.2.5.1).
         if packet.code not in PPP_CBCP_CODES and not short:
             report(f'{self.alias}: invalid CBCP code: {int(packet.code)}, not 1 to 3',
-                   verdict=engine_verdict(_MIMIC_RULES, 'cbcp_code'))
+                   verdict=engine_verdict(_MIMIC_RULES.cbcp_code))
         options = (None if packet.options is None
                    else self._read_options(packet.options, Enum_CBCPOption, max(packet.length - 4, 0)))
         # NOTE: A Length below 5 is the Length check's to report, and a cut reads the octets it leaves
@@ -1751,11 +1751,11 @@ class PPP(Link[Data_PPP, Schema_PPP],
             # NOTE: A Length below 2 is refused above, or is a cut's zeros; a Configure-Reject echoes
             # the options it rejects unmodified (RFC 1661 Section 5.4).
             if item.length >= 2:
-                check_length(item.length, None if rejected else rules.get(item.type), _MIMIC_OPTION_LENGTH,
-                             (protocol, item.type), name=f'{self.alias}: {item.type!r} option', refused=not rejected)
+                check_length(item.length, None if rejected else rules.get(item.type), _MIMIC_OPTION_LENGTH.get((protocol, item.type)),
+                             name=f'{self.alias}: {item.type!r} option', refused=not rejected)
             # NOTE: A Length of 4 or below is the Length check's to report, and a cut reads the octets it
             # leaves out as zeros, so its Addresses are not those sent (#3972).
-            verdict = engine_verdict(_MIMIC_CBCP_ADDRESS, (protocol, item.type))  # type: Optional[Verdict]
+            verdict = engine_verdict(_MIMIC_CBCP_ADDRESS.get((protocol, item.type)))  # type: Optional[Verdict]
             if verdict is not None and item.length > 4 and cut_at(self.__header__) is None \
                     and self._cbcp_address_runs_past(item.data):
                 report(f'{self.alias}: {item.type!r} option Address has no terminating zero', verdict=verdict)
@@ -1802,8 +1802,7 @@ class PPP(Link[Data_PPP, Schema_PPP],
             ProtocolWarning: Likewise, on a parse or a rebuild.
 
         """
-        verdict = engine_verdict(_MIMIC_CBCP_CALLBACK_ADDRESS,
-                                 (self.__header__.protocol, option.type))  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_CBCP_CALLBACK_ADDRESS.get((self.__header__.protocol, option.type)))  # type: Optional[Verdict]
         name = f'{self.alias}: {option.type!r} option'
         data = option.data
         if data[1] != 0x01:
