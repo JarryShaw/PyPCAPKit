@@ -266,6 +266,21 @@ SETUPS = ('actions/setup-python@', 'conda-incubator/setup-miniconda@')
 LOGIN_SHELL = re.compile(r'^bash\s+-\w*l')
 
 
+def run_matches(run: 'Any') -> 'list[re.Match[str]]':
+    """Each :data:`RUN` match in a ``run:``, past its comment lines, which run nothing."""
+    code = '\n'.join(line for line in str(run or '').splitlines() if not line.lstrip().startswith('#'))
+    return list(RUN.finditer(code))
+
+
+def executes(run: 'Any', script: 'str') -> 'bool':
+    """Whether a ``run:`` executes ``script``, a :file:`util/` path, as :func:`run_matches` reads it.
+
+    A script that is only an argument, as to ``python -m compileall``, is not executed (#4309).
+
+    """
+    return any(f"util/{match['module'] or match['name']}.py" == script for match in run_matches(run))
+
+
 def outcomes(condition: 'Any', leg: 'dict[str, Any]') -> 'set[bool]':
     """What an ``if:`` can read on ``leg``, whatever the contexts other than ``matrix`` hold.
 
@@ -354,9 +369,7 @@ def script_runs(documents: 'dict[str, Any]', latest: 'str') -> 'Iterator[tuple[s
                 located, paths, conda = frozenset({'unset pythonLocation'}), {}, frozenset()  # type: Any
                 for step in job.get('steps') or []:
                     uses = str(step.get('uses', ''))
-                    run = '\n'.join(line for line in str(step.get('run') or '').splitlines()
-                                    if not line.lstrip().startswith('#'))
-                    matches = [match for match in RUN.finditer(run)
+                    matches = [match for match in run_matches(step.get('run'))
                                if (ROOT / f"util/{match['module'] or match['name']}.py").is_file()]
                     if not (matches or uses.startswith(SETUPS)):
                         continue

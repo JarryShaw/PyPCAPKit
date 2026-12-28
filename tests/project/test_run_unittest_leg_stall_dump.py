@@ -30,6 +30,7 @@ from unittest import mock
 
 from tests import _workflows
 from tests._support import scale_timeout
+from tests.project.test_requires_python_floor_2051 import executes
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -139,16 +140,34 @@ class TestEveryStepDumpsBeforeItsCap(unittest.TestCase):
         return None
 
     @staticmethod
-    def _steps() -> 'list[tuple[str, Any, Any, Any, Any]]':
+    def _runs_the_leg(step: 'Any') -> bool:
+        # An interpreter executes it: a compile naming it among its arguments runs nothing (#4309).
+        return executes(step.get('run'), 'util/run_unittest_leg.py')
+
+    @classmethod
+    def _steps(cls) -> 'list[tuple[str, Any, Any, Any, Any]]':
         found = []
         for path in sorted(_workflows.WORKFLOWS.glob('*.yml')):
             workflow = _workflows.load(path.name)
             for job_id, job in (workflow.get('jobs') or {}).items():
                 for step in job.get('steps') or []:
-                    if 'run_unittest_leg.py' in str(step.get('run', '')):
+                    if cls._runs_the_leg(step):
                         found.append((f'{path.name} {job_id} {step.get("name")!r}',
                                       step, job, workflow, str(step['run'])))
         return found
+
+    def test_a_step_runs_the_leg_only_as_a_script(self):
+        """A ``compileall`` argument list, or a comment, naming the script does not run it (#4309)."""
+        for run, runs in (
+            ('python util/cap_file_size.py python util/run_unittest_leg.py project --part "$PART" --verbose', True),
+            ('python util/run_unittest_leg.py "$LEG" "${flags[@]}" --verbose', True),
+            ('python -m util.run_unittest_leg project', True),
+            ('PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f \\\n'
+             '  util/pip_install.py \\\n  util/run_unittest_leg.py \\\n  util/superseded.py', False),
+            ('# python util/run_unittest_leg.py project\ntrue', False),
+        ):
+            with self.subTest(run=run):
+                self.assertIs(self._runs_the_leg({'run': run}), runs)
 
     def test_every_step_dumps_before_its_cap(self):
         found = self._steps()

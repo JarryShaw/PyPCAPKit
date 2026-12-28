@@ -75,6 +75,7 @@ from tests.project.test_ktlo_legs_stay_green_1672 import interpolate
 from tests.project.test_python_versions_1660 import NO_TOMLLIB
 from tests.project.test_python_versions_1660 import legs as matrix_legs
 from tests.project.test_python_versions_1660 import matrix, tomllib
+from tests.project.test_requires_python_floor_2051 import executes
 
 # util/ci_timing.py reads .github/python-versions.toml with tomllib on import
 # (#1660), and runs on ``latest`` only (ci-timing.yml); on 3.8-3.10 nothing here can.
@@ -1689,8 +1690,8 @@ class TestLikeForLike(unittest.TestCase):
         for workflow in (ci_timing.UNIT_TESTS,) + ci_timing.OTHER_WORKFLOWS:
             for job_id, job in _workflows.load(workflow)['jobs'].items():
                 steps = job.get('steps') or ()
-                if not any(re.search(r'-m (?:pytest|unittest)\b|run_unittest_leg', step.get('run') or '')
-                           for step in steps):
+                if not any(re.search(r'-m (?:pytest|unittest)\b', step.get('run') or '')
+                           or executes(step.get('run'), 'util/run_unittest_leg.py') for step in steps):
                     continue
                 with self.subTest(workflow=workflow, job=job_id):
                     self.assertTrue([step for step in steps if any(
