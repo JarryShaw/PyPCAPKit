@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import unittest
 import unittest.mock
 from typing import TYPE_CHECKING, cast
@@ -4452,10 +4453,12 @@ class DependencyGateScanTests(unittest.TestCase):
 
     def test_builtins_a_runner_is_given_as_globals_or_what_gc_finds_refuses(self) -> None:
         """A ``__builtins__`` key or keyword of a runner's globals may rebind every builtin its code calls, and
-        :mod:`gc`, imported or given by name to a call, may find any namespace, as may an attribute off a member
-        of it, as ``gc.collect.__self__``, so each refuses under either gate, as JarryShaw/DictDumper@768febd reads
-        them; ``__builtins__`` in a runner's locals, and beyond DictDumper, :mod:`gc` imported and only used to call
-        or write a member of :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290)."""
+        :mod:`gc`, imported, given by name to a call or taken as an item of a namespace keyed by its name, as
+        ``vars(timeit)['gc']``, may find any namespace, as may an attribute off a member of it, as
+        ``gc.collect.__self__``, so each refuses under either gate, as JarryShaw/DictDumper@768febd and @58a6b7d read
+        them; ``__builtins__`` in a runner's locals, a relative import of a module named ``gc``, and beyond
+        DictDumper, :mod:`gc` imported and only used to call or write a member of
+        :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290, #4299)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nk = chr(108) + 'en'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         code, use = "\"len(__import__('sys').meta_path)\"", '\nn = len(sys.meta_path)'
@@ -4473,11 +4476,13 @@ class DependencyGateScanTests(unittest.TestCase):
                    "import gc\n" + referrer.replace('g.', 'gc.collect.__self__.', 1),
                    'import gc\nx = gc.get_stats.__globals__',
                    'import gc\nx = gc.get_count.__module__', 'import gc\nf = gc.collect',
-                   'from gc import collect\nf = collect', 'import gc\ngc.collect += 0')
+                   'from gc import collect\nf = collect', 'import gc\ngc.collect += 0',
+                   'import timeit\n' + objects.format("vars(timeit)['gc']"))
         read = (f'exec({code}, {{}}, dict(__builtins__={builtins}))', 'import gc\ngc.collect()',
                 'import gc\ngc.collect = None',
                 'import gc as g\ng.freeze()', 'from gc import collect\ncollect()', "x = 'gc'",
-                "import json as g\nd = g.loads('{}')\nd.update(len=list.clear)")
+                "import json as g\nd = g.loads('{}')\nd.update(len=list.clear)",
+                'x = 1\nif False:\n    from .gc import y')
         for gate in gates:
             for body in read:
                 with self.subTest(gate=gate, read=body):
@@ -4488,12 +4493,17 @@ class DependencyGateScanTests(unittest.TestCase):
                     self.assertEqual(readings(self, self.tmp_path, probe + body + use, gate), (frozenset(),) * 2)
 
     def test_a_builtin_the_import_machinery_loads_set_on_builtins_refuses_every_probe(self) -> None:
-        """A store, ``del`` or augmented store of a builtin the import machinery loads, as ``isinstance``, on what may
-        be :mod:`builtins`, an alias, ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``, by ``setattr``,
-        ``delattr``, ``__setattr__``, ``patch``, ``patch.object``, ``patch.multiple`` or ``patch.dict`` of its
-        ``__dict__`` too, refuses under either gate, since ``PathFinder`` then finds nothing; that name on anything
-        else, another name on :mod:`builtins` and a patch of ``print`` read, as JarryShaw/DictDumper@3fc43f3 reads
-        them (#4292)."""
+        """A store, ``del`` or augmented store of a builtin the import machinery loads, as ``isinstance``, on what the
+        scan traces to :mod:`builtins`, an alias, ``print.__self__``, ``inspect.builtins``, ``enum.bltns`` or an item
+        of a namespace by a key it cannot spell, as ``vars(enum)[k]``, by ``setattr``, ``delattr``, ``__setattr__``,
+        ``object.__delattr__``, ``patch``, ``patch.object``, ``patch.multiple`` or ``patch.dict`` of its ``__dict__``
+        too, given the value by keyword or in a dict, in code a runner is given too, refuses under either gate, since
+        ``PathFinder`` then finds nothing; that name on anything else, ``print.__self__`` too where the module binds
+        ``print``, another name on :mod:`builtins`, a patch of ``print``, and ``patch.multiple`` given a string naming
+        :mod:`sys`, :mod:`importlib`, :mod:`importlib.util`, ``_frozen_importlib``, ``_frozen_importlib_external`` or
+        ``_imp`` and members none of which is a part of the probe, ``__import__`` or ``sys.modules``, as
+        ``meta_path``, ``path``, ``find_frozen`` or ``foo``, read, as JarryShaw/DictDumper@3fc43f3 and @58a6b7d read
+        them (#4292, #4299)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nfrom unittest import mock\nN = 'dpkt'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         fake, imported = 'lambda *a: False', 'import builtins\n'
@@ -4511,13 +4521,26 @@ class DependencyGateScanTests(unittest.TestCase):
             f"{imported}mock.patch.object(builtins, 'isinstance', {fake}).start()",
             f'{imported}mock.patch.multiple(builtins, isinstance={fake}).start()',
             f"mock.patch.multiple('builtins', isinstance={fake}).start()",
-            f"mock.patch.dict('builtins.__dict__', isinstance={fake}).start()")
+            f"mock.patch.dict('builtins.__dict__', isinstance={fake}).start()",
+            f"import enum\nk = 'blt' + chr(110) + 's'\nvars(enum)[k].isinstance = {fake}",
+            f"{imported}object.__delattr__(builtins, 'isinstance')",
+            f"mock.patch.dict('builtins.__dict__', {{'isinstance': {fake}}}).start()",
+            f"exec('import builtins\\nbuiltins.isinstance = {fake}', {{}})",
+            f"exec('print.__self__.isinstance = {fake}', {{}})")
         read = ('class K:\n    def m(self):\n        self.type = 1\n\n\nK().m()',
                 'from types import SimpleNamespace\nns = SimpleNamespace()\nns.id = 1', 'm = mock.Mock()\nm.max = 3',
                 "def g(o):\n    o.len = 3\n\n\ng(type('T', (), {})())", f'{imported}builtins.foo_bar = 1',
                 "mock.patch('builtins.print', print).start()",
                 "mock.patch.dict('builtins.__dict__', print=print).start()",
-                "import os\nmock.patch.object(os, 'len', 1, create=True).start()")
+                "import os\nmock.patch.object(os, 'len', 1, create=True).start()",
+                'import types\nprint = types.SimpleNamespace(__self__=types.SimpleNamespace())\n'
+                'print.__self__.isinstance = 1', "mock.patch.multiple('sys', meta_path=[]).start()",
+                "mock.patch.multiple('sys', path=[]).start()", "mock.patch.multiple('_imp', find_frozen=None).start()",
+                "mock.patch.multiple('importlib', foo=1).start()",
+                "mock.patch.multiple('importlib.util', foo=1).start()",
+                "mock.patch.multiple('importlib.util', meta_path=[]).start()",
+                "mock.patch.multiple('_frozen_importlib', foo=1).start()",
+                "mock.patch.multiple('_frozen_importlib_external', foo=1).start()")
         for gate in gates:
             for body in read:
                 with self.subTest(gate=gate, read=body):
@@ -4525,6 +4548,28 @@ class DependencyGateScanTests(unittest.TestCase):
             for body in refused:
                 with self.subTest(gate=gate, refused=body):
                     self.assertEqual(readings(self, self.tmp_path, probe + body, gate), (frozenset(),) * 2)
+
+    def test_a_store_on_a_name_bound_in_a_cycle_reads_once_its_trace_ends(self) -> None:
+        """A builtin the import machinery loads stored on a name a ``def`` binds to another it binds back, as
+        ``a = b`` beside ``b = a``, is on what the scan traces to no module, so it reads under either gate, each name
+        followed once so the trace ends; the reading runs on a thread, so one that never ends fails rather than
+        hangs, as JarryShaw/DictDumper@58a6b7d reads it. The ``def`` is called, since a body no code run on import
+        reaches is not read here (#4299)."""
+        probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
+        gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
+        body = 'def f():\n    a = b\n    b = a\n    a.isinstance = 1\n\n\nf()'
+
+        def read(gate: 'str', found: 'list[tuple[frozenset[str], Optional[frozenset[str]]]]') -> 'None':
+            found.append(readings(self, self.tmp_path, probe + body, gate))
+
+        for gate in gates:
+            with self.subTest(gate=gate):
+                found = []  # type: list[tuple[frozenset[str], Optional[frozenset[str]]]]
+                reader = threading.Thread(target=read, args=(gate, found), daemon=True)
+                reader.start()
+                reader.join(30)
+                self.assertFalse(reader.is_alive(), 'the reading did not end within 30 seconds')
+                self.assertEqual(found, [(frozenset({'dpkt'}),) * 2])
 
     def test_the_builtins_a_store_on_builtins_refuses_for_are_those_the_import_machinery_loads(self) -> None:
         """Each builtin a function of :mod:`importlib._bootstrap`, :mod:`importlib._bootstrap_external` or
@@ -4610,14 +4655,22 @@ class DependencyGateScanTests(unittest.TestCase):
                     self.assertEqual(readings(self, self.tmp_path, probe + body, gate), (frozenset(),) * 2)
 
     def test_the_import_machinery_written_through_an_aliased_fetcher_refuses(self) -> None:
-        """A store on ``_imp`` reached through ``import_module`` by another name, ``pkgutil.resolve_name`` or
-        ``pydoc.locate`` refuses under either gate, as JarryShaw/DictDumper@3fc43f3 reads it; a read of one, and a
-        store on another module so reached, read (#4292)."""
+        """A store on ``_imp`` or ``importlib._bootstrap`` reached through ``import_module`` by another name, given a
+        name the scan cannot spell too, ``pkgutil.resolve_name``, ``pydoc.locate``, or ``__import__`` read off the
+        namespace of :mod:`builtins`, as ``print.__self__.__dict__['__import__']``, off the call, an attribute of it
+        or a name bound once to it, refuses under either gate, as JarryShaw/DictDumper@3fc43f3 and @58a6b7d read it;
+        a read of one, and a store on another module so reached, read (#4292, #4299)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\n"
         gates = ('importlib.import_module(N) is not None', "importlib.import_module('dpkt') is not None")
-        refused = ("from importlib import import_module as im\nim('_imp').find_frozen = None",
+        alias, k = 'from importlib import import_module as im\n', "k = chr(95) + 'imp'\n"
+        refused = (f"{alias}im('_imp').find_frozen = None",
                    "import pkgutil\npkgutil.resolve_name('_imp').find_frozen = None",
-                   "import pydoc\npydoc.locate('_imp').find_frozen = None")
+                   "import pydoc\npydoc.locate('_imp').find_frozen = None",
+                   "print.__self__.__dict__['__import__']('_imp').find_frozen = None",
+                   f"{k}print.__self__.__dict__['__import__'](k).find_frozen = None",
+                   f'{alias}{k}im(k).find_frozen = None', f"{alias}x = im('_imp')\nx.find_frozen = None",
+                   "import pkgutil\nx = pkgutil.resolve_name('_imp')\nx.find_frozen = None",
+                   f"{alias}im('importlib')._bootstrap._gcd_import = len")
         read = ("from importlib import import_module as im\nx = im('_imp').extension_suffixes()",
                 "import pkgutil\npkgutil.resolve_name('json').x = 1", "import pydoc\nx = pydoc.locate('_imp')")
         for gate in gates:

@@ -236,19 +236,20 @@ rather than remembered:
    (:func:`_rebound`), and every reader where a ``setattr`` names what the scan
    cannot spell on anything but a chain off an import other than
    :mod:`builtins`, or the namespace of :mod:`builtins` is bound, or used other
-   than read as below (#4252), or :mod:`gc` is reached, by an import or a call
-   given a string spelling it, but for a member of :data:`_GC_LEAVING` called off
-   an import of it, as ``gc.collect()``, or written, as ``gc.collect = None``,
+   than read as below (#4252), or :mod:`gc` is reached, by an import, a call
+   given a string spelling it or an item of a namespace keyed by ``'gc'``, as
+   ``vars(timeit)['gc']`` (#4299), but for a member of :data:`_GC_LEAVING` called
+   off an import of it, as ``gc.collect()``, or written, as ``gc.collect = None``,
    which rebinds no namespace; a bare load, as ``gc.collect``, and an attribute
    off one, as ``gc.collect.__self__``, reach it (#4290). Every probe refuses
    where a name an import binds to :mod:`sys`, :mod:`os`, :mod:`importlib` or a
    module under it, a member of any but :mod:`os` too, is bound again, as a
    parameter (#4267, #4290). It refuses
    where a star import may bind the probe's head, and a star import leaves no
-   reader trusted, as does a store, ``setattr`` or patch on :mod:`builtins` of
-   a member of :data:`_MACHINERY_BUILTINS` (#4292). It refuses where the module uses a
-   namespace whose owner the scan cannot trace to an import, as
-   ``print.__self__.__dict__``, other than to load an item of it or ``get`` one
+   reader trusted, as does a store, ``setattr`` or patch on what it traces to
+   :mod:`builtins` of a member of :data:`_MACHINERY_BUILTINS` (#4292). It refuses
+   where the module uses a namespace whose owner the scan cannot trace to an import,
+   as ``print.__self__.__dict__``, other than to load an item of it or ``get`` one
    by a key the scan spells, read a ``copy()`` of it so, call one of
    :data:`_NAMESPACE_READS` on it, test ``in`` it or take its ``len`` (#4292), or to bind
    it, as DictDumper's reader does, to a name outside a class body, in a module
@@ -270,7 +271,15 @@ rather than remembered:
    an imported decorator runs, a ``setattr`` or ``__setattr__`` passed on, as to
    ``map``, the namespace of a module reached through a call's result, ``sys.path``
    or ``sys.meta_path`` changed through a ``from sys import``, and what another
-   module does.
+   module does. This scan reads a test module as written, as
+   JarryShaw/DictDumper#550 bounds its own, so a reach routed through other code
+   is not read either: another module's attribute other than those named here, as
+   ``timeit.gc``, a frame's ``f_builtins``, and a string another module runs, as
+   ``timeit.timeit`` does. ``patch.multiple`` given a string target reads as
+   setting a member of :mod:`sys` or of the import machinery only where it is a
+   part of the probe's chain, ``__import__``, what ``**`` gives or, on ``'sys'``,
+   ``modules``, and a member of :data:`_MACHINERY_BUILTINS` only where the string
+   names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads (#4299).
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
    one stored under any name. A store's name reads through a parameter every
