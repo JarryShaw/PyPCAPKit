@@ -26,8 +26,7 @@ from pcapkit.const.forces.oper_tlv_type import OperTLVType as Enum_OperTLVType
 from pcapkit.const.forces.tlv_type import TLVType as Enum_TLVType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.forces.const import (_MIMIC_RULES, _WIRESHARK_OPER_TLVS,
-                                                        _WIRESHARK_TLVS, FORCES_ALIGN, FORCES_FLAGS,
+from pcapkit.protocols.application.forces.const import (_MIMIC_RULES, FORCES_ALIGN, FORCES_FLAGS,
                                                         FORCES_HEADER_LENGTH, FORCES_LFBSELECT,
                                                         FORCES_TEARDOWN, FORCES_TLV_LENGTH,
                                                         FORCES_TYPES, FORCES_VERSION)
@@ -37,8 +36,7 @@ from pcapkit.protocols.application.forces.data import ForCES as Data_ForCES
 from pcapkit.protocols.application.forces.data import LFBSelectTLV as Data_LFBSelectTLV
 from pcapkit.protocols.application.forces.data import OperTLV as Data_OperTLV
 from pcapkit.protocols.application.forces.schema import ForCES as Schema_ForCES
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -163,9 +161,8 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
         tlvs = []  # type: list[Data_TLV | Data_LFBSelectTLV]
         for code, size_, value, padding in self._read_tlvs(data[FORCES_HEADER_LENGTH:]):
             tlv_type = Enum_TLVType.get(code)
-            if config.MIMIC == 'wireshark' and code not in _WIRESHARK_TLVS:
-                # NOTE: RFC 5810 allows the type, so it is reported but built (#3359).
-                anomalous(f'ForCES: unknown TLV type: {code:#06x} at the top level')
+            report(f'ForCES: unknown TLV type: {code:#06x} at the top level',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'tlv_type', code))
             if code != FORCES_LFBSELECT:
                 tlvs.append(Data_TLV(type=tlv_type, length=size_, value=value, padding=padding))
                 continue
@@ -173,8 +170,8 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
                 raise ProtocolError(f'ForCES: invalid LFBselect-TLV: {len(value)} octet(s) of value, not at least 8')
             operations = []  # type: list[Data_OperTLV]
             for oper, oper_size, oper_value, oper_padding in self._read_tlvs(value[8:]):
-                if config.MIMIC == 'wireshark' and oper not in _WIRESHARK_OPER_TLVS:
-                    anomalous(f'ForCES: unsupported OPER-TLV type: {oper:#06x}')
+                report(f'ForCES: unsupported OPER-TLV type: {oper:#06x}',
+                       refused=None, verdict=engine_verdict(_MIMIC_RULES, 'oper_tlv_type', oper))
                 operations.append(Data_OperTLV(type=Enum_OperTLVType.get(oper), length=oper_size,
                                                value=oper_value, padding=oper_padding))
             tlvs.append(Data_LFBSelectTLV(type=tlv_type, length=size_,

@@ -45,11 +45,13 @@ SSH_PADDING_MIN = 4
 #: overly large, ``SSH_MAX_PACKET_LEN`` in :file:`epan/dissectors/packet-ssh.c`.
 _WIRESHARK_PACKET_LENGTH_MAX = 32768
 
-#: What each engine does with a layer breaking a rule, keyed by the protocol:
-#: Wireshark's ``ssh_dissect_protocol`` and ``ssh_dissect_key_exchange``
+#: Each site's verdicts, by engine (:ref:`mimic-mode-ssh`). Wireshark's
+#: ``ssh_dissect_protocol`` and ``ssh_dissect_key_exchange``
 #: (:file:`dissectors/packet-ssh.c`) and Scapy's ``SSHVersionExchange`` and
-#: ``SSH`` (:file:`scapy/layers/ssh.py`) check none of the rules, and DPKT does
-#: not dissect SSH (:ref:`mimic-mode-ssh`).
+#: ``SSH`` (:file:`scapy/layers/ssh.py`) read silently a layer breaking a rule,
+#: and Wireshark flags an overly large packet length. DPKT does not dissect SSH.
 _MIMIC_RULES = Rules(
     Rule('ssh', ('wireshark', 'scapy'), 'accept'),
+    # A length RFC 4253 allows and Wireshark flags, warned of and built (#3354).
+    Rule('packet_length', 'wireshark', 'flag', when=lambda length: length >= _WIRESHARK_PACKET_LENGTH_MAX),
 )
