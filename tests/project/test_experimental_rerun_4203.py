@@ -11,10 +11,10 @@ attempts", holding ``actions: write`` and ``checks: read`` alone.
   evaluated over events, branches and conclusions, the scopes, the attempt cap, and
   that it checks nothing out.
 * :class:`TestTheStep`: the step's inline shell runs under ``bash -e``, as a step with
-  no ``shell:`` runs, against a stand-in ``gh`` that answers each endpoint from a reply
-  file and applies the real ``--jq`` filter with ``jq``. Run 51154029077's lost macOS
-  leg is re-run; a job that ran a step, a job with no such annotation, a run past the
-  cap, re-run since or superseded, and a failed API call are not.
+  no ``shell:`` runs, against :data:`tests._support.FAKE_GH`, which applies the real
+  ``--jq`` filter with ``jq``. Run 51154029077's lost macOS leg is re-run; a job that
+  ran a step, a job with no such annotation, a run past the cap, re-run since or
+  superseded, and a failed API call are not.
 
 """
 
@@ -30,7 +30,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
-from tests._support import bash_argv, scale_timeout
+from tests._support import FAKE_GH, bash_argv, scale_timeout
 from tests.project.test_release_gates import evaluate_condition
 
 if TYPE_CHECKING:
@@ -60,29 +60,6 @@ EVENT_ENV = {
 #: The annotations of job 158072132168, run 51154029077's lost macOS leg on attempt 3.
 NO_RUNNER = ['The job was not acquired by Runner of type hosted even after multiple attempts',
              'Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.']
-
-#: The stand-in ``gh``: logs each call's arguments as a line of ``$CALLS``, and answers
-#: from ``$REPLIES/<method>-<path, '/' as '_'>.json``, filtered with the call's ``--jq``
-#: as gh does, raw, or with nothing under ``--silent``. A missing reply is a 404.
-FAKE_GH = '''#!/bin/sh
-printf '%s\\n' "$*" >> "$CALLS"
-endpoint='' filter='' method=GET silent=''
-while [ $# -gt 0 ]; do
-  case "$1" in
-    --jq) filter="$2"; shift ;;
-    -X) method="$2"; shift ;;
-    -f|-F) shift ;;
-    --silent) silent=1 ;;
-    repos/*) endpoint="$1" ;;
-  esac
-  shift
-done
-reply="$REPLIES/$method-$(printf '%s' "${endpoint%%\\?*}" | tr '/' '_').json"
-[ -f "$reply" ] || { echo "HTTP 404: Not Found ($method $endpoint)" >&2; exit 1; }
-[ -z "$silent" ] || exit 0
-[ -n "$filter" ] || exec cat "$reply"
-exec jq -r "$filter" "$reply"
-'''
 
 
 def job(name: 'str', conclusion: 'str', check: 'int', steps: 'int' = 0) -> 'dict[str, Any]':

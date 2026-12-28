@@ -367,8 +367,7 @@ def script_output(workflows: 'dict[str, Any]', name: 'str', job_id: 'str', ref: 
     """The :file:`util/python_versions.py` output reference ``ref`` in job ``job_id`` ends at, if any."""
     jobs = workflows[name].get('jobs') or {}
     match = REF.fullmatch(ref)
-    if match is None:
-        return None
+    assert match is not None  # nosec B101
     kind, target, output = match.groups()
     if kind == 'needs':
         value = ((jobs.get(target) or {}).get('outputs') or {}).get(output)
@@ -541,7 +540,11 @@ def required_contexts(workflows: 'dict[str, Any]', values: 'dict[str, str]') -> 
     """
     name, job_id = REQUIRED_JOB
     template = str(workflows[name]['jobs'][job_id]['name'])
-    legs = matrix_legs(workflows, values)[REQUIRED_JOB]
+    found = matrix_legs(workflows, values)
+    if REQUIRED_JOB not in found:
+        # Its matrix reads no output of the script, so no leg can be named (#4307).
+        raise ValueError(f'{name} {job_id} names its legs from no matrix the tier file writes')
+    legs = found[REQUIRED_JOB]
     return [REQUIRED_AGGREGATE] + [render_name(template, leg) for leg in legs
                                    if leg.get('ktlo') is not True and leg.get('experimental') is not True]
 

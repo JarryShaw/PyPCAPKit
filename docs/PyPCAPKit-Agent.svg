@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -40 1360 1360" width="1280" height="1280" role="img" aria-labelledby="title">
+  <title id="title">PyPCAPKit Agent</title>
+  <path id="python" fill="#FFB000" fill-rule="evenodd" d="
+    M210 1100 V476 C210 247 396 92 628 92
+    C743 92 848 150 898 243 C921 285 899 319 858 343
+    C775 392 641 366 580 289
+    C473 289 382 374 382 483 V774
+    Q411 750 467 750 H678 C797 750 879 678 879 560
+    C879 490 854 433 810 386 Q886 361 918 315
+    C1008 365 1058 450 1058 560
+    C1058 771 907 918 679 918 H502
+    Q462 918 462 960 V1100 Q462 1168 394 1168 H278 Q210 1168 210 1100 Z
+    M774 215 a25 25 0 1 0 -50 0 a25 25 0 1 0 50 0 Z"/>
+  <g id="packets" fill="#00588C">
+    <rect x="412" y="409" width="416" height="134" rx="67"/>
+    <rect x="412" y="572" width="416" height="134" rx="67"/>
+  </g>
+  <g id="headset" transform="translate(580 190)" fill="#00588C">
+    <path d="M-18 0 Q-12 -102 68 -126" stroke="#00588C" stroke-width="37" fill="none" stroke-linecap="round"/>
+    <path d="M0 28 Q32 112 200 112" fill="none" stroke="#00588C" stroke-width="26"/>
+    <rect x="152" y="81" width="104" height="62" rx="31"/>
+    <rect x="-63" y="-63" width="126" height="150" rx="58"/>
+  </g>
+</svg>

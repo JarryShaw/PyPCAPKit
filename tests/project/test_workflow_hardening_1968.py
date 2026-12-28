@@ -13,6 +13,9 @@
   ``permissions:`` hands the repository default to any job without its own.
   GitHub Pages builds a pull request's tree, so that build holds ``contents:
   read`` and the push to ``gh-pages`` is a job of its own.
+* :class:`TestPublishSkipsAnOlderBuild` runs ``Check gh-pages holds no newer build``
+  against :data:`tests._support.FAKE_GH`, which applies the step's ``--jq`` with
+  ``jq``: only a build behind the one ``gh-pages`` holds skips the publish.
 
 Read with :func:`yaml.safe_load`, from the test extra.
 
@@ -20,14 +23,16 @@ Read with :func:`yaml.safe_load`, from the test extra.
 
 from __future__ import annotations
 
+import json
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
-from tests._support import bash_argv, disable_git_maintenance, scale_timeout
+from tests._support import FAKE_GH, bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import HAS_YAML, NO_YAML
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
@@ -292,30 +297,26 @@ class TestEveryWorkflowDeclaresPermissions(unittest.TestCase):
         self.assertEqual(deploy['with']['folder'], 'docs/build/html')
 
 
-#: A ``gh`` that answers the ``gh api`` calls the check makes from the
-#: environment, and logs each call. ``$2`` is the endpoint.
-GH_STUB = '''#!/bin/sh
-printf '%s\\n' "$*" >> "$STUB_LOG"
-case "$2" in
-  */commits/gh-pages) [ -z "$STUB_COMMITS_FAIL" ] || exit 1; printf '%s\\n' "$STUB_MESSAGE" ;;
-  */compare/*) [ -z "$STUB_COMPARE_FAIL" ] || exit 1; printf '%s\\n' "$STUB_STATUS" ;;
-  *) exit 2 ;;
-esac
-'''
-
 #: This run's commit, and the one ``gh-pages`` last published.
 OURS = '1' * 40
 THEIRS = '2' * 40
+REPOSITORY = 'JarryShaw/PyPCAPKit'
 
 
 @unittest.skipUnless(HAS_YAML, NO_YAML)
+@unittest.skipIf(shutil.which('jq') is None or shutil.which('bash') is None or os.name == 'nt',
+                 'needs jq, bash and a POSIX shell')
 class TestPublishSkipsAnOlderBuild(unittest.TestCase):
-    """``Check gh-pages holds no newer build``, run as ``bash -e`` runs it, ``gh`` stubbed.
+    """``Check gh-pages holds no newer build``, run as ``bash -e`` runs it, against :data:`tests._support.FAKE_GH`.
 
     Builds finish in any order, so an older run's publish can reach ``gh-pages``
     after a newer one's; the check is what stops it replacing the newer docs.
 
     """
+
+    #: The call reading the build gh-pages holds, and the one comparing it with ours.
+    HEAD = f'api repos/{REPOSITORY}/commits/gh-pages --jq .commit.message'
+    COMPARE = f'api repos/{REPOSITORY}/compare/{THEIRS}...{OURS} --jq .status'
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -323,53 +324,78 @@ class TestPublishSkipsAnOlderBuild(unittest.TestCase):
         self.root = pathlib.Path(tmp.name)
         stub = self.root / 'bin' / 'gh'
         stub.parent.mkdir()
-        stub.write_text(GH_STUB, encoding='utf-8')
+        stub.write_text(FAKE_GH, encoding='utf-8')
         stub.chmod(0o755)
+        (self.root / 'replies').mkdir()
         self.steps = workflow('deploy-pages.yml')['jobs']['publish-pages']['steps']
         self.check = next(entry for entry in self.steps if entry.get('id') == 'fresh')
+        self.assertNotIn('shell', self.check)
         deploy = next(entry for entry in self.steps if 'JamesIves' in str(entry.get('uses', '')))
         #: What the deploy writes as the ``gh-pages`` commit for ``THEIRS``.
         self.ours_message = deploy['with']['commit-message'].replace('${{ github.sha }}', THEIRS)
 
-    def run_check(self, message: 'str', status: 'str' = '', **flags: 'str') -> 'tuple[dict[str, str], str, str]':
-        """The check's outputs, its stdout, and the ``gh`` calls it made."""
-        script = self.root / 'check.sh'
-        script.write_text(self.check['run'], encoding='utf-8')
-        output, log = self.root / 'check.output', self.root / 'gh.log'
+    def run_check(self, message: 'Optional[str]',
+                  status: 'Optional[str]' = '') -> 'tuple[dict[str, str], str, list[str]]':
+        """The check's outputs, its stdout, and the ``gh`` calls it made.
+
+        gh-pages' head commit says ``message`` and the compare ``status``, ``None`` for a 404.
+
+        """
+        replies = self.root / 'replies'
+        for reply in replies.iterdir():
+            reply.unlink()
+        prefix = f'GET-repos_{REPOSITORY.replace("/", "_")}'
+        if message is not None:
+            (replies / f'{prefix}_commits_gh-pages.json').write_text(
+                json.dumps({'sha': THEIRS, 'commit': {'message': message}}), encoding='utf-8')
+        if status is not None:
+            (replies / f'{prefix}_compare_{THEIRS}...{OURS}.json').write_text(
+                json.dumps({'status': status, 'ahead_by': 1, 'behind_by': 1}), encoding='utf-8')
+        output, calls = self.root / 'check.output', self.root / 'gh.calls'
         output.write_text('', encoding='utf-8')
-        log.write_text('', encoding='utf-8')
-        env = {'PATH': f'{self.root / "bin"}{os.pathsep}{os.environ.get("PATH", "")}', 'LC_ALL': 'C',
-               'GITHUB_SHA': OURS, 'GITHUB_REPOSITORY': 'JarryShaw/PyPCAPKit', 'GITHUB_OUTPUT': str(output),
-               'STUB_LOG': str(log), 'STUB_MESSAGE': message, 'STUB_STATUS': status, **flags}
-        result = subprocess.run(bash_argv('-e', str(script)), cwd=self.root, env=env, capture_output=True,
-                                text=True, check=False, timeout=scale_timeout(30))
+        calls.write_text('', encoding='utf-8')
+        jq = os.path.dirname(shutil.which('jq') or '')
+        env = {'PATH': f'{self.root / "bin"}:{jq}:/usr/bin:/bin', 'LC_ALL': 'C', 'GH_TOKEN': 'token',
+               'GITHUB_SHA': OURS, 'GITHUB_REPOSITORY': REPOSITORY, 'GITHUB_OUTPUT': str(output),
+               'CALLS': str(calls), 'REPLIES': str(replies)}
+        result = subprocess.run(bash_argv('-e', '-c', self.check['run'], executable=str(shutil.which('bash'))),
+                                cwd=self.root, env=env, capture_output=True, text=True, check=False,
+                                timeout=scale_timeout(30))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         outputs = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines())
-        return outputs, result.stdout, log.read_text(encoding='utf-8')
+        return outputs, result.stdout, calls.read_text(encoding='utf-8').splitlines()
 
     def test_a_newer_published_build_is_kept(self) -> None:
-        outputs, stdout, calls = self.run_check(self.ours_message, 'behind')
-        self.assertEqual(outputs, {'publish': 'false'})
-        self.assertIn('::notice title=Newer documentation already published::', stdout)
-        self.assertIn(f'compare/{THEIRS}...{OURS}', calls)
+        self.assertEqual(self.run_check(self.ours_message, 'behind'), ({'publish': 'false'}, (
+            f'::notice title=Newer documentation already published::gh-pages holds the build of {THEIRS}, '
+            f'which {OURS} is behind on main, so this older build is not published\n'), [self.HEAD, self.COMPARE]))
 
     def test_an_older_or_unrelated_published_build_is_replaced(self) -> None:
         for status in ('ahead', 'diverged', 'identical', ''):
             with self.subTest(status=status):
-                self.assertEqual(self.run_check(self.ours_message, status)[0], {'publish': 'true'})
+                self.assertEqual(self.run_check(self.ours_message, status),
+                                 ({'publish': 'true'}, '', [self.HEAD, self.COMPARE]))
 
     def test_a_rerun_of_the_published_commit_publishes(self) -> None:
         message = self.ours_message.replace(THEIRS, OURS)
-        outputs, _, calls = self.run_check(message, 'behind')
-        self.assertEqual(outputs, {'publish': 'true'})
-        self.assertNotIn('compare/', calls)
+        self.assertEqual(self.run_check(message, 'behind'), ({'publish': 'true'}, '', [self.HEAD]))
 
     def test_what_it_cannot_read_publishes(self) -> None:
-        """A head this workflow did not write, or an API error: it publishes, as with no check at all."""
-        default = f'Deploying to gh-pages from @ JarryShaw/PyPCAPKit@{THEIRS} \U0001f680'
-        self.assertEqual(self.run_check(default, 'behind')[0], {'publish': 'true'})
-        self.assertEqual(self.run_check(self.ours_message, 'behind', STUB_COMMITS_FAIL='1')[0], {'publish': 'true'})
-        self.assertEqual(self.run_check(self.ours_message, 'behind', STUB_COMPARE_FAIL='1')[0], {'publish': 'true'})
+        """A head this workflow did not write, or an API error: it publishes, as with no check at all.
+
+        The marker is a line of its own, so one with text around it is no marker.
+
+        """
+        default = f'Deploying to gh-pages from @ {REPOSITORY}@{THEIRS} \U0001f680'
+        for case, message, status, calls in (
+                ('another head', default, 'behind', [self.HEAD]),
+                ('no marker line', f'Update the docs\n\n{self.ours_message}.', 'behind', [self.HEAD]),
+                ('text before the marker', f'Update the docs: {self.ours_message}', 'behind', [self.HEAD]),
+                ('no gh-pages', None, 'behind', [self.HEAD]),
+                ('compare fails', self.ours_message, None, [self.HEAD, self.COMPARE]),
+        ):
+            with self.subTest(case=case):
+                self.assertEqual(self.run_check(message, status), ({'publish': 'true'}, '', calls))
 
 
 if __name__ == '__main__':

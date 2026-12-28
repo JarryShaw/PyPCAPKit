@@ -18,7 +18,9 @@ tests and other unrendered files keep ``#NNN``, which
   and a ``:discussion:`` role when it records the number at all, since it records
   no Discussion; a role above :data:`NEWEST` is skipped.
 * :class:`RefreshScriptTests` -- :file:`util/issue_pr_kinds.py` writes
-  :data:`KINDS_FILE` in the form it is committed in, from ``gh api --paginate``.
+  :data:`KINDS_FILE` in the form it is committed in, from ``gh api --paginate``,
+  whose items its ``--jq`` filter, run with ``jq``, reads as issues and pull
+  requests.
 * :class:`RenderedTextTests` -- no ``.rst`` page under :file:`docs/source`, no
   :file:`pcapkit/` docstring and no ``#:`` doc-comment holds the URL of an issue
   or a pull request of this repository, in a link of any form or on its own, or a
@@ -40,6 +42,7 @@ import io
 import json
 import pathlib
 import re
+import shutil
 import subprocess  # nosec B404
 import tempfile
 import unittest
@@ -570,6 +573,10 @@ class KindTests(unittest.TestCase):
         self.assertEqual(set(data['issue']) & set(data['pr']), set())
 
 
+#: What ``gh api`` writes for a page holding issue 2 and pull request 3.
+PAGE = '2\tissue\n3\tpr\n'
+
+
 class RefreshScriptTests(unittest.TestCase):
     """:file:`util/issue_pr_kinds.py` writes :data:`KINDS_FILE` from the tracker."""
 
@@ -577,8 +584,23 @@ class RefreshScriptTests(unittest.TestCase):
         self.assertEqual(issue_pr_kinds.render(KINDS), KINDS_FILE.read_text('utf-8'))
         self.assertEqual(issue_pr_kinds.OUTPUT, KINDS_FILE)
 
+    @unittest.skipIf(shutil.which('jq') is None, 'needs jq')
+    def test_the_filter_reads_each_items_role(self) -> None:
+        """:data:`~util.issue_pr_kinds.JQ`, run with ``jq -r`` as gh runs a ``--jq``, over a page of the tracker.
+
+        The API lists a pull request among the issues, carrying a ``pull_request`` object an issue lacks.
+
+        """
+        page = [{'number': 2, 'title': 'An issue', 'state': 'open', 'labels': []},
+                {'number': 3, 'title': 'A pull request', 'state': 'closed',
+                 'pull_request': {'url': 'https://api.github.com/repos/o/r/pulls/3', 'merged_at': None}}]
+        jq = [str(shutil.which('jq')), '-r', issue_pr_kinds.JQ]
+        done = subprocess.run(jq, input=json.dumps(page), capture_output=True, text=True, check=True,  # nosec: B603
+                              timeout=30)
+        self.assertEqual(done.stdout, PAGE)
+
     def test_fetch_reads_every_page(self) -> None:
-        done = subprocess.CompletedProcess([], 0, stdout='2\tissue\n3\tpr\n', stderr='')
+        done = subprocess.CompletedProcess([], 0, stdout=PAGE, stderr='')
         with mock.patch.object(issue_pr_kinds.subprocess, 'run', return_value=done) as run:
             self.assertEqual(issue_pr_kinds.fetch('o/r'), {2: 'issue', 3: 'pr'})
         command = run.call_args.args[0]

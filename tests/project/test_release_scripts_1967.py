@@ -6,7 +6,8 @@
   commit" and of "Check which commit the version's tag names", and each case of
   :data:`CHECK_CASES` and :data:`OWNER_CASES`.
 * :class:`TestReleaseUpload` runs ``release_upload.py``, "Upload package to
-  GitHub Release", against a stand-in ``gh``, and each case of :data:`UPLOAD_CASES`.
+  GitHub Release", against a stand-in ``gh``, and each case of :data:`UPLOAD_CASES`,
+  and its ``--jq`` filter with ``jq`` over a release's assets.
 * :class:`TestTheStepsRunTheScripts` pins each step to its script, after a whole
   checkout of the repository, and the scripts to Python 3.8's syntax.
 
@@ -18,6 +19,7 @@ Their runs against a real repository, and the steps' ``env:``, are
 from __future__ import annotations
 
 import ast
+import json
 import os
 import pathlib
 import shutil
@@ -29,6 +31,7 @@ import unittest
 from tests._support import scale_timeout
 from tests._workflows import load, steps
 from tests.project.test_requires_python_floor_2051 import util_floor
+from util import release_upload
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 UTIL = ROOT / 'util'
@@ -126,6 +129,16 @@ OWNER_CASES = (
 WHEEL = 'pypcapkit-1.5.0-cp312-none-any.whl'
 SDIST = 'pypcapkit-1.5.0.tar.gz'
 CONDA = 'pypcapkit-1.5.0-py312_0.tar.bz2'
+#: What ``release view`` writes for a release holding the wheel and a partial upload
+#: of the source distribution, as :data:`ASSETS` gives them.
+PUBLISHED = f'{WHEEL}\tuploaded\n{SDIST}\tstarter\n'
+#: The assets ``gh release view --json assets`` reads for that release, some fields left out.
+ASSETS = {'assets': [
+    {'apiUrl': 'https://api.github.com/repos/JarryShaw/PyPCAPKit/releases/assets/1', 'contentType': 'application/zip',
+     'downloadCount': 3, 'label': '', 'name': WHEEL, 'size': 52034, 'state': 'uploaded'},
+    {'apiUrl': 'https://api.github.com/repos/JarryShaw/PyPCAPKit/releases/assets/2', 'contentType': 'application/gzip',
+     'downloadCount': 0, 'label': 'Source distribution', 'name': SDIST, 'size': 0, 'state': 'starter'},
+]}
 
 #: ``release_upload.py``'s outcomes: ``(name, $PCAPKIT_ASSETS, files built, the view's lines, extra env,
 #: (status, each upload's file and ``--clobber``))``. ``{tmp}`` is the scratch directory; ``<dir>/``
@@ -331,8 +344,18 @@ class TestReleaseUpload(_Stand):
 
     VIEW = 'release view v1.5.0 --repo JarryShaw/PyPCAPKit --json assets --jq .assets[] | [.name, .state] | @tsv'
 
+    @unittest.skipIf(shutil.which('jq') is None, 'needs jq')
+    def test_the_filter_reads_each_assets_name_and_state(self) -> None:
+        """:data:`~util.release_upload.ASSETS_JQ`, run with ``jq -r`` as gh runs a ``--jq``, over :data:`ASSETS`."""
+        jq = [str(shutil.which('jq')), '-r', release_upload.ASSETS_JQ]
+        done = subprocess.run(jq, input=json.dumps(ASSETS), capture_output=True, text=True, check=True,  # nosec: B603
+                              timeout=scale_timeout(30))
+        self.assertEqual(done.stdout, PUBLISHED)
+        # Without its trailing newline, as gh() returns it.
+        self.assertEqual(release_upload.states(done.stdout.rstrip('\n')), {WHEEL: 'uploaded', SDIST: 'starter'})
+
     def test_each_state_is_handled(self) -> None:
-        result = self.upload('dist/*', [WHEEL, SDIST, CONDA], f'{WHEEL}\tuploaded\n{SDIST}\tstarter\n')
+        result = self.upload('dist/*', [WHEEL, SDIST, CONDA], PUBLISHED)
         self.assertEqual(result.returncode, 0, result.stderr)
         # In byte order, as the shell's glob sorted them under the runner's C.UTF-8.
         self.assertEqual(self.calls(), [
