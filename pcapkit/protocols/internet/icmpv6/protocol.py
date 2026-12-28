@@ -72,7 +72,7 @@ from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, C
                                                      MLDV2_QUERY_SOURCES_OFFSET, MPL_SEED_ID_LENGTH,
                                                      ND_MESSAGE_TYPES, ND_OPTIONS_OFFSET, NI_FLAGS,
                                                      PREF64_PREFIX_LENGTH, RESERVED_BITS,
-                                                     RESERVED_READERS, RESERVED_WHERE,
+                                                     RESERVED_MIMIC, RESERVED_WHERE,
                                                      SEND_OPTIONS_OFFSET, SPARE_BITS,
                                                      TRUST_ANCHOR_EXPERIMENTAL,
                                                      TRUST_ANCHOR_SKI_HASHES)
@@ -451,18 +451,28 @@ def _wireshark_capability_bits(length: 'int') -> 'bool':
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
 #: :ref:`mimic-mode-icmpv6` (:issue:`4198`).
 _MIMIC_RULES = Rules(
+    # A message the data ends inside the fixed part of, or a Node Information message short of its
+    # Flags, structural refusals; and one its frame declares short of its fixed part.
+    Rule('fixed_part_short', 'scapy', 'refuse'),
+    Rule('node_information_short', 'scapy', 'refuse'),
+    Rule('fixed_part_declared', 'wireshark', 'flag'),
     # A Neighbor Discovery or Inverse ND message's code, and an Inverse ND message missing a
     # required option.
     Rule('nd_code', ('wireshark', 'scapy'), 'accept'),
     Rule('ind_options', ('wireshark', 'scapy'), 'accept'),
     # A Router Renumbering Prefix Control Operation.
     Rule('prefix_control', 'wireshark', 'accept'),
+    # A Router Renumbering Command whose Use-Prefix Parts end inside one, a structural refusal.
+    Rule('use_prefix_part', 'wireshark', 'refuse'),
     # A Node Information TTL, octets past a Reply's whole addresses, and a Subject or reply name.
     Rule('node_information_ttl', ('wireshark', 'scapy'), 'accept'),
     Rule('node_addresses', 'wireshark', 'refuse'),
     Rule('node_addresses', 'scapy', 'accept'),
     Rule('subject_pointer', ('wireshark', 'scapy'), 'accept'),
     Rule('node_name_limit', ('wireshark', 'scapy'), 'accept'),
+    # A Node Information Query's Qtype and a Reply's Code, outside those Scapy dissects.
+    Rule('node_information_qtype', 'scapy', 'refuse'),
+    Rule('node_information_code', 'scapy', 'refuse'),
     # A Subject Address, given the octets held, and a TTL the Data holds no whole one of, structural
     # refusals.
     Rule('subject_short', 'wireshark', 'accept', when=operator.not_),
@@ -481,6 +491,8 @@ _MIMIC_RULES = Rules(
     Rule('ilnp_locators', 'wireshark', 'accept'),
     # A Duplicate Address Request or Confirmation breaking a rule.
     Rule('duplicate_address', 'wireshark', 'accept'),
+    # An MPL Control Message's code but 0.
+    Rule('mpl_code', 'wireshark', 'flag'),
     # An Address List or RDNSS option length, a Trust Anchor pad length, and a DNSSL domain name
     # over its limit.
     Rule('address_list_length', ('wireshark', 'scapy'), 'accept'),
@@ -1047,24 +1059,28 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             kind, MLD_FIXED_LENGTH.get(kind, MIPV6_FIXED_LENGTH.get(kind, 0)))
         # NOTE: Scapy 2.8.0's ``_IPv6GuessPayload`` reads an ND, MLD or Mobile IPv6 message cut inside its fixed part
         # as ``Raw`` (#3471, #3488, #3523, #3751).
-        if config.MIMIC == 'scapy' and cut_at(self) is None and len(data) < fixed:
-            raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} '
-                                f'octet(s) hold no {fixed}-octet fixed part')
+        if len(data) < fixed and cut_at(self) is None:
+            report(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no {fixed}-octet '
+                   'fixed part', refused=None, verdict=engine_verdict(_MIMIC_RULES, 'fixed_part_short'),
+                   structural=True)
         # NOTE: Scapy 2.8.0 reads a Node Information message short of its Flags as ``Raw``: ``_niquery_guesser``
         # reads it so, or the class it guesses fails to dissect it (#3753).
-        if (config.MIMIC == 'scapy' and cut_at(self) is None and len(data) < 8
-                and kind in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response)):
-            raise ProtocolError(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no '
-                                'Qtype and Flags')
+        if (len(data) < 8 and kind in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response)
+                and cut_at(self) is None):
+            report(f'{self.alias}: [TypeNo {kind}] message cut short: {len(data)} octet(s) hold no Qtype and Flags',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'node_information_short'), structural=True)
         # NOTE: A message its frame declares short of its fixed part is cut there, as a capture cut is (#3516, #3523,
         # #3751, #3753): short of the ICMPv6 header, ``Raw`` (#1170).
         fixed = fixed or self._fixed_part(kind, data)
         declared = bool(frame_depth.get()) and length is not None and length < fixed
         if declared and cast('int', length) < 4:
             raise ProtocolError(f'{self.alias}: [TypeNo {kind}] ICMP length {length} holds no ICMPv6 header')
-        if len(data) < fixed and (constructing.get() == 'fields' or declared and config.MIMIC == 'wireshark'):
-            nonconforming(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} '
-                          f'is short of the {fixed}-octet fixed part')
+        built = constructing.get() == 'fields'
+        if len(data) < fixed and (built or declared):
+            # NOTE: A parse reads it as cut, so only a construction breaks the rule.
+            report(f'{self.alias}: [TypeNo {kind}] ICMP length {length if declared else len(data)} is short of the '
+                   f'{fixed}-octet fixed part', refused=True if built else None,
+                   verdict=engine_verdict(_MIMIC_RULES, 'fixed_part_declared'))
         # NOTE: A refusal drops the warnings its options gave before it, which the option list hands on
         # (#3791), as a trial parse drops those of a layer it replaces (#1580, #3895).
         # NOTE: The hold has one exit, as PyPy 3.11 routes an ``__exit__`` raised on a later
@@ -1140,7 +1156,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         else:
             meth = name[0]
         icmpv6 = meth(schema.data, header=schema, length=length)
-        self._check_reserved(icmpv6, bits=RESERVED_BITS, readers=RESERVED_READERS, where=RESERVED_WHERE,
+        self._check_reserved(icmpv6, bits=RESERVED_BITS, verdicts=RESERVED_MIMIC, where=RESERVED_WHERE,
                              spare=SPARE_BITS, option=Data_NDOption)
 
         body = schema.data
@@ -2272,9 +2288,10 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                     use_prefix=use_prefix,
                 ))
                 start += 32
-            if wireshark and start < end:
-                raise ProtocolError(f'{alias} invalid Use-Prefix Part: the one at octet {start} runs past the '
-                                    f'{len(data)} octet(s) after the header')
+            if start < end:
+                report(f'{alias} invalid Use-Prefix Part: the one at octet {start} runs past the {len(data)} octet(s) '
+                       'after the header', refused=None, verdict=engine_verdict(_MIMIC_RULES, 'use_prefix_part'),
+                       structural=True)
             operations.append(Data_PrefixControlOperation(
                 opcode=opcode,
                 oplength=oplength,
@@ -2371,9 +2388,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Query of another Qtype as ``Raw``.
-        if config.MIMIC == 'scapy' and schema.qtype not in (0, 2, 3, 4):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] Qtype {schema.qtype} refused, as Scapy reads it',
-                          mimic='refuse')
+        if schema.qtype not in (0, 2, 3, 4):
+            report(f'{self.alias}: [TypeNo {header.type}] Qtype {schema.qtype} refused, as Scapy reads it',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'node_information_qtype'))
         subject, data = None, schema.data  # type: Optional[IPv6Address | IPv4Address | Data_NodeName], bytes
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, which
         # ``IPv6.extract_padding`` gives it alone; the short read holds zeros past them.
@@ -2460,9 +2477,9 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
 
         """
         # NOTE: Scapy 2.8.0's ``_niquery_guesser`` reads a Reply of another Code as ``Raw``.
-        if config.MIMIC == 'scapy' and header.code not in (0, 1, 2):
-            nonconforming(f'{self.alias}: [TypeNo {header.type}] Code {header.code} refused, as Scapy reads it',
-                          mimic='refuse')
+        if header.code not in (0, 1, 2):
+            report(f'{self.alias}: [TypeNo {header.type}] Code {header.code} refused, as Scapy reads it',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'node_information_code'))
         names, addresses = [], []  # type: list[Data_NodeName], list[Data_NodeAddress]
         ttl, data = None, schema.data  # type: Optional[int], bytes
         # NOTE: Scapy 2.8.0 reads a message the capture cuts from the octets captured, as for a Query.
@@ -3561,12 +3578,12 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         data, seeds, offset = schema.data, [], 0  # type: bytes, list[Data_MPLSeedInfo], int
         cut = self._cut_short(schema)
-        if header.code and config.MIMIC == 'wireshark' and not cut:
+        if header.code and not cut:
             # NOTE: RFC 7731 section 6.2 gives Code 0; dissect_mpl_control flags any other and reads no entry
             # (epan/dissectors/packet-icmpv6.c), which the mimic owes as a warning (#3359).
-            anomalous(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0, which Wireshark '
-                      'flags')
-            cut = True
+            report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0, which Wireshark flags',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'mpl_code'))
+            cut = config.MIMIC == 'wireshark'
         while not cut and offset < len(data):
             flags = data[offset + 1] if offset + 1 < len(data) else 0
             kind = Enum_SeedID.get(flags & 0b11)

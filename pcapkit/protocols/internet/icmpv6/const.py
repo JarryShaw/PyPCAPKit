@@ -35,6 +35,7 @@ from pcapkit.const.icmpv6.router_renumbering_code import \
     RouterRenumberingCode as Enum_RouterRenumberingCode
 from pcapkit.const.icmpv6.time_exceeded_code import TimeExceededCode as Enum_TimeExceededCode
 from pcapkit.const.icmpv6.type import Type as Enum_Type
+from pcapkit.utilities.conformance import Rule, Rules
 
 if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumLookup
@@ -42,7 +43,7 @@ if TYPE_CHECKING:
 __all__ = ['PREF64_PREFIX_LENGTH', 'MLDV2_QUERY_SOURCES_OFFSET', 'MLD_FIXED_LENGTH', 'IND_REQUIRED_OPTIONS',
            'ND_MESSAGE_TYPES', 'ND_OPTIONS_OFFSET', 'NI_FLAGS', 'MIPV6_FIXED_LENGTH', 'SEND_OPTIONS_OFFSET',
            'FMIPV6_OPTIONS_OFFSET', 'DUPLICATE_ADDRESS_ROVR_LENGTH', 'DUPLICATE_ADDRESS_OPTIONS_OFFSET',
-           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_READERS',
+           'MPL_SEED_ID_LENGTH', 'RESERVED_BITS', 'RESERVED_WHERE', 'SPARE_BITS', 'RESERVED_MIMIC',
            'TRUST_ANCHOR_SKI_HASHES', 'TRUST_ANCHOR_EXPERIMENTAL', 'CODE_REGISTRIES']
 
 #: IANA's Code registry of each type, which its ``code`` is read and made as a
@@ -341,30 +342,31 @@ SPARE_BITS = {
     'DNSSLOption': {'reserved': None},
 }
 
-#: Data models of :data:`RESERVED_BITS` and :data:`SPARE_BITS` whose fields
-#: each engine reads, silently, by its name: Wireshark all but the Crypto-ID
+#: Each engine's verdict on a bit of :data:`RESERVED_BITS` or
+#: :data:`SPARE_BITS` set, at the site ``'reserved'``, for the name of the data
+#: model holding it, as :func:`~pcapkit.utilities.conformance.engine_verdict`
+#: reads it: Wireshark reads the field silently in all but the Crypto-ID
 #: Parameters and NDP Signature options, which ``dissect_icmpv6_nd_opt`` leaves
-#: undecoded (:file:`dissectors/packet-icmpv6.c`), dpkt the errors ``ICMP6.Error`` reads
-#: (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 all but the messages it reads none
-#: of and the CGA, RSA Signature, Timestamp, Trust Anchor, Certificate, Proxy
-#: Signature, Address Registration, 6LoWPAN Context, Crypto-ID Parameters and
-#: NDP Signature options, which it reads
-#: as ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
+#: undecoded (:file:`dissectors/packet-icmpv6.c`), dpkt in the errors
+#: ``ICMP6.Error`` reads (:file:`dpkt/icmp6.py`), and Scapy 2.8.0 in all but the
+#: messages it reads none of and the CGA, RSA Signature, Timestamp, Trust Anchor,
+#: Certificate, Proxy Signature, Address Registration, 6LoWPAN Context,
+#: Crypto-ID Parameters and NDP Signature options, which it reads as
+#: ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
 #:
 #: .. versionadded:: 1.13.0
-RESERVED_READERS = {
-    'wireshark': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
-        'CryptoIDParametersOption', 'NDPSignatureOption',
-    }),
-    'dpkt': frozenset({'DestinationUnreachable', 'TimeExceeded'}),
-    'scapy': frozenset(RESERVED_BITS).union(SPARE_BITS).difference({
+RESERVED_MIMIC = Rules(
+    Rule('reserved', 'wireshark', 'accept',
+         when=lambda name: name not in {'CryptoIDParametersOption', 'NDPSignatureOption'}),
+    Rule('reserved', 'dpkt', 'accept', when=lambda name: name in {'DestinationUnreachable', 'TimeExceeded'}),
+    Rule('reserved', 'scapy', 'accept', when=lambda name: name not in {
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
         'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
         'AddressRegistrationOption', 'SixLoWPANContextOption', 'CryptoIDParametersOption', 'NDPSignatureOption',
     }),
-}
+)
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
 #: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,

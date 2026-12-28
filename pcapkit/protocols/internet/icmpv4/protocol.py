@@ -49,7 +49,7 @@ from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvM
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
 from pcapkit.protocols.internet.icmpv4.const import (_MIMIC_RULES, CODE_REGISTRIES, RESERVED_BITS,
-                                                     RESERVED_READERS, RESERVED_WHERE)
+                                                     RESERVED_MIMIC, RESERVED_WHERE)
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
 from pcapkit.protocols.internet.icmpv4.data import AddressMask as Data_AddressMask
 from pcapkit.protocols.internet.icmpv4.data import \
@@ -441,7 +441,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         else:
             meth = name[0]
         icmp = meth(schema.data, header=schema, length=length)
-        self._check_reserved(icmp, bits=RESERVED_BITS, readers=RESERVED_READERS, where=RESERVED_WHERE)
+        self._check_reserved(icmp, bits=RESERVED_BITS, verdicts=RESERVED_MIMIC, where=RESERVED_WHERE)
 
         # NOTE: Every schema in the body reads to the end of the data, so a cut
         # inside one is the message's (#2848).
