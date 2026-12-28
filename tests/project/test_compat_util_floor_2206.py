@@ -1,21 +1,24 @@
 # -*- coding: utf-8 -*-
-"""#2206: ``Compat Python 3.8 (KTLO)`` compiles the :file:`util/` scripts held to 3.8.
+"""#2206, #4294, #4309: every ``Compat`` leg compiles every :file:`util/` script.
 
 The project tests that hold a :file:`util/` script to 3.8 parse it with
 ``ast.parse(..., feature_version=UTIL_FLOOR)``, which CPython documents as
 best-effort: on 3.14 it accepts parenthesized context managers, relaxed
 decorators, ``a[*b]`` and quotes reused inside an f-string, none of which 3.8
 compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
-``compileall`` of :mod:`pcapkit`. Pinned here, of the step ``Compile the
-3.8-floor util scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
+``compileall`` of :mod:`pcapkit`. Pinned here, of the step ``Compile the util
+scripts`` in :file:`.github/workflows/python-compatibility.yml`'s
 ``compatibility`` job:
 
-* it runs on the floor's leg alone, once setup-python succeeded, whether or not
-  the install ran (#3699), and is masked and reported there as ``Verify package`` is;
-* it compiles exactly
-  :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR_SCRIPTS`, the
-  scripts a leg's interpreter or a runner image's ``python3`` runs (#4280), so adding a script there, dropping
-  one or moving one off it fails here until the step's list follows;
+* it runs on every leg, the floor's among them, once setup-python succeeded,
+  whether or not the install ran (#3699), so each leg's own parser compiles the
+  scripts under the warnings it raises (#4294), and is masked and reported as
+  ``Verify package`` is;
+* it compiles every :file:`util/` script git tracks (#4309), so 3.8's parser holds
+  those outside
+  :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR_SCRIPTS` to its
+  grammar too (#4306), and adding a script or dropping one fails here until the
+  step's list follows;
 * a script that does not compile fails it with one annotation at
   ``ANNOTATION_LEVEL`` naming the first error;
 * it and ``Verify package`` run their ``compileall`` with ``-f`` and
@@ -58,12 +61,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 UTIL = ROOT / 'util'
 WORKFLOW = 'python-compatibility.yml'
 JOB = 'compatibility'
-STEP = 'Compile the 3.8-floor util scripts'
+STEP = 'Compile the util scripts'
 #: The floor as the matrix spells the leg's version.
 FLOOR_VERSION = '.'.join(map(str, UTIL_FLOOR))
 #: A :file:`util/` script named in a step's ``run:``.
 UTIL_SCRIPT = re.compile(r'\butil/[\w-]+\.py\b')
-#: The leg the step is for, as its annotations name it.
+#: The floor's leg, as the step's annotations name it.
 LEG = f'Python {FLOOR_VERSION} (KTLO, non-blocking)'
 #: How both steps start their compile (#4293).
 COMPILE = 'if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f '
@@ -73,6 +76,15 @@ SYNTAX_WARNINGS = {
     'an invalid escape': ("PROBE = '\\d'\n", 1, (3, 12)),
     'a return in finally': ('def probe():\n    try:\n        pass\n    finally:\n        return\n', 5, (3, 14)),
 }
+
+
+def tracked_util_scripts() -> 'list[str]':
+    """Every :file:`util/` script git tracks, or skip when this is not a checkout."""
+    if shutil.which('git') is None or not (ROOT / '.git').exists():
+        raise unittest.SkipTest('not a git checkout')
+    result = subprocess.run(['git', 'ls-files', '-z', '--', 'util/*.py'], cwd=ROOT,  # nosec
+                            capture_output=True, check=True)
+    return sorted(name for name in result.stdout.decode('utf-8').split('\0') if name)
 
 
 def step(name: 'str' = STEP) -> 'dict[str, Any]':
@@ -104,25 +116,29 @@ def annotation(line: 'int') -> 'str':
             f'the first at File "util/release_tags.py", line {line}; see this step\'s log.')
 
 
-class TestTheFloorLegCompilesTheFloorScripts(unittest.TestCase):
-    """The 3.8 leg's compile covers what the floor tests can only best-effort check."""
+class TestEveryLegCompilesTheUtilScripts(unittest.TestCase):
+    """Each leg's compile, the 3.8 leg's covering what the util/ tests can only best-effort check."""
 
-    def test_it_compiles_exactly_the_util_floor_scripts(self) -> None:
+    def test_it_compiles_every_tracked_util_script(self) -> None:
+        """#4309: the floor scripts and the others alike."""
         compiled = UTIL_SCRIPT.findall(step()['run'])
-        self.assertIn('util/_actions.py', UTIL_FLOOR_SCRIPTS, 'the helper the floor scripts import is one')
-        self.assertNotIn('util/python_versions.py', UTIL_FLOOR_SCRIPTS, 'a script held to a higher floor is left out')
         self.assertEqual(compiled, sorted(set(compiled)), 'the list is sorted, each script once')
-        self.assertEqual(compiled, sorted(UTIL_FLOOR_SCRIPTS))
+        self.assertLess(set(UTIL_FLOOR_SCRIPTS), set(compiled), 'every floor script, and the others')
+        self.assertIn('util/conda-build.py', compiled, 'a hyphenated name is read')
+        self.assertEqual(compiled, tracked_util_scripts())
 
-    def test_it_runs_on_the_floor_leg_alone(self) -> None:
+    def test_it_runs_on_every_leg(self) -> None:
+        """#4294: the floor's among them, so its parser still checks the grammar."""
         condition = str(step()['if'])
+        versions = [leg['python-version'] for leg in legs(WORKFLOW, JOB)]
+        self.assertIn(FLOOR_VERSION, versions, 'the floor is one of the legs')
         for python in ('success', 'failure'):
             for install in ('success', 'failure', 'skipped'):
                 context = {'matrix': None, 'steps': {'python': {'outcome': python}, 'install': {'outcome': install}}}
                 ran = [leg['python-version'] for leg in legs(WORKFLOW, JOB)
                        if evaluate_condition(condition, dict(context, matrix=leg))]
                 with self.subTest(python=python, install=install):
-                    self.assertEqual(ran, [FLOOR_VERSION] if python == 'success' else [])
+                    self.assertEqual(ran, versions if python == 'success' else [])
 
     def test_it_is_masked_and_reported_as_verify_package_is(self) -> None:
         verify = step('Verify package')

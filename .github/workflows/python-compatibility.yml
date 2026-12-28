@@ -209,18 +209,18 @@ jobs:
             exit 1
           fi
 
-      # #2206: the util/ scripts held to 3.8, compiled by 3.8's own parser. Their
+      # #2206, #4309: every util/ script, compiled by each leg's own parser under
+      # the SyntaxWarnings it raises (#4294), as a leg's Python may run a floor
+      # script and the test readers parse any script there (#4306). Their
       # tests' `ast.parse(..., feature_version=(3, 8))` is best-effort on a newer
-      # interpreter, so this leg is the check. The list is UTIL_FLOOR_SCRIPTS in
-      # tests/project/test_requires_python_floor_2051.py, the scripts a leg's own
-      # interpreter or a runner image's python3 runs (#4280), as tests/project/test_compat_util_floor_2206.py
-      # pins; the version, an exemption in .github/python-versions.toml. It needs
-      # the leg's interpreter, not the install, so it still runs where #3699's
-      # floor check skips the install: the scripts it compiles run on this leg
+      # interpreter, so the 3.8 leg is the grammar check. The list is every
+      # tracked util/*.py, as tests/project/test_compat_util_floor_2206.py pins.
+      # It needs the leg's interpreter, not the install, so it still runs where
+      # #3699's floor check skips the install: the floor scripts run on this leg
       # whatever the tree's floor. It compiles as Verify package does (#4293).
-      - name: Compile the 3.8-floor util scripts
+      - name: Compile the util scripts
         id: compile-util
-        if: ${{ steps.python.outcome == 'success' && matrix.python-version == '3.8' }}
+        if: ${{ steps.python.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
         shell: bash
@@ -229,15 +229,20 @@ jobs:
         run: |
           log="$RUNNER_TEMP/compileall-util.log"
           if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f \
-              util/_actions.py util/apt_packages.py util/cap_file_size.py \
-              util/check_suite_report.py util/classify_changes.py util/codeql_report.py \
-              util/discussion_report.py util/index_listed.py util/issue_pr_kinds.py \
-              util/leg_summary.py util/milestone.py util/pip_install.py util/project_status.py \
-              util/pytest_shards.py util/python_floor.py util/regenerate_samples.py \
-              util/release_conda.py util/release_published.py util/release_reset_build.py \
-              util/release_status.py util/release_tags.py util/release_upload.py \
-              util/stable_branch.py util/sync_develop.py util/update_python_versions.py \
-              util/verdict_covers_checkout.py util/wheel_rename.py > "$log" 2>&1; then
+              util/_actions.py util/apt_packages.py util/bump_version.py util/cap_file_size.py \
+              util/changelog_md.py util/check_suite_report.py util/ci_timing.py \
+              util/classify_changes.py util/codeql_report.py util/conda-build.py \
+              util/conda_vendor.py util/coverage_report.py util/discussion_report.py \
+              util/index_listed.py util/issue_pr_kinds.py util/leg_summary.py \
+              util/member_sections.py util/milestone.py util/pages_versions.py \
+              util/pip_install.py util/project_status.py util/pyshark_encap_map.py \
+              util/pytest_shards.py util/python_floor.py util/python_versions.py \
+              util/regenerate_samples.py util/release_conda.py util/release_published.py \
+              util/release_reset_build.py util/release_status.py util/release_tags.py \
+              util/release_tiers.py util/release_upload.py util/run_unittest_leg.py \
+              util/shipped_names.py util/stable_branch.py util/superseded.py \
+              util/sync_develop.py util/update_python_versions.py util/vendor_code_changed.py \
+              util/vendor_test_gate.py util/verdict_covers_checkout.py util/wheel_rename.py > "$log" 2>&1; then
             cat "$log"
             count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
             first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
