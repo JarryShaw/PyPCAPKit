@@ -273,19 +273,22 @@ class TestTheReport(unittest.TestCase):
                     self.assertIn(f'- Open code-scanning alerts: {len(alerts)}', report)
 
     def test_every_page_is_read_and_filed_by_severity(self) -> None:
-        """``--paginate`` writes one array a page; a security severity wins over the rule's own."""
+        """``--paginate`` writes one array a page; a security severity wins over the rule's own, and each of
+        ``SEVERITIES`` in :file:`util/codeql_report.py` is counted and listed in its order there."""
         pages = [[alert(3, 'py/clear-text-logging', 'error', 'high', 'pcapkit/b.py', 7),
                   alert(9, 'py/unused-import', 'note')],
                  [alert(4, 'py/path-injection', 'error', 'high'), alert(5, 'py/empty-except', 'warning'),
-                  alert(6, 'py/weak-hash', 'warning', 'critical')]]
+                  alert(6, 'py/weak-hash', 'warning', 'critical'), alert(7, 'py/x', 'warning', 'medium'),
+                  alert(8, 'py/y', 'warning', 'low'), alert(10, 'py/z', 'error'), alert(11, 'py/w', 'none')]]
         _, report, output = self.run_report(raw=''.join(json.dumps(page) for page in pages))
         self.assertEqual(output, 'status=warning\n')
-        self.assertIn('- Analysis: `success`\n- Open code-scanning alerts: 5', report)
+        self.assertIn('- Analysis: `success`\n- Open code-scanning alerts: 9', report)
         table = [line for line in report.splitlines() if line.startswith('| ')][2:]
-        self.assertEqual(table, ['| critical | 1 |', '| high | 2 |', '| warning | 1 |', '| note | 1 |'])
+        self.assertEqual(table, ['| critical | 1 |', '| high | 2 |', '| medium | 1 |', '| low | 1 |', '| error | 1 |',
+                                 '| warning | 1 |', '| note | 1 |', '| none | 1 |'])
         listed = [line for line in report.splitlines() if line.startswith('- [#')]
         self.assertEqual([re.match(r'- \[#(\d+)\]', line).group(1) for line in listed],  # type: ignore[union-attr]
-                         ['6', '3', '4', '5', '9'])
+                         ['6', '3', '4', '7', '8', '10', '5', '9', '11'])
         self.assertIn('- [#3](https://github.com/o/r/security/code-scanning/3) `py/clear-text-logging` at '
                       '`pcapkit/b.py:7` (high)', listed)
 

@@ -474,10 +474,13 @@ class TestBackfill(_Runs):
 
     def test_the_previous_release_is_found_numerically(self) -> None:
         # v1.9, closed as #3000 was created, is the release before v1.10; v1.10, closed as #3100 was, before v1.11.
+        # Then v1.10, closed as #3000 was, is listed before v1.9, closed as #2900 was, and numbered below it.
         for version, found, want, bound in (
                 ('1.10.0', (V013, V18_CLOSED, V19_CLOSED, V110), [(3001, 21), (3101, 21)], 3000),
-                ('1.11.0', (V19_CLOSED, V110_CLOSED, V111), [(3101, 22)], 3100)):
-            with self.subTest(version=version):
+                ('1.11.0', (V19_CLOSED, V110_CLOSED, V111), [(3101, 22)], 3100),
+                ('1.11.0', (V013, dict(V110_CLOSED, number=18, closed_at=created(3000)),
+                            dict(V19_CLOSED, closed_at=created(2900)), V111), [(3001, 22), (3101, 22)], 3000)):
+            with self.subTest(version=version, bound=bound):
                 self.write_version(version)
                 fake = FakeRest([issue(2999), issue(3001), issue(3101)], found=found)
                 _, out = self.run_main(['--backfill'], fake)
