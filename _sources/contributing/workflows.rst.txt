@@ -2004,8 +2004,8 @@ requiring nothing:
   to a ``getattr`` of one by a constant name, or one the module may rebind or redirect
   on import, through a part of that chain, a ``__class__``, ``__code__`` or
   ``__import__``, :mod:`importlib`, ``_imp`` or :mod:`zipimport` (:issue:`4290`),
-  a builtin the import machinery loads, as ``isinstance``, set on what may be
-  :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
+  a builtin the import machinery loads, as ``isinstance``, set on what the scan traces
+  to :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
   (:issue:`4292`), ``sys.modules`` or what an import searches, reached by ``getattr``,
   ``vars()``, ``__dict__``, ``__import__``, ``import_module``, by any name, as
   ``resolve_name`` and ``locate`` are too (:issue:`4292`), ``functools.partial``,
@@ -2029,10 +2029,12 @@ requiring nothing:
   (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
-  bound, or used other than read as below, or :mod:`gc` is imported or a call is given a
-  string spelling it, as ``import_module('gc')``, unless only imported and used to call
-  a member giving out no object, as ``gc.collect()``, or to write one, which rebinds no
-  namespace; a bare load or an attribute off one, as ``gc.collect.__self__``, reaches it
+  bound, or used other than read as below, or :mod:`gc` is imported, a call is
+  given a string spelling it, as ``import_module('gc')``, or an item of a
+  namespace is keyed by ``'gc'``, as ``vars(timeit)['gc']`` (:issue:`4299`),
+  unless only imported and used to call a member giving out no object, as
+  ``gc.collect()``, or to write one, which rebinds no namespace; a bare load or an
+  attribute off one, as ``gc.collect.__self__``, reaches it
   (:issue:`4290`). Every probe refuses where a name an import binds to :mod:`sys`,
   :mod:`os`, :mod:`importlib` or a module under it, ``_imp`` and :mod:`zipimport`
   among them, or to a member of any but :mod:`os`, as ``from sys import meta_path``, is
@@ -2089,7 +2091,15 @@ requiring nothing:
   passed on, what an imported decorator runs, the namespace of a module reached
   through a call's result, a ``from sys import`` changed, code a runner is given that
   the scan cannot resolve so, as a parameter or a name bound twice, and another module's
-  writes;
+  writes. The scan reads a test module as written, as JarryShaw/DictDumper#550 bounds
+  its own, so a reach routed through other code is not read either: another module's
+  attribute other than those named here, as ``timeit.gc``, a frame's ``f_builtins``, and
+  a string another module runs, as ``timeit.timeit`` does. ``patch.multiple`` given a
+  string target reads as setting a member of :mod:`sys` or of the import machinery only
+  where it is a part of the probe's chain, ``__import__``, what ``**`` gives or, on
+  ``'sys'``, ``modules``, and a builtin the import machinery loads only where the string
+  names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads
+  (:issue:`4299`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,
