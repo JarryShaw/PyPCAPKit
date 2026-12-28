@@ -53,4 +53,6 @@ _MIMIC_RULES = Rules(
     Rule('rpl_elided', 'wireshark', 'accept'),
     # An RPL rebuild without its length, whose Pad octets Scapy handed on (#4078).
     Rule('rpl_pad_length', 'scapy', 'refuse'),
+    # A header of an odd Hdr Ext Len cut where ``IPv6ExtHdrRouting`` and ``IPv6ExtHdrSegmentRouting`` fail on it.
+    Rule('odd_length_cut', 'scapy', 'refuse'),
 )

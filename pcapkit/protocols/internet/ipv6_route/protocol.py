@@ -702,8 +702,8 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # NOTE: Both IPv6ExtHdrRouting and IPv6ExtHdrSegmentRouting fail on the first 8 octets, so an odd
         # header cut there is refused, a Routing Type cut reading as 0 (#3355, #3398).
         if cut and schema.length % 2 and (self._tail or len(self._data) < 8):
-            anomalous(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
-                      mimic='refuse')
+            report(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
+                   refused=False, verdict=engine_verdict(_MIMIC_RULES, 'odd_length_cut'))
 
         # NOTE: The info records the routing data's short read of a Type 2 home address or, but where Scapy reads whole
         # addresses alone, a Source Route's last one, unless the header's own or kept octets mark it (#3429, #3439).

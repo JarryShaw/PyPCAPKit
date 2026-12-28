@@ -13,7 +13,7 @@
   callbacks, the option fields and the ``autodata`` constants respectively.
 * ``TRUST_ANCHOR_SKI_HASHES`` and ``TRUST_ANCHOR_EXPERIMENTAL`` in
   :mod:`pcapkit.protocols.internet.icmpv6.const` (#3545) -- listed after
-  ``RESERVED_READERS``, which keeps its ``:no-value:``, each with the
+  ``RESERVED_MIMIC``, which keeps its ``:no-value:``, each with the
   ``versionadded`` its siblings carry.
 
 Each entry is checked as declared on its page and as naming a real object, the
@@ -137,14 +137,14 @@ class ICMPv6TrustAnchorConstantTests(unittest.TestCase):
     NAMES = ('TRUST_ANCHOR_SKI_HASHES', 'TRUST_ANCHOR_EXPERIMENTAL')
 
     def test_each_entry_is_declared(self) -> 'None':
-        """Listed once, between ``RESERVED_READERS`` with its option and ``CODE_REGISTRIES``, with none of its own."""
+        """Listed once, between ``RESERVED_MIMIC`` with its option and ``CODE_REGISTRIES``, with none of its own."""
         entries = ''.join(f'.. autodata:: {ICMPV6_CONST}.{name}\n' for name in (*self.NAMES, 'CODE_REGISTRIES'))
-        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_READERS\n   :no-value:\n'
+        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_MIMIC\n   :no-value:\n'
                                          + entries), 1)
 
-    def test_reserved_readers_keeps_its_option(self) -> 'None':
-        """``RESERVED_READERS`` keeps ``:no-value:`` directly under it, so its table is not rendered."""
-        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_READERS\n   :no-value:\n'), 1)
+    def test_reserved_mimic_keeps_its_option(self) -> 'None':
+        """``RESERVED_MIMIC`` keeps ``:no-value:`` directly under it, so its table is not rendered."""
+        self.assertEqual(self.text.count(f'.. autodata:: {ICMPV6_CONST}.RESERVED_MIMIC\n   :no-value:\n'), 1)
 
     def test_each_names_its_version(self) -> 'None':
         """Each doc comment ends in the ``versionadded`` its siblings carry."""

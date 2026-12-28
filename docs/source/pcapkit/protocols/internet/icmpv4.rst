@@ -522,7 +522,7 @@ Constants
 
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_WHERE
-.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_READERS
+.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_MIMIC
    :no-value:
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES
 

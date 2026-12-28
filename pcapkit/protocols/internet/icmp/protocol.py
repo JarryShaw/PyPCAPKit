@@ -138,8 +138,7 @@ from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_Unkno
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import (Rule, Rules, anomalous, engine_verdict, nonconforming,
-                                           report)
+from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -4162,7 +4161,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 octets += meth(code, **fields).pack()
         return octets
 
-    def _check_reserved(self, message: 'Data', *, bits: 'Mapping[str, Any]', readers: 'Mapping[str, frozenset[str]]',
+    def _check_reserved(self, message: 'Data', *, bits: 'Mapping[str, Any]', verdicts: 'Rules',
                         where: 'Optional[Mapping[str, Any]]' = None, spare: 'Optional[Mapping[str, Any]]' = None,
                         option: 'Optional[Type[Data]]' = None) -> 'None':
         """Check the reserved bits of a message, and of the options and entries it holds.
@@ -4181,8 +4180,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 where the whole field is reserved, :obj:`bytes` masking its
                 leading octets, or the field holding an IPv6 prefix's length,
                 past which the prefix's bits are reserved
-            readers: data models whose fields each engine reads silently, by
-                :data:`~pcapkit.utilities.config.MIMIC` value
+            verdicts: each engine's verdict on a bit set, at the site
+                ``'reserved'``, for the name of the data model holding it, as
+                :func:`~pcapkit.utilities.conformance.engine_verdict` reads it
             where: fields of ``bits`` reserved only where another field of
                 their data model holds one of the values given, as that field's
                 name and the values, by data model and field
@@ -4192,9 +4192,9 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
 
         Raises:
             ProtocolError: On a construction, if a bit of ``bits`` is set,
-                unless :data:`~pcapkit.utilities.config.MIMIC` names an engine
-                ``readers`` gives as reading its field, which reads and builds
-                it silently.
+                unless ``verdicts`` has the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names accept it, reading
+                and building it silently.
 
         Warns:
             ProtocolWarning: If a bit of ``bits`` is set, on a parse or a
@@ -4204,14 +4204,13 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         .. versionadded:: 1.13.0
 
         """
-        engine = readers.get(cast('str', config.MIMIC), frozenset())
         pending = [(message, f'[TypeNo {message["type"]}]', '')]  # type: list[tuple[Data, str, str]]
         while pending:
             data, tag, entry = pending.pop(0)
             name = type(data).__name__
             limits = cast('Mapping[str, tuple[str, Any]]', (where or {}).get(name, {}))
-            mimic = 'accept' if name in engine else None  # type: Optional[Literal["accept"]]
-            for table, report in ((bits, nonconforming), (spare or {}, anomalous)):
+            verdict = engine_verdict(verdicts, 'reserved', name)  # type: Optional[Verdict]
+            for table, refused in ((bits, True), (spare or {}, False)):
                 for field, spec in cast('Mapping[str, Optional[int | bytes | str]]', table.get(name, {})).items():
                     kind = 'unassigned' if field in ('flags', 'bits') else 'reserved'
                     value, limit = data.get(field), limits.get(field)
@@ -4228,7 +4227,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                         found &= int.from_bytes(spec, 'big') if isinstance(spec, bytes) else spec
                     if found:
                         report(f'{self.alias}: {tag} invalid {entry}{field}: {kind} bits {found:#x}, not 0',
-                               mimic=mimic)
+                               refused=refused, verdict=verdict)
             for value in data.values():
                 items = ([item for _, item in value.items(multi=True)] if isinstance(value, OrderedMultiDict)
                          else value if isinstance(value, tuple) else (value,))

@@ -44,7 +44,7 @@ from pcapkit.utilities.conformance import Rule, Rules
 if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumLookup
 
-__all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_READERS', 'CODE_REGISTRIES']
+__all__ = ['RESERVED_BITS', 'RESERVED_WHERE', 'RESERVED_MIMIC', 'CODE_REGISTRIES']
 
 #: IANA's Code registry of each type, which its ``code`` is read and made as a
 #: member of.
@@ -124,17 +124,22 @@ RESERVED_WHERE = {
     },
 }
 
-#: Data models of :data:`RESERVED_BITS` whose fields each engine reads,
-#: silently, by its name: Wireshark the errors and Extended Echo messages
+#: Each engine's verdict on a bit of :data:`RESERVED_BITS` set, at the site
+#: ``'reserved'``, for the name of the data model holding it, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads it: Wireshark
+#: reads the field silently in the errors and Extended Echo messages
 #: ``dissect_icmp`` reads the second word of (:file:`dissectors/packet-icmp.c`),
-#: dpkt the errors ``ICMP`` reads it of (:file:`dpkt/icmp.py`), and Scapy 2.8.0
-#: all of them, as ``ICMP`` reads it of any type (:file:`scapy/layers/inet.py`).
-RESERVED_READERS = {
-    'wireshark': frozenset({'DestinationUnreachable', 'TimeExceeded', 'ParameterProblem', 'ExtendedEchoRequest',
-                            'ExtendedEchoReply'}),
-    'dpkt': frozenset({'DestinationUnreachable', 'SourceQuench', 'TimeExceeded'}),
-    'scapy': frozenset(RESERVED_BITS),
-}
+#: dpkt in the errors ``ICMP`` reads it of (:file:`dpkt/icmp.py`), and Scapy
+#: 2.8.0 in all of them, as ``ICMP`` reads it of any type
+#: (:file:`scapy/layers/inet.py`).
+RESERVED_MIMIC = Rules(
+    Rule('reserved', 'wireshark', 'accept', when=lambda name: name in {
+        'DestinationUnreachable', 'TimeExceeded', 'ParameterProblem', 'ExtendedEchoRequest', 'ExtendedEchoReply',
+    }),
+    Rule('reserved', 'dpkt', 'accept',
+         when=lambda name: name in {'DestinationUnreachable', 'SourceQuench', 'TimeExceeded'}),
+    Rule('reserved', 'scapy', 'accept'),
+)
 
 #: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by

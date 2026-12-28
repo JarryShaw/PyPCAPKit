@@ -2664,7 +2664,7 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_WHERE
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.SPARE_BITS
-.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_READERS
+.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_MIMIC
    :no-value:
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_EXPERIMENTAL
