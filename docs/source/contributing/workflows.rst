@@ -2517,24 +2517,32 @@ and ``build`` on conda's base ``python`` under the login shell, from
 pin runs each, and a script whose behaviour no other test pins is also checked
 against the step's inline shell form, on the same cases and for the same status,
 output and calls (:pr:`3174`).
-:file:`util/` has two syntax floors, set by the interpreter each script runs on
+:file:`util/` has two floors, set by the interpreter each script runs on
 (:issue:`4280`). A script that a matrix leg's own interpreter runs, or a runner
 image's own ``python3`` before any setup-python, or conda's base ``python``, keeps
 to 3.8's syntax, the oldest version :file:`.github/python-versions.toml` holds, and
 imports only the standard library and other such scripts: the images' Pythons differ
 by label, and a ``-latest`` label can name the older image while it migrates.
-:file:`util/_actions.py` is one, as they import it. This floor rises only once the
+:file:`util/_actions.py` is one, as they import it. :file:`util/python_floor.py` and
+:file:`util/update_python_versions.py` also import the third-party modules
+``FLOOR_THIRD_PARTY`` in :file:`tests/project/test_requires_python_floor_2051.py`
+lists, each with its reason. This floor rises only once the
 oldest versions have left the file and every image's own Python has passed them.
 :file:`util/python_versions.py` runs on an image's ``python3`` too, but reads the
 file with :mod:`tomllib`, so :file:`tests/project/test_python_versions_1660.py` holds
-it to 3.11 instead. Every other script runs only on setup-python's ``latest``, on
-Read the Docs, from :file:`docs/source/conf.py`, or by hand, and keeps to 3.14's
-syntax: this floor follows the Python :file:`.readthedocs.yaml` pins, as
-``UTIL_LATEST`` does. ``UTIL_FLOOR_SCRIPTS`` in
+its standard library to 3.11 instead. Every other script runs only on setup-python's
+``latest``, on Read the Docs, from :file:`docs/source/conf.py`, or by hand, and may
+use 3.14's standard library and typing: this floor follows the Python
+:file:`.readthedocs.yaml` pins, as ``UTIL_LATEST`` does. Each keeps to 3.8's syntax
+all the same, since ``_read_module`` in :file:`tests/_tiers.py` and the dependency
+reader in :file:`tests/_dependency_gates.py` take a file they cannot parse on a
+leg's Python for one that varies or reaches anything, without a word
+(:issue:`4306`).
+``UTIL_FLOOR_SCRIPTS`` in
 :file:`tests/project/test_requires_python_floor_2051.py` lists the 3.8 scripts,
 each with its reason; that module derives them from the workflows and fails on a
 step that runs a :file:`util/` script on a Python it cannot place
-(:issue:`4295`), and parses each script at its floor with
+(:issue:`4295`), and parses every script at 3.8's syntax with
 ``ast.parse(..., feature_version=...)``. That is best-effort on a newer
 interpreter, so the authoritative check of the 3.8 scripts is ``Compile the
 3.8-floor util scripts`` in ``python-compatibility.yml``'s ``compatibility`` job:
@@ -2547,7 +2555,8 @@ when the step's list and ``UTIL_FLOOR_SCRIPTS`` differ. Both compiles run with
 ``SyntaxWarning`` fails the compile while ``import pcapkit`` and pip run without it
 (:issue:`4293`): an invalid escape does from CPython 3.12, and a ``return`` in
 ``finally`` from 3.14. ``-f`` compiles a module whose :file:`.pyc` is fresh, which
-would otherwise warn of nothing.
+would otherwise warn of nothing. No step compiles the other :file:`util/` scripts on
+3.8, so their syntax has no exact check.
 
 The scripts a person runs as well, or alone, sit beside the CI-only ones in
 :file:`util/` rather than in a directory of their own, as ruled in review of

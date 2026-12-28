@@ -31,8 +31,8 @@ them, a line each, and the scratch directory is left behind as ``mktemp -d``
 leaves it.
 
 It runs on setup-python's ``python3``, the interpreter it runs the tag's
-reader on, so it keeps to the standard library, and to 3.14's syntax as the
-:file:`util/` scripts on setup-python's ``latest`` do (#4280).
+reader on, so it keeps to the standard library, and to the oldest leg's grammar as
+every :file:`util/` script does (#4280, #4306).
 
 """
 

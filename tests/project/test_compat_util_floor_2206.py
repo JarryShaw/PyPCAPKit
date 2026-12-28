@@ -15,9 +15,7 @@ compiles. The owner ruled for a real 3.8 compile beside ``Verify package``'s
 * it compiles exactly
   :data:`~tests.project.test_requires_python_floor_2051.UTIL_FLOOR_SCRIPTS`, the
   scripts a leg's interpreter or a runner image's ``python3`` runs (#4280), so adding a script there, dropping
-  one or moving one to
-  :data:`~tests.project.test_requires_python_floor_2051.UTIL_LATEST` fails here
-  until the step's list follows;
+  one or moving one off it fails here until the step's list follows;
 * a script that does not compile fails it with one annotation at
   ``ANNOTATION_LEVEL`` naming the first error;
 * it and ``Verify package`` run their ``compileall`` with ``-f`` and

@@ -17,8 +17,9 @@ The owner ruled on #2040 for a ``requires-python`` of ``>=3.8`` and none of the
   image's ``python3`` or conda's base ``python`` runs, as :func:`floor_set`
   derives them from the workflows (#4295), and the scripts they import, parse at
   :data:`UTIL_FLOOR`, and import only each other and the standard library;
-* every other :file:`util/` script parses at :data:`UTIL_LATEST`, or at the
-  stricter floor :data:`UTIL_OWN_FLOORS` names.
+* every other :file:`util/` script may use :data:`UTIL_LATEST`'s standard library
+  and typing, or the older ones :data:`UTIL_OWN_FLOORS` names, but parses at
+  :data:`UTIL_FLOOR` too (#4306).
 
 """
 
@@ -55,13 +56,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 FLOOR = (3, 8)
 
 #: The floor of the :file:`util/` scripts that a leg's own interpreter, a runner
-#: image's own ``python3`` or conda's base ``python`` runs (#4280): the oldest
-#: interpreter a matrix holds, :file:`.github/python-versions.toml`'s 3.8, whose legs
-#: run them whatever ``requires-python`` says (#3699). An image's ``python3`` differs
+#: image's own ``python3`` or conda's base ``python`` runs (#4280), and the grammar of
+#: every other (#4306): the oldest interpreter a matrix holds,
+#: :file:`.github/python-versions.toml`'s 3.8, whose legs run them whatever
+#: ``requires-python`` says (#3699). An image's ``python3`` differs
 #: by label, and a ``-latest`` label can name the older image while it migrates.
 UTIL_FLOOR = (3, 8)
-#: The floor of the scripts that run only on setup-python's ``latest``, on Read the
-#: Docs, or by hand (#4280): the version :file:`.readthedocs.yaml` pins, which it follows.
+#: The version whose standard library and typing the scripts that run only on
+#: setup-python's ``latest``, on Read the Docs, or by hand may use (#4280): the one
+#: :file:`.readthedocs.yaml` pins, which it follows.
 UTIL_LATEST = (3, 14)
 #: The :file:`util/` scripts held to :data:`UTIL_FLOOR`, each with the reason (#4280),
 #: which :func:`floor_set` must derive (#4295). ``release_tiers.py`` runs after
@@ -106,8 +109,8 @@ FLOOR_THIRD_PARTY = {
     'util/update_python_versions.py': dict.fromkeys(
         ('requests', 'markdown_it', 'yaml'), "imported lazily by `update`, which detect runs on setup-python's latest"),
 }
-#: The scripts off :data:`UTIL_FLOOR_SCRIPTS` held to a floor below :data:`UTIL_LATEST`,
-#: which wins as the stricter: ``python_versions.py`` reads the tiers with
+#: The scripts off :data:`UTIL_FLOOR_SCRIPTS` held to an older standard library than
+#: :data:`UTIL_LATEST`'s: ``python_versions.py`` reads the tiers with
 #: :mod:`tomllib` on an image's own ``python3``, so
 #: :mod:`tests.project.test_python_versions_1660` holds it to ``TOMLLIB_FLOOR``, 3.11.
 UTIL_OWN_FLOORS = {
@@ -117,8 +120,9 @@ UTIL = ROOT / 'util'
 
 
 def util_floor(name: 'str') -> 'tuple[int, int]':
-    """The floor the :file:`util/` script ``name``, e.g. ``util/_actions.py``, parses at (#4280)."""
-    return UTIL_FLOOR if name in UTIL_FLOOR_SCRIPTS else UTIL_OWN_FLOORS.get(name, UTIL_LATEST)
+    """The floor the :file:`util/` script ``name``, e.g. ``util/_actions.py``, parses at (#4280): :data:`UTIL_FLOOR`
+    for each, whatever standard library it may use (#4306)."""
+    return UTIL_FLOOR
 
 
 #: Each sentence stating the ``requires-python`` floor, by file, the version it names as its group.
@@ -410,11 +414,13 @@ def workflows() -> 'dict[str, Any]':
 
 
 class UtilFloorTests(unittest.TestCase):
-    """#4280: each :file:`util/` script parses at the floor of the interpreter it runs on.
+    """#4280, #4306: every :file:`util/` script parses at :data:`UTIL_FLOOR`, and a floor script imports only
+    the standard library and other floor scripts.
 
-    ``feature_version`` is best-effort on a newer interpreter (#2206), so
-    ``Compile the 3.8-floor util scripts`` on the 3.8 leg is the authoritative check
-    of :data:`UTIL_FLOOR_SCRIPTS`, as :file:`tests/project/test_compat_util_floor_2206.py` pins.
+    ``feature_version`` is best-effort on a newer interpreter (#2206): it rejects ``match`` but reads PEP 614's
+    decorators and PEP 701's f-strings. So ``Compile the 3.8-floor util scripts`` on the 3.8 leg is the
+    authoritative check of :data:`UTIL_FLOOR_SCRIPTS`, as :file:`tests/project/test_compat_util_floor_2206.py`
+    pins, and the other scripts have no exact one.
 
     """
 
@@ -429,8 +435,8 @@ class UtilFloorTests(unittest.TestCase):
                 path = ROOT / name
                 ast.parse(path.read_text(encoding='utf-8'), filename=str(path), feature_version=UTIL_FLOOR)
 
-    def test_every_other_script_parses_at_util_latest(self) -> None:
-        """Or at its own floor, where :data:`UTIL_OWN_FLOORS` names a stricter one."""
+    def test_every_other_script_parses_at_the_util_floor(self) -> None:
+        """Grammar only: a newer standard library or typing name parses (#4306)."""
         others = sorted({f'util/{path.name}' for path in UTIL.glob('*.py')} - set(UTIL_FLOOR_SCRIPTS))
         self.assertTrue(others)
         self.assertLess(UTIL_FLOOR, UTIL_LATEST)
@@ -441,7 +447,7 @@ class UtilFloorTests(unittest.TestCase):
         for name in others:
             with self.subTest(script=name):
                 path = ROOT / name
-                ast.parse(path.read_text(encoding='utf-8'), filename=str(path), feature_version=util_floor(name))
+                ast.parse(path.read_text(encoding='utf-8'), filename=str(path), feature_version=UTIL_FLOOR)
 
     def test_the_floor_scripts_import_only_floor_scripts_and_the_standard_library(self) -> None:
         for name in sorted(UTIL_FLOOR_SCRIPTS):
