@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -14,7 +14,7 @@ __all__ = []  # type: list[str]
 #: (``'label_13'``), which Wireshark flags; and a Generic Associated Channel
 #: Label off the bottom (``'gal_off_bottom'``), which :rfc:`6423#section-3`
 #: allows but Wireshark flags (:ref:`mimic-mode-mpls`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('stack', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('label_13', 'wireshark', 'flag'),
     Rule('label_13', ('dpkt', 'scapy'), 'accept'),

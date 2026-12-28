@@ -32,6 +32,11 @@ def aro(length: int, short: bool) -> 'tuple[Any, Any]':
     return types.SimpleNamespace(_aro_eui64_short=lambda schema: short), types.SimpleNamespace(length=length)
 
 
+def report(records: bytes, data: bytes, count: int) -> 'Any':
+    """An MLDv2 Report schema of ``count`` records, holding ``records`` and then ``data``."""
+    return types.SimpleNamespace(__buffer__={'records': records}, data=data, num_records=count)
+
+
 #: Each site's calls, as ``(args, {engine: verdict})``, by the module holding its table.
 EXPECTED = {
     'pcapkit.protocols.internet.icmp.protocol': {
@@ -104,6 +109,9 @@ EXPECTED = {
                                ((4, 6, 13), {'wireshark': 'refuse'}), ((4, 6, 14), {'wireshark': 'accept'}),
                                ((4, 6, 20), {'wireshark': 'accept'})],
         'mld_records_built': [((36, 36), {'wireshark': 'accept'}), ((36, 37), {})],
+        'mld_additional_data': [((report(b'', bytes(4), 0),), {'wireshark': 'flag'}),
+                                ((report(bytes(20), bytes(4), 1),), {'wireshark': 'flag'}),
+                                ((report(b'', bytes(20), 0),), {})],
         'cga_pad': [((), {'wireshark': 'refuse'})],
         'cga_extensions': [((), {'wireshark': 'accept'})],
         'cga_parameters': [((bytes(26),), {'wireshark': 'refuse'}),
@@ -136,12 +144,12 @@ class TestTables(unittest.TestCase):
     """Each site gives its engines' verdicts, and nothing else, through ``engine_verdict``."""
 
     def test_sites(self) -> 'None':
-        from pcapkit.utilities.conformance import Rules
+        from pcapkit.utilities.conformance import RuleSet
 
         for module, sites in EXPECTED.items():
             table = importlib.import_module(module)._MIMIC_RULES
             with self.subTest(module=module):
-                self.assertEqual(sorted({rule.site for rule in table} if isinstance(table, Rules) else table),
+                self.assertEqual(sorted({rule.site for rule in table} if isinstance(table, RuleSet) else table),
                                  sorted(sites))
 
     def test_verdicts(self) -> 'None':
@@ -153,7 +161,7 @@ class TestTables(unittest.TestCase):
                 for args, verdicts in calls:
                     for value in VALUES:
                         with self.subTest(module=module, site=site, args=args, value=value), mimic(value):
-                            self.assertEqual(engine_verdict(table, site, *args),
+                            self.assertEqual(engine_verdict(table[site], *args),
                                              None if value is None else verdicts.get(value))
 
     def test_no_picker(self) -> 'None':
@@ -382,6 +390,45 @@ def protocol(alias: str) -> 'Any':
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
 
     return {'ICMPv4': ICMPv4, 'ICMPv6': ICMPv6}[alias]
+
+
+class TestPins(unittest.TestCase):
+    """What a mutant of the #4198 tables survived in #4322's tests."""
+
+    def test_reserved_members(self) -> 'None':
+        from pcapkit.protocols.internet.icmpv6.const import RESERVED_MIMIC
+        from pcapkit.utilities.conformance import engine_verdict
+
+        for name in ('DestinationUnreachable', 'TimeExceeded', 'PacketTooBig'):
+            for value in VALUES:
+                with self.subTest(name=name, value=value), mimic(value):
+                    expected = {'scapy': 'accept'} if name == 'PacketTooBig' else {'dpkt': 'accept', 'scapy': 'accept'}
+                    self.assertEqual(engine_verdict(RESERVED_MIMIC.reserved, name),
+                                     {**expected, 'wireshark': 'accept'}.get(value) if value else None)
+
+    def test_use_prefix_part_structural(self) -> 'None':
+        from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        # NOTE: An operation of OpLength 4 holds 8 octets past its Match-Prefix Part, which Wireshark reads as a
+        # Use-Prefix Part past the message (RFC 2894 section 3.2).
+        packet = (bytes([138, 0, 0, 0]) + bytes(12) + bytes([1, 4, 1, 64, 0, 128, 0, 0])
+                  + bytes.fromhex('20010db8000000000000000000000001') + bytes(8))
+        refusal = ('ICMPv6: [TypeNo 138] invalid Use-Prefix Part: the one at octet 24 runs past the 32 octet(s) '
+                   'after the header')
+        with collect_protocol_warnings():
+            info = ICMPv6(io.BytesIO(packet), len(packet)).info
+        paths = {
+            'parse': lambda: ICMPv6(io.BytesIO(packet), len(packet)),
+            'rebuild': lambda: ICMPv6.from_data(info),
+            'construction': lambda: ICMPv6.from_fields(type=info.type, code=info.code, checksum=info.checksum,
+                                                       body=info),
+        }
+        for path, call in paths.items():
+            with self.subTest(path=path), mimic('wireshark'), collect_protocol_warnings() as messages, \
+                    self.assertRaisesRegex(ProtocolError, f'^{re.escape(refusal)}$'):
+                call()
+            self.assertEqual(messages, [])
 
 
 class TestStructuralSites(unittest.TestCase):

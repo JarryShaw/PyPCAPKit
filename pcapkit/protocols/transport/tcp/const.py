@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -18,7 +18,7 @@ __all__ = []  # type: list[str]
 #: an ExID in 16 bits, so refuses to build one of 32 (``'exp_wide_exid'``), and
 #: builds a 16-bit one whose data would read back as a 32-bit one
 #: (``'exp_wide_data'``), which DPKT, Scapy and unset refuse.
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('scps', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('eno', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('mptcp_tcprst', ('wireshark', 'dpkt', 'scapy'), 'accept'),

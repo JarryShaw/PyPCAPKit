@@ -57,7 +57,7 @@ class TableTests(unittest.TestCase):
             for site, engines in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=table, site=site, mimic=value), mimic(value):
-                        self.assertEqual(engine_verdict(getattr(const, table), site),
+                        self.assertEqual(engine_verdict(getattr(const, table)[site]),
                                          'accept' if value in engines else None)
 
     def test_each_mqtt_member_reads_its_own_table(self) -> None:

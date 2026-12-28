@@ -188,11 +188,11 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
         leap = Enum_LeapIndicator.get(schema.flags['li'])
         if leap != Enum_LeapIndicator.No_Warning:
             report(f'{self.alias}: invalid leap indicator: {int(leap)}, not 0 in a control message',
-                   verdict=engine_verdict(_NTP_MIMIC, 'control'))
+                   verdict=engine_verdict(_NTP_MIMIC.control))
         control = schema.control
         if control['opcode'] in NTP_CONTROL_RESERVED_OPCODES and not cut_on_its_own(schema, 'control'):
             report(f'{self.alias}: invalid opcode: {control["opcode"]}, which is reserved',
-                   verdict=engine_verdict(_NTP_MIMIC, 'control'))
+                   verdict=engine_verdict(_NTP_MIMIC.control))
 
         count = schema.count
         trailer = schema.trailer
@@ -201,10 +201,10 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
                                 f'{len(trailer)} octets after the header')
         if count > NTP_CONTROL_DATA_MAX:
             report(f'{self.alias}: invalid count: {count}, more than {NTP_CONTROL_DATA_MAX} octets',
-                   verdict=engine_verdict(_NTP_MIMIC, 'control'))
+                   verdict=engine_verdict(_NTP_MIMIC.control))
         rest = trailer[count:]
         padding = rest[:self._pad_length(count, response=bool(control['response']), opcode=control['opcode'])]
-        check_padding(padding, name=self.alias, verdict=engine_verdict(_NTP_MIMIC, 'control'))
+        check_padding(padding, name=self.alias, verdict=engine_verdict(_NTP_MIMIC.control))
 
         ntp = Data_NTPControl(
             leap=leap,

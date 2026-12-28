@@ -142,7 +142,7 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import Rule, Rules, check_length, engine_verdict, report
+from pcapkit.utilities.conformance import Rule, RuleSet, check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -904,12 +904,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             # NOTE: Wireshark finds no message where the Marker is not all ones, and flags one after
             # another; Scapy takes it for no BGP.
             report(f'{self.alias}: invalid marker: {schema.marker.hex()}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'marker', chained))
+                   verdict=engine_verdict(_MIMIC_RULES.marker, chained))
         if type_.name == 'Unassigned' or type_.name.startswith('Reserved'):
             # NOTE: Wireshark reads Type 6 as a dynamic capability message, and Type 128 as a
             # ROUTE-REFRESH, as far as the capture holds it.
             report(f'{self.alias}: invalid message type: {int(type_)}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'type', self, int(type_), schema.length, octets))
+                   verdict=engine_verdict(_MIMIC_RULES.type, self, int(type_), schema.length, octets))
         self._check_bgp_length(type_, schema.length)
         if cut is not None:
             self._check_bgp_version(type_, octets, BGP_VERSION)
@@ -1084,16 +1084,16 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         if type_ == Enum_MessageType.KEEPALIVE:
             if length != BGP_HEADER_LENGTH:
                 report(f'{self.alias}: {name} invalid length: {length}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'flagged'))
+                       verdict=engine_verdict(_MIMIC_RULES.flagged))
         elif type_ == Enum_MessageType.OPEN:
             if length > BGP_MAX_LENGTH:
                 report(f'{self.alias}: {name} invalid length: {length}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'flagged'))
+                       verdict=engine_verdict(_MIMIC_RULES.flagged))
         elif length > BGP_MAX_LENGTH:
             context = self._get_context(BGPContext)
             if context is not None and context.extended_message is False:
                 report(f'{self.alias}: {name} invalid length: {length}, with no BGP Extended Message',
-                       verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                       verdict=engine_verdict(_MIMIC_RULES.rule))
 
     def _read_bgp_message(self, type_: 'Enum_MessageType', data: 'bytes') -> 'Data_Message | bytes':
         """Read a message by the method :attr:`__message__` registers for its Type.
@@ -1214,12 +1214,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         if not my_as:
             report(f'{self.alias}: [Type 1] invalid My Autonomous System: 0',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         if hold_time in (1, 2):
             report(f'{self.alias}: [Type 1] invalid Hold Time: {hold_time}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         if not identifier:
-            report(f'{self.alias}: [Type 1] invalid BGP Identifier: 0', verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+            report(f'{self.alias}: [Type 1] invalid BGP Identifier: 0', verdict=engine_verdict(_MIMIC_RULES.rule))
 
         open_ = Data_Open(
             version=version,
@@ -1232,7 +1232,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         )
         if end < len(data):
             report(f'{self.alias}: [Type 1] {len(data) - end} octet(s) past the Optional Parameters', refused=False,
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
             open_.__update__([
                 ('remainder', data[end:]),
             ])
@@ -1335,19 +1335,19 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         subcode = data[1] if registry is None else registry.klass.get(data[1])  # type: int
         if code.name == 'Unassigned' or code.name.startswith('Reserved'):
             report(f'{self.alias}: [Type 3] invalid error code: {int(code)}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'flagged'))
+                   verdict=engine_verdict(_MIMIC_RULES.flagged))
         else:
             # NOTE: The RFCs allow the Error Code; Wireshark knows no subcodes of it and flags
             # it, which the mimic owes as a warning (#3359).
             report(f'{self.alias}: [Type 3] unknown error code: {int(code)}, which Wireshark flags', refused=None,
-                   verdict=engine_verdict(_MIMIC_RULES, 'error_code', int(code)))
+                   verdict=engine_verdict(_MIMIC_RULES.error_code, int(code)))
         if registry is not None and (subcode.name == 'Unassigned'  # type: ignore[attr-defined]
                                      or subcode.name.startswith('Deprecated')):  # type: ignore[attr-defined]
             report(f'{self.alias}: [Type 3] invalid error subcode: {int(subcode)}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         # NOTE: Wireshark reads the Data of an Unsupported Capability error as capabilities, and
         # that of a Bad Peer AS error as one integer.
-        verdict = engine_verdict(_MIMIC_RULES, 'notification',
+        verdict = engine_verdict(_MIMIC_RULES.notification,
                                  self, data[0], data[1], data[2:])  # type: Optional[Verdict]
         report(f'{self.alias}: [Type 3] Data {_as_read(verdict)}', refused=None, verdict=verdict)
         return Data_Notification(
@@ -1406,11 +1406,11 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         subtype = Enum_RouteRefreshSubtype.get(data[2])
         if subtype.name == 'Unassigned' or subtype.name.startswith('Reserved'):
             report(f'{self.alias}: [Type 5] invalid message subtype: {int(subtype)}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
         rest = data[4:]
         # NOTE: Wireshark reads the octets past the SAFI as ORF entries whatever the subtype,
         # and Scapy as one ORF.
-        verdict = engine_verdict(_MIMIC_RULES, 'orfs', rest)  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.orfs, rest)  # type: Optional[Verdict]
         name = f'[Type 5] {len(rest)} octet(s) past the SAFI'
         if rest and int(subtype) in (1, 2):
             report(f'{self.alias}: {name} of a {subtype.name}', verdict=verdict)
@@ -2569,12 +2569,12 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 octets = self._read_bgp_capabilities(octets, data[end:] + after, extended)
             elif type_ == Enum_OptionalParameter.Authentication:
                 report(f'{self.alias}: [Type 1] deprecated parameter: {int(type_)}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'extended', extended))
+                       verdict=engine_verdict(_MIMIC_RULES.extended, extended))
             else:
                 # NOTE: Wireshark never steps past an unknown parameter's value, so it misreads one
                 # that is not empty as further parameters, which is taken as flagging it.
                 report(f'{self.alias}: [Type 1] unsupported parameter: {int(type_)}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'parameter', extended, size))
+                       verdict=engine_verdict(_MIMIC_RULES.parameter, extended, size))
             parameters.append(Data_OptionalParameter(type=type_, length=size, value=octets))
             offset = end
         return tuple(parameters)
@@ -2654,7 +2654,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         """
         if not data:
             report(f'{self.alias}: [Type 1] empty Capabilities parameter',
-                   verdict=engine_verdict(_MIMIC_RULES, 'extended', extended))
+                   verdict=engine_verdict(_MIMIC_RULES.extended, extended))
             return ()
 
         # NOTE: Scapy reads the first capability of a parameter of the other format by its class,
@@ -2669,7 +2669,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 # message; Scapy reads only a parameter's first, so fails only on that (#3296).
                 past = offset + 2 > len(data) + len(after) or end > len(data) + len(after)
                 report(f'{self.alias}: [Type 1] capability past the Capabilities parameter at octet {offset}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'capability_past', extended, past, data[0], room))
+                       verdict=engine_verdict(_MIMIC_RULES.capability_past, extended, past, data[0], room))
                 return data
             entries.append((Enum_Capability.get(data[offset]), data[offset + 1], data[offset + 2:end],
                             data[end:] + after, None if entries else room))
@@ -2748,7 +2748,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             with CaughtByCaller(ProtocolError):
                 value = parser(code, data)
         except ProtocolError as exc:
-            report(str(exc), verdict=engine_verdict(_MIMIC_RULES, 'capability', self, data, rest, extended, code,
+            report(str(exc), verdict=engine_verdict(_MIMIC_RULES.capability, self, data, rest, extended, code,
                                                     room))
             return data
         self._check_bgp_capability(code, value, extended, room)
@@ -2862,7 +2862,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         name = self._bgp_name('Capability', code)
-        verdict = engine_verdict(_MIMIC_RULES, 'capability_rule', extended, int(code), room)  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.capability_rule, extended, int(code), room)  # type: Optional[Verdict]
         if isinstance(value, Data_AddPath):
             for family in value.families:
                 if not 1 <= family.send_receive <= 3:
@@ -2881,7 +2881,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 # NOTE: The RFC allows a capability of no address family; Wireshark flags it,
                 # which the mimic owes as a warning (#3359).
                 report(f'{self.alias}: {name} supported in Helper mode only, which Wireshark flags', refused=None,
-                       verdict=engine_verdict(_MIMIC_RULES, 'helper_mode', extended))
+                       verdict=engine_verdict(_MIMIC_RULES.helper_mode, extended))
 
     def _read_bgp_attributes(self, data: 'bytes', after: 'bytes') -> 'tuple[Data_PathAttribute, ...]':
         """Read the path attributes of an UPDATE message.
@@ -3099,7 +3099,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         if (flags & BGP_FLAG_UNUSED or (flags & BGP_FLAG_PARTIAL and not (optional and transitive))
                 or (optional, transitive) != (expected or (True, transitive))):
             report(f'{self.alias}: {self._bgp_name("Attribute", code)} invalid attribute flags: {flags:#04x}',
-                   verdict=engine_verdict(_MIMIC_RULES, 'rule'))
+                   verdict=engine_verdict(_MIMIC_RULES.rule))
 
     def _read_bgp_attribute(self, code: 'Enum_PathAttribute', data: 'bytes',
                             rest: 'bytes') -> 'Data_AttributeValue | bytes':
@@ -3127,7 +3127,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             with CaughtByCaller(ProtocolError):
                 value = parser(code, data)
         except ProtocolError as exc:
-            report(str(exc), verdict=engine_verdict(_MIMIC_RULES, 'attribute', self, code, data, rest))
+            report(str(exc), verdict=engine_verdict(_MIMIC_RULES.attribute, self, code, data, rest))
             return data
         self._check_bgp_attribute(code, value, data, rest)
         return value
@@ -3213,7 +3213,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         # NOTE: Where the engine flags or refuses a value it reads, its rules are as unset or refused
         # there (#3316, #3296); a value only Wireshark flags warns, and is built (#3359).
-        verdict = engine_verdict(_MIMIC_RULES, 'attribute', self, code, data, rest)  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.attribute, self, code, data, rest)  # type: Optional[Verdict]
         for message in messages:
             report(message, verdict=verdict)
         if not messages:
@@ -3234,7 +3234,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 AS numbers are of four octets (:rfc:`6793#section-6`).
 
         """
-        verdict = engine_verdict(_MIMIC_RULES, 'rule')  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.rule)  # type: Optional[Verdict]
         seen, warned = set(), set()  # type: set[int], set[int]
         for attribute in attributes:
             code = int(attribute.type)
@@ -3310,7 +3310,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`7606#section-5.3`).
 
         """
-        verdict = engine_verdict(_MIMIC_RULES, 'routes', data, rest, detect, read)  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.routes, data, rest, detect, read)  # type: Optional[Verdict]
         try:
             with CaughtByCaller(ProtocolError):
                 routes = self._read_bgp_prefixes(data, 1, 1, name)
@@ -3538,7 +3538,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
 
         """
         # NOTE: The caller keeps such a value as octets, and reports it as the engine mimicked reads it.
-        check_length(len(data), rule, None, name, name=f'{self.alias}: {name}', structural=True,
+        check_length(len(data), rule, None, name=f'{self.alias}: {name}', structural=True,
                      message='{name} invalid length: {length} octet(s)')
 
     def _make_bgp_octets(self, value: 'Any', name: 'str') -> 'bytes':
@@ -3744,7 +3744,7 @@ def _wireshark_routes(data: 'bytes', rest: 'bytes', detect: 'bool', read: 'bool'
 #: (:file:`dissectors/packet-bgp.c`) and Scapy 2.8.0's ``BGP`` layers
 #: (:file:`scapy/contrib/bgp.py`), and DPKT's ``TCP`` dispatches no port to its
 #: ``BGP`` (:ref:`mimic-mode-bgpv4`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     # A Marker not all ones (RFC 4271, section 4.1).
     Rule('marker', 'scapy', 'refuse'),
     Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),

@@ -179,7 +179,7 @@ class RADIUSVerdictTests(unittest.TestCase):
         for args, verdicts in cases:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES, *args), verdicts.get(value))  # type: ignore[arg-type]
+                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
 
 
 class BGPVerdictTests(unittest.TestCase):
@@ -232,7 +232,7 @@ class BGPVerdictTests(unittest.TestCase):
         for args, flagged in cases:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES, *args), flagged if value == 'wireshark' else None)
+                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), flagged if value == 'wireshark' else None)
 
 
 if __name__ == '__main__':

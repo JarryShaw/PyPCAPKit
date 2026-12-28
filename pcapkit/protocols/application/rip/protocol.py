@@ -429,14 +429,14 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             self._check_update_version(schema, 'update_request', request.version)
             if request.reserved and self._held(schema, 'update_request') is None:
                 report(f'{self.alias}: Update Request: must-be-zero octets: {request.reserved:#08x}',
-                       verdict=engine_verdict(RIP_MIMIC, 'update_reserved'))
+                       verdict=engine_verdict(RIP_MIMIC.update_reserved))
             return [('update_request', Data_UpdateRequest(version=request.version, reserved=request.reserved))]
         if schema.command in RIP_UPDATE_COMMANDS:
             update = schema.update
             self._check_update_version(schema, 'update', update.version)
             held = self._held(schema, 'update')
             if update.flush not in (0, 1) and (held is None or held > 1):
-                report(f'{self.alias}: invalid flush: {update.flush}', verdict=engine_verdict(RIP_MIMIC, 'flush'))
+                report(f'{self.alias}: invalid flush: {update.flush}', verdict=engine_verdict(RIP_MIMIC.flush))
             return [('update', Data_Update(version=update.version, flush=update.flush, sequence=update.sequence))]
         return []
 
@@ -523,7 +523,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
 
         """
         if command in RIP_ENTRY_COMMANDS and count > limit:
-            report(f'{self.alias}: {count} entries, over {limit}', verdict=engine_verdict(RIP_MIMIC, 'entries'))
+            report(f'{self.alias}: {count} entries, over {limit}', verdict=engine_verdict(RIP_MIMIC.entries))
 
     def _flag_wireshark(self, length: 'Optional[int]') -> 'None':
         """Warn of what Wireshark flags in the message, where :data:`~pcapkit.utilities.config.MIMIC` is it.
@@ -582,7 +582,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                     return
             elif not (family == RIP_AUTHENTICATION and authenticated and total - offset == RIP_ENTRY_LENGTH):
                 report(f'{self.alias}: octet {offset}: unknown address family {family}, which Wireshark flags',
-                       refused=None, verdict=engine_verdict(RIP_MIMIC, 'family'))
+                       refused=None, verdict=engine_verdict(RIP_MIMIC.family))
                 if self._wireshark_throws(offset, offset + RIP_ENTRY_LENGTH, total):
                     return
             offset += RIP_ENTRY_LENGTH
@@ -615,7 +615,7 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if bound > total:
             report(f'{self.alias}: a read of octets {start} to {end - 1} runs past the {total}-octet '
                    'message, which Wireshark marks malformed', refused=None,
-                   verdict=engine_verdict(RIP_MIMIC, 'malformed'))
+                   verdict=engine_verdict(RIP_MIMIC.malformed))
         return True
 
     def _make_mapping(self, value: 'Any', name: 'str', defaults: 'dict[str, Any]') -> 'dict[str, Any]':

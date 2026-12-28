@@ -191,7 +191,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         )
         if schema.reserved and self._held(schema, 'reserved') is None:
             report(f'RIPng: must-be-zero field: {schema.reserved:#06x}',
-                   verdict=engine_verdict(RIPNG_MIMIC, 'reserved'))
+                   verdict=engine_verdict(RIPNG_MIMIC.reserved))
 
         self._flag_wireshark(length)
 
@@ -302,13 +302,13 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         if whole:
             if entry.prefix_len > RIPNG_PREFIX_LENGTH:
                 report(f'RIPng: entry {index}: invalid prefix length: {entry.prefix_len}',
-                       verdict=engine_verdict(RIPNG_MIMIC, 'prefix_len'))
+                       verdict=engine_verdict(RIPNG_MIMIC.prefix_len))
             if command == RIPNG_RESPONSE and entry.metric != RIPNG_NEXT_HOP and not 1 <= entry.metric <= RIP_INFINITY:
                 report(f'RIPng: entry {index}: invalid metric: {entry.metric}',
-                       verdict=engine_verdict(RIPNG_MIMIC, 'metric'))
+                       verdict=engine_verdict(RIPNG_MIMIC.metric))
             if entry.metric == RIPNG_NEXT_HOP and (entry.route_tag or entry.prefix_len):
                 report(f'RIPng: entry {index}: next hop with route tag {entry.route_tag} and prefix '
-                       f'length {entry.prefix_len}', verdict=engine_verdict(RIPNG_MIMIC, 'next_hop'))
+                       f'length {entry.prefix_len}', verdict=engine_verdict(RIPNG_MIMIC.next_hop))
         return Data_RTE(
             prefix=entry.prefix,
             route_tag=entry.route_tag,

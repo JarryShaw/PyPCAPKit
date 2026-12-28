@@ -267,7 +267,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         if shim6.p:
             if schema.len:
                 report(f'{self.alias}: Hdr Ext Len {schema.len} of a payload extension header, '
-                       'where RFC 5533 has 0', verdict=engine_verdict(_MIMIC_PAYLOAD_LENGTH, 'payload'))
+                       'where RFC 5533 has 0', verdict=engine_verdict(_MIMIC_PAYLOAD_LENGTH.payload))
         elif complete:
             header = bytes((int(schema.next), schema.len)) + body
             verify_declared(self, shim6, octets=header, schema=shim6)
@@ -430,7 +430,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         """
         if version != 6:
             report(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}',
-                   verdict=engine_verdict(_MIMIC_VERSION, 'shim6'), structural=True)
+                   verdict=engine_verdict(_MIMIC_VERSION.shim6), structural=True)
 
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension

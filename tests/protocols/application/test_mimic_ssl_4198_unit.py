@@ -101,7 +101,7 @@ class TableTests(unittest.TestCase):
                 for (refused_by, flagged_by), expected in cases.items():
                     with self.subTest(engine=engine, dtls=dtls, refused_by=refused_by, flagged_by=flagged_by), \
                             mimic(engine):
-                        self.assertEqual(engine_verdict(_SSL_MIMIC, 'ssl', dtls, refused_by, flagged_by), expected)
+                        self.assertEqual(engine_verdict(_SSL_MIMIC.ssl, dtls, refused_by, flagged_by), expected)
 
     def test_mimic_reads_the_table(self) -> None:
         tls, dtls = records()
@@ -207,7 +207,7 @@ class IdentifierTypeTests(unittest.TestCase):
         for proto in records():
             for engine in ENGINES:
                 with mimic(engine):
-                    self.assertEqual(engine_verdict(_SSL_MIMIC, 'identifier_type'),
+                    self.assertEqual(engine_verdict(_SSL_MIMIC.identifier_type),
                                      'accept' if engine == 'wireshark' else None)
                     for how in HOWS:
                         with self.subTest(proto=proto.alias, engine=engine, how=how), built(how), \
@@ -226,7 +226,7 @@ class IdentifierTypeTests(unittest.TestCase):
         from pcapkit.const.tls.handshake_type import HandshakeType
         from pcapkit.protocols.application.ssl import protocol
         from pcapkit.protocols.application.ssl.data import TrustedAuthorities, TrustedAuthority
-        from pcapkit.utilities.conformance import Rule, Rules
+        from pcapkit.utilities.conformance import Rule, RuleSet
         from pcapkit.utilities.exceptions import ProtocolError
 
         wire = (3).to_bytes(2, 'big') + vec(vec(b'\x04', 2), 2)
@@ -234,7 +234,7 @@ class IdentifierTypeTests(unittest.TestCase):
         msg_type = HandshakeType.client_hello
         tls, _ = records()
         for accepted in ('wireshark', 'dpkt'):
-            rules = Rules(*(rule for rule in protocol._SSL_MIMIC  # pylint: disable=protected-access
+            rules = RuleSet(*(rule for rule in protocol._SSL_MIMIC  # pylint: disable=protected-access
                             if rule.site != 'identifier_type'), Rule('identifier_type', accepted, 'accept'))
             with mock.patch.object(protocol, '_SSL_MIMIC', rules):
                 for engine in ENGINES:

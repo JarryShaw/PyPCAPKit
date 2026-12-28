@@ -7,7 +7,7 @@
 
 from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.const.dccp.packet_type import PacketType as Enum_PacketType
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'DCCP_MIN_HEADER_LEN', 'DCCP_MAX_HEADER_LEN', 'DCCP_SINGLE_OCTET_OPTION_MAX',
@@ -49,7 +49,7 @@ OPTION_LENGTHS = {
 #: :func:`~pcapkit.utilities.conformance.check_length` reads them. Wireshark's
 #: ``dissect_options`` flags another Length and reads on, but on a protocol tree an NDP
 #: Count of no octet throws ``ReportedBoundsError`` from ``get_uint64_value``.
-_MIMIC_OPTION_LENGTHS = Rules(
+_MIMIC_OPTION_LENGTHS = RuleSet(
     Rule(Enum_Option.NDP_Count, 'wireshark', (OPTION_LENGTHS[Enum_Option.NDP_Count], True, (), (2,))),
 )
 

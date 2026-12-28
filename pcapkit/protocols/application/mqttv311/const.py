@@ -5,7 +5,7 @@
 
 """
 from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'MQTTV311_LEVEL', 'MQTTV311_ACKNOWLEDGEMENTS', 'MQTTV311_EMPTY', 'MQTTV311_SUBACK_CODES',
@@ -44,4 +44,5 @@ MQTTV311_MIMIC_ACCEPT = {
 #: ``ei_illegal_length`` flags; the ``MQTT`` layers of :file:`scapy/contrib/mqtt.py`
 #: check none and read a PUBLISH packet of QoS 3 with no Packet Identifier; and
 #: DPKT has no MQTT layer.
-_MQTTV311_MIMIC = Rules(*(Rule(site, engines, 'accept') for site, engines in MQTTV311_MIMIC_ACCEPT.items() if engines))
+_MQTTV311_MIMIC = RuleSet(*(Rule(site, engines, 'accept') for site, engines in MQTTV311_MIMIC_ACCEPT.items() if engines),
+                            empty=(site for site, engines in MQTTV311_MIMIC_ACCEPT.items() if not engines))

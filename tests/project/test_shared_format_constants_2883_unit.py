@@ -119,7 +119,7 @@ FAMILIES = {
     # constants of BGP (#3749), and BGP-4 its session context (#2981).
     'pcapkit.protocols.application.bgp.const': ('application.bgpv1', 'application.bgpv2', 'application.bgpv3',
                                                 'application.bgpv4'),
-    'pcapkit.protocols.application.bgp.protocol': ('application.bgpv4',),
+    'pcapkit.protocols.application.bgp.protocol': ('application.bgpv3', 'application.bgpv4'),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.

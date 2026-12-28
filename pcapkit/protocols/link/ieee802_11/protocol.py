@@ -2416,7 +2416,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), (size, False), None, code, name=f'{self.alias}: [Subtype {code}]', structural=True,
+        check_length(len(data), (size, False), None, name=f'{self.alias}: [Subtype {code}]', structural=True,
                      message=f'{{name}} invalid body: {{length}} octets, short of its {size} octets of fixed fields')
 
     def _check_ieee802_11_length(self, code: 'Enum_ElementID', data: 'bytes', low: 'int', high: 'int') -> 'None':
@@ -2450,7 +2450,7 @@ class IEEE802_11(Link[Data_IEEE802_11, Schema_IEEE802_11],
                 refuses a structural Length (:issue:`3945`).
 
         """
-        check_length(len(data), rule, None, label, name=f'{self.alias}: {label}', structural=True,
+        check_length(len(data), rule, None, name=f'{self.alias}: {label}', structural=True,
                      message='{name} invalid length: {length}')
 
     def _get_payload(self) -> 'bytes':

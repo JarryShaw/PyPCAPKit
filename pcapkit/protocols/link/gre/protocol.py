@@ -493,7 +493,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif proto in (engine_verdict(_MIMIC_CDP, 'gre') or ()):
+        elif proto in (engine_verdict(_MIMIC_CDP.gre) or ()):
             protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
         else:
             protocol = self._lookup_next_layer(self.__proto__, proto)

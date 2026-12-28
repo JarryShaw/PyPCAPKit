@@ -140,7 +140,7 @@ class RuleTests(unittest.TestCase):
     def test_each_rule_decides_its_site(self) -> None:
         from unittest import mock
 
-        from pcapkit.utilities.conformance import Rule, Rules
+        from pcapkit.utilities.conformance import Rule, RuleSet
 
         for package, name, site, flagged, silent in RULES:
             protocol = load(package)
@@ -155,7 +155,7 @@ class RuleTests(unittest.TestCase):
                         raw, warned, _ = layer
                         expected = [warned] if layer in flags.get(value, ()) else []
                         with self.subTest(site=site, mutant=mutant, mimic=value, warned=warned), mimic(value), \
-                                mock.patch.object(protocol, '_MIMIC_RULES', Rules(*others, mutant)):
+                                mock.patch.object(protocol, '_MIMIC_RULES', RuleSet(*others, mutant)):
                             with collect_protocol_warnings() as caught:
                                 getattr(protocol, name)(raw, len(raw))
                             self.assertEqual(caught, expected)

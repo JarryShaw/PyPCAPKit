@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -12,7 +12,7 @@ __all__ = []  # type: list[str]
 #: The one site is a Length below its header length 8 (``'length'``), which
 #: Wireshark flags as ``ei_udp_length_bad`` and DPKT and Scapy read silently
 #: (:ref:`mimic-mode-udp`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('length', 'wireshark', 'flag'),
     Rule('length', ('dpkt', 'scapy'), 'accept'),
 )

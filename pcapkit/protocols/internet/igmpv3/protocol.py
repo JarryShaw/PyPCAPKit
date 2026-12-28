@@ -604,7 +604,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                    'of the message')
         # NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;
         # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
-        verdict = engine_verdict(_MIMIC_RULES, 'past', 8 + end > length)  # type: Optional[Verdict]
+        verdict = engine_verdict(_MIMIC_RULES.past, 8 + end > length)  # type: Optional[Verdict]
         if verdict == 'refuse' or not cut:
             report(message, verdict=verdict)
 

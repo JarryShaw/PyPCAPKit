@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['RIPNG_VERSION', 'RIPNG_COMMANDS', 'RIPNG_RESPONSE', 'RIPNG_NEXT_HOP', 'RIPNG_PREFIX_LENGTH',
            'RIPNG_MIMIC']
@@ -27,7 +27,7 @@ RIPNG_PREFIX_LENGTH = 128
 #: reads silently a value breaking a rule
 #: :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` checks. DPKT and
 #: Scapy, left out, are as unset, as its Mimic Mode table says.
-RIPNG_MIMIC = Rules(
+RIPNG_MIMIC = RuleSet(
     Rule('reserved', 'wireshark', 'accept'),
     Rule('prefix_len', 'wireshark', 'accept'),
     Rule('metric', 'wireshark', 'accept'),

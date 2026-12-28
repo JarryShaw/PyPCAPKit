@@ -297,10 +297,10 @@ class SSH(Application[Data_SSH, Schema_SSH],
         end = len(data) - padding_length
 
         if check and padding_length < SSH_PADDING_MIN:
-            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(_MIMIC_RULES, 'ssh'))
+            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(_MIMIC_RULES.ssh))
         if check:
             report(f'SSH: overly large packet length: {packet_length}',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'packet_length', packet_length))
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES.packet_length, packet_length))
         return Data_BinaryPacket(
             type=Type.BINARY_PACKET,
             packet_length=packet_length,
@@ -372,7 +372,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         comments = match.group('comments')
 
         if check:
-            mimic = engine_verdict(_MIMIC_RULES, 'ssh')
+            mimic = engine_verdict(_MIMIC_RULES.ssh)
             if len(string) > SSH_IDENTIFICATION_MAX:
                 nonconforming(f'SSH: invalid identification string length: {len(string)}', mimic=mimic)
             if b'\x00' in string:

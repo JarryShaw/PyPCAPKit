@@ -703,7 +703,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         # header cut there is refused, a Routing Type cut reading as 0 (#3355, #3398).
         if cut and schema.length % 2 and (self._tail or len(self._data) < 8):
             report(f'{self.alias}: [TypeNo {schema.type}] invalid format: Hdr Ext Len {schema.length} is odd',
-                   refused=False, verdict=engine_verdict(_MIMIC_RULES, 'odd_length_cut'))
+                   refused=False, verdict=engine_verdict(_MIMIC_RULES.odd_length_cut))
 
         # NOTE: The info records the routing data's short read of a Type 2 home address or, but where Scapy reads whole
         # addresses alone, a Source Route's last one, unless the header's own or kept octets mark it (#3429, #3439).
@@ -1191,7 +1191,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # a Routing Type the capture cut reads as 0, so the rule is not checked there.
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Hdr Ext Len {header.length} is odd',
-                          mimic=engine_verdict(_MIMIC_RULES, 'rt0_length'))
+                          mimic=engine_verdict(_MIMIC_RULES.rt0_length))
 
         # NOTE: ``n`` is from Hdr Ext Len, as a cut capture holds fewer; Wireshark's
         # ``dissect_routing6_rt0`` flags such a Segments Left and reads on, so it is as unset (#3352).
@@ -1199,7 +1199,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if header.seg_left > count:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, more than {count} address(es)',
-                          mimic=engine_verdict(_MIMIC_RULES, 'rt0_seg_left'))
+                          mimic=engine_verdict(_MIMIC_RULES.rt0_seg_left))
 
         ipv6_route = Data_SourceRoute(
             next=header.next,
@@ -1275,13 +1275,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # a shorter header.
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Hdr Ext Len {header.length}, not 2',
-                          mimic=engine_verdict(_MIMIC_RULES, 'type2_length', header.length))
+                          mimic=engine_verdict(_MIMIC_RULES.type2_length, header.length))
         # NOTE: Wireshark's ``dissect_routing6_mipv6`` flags it and reads on, so it is as unset (#3316);
         # one the capture cut reads as 0, and is not checked (#3308).
         if header.seg_left != 1 and not field_cut(header, 'seg_left'):
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, not 1',
-                          mimic=engine_verdict(_MIMIC_RULES, 'type2_seg_left'))
+                          mimic=engine_verdict(_MIMIC_RULES.type2_seg_left))
 
         ipv6_route = Data_Type2(
             next=header.next,
@@ -1374,7 +1374,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if not cmpr_i and not cmpr_e and pad_len:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Pad {pad_len} with CmprI and CmprE both 0',
-                          mimic=engine_verdict(_MIMIC_RULES, 'rpl_pad'))
+                          mimic=engine_verdict(_MIMIC_RULES.rpl_pad))
 
         # NOTE: ``n`` is unknown where the capture cut CmprI, CmprE or Pad, the first two octets of the
         # data, so neither rule on it is checked, and the cut is the short read's (#3363).
@@ -1384,7 +1384,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if counted and (remainder < 0 or remainder % (16 - cmpr_i) != 0):
             anomalous(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                       f'Hdr Ext Len {header.length} gives no whole number of addresses',
-                      mimic=engine_verdict(_MIMIC_RULES, 'rpl_length', header.length, remainder, 16 - cmpr_i, pad_len))
+                      mimic=engine_verdict(_MIMIC_RULES.rpl_length, header.length, remainder, 16 - cmpr_i, pad_len))
 
         # NOTE: RFC 6554 s4.2 compares a non-zero Segments Left with ``n``, whole or not, and an integer
         # exceeds a fraction where it exceeds its floor (#3352).
@@ -1392,7 +1392,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if counted and header.seg_left > count:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, more than {count} address(es)',
-                          mimic=engine_verdict(_MIMIC_RULES, 'rpl_seg_left', header.length, remainder, 16 - cmpr_i,
+                          mimic=engine_verdict(_MIMIC_RULES.rpl_seg_left, header.length, remainder, 16 - cmpr_i,
                                                header.seg_left))
 
         ipv6_route = Data_RPL(
@@ -1485,7 +1485,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             if header.seg_left > schema.last_entry + 1:
                 nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                               f'Segments Left {header.seg_left}, more than {schema.last_entry + 1} segment(s)',
-                              mimic=engine_verdict(_MIMIC_RULES, 'srh_seg_left'))
+                              mimic=engine_verdict(_MIMIC_RULES.srh_seg_left))
 
         # NOTE: RFC 9259 s2 assigns the O-flag alone, and RFC 8754 s2 has the rest sent as 0; the dissectors
         # read the octet as a number.
@@ -1493,7 +1493,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         if unassigned:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'unassigned Flags {unassigned:#04x} set',
-                          mimic=engine_verdict(_MIMIC_RULES, 'srh_flags'))
+                          mimic=engine_verdict(_MIMIC_RULES.srh_flags))
 
         ipv6_route = Data_SRH(
             next=header.next,
@@ -1579,13 +1579,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             # NOTE: Wireshark's ``dissect_routing6_crh`` flags it, then throws reading SID[Segments Left].
             nonconforming(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                           f'Segments Left {header.seg_left}, more than {count} SID(s)',
-                          mimic=engine_verdict(_MIMIC_RULES, 'crh_seg_left'))
+                          mimic=engine_verdict(_MIMIC_RULES.crh_seg_left))
         elif header.seg_left == count:
             # NOTE: The RFC decrements Segments Left before it indexes the SIDs, so this one is valid, but
             # Wireshark reads SID[Segments Left] first and throws past the data.
             report(f'{self.alias}: [TypeNo {header.type}] invalid format: '
                    f'Segments Left {header.seg_left} indexes past {count} SID(s)',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'crh_seg_left_last'))
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES.crh_seg_left_last))
 
         ipv6_route = Data_CRH(
             next=header.next,
@@ -1685,10 +1685,10 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             length = schema.len + 2
             if schema.len > 5:
                 nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: Length {schema.len}, more than 5',
-                              mimic=engine_verdict(_MIMIC_RULES, 'pad_tlv'))
+                              mimic=engine_verdict(_MIMIC_RULES.pad_tlv))
             if any(schema.padding):
                 nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: padding {schema.padding.hex()} '
-                              'is not zero', mimic=engine_verdict(_MIMIC_RULES, 'pad_tlv'))
+                              'is not zero', mimic=engine_verdict(_MIMIC_RULES.pad_tlv))
 
         # NOTE: More than one octet of padding is a PadN's, never a Pad1's, so a run of padding TLVs
         # holding a Pad1 breaks the rule, once: it is warned of at the TLV that first breaks it.
@@ -1697,7 +1697,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         held = any(tlv.type == Enum_SRHTLV.Pad1_TLV for tlv in run)
         if run and (held or code == Enum_SRHTLV.Pad1_TLV) and not (len(run) > 1 and held):
             nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: Pad1 next to another padding TLV',
-                          mimic=engine_verdict(_MIMIC_RULES, 'pad_tlv'))
+                          mimic=engine_verdict(_MIMIC_RULES.pad_tlv))
 
         tlv = Data_PadTLV(
             type=code,
@@ -1760,13 +1760,13 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         reserved = schema.flags['reserved']
         if reserved:
             nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: RESERVED {reserved:#06x}, not zero',
-                          mimic=engine_verdict(_MIMIC_RULES, 'hmac_tlv'))
+                          mimic=engine_verdict(_MIMIC_RULES.hmac_tlv))
 
         # NOTE: A Length below 6 ends inside the fixed fields, which the TLV list reports.
         size = schema.len - 6
         if size >= 0 and (size % 8 or size > 32):
             nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: HMAC of {size} octet(s), '
-                          'not a multiple of 8 up to 32', mimic=engine_verdict(_MIMIC_RULES, 'hmac_tlv'))
+                          'not a multiple of 8 up to 32', mimic=engine_verdict(_MIMIC_RULES.hmac_tlv))
 
         tlv = Data_HMACTLV(
             type=code,
@@ -2119,7 +2119,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 and cut_at(self) is None and cut_at(route) is None and len(padding) < pad):
             report(f'{self.alias}: [TypeNo {type}] RPL source route needs its length, as it holds '
                    f'{len(padding)} of its {pad} Pad octets and Scapy handed the rest on',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'rpl_pad_length'), structural=True)
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES.rpl_pad_length), structural=True)
         return schema
 
     @_computes('last_entry')
@@ -2440,7 +2440,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
             if code == Enum_SRHTLV.HMAC_TLV and offset % 8:
                 nonconforming(f'{self.alias}: [TLVNo {code}] invalid format: offset '
                               f'{8 + (schema.last_entry + 1) * 16 + offset} from the start of the header, '
-                              'not a multiple of 8', mimic=engine_verdict(_MIMIC_RULES, 'hmac_tlv'))
+                              'not a multiple of 8', mimic=engine_verdict(_MIMIC_RULES.hmac_tlv))
 
             # NOTE: A capture-cut TLV reads its missing octets as zeros; it stands if its parser takes them
             # and its maker writes the captured ones back, as a HOPOPT option does (#2694).

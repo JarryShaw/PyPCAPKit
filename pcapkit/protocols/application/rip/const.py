@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'RIP_LATER_VERSIONS', 'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES',
@@ -74,7 +74,7 @@ RIP_UPDATE_VERSION = 1
 #: Scapy read silently a value breaking a rule RIPv1 or RIPv2 checks, and Wireshark
 #: flags an entry of a family it does not know, and a message it marks malformed,
 #: RIPng's among them. DPKT, left out, is as unset, as the Mimic Mode tables say.
-RIP_MIMIC = Rules(
+RIP_MIMIC = RuleSet(
     Rule('update_reserved', ('wireshark', 'scapy'), 'accept'),
     Rule('flush', ('wireshark', 'scapy'), 'accept'),
     Rule('entries', ('wireshark', 'scapy'), 'accept'),

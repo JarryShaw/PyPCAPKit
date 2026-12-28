@@ -32,13 +32,14 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
     from typing import IO, Any, ClassVar, DefaultDict, Literal, Optional, Self, Type
 
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.utilities.conformance import Site
 
 __all__ = ['Link']
 
@@ -49,7 +50,7 @@ __all__ = ['Link']
 #: ``ETH_TYPE_CDP`` (:file:`dpkt/ethernet.py`), and Wireshark's at GRE's
 #: Protocol Type alone (``'gre'``), as ``proto_reg_handoff_cdp`` binds
 #: ``gre.proto`` (:file:`dissectors/packet-cdp.c`) (:issue:`4035`).
-_MIMIC_CDP = Rules(
+_MIMIC_CDP = RuleSet(
     Rule('ethertype', 'dpkt', frozenset({0x2000})),
     Rule('gre', ('wireshark', 'dpkt'), frozenset({0x2000})),
 )
@@ -305,7 +306,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
                                       layer=self._exlayer, protocol=self._exproto,
                                       context=self._exctx)
 
-    def _import_ethertype(self, proto: 'Any', length: 'Optional[int]' = None, *, site: 'str',
+    def _import_ethertype(self, proto: 'Any', length: 'Optional[int]' = None, *, site: 'Site',
                           packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
         """Import the next layer an EtherType names.
 
@@ -345,7 +346,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif proto in (engine_verdict(_MIMIC_CDP, site) or ()):
+        elif proto in (engine_verdict(site) or ()):
             protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
         else:
             protocol = self._lookup_next_layer(Link.__proto__, proto)

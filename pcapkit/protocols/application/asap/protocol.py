@@ -123,7 +123,7 @@ class ASAP(RSerPool[Data_ASAP, Schema_ASAP],
         if code == Enum_ASAPMessageType.ASAP_SERVER_ANNOUNCE and any(
                 int(item.type) not in ASAP_ANNOUNCE_TRANSPORTS for item in parameters):
             nonconforming(f'ASAP: invalid {kind.name} message: holds {self._names(parameters)}, '
-                          'not SCTP and TCP transports', mimic=engine_verdict(_MIMIC_RULES, 'rserpool'))
+                          'not SCTP and TCP transports', mimic=engine_verdict(_MIMIC_RULES.rserpool))
 
         asap = Data_ASAP(type=kind, flags=flags, length=size, parameters=parameters,
                          padding=self._read_message_padding(data, size))

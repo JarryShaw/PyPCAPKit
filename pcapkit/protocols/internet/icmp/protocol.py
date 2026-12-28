@@ -138,7 +138,7 @@ from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_Unkno
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -157,7 +157,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import Site, Verdict
 
     ObjectParser = Callable[[Schema_ExtensionObject, NamedArg(int, 'message')], Optional[Data_ExtensionObject]]
     ObjectConstructor = Callable[[Enum_ExtensionClass, DefaultArg(Optional[Data_ExtensionObject]), KwArg(Any)],
@@ -271,7 +271,7 @@ def _wireshark_name_length(class_num: 'int', length: 'int') -> 'bool':
 #: Each site's verdicts, as
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
 #: :ref:`mimic-mode-icmp` (:issue:`4198`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     # An Interface Identification Object breaking a rule, and an Extended Echo Request with no
     # extension structure.
     Rule('interface_identification', 'wireshark', 'accept'),
@@ -782,7 +782,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 name=cast('bytes', schema.name),
             )
         # NOTE: Wireshark reads the object checking neither rule (epan/dissectors/packet-icmp.c).
-        mimic = engine_verdict(_MIMIC_RULES, 'interface_identification')  # type: Optional[Verdict]
+        mimic = engine_verdict(_MIMIC_RULES.interface_identification)  # type: Optional[Verdict]
         if schema.c_type == 2:
             if schema.length != 8:
                 report(f'{self.alias}: [ClassNum {schema.class_num}] invalid Interface Identification '
@@ -2904,7 +2904,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             # NOTE: Neither Wireshark nor Scapy 2.8.0 checks the attribute.
             report(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, short of '
                    'the 128 octets of original datagram an extension follows',
-                   verdict=engine_verdict(_MIMIC_RULES, 'original_datagram_short', self.alias, message))
+                   verdict=engine_verdict(_MIMIC_RULES.original_datagram_short, self.alias, message))
             return data, None
         extension = self._read_extension(data[size:], message=message)
         return (data, None) if extension is None else (data[:size], extension)
@@ -2970,11 +2970,11 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if extension is None and words * unit < min(len(data), 128):
                 # NOTE: The attribute short of 128 octets that _read_original_datagram reads silently under
                 # Wireshark and Scapy 2.8.0 builds silently under them.
-                mimic = engine_verdict(_MIMIC_RULES, 'original_datagram_short', self.alias, message)
+                mimic = engine_verdict(_MIMIC_RULES.original_datagram_short, self.alias, message)
             elif extension is None and words * unit < len(data) < words * unit + 4:
                 # NOTE: Fewer octets than an extension header past the attribute, which _read_original_datagram
                 # keeps in the field under Wireshark.
-                mimic = engine_verdict(_MIMIC_RULES, 'original_datagram_tail')
+                mimic = engine_verdict(_MIMIC_RULES.original_datagram_tail)
             report(f'{self.alias}: [TypeNo {message}] invalid length attribute: {words} words, for an '
                    f'original datagram field of {len(data)} octet(s)', verdict=mimic)
         return data + octets, words
@@ -3043,13 +3043,13 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             # NOTE: Wireshark returns on fewer octets than a header, flagging none (dissect_icmp_extension).
             report(f'{self.alias}: [TypeNo {message}] invalid format: {len(data)} octet(s) past the original '
                    'datagram hold no extension header',
-                   verdict=engine_verdict(_MIMIC_RULES, 'extension_header_short'), structural=True)
+                   verdict=engine_verdict(_MIMIC_RULES.extension_header_short), structural=True)
             return None
         schema = cast('Schema_Extension', Schema_Extension.unpack(data, len(data), {}))  # type: ignore[call-arg,misc]
         version, reserved = schema.version['version'], schema.version['reserved']
         # NOTE: Wireshark checks none of these rules but reads nothing past a version other than 1 or 2;
         # Scapy 2.8.0 reads the structure only after the original datagram of an error, and checks none either.
-        mimic = engine_verdict(_MIMIC_RULES, 'extension_header', self.alias, message)  # type: Optional[Verdict]
+        mimic = engine_verdict(_MIMIC_RULES.extension_header, self.alias, message)  # type: Optional[Verdict]
         if version != 2:
             report(f'{self.alias}: [TypeNo {message}] invalid extension version: {version}, not 2',
                    verdict=mimic)
@@ -3076,7 +3076,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         excess = b'' if undecoded else octets[offset:]  # pylint: disable=unsubscriptable-object
         if excess:
             report(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), short of an '
-                   'extension object header', verdict=engine_verdict(_MIMIC_RULES, 'extension_excess'), structural=True)
+                   'extension object header', verdict=engine_verdict(_MIMIC_RULES.extension_excess), structural=True)
         if not objects:
             report(f'{self.alias}: [TypeNo {message}] invalid extension structure: no object', verdict=mimic)
 
@@ -3150,7 +3150,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                                 'or fewer')
         if excess:
             report(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), short of an '
-                   'extension object header', verdict=engine_verdict(_MIMIC_RULES, 'extension_excess'), structural=True)
+                   'extension object header', verdict=engine_verdict(_MIMIC_RULES.extension_excess), structural=True)
         version = self._make_uint(version, bits=4, name='extension version')
         undecoded = version not in (1, 2) and config.MIMIC == 'wireshark'
         if not isinstance(data, (bytes, bytearray)):
@@ -3239,7 +3239,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 # that fit, unflagged (epan/dissectors/packet-icmp.c).
                 report(f'{self.alias}: [TypeNo {message}] [ClassNum {code}] invalid format: the pieces '
                        f'its C-Type {schema.c_type:#04x} lays out run past its length of {len(octets)}',
-                       verdict=engine_verdict(_MIMIC_RULES, 'object_pieces', code))
+                       verdict=engine_verdict(_MIMIC_RULES.object_pieces, code))
             else:
                 model = meth(schema, message=message)
         if model is None:
@@ -3347,12 +3347,12 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if schema.afi not in (1, 2):
                 report(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
                        f'{schema.afi}, not 1 or 2',
-                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_afi', schema.class_num))
+                       verdict=engine_verdict(_MIMIC_RULES.sub_object_afi, schema.class_num))
                 return None
             if schema.afi != (1 if self.alias == 'ICMPv4' else 2):
                 report(f'{self.alias}: [ClassNum {schema.class_num}] invalid IP Address Sub-Object AFI: '
                        f'{schema.afi}, not the family of the datagram the message answers',
-                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_family', schema.class_num))
+                       verdict=engine_verdict(_MIMIC_RULES.sub_object_family, schema.class_num))
             address = Data_AddressSubObject(
                 afi=schema.afi,
                 reserved=cast('bytes', schema.afi_reserved),
@@ -3362,7 +3362,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             if not 4 <= schema.name_length <= 64 or schema.name_length % 4:
                 report(f'{self.alias}: [ClassNum {schema.class_num}] invalid Name Sub-Object length: '
                        f'{schema.name_length}, not a multiple of 4 from 4 to 64',
-                       verdict=engine_verdict(_MIMIC_RULES, 'sub_object_name_length', schema.class_num,
+                       verdict=engine_verdict(_MIMIC_RULES.sub_object_name_length, schema.class_num,
                                             schema.name_length))
             name = Data_NameSubObject(
                 length=schema.name_length,
@@ -3501,7 +3501,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             return None, data
         # NOTE: Wireshark reads the request checking none of these rules (epan/dissectors/packet-icmp.c,
         # packet-icmpv6.c).
-        mimic = engine_verdict(_MIMIC_RULES, 'interface_probe')  # type: Optional[Verdict]
+        mimic = engine_verdict(_MIMIC_RULES.interface_probe)  # type: Optional[Verdict]
         if not data:
             report(f'{self.alias}: [TypeNo {message}] invalid format: no extension structure identifies '
                    'the probed interface', verdict=mimic)
@@ -4161,7 +4161,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
                 octets += meth(code, **fields).pack()
         return octets
 
-    def _check_reserved(self, message: 'Data', *, bits: 'Mapping[str, Any]', verdicts: 'Rules',
+    def _check_reserved(self, message: 'Data', *, bits: 'Mapping[str, Any]', verdicts: 'Site',
                         where: 'Optional[Mapping[str, Any]]' = None, spare: 'Optional[Mapping[str, Any]]' = None,
                         option: 'Optional[Type[Data]]' = None) -> 'None':
         """Check the reserved bits of a message, and of the options and entries it holds.
@@ -4209,7 +4209,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             data, tag, entry = pending.pop(0)
             name = type(data).__name__
             limits = cast('Mapping[str, tuple[str, Any]]', (where or {}).get(name, {}))
-            verdict = engine_verdict(verdicts, 'reserved', name)  # type: Optional[Verdict]
+            verdict = engine_verdict(verdicts, name)  # type: Optional[Verdict]
             for table, refused in ((bits, True), (spare or {}, False)):
                 for field, spec in cast('Mapping[str, Optional[int | bytes | str]]', table.get(name, {})).items():
                     kind = 'unassigned' if field in ('flags', 'bits') else 'reserved'

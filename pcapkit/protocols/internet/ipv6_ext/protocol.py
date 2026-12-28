@@ -713,7 +713,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         """
         if self.__data__ is Data_IPv6_Ext and version != 6:
             report(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}',
-                   verdict=engine_verdict(_MIMIC_VERSION, 'ipv6_ext'), structural=True)
+                   verdict=engine_verdict(_MIMIC_VERSION.ipv6_ext), structural=True)
 
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension

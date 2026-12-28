@@ -57,7 +57,7 @@ from pcapkit.protocols.application.httpv1.data import RequestHeader as Data_Requ
 from pcapkit.protocols.application.httpv1.data import ResponseHeader as Data_ResponseHeader
 from pcapkit.protocols.application.httpv1.schema import HTTPv1 as Schema_HTTP
 from pcapkit.utilities.chardet import detect
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -189,7 +189,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
     #: :rfc:`9110` this class reads past, as :attr:`HTTP._mimic
     #: <pcapkit.protocols.application.http.protocol.HTTP._mimic>` describes and
     #: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each predicate is given the line.
-    _mimic = Rules(
+    _mimic = RuleSet(
         # Whitespace between the start line and the first field (RFC 9112, section 2.2).
         Rule('leading', 'scapy', 'accept'),
         Rule('leading', 'wireshark', 'accept', when=_wireshark_leading),
@@ -498,7 +498,7 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         header_line = self._read_start_line(startline)
         status = getattr(header_line, 'status', None)
         if status is not None and not 100 <= int(status) <= 599:
-            self._conform('status', f'HTTP: invalid status code: {int(status):03d}')
+            self._conform(self._mimic.status, f'HTTP: invalid status code: {int(status):03d}')
 
         header_fields = OrderedMultiDict()  # type: OrderedMultiDict[str, str]
         for raw_field in self._split_field_lines(headerfield):
@@ -762,16 +762,16 @@ class HTTPv1(HTTPBase[Data_HTTP, Schema_HTTP],
         split = self._split_field_line(line)
         if split is None:
             if line.startswith((b' ', b'\t')):
-                self._conform('leading', f'HTTP: whitespace before the first field line: {line!r}', line)
+                self._conform(self._mimic.leading, f'HTTP: whitespace before the first field line: {line!r}', line)
             else:
-                self._conform('colon', f'HTTP: field line with no colon: {line!r}', line)
+                self._conform(self._mimic.colon, f'HTTP: field line with no colon: {line!r}', line)
             return False
 
         name, value = split
         if not _RE_TOKEN.match(name):
-            self._conform('name', f'HTTP: invalid field name: {name!r}', line)
+            self._conform(self._mimic.name, f'HTTP: invalid field name: {name!r}', line)
         if re.search(rb'[\r\n\x00]', value.strip(b' \t')):
-            self._conform('value', f'HTTP: CR, LF or NUL in the value of field {name!r}', line)
+            self._conform(self._mimic.value, f'HTTP: CR, LF or NUL in the value of field {name!r}', line)
         return True
 
     @staticmethod

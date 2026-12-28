@@ -865,7 +865,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         self._check_flags(type_, flags)
         self._check_packet_id(type_, packet_id)
         self._check_entries(type_, len(entries))
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         subscriptions = []  # type: list[Data_Subscription]
         for topic_filter, options in entries:
             self._check_topic_filter(topic_filter)
@@ -1136,7 +1136,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         auth = type_ == Enum_PacketType.AUTH
         if auth and len(body) == 1:
             report('MQTT v5.0: invalid AUTH: a Reason Code with no Property Length',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
         if code is not None:
             self._check_reason(type_, code, MQTTV5_REASONS_AUTH if auth else MQTTV5_REASONS_DISCONNECT)
         model = Data_Auth if auth else Data_Disconnect
@@ -1204,7 +1204,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         while offset < end:
             head = offset
             identifier, offset = self._read_variable_integer(chunk, offset, 'Property Identifier',
-                                                             'property_identifier')
+                                                             self._mimic.property_identifier)
             name = Enum_PropertyIdentifier.get(identifier).name
             value = value_width = None  # type: Any
             mark = offset
@@ -1301,7 +1301,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
             Their data models.
 
         """
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         seen = set()  # type: set[int]
         properties = []  # type: list[Data_Property]
         for code, value, identifier_width, value_width in found:
@@ -1360,7 +1360,7 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
         """
         if code not in allowed:
             report(f'MQTT v5.0: invalid {type_.name} Reason Code: {code:#04x}',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     #: Each site's verdicts, here and at the sites
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for

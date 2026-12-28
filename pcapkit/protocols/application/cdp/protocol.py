@@ -63,8 +63,8 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
         padded as the engine pads it, by ``_MIMIC_PADDING`` (:ref:`mimic-mode-cdp`).
 
     """
-    carrier = 'ppp' if layer._ppp else 'other'  # pylint: disable=protected-access
-    high = engine_verdict(_MIMIC_PADDING, carrier) if len(octets) % 2 else None
+    carrier = _MIMIC_PADDING.ppp if layer._ppp else _MIMIC_PADDING.other  # pylint: disable=protected-access
+    high = engine_verdict(carrier) if len(octets) % 2 else None
     if high is None:
         return Cover(octets)
     last = octets[-1]
@@ -191,7 +191,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
 
         if schema.version != 1 and not cut_on_its_own(schema, 'version'):
             report(f'{self.alias}: version {schema.version} is not 1',
-                   verdict=engine_verdict(_MIMIC_VERSION, 'ppp' if self._ppp else 'other'))
+                   verdict=engine_verdict(_MIMIC_VERSION.ppp if self._ppp else _MIMIC_VERSION.other))
 
         record_frame_cut(schema)
         tlvs, trailer = self._read_tlvs(schema)

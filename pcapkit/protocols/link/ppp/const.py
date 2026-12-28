@@ -22,7 +22,7 @@ from pcapkit.const.ppp.osinlcp_option import OSINLCPOption as Enum_OSINLCPOption
 from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption as Enum_PPPMuxCPOption
 from pcapkit.const.ppp.protocol import Protocol as Enum_Protocol
 from pcapkit.const.ppp.sdcp_option import SDCPOption as Enum_SDCPOption
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['PPP_CONFIGURE_CODES', 'PPP_BAP_RESPONSES', 'PPP_LQR_LENGTH', 'PPP_VSNCP_FIXED_LENGTH',
            'PPP_CBCP_CODES']
@@ -62,7 +62,7 @@ PPP_CBCP_CODES = (Enum_CBCPCode.Callback_Request, Enum_CBCPCode.Callback_Respons
 #: 2.8.0 reads it unflagged in those it binds to ``PPP``. Any other is as unset,
 #: and a BAP Response short of its Response Code, or a VSNCP packet short of its
 #: OUI, is refused under every value.
-_MIMIC_SHORT_LENGTH = Rules(
+_MIMIC_SHORT_LENGTH = RuleSet(
     Rule(Enum_Protocol.Internet_Protocol_Control_Protocol, ('wireshark', 'scapy'), 'accept'),
     Rule(Enum_Protocol.OSI_Network_Layer_Control_Protocol, 'wireshark', 'accept'),
     Rule(Enum_Protocol.Bridging_NCP, 'wireshark', 'accept'),
@@ -87,7 +87,7 @@ _MIMIC_SHORT_LENGTH = Rules(
 #: (``'cbcp_code'``), which its ``dissect_cbcp`` reads through ``dissect_cp``,
 #: each unflagged (:file:`dissectors/packet-ppp.c`). DPKT and Scapy are as unset
 #: (:ref:`mimic-mode-ppp`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('multilink_reserved', 'wireshark', 'accept'),
     Rule('cbcp_code', 'wireshark', 'accept'),
 )
@@ -244,7 +244,7 @@ _OPTION_LENGTH = {
 #: options whatever the OUI, typed by number here, which
 #: :rfc:`3772#section-2` leaves to the vendor (:issue:`3928`); Scapy 2.8.0's
 #: ``PPP_ECP`` checks none. Any other site is as unset.
-_MIMIC_OPTION_LENGTH = Rules(
+_MIMIC_OPTION_LENGTH = RuleSet(
     Rule((Enum_Protocol.OSI_Network_Layer_Control_Protocol, Enum_OSINLCPOption.Vendor_Specific), 'wireshark', 'accept'),
     Rule((Enum_Protocol.OSI_Network_Layer_Control_Protocol, Enum_OSINLCPOption.Align_NPDU), 'wireshark', (3, True, ())),
     Rule((Enum_Protocol.Bridging_NCP, Enum_BCPOption.Vendor_Specific), 'wireshark', 'accept'),
@@ -308,7 +308,7 @@ _MIMIC_OPTION_LENGTH = Rules(
 #: User-Specified Number's and a List of Numbers' Callback Delay, then each
 #: Address Type and its Address with ``tvb_strsize``, which throws there. Any
 #: other site is as unset, its data kept as octets.
-_MIMIC_CBCP_ADDRESS = Rules(
+_MIMIC_CBCP_ADDRESS = RuleSet(
     Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number), 'wireshark', 'refuse'),
     Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.List_of_Numbers), 'wireshark', 'refuse'),
 )
@@ -322,6 +322,6 @@ _MIMIC_CBCP_ADDRESS = Rules(
 #: ``dissect_cbcp_callback_opt_common`` reads any Address Type, any Address as
 #: ``ENC_ASCII``, and each further Address unflagged, whatever the Code, refusing
 #: only an Address it reads past, as :data:`_MIMIC_CBCP_ADDRESS` has it.
-_MIMIC_CBCP_CALLBACK_ADDRESS = Rules(
+_MIMIC_CBCP_CALLBACK_ADDRESS = RuleSet(
     Rule((Enum_Protocol.CallBack_Control_Protocol, Enum_CBCPOption.User_Specified_Number), 'wireshark', 'accept'),
 )

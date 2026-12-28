@@ -612,7 +612,7 @@ class MPLOption(Option, code=Enum_Option.MPL_Option):
             # seed comment is added over any carrier, flagging none (#3967).
             if isinstance(src, ipaddress.IPv4Address):
                 anomalous(f'HOPOPT: [OptNo {self.type}] S 0 behind IPv4, with no IPv6 Source Address '
-                          'for the seed', mimic=engine_verdict(_MIMIC_OPTIONS, 'seed'))
+                          'for the seed', mimic=engine_verdict(_MIMIC_OPTIONS.seed))
         return self
 
     if TYPE_CHECKING:

@@ -4,7 +4,7 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, Rules
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = []  # type: list[str]
 
@@ -14,7 +14,7 @@ __all__ = []  # type: list[str]
 #: ``IP6.unpack`` and Scapy's ``IPv6.extract_padding`` check none of; and a
 #: Payload Length of 0 beside a Next Header but 0 or 59 (``'empty'``), which
 #: :rfc:`8200#section-3` allows and Wireshark flags (:ref:`mimic-mode-ipv6`).
-_MIMIC_RULES = Rules(
+_MIMIC_RULES = RuleSet(
     Rule('jumbogram', ('dpkt', 'scapy'), 'accept'),
     Rule('empty', 'wireshark', 'flag'),
 )

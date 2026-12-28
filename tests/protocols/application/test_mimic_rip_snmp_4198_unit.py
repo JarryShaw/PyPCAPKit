@@ -3,7 +3,7 @@
 
 Each site of the RIP family, RIPng, SNMPv1, SNMPv2c and SNMPv3 reads its verdict
 from one table, SNMP's a ``{site: {engine: verdict}}`` mapping its member reads
-as ``Rules``: :class:`TableTests` pins every
+as ``RuleSet``: :class:`TableTests` pins every
 site's verdict under every engine and unset. SNMP's base checks a site of its
 members with the member's own table, its ``_mimic``. :class:`VerdictTests` pins
 what a verdict does on a parse, a rebuild and a construction: a refused value
@@ -87,24 +87,24 @@ class TableTests(unittest.TestCase):
 
     def test_each_site_under_each_engine(self) -> None:
         from pcapkit.protocols.application.snmp.protocol import _rules
-        from pcapkit.utilities.conformance import Rules, engine_verdict
+        from pcapkit.utilities.conformance import RuleSet, engine_verdict
 
         for (module, name), sites in TABLES.items():
             table = load(module, name)
-            held = {rule.site for rule in table} if isinstance(table, Rules) else set(table)
+            held = {rule.site for rule in table} if isinstance(table, RuleSet) else set(table)
             self.assertEqual(sorted(held), sorted(site for site, verdicts in sites.items()
-                                                  if verdicts or not isinstance(table, Rules)), name)
-            # NOTE: a released SNMP table is a mapping, which its member reads as Rules.
-            rules = table if isinstance(table, Rules) else _rules(table)
+                                                  if verdicts or not isinstance(table, RuleSet)), name)
+            # NOTE: a released SNMP table is a mapping, which its member reads as a RuleSet.
+            rules = table if isinstance(table, RuleSet) else _rules(table)
             for site, verdicts in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=name, site=site, mimic=value), mimic(value):
-                        self.assertEqual(engine_verdict(rules, site), verdicts.get(value) if value else None)
+                        self.assertEqual(engine_verdict(rules.get(site)), verdicts.get(value) if value else None)
 
     def test_each_snmp_member_reads_its_own_table(self) -> None:
         """The base's sites read the member's ``_mimic``, its table's verdicts as
-        Rules; the base's own is empty."""
-        self.assertEqual(list(load('snmp.protocol', 'SNMP')._mimic), [])
+        a RuleSet; the base holds none (#4320)."""
+        self.assertFalse(hasattr(load('snmp.protocol', 'SNMP'), '_mimic'))
         for member, (module, name) in (('snmpv1.protocol.SNMPv1', ('snmpv1.const', 'SNMPV1_MIMIC')),
                                        ('snmpv2c.protocol.SNMPv2c', ('snmp.const', 'SNMP_MIMIC')),
                                        ('snmpv3.protocol.SNMPv3', ('snmpv3.const', '_SNMPV3_MIMIC'))):

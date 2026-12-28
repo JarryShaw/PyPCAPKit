@@ -105,7 +105,7 @@ class EAPVerdictTests(unittest.TestCase):
 
     def test_callables_run_under_their_engine_alone(self) -> None:
         from pcapkit.protocols.link.eap import protocol
-        from pcapkit.utilities.conformance import Rule, Rules, engine_verdict
+        from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 
         table = protocol._MIMIC_RULES  # pylint: disable=protected-access
         for site, args in (('length', (True, False, True)), ('type', (True,)), ('text', (True,)),
@@ -114,13 +114,13 @@ class EAPVerdictTests(unittest.TestCase):
                 if entry.site != site or entry.when is None:
                     continue
                 spy = mock.Mock(wraps=entry.when)
-                rules = Rules(*(Rule(rule.site, rule.engines, rule.verdict, spy) if rule is entry else rule
+                rules = RuleSet(*(Rule(rule.site, rule.engines, rule.verdict, spy) if rule is entry else rule
                                 for rule in table))
                 with mock.patch.object(protocol, '_MIMIC_RULES', rules):
                     for value in ENGINES:
                         with self.subTest(site=site, engines=entry.engines, mimic=value), mimic(value):
                             spy.reset_mock()
-                            verdict = engine_verdict(rules, site, *args)
+                            verdict = engine_verdict(rules[site], *args)
                             self.assertEqual(spy.call_args_list,
                                              [mock.call(*args)] if value in entry.engines else [])
                             if value in entry.engines and entry.when(*args):

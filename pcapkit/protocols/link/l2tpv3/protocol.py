@@ -338,10 +338,10 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
                 for name, bit in (('T', flags.type == Enum_Type.Control), ('L', flags.len), ('S', flags.seq)):
                     if not bit:
                         report(f'{self.alias}: invalid {name} bit: 0, which a control message sets',
-                               verdict=engine_verdict(_MIMIC_RULES, 'control_bits'))
+                               verdict=engine_verdict(_MIMIC_RULES.control_bits))
         if udp and not control and not cut_on_its_own(schema, 'session_id') and schema.session_id == 0:
             report(f'{self.alias}: invalid Session ID: 0, which is reserved for control messages',
-                   verdict=engine_verdict(_MIMIC_RULES, 'session_id'))
+                   verdict=engine_verdict(_MIMIC_RULES.session_id))
 
         if _flag is None:
             reserved_bits = None

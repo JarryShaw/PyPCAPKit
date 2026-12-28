@@ -66,6 +66,7 @@ from pcapkit.utilities.exceptions import ProtocolError
 if TYPE_CHECKING:
     from typing import Any, Iterable, Literal, Optional
 
+    from pcapkit.utilities.conformance import Site
 __all__ = ['SNMPv1', 'Syntax']
 
 #: The private copy of |pycrate|_'s ``Message`` that :meth:`SNMPv1.read` and
@@ -177,8 +178,9 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
 
     """
 
-    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC` has them.
-    _mimic = _rules(SNMPV1_MIMIC)
+    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC` has them,
+    #: and the base's sites it reads with no record.
+    _mimic = _rules(SNMPV1_MIMIC, empty=('integer', 'integer32', 'integer_long', 'oid', 'oid_name', 'string'))
 
     ##########################################################################
     # Properties.
@@ -524,10 +526,10 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
                 pending.extend(node[4])
         if indefinite:
             report('SNMPv1: invalid encoding: an indefinite length, where only the definite '
-                   'form is used', verdict=engine_verdict(self._mimic, 'definite'))
+                   'form is used', verdict=engine_verdict(self._mimic.definite))
         if any(leaf[1] for leaf in leaves):
             report('SNMPv1: invalid encoding: a constructed encoding of a simple type, where '
-                   'only the primitive form is used', verdict=engine_verdict(self._mimic, 'primitive'))
+                   'only the primitive form is used', verdict=engine_verdict(self._mimic.primitive))
 
     def _check_pdu(self, pdu: 'Data_PDU | Data_Trap', contents: 'list[bytes]') -> 'None':  # type: ignore[override]
         """Report a PDU field breaking its rule, as the class lists them.
@@ -548,7 +550,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             for name, number in (('error-status', pdu.error_status), ('error-index', pdu.error_index)):
                 if number != 0:
                     report(f'SNMPv1: invalid {name}: {int(number)}, where a {pdu.type.name} '
-                           'always has 0', verdict=engine_verdict(self._mimic, 'zero'))
+                           'always has 0', verdict=engine_verdict(self._mimic.zero))
         for binding, octets in zip(pdu.variable_bindings, contents[first + 1::2]):
             value = binding.value
             if value.syntax == Syntax.ADDRESS:
@@ -669,9 +671,9 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         """
         if isinstance(value, bytes):
             report(f'SNMPv1: invalid {name}: {len(value)} octet(s), not {SNMPV1_ADDRESS_LENGTH}',
-                   verdict=engine_verdict(self._mimic, 'address'))
+                   verdict=engine_verdict(self._mimic.address))
 
-    def _check_uint32(self, value: 'int', name: 'str', site: 'str') -> 'None':
+    def _check_uint32(self, value: 'int', name: 'str', site: 'Site') -> 'None':
         """Report a Counter, Gauge or TimeTicks outside ``0..4294967295`` (:rfc:`1155#section-6`).
 
         Args:
@@ -682,10 +684,9 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         """
         if not 0 <= value <= SNMPV1_UINT32_MAX:
             report(f'SNMPv1: invalid {name}: {value}, past 0 to {SNMPV1_UINT32_MAX}',
-                   verdict=engine_verdict(self._mimic, site))
+                   verdict=engine_verdict(site))
 
-    @staticmethod
-    def _range_site(octets: 'bytes', syntax: 'Optional[Syntax]' = None) -> 'str':  # type: ignore[override]  # pylint: disable=arguments-differ
+    def _range_site(self, octets: 'bytes', syntax: 'Optional[Syntax]' = None) -> 'Site':  # type: ignore[override]  # pylint: disable=arguments-differ
         """The mimic site of a Counter, Gauge or TimeTicks, by the octets Wireshark reads.
 
         Args:
@@ -705,7 +706,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         fits = len(octets) <= SNMPV1_MIMIC_INT64 or (len(octets) == SNMPV1_MIMIC_INT64 + 1 and octets[0] == 0)
         if syntax is None:
             negative = fits and int.from_bytes(octets, 'big') >> (8 * SNMPV1_MIMIC_INT64 - 1) == 1
-            return 'range_ts_sign' if negative else 'range_ts'
+            return self._mimic.range_ts_sign if negative else self._mimic.range_ts
         if len(octets) <= SNMPV1_MIMIC_INT64 or (fits and syntax != Syntax.GAUGE):
-            return 'range'
-        return 'range_long'
+            return self._mimic.range
+        return self._mimic.range_long

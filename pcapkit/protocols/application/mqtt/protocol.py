@@ -85,7 +85,7 @@ if TYPE_CHECKING:
     from pcapkit.const.reg.apptype.tcp import TCP as AppType_TCP
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.utilities.conformance import Rules, Verdict
+    from pcapkit.utilities.conformance import RuleSet, Site, Verdict
 
 __all__ = ['MQTT', 'MQTTContext']
 
@@ -431,7 +431,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
                 + self._make_variable_integer(len(body), 'Remaining Length', width) + body)
 
     def _read_variable_integer(self, data: 'bytes', offset: 'int', name: 'str',
-                               site: 'str' = 'variable_integer') -> 'tuple[int, int]':
+                               site: 'Site | None' = None) -> 'tuple[int, int]':
         """Read the Variable Byte Integer at ``offset`` of ``data``.
 
         One of more octets than its value needs breaks a format rule, Table 2.4 of
@@ -459,7 +459,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         value, end = decoded
         if end - offset > 1 and data[end - 1] == 0:
             report(f'{self.alias}: invalid {name}: {end - offset} octets for {value}, not the fewest',
-                   verdict=engine_verdict(self._mimic, site))
+                   verdict=engine_verdict(self._mimic.variable_integer if site is None else site))
         return value, end
 
     def _make_variable_integer(self, value: 'Any', name: 'str', width: 'Optional[int]' = None) -> 'bytes':
@@ -584,10 +584,10 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             text = octets.decode('utf-8')
         except UnicodeDecodeError:
             report(f'{self.alias}: invalid {name}: not well-formed UTF-8',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
             return octets
         if '\x00' in text:
-            report(f'{self.alias}: invalid {name}: holds U+0000', verdict=engine_verdict(self._mimic, 'value'))
+            report(f'{self.alias}: invalid {name}: holds U+0000', verdict=engine_verdict(self._mimic.value))
         return text
 
     def _make_utf8(self, value: 'Any', name: 'str') -> 'bytes':
@@ -736,7 +736,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         expected = 0b0010 if type_ in MQTT_FLAGS_0010 else 0
         if flags != expected:
             report(f'{self.alias}: invalid {type_.name} flags: {flags:04b}, not {expected:04b}',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     def _check_publish_flags(self, dup: 'bool', qos: 'int') -> 'None':
         """Check a PUBLISH packet's DUP flag and QoS: no QoS 3, and no DUP at QoS 0
@@ -749,10 +749,10 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         if qos == 3:
             report(f'{self.alias}: invalid PUBLISH QoS: 3, reserved',
-                   verdict=engine_verdict(self._mimic, 'publish_qos'))
+                   verdict=engine_verdict(self._mimic.publish_qos))
         if dup and not qos:
             report(f'{self.alias}: invalid PUBLISH: DUP flag set at QoS 0',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     def _check_packet_id(self, type_: 'Enum_PacketType', packet_id: 'int') -> 'None':
         """Check a Packet Identifier, which must be non-zero (section 2.3.1 of MQTT
@@ -765,7 +765,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         if not packet_id:
             report(f'{self.alias}: invalid {type_.name} Packet Identifier: 0',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     def _check_connect_flags(self, flags: 'int') -> 'None':
         """Check a CONNECT packet's Connect Flags, as section 3.1.2 of MQTT 3.1.1 and of
@@ -778,7 +778,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             flags: Connect Flags.
 
         """
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         if flags & 0x01:
             report(f'{self.alias}: invalid CONNECT: reserved flag set', verdict=mimic)
         if not flags & 0x04 and flags & 0x38:
@@ -797,7 +797,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             code: Connect Return code or Connect Reason Code.
 
         """
-        mimic = engine_verdict(self._mimic, 'value')  # type: Optional[Verdict]
+        mimic = engine_verdict(self._mimic.value)  # type: Optional[Verdict]
         if flags & 0xFE:
             report(f'{self.alias}: invalid CONNACK: reserved flag set', verdict=mimic)
         if flags & 0x01 and code:
@@ -814,7 +814,7 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         if not count:
             report(f'{self.alias}: invalid {type_.name}: no Topic Filter',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     def _check_topic_name(self, topic: 'bytes', name: 'str', *, empty: 'bool' = False) -> 'None':
         """Check a Topic Name: at least one character, and no wildcard (sections
@@ -828,10 +828,10 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
 
         """
         if not topic and not empty:
-            report(f'{self.alias}: invalid {name}: empty', verdict=engine_verdict(self._mimic, 'empty'))
+            report(f'{self.alias}: invalid {name}: empty', verdict=engine_verdict(self._mimic.empty))
         if MQTT_WILDCARDS.intersection(topic):
             report(f'{self.alias}: invalid {name}: holds a wildcard character',
-                   verdict=engine_verdict(self._mimic, 'value'))
+                   verdict=engine_verdict(self._mimic.value))
 
     def _check_topic_filter(self, topic: 'bytes') -> 'None':
         """Check a Topic Filter: at least one character, ``+`` a whole level, and
@@ -843,14 +843,14 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
 
         """
         if not topic:
-            report(f'{self.alias}: invalid Topic Filter: empty', verdict=engine_verdict(self._mimic, 'empty'))
+            report(f'{self.alias}: invalid Topic Filter: empty', verdict=engine_verdict(self._mimic.empty))
             return
         levels = topic.split(b'/')
         text = topic.decode('utf-8', 'backslashreplace')
         for index, level in enumerate(levels):
             if (b'+' in level and level != b'+') or (b'#' in level and (level != b'#' or index < len(levels) - 1)):
                 report(f'{self.alias}: invalid Topic Filter: {text!r} misplaces a wildcard character',
-                       verdict=engine_verdict(self._mimic, 'value'))
+                       verdict=engine_verdict(self._mimic.value))
                 return
 
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[override]
@@ -911,4 +911,4 @@ class MQTT(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         #: Each site's verdicts, as
         #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them; each
         #: member defines it.
-        _mimic: 'Rules'
+        _mimic: 'RuleSet'

@@ -275,9 +275,9 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
             raise ProtocolError(f'{self.alias}: the label stack runs past the end of the data '
                                 f'({len(self)} octets)')
 
-        accept = engine_verdict(_MIMIC_RULES, 'stack')  # type: Optional[Verdict]
+        accept = engine_verdict(_MIMIC_RULES.stack)  # type: Optional[Verdict]
         # NOTE: Wireshark flags label 13 wherever S is clear, so a value there is as unset (#3316).
-        flagged = engine_verdict(_MIMIC_RULES, 'label_13')  # type: Optional[Verdict]
+        flagged = engine_verdict(_MIMIC_RULES.label_13)  # type: Optional[Verdict]
         gal = i2e = False
         # NOTE: A sub-stack takes its Format B entry's scope at its first opcode but 2, the no-op whose
         # scope RFC 9994 s6.3 ignores; held here until then, with that entry's mimic.
@@ -342,7 +342,7 @@ class MPLS(Link[Data_MPLS, Schema_MPLS],
                 if not entry.s:
                     report(f'{self.alias}: a Generic Associated Channel Label is off the bottom of the stack, '
                            'which Wireshark flags', refused=None,
-                           verdict=engine_verdict(_MIMIC_RULES, 'gal_off_bottom'))
+                           verdict=engine_verdict(_MIMIC_RULES.gal_off_bottom))
                 gal = True
             if entry.s and following in ('initial', 'subsequent', 'additional'):
                 report(f'{self.alias}: the stack ends inside a network action sub-stack', verdict=mimic)

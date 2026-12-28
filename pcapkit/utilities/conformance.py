@@ -15,8 +15,9 @@ value. A failure that leaves nothing more to decode is neither, and its parse st
 refuses. :func:`report` is the one path both take from a site's verdicts, the
 specification's and, through :func:`engine_verdict`, the engine's (:issue:`3945`),
 and it reports a value the specification allows, or a structural refusal, too
-(:issue:`4198`). A site's verdicts are :class:`Rule` records of a :class:`Rules`
-table (:issue:`4225`). :func:`check_length` takes that path for an option's Length,
+(:issue:`4198`). A site's verdicts are :class:`Rule` records of a :class:`RuleSet`
+table (:issue:`4225`), each site a :class:`Site` its reader names through the table
+(:issue:`4320`). :func:`check_length` takes that path for an option's Length,
 by the :class:`Length` rules a protocol's ``const`` module holds as tuples of their
 fields (:issue:`3945`).
 
@@ -33,16 +34,16 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Callable, Collection, Container, Hashable, Iterator, Literal, Optional,
-                        Union)
+    from typing import (Any, Callable, Collection, Container, Hashable, Iterable, Iterator, Literal,
+                        Optional, Union)
 
     #: What an engine does with a value at a site, as :func:`report` takes it.
     Verdict = Literal['accept', 'flag', 'refuse']
     #: A rule, as :class:`Length` or a tuple of its fields.
     LengthRule = Union['Length', tuple]
 
-__all__ = ['Rule', 'Rules', 'nonconforming', 'anomalous', 'engine_verdict', 'report',
-           'Length', 'check_length']
+__all__ = ['Rule', 'RuleSet', 'Site', 'nonconforming', 'anomalous', 'engine_verdict',
+           'report', 'Length', 'check_length']
 
 #: The engines :envvar:`PCAPKIT_MIMIC` names, as :data:`~pcapkit.utilities.config.MIMIC`
 #: reads them.
@@ -51,7 +52,7 @@ _ENGINES = ('wireshark', 'dpkt', 'scapy')
 
 @dataclasses.dataclass(frozen=True)
 class Rule:
-    """What some engines do with a value at a site, a record of a :class:`Rules` table.
+    """What some engines do with a value at a site, a record of a :class:`RuleSet` table.
 
     Raises:
         TypeError: Where ``engines`` is neither a :class:`str` nor a collection
@@ -63,7 +64,7 @@ class Rule:
 
     """
 
-    #: The site, a key its readers pass to :func:`engine_verdict`.
+    #: The site, the key its table holds it by as a :class:`Site`.
     site: 'Hashable'
     #: The engines, each a :envvar:`PCAPKIT_MIMIC` value, given as one such value
     #: or a collection of them, and held as a tuple.
@@ -91,56 +92,62 @@ class Rule:
         object.__setattr__(self, 'engines', engines)
 
 
-class Rules:
-    """A site's verdicts by engine, as :class:`Rule` records that :func:`engine_verdict` reads.
+class Site:
+    """One site's :class:`Rule` records, in the order they are tried, as a :class:`RuleSet` holds them.
 
-    The records are indexed by site and engine when the table is made, so a
-    table is checked as its module is imported: an engine no
-    :envvar:`PCAPKIT_MIMIC` value names, and a record an earlier unconditional
-    one for the same site and engine would hide, are refused there.
+    The records are indexed by engine when the site is made, so a table is
+    checked as its module is imported: an engine no :envvar:`PCAPKIT_MIMIC`
+    value names, and a record an earlier unconditional one for the same engine
+    would hide, are refused there.
 
     Args:
-        *rules: The records, in the order they are tried: the first one for a
-            site and engine whose :attr:`~Rule.when` holds gives the verdict,
-            or its decider's answer, :data:`None` included.
+        key: The site.
+        rules: Its records, each for ``key``.
 
     Raises:
-        ValueError: On an unknown engine, or on a record an earlier one hides.
+        ValueError: On a record for another site, an unknown engine, or a
+            record an earlier one hides.
 
     .. versionadded:: 1.13.0
 
     """
 
-    __slots__ = ('_rules', '_index')
+    __slots__ = ('key', '_rules', '_index')
 
-    def __init__(self, *rules: 'Rule') -> 'None':
-        index = {}  # type: dict[Hashable, dict[str, list[Rule]]]
+    #: The site, a :class:`str` or a key its reader reads off the wire, as an
+    #: enumeration member or a tuple of them.
+    key: 'Hashable'
+
+    def __init__(self, key: 'Hashable', rules: 'Iterable[Rule]' = ()) -> 'None':
+        rules = tuple(rules)
+        index = {}  # type: dict[str, list[Rule]]
         for rule in rules:
+            if rule.site != key:
+                raise ValueError(f'site {key!r}: holds a rule for site {rule.site!r}')
             for engine in rule.engines:
                 if engine not in _ENGINES:
-                    raise ValueError(f'site {rule.site!r}: unknown engine {engine!r}, not one of '
+                    raise ValueError(f'site {key!r}: unknown engine {engine!r}, not one of '
                                      f'{", ".join(map(repr, _ENGINES))}')
-                held = index.setdefault(rule.site, {}).setdefault(engine, [])
+                held = index.setdefault(engine, [])
                 if any(earlier.when is None for earlier in held):
-                    raise ValueError(f'site {rule.site!r}: a rule for {engine!r} is hidden by an '
+                    raise ValueError(f'site {key!r}: a rule for {engine!r} is hidden by an '
                                      'earlier one that always holds')
                 held.append(rule)
+        self.key = key
         self._rules = rules
-        self._index = {site: {engine: tuple(held) for engine, held in engines.items()}
-                       for site, engines in index.items()}
+        self._index = {engine: tuple(held) for engine, held in index.items()}
 
     def __iter__(self) -> 'Iterator[Rule]':
-        """The records, in order, so one table can extend another."""
+        """The records, in order."""
         return iter(self._rules)
 
     def __repr__(self) -> 'str':
-        return f'{type(self).__name__}({", ".join(map(repr, self._rules))})'
+        return f'{type(self).__name__}({", ".join(map(repr, (self.key, *self._rules)))})'
 
-    def verdict(self, site: 'Hashable', engine: 'str', *args: 'Any') -> 'Any':
-        """What ``engine`` does at ``site``, by the first record whose :attr:`~Rule.when` holds.
+    def verdict(self, engine: 'str', *args: 'Any') -> 'Any':
+        """What ``engine`` does at the site, by the first record whose :attr:`~Rule.when` holds.
 
         Args:
-            site: The site.
             engine: The engine, a :envvar:`PCAPKIT_MIMIC` value.
             *args: What :attr:`~Rule.when` and a decider are called with.
 
@@ -150,10 +157,99 @@ class Rules:
             holds.
 
         """
-        for rule in self._index.get(site, {}).get(engine, ()):
+        for rule in self._index.get(engine, ()):
             if rule.when is None or rule.when(*args):
                 return rule.verdict(*args) if callable(rule.verdict) else rule.verdict
         return None
+
+
+class RuleSet:
+    """Each site's :class:`Rule` records, as a :class:`Site` that :func:`engine_verdict` reads.
+
+    A site named by an identifier is an attribute, as ``table.tlv_type``, and
+    any site an item, as ``table['4rd_pmtu']``; both raise where the table holds
+    no such site, so a misspelt site fails rather than reads as no verdict
+    (:issue:`4320`). :meth:`get` is the lenient form, for a key read off the
+    wire. Iterating a table gives its records, so one table can extend another.
+
+    Args:
+        *rules: The records, in the order they are tried: the first one for a
+            site and engine whose :attr:`~Rule.when` holds gives the verdict,
+            or its decider's answer, :data:`None` included.
+        empty: The sites a reader reads on purpose with no record, as its
+            specification has them, each a :class:`Site` with no record.
+
+    Raises:
+        TypeError: On an argument that is not a :class:`Rule`.
+        ValueError: As :class:`Site` raises; on an ``empty`` site a record
+            names; and on a :class:`str` site naming an attribute of the
+            table, as ``'get'``.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    __slots__ = ('_rules', '_empty', '_sites')
+
+    def __init__(self, *rules: 'Rule', empty: 'Iterable[Hashable]' = ()) -> 'None':
+        grouped = {}  # type: dict[Hashable, list[Rule]]
+        for rule in rules:
+            if not isinstance(rule, Rule):
+                raise TypeError(f'{type(self).__name__} takes Rule records, not {type(rule).__name__}')
+            grouped.setdefault(rule.site, []).append(rule)
+        empty = tuple(dict.fromkeys(empty))
+        for key in empty:
+            if key in grouped:
+                raise ValueError(f'site {key!r}: declared empty but a rule names it')
+            grouped[key] = []
+        for key in grouped:
+            if isinstance(key, str) and hasattr(RuleSet, key):
+                raise ValueError(f'site {key!r}: names an attribute of {RuleSet.__name__}')
+        self._rules = rules
+        self._empty = empty
+        self._sites = {key: Site(key, held) for key, held in grouped.items()}
+
+    def __getattr__(self, name: 'str') -> 'Site':
+        if not name.startswith('_'):
+            try:
+                return self._sites[name]
+            except KeyError:
+                pass
+        raise AttributeError(f'{type(self).__name__} has no site {name!r}', name=name, obj=self)
+
+    def __dir__(self) -> 'list[str]':
+        return [*super().__dir__(), *(key for key in self._sites if isinstance(key, str)
+                                      and key.isidentifier() and not key.startswith('_'))]
+
+    def __getitem__(self, key: 'Hashable') -> 'Site':
+        try:
+            return self._sites[key]
+        except KeyError:
+            raise KeyError(key) from None
+
+    def __contains__(self, key: 'object') -> 'bool':
+        return key in self._sites
+
+    def __iter__(self) -> 'Iterator[Rule]':
+        """The records, in order, so one table can extend another."""
+        return iter(self._rules)
+
+    def __repr__(self) -> 'str':
+        items = [*map(repr, self._rules), *([f'empty={self._empty!r}'] if self._empty else [])]
+        return f'{type(self).__name__}({", ".join(items)})'
+
+    def get(self, key: 'Hashable') -> 'Site | None':
+        """The site ``key``, as read off the wire.
+
+        Args:
+            key: The site.
+
+        Returns:
+            The site; :data:`None` where the table holds none, as for a code no
+            engine departs at.
+
+        """
+        return self._sites.get(key)
 
 
 def nonconforming(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' = None) -> 'None':
@@ -249,29 +345,38 @@ def anomalous(message: 'str', *, mimic: 'Optional[Literal["accept", "refuse"]]' 
     _report(message, mimic, refused=False)
 
 
-def engine_verdict(table: 'Rules', site: 'Hashable', *args: 'Any') -> 'Any':
+def engine_verdict(site: 'Site | None', *args: 'Any') -> 'Any':
     """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does at a site.
 
     Args:
-        table: Each site's verdicts, a :class:`Rules` table (:issue:`4225`). A
-            verdict worked out from the octets is a :attr:`Rule.when` predicate,
-            or a decider, called only for the engine set (:issue:`4198`).
-        site: The site.
+        site: The site, as its :class:`RuleSet` table names it (:issue:`4320`):
+            ``table.tlv_type``, or ``table.get(key)`` for a key read off the
+            wire; :data:`None` for none. A verdict worked out from the octets is
+            a :attr:`Rule.when` predicate, or a decider, called only for the
+            engine set (:issue:`4198`).
         *args: What a predicate or a decider at ``site`` is called with, as the
             octets it decides on.
 
     Returns:
         The engine's verdict at ``site``, as :func:`report` takes it, or
-        whatever else ``table`` holds, as a set of values; for a decider, what
-        it returns. :data:`None` with no engine set, or none the table gives a
-        verdict there, where the site follows its specification, as if unset.
+        whatever else the site holds, as a set of values; for a decider, what
+        it returns. :data:`None` with no engine or no site, or where no record
+        holds, where the site follows its specification, as if unset.
+
+    Raises:
+        TypeError: Where ``site`` is neither a :class:`Site` nor :data:`None`,
+            with an engine set or not, so a site given as a :class:`str` fails
+            rather than reads as no verdict.
 
     .. versionadded:: 1.13.0
 
     """
-    if config.MIMIC is None:
+    if site is not None and not isinstance(site, Site):
+        raise TypeError(f'engine_verdict takes a Site, as table.name or table.get(key), '
+                        f'not {type(site).__name__}')
+    if config.MIMIC is None or site is None:
         return None
-    return table.verdict(site, config.MIMIC, *args)
+    return site.verdict(config.MIMIC, *args)
 
 
 def report(message: 'str', *, refused: 'Optional[bool]' = True, verdict: 'Optional[Verdict]' = None,
@@ -395,13 +500,13 @@ class Length(NamedTuple):
         return f'not {", ".join(map(str, head))} or {last}' if head else f'not {last}'
 
 
-def check_length(length: 'int', rule: 'Optional[LengthRule]', table: 'Optional[Rules]', site: 'Hashable', *,
+def check_length(length: 'int', rule: 'Optional[LengthRule]', site: 'Site | None', *,
                  name: 'str', refused: 'bool' = True, structural: 'bool' = False,
                  message: 'Union[str, Callable[..., str]]' = '{name} length {length} is {wants}') -> 'None':
     """Report an option Length its specification or the engine mimicked does not allow.
 
-    Where ``table`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
-    an entry at ``site``, as :func:`engine_verdict` reads it, the entry decides:
+    Where ``site`` gives the engine :data:`~pcapkit.utilities.config.MIMIC` names
+    an entry, as :func:`engine_verdict` reads it, the entry decides:
     ``'accept'`` reads every Length silently, and a rule flags a Length it breaks,
     which is refused where the rule's :attr:`~Length.refused` holds it, warned of
     and built where its :attr:`~Length.allowed` does, and otherwise as unset
@@ -414,10 +519,9 @@ def check_length(length: 'int', rule: 'Optional[LengthRule]', table: 'Optional[R
         length: The Length read.
         rule: The specification's rule for the option, a :class:`Length` or a
             tuple of its fields; :data:`None` for none.
-        table: The engines' rules, a :class:`Rules` table whose verdict at a
-            site is a rule, a :class:`Length` or a tuple of its fields, or
-            ``'accept'``; :data:`None` for none.
-        site: The option's site in ``table``.
+        site: The option's site in the engines' rules, a :class:`RuleSet` table
+            whose verdict at a site is a rule, a :class:`Length` or a tuple of
+            its fields, or ``'accept'``; :data:`None` for none.
         name: What the report calls the option, led by the protocol's alias, as
             ``'PPP: <CCPOption.Deflate: 26> option'``.
         refused: Whether the specification refuses a Length it does not allow;
@@ -441,7 +545,7 @@ def check_length(length: 'int', rule: 'Optional[LengthRule]', table: 'Optional[R
     .. versionadded:: 1.13.0
 
     """
-    entry = None if table is None else engine_verdict(table, site)
+    entry = engine_verdict(site)
     if entry == 'accept':
         return
     verdict = None  # type: Optional[Verdict]

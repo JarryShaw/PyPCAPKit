@@ -43,7 +43,7 @@ from pcapkit.protocols.application.http.const import (_HTTP2_FRAME_RULES, _HTTP2
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import Rules, engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.httpv2.data import HTTPv2 as Data_HTTPv2
     from pcapkit.protocols.application.httpv2.protocol import HTTPv2
     from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.utilities.conformance import RuleSet, Site
 
 __all__ = ['HTTP', 'test_start_line']
 
@@ -228,8 +229,10 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
     #: :meth:`_conform`: ``'accept'`` reads and builds the value silently, ``'refuse'``
     #: refuses it, and a decider answers either, or :data:`None`, for the octets it is given. An
     #: engine left out follows the RFC (the :ref:`HTTP/1 <mimic-mode-httpv1>` and
-    #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`).
-    _mimic = Rules()
+    #: :ref:`HTTP/2 <mimic-mode-httpv2>` Mimic Mode tables, :issue:`3273`). Each member
+    #: defines it.
+    if TYPE_CHECKING:
+        _mimic: 'RuleSet'
 
     ##########################################################################
     # Properties.
@@ -738,7 +741,7 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         return Raw
 
     @classmethod
-    def _conform(cls, rule: 'str', message: 'str', *args: 'Any') -> 'None':
+    def _conform(cls, rule: 'Site', message: 'str', *args: 'Any') -> 'None':
         """Report a value that breaks ``rule``, as the engine mimicked does there.
 
         Args:
@@ -757,4 +760,4 @@ class HTTP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):
         .. versionadded:: 1.10.0
 
         """
-        nonconforming(message, mimic=engine_verdict(cls._mimic, rule, *args))
+        nonconforming(message, mimic=engine_verdict(rule, *args))

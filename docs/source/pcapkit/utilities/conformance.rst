@@ -13,7 +13,8 @@ second, unless the engine :mod:`pcapkit` is set to mimic accepts or refuses the 
 A failure that leaves nothing more to decode is neither, and its parse still refuses.
 :func:`report` is the one path both take from a site's verdicts, the specification's
 and, through :func:`engine_verdict`, the engine's (:issue:`3945`), which a site's
-:class:`Rule` records of a :class:`Rules` table give (:issue:`4225`).
+:class:`Rule` records of a :class:`RuleSet` table give (:issue:`4225`), each site a
+:class:`Site` its reader names through the table (:issue:`4320`).
 :func:`check_length` takes that path for an option's Length, by the :class:`Length`
 rules a protocol's ``const`` module holds as tuples of their fields. The protocols
 share these, and they import :mod:`pcapkit` only from :mod:`pcapkit.utilities`, so
@@ -24,8 +25,11 @@ they live there (:ref:`utilities-or-corekit`).
 .. autoclass:: pcapkit.utilities.conformance.Rule
    :members:
 
-.. autoclass:: pcapkit.utilities.conformance.Rules
-   :members: verdict
+.. autoclass:: pcapkit.utilities.conformance.RuleSet
+   :members: get
+
+.. autoclass:: pcapkit.utilities.conformance.Site
+   :members: key, verdict
 
 .. autofunction:: pcapkit.utilities.conformance.nonconforming
 .. autofunction:: pcapkit.utilities.conformance.anomalous

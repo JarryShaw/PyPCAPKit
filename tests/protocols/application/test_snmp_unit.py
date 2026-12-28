@@ -392,8 +392,8 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
         with mock.patch.object(snmpv1, '_message', lambda module: FailingEncoder(copy(module))), \
                 self.assertRaisesRegex(ProtocolError, '^SNMPv1: cannot encode message: no encoding$'):
             snmpv1.SNMPv1(type=0)
-        # the base's default, which each member's own table replaces
-        self.assertEqual(list(SNMP._mimic), [])
+        # the base holds no table; each member defines its own (#4320)
+        self.assertFalse(hasattr(SNMP, '_mimic'))
 
 
 class FailingEncoder:
