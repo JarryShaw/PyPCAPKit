@@ -284,10 +284,11 @@ rather than remembered:
    where the string names :mod:`builtins`, so
    ``patch.multiple('sys', meta_path=[])`` reads as a decorator (#4299, #4302). A
    ``patch.multiple`` of :mod:`sys`, of the import machinery or of a target the
-   scan cannot spell, as a string, a name it cannot trace or a starred argument,
-   run on import other than as a decorator, as by ``start()``, ``__enter__()`` or
-   ``with``, refuses every probe whatever it sets, and given ``modules``, one of
-   such a target refuses as a decorator too (#4302, #4312); so does a
+   scan cannot spell, as a string, a name it cannot trace, a ``:=`` or a starred
+   argument, run on import other than as a decorator, as by ``start()``,
+   ``__enter__()`` or ``with``, refuses every probe whatever it sets, and given
+   ``modules``, one of such a target refuses as a decorator too (#4302, #4312,
+   #4315); so does a
    ``patch.dict`` of a target the scan cannot spell that is no mapping, whether
    or not the module spells ``modules`` (#4312). Every
    probe refuses where the module, as it is imported, imports :mod:`site`, whose
@@ -295,9 +296,10 @@ rather than remembered:
    ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in
    a module, and beyond it any argument or a name bound once to such a string
    (#4305), or to such a name in turn, as ``S2 = S``, and a string built in place
-   whose start the scan spells as the start of such a name, as ``f's{k}'``
-   (:func:`_may_name`); one whose start it cannot spell reads, as a name it cannot
-   spell does. An import under any ``if``, as ``if TYPE_CHECKING:``, refuses too,
+   whose start the scan spells as the start of such a name, as ``f's{k}'``, or
+   ``f'{S}'`` through such a name or a ``:=`` (:func:`_may_name`, #4315); one whose
+   start it cannot spell reads, as a name it cannot spell does. An import under
+   any ``if``, as ``if TYPE_CHECKING:``, refuses too,
    as the scan reads every arm as run (#4312).
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
@@ -2168,7 +2170,7 @@ class _Trust:
 
         def collecting(node: 'ast.AST') -> 'bool':  # gc reached, but for leaving() uses of an import of it (#4290)
             if isinstance(node, ast.Call):  # a string naming it, through a name bound once too, as siting() (#4312)
-                return any(_may_name(_constant_of(arg, bound), 'gc', own) for arg in (
+                return any(_may_name(arg, 'gc', own, bound) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             if isinstance(node, ast.ImportFrom):
                 return not node.level and node.module == 'gc' and any(
@@ -2184,7 +2186,7 @@ class _Trust:
             JarryShaw/DictDumper@ff85eb6 reads them, and beyond it as any argument, a name bound once to one too
             (#4305), or a string it spells only the start of (:func:`_may_name`, #4312)."""
             if isinstance(node, ast.Call):
-                return any(_may_name(_constant_of(arg, bound), 'site', own) for arg in (
+                return any(_may_name(arg, 'site', own, bound) for arg in (
                     *node.args, *(keyword.value for keyword in node.keywords)))
             return (isinstance(node, ast.Import) and any(alias.name.partition('.')[0] == 'site' for alias in node.names)
                     or isinstance(node, ast.ImportFrom) and not node.level and node.module == 'site')
@@ -2249,7 +2251,8 @@ class _Trust:
 
         def system(node: 'Optional[ast.AST]') -> 'bool':  # sys, or a string that may name it or the machinery
             node = _constant_of(node, bound)  # a name bound once to a string is it; one not traced, or starred, any
-            if isinstance(node, (*_STRINGS, ast.Starred)) or isinstance(node, ast.Name) and self._reach(node) is None:
+            if isinstance(node, (*_STRINGS, ast.Starred, ast.NamedExpr)) or isinstance(  # a := too (#4315)
+                    node, ast.Name) and self._reach(node) is None:
                 return any(path.partition('.')[0] in ('sys', 'importlib', '*')
                            for path in _also(frozenset({named(node)})))
             return under(node, 'sys')  # an object under importlib refuses already, whatever it sets
@@ -3263,10 +3266,31 @@ def _lead(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
     return None if template is None else template.partition(field)[0]
 
 
-def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str') -> 'bool':
-    """Whether the string ``node`` holds may name ``module`` or one under it, a ``:`` read as a ``.``: one the scan
-    spells heads at it, and one it spells only the start of (:func:`_lead`) may where that start, not empty, may begin
-    such a name, as ``f's{k}'`` may name :mod:`site`; one it spells none of is read as naming none (#4312)."""
+class _Resolved(ast.NodeTransformer):
+    """A string's pieces with a ``:=`` read as its value and each name as :func:`_constant_of` reads it, ``seen``
+    holding the names followed to get here (#4315)."""
+
+    def __init__(self, bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
+                 seen: 'frozenset[str]' = frozenset()) -> 'None':
+        self.bound, self.seen = bound, seen
+
+    def visit_NamedExpr(self, node: 'ast.NamedExpr') -> 'ast.AST':  # noqa: N802
+        return self.visit(node.value)
+
+    def visit_Name(self, node: 'ast.Name') -> 'ast.AST':  # noqa: N802
+        found = _constant_of(node, self.bound, self.seen)
+        return node if found is node else _Resolved(self.bound, self.seen | {node.id}).visit(copy.deepcopy(found))
+
+
+def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str',
+              bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'bool':
+    """Whether the string ``node`` holds may name ``module`` or one under it, a ``:`` read as a ``.``, its names and
+    any ``:=`` :class:`resolved <_Resolved>`, as ``f'{S}'`` beside ``S = 'site'`` (#4315): one the scan spells heads at
+    it, and one it spells only the start of (:func:`_lead`) may where that start, not empty, may begin such a name, as
+    ``f's{k}'`` may name :mod:`site`; one it spells none of is read as naming none (#4312)."""
+    if _spelt(node, own) is None and node is not None and any(isinstance(sub, ast.NamedExpr) or isinstance(
+            sub, ast.Name) and _constant_of(sub, bound) is not sub for sub in ast.walk(node)):
+        node = _Resolved(bound).visit(copy.deepcopy(node))
     spelt = _spelt(node, own)
     if spelt is not None:
         return spelt.replace(':', '.').partition('.')[0] == module
@@ -3888,12 +3912,12 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
     """Whether ``node`` may replace ``sys.modules`` whole, beyond DictDumper: a ``setattr``, ``__setattr__`` or
     ``patch.object`` of :mod:`sys`, reached through an import, by ``'modules'`` or a name the scan cannot spell;
     ``patch.multiple`` of it, of a string naming it, ``'os.sys'`` too, through a name bound once to one, or of a
-    string the scan cannot spell, a name it cannot trace to an import or a starred target, given ``modules`` or
-    ``**``; ``patch`` given the string ``sys.modules``; or an item store, ``operator.setitem`` or
+    string the scan cannot spell, a name it cannot trace to an import, a ``:=`` or a starred target, given
+    ``modules`` or ``**``; ``patch`` given the string ``sys.modules``; or an item store, ``operator.setitem`` or
     ``dict.__setitem__``, by a name bound once to it too, ``update``, ``|=``, ``__ior__``, ``setdefault`` or
     ``patch.dict`` of its ``__dict__`` or ``vars``, or a name bound once to one, setting ``modules`` or any key."""
     def system(given: 'Optional[ast.AST]', untraced: 'bool' = False) -> 'bool':  # a name not traced too (#4312)
-        name = isinstance(given, ast.Name)
+        name = isinstance(given, (ast.Name, ast.NamedExpr))  # a := as untraced (#4315)
         if isinstance(given, ast.Name) and len(bound.get(given.id, ())) == 1:
             given = bound[given.id][0] if isinstance(bound[given.id][0], (ast.Name, ast.Attribute, ast.Call)) else given
         if isinstance(given, ast.Call) and _dotted(given.func).rpartition('.')[2] in ('import_module', '__import__'):
@@ -3953,7 +3977,10 @@ def _mapping(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.
     ``sys.modules``: a dict display or comprehension, a call of ``globals``, ``vars``, ``locals`` or ``dict``, a
     name of ``tables`` or bound once to such a value, or a chain of attributes off a root ``module`` provably keeps a
     mapping: an import, as ``os.environ``, ``self``, beyond DictDumper, or a ``class`` :func:`_class_mapping` takes,
-    as ``K.t`` where ``K``'s body binds ``t = {}``; any other root may be ``sys.modules`` (#4239)."""
+    as ``K.t`` where ``K``'s body binds ``t = {}``; any other root may be ``sys.modules`` (#4239). Any other call, as
+    ``collections.OrderedDict()``, ``os.environ.copy()`` or ``dict.fromkeys(...)``, may give such a string, as may a
+    name ``from os import environ`` binds where ``os`` is not imported too, so none reads as a mapping, and each
+    refuses (#4315)."""
     if isinstance(node, (ast.Dict, ast.DictComp)):
         return True
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):

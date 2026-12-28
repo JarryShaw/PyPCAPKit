@@ -2455,7 +2455,8 @@ class DependencyGateScanTests(unittest.TestCase):
         """A module of this repository writes ``sys.modules`` where one it imports does, in turn and through a
         cycle, an import by a name the scan cannot spell running any module of its package, beyond DictDumper; a
         ``del`` of an entry or a loop over them writes none. A name a star import, a value reading another module's
-        name, or a ``def`` it calls may bind holds a patcher where they do (#4238)."""
+        name, or a ``def`` it calls may bind holds a patcher where they do (#4238). A ``patch.multiple`` of
+        ``'os.sys'`` given ``**`` writes, as it may set ``modules`` (#4315)."""
         files = {
             'chain/__init__.py': '', 'chain/sub.py': 'import chain.writer\n',
             'chain/writer.py': "import sys\nsys.modules['chain.other'] = sys\n",
@@ -2475,6 +2476,9 @@ class DependencyGateScanTests(unittest.TestCase):
                           'patcher = [get()]\n'),
             'cln/__init__.py': '', 'cln/a.py': 'import cln.b\n',
             'cln/b.py': "import sys\nfor key in sys.modules:\n    pass\ndel sys.modules['cln.gone']\n",
+            'mul/__init__.py': '', 'mul/sub.py': 'import mul.writer\n',
+            'mul/writer.py': ("from unittest import mock\nM = {'meta_path': []}\n"
+                              "mock.patch.multiple('os.sys', **M).start()\n"),
         }
         for name, text in files.items():
             (self.tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
@@ -2489,7 +2493,7 @@ class DependencyGateScanTests(unittest.TestCase):
         root = unittest.mock.patch.object(_tiers, 'ROOT', self.tmp_path)
         root.start()
         self.addCleanup(root.stop)
-        cases = {'chain.sub': {'*'}, 'cyc.a': {'*'}, 'lazy.a': {'*'}, 'star.a': {'*'}, 'cln.a': set()}
+        cases = {'chain.sub': {'*'}, 'cyc.a': {'*'}, 'lazy.a': {'*'}, 'star.a': {'*'}, 'cln.a': set(), 'mul.sub': {'*'}}
         for module, patched in cases.items():
             with self.subTest(module=module):
                 tree = ast.parse(f'import {module}\ngetattr({module}, name)\n')
@@ -3754,7 +3758,9 @@ class DependencyGateScanTests(unittest.TestCase):
         a name bound once to one (#4305). A name bound once to such a name names :mod:`site` too, and so does a string
         built in place whose start the scan spells as the start of its name, as ``f's{k}'``; one whose start it cannot
         spell reads, as a name it cannot spell does. An import of :mod:`site` under ``if TYPE_CHECKING:`` or
-        ``if False:`` refuses, as the scan reads every arm of an ``if`` (#4312)."""
+        ``if False:`` refuses, as the scan reads every arm of an ``if`` (#4312). A string a call is given reads its
+        names as the strings they are bound once to, and a ``:=`` as its value, so ``f'{S}'`` beside ``S = 'site'``
+        refuses and ``'s' + S`` beside ``S = 'ql'`` reads (#4315)."""
         probe = ('import builtins\nimport contextlib\nimport importlib\nimport importlib.util\nimport sys\n'
                  "import types\nfrom unittest import mock\nN = 'dpkt'\nM = sys.modules[__name__]\n")
         held = 'from importlib.util import find_spec\n'
@@ -3999,6 +4005,10 @@ class DependencyGateScanTests(unittest.TestCase):
             'site imported under TYPE_CHECKING': (
                 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import site', chain),
             'site imported under if False': ('if False:\n    import site', chain),
+            'site named by an f-string of a name bound once': ("S = 'site'\nx = print(f'{S}')", chain),
+            'site named by a %-format of a name bound once': ("S = 'site'\nx = print('%s' % S)", chain),
+            'site started by a name bound once and concatenated': ("S = 'si'\nx = print(S + 'te')", chain),
+            'site named to a call by a walrus': ("x = __import__((S := 'site'))", chain),
             'a dict mock of sys.path_importer_cache a name bound once names': (
                 f"T = 'sys.path_importer_cache'\nmock.patch.dict(T, {uncached}).start()", chain),
             "a dict mock of _imp's namespace a name bound once names": (
@@ -4053,6 +4063,8 @@ class DependencyGateScanTests(unittest.TestCase):
                 "k = chr(101)\nx = __import__('s' + f'ql{k}')", chain),
             'another module named to a call by a name bound once to such a name': (
                 "S = 'json'\nS2 = S\nx = __import__(S2)", chain),
+            'a concatenation a call is given whose name bound once spells it as sql': (
+                "S = 'ql'\nx = __import__('s' + S)", chain),
             'a dict mock of os.environ a name bound once names': (
                 "T = 'os.environ'\nmock.patch.dict(T, {'X': '1'}).start()", chain),
             'an attribute of _frozen_importlib read': (
@@ -4555,7 +4567,8 @@ class DependencyGateScanTests(unittest.TestCase):
         DictDumper, :mod:`gc` imported and only used to call or write a member of
         :data:`~tests._dependency_gates._GC_LEAVING`, as ``gc.collect()``, read (#4290, #4299). Its name given by
         a name bound once to it, or to such a name, or started by an f-string, as ``f'g{k}'``, refuses as
-        :mod:`site`'s does (#4312)."""
+        :mod:`site`'s does (#4312), and so does one built of such a name, as ``f'{x}'``, or given by a ``:=``
+        (#4315)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nN = 'dpkt'\nk = chr(108) + 'en'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         code, use = "\"len(__import__('sys').meta_path)\"", '\nn = len(sys.meta_path)'
@@ -4576,7 +4589,8 @@ class DependencyGateScanTests(unittest.TestCase):
                    'from gc import collect\nf = collect', 'import gc\ngc.collect += 0',
                    'import timeit\n' + objects.format("vars(timeit)['gc']"),
                    f"x = 'gc'\ng = importlib.import_module(x)\n{referrer}",
-                   f"x = 'gc'\ny = x\ng = __import__(y)\n{referrer}", "x = print(f'g{k}')")
+                   f"x = 'gc'\ny = x\ng = __import__(y)\n{referrer}", "x = print(f'g{k}')",
+                   "x = 'gc'\ng = print(f'{x}')", "x = 'gc'\ng = print('%s' % x)", "g = print((x := 'gc'))")
         read = (f'exec({code}, {{}}, dict(__builtins__={builtins}))', 'import gc\ngc.collect()',
                 'import gc\ngc.collect = None',
                 'import gc as g\ng.freeze()', 'from gc import collect\ncollect()', "x = 'gc'",
@@ -4609,8 +4623,11 @@ class DependencyGateScanTests(unittest.TestCase):
         starred argument, run on import other than as a decorator, as by ``start()``, ``__enter__()`` or ``with``,
         refuses whatever it sets, as does one of ``'os.sys'``, ``'os:sys'`` or such a target given ``modules`` as a
         decorator too, and ``patch.dict`` of a starred argument; a name bound once to a string reads as it, as for
-        ``patch.dict``, so one of another module, as ``'json'``, reads by a name too (#4302, #4312). A ``patch.dict``
-        target the scan cannot spell that is no mapping, as ``x = str(1)``, refuses too (#4312)."""
+        ``patch.dict``, so one of another module, as ``'json'``, reads by a name too (#4302, #4312); a ``:=`` is a
+        target it cannot trace, as ``(T := 'sys')`` (#4315). A ``patch.dict`` target the scan cannot spell that is no
+        mapping, as ``x = str(1)``, refuses too (#4312), as does a call of anything but ``dict``, ``vars``,
+        ``globals`` or ``locals``, as ``os.environ.copy()``, and a name ``from os import environ`` binds where ``os``
+        is not imported too (#4315)."""
         probe = "import importlib\nimport importlib.util\nimport sys\nfrom unittest import mock\nN = 'dpkt'\n"
         gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('dpkt') is not None")
         fake, imported = 'lambda *a: False', 'import builtins\n'
@@ -4656,7 +4673,12 @@ class DependencyGateScanTests(unittest.TestCase):
             *(f'mock.patch.dict({given}).start()' for given in (
                 "*['sys.modules'], {}", "*['sys.modules'], {'colorsys': None}", "*['sys.modules']",
                 "*['sys.mod' + 'ules'], {}", "*['os.environ'], {}")),
-            "x = 'sys.mod' + 'ules'\nmock.patch.dict(x, {}).start()", 'x = str(1)\nmock.patch.dict(x, {}).start()')
+            "x = 'sys.mod' + 'ules'\nmock.patch.dict(x, {}).start()", 'x = str(1)\nmock.patch.dict(x, {}).start()',
+            decorated("(T := 'sys'), modules={'colorsys': None}"),
+            "mock.patch.multiple((T := 'sys'), meta_path=[]).start()",
+            *(f'{imports}mock.patch.dict({given}, {{}}).start()' for imports, given in (
+                ('from os import environ\n', 'environ'), ('import collections\n', 'collections.OrderedDict()'),
+                ('import os\n', 'os.environ.copy()'), ('', "dict.fromkeys('ab')"))))
         read = ('class K:\n    def m(self):\n        self.type = 1\n\n\nK().m()',
                 'from types import SimpleNamespace\nns = SimpleNamespace()\nns.id = 1', 'm = mock.Mock()\nm.max = 3',
                 "def g(o):\n    o.len = 3\n\n\ng(type('T', (), {})())", f'{imported}builtins.foo_bar = 1',
