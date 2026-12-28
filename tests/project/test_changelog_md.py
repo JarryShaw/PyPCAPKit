@@ -209,6 +209,9 @@ class ConversionRuleTests(ChangelogTreeMixin, unittest.TestCase):
         self.assertEqual(len(bullets), 2, f'expected two dash bullets, got {bullets!r}')
         self.assertNotRegex(markdown, r'(?m)^\*[ \t]')
 
+    def test_rule_4_converts_a_bullet_at_any_indent(self) -> 'None':
+        self.assertEqual(self.convert('* outer\n\n  * inner\n'), '- outer\n\n- inner\n')
+
     def test_rule_5_footnotes_become_github_footnotes(self) -> None:
         markdown = self.convert()
 
@@ -589,6 +592,14 @@ class ResidualMarkupTests(ChangelogTreeMixin, unittest.TestCase):
             '========  ========\n',
             'simple table',
         )
+
+    def test_an_unconverted_bullet_is_fatal(self) -> 'None':
+        self._reject('\n*\tA tabbed bullet.\n', 'unconverted bullet')
+
+    def test_a_setext_underline_left_on_its_own_line_is_fatal(self) -> 'None':
+        for line in ('=' * 8, '~' * 8):
+            with self.subTest(line=line[0]):
+                self._reject(f'\nSome prose.\n\n{line}\n\nMore prose.\n', 'leftover setext underline')
 
     def test_a_sub_heading_underline_joined_into_the_prose_is_fatal(self) -> None:
         # ``^``, not ``-``: an underline rule 1 does not convert is joined onto its

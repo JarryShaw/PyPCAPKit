@@ -3930,14 +3930,15 @@ class ReleaseTests(unittest.TestCase):
 
     def test_a_page_and_each_post_release_it_dates_count(self) -> 'None':
         """A page's release counts, and each post-release its *Also released* paragraph dates, listed, as a
-        range or wrapped, after the bullets too; not one it names with no date, one a bullet dates, a
-        pre-release, nor a page whose name is no version, a pre-release or a development release."""
+        range or wrapped, after the bullets too; not one it names with no date or before a parenthetical that
+        is none, one a bullet dates, a pre-release, nor a page whose name is no version, a pre-release or a
+        development release."""
         self.assertEqual(self.releases({'1.2.3': '\n'.join((
             '1.2.3 -- 2020-01-01', '===================', '', 'Preceded by ``1.2.3rc1`` (2019-12-31).', '',
             '* **Fixed** -- a bug, also shipped in ``1.2.3.post9`` (2020-01-05).', '',
             '*Also released:* ``1.2.3.post1``, ``1.2.3.post2`` (through 2020-01-02), ``1.2.3.post4``',
             'through ``1.2.3.post6`` (through 2020-01-03), and ``1.2.3.post8`` (2020-01-04);',
-            '``1.2.3.post7`` was never published.', '',
+            '``1.2.3.post7`` was never published, nor ``1.2.3.post10`` (yanked).', '',
         )), 'index': 'Changelog\n=========\n\n.. toctree::\n\n   1.2.3\n',
             '1.2.3rc1': '1.2.3rc1 -- 2019-12-31\n======================\n',
             '1.2.3.dev1': '1.2.3.dev1 -- 2019-12-30\n========================\n'}, ''),

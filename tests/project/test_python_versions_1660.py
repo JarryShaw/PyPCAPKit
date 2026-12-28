@@ -752,6 +752,14 @@ class TestTheMatrixExpansion(unittest.TestCase):
                        for where in ('staging', 'production'))):
             self.assertNotIn(gone, found)
 
+    def test_an_include_value_matches_an_axis_value_of_another_type(self) -> 'None':
+        """GitHub's example: ``node: 16`` in an entry matches the ``16`` axis value, and the combination reads it
+        as the string the axis holds."""
+        self.assertEqual(self.expand({'os': ['windows-latest', 'ubuntu-latest'], 'node': [14, 16], 'include': [
+            {'os': 'windows-latest', 'node': 16, 'npm': 6}]}), [
+            {'os': 'windows-latest', 'node': '14'}, {'os': 'windows-latest', 'node': '16', 'npm': 6},
+            {'os': 'ubuntu-latest', 'node': '14'}, {'os': 'ubuntu-latest', 'node': '16'}])
+
     def test_a_matrix_of_include_alone_runs_each_entry(self) -> None:
         """With no axis there is no original combination, so no entry merges into another."""
         self.assertEqual(self.expand({'include': [{'site': 'production'}, {'datacenter': 'site-b'}]}),
