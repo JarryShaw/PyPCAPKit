@@ -1592,6 +1592,42 @@ def bash_argv(*args: str, executable: str = 'bash') -> 'list[str]':
     return [executable, *BASH_STARTUP, *args]
 
 
+#: A stand-in ``gh``, written to a file on a step's ``PATH`` with ``jq``'s directory
+#: after it, which logs each call's arguments as a line of ``$CALLS``. ``gh api``
+#: answers from ``$REPLIES/<method>-<path, '/' as '_'>.json``: through the call's
+#: ``--jq`` with ``jq -r``, which writes a string raw as gh does, whole without one,
+#: or nothing under ``--silent``; a missing reply is a 404. ``gh run download``
+#: copies the directory ``$ARTIFACTS`` into its ``--dir``, and fails without one.
+FAKE_GH = '''#!/bin/sh
+printf '%s\\n' "$*" >> "$CALLS"
+if [ "$1 $2" = 'run download' ]; then
+  while [ $# -gt 0 ]; do
+    [ "$1" != --dir ] || dir="$2"
+    shift
+  done
+  [ -d "${ARTIFACTS:-}" ] || { echo 'no valid artifacts found to download' >&2; exit 1; }
+  mkdir -p "$dir"
+  exec cp -R "$ARTIFACTS/." "$dir"
+fi
+endpoint='' filter='' method=GET silent=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --jq) filter="$2"; shift ;;
+    -X) method="$2"; shift ;;
+    -f|-F) shift ;;
+    --silent) silent=1 ;;
+    repos/*) endpoint="$1" ;;
+  esac
+  shift
+done
+reply="$REPLIES/$method-$(printf '%s' "${endpoint%%\\?*}" | tr '/' '_').json"
+[ -f "$reply" ] || { echo "HTTP 404: Not Found ($method $endpoint)" >&2; exit 1; }
+[ -z "$silent" ] || exit 0
+[ -n "$filter" ] || exec cat "$reply"
+exec jq -r "$filter" "$reply"
+'''
+
+
 #: What :func:`disable_git_maintenance` sets (#3863). A commit, merge, rebase or
 #: fetch reads ``maintenance.auto`` before starting ``git maintenance run --auto``,
 #: detached by default, whose repack can outlive the test and race its cleanup;

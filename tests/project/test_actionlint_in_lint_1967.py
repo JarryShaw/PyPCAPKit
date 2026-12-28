@@ -7,7 +7,8 @@ it, and runs it over every workflow. The version is 1.7.12 or newer: the
 workflows use YAML anchors, which 1.7.7 cannot read.
 
 * :class:`TestTheStep` pins the step: one of it, the version, the checksum, and
-  the order download, verify, unpack, run.
+  the order download, verify, unpack, run. Run with a stand-in ``curl`` and
+  ``tar``, a download failing the checksum fails the step before it unpacks.
 * :class:`TestItBlocks` pins that a finding fails Lint, as the owner ruled on
   #1967 once #2023, #2037 and #2038 had fixed every finding: no
   ``continue-on-error``, actionlint's own exit status, and a place below every
@@ -22,11 +23,19 @@ workflows use YAML anchors, which 1.7.7 cannot read.
 
 from __future__ import annotations
 
+import hashlib
+import os
+import pathlib
 import re
+import shutil
+import subprocess  # nosec: B404
+import tempfile
 import unittest
 from typing import TYPE_CHECKING
 
 from tests import _workflows
+from tests._steps import BASH
+from tests._support import bash_argv, scale_timeout
 
 if TYPE_CHECKING:
     from typing import Any
@@ -75,6 +84,16 @@ RUNS_AFTER_A_FAILURE = frozenset({'${{ !cancelled() }}', '${{ always() }}', '!ca
                                   "${{ !cancelled() && github.event_name != 'pull_request' }}"})
 #: An ``-ignore`` argument in the step's script, quoted either way.
 IGNORE = re.compile(r'''-ignore\s+(?P<quote>['"])(?P<pattern>.*?)(?P=quote)''')
+#: Stand-ins for what the step runs, each logging its name and arguments as a line
+#: of ``$CALLS``: ``curl`` writes :data:`DOWNLOAD` to its ``-o``, ``tar`` puts the
+#: ``actionlint`` beside it into its ``-C`` directory, and that one finds nothing.
+STAND_INS = {
+    'curl': 'while [ $# -gt 1 ]; do [ "$1" != -o ] || out=$2; shift; done\nprintf %s "$DOWNLOAD" > "$out"\n',
+    'tar': 'while [ $# -gt 1 ]; do [ "$1" != -C ] || dir=$2; shift; done\ncp "${0%/*}/actionlint" "$dir/actionlint"\n',
+    'actionlint': '',
+}
+#: What the stand-in ``curl`` downloads.
+DOWNLOAD = 'a stand-in for the actionlint release archive\n'
 
 
 def step() -> 'dict[str, Any]':
@@ -134,6 +153,44 @@ class TestTheStep(unittest.TestCase):
             self.assertIsNotNone(match, f'the step does not {what}: {pattern!r}')
             positions.append(match.start())  # type: ignore[union-attr]
         self.assertEqual(positions, sorted(positions), 'download, verify, unpack and run are out of order')
+        # sha256sum ends its pipe, so its status is the line's, and nothing may discard it.
+        self.assertNotRegex(script, r'sha256sum -c -(?:[^\n]*\\\n)*[^\n]*\|\|')
+
+    @unittest.skipIf(not BASH or shutil.which('sha256sum') is None or os.name == 'nt',
+                     'needs bash, sha256sum and a POSIX shell')
+    def test_a_download_failing_its_checksum_fails_the_step_before_it_unpacks(self) -> None:
+        """The step under ``bash -e``, as a step with no ``shell:`` runs, with :data:`STAND_INS` on ``PATH``.
+
+        Given the stand-in download's own checksum, the step runs through; given the pinned one, it stops.
+
+        """
+        found = step()
+        self.assertNotIn('shell', found)
+        tmp = tempfile.TemporaryDirectory(prefix='pcapkit-1967-actionlint-')
+        self.addCleanup(tmp.cleanup)
+        root = pathlib.Path(tmp.name)
+        (root / 'bin').mkdir()
+        for name, body in STAND_INS.items():
+            (root / 'bin' / name).write_text(f'#!/bin/sh\nprintf \'{name} %s\\n\' "$*" >> "$CALLS"\n{body}',
+                                             encoding='utf-8')
+            (root / 'bin' / name).chmod(0o755)
+        (root / 'runner').mkdir()
+        sha256sum = os.path.dirname(shutil.which('sha256sum') or '')
+        env = {'PATH': f'{root / "bin"}:{sha256sum}:/usr/bin:/bin', 'LC_ALL': 'C', 'RUNNER_TEMP': str(root / 'runner'),
+               'GITHUB_STEP_SUMMARY': str(root / 'summary.md'), 'CALLS': str(root / 'calls'), 'DOWNLOAD': DOWNLOAD,
+               **{name: str(value) for name, value in found['env'].items()}}
+        own = hashlib.sha256(DOWNLOAD.encode('utf-8')).hexdigest()
+        self.assertNotEqual(own, env['ACTIONLINT_SHA256'])
+        for checksum, status, ran in ((own, 0, ['curl', 'tar', 'actionlint', 'actionlint']),
+                                      (env['ACTIONLINT_SHA256'], 1, ['curl'])):
+            with self.subTest(checksum=checksum):
+                (root / 'calls').write_text('', encoding='utf-8')
+                done = subprocess.run(bash_argv('-e', '-c', found['run'], executable=str(BASH)),  # nosec: B603
+                                      cwd=root, env={**env, 'ACTIONLINT_SHA256': checksum}, capture_output=True,
+                                      text=True, check=False, timeout=scale_timeout(60))
+                self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+                calls = (root / 'calls').read_text(encoding='utf-8').splitlines()
+                self.assertEqual([call.split()[0] for call in calls], ran)
 
     def test_it_bounds_its_time(self) -> None:
         minutes = step().get('timeout-minutes')
