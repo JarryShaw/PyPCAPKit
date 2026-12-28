@@ -1070,7 +1070,7 @@ class DependencyGateScanTests(unittest.TestCase):
 
     def test_a_condition_passed_by_keyword_is_read_and_one_unpacked_is_refused(self) -> None:
         """``skipUnless(condition=...)`` gates as a condition passed first does; one passed through ``*`` or ``**``
-        cannot be read, so the scan refuses it (#4222)."""
+        cannot be read, so the scan refuses it and reads no inline gate from it (#4222)."""
         module = write_module(self.tmp_path, 'test_keyword.py', """
             import importlib.util
             import unittest
@@ -1098,6 +1098,7 @@ class DependencyGateScanTests(unittest.TestCase):
                     """)
                 with self.assertRaisesRegex(AssertionError, r'^test_unpacked\.py:5 gives skipUnless no condition'):
                     _dependency_gates.module_gates(module, 'test_unpacked.py')
+                self.assertEqual(_dependency_gates.module_inline_requirements(module), {})
 
 
     def test_a_flag_imported_resolves_only_through_its_one_import_at_module_level(self) -> None:
@@ -1311,6 +1312,9 @@ class DependencyGateScanTests(unittest.TestCase):
                 "w = make()\nmock.patch('{:{}}.N'.format(__name__, w), 1)"),
             'patch given str.format of an item of a field': "mock.patch('{a[0]}.N'.format(a=[__name__]), 1)",
             'patch given str.format of an attribute of a field': "mock.patch('{0.x}.N'.format(__name__), 1)",
+            'patch given str.format of a field named by a superscript digit': (
+                "mock.patch('{\u00b2}.N'.format(__name__), 1)"),
+            'patch given str.format of a conversion it rejects': "mock.patch('{!x}.N'.format(__name__), 1)",
             'patch given str.format called on str and given nothing': 'mock.patch(str.format(), 1)',
             'patch given % of a dict with a key no string': "mock.patch('%(a)s.OTHER' % {1: 'x', 'a': __name__}, 1)",
             'patch given % of a tuple starring a name': "w = make()\nmock.patch('%s.N' % (*w,), 1)",
@@ -3760,7 +3764,11 @@ class DependencyGateScanTests(unittest.TestCase):
         spell reads, as a name it cannot spell does. An import of :mod:`site` under ``if TYPE_CHECKING:`` or
         ``if False:`` refuses, as the scan reads every arm of an ``if`` (#4312). A string a call is given reads its
         names as the strings they are bound once to, and a ``:=`` as its value, so ``f'{S}'`` beside ``S = 'site'``
-        refuses and ``'s' + S`` beside ``S = 'ql'`` reads (#4315)."""
+        refuses and ``'s' + S`` beside ``S = 'ql'`` reads (#4315). A name the module stores, augments or deletes on
+        anything but a name only ``import`` statements bind to a top-level module, or patches on itself, may hold any
+        string, so ``S`` and ``'s' + S`` beside ``M.S = ...``, ``L[0].S = ...``, ``m.S = ...`` in a def given ``M`` or
+        ``xml.dom.S = ...`` refuse, though another name so stored, or one stored on ``json`` beside ``import json``,
+        leaves ``S`` read, as a flag bound to no string and so patched does (#4317)."""
         probe = ('import builtins\nimport contextlib\nimport importlib\nimport importlib.util\nimport sys\n'
                  "import types\nfrom unittest import mock\nN = 'dpkt'\nM = sys.modules[__name__]\n")
         held = 'from importlib.util import find_spec\n'
@@ -4009,6 +4017,59 @@ class DependencyGateScanTests(unittest.TestCase):
             'site named by a %-format of a name bound once': ("S = 'site'\nx = print('%s' % S)", chain),
             'site started by a name bound once and concatenated': ("S = 'si'\nx = print(S + 'te')", chain),
             'site named to a call by a walrus': ("x = __import__((S := 'site'))", chain),
+            'site named to a call by a name stored on the module': (
+                "S = 'json'\nM.S = 'site'\nx = __import__(S)", chain),
+            'site started by a concatenation of a name stored on the module': (
+                "S = 'ql'\nM.S = 'ite'\nx = __import__('s' + S)", chain),
+            'site named to a call by a name stored through sys.modules': (
+                "S = 'json'\nsys.modules[__name__].S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on the module imported': (
+                "S = 'json'\nimport tests.test_read_unit as me\nme.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name bound once to one stored on the module': (
+                "S = 'json'\nS2 = S\nM.S = 'site'\nx = __import__(S2)", chain),
+            'site named to a call by a name patched on the module': (
+                "S = 'json'\nmock.patch.object(M, 'S', chr(115) + 'ite').start()\nx = __import__(S)", chain),
+            'site named to a call by a name augmented on the module': (
+                "S = 'si'\nM.S += 'te'\nx = __import__(S)", chain),
+            'a name deleted from the module named to a call': ("S = 'json'\ndel M.S\nx = __import__(S)", chain),
+            'site named to a call by a name stored through vars(sys)': (
+                "S = 'json'\nvars(sys)['modules'][__name__].S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on what a call returns': (
+                "import inspect\nS = 'json'\ninspect.getmodule(M).S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on an item': (
+                "S = 'json'\nL = [M]\nL[0].S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a parameter': (
+                "S = 'json'\ndef put(m):\n    m.S = 'site'\nput(M)\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a conditional': (
+                "S = 'json'\nA = M if N else M\nA.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a with target': (
+                "S = 'json'\nwith contextlib.nullcontext(M) as A:\n    A.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a walrus': (
+                "S = 'json'\n(A := M).S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a loop target': (
+                "S = 'json'\nfor A in (M,):\n    A.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on an import rebound to the module': (
+                "S = 'json'\nimport json\njson = M\njson.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on an import the module stores over': (
+                "S = 'json'\nimport json\nM.json = M\njson.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on an import of the module by its last name': (
+                "S = 'json'\nimport test_read_unit\ntest_read_unit.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a submodule rebound to the module': (
+                "S = 'json'\nimport json.decoder\njson.decoder = M\njson.decoder.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on what another module holds': (
+                "S = 'json'\nimport tests.other\ntests.other.M.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a submodule imported': (
+                "S = 'json'\nimport xml.dom\nxml.dom.S = 'site'\nx = __import__(S)", chain),
+            'site named to a call by a name stored on a submodule imported under a name': (
+                "S = 'json'\nimport xml.dom as d\nd.S = 'site'\nx = __import__(S)", chain),
+            **{f'site named to a call by a name stored on a submodule {how} replaces': (
+                f"S = 'json'\nimport xml.dom\n{replace}\nxml.dom.S = 'site'\nx = __import__(S)", chain)
+               for how, replace in (('setattr', "setattr(xml, 'dom', M)"),
+                                    ('object.__setattr__', "object.__setattr__(xml, 'dom', M)"),
+                                    ('a store in vars()', "vars(xml)['dom'] = M"),
+                                    ('a store in __dict__', "xml.__dict__['dom'] = M"),
+                                    ('a string patch', "mock.patch('xml.dom', M).start()"),
+                                    ('patch.object', "mock.patch.object(xml, 'dom', M).start()"))},
             'a dict mock of sys.path_importer_cache a name bound once names': (
                 f"T = 'sys.path_importer_cache'\nmock.patch.dict(T, {uncached}).start()", chain),
             "a dict mock of _imp's namespace a name bound once names": (
@@ -4051,6 +4112,7 @@ class DependencyGateScanTests(unittest.TestCase):
                 'same = sys.meta_path == []\ncount = len(sys.meta_path)\nis_list = isinstance(sys.meta_path, list)',
                 chain),
             'an entry of sys.modules got and compared with None': ('gone = sys.modules.get(N) is None', chain),
+            "sys.path's __len__ called": ('n = sys.path.__len__()', chain),
             'sys.version_info compared': ('new = sys.version_info >= (3, 8)', chain),
             'os.sys.version_info compared': ('import os\nnew = os.sys.version_info >= (3, 8)', chain),
             'sys.meta_path in an f-string': ("x = f'{sys.meta_path}'", chain),
@@ -4065,6 +4127,12 @@ class DependencyGateScanTests(unittest.TestCase):
                 "S = 'json'\nS2 = S\nx = __import__(S2)", chain),
             'a concatenation a call is given whose name bound once spells it as sql': (
                 "S = 'ql'\nx = __import__('s' + S)", chain),
+            'another module named to a call beside another name stored on the module': (
+                "S = 'json'\nM.T = 'site'\nx = __import__(S)", chain),
+            'another module named to a call by a name stored on another module': (
+                "S = 'json'\nimport json\njson.S = 'site'\nsys.S = 'site'\nx = __import__(S)", chain),
+            'a call given a flag patched on the module': (
+                "F = sys.version_info >= (3,)\nmock.patch.object(M, 'F', False).start()\nx = print(F)", chain),
             'a dict mock of os.environ a name bound once names': (
                 "T = 'os.environ'\nmock.patch.dict(T, {'X': '1'}).start()", chain),
             'an attribute of _frozen_importlib read': (
@@ -6189,6 +6257,23 @@ class DependencyGateDegradationTests(unittest.TestCase):
         self.assertEqual(_dependency_gates.module_flag_requirements(module), {})
         self.assertEqual(_dependency_gates.module_flag_exclusions(module), {})
 
+        # A suite holding one: the gate scan reads no helper, but the flag reading reads every module.
+        root = self.tmp_path / 'suite'
+        (root / 'tests').mkdir(parents=True)
+        write_module(root / 'tests', '_broken.py', 'def (:\n')
+        cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
+                  _dependency_gates.flag_requirements)
+        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
+                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
+            for function in cached:
+                function.cache_clear()
+            try:
+                self.assertEqual(_dependency_gates.gated_scopes(), ())
+                self.assertEqual(_dependency_gates.flag_requirements(), {})
+            finally:
+                for function in cached:
+                    function.cache_clear()
+
     def test_a_missing_module_is_skipped_too(self) -> None:
         absent = self.tmp_path / 'test_absent_unit.py'
         self.assertEqual(_dependency_gates.module_gates(absent, 'test_absent_unit.py'), ())
@@ -6331,6 +6416,12 @@ class DependencyGateDegradationTests(unittest.TestCase):
                          ('pypcap', 'pcap-ct'))
         self.assertEqual(_dependency_gates.module_providers('pcap._pcap'),
                          frozenset({'pcap-ct'}))
+
+    def test_a_module_the_core_requirements_provide_resolves_to_core(self) -> None:
+        self.addCleanup(_dependency_gates.extras_providing.cache_clear)
+        _dependency_gates.extras_providing.cache_clear()
+        with unittest.mock.patch.dict(_dependency_gates.MODULE_PROVIDERS, {'x': (_dependency_gates.CORE,)}):
+            self.assertEqual(_dependency_gates.extras_providing('x'), frozenset({_dependency_gates.CORE}))
 
     def test_an_excluded_module_outside_any_contested_scope_is_ignored(self) -> None:
         """:func:`~tests._dependency_gates._disqualified_providers`, the safe default.

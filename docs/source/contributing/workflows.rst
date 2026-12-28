@@ -2115,7 +2115,11 @@ requiring nothing:
   (:issue:`4305`), or to such a name in turn, as ``S2 = S``, and a string built in place
   whose start the scan spells as the start of such a name, as ``f's{k}'``, or
   ``f'{S}'`` through such a name or a ``:=`` (:issue:`4315`); one whose start it
-  cannot spell reads, as a name it cannot spell does. An import under any
+  cannot spell reads, as a name it cannot spell does. A name the module stores,
+  augments or deletes on anything but a name only ``import`` statements bind to a
+  top-level module, as ``json`` and not ``xml.dom``, or patches on itself, refuses
+  where it would be read so, as ``S`` beside ``M.S = 'site'`` or
+  ``L[0].S = 'site'`` (:issue:`4317`). An import under any
   ``if``, as ``if TYPE_CHECKING:``, refuses too, as the scan reads every arm as run
   (:issue:`4312`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
