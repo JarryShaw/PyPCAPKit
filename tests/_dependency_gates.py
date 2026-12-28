@@ -3317,12 +3317,12 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
                 tables: 'frozenset[str]' = frozenset(),
                 importers: 'Optional[Mapping[str, frozenset[str]]]' = None, own: 'Optional[str]' = None) -> 'bool':
     """Whether ``node`` may be the module itself, ``own`` the last part of its name: a dotted name :func:`naming
-    <_names_module>` it, as an import binds it; its entry in ``sys.modules``, reached as an attribute or as a name
-    of ``tables``, those a binding of which binds it, subscripted or got, or a call of :data:`_IMPORTERS` as an
-    attribute or by a name of ``importers``, their :func:`~tests._tiers.call_aliases`, given a string
-    :func:`spelling <_spelt>` its name, ``__name__``, ``__spec__.name`` or ``__loader__.name``; or a name of
-    ``modules``, those a binding of which binds one. Without ``own`` only ``__name__`` and ``__spec__.name`` name
-    it."""
+    <_names_module>` it, as an import binds it; its entry in ``sys.modules``, reached as an attribute, by ``getattr``
+    (#4325) or as a name of ``tables``, those a binding of which binds it, subscripted or got, or a call of
+    :data:`_IMPORTERS` as an attribute or by a name of ``importers``, their :func:`~tests._tiers.call_aliases`,
+    given a string :func:`spelling <_spelt>` its name, ``__name__``, ``__spec__.name`` or ``__loader__.name``; or a
+    name of ``modules``, those a binding of which binds one. Without ``own`` only ``__name__`` and ``__spec__.name``
+    name it."""
     if isinstance(node, ast.Name):
         return node.id in modules
     if isinstance(node, ast.Attribute):
@@ -3341,7 +3341,8 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
         found = bool(_tiers.referenced(node.func, _IMPORTERS, importers or {}))  # type: ignore[union-attr]
     else:
         found = (isinstance(table, ast.Attribute) and table.attr == 'modules'
-                 or isinstance(table, ast.Name) and table.id in tables)
+                 or isinstance(table, ast.Name) and table.id in tables
+                 or 'modules' in _member(table, {}, own or ''))  # as getattr(sys, 'modules') (#4325)
     if own is not None:
         return found and _names_module(_spelt(key, own), own)
     return found and (isinstance(key, ast.Name) and key.id == '__name__'
@@ -3445,8 +3446,9 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     repository it runs may set on it (:func:`_set_on`), ``*`` standing for any, as JarryShaw/DictDumper@ef0b736
     reads them (#4319): one an absolute import, or a string naming a module of this repository, runs, and one those
     import in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
-    spelling it where a relative import, whose package is not known here, or a module on the way cannot be read. An
-    import on the way by a name the scan cannot spell is not followed."""
+    spelling it where a relative import, whose package is not known here, an import as the module is imported by a
+    name the scan cannot spell (#4325), or a module on the way cannot be read. An import on the way by a name the
+    scan cannot spell is not followed."""
     if own is None:
         return frozenset()
     spelling = _spellings(_tiers.ROOT)
@@ -3454,6 +3456,9 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     if not spelt:
         return frozenset()  # most modules no other module names
     roots, unread = set(), False  # type: set[pathlib.Path], bool
+    bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
+    unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers) and _spelt(
+        _constant_of(_argument(node, 0, 'name'), bound), own) is None for node in _walked(_import_time(tree)))
     for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -3489,7 +3494,7 @@ def _roots(node: 'ast.AST') -> 'Iterator[ast.AST]':
     """The parts of ``node`` a string it holds may be: itself, or the elements of a display, a dict's keys and
     values among them, the arms of a
     conditional, ``and`` or ``or``, what an item, a star or a ``:=`` is of, and the pieces of a ``+`` or an
-    f-string (#4319)."""
+    f-string (#4319); what a comprehension builds, and what a method of :data:`_HOLDING` is called on (#4325)."""
     if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
         parts = list(node.elts)  # type: list[ast.AST]
     elif isinstance(node, ast.Dict):
@@ -3504,6 +3509,12 @@ def _roots(node: 'ast.AST') -> 'Iterator[ast.AST]':
         parts = [node.left, node.right]
     elif isinstance(node, ast.JoinedStr):
         parts = [value.value for value in node.values if isinstance(value, ast.FormattedValue)]
+    elif isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+        parts = [node.elt]
+    elif isinstance(node, ast.DictComp):
+        parts = [node.key, node.value]
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in _HOLDING:
+        parts = [node.func.value]  # what it is called on (#4325)
     else:
         yield node
         return
@@ -3511,17 +3522,23 @@ def _roots(node: 'ast.AST') -> 'Iterator[ast.AST]':
         yield from _roots(part)
 
 
+#: The methods :func:`_roots` reads a value out of what they are called on by (#4325).
+_HOLDING = frozenset({'get', 'values', 'items', 'keys', 'pop', 'popitem', 'setdefault', 'copy'})
+
+
 #: What :func:`_unsettled` follows a binding of beside a string: a name, and what :func:`_roots` reads through.
 _FOLLOWED = (ast.Name, ast.List, ast.Tuple, ast.Set, ast.Dict, ast.IfExp, ast.BoolOp, ast.Subscript, ast.Starred,
-             ast.NamedExpr)
+             ast.NamedExpr, ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp, ast.Call)
 
 
 class _Rebinding(NamedTuple):
     """What :func:`_unsettled` reads of a name's bindings beyond :func:`_bindings_of` (#4319)."""
 
     #: Each name a ``for`` loop or a comprehension binds as its plain target, and the displays it runs over, by a
-    #: name bound once to one too.
+    #: name bound to one too; a ``match`` capture's subject, as a display of it (#4325).
     loops: 'dict[str, tuple[ast.expr, ...]]'
+    #: The displays an augmented assignment extends each name by, as ``L += ['site']`` (#4325).
+    extended: 'dict[str, tuple[ast.expr, ...]]'
     #: The names an augmented assignment rebinds, as ``S += 'te'``.
     augmented: 'frozenset[str]'
     #: The names a parameter binds, of a scope of their own unless a name bound otherwise reaches one.
@@ -3532,20 +3549,35 @@ class _Rebinding(NamedTuple):
 def _rebinding(tree: 'ast.Module') -> '_Rebinding':
     """The :class:`_Rebinding` of ``tree``."""
     displays, bound = (ast.List, ast.Tuple, ast.Set), _bindings_of(tree)
-    loops = {}  # type: dict[str, list[ast.expr]]
+    loops, extended = {}, {}  # type: dict[str, list[ast.expr]], dict[str, list[ast.expr]]
     augmented, parameters = set(), set()  # type: set[str], set[str]
-    for node in _walked(tree):
+    walked = _walked(tree)
+    for node in walked:
+        if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and isinstance(node.value, displays):
+            extended.setdefault(node.target.id, []).append(node.value)
+
+    def over(node: 'Optional[ast.expr]', seen: 'frozenset[str]' = frozenset()) -> 'list[ast.expr]':
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            return [ast.Tuple(elts=[node.elt], ctx=ast.Load())]
+        if not isinstance(node, ast.Name) or node.id in seen:
+            return [node] if isinstance(node, displays) else []
+        values = (*bound.get(node.id, ()), *extended.get(node.id, ()))  # as ``L = ['site']`` then ``for S in L``
+        return [found for value in values for found in over(value, seen | {node.id})]
+
+    for node in walked:
         if isinstance(node, ast.arg):
             parameters.add(node.arg)
         elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
             augmented.add(node.target.id)
         elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)) and isinstance(node.target, ast.Name):
-            over = node.iter
-            if isinstance(over, ast.Name) and len(bound.get(over.id, ())) == 1:
-                over = bound[over.id][0]  # as ``L = ['site']`` then ``for S in L``
-            if isinstance(over, displays):
-                loops.setdefault(node.target.id, []).append(over)
-    return _Rebinding({name: tuple(found) for name, found in loops.items()}, frozenset(augmented),
+            loops.setdefault(node.target.id, []).extend(over(node.iter))
+        elif isinstance(node, getattr(ast, 'Match', ())):
+            for case in node.cases:  # type: ignore[attr-defined]
+                pattern = case.pattern  # a capture, as ``case S:``
+                if isinstance(pattern, ast.MatchAs) and pattern.pattern is None and pattern.name:  # type: ignore
+                    loops.setdefault(pattern.name, []).append(ast.Tuple(elts=[node.subject], ctx=ast.Load()))
+    return _Rebinding({name: tuple(found) for name, found in loops.items() if found},
+                      {name: tuple(found) for name, found in extended.items()}, frozenset(augmented),
                       frozenset(parameters))
 
 
@@ -3565,14 +3597,20 @@ def _unsettled(node: 'Optional[ast.AST]', module: 'str', own: 'str',
             return True
         if not isinstance(root, ast.Name) or root.id in seen:
             continue
-        if _constant_of(root, bound) is not root:
+        resolved = _constant_of(root, bound)
+        if resolved is not root:
             if root is not node and _may_name(root, module, own, bound):
                 return True
+            seen.add(root.id)
+            if isinstance(resolved, ast.BinOp) and any(isinstance(part, (ast.List, ast.Tuple, ast.Set)) for part in (
+                    ast.walk(resolved))) and _unsettled(resolved, module, own, bound, rebinding, seen):
+                return True  # a concatenation of displays, as ``T = ('json',) + ('site',)`` (#4325)
             continue
         seen.add(root.id)
         values, loops = bound.get(root.id, ()), rebinding.loops.get(root.id, ())
         many = strict or len(values) > 1
-        followed = [value for value in values if isinstance(value, (*_STRINGS, *_FOLLOWED))]
+        followed = [value for value in (*values, *rebinding.extended.get(root.id, ()))
+                    if isinstance(value, (*_STRINGS, *_FOLLOWED))]
         if many and root.id in rebinding.augmented and any(_lead(value, own) is not None for value in values) or (
                 strict and root.id in rebinding.parameters):
             return True

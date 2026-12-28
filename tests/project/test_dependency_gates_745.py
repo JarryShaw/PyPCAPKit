@@ -2156,9 +2156,10 @@ class DependencyGateScanTests(unittest.TestCase):
     def test_a_name_another_module_run_on_import_sets_on_the_module_refuses(self) -> None:
         """A module of this repository the test module imports, or a string names, or one those import in turn,
         that spells its name and stores, patches or ``patch.multiple``-s a name on it as it is imported, or cannot be
-        read, may rebind ``N``, so the flag refuses, as does any such module where a relative import or one on the
-        way cannot be read; one setting another name, one never imported, one setting it only in a function, and one
-        under a dot directory read (#4319)."""
+        read, may rebind ``N``, so the flag refuses, as does any such module where a relative import, an import by a
+        name the scan cannot spell or one on the way cannot be read, ``getattr(sys, 'modules')`` too; one setting
+        another name, one never imported, one setting it only in a function, one under a dot directory, and one
+        beside such an import only in a function read (#4319, #4325)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2183,6 +2184,11 @@ class DependencyGateScanTests(unittest.TestCase):
                 {'z.py': f"import sys\n{own}.N = 'yaml'\n"}, 'from . import w'),
             'a store by a module a string names': (
                 {'w.py': f"import sys\n{own}.N = 'yaml'\n"}, "import importlib\nimportlib.import_module('tests.w')"),
+            'a store by any module beside an import by a name it cannot spell': (
+                {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
+                "import importlib, os\nimportlib.import_module(os.environ['W'])"),
+            'a store through getattr of sys.modules': (
+                {'w.py': "import sys\ngetattr(sys, 'modules')['tests.test_read_unit'].N = 'yaml'\n"}, 'import tests.w'),
         }.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset())
@@ -2192,6 +2198,9 @@ class DependencyGateScanTests(unittest.TestCase):
             'a store in a function': ({'w.py': f"import sys\n\n\ndef f():\n    {own}.N = 'yaml'\n"}, 'import tests.w'),
             'a store under a dot directory beside a relative import': (
                 {'.hidden/store.py': f"import sys\n{own}.N = 'yaml'\n"}, 'from . import w'),
+            'a store by a module beside an import in a function by a name it cannot spell': (
+                {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
+                "import importlib, os\n\n\ndef f():\n    importlib.import_module(os.environ['W'])"),
         }
         for label, (files, body) in read.items():
             with self.subTest(case=label):
@@ -4141,6 +4150,29 @@ class DependencyGateScanTests(unittest.TestCase):
                 "S = 'site'\nx = __import__((['json'] + [S])[1])", chain),
             'site named to a call by a loop over a name bound once to a list': (
                 "L = ['site']\nfor S in L:\n    x = __import__(S)", chain),
+            'site named to a call by a loop over a name bound twice, to a list holding it second': (
+                "L = ['json']\nL = ['site']\nfor S in L:\n    x = __import__(S)", chain),
+            'site named to a call by a loop over a name bound to a name bound to a list': (
+                "L = ['site']\nL2 = L\nfor S in L2:\n    x = __import__(S)", chain),
+            'site named to a call by a loop over a list an augmented assignment extends': (
+                "L = ['json']\nL += ['site']\nfor S in L:\n    x = __import__(S)", chain),
+            'site named to a call by an item of a list an augmented assignment extends': (
+                "L = ['json']\nL += ['site']\nx = __import__(L[1])", chain),
+            'site named to a call by an item of a list a comprehension builds': (
+                "L = [s for s in ('site',)]\nx = __import__(L[0])", chain),
+            'site named to a call by a loop over a list a comprehension builds': (
+                "L = [s for s in ('site',)]\nfor S in L:\n    x = __import__(S)", chain),
+            'site named to a call by a value got out of a dict': (
+                "D = {'a': 'site'}\nx = __import__(D.get('a'))", chain),
+            'site named to a call by a name bound to a value got out of a dict': (
+                "D = {'a': 'site'}\nS2 = D.get('a')\nx = __import__(S2)", chain),
+            'site named to a call by the values of a dict, starred': (
+                "D = {'a': 'site'}\nx = __import__([*D.values()][0])", chain),
+            'site named to a call by an item of a concatenation of tuples a name is bound to': (
+                "T = ('json',) + ('site',)\nx = __import__(T[1])", chain),
+            **({'site named to a call by a match capture': (
+                "match 'site':\n    case S:\n        x = __import__(S)", chain),
+                } if sys.version_info >= (3, 10) else {}),
             'a dict mock of sys.path_importer_cache a name bound once names': (
                 f"T = 'sys.path_importer_cache'\nmock.patch.dict(T, {uncached}).start()", chain),
             "a dict mock of _imp's namespace a name bound once names": (
@@ -4204,6 +4236,19 @@ class DependencyGateScanTests(unittest.TestCase):
                 "S = 'json'\nS2 = [S]\nx = __import__(*S2)", chain),
             'another module named to a call by a loop over a name bound once to a list': (
                 "L = ['json']\nfor S in L:\n    x = __import__(S)", chain),
+            'another module named to a call by a loop over a name bound twice to such lists': (
+                "L = ['json']\nL = ['sys']\nfor S in L:\n    x = __import__(S)", chain),
+            'another module named to a call by a loop over a list an augmented assignment extends': (
+                "L = ['json']\nL += ['sys']\nfor S in L:\n    x = __import__(S)", chain),
+            'another module named to a call by an item of a list a comprehension builds': (
+                "L = [s for s in ('json',)]\nx = __import__(L[0])", chain),
+            'another module named to a call by a value got out of a dict': (
+                "D = {'a': 'json'}\nx = __import__(D.get('a'))", chain),
+            'another module named to a call by an item of a concatenation of tuples': (
+                "T = ('json',) + ('sys',)\nx = __import__(T[1])", chain),
+            **({'another module named to a call by a match capture': (
+                "match 'json':\n    case S:\n        x = __import__(S)", chain),
+                } if sys.version_info >= (3, 10) else {}),
             'a call given pairs a loop unpacks, one of them spelling gc': (
                 "P = (('gc.auto', '0'),)\nx = tuple(o for k, v in P for o in ('-c', f'{k}={v}'))", chain),
             'another module named to a call by a name a loop and a parameter bind besides': (
