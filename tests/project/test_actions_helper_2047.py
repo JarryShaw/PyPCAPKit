@@ -123,7 +123,7 @@ class TestStandardLibraryOnly(unittest.TestCase):
     def test_it_parses_as_python_3_8(self) -> None:
         """Best-effort on a newer interpreter, as ``feature_version`` is (#2206).
 
-        The 3.8 compat leg's ``Compile the 3.8-floor util scripts`` is the
+        The compat legs' ``Compile the floor util scripts``, 3.8's included, is the
         authoritative check.
 
         """

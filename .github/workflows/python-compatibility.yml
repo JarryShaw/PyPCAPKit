@@ -209,18 +209,20 @@ jobs:
             exit 1
           fi
 
-      # #2206: the util/ scripts held to 3.8, compiled by 3.8's own parser. Their
-      # tests' `ast.parse(..., feature_version=(3, 8))` is best-effort on a newer
-      # interpreter, so this leg is the check. The list is UTIL_FLOOR_SCRIPTS in
+      # #2206: the util/ scripts held to 3.8, compiled by each leg's own parser,
+      # under the SyntaxWarnings it raises, as any leg's Python may run them
+      # (#4294). Their tests' `ast.parse(..., feature_version=(3, 8))` is
+      # best-effort on a newer interpreter, so the 3.8 leg is the grammar check.
+      # The list is UTIL_FLOOR_SCRIPTS in
       # tests/project/test_requires_python_floor_2051.py, the scripts a leg's own
-      # interpreter or a runner image's python3 runs (#4280), as tests/project/test_compat_util_floor_2206.py
-      # pins; the version, an exemption in .github/python-versions.toml. It needs
-      # the leg's interpreter, not the install, so it still runs where #3699's
-      # floor check skips the install: the scripts it compiles run on this leg
-      # whatever the tree's floor. It compiles as Verify package does (#4293).
-      - name: Compile the 3.8-floor util scripts
+      # interpreter or a runner image's python3 runs (#4280), as
+      # tests/project/test_compat_util_floor_2206.py pins. It needs the leg's
+      # interpreter, not the install, so it still runs where #3699's floor check
+      # skips the install: the scripts it compiles run on this leg whatever the
+      # tree's floor. It compiles as Verify package does (#4293).
+      - name: Compile the floor util scripts
         id: compile-util
-        if: ${{ steps.python.outcome == 'success' && matrix.python-version == '3.8' }}
+        if: ${{ steps.python.outcome == 'success' }}
         continue-on-error: ${{ matrix.ktlo == true }}
         timeout-minutes: ${{ matrix.ktlo && 1 || 10 }}
         shell: bash
