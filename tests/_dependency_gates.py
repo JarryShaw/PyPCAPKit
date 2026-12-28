@@ -408,6 +408,7 @@ import itertools
 import pathlib
 import re
 import string
+import tokenize
 import unicodedata
 from typing import TYPE_CHECKING, NamedTuple
 
@@ -6851,11 +6852,13 @@ def _gate_scope(module: '_Module',
 
 
 def _parse(path: 'pathlib.Path') -> 'Optional[tuple[str, ast.Module]]':
-    """The source of the module at ``path`` and its tree; :data:`None` where it is gone or does not parse."""
+    """The source of the module at ``path``, decoded by its encoding cookie as Python decodes it, and its tree;
+    :data:`None` where it is gone, does not decode or does not parse, as JarryShaw/DictDumper@ef0b736 reads it."""
     try:
-        source = path.read_text(encoding='utf-8')
+        with tokenize.open(path) as stream:
+            source = stream.read()
         return source, _tree(source)
-    except (OSError, SyntaxError):
+    except (OSError, SyntaxError, UnicodeDecodeError):
         return None
 
 

@@ -3183,6 +3183,7 @@ class DependencyGateScanTests(unittest.TestCase):
             'ModuleNotFoundError': ({'pcap'}, {'pcap._pcap'}),
             '(OSError, ImportError)': ({'pcap'}, {'pcap._pcap'}),
             'Exception': ({'pcap'}, {'pcap._pcap'}),
+            'BaseException': ({'pcap'}, {'pcap._pcap'}),
             'OSError': ({'pcap', 'pcap._pcap'}, {'pcap._pcap'}),
         }.items():
             with self.subTest(caught=caught):
@@ -4788,6 +4789,26 @@ class DependencyGateScanTests(unittest.TestCase):
                 self.assertFalse(reader.is_alive(), 'the reading did not end within 30 seconds')
                 self.assertEqual(found, [(frozenset({'dpkt'}),) * 2])
 
+    def test_code_running_its_own_text_reads_once_each_text_is_followed_once(self) -> None:
+        """``exec`` of text that gives itself back, built by ``%`` or by :meth:`str.format`, is read once, so the
+        reading ends, as that of ``a = b`` beside ``b = a`` does, as JarryShaw/DictDumper@ef0b736 pins it (#4319)."""
+        header = "import importlib\nimport importlib.util\nimport sys\nN = 'json'\n"
+        gates = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('json') is not None")
+        bodies = ('s = \'s = %r\\nif 0:\\n    exec(s %% s, {})\'\nexec(s % s, {})',
+                  's = \'s = {!r}\\nif 0:\\n    exec(s.format(s), {{}})\'\nexec(s.format(s), {})')
+
+        def read(body: 'str', gate: 'str', found: 'list[tuple[frozenset[str], Optional[frozenset[str]]]]') -> 'None':
+            found.append(readings(self, self.tmp_path, header + body, gate))
+
+        for body, gate in itertools.product(bodies, gates):
+            with self.subTest(case=body, gate=gate):
+                found = []  # type: list[tuple[frozenset[str], Optional[frozenset[str]]]]
+                reader = threading.Thread(target=read, args=(body, gate, found), daemon=True)
+                reader.start()
+                reader.join(60)
+                self.assertFalse(reader.is_alive(), 'the reading did not end within 60 seconds')
+                self.assertEqual(found, [(frozenset({'json'}),) * 2])
+
     def test_the_builtins_a_store_on_builtins_refuses_for_are_those_the_import_machinery_loads(self) -> None:
         """Each builtin a function of :mod:`importlib._bootstrap`, :mod:`importlib._bootstrap_external` or
         :mod:`importlib.util` loads, by :mod:`dis`, is in
@@ -6277,6 +6298,51 @@ class DependencyGateDegradationTests(unittest.TestCase):
         self.assertEqual(_dependency_gates.module_gates(absent, 'test_absent_unit.py'), ())
         self.assertEqual(_dependency_gates.module_flag_requirements(absent), {})
         self.assertEqual(_dependency_gates.module_flag_exclusions(absent), {})
+
+    def test_a_module_is_read_by_its_encoding_cookie_and_one_that_cannot_be_decoded_is_skipped(self) -> None:
+        """A test module or a module it imports is read as Python decodes it, by its encoding cookie (PEP 263);
+        a test module that does not decode so gates nothing, as one that does not parse, as
+        JarryShaw/DictDumper@ef0b736 pins it (#4319)."""
+        header = "import importlib.util\nN = 'json'\n"
+        conditions = ('importlib.util.find_spec(N) is not None', "importlib.util.find_spec('json') is not None")
+        cookie = b'# -*- coding: latin-1 -*-\n# \xe9\n'
+        rows = {
+            'a test module in latin-1': (cookie, {}, '', frozenset({'json'})),
+            'a test module that does not decode': (b'\xff\n', {}, '', None),
+            'a test module whose cookie names no codec': (b'# coding: nosuch\n', {}, '', None),
+            'a module it imports in latin-1': (
+                b'', {'other.py': cookie + b'X = 1\n'}, 'from tests import other\n', frozenset({'json'})),
+            'a module it never imports that does not decode': (
+                b'', {'other.py': b'X = 1\n# \xff\n'}, '', frozenset({'json'})),
+        }  # type: dict[str, tuple[bytes, dict[str, bytes], str, Optional[frozenset[str]]]]
+        caches = [value for value in vars(_dependency_gates).values() if hasattr(value, 'cache_clear')]
+        for index, (label, (prefix, files, body, reads)) in enumerate(rows.items()):
+            for condition in conditions:
+                with self.subTest(case=label, condition=condition):
+                    root = self.tmp_path / f'suite{index}{conditions.index(condition)}'
+                    tests = root / 'tests'
+                    tests.mkdir(parents=True)
+                    for name, data in {'__init__.py': b'', **files}.items():
+                        (tests / name).write_bytes(data)
+                    module = tests / 'test_read_unit.py'
+                    module.write_bytes(prefix + GATED.format(header=header + body, condition=condition).encode())
+                    flags = {} if reads is None else {'HAS_X': reads}
+                    inline = {} if reads is None else {condition: reads}
+                    with unittest.mock.patch.object(_tiers, 'ROOT', root), \
+                            unittest.mock.patch.object(_tiers, 'TESTS_ROOT', tests):
+                        for cache in caches:
+                            cache.cache_clear()
+                        try:
+                            self.assertEqual((_dependency_gates.module_flag_requirements(module),
+                                              _dependency_gates.module_inline_requirements(module),
+                                              len(_dependency_gates.module_gates(module, 'test_read_unit.py'))),
+                                             (flags, inline, 0 if reads is None else 1))
+                            self.assertEqual(_dependency_gates.flag_requirements(), {
+                                ('tests/test_read_unit.py', name): found
+                                for name, found in {**flags, **inline}.items()})
+                        finally:
+                            for cache in caches:
+                                cache.cache_clear()
 
     def test_an_unrecognised_flag_shape_resolves_to_nothing(self) -> None:
         """And :class:`DependencyGateCoverageTests` is what makes that a failure.
