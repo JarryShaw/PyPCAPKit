@@ -3,8 +3,11 @@ Version Compatibility
 
 .. module:: pcapkit.utilities.compat
 
-:mod:`pcapkit.utilities.compat` exports nothing: its ``__all__`` is empty, since
-:mod:`pcapkit` requires Python 3.11 or later (:issue:`3699`). On PyPy, importing it
+:mod:`pcapkit.utilities.compat` exports one name, :func:`scoped_set`, which
+backports to Python 3.11 to 3.13 the context-manager token
+:meth:`ContextVar.set <contextvars.ContextVar.set>` returns from 3.14
+(:issue:`4277`); every other name it once re-exported comes from the standard library,
+since :mod:`pcapkit` requires Python 3.11 or later (:issue:`3699`). On PyPy, importing it
 works around |aenum|_ failing to import because its ``aenum._common`` binds no
 ``NoneType``, by binding the name there and importing |aenum|_ again
 (:issue:`1958`). :mod:`pcapkit.utilities.exceptions` imports it first, so the
@@ -29,3 +32,21 @@ workaround runs before any module imports |aenum|_.
    Import each from the standard library instead: :mod:`pathlib`, the builtin
    :exc:`ModuleNotFoundError`, :class:`collections.abc.Collection` and
    :func:`functools.cached_property` (:issue:`4254`).
+
+.. function:: scoped_set(var, value)
+
+   Set the :class:`~contextvars.ContextVar` ``var`` to ``value`` for one ``with``
+   block, and reset it on leaving the block, an exception included::
+
+      with scoped_set(frame_depth, depth):
+          ...
+
+   The set happens at the call, and the block's ``as`` target is the
+   :class:`~contextvars.Token` it returns. From Python 3.14 this is
+   :meth:`ContextVar.set <contextvars.ContextVar.set>` itself, whose token is its
+   own context manager; below it, a backport that behaves the same. A
+   :mod:`pcapkit` module scopes a set through it rather than a ``try`` /
+   ``finally`` that resets the token, unless the set is conditional
+   (:issue:`4277`).
+
+   .. versionadded:: 1.13.0

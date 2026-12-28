@@ -62,6 +62,7 @@ from pcapkit.protocols.internet.ipv4.protocol import IPv4 as Protocol_IPv4
 from pcapkit.protocols.transport.tcp.protocol import TCP as Protocol_TCP
 from pcapkit.toolkit.pcap import _tls_segment
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import beholding
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import AttributeWarning, hold_warnings, warn
@@ -73,6 +74,7 @@ if TYPE_CHECKING:
 
     from pcapfile.protocols.network.ip import IP
     from pcapfile.structs import pcap_packet as Packet
+    from typing_extensions import TypeIs
 
     from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 
@@ -292,7 +294,7 @@ def ipv4_header(ipv4: 'IP') -> 'bytes':
     ) + _maybe_unhex(bytes(ipv4.opt))
 
 
-def _is_raw(layer: 'Any') -> 'bool':
+def _is_raw(layer: 'Any') -> 'TypeIs[bytes | bytearray | memoryview]':
     """Test if a decoded layer is in fact undecoded raw bytes.
 
     Args:
@@ -520,14 +522,12 @@ def _default_extension_header(protocol: 'int', data: 'bytes') -> 'Optional[tuple
     """
     # pylint: disable-next=protected-access
     klass = Protocol_IPv4._lookup_next_layer(Protocol_IPv4.__proto__, protocol)
-    token = beholding.set(True)
-    try:
-        header = Protocol_IPv4._parse_next_layer(  # pylint: disable=protected-access
-            klass, data, len(data), version=4, extension=False, alias=protocol, protocol=klass)
-    except Exception:  # as beholder does
-        return None
-    finally:
-        beholding.reset(token)
+    with scoped_set(beholding, True):
+        try:
+            header = Protocol_IPv4._parse_next_layer(  # pylint: disable=protected-access
+                klass, data, len(data), version=4, extension=False, alias=protocol, protocol=klass)
+        except Exception:  # as beholder does
+            return None
     nxt = getattr(header.info, 'next', None)  # none on a header short of its hint, kept as raw octets
     if nxt is None:
         return None

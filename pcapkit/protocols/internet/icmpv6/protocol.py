@@ -280,6 +280,7 @@ from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import (Rule, Rules, anomalous, engine_verdict, nonconforming,
                                            report)
 from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
@@ -9482,25 +9483,20 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
         """
         header = self.__header__
         with hold_warnings(hand_on=True) as trial:
-            reader = scapy_nd_option_reader.set(
-                (lambda option: self._read_nd_options([option])) if whole else None)
-            try:
-                with CaughtByCaller(ProtocolError):
-                    return super().unpack(
-                        length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
-            except ProtocolError:
-                trial.discard = True
-            finally:
-                scapy_nd_option_reader.reset(reader)
+            with scoped_set(scapy_nd_option_reader,
+                            (lambda option: self._read_nd_options([option])) if whole else None):
+                try:
+                    with CaughtByCaller(ProtocolError):
+                        return super().unpack(
+                            length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+                except ProtocolError:
+                    trial.discard = True
         self.__header__ = header
         self._file.seek(0)
         if whole:
             return super().unpack(length, **kwargs)
-        token = scapy_reads_captured.set(False)
-        try:
+        with scoped_set(scapy_reads_captured, False):
             return super().unpack(length, **kwargs)
-        finally:
-            scapy_reads_captured.reset(token)
 
     def _read_mobility_rtsolpr(self, data: 'bytes', *,
                                message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':

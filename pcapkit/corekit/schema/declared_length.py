@@ -31,6 +31,7 @@ import collections.abc
 import struct
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
@@ -161,8 +162,7 @@ def check_declared(data: 'Any', where: 'str', reread: 'Callable[[bytes], Any]',
     if octets is None or constructing.get() != 'fields':
         return octets
 
-    token = constructing.set(None)
-    try:
+    with scoped_set(constructing, None):
         with hold_warnings() as held:
             held.discard = True
             try:
@@ -189,8 +189,6 @@ def check_declared(data: 'Any', where: 'str', reread: 'Callable[[bytes], Any]',
             whole = replay_declared(read)
             if whole is None:
                 whole = rebuild(read)
-    finally:
-        constructing.reset(token)
 
     if whole != octets:
         raise ProtocolError(f'{where} __declared__ {octets.hex()} rebuilds as {whole.hex()}')

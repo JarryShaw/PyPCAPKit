@@ -218,6 +218,7 @@ from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_hel
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import Rule, Rules, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
@@ -2231,12 +2232,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                  f'the block, which holds {len(schema.packet_data)} octet(s); kept as captured',
                  ProtocolWarning, stacklevel=stacklevel())
         # NOTE: The layers below are told both lengths, as a PCAP frame tells them (#2653).
-        token = frame_length.set((data.captured_len, data.original_len))
-        try:
+        with scoped_set(frame_length, (data.captured_len, data.original_len)):
             return self._decode_next_layer(data, self._get_linktype(schema.interface_id),
                                            schema.captured_length)  # type: ignore[return-value]
-        finally:
-            frame_length.reset(token)
 
     def _read_block_spb(self, schema: 'Schema_SimplePacketBlock', *,
                         header: 'Schema_PCAPNG') -> 'Data_SimplePacketBlock':
@@ -2297,11 +2295,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                  f'exceeds the original length of {data.original_len}; kept as captured',
                  ProtocolWarning, stacklevel=stacklevel())
         # NOTE: The layers below are told both lengths, as a PCAP frame tells them (#2653).
-        token = frame_length.set((data.captured_len, data.original_len))
-        try:
+        with scoped_set(frame_length, (data.captured_len, data.original_len)):
             return self._decode_next_layer(data, self._get_linktype(0), data.captured_len)  # type: ignore[return-value]
-        finally:
-            frame_length.reset(token)
 
     def _read_block_nrb(self, schema: 'Schema_NameResolutionBlock', *,
                         header: 'Schema_PCAPNG') -> 'Data_NameResolutionBlock':
@@ -2479,12 +2474,9 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
                  f'the block, which holds {len(schema.packet_data)} octet(s); kept as captured',
                  ProtocolWarning, stacklevel=stacklevel())
         # NOTE: The layers below are told both lengths, as a PCAP frame tells them (#2653).
-        token = frame_length.set((data.captured_len, data.original_len))
-        try:
+        with scoped_set(frame_length, (data.captured_len, data.original_len)):
             return self._decode_next_layer(data, self._get_linktype(schema.interface_id),
                                            schema.captured_len)  # type: ignore[return-value]
-        finally:
-            frame_length.reset(token)
 
     def _read_block_systemd(self, schema: 'Schema_SystemdJournalExportBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_SystemdJournalExportBlock':

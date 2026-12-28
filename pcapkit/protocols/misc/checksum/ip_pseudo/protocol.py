@@ -80,6 +80,7 @@ from pcapkit.protocols.misc.checksum.ip_pseudo.data import IP_Pseudo as Data_IP_
 from pcapkit.protocols.misc.checksum.ip_pseudo.schema import IP_Pseudo as Schema_IP_Pseudo
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import (CaughtByCaller, FieldValueError, ProtocolError,
                                           UnsupportedCall)
@@ -87,6 +88,8 @@ from pcapkit.utilities.exceptions import (CaughtByCaller, FieldValueError, Proto
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
     from typing import IO, Any, Iterable, Literal, Mapping, NoReturn, Optional, Type
+
+    from typing_extensions import TypeIs
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH
@@ -417,7 +420,7 @@ class IP_Pseudo(ProtocolBase[Data_IP_Pseudo, Schema_IP_Pseudo],
         }
 
     @staticmethod
-    def _is_ipv6(address: 'IPv4Address | IPv6Address') -> 'bool':
+    def _is_ipv6(address: 'IPv4Address | IPv6Address') -> 'TypeIs[IPv6Address]':
         """Tell whether ``address`` selects the IPv6 layout."""
         return isinstance(address, ipaddress.IPv6Address)
 
@@ -764,25 +767,20 @@ def compute_upper(ip: 'Schema_IPv4 | Schema_IPv6') -> 'Optional[bytes]':
     if before:
         # NOTE: Quietly, as the IP layer parses these octets again and reports
         # what they carry; a refusal leaves the checksum pending (#2824).
-        token = rebuilding.set(True)
-        try:
-            with CaughtByCaller(ProtocolError, FieldValueError):
-                packet = (IPv4 if isinstance(ip, Schema_IPv4) else IPv6)(ip.pack())
-                pseudo = IP_Pseudo.from_fields(ip=packet)
-                if pseudo._upper(packet) != (code, before):  # pylint: disable=protected-access
-                    return None
-        except (ProtocolError, FieldValueError):
-            return None
-        finally:
-            rebuilding.reset(token)
+        with scoped_set(rebuilding, True):
+            try:
+                with CaughtByCaller(ProtocolError, FieldValueError):
+                    packet = (IPv4 if isinstance(ip, Schema_IPv4) else IPv6)(ip.pack())
+                    pseudo = IP_Pseudo.from_fields(ip=packet)
+                    if pseudo._upper(packet) != (code, before):  # pylint: disable=protected-access
+                        return None
+            except (ProtocolError, FieldValueError):
+                return None
     elif isinstance(ip, Schema_IPv4):
         # NOTE: The header is parsed back for a source route's destination,
         # quietly, as the IPv4 layer parses it again (cf. rebuilding).
-        token = rebuilding.set(True)
-        try:
+        with scoped_set(rebuilding, True):
             header = IPv4(ip.pack()[:ip.vihl['ihl'] * 4])
-        finally:
-            rebuilding.reset(token)
         # NOTE: The upper layer puts its own length in the pseudo-header.
         pseudo = IP_Pseudo.from_fields(ip=header, protocol=code, upper_length=0)
     else:

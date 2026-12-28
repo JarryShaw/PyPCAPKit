@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import replay_declared
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import constructing, frame_depth, frame_length, replayed_missing
 
 if TYPE_CHECKING:
@@ -634,11 +635,8 @@ def carry_framing(framing: 'Optional[int]', octets: 'int', declared: 'bool' = Tr
     if framing is None:
         yield
         return
-    token = _framing_cut.set(Cut('payload', framing - octets, 'framing' if declared else 'capture'))
-    try:
+    with scoped_set(_framing_cut, Cut('payload', framing - octets, 'framing' if declared else 'capture')):
         yield
-    finally:
-        _framing_cut.reset(token)
 
 
 def fill_short_options(data: 'Any', options: 'Any', size: 'int', zero: 'tuple[Any, Any]',

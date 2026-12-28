@@ -25,6 +25,7 @@ from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_O
                                                      SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
@@ -2140,14 +2141,9 @@ class NDOptionField(OptionField[NDOption]):
         .. versionadded:: 1.10.0
 
         """
-        cut = _scapy_cut_list.set(_scapy_capture_cut(packet))
-        refusals, end = _scapy_refusals.set({}), _scapy_list_end.set(None)
-        try:
+        with (scoped_set(_scapy_cut_list, _scapy_capture_cut(packet)), scoped_set(_scapy_refusals, {}),
+              scoped_set(_scapy_list_end, None)):
             return super().unpack(buffer, packet)
-        finally:
-            _scapy_list_end.reset(end)
-            _scapy_refusals.reset(refusals)
-            _scapy_cut_list.reset(cut)
 
     def _read_by_length(self, file: 'Any', option: 'NDOption', schema: 'Type[NDOption]',
                         packet: 'dict[str, Any]', offset: 'int', length: 'int', where: 'str') -> 'NDOption':
@@ -2248,11 +2244,8 @@ class NDOptionField(OptionField[NDOption]):
         refused = not whole or self._scapy_refused_past(file, packet, length - fields, refusals)
         if past and refused:
             return self._scapy_read_to_length(file, schema, packet, offset, length, where)
-        to_length = _scapy_to_length.set(refused)
-        try:
+        with scoped_set(_scapy_to_length, refused):
             option = super()._read_by_length(file, option, schema, packet, offset, length, where)
-        finally:
-            _scapy_to_length.reset(to_length)
         if not refused:
             _scapy_cut_list.set(True)
         return option
@@ -2288,21 +2281,19 @@ class NDOptionField(OptionField[NDOption]):
             return refusals[start]
         probed = []  # type: list[int]
         refused = False
-        token, cut = _scapy_probed.set(probed), _scapy_cut_list.set(True)
-        try:
-            with hold_warnings() as held, CaughtByCaller(ProtocolError):
-                held.discard = True
-                area = dict(packet, __length__=length)
-                OptionField.unpack(self(area), file, area)
-        except _ScapyListAhead as ahead:
-            refused = ahead.refused
-        except ProtocolError:
-            refused = True
-        finally:
-            _scapy_cut_list.reset(cut)
-            _scapy_probed.reset(token)
-            file.seek(start)
-            file.short = short
+        with scoped_set(_scapy_probed, probed), scoped_set(_scapy_cut_list, True):
+            try:
+                with hold_warnings() as held, CaughtByCaller(ProtocolError):
+                    held.discard = True
+                    area = dict(packet, __length__=length)
+                    OptionField.unpack(self(area), file, area)
+            except _ScapyListAhead as ahead:
+                refused = ahead.refused
+            except ProtocolError:
+                refused = True
+            finally:
+                file.seek(start)
+                file.short = short
         refusals.update(dict.fromkeys(probed, refused))
         return refused
 
@@ -2338,12 +2329,9 @@ class NDOptionField(OptionField[NDOption]):
         file.seek(offset)
         file.short = False
         _scapy_cut_list.set(True)
-        token = _scapy_to_length.set(True)
-        try:
+        with scoped_set(_scapy_to_length, True):
             option = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
             return super()._read_by_length(file, option, schema, packet, offset, length, where)
-        finally:
-            _scapy_to_length.reset(token)
 
     def _mimic_length(self, option: 'NDOption', mismatch: 'LengthMismatch') -> 'LengthMimic':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.

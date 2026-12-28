@@ -33,6 +33,7 @@ from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities import config
+from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.exceptions import FieldValueError, NoDefaultValue, ProtocolError
 
 __all__ = ['Field']
@@ -113,11 +114,8 @@ def _zero_pad_budget() -> 'Iterator[list[int]]':
 
     """
     ledger = [0, 0]
-    token = _zero_pad_ledger.set(ledger)
-    try:
+    with scoped_set(_zero_pad_ledger, ledger):
         yield ledger
-    finally:
-        _zero_pad_ledger.reset(token)
 
 
 @contextlib.contextmanager
