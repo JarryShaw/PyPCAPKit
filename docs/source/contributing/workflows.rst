@@ -2095,11 +2095,21 @@ requiring nothing:
   its own, so a reach routed through other code is not read either: another module's
   attribute other than those named here, as ``timeit.gc``, a frame's ``f_builtins``, and
   a string another module runs, as ``timeit.timeit`` does. ``patch.multiple`` given a
-  string target reads as setting a member of :mod:`sys` or of the import machinery only
-  where it is a part of the probe's chain, ``__import__``, what ``**`` gives or, on
-  ``'sys'``, ``modules``, and a builtin the import machinery loads only where the string
-  names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads
-  (:issue:`4299`);
+  string target, or a name bound once to one as for ``patch.dict``, reads as setting a
+  member of :mod:`sys` or of the import machinery only where it is a part of the probe's
+  chain, ``__import__``, what ``**`` gives or, on a string naming :mod:`sys`,
+  ``'os.sys'`` too, ``modules``, and a builtin the import machinery loads only where the
+  string names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads as a
+  decorator (:issue:`4299`, :issue:`4302`). A ``patch.multiple`` of :mod:`sys`, of the
+  import machinery or of a target the scan cannot spell, as a string, a name it cannot
+  trace or a starred argument, run on import other than as a decorator, as by
+  ``start()``, ``__enter__()`` or ``with``, refuses whatever it sets, and given
+  ``modules``, one of such a string or starred argument refuses as a decorator too
+  (:issue:`4302`). Every probe refuses where the module, as it is imported, imports
+  :mod:`site`, whose ``addsitedir`` adds to ``sys.path``, or gives a call a string naming
+  it, as ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in a
+  module, and beyond it any argument or a name bound once to such a string
+  (:issue:`4305`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;
 * a flag or name bound more than once, or one, or the module a flag is read through,

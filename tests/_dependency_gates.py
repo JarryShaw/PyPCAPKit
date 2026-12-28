@@ -275,11 +275,23 @@ rather than remembered:
    JarryShaw/DictDumper#550 bounds its own, so a reach routed through other code
    is not read either: another module's attribute other than those named here, as
    ``timeit.gc``, a frame's ``f_builtins``, and a string another module runs, as
-   ``timeit.timeit`` does. ``patch.multiple`` given a string target reads as
-   setting a member of :mod:`sys` or of the import machinery only where it is a
-   part of the probe's chain, ``__import__``, what ``**`` gives or, on ``'sys'``,
-   ``modules``, and a member of :data:`_MACHINERY_BUILTINS` only where the string
-   names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads (#4299).
+   ``timeit.timeit`` does. ``patch.multiple`` given a string target, or a name
+   bound once to one as for ``patch.dict``, reads as setting a member of
+   :mod:`sys` or of the import machinery only where it is a part of the probe's
+   chain, ``__import__``, what ``**`` gives or, on a string naming :mod:`sys`,
+   ``'os.sys'`` too, ``modules``, and a member of :data:`_MACHINERY_BUILTINS` only
+   where the string names :mod:`builtins`, so
+   ``patch.multiple('sys', meta_path=[])`` reads as a decorator (#4299, #4302). A
+   ``patch.multiple`` of :mod:`sys`, of the import machinery or of a target the
+   scan cannot spell, as a string, a name it cannot trace or a starred argument,
+   run on import other than as a decorator, as by ``start()``, ``__enter__()`` or
+   ``with``, refuses every probe whatever it sets, and given ``modules``, one of
+   such a string or starred argument refuses as a decorator too (#4302). Every
+   probe refuses where the module, as it is imported, imports :mod:`site`, whose
+   ``addsitedir`` adds to ``sys.path``, or gives a call a string naming it, as
+   ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in
+   a module, and beyond it any argument or a name bound once to such a string
+   (#4305).
    Read as setting nothing, beyond DictDumper, are a namespace only read by an
    item, ``in``, a reading method or call, and a constant or a ``lambda`` of
    one stored under any name. A store's name reads through a parameter every
@@ -2160,6 +2172,16 @@ class _Trust:
             return any(imported.get(name) != frozenset({'gc'}) or not all(leaving(use) for use in uses.get(name, ()))
                        for name in names)
 
+        def siting(node: 'ast.AST') -> 'bool':
+            """Whether ``node`` imports :mod:`site`, or gives a call a string naming it, as
+            JarryShaw/DictDumper@ff85eb6 reads them, and beyond it as any argument, a name bound once to one too
+            (#4305)."""
+            if isinstance(node, ast.Call):
+                return any(named(_constant_of(arg, bound)).partition('.')[0] == 'site' for arg in (
+                    *node.args, *(keyword.value for keyword in node.keywords)))
+            return (isinstance(node, ast.Import) and any(alias.name.partition('.')[0] == 'site' for alias in node.names)
+                    or isinstance(node, ast.ImportFrom) and not node.level and node.module == 'site')
+
         raw = list(_walked(self._tree))
         called = {id(node.func) for node in raw if isinstance(node, ast.Call) and node.args}
         spelt = frozenset(node.value if isinstance(node, ast.Constant) else node.attr for node in raw if isinstance(
@@ -2216,6 +2238,15 @@ class _Trust:
                     read(use, seen | {target.id}) for use in uses.get(target.id, ()))) for target in targets) and (
                 not isinstance(parent, ast.NamedExpr) or read(parent, seen))
 
+        decorating = {id(deco) for node in _walked(tree) for deco in getattr(node, 'decorator_list', ())}
+
+        def system(node: 'Optional[ast.AST]') -> 'bool':  # sys, or a string that may name it or the machinery
+            node = _constant_of(node, bound)  # a name bound once to a string is it; one not traced, or starred, any
+            if isinstance(node, (*_STRINGS, ast.Starred)) or isinstance(node, ast.Name) and self._reach(node) is None:
+                return any(path.partition('.')[0] in ('sys', 'importlib', '*')
+                           for path in _also(frozenset({named(node)})))
+            return under(node, 'sys')  # an object under importlib refuses already, whatever it sets
+
         for node in _walked(tree):
             if isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
                 if isinstance(node, ast.Attribute):
@@ -2232,6 +2263,7 @@ class _Trust:
                 found.add('*')  # written, passed on, held or returned, any reader may be rebound (#4252, #4267)
             if collecting(node):
                 found.add('*')  # what gc finds, any namespace among it, may rebind any reader (#4290)
+            spoiled = spoiled or siting(node)  # whose addsitedir and main add to sys.path, run .pth files (#4305)
             if not isinstance(node, ast.Call):
                 continue
             method = _patch_method(node, patchers)
@@ -2244,14 +2276,16 @@ class _Trust:
                 pairs = [(owner, named(name)) for owner, name in self._setting(node, setters)]
                 if any(name == '*' and not foreign(owner) for owner, name in pairs):
                     found.add('*')  # a name the scan cannot spell may rebind any reader (#4252)
+            if method == 'multiple' and id(node) not in decorating and system(target):
+                spoiled = True  # in force as the module is imported, whatever it sets (#4302)
             for owner, name in pairs:
                 if name != '*' or under(owner, 'importlib', unknown=True) or under(owner, 'builtins') or builtin(owner):
                     found.add(name)
                 spoiled = spoiled or under(owner, 'importlib') or under(owner, f'sys.{name}') or (
                     (name == '*' or name in _PROBED) and under(owner, 'sys')) or owner is not None and (
                     machinery(owner, name) or isinstance(owner, ast.Constant) and machinery(None, name, named(owner)))
-            if method in ('', 'dict'):
-                spelt = named(target)
+            if method in ('', 'dict'):  # patch.dict by a name bound once to a string too, as _written reads it (#4305)
+                spelt = named(target if method == '' else _constant_of(target, bound))
                 if spelt != '*':
                     found.add(spelt.rpartition('.')[2])
                 where, _, name = spelt.rpartition('.')
@@ -3723,6 +3757,15 @@ def _mapping_keys(values: 'Optional[ast.expr]', keywords: 'Iterable[ast.keyword]
     return keys
 
 
+def _constant_of(node: 'Optional[ast.AST]',
+                 bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'Optional[ast.AST]':
+    """``node``, or the constant a name ``node`` is bound to where it is bound once, to one, as a string target of
+    ``patch.dict`` or ``patch.multiple``, or one naming :mod:`site` a call is given, is read through such a name
+    (#4302, #4305)."""
+    values = bound.get(node.id, ()) if isinstance(node, ast.Name) else ()
+    return values[0] if len(values) == 1 and isinstance(values[0], ast.Constant) else node
+
+
 @functools.lru_cache(maxsize=None)
 def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '',
              importing: 'bool' = False) -> 'frozenset[str]':
@@ -3742,8 +3785,7 @@ def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '',
     for node in _walked(tree):
         if isinstance(node, ast.Call) and _patch_method(node, patchers) == 'dict':
             given = _argument(node, 0, 'in_dict')
-            values = bound.get(given.id, ()) if isinstance(given, ast.Name) else ()
-            target = values[0] if len(values) == 1 and isinstance(values[0], ast.Constant) else given
+            target = _constant_of(given, bound)
             named = _spelt(target, own)
             if ((named is not None and named.rpartition('.')[2] == 'modules'
                  or named is None and given is not None and not _mapping(target, bound, tables, tree))
@@ -3790,7 +3832,8 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
               bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'bool':
     """Whether ``node`` may replace ``sys.modules`` whole, beyond DictDumper: a ``setattr``, ``__setattr__`` or
     ``patch.object`` of :mod:`sys`, reached through an import, by ``'modules'`` or a name the scan cannot spell;
-    ``patch.multiple`` of it, or of a string naming it, given ``modules`` or ``**``; ``patch`` given the string
+    ``patch.multiple`` of it, of a string naming it, ``'os.sys'`` too, through a name bound once to one, or of a
+    string the scan cannot spell or a starred target, given ``modules`` or ``**``; ``patch`` given the string
     ``sys.modules``; or an item store, ``operator.setitem`` or ``dict.__setitem__``, by a name bound once to it
     too, ``update``, ``|=``, ``__ior__``, ``setdefault`` or ``patch.dict`` of its ``__dict__`` or ``vars``, or a
     name bound once to one, setting ``modules`` or any key."""
@@ -3834,8 +3877,10 @@ def _replaced(node: 'ast.AST', patchers: 'Mapping[str, frozenset[str]]', setters
     target, name = _argument(node, 0, 'target'), _argument(node, 1, 'attribute')
     if method == 'object' or method is None and _tiers.referenced(func, _SETTERS, setters):
         return system(target) and _spelt(name, own) in ('modules', None)
-    if method == 'multiple':
-        return (system(target) or _spelt(target, own) == 'sys') and any(
+    if method == 'multiple':  # a string naming sys, as 'os.sys', by a name too, or one not spelt (#4302)
+        given = _constant_of(target, bound)
+        spelt = None if isinstance(given, ast.Starred) else _spelt(given, own) if isinstance(given, _STRINGS) else ''
+        return (system(target) or spelt is None or _as_sys(spelt.replace(':', '.')) == 'sys') and any(
             keyword.arg in ('modules', None) for keyword in node.keywords)
     if method == '':
         return _spelt(target, own) == 'sys.modules'
@@ -4275,7 +4320,8 @@ def _blocks(node: 'ast.AST', parent: 'Optional[ast.AST]', parents: 'dict[int, as
             bound: 'ast.Module') -> 'bool':
     """Whether ``node``, ``sys.modules`` or a name of it, is reached only to set entries to what :func:`holds no
     module <_none>`: an item of it assigned one, or ``patch.dict``, ``update`` called on it or ``dict.update``
-    given it, otherwise given only such values, as ``mock.patch.dict(sys.modules, {'pcap': None})``."""
+    given it, otherwise given only such values, as ``mock.patch.dict(sys.modules, {'pcap': None})``; a starred
+    target of ``patch.dict`` blocks nothing (#4302)."""
     if isinstance(parent, ast.Subscript) and isinstance(parent.ctx, ast.Store) and parent.value is node:
         statement = parents.get(id(parent))
         return (isinstance(statement, ast.Assign) and statement.targets == [parent]
@@ -4286,7 +4332,8 @@ def _blocks(node: 'ast.AST', parent: 'Optional[ast.AST]', parents: 'dict[int, as
         call, given = parent, 1
     if not (isinstance(call, ast.Call) and (
             given == 0 and call.func is parent
-            or given and call.args and call.args[0] is node and isinstance(call.func, ast.Attribute)
+            or given and call.args and call.args[0] is node and not isinstance(node, ast.Starred)
+            and isinstance(call.func, ast.Attribute)
             and (call.func.attr == 'dict' and _dotted(call.func).endswith('patch.dict')
                  or call.func.attr == 'update' and _dotted(call.func) == 'dict.update'))):
         return False
@@ -5238,14 +5285,16 @@ def _dict_reaches(node: 'Optional[ast.AST]', own: 'str', owners: '_Owners',
 
 def _dict_keys(call: 'ast.Call') -> 'frozenset[str]':
     """The keys ``patch.dict`` ``call`` sets: each keyword but its options, and each string key of a dict display
-    given as ``values``; ``*`` for any other ``values``, a ``**``, or a ``clear`` that may be true."""
+    given as ``values``; ``*`` for any other ``values``, a ``**``, a ``clear`` that may be true, or a starred
+    argument, which may give either (#4302)."""
     values = call.args[1] if len(call.args) > 1 else next(
         (keyword.value for keyword in call.keywords if keyword.arg == 'values'), None)
     keys = _mapping_keys(values, (keyword for keyword in call.keywords
                                   if keyword.arg not in ('in_dict', 'values', 'clear')))
     clear = call.args[2] if len(call.args) > 2 else next(
         (keyword.value for keyword in call.keywords if keyword.arg == 'clear'), None)
-    if clear is not None and not (isinstance(clear, ast.Constant) and not clear.value):
+    if clear is not None and not (isinstance(clear, ast.Constant) and not clear.value) or any(
+            isinstance(arg, ast.Starred) for arg in call.args):
         keys.add('*')
     return frozenset(keys)
 
