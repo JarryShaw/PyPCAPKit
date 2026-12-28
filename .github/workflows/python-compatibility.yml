@@ -242,7 +242,8 @@ jobs:
               util/release_tiers.py util/release_upload.py util/run_unittest_leg.py \
               util/shipped_names.py util/stable_branch.py util/superseded.py \
               util/sync_develop.py util/update_python_versions.py util/vendor_code_changed.py \
-              util/vendor_test_gate.py util/verdict_covers_checkout.py util/wheel_rename.py > "$log" 2>&1; then
+              util/vendor_test_gate.py util/verdict_covers_checkout.py util/wheel_rename.py \
+              util/wontfix_ledger.py > "$log" 2>&1; then
             cat "$log"
             count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
             first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
