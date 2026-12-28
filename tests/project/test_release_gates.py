@@ -3387,6 +3387,7 @@ class TestTheExpressionEvaluator(unittest.TestCase):
         """
         self.assertTrue(self.evaluate("${{ 'SUCCESS' == 'success' }}"))
         self.assertTrue(self.evaluate("${{ startsWith('V1.5.0', 'v') }}"))
+        self.assertTrue(self.evaluate("${{ startsWith('v1.5.0', 'V') }}"))
 
     def test_a_string_never_equals_a_boolean(self) -> None:
         """``'true' == true`` is false in Actions: mixed types are cast to a
@@ -3424,6 +3425,8 @@ class TestTheExpressionEvaluator(unittest.TestCase):
             with self.subTest(condition=condition):
                 with self.assertRaises(UnsupportedExpression):
                     self.evaluate(condition)
+        with self.assertRaises(UnsupportedExpression):
+            evaluate_condition('steps.x.outcome', {'matrix': {}})
 
     def test_contains_over_a_fromjson_array_is_a_membership_test(self) -> None:
         """Neither function appears in the workflow. Both are implemented so
@@ -3436,7 +3439,12 @@ class TestTheExpressionEvaluator(unittest.TestCase):
                      'needs.version_check.result) }}')
         self.assertTrue(self.evaluate(condition, version_check='skipped'))
         self.assertFalse(self.evaluate(condition, version_check='failure'))
+        self.assertFalse(self.evaluate('${{ contains(fromJSON(\'["success"]\'), \'succ\') }}'))
         self.assertTrue(self.evaluate("${{ contains('conda-1.5.0+0', 'conda-') }}"))
+
+    def test_case_returns_its_default_when_no_predicate_holds(self) -> None:
+        """Compared with a non-empty default: ``null``, as a dropped default would read, equals ``''``."""
+        self.assertTrue(evaluate_condition("${{ case(a.d == 'x', 'yes', 'no') == 'no' }}", {'a': {}}))
 
     def test_always_is_true_and_cancelled_comes_from_the_scenario(self) -> None:
         self.assertTrue(self.evaluate('${{ always() }}'))
@@ -3444,15 +3452,19 @@ class TestTheExpressionEvaluator(unittest.TestCase):
         self.assertFalse(self.evaluate('${{ !cancelled() }}', cancelled=True))
 
     def test_a_status_function_no_scenario_models_raises(self) -> None:
-        """``success()`` and ``failure()`` are parsed and not answered.
+        """``success()`` and ``failure()`` are parsed and not answered, nor is
+        ``cancelled()`` in a context that leaves it out.
 
-        No gate in this workflow calls either, and a fabricated answer would
-        decide a scenario row that nothing had modelled. Raising says so;
+        No gate in this workflow calls the first two, and a fabricated answer
+        would decide a scenario row that nothing had modelled. Raising says so;
         the fix would be to give :func:`release_context` a knob for it.
 
         """
         with self.assertRaises(UnsupportedExpression):
             self.evaluate('${{ success() }}')
+        for condition in ('${{ cancelled() }}', '${{ failure() }}'):
+            with self.subTest(condition=condition), self.assertRaises(UnsupportedExpression):
+                evaluate_condition(condition, {})
 
     def test_a_doubled_quote_inside_a_literal_is_one_literal(self) -> None:
         self.assertTrue(self.evaluate("${{ 'it''s' == 'IT''S' }}"))
@@ -3476,6 +3488,7 @@ class TestTheExpressionEvaluator(unittest.TestCase):
                           '${{ toJSON(needs) }}',               # not in the subset
                           '${{ needs.version_check.result == }}',
                           '${{ startsWith(github.ref_name) }}',  # wrong arity
+                          "${{ case(true, 'a', false, 'b') }}",  # no default
                           "${{ 'a' }} && ${{ 'b' }}"):          # a template, not an expression
             with self.subTest(condition=condition):
                 with self.assertRaises(UnsupportedExpression):

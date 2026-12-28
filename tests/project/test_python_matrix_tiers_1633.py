@@ -63,7 +63,7 @@ if TYPE_CHECKING:
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / '.github' / 'workflows'
 
-#: The tiers, from .github/python-versions.toml (#1660); empty if it is missing.
+#: The tiers, from .github/python-versions.toml (#1660); empty if util/python_versions.py is missing.
 try:
     TIERS = versions_script().load()
 except AssertionError:  # pragma: no cover

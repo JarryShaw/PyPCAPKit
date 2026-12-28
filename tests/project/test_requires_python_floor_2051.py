@@ -35,7 +35,7 @@ from tests import _workflows
 from tests.project.test_python_matrix_tiers_1633 import legs
 from tests.project.test_python_versions_1660 import legs as expand
 from tests.project.test_python_versions_1660 import live_outputs, resolve
-from tests.project.test_release_gates import NULL, STATUS, evaluate_condition, parse_condition
+from tests.project.test_release_gates import NULL, STATUS, UnsupportedExpression, evaluate_condition, parse_condition
 
 try:
     import tomllib
@@ -482,7 +482,8 @@ class UtilFloorSetTests(unittest.TestCase):
         legs_of = {'strategy': {'matrix': {'python-version': ['3.8', '3.15']}}}
         covered = {'strategy': {'matrix': {'python-version': ['3.8', '3.15'],
                                            'include': [{'python-version': '3.15', 'coverage': True}]}}}
-        watcher = dict(latest, id='w', **{'with': dict(latest['with'], **{'update-environment': False})})
+        aside = dict(latest, **{'with': dict(latest['with'], **{'update-environment': False})})
+        watcher = dict(aside, id='w')
         by_path = {'run': '"$W" util/bump_version.py', 'env': {'W': '${{ steps.w.outputs.python-path }}'}}
         for steps, job, expected in (
                 ([{'run': 'python3 util/bump_version.py'}], {}, {'image'}),
@@ -501,8 +502,12 @@ class UtilFloorSetTests(unittest.TestCase):
                 ([latest, conda, {'run': '"${pythonLocation}/bin/python" util/bump_version.py',
                                   'shell': 'bash -el {0}'}], {}, {'latest'}),
                 ([{'run': '"${pythonLocation}/bin/python" util/bump_version.py'}], {}, {'unset pythonLocation'}),
+                ([dict(latest, **{'if': "${{ steps.c.outcome == 'success' }}"}),
+                  {'run': '"${pythonLocation}/bin/python" util/bump_version.py'}], {},
+                 {'latest', 'unset pythonLocation'}),
                 ([{'run': '"$(command -v python || command -v python3)" util/bump_version.py ktlo'}], {}, {'image'}),
                 ([watcher, by_path], {}, {'latest'}),
+                ([aside, {'run': 'python3 util/bump_version.py'}], {}, {'image'}),
                 ([{'run': '"$W" util/bump_version.py'}], {}, {'unplaced W'}),
                 ([latest, {'run': '"$(command -v python3)" util/bump_version.py'}], {},
                  {'unplaced "$(command -v python3)"'}),
@@ -527,6 +532,33 @@ class UtilFloorSetTests(unittest.TestCase):
             {'run': 'python3 util/stable_branch.py'}, {'run': 'python3 util/python_versions.py'}]}}}}
         self.assertEqual(floor_set(documents, '3.15'),
                          {'util/stable_branch.py', 'util/sync_develop.py', 'util/_actions.py'})
+
+
+class ConditionTests(unittest.TestCase):
+    """#4300: :func:`outcomes` reads each ``if:`` form as it can hold on a leg, and raises on one outside
+    :func:`~tests.project.test_release_gates.parse_condition`'s subset, as JarryShaw/DictDumper@89c9729 pins."""
+
+    def test_each_form_reads_as_it_can_hold(self) -> None:
+        leg = {'python-version': '3.8', 'os': 'ubuntu-latest'}
+        for condition, expected in ((None, {True}), (True, {True}), (False, {False}), ('false', {False}),
+                                    ("${{ matrix.python-version == '3.8' }}", {True}),
+                                    ("matrix.python-version != '3.8'", {False}),
+                                    ('${{ always() }}', {True}), ('${{ !cancelled() }}', {True, False}),
+                                    ("${{ failure() && steps.r.outcome == 'failure' }}", {True, False}),
+                                    ('${{ fromJSON(steps.v.outputs.ok) }}', {True, False}),
+                                    ("${{ startsWith(github.ref, 'refs/tags/') }}", {True, False}),
+                                    ("${{ contains(matrix.os, 'UBUNTU') }}", {True}),
+                                    ("${{ contains(fromJSON('[1, 2]'), 3) || !(matrix.os) }}", {False}),
+                                    ("${{ case(matrix.coverage, 'yes', '') == '' && 0 == '' }}", {True})):
+            with self.subTest(condition=condition):
+                self.assertEqual(outcomes(condition, leg), expected)
+
+    def test_a_form_outside_the_subset_raises(self) -> None:
+        for condition in ('${{ toJSON(github) }}', '${{ case(true, 1) }}', '${{ always(1) }}',
+                          '${{ github.ref == }}', '${{ (github.ref }}', "${{ github.ref 'x' }}", '${{ a ~ b }}',
+                          '${{ && }}', "${{ github.ref }} == ${{ 'x' }}"):
+            with self.subTest(condition=condition), self.assertRaises(UnsupportedExpression):
+                outcomes(condition, {})
 
 
 if __name__ == '__main__':
