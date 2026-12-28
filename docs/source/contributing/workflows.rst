@@ -2103,18 +2103,19 @@ requiring nothing:
   string names :mod:`builtins`, so ``patch.multiple('sys', meta_path=[])`` reads as a
   decorator (:issue:`4299`, :issue:`4302`). A ``patch.multiple`` of :mod:`sys`, of the
   import machinery or of a target the scan cannot spell, as a string, a name it cannot
-  trace or a starred argument, run on import other than as a decorator, as by
+  trace, a ``:=`` or a starred argument, run on import other than as a decorator, as by
   ``start()``, ``__enter__()`` or ``with``, refuses whatever it sets, and given
   ``modules``, one of such a target refuses as a decorator too (:issue:`4302`,
-  :issue:`4312`); so does a ``patch.dict`` of a target the scan cannot spell that is no
-  mapping, whether or not the module spells ``modules`` (:issue:`4312`). Every probe
-  refuses where the module, as it is imported, imports
+  :issue:`4312`, :issue:`4315`); so does a ``patch.dict`` of a target the scan cannot
+  spell that is no mapping, whether or not the module spells ``modules``
+  (:issue:`4312`). Every probe refuses where the module, as it is imported, imports
   :mod:`site`, whose ``addsitedir`` adds to ``sys.path``, or gives a call a string naming
   it, as ``__import__('site')``, shapes JarryShaw/DictDumper@ff85eb6 reads anywhere in a
   module, and beyond it any argument or a name bound once to such a string
   (:issue:`4305`), or to such a name in turn, as ``S2 = S``, and a string built in place
-  whose start the scan spells as the start of such a name, as ``f's{k}'``; one whose
-  start it cannot spell reads, as a name it cannot spell does. An import under any
+  whose start the scan spells as the start of such a name, as ``f's{k}'``, or
+  ``f'{S}'`` through such a name or a ``:=`` (:issue:`4315`); one whose start it
+  cannot spell reads, as a name it cannot spell does. An import under any
   ``if``, as ``if TYPE_CHECKING:``, refuses too, as the scan reads every arm as run
   (:issue:`4312`);
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
