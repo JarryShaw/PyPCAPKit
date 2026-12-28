@@ -2003,10 +2003,14 @@ requiring nothing:
 * a probe called by a name or chain not bound only by imports of it, or once to one or
   to a ``getattr`` of one by a constant name, or one the module may rebind or redirect
   on import, through a part of that chain, a ``__class__``, ``__code__`` or
-  ``__import__``, :mod:`importlib`, ``sys.modules`` or what an import searches, reached
-  by ``getattr``, ``vars()``, ``__dict__``, ``__import__``, ``import_module``,
-  ``functools.partial``, ``__setattr__`` or a method such as ``update`` too, or by a
-  store into its own namespace, unless each is by a constant key into ``globals()``,
+  ``__import__``, :mod:`importlib`, ``_imp`` or :mod:`zipimport` (:issue:`4290`),
+  a builtin the import machinery loads, as ``isinstance``, set on what may be
+  :mod:`builtins`, as ``print.__self__``, ``inspect.builtins`` or ``enum.bltns``
+  (:issue:`4292`), ``sys.modules`` or what an import searches, reached by ``getattr``,
+  ``vars()``, ``__dict__``, ``__import__``, ``import_module``, by any name, as
+  ``resolve_name`` and ``locate`` are too (:issue:`4292`), ``functools.partial``,
+  ``__setattr__`` or a method such as ``update`` too, or by a store into its own
+  namespace, unless each is by a constant key into ``globals()``,
   ``vars()`` or ``locals()`` naming no part of that chain, as
   JarryShaw/DictDumper@ff85eb6 reads it (:issue:`4241`); a
   namespace of :mod:`sys` or :mod:`importlib`, a value out of it or out of
@@ -2025,18 +2029,25 @@ requiring nothing:
   (:issue:`4251`). A reader refuses where the module binds its name in any scope, and
   every reader where a ``setattr`` names what the scan cannot spell on anything but a
   chain off an import other than :mod:`builtins`, or the namespace of :mod:`builtins` is
-  bound, or used other than read as below. Every probe refuses where a name an import
-  binds to :mod:`sys`, :mod:`os`, :mod:`importlib` or a module under it is bound again
-  in any scope, as a ``lambda``'s or a ``def``'s parameter (:issue:`4267`). It refuses
-  where a star import may bind the probe's head, and a star import leaves no reader
-  trusted. It refuses where the module uses a namespace whose owner the scan cannot
-  trace to an import, as ``print.__self__.__dict__``, other than to load an item of it,
-  call ``get``, ``copy``, ``keys``, ``values``, ``items``, ``__getitem__`` or
-  ``__contains__`` on it, test ``in`` it or take its ``len``, or to bind it, as
+  bound, or used other than read as below, or :mod:`gc` is imported or a call is given a
+  string spelling it, as ``import_module('gc')``, unless only imported and used to call
+  a member giving out no object, as ``gc.collect()``, or to write one, which rebinds no
+  namespace; a bare load or an attribute off one, as ``gc.collect.__self__``, reaches it
+  (:issue:`4290`). Every probe refuses where a name an import binds to :mod:`sys`,
+  :mod:`os`, :mod:`importlib` or a module under it, ``_imp`` and :mod:`zipimport`
+  among them, or to a member of any but :mod:`os`, as ``from sys import meta_path``, is
+  bound again in any scope, as a ``lambda``'s or a ``def``'s parameter (:issue:`4267`,
+  :issue:`4290`). It refuses where a star import may bind the probe's head, and a star
+  import leaves no reader trusted. It refuses where the module uses a namespace whose
+  owner the scan cannot trace to an import, as ``print.__self__.__dict__``, other than
+  to load an item of it or call ``get`` or ``__getitem__`` on it by a key the scan
+  spells, call ``keys`` or ``__contains__`` on it, take a ``copy`` read so and not
+  bound (:issue:`4292`), test ``in`` it or take its ``len``, or to bind it, as
   DictDumper's reader does, to a name outside a class body, in a module that reaches no
   namespace of its own nor a frame's, as through ``globals()``, ``f_locals``,
-  ``__globals__``, ``sys.modules`` or ``import __main__``, and never spells the name as
-  a string or an attribute, whose every use is one of these. Such an owner counts as
+  ``__globals__``, ``sys.modules``, ``import __main__``, ``pkgutil.resolve_name`` or
+  ``pydoc.locate`` (:issue:`4290`), and never spells the name as a string or an
+  attribute, whose every use is one of these. Such an owner counts as
   :mod:`builtins` where its chain starts at a name the module never binds, or binds by a
   loop, an unpacked assignment, a parameter or more than once, but not off a method's
   ``self``, its first positional parameter with no default outside a ``staticmethod``,
@@ -2048,10 +2059,36 @@ requiring nothing:
   counts as an import (:issue:`4252`), and a write through a name bound to a module's
   namespace, as ``d = vars(m)``, writes that module (:issue:`4267`). An item of
   ``sys.modules`` by the module's own
-  name is the module itself. Any other use refuses, as an argument, a return value, a
-  container's item or a ``with`` item. Not read are a ``def`` run without its name, a
-  ``setattr`` passed on, what an imported decorator runs, the namespace of a module
-  reached through a call's result, a ``from sys import`` changed, and another module's
+  name is the module itself. An item, ``get`` or ``__getitem__`` of a namespace or a
+  copy of one by a key the scan cannot spell, and a name a loop or a comprehension over
+  its ``values()`` or ``items()`` binds, may be :mod:`sys`, as ``getattr`` by such a key
+  may, and an item ``__builtins__`` of anything is :mod:`builtins` (:issue:`4292`). Any
+  other use refuses, as an argument, a return value, a
+  container's item or a ``with`` item. Code ``exec`` or ``eval`` called by name with a
+  namespace of its own is given, or ``compile`` is, is read beside the module's
+  statements, :mod:`sys` reached by ``__import__`` too, where it is a string the scan
+  spells or bytes decoding to one, through names bound once to such strings, ``str()``,
+  ``str.join`` or a call of a ``def`` or ``lambda`` taking nothing that only returns
+  one; each builtin it calls reads as rebound unless its namespace is a display or
+  ``dict()`` of constant keys naming none, nor ``__builtins__`` as globals
+  (:issue:`4290`) or as the locals of a runner's name the module binds, as a ``def`` or
+  an import, which may run the code with them as globals (:issue:`4292`), or a name
+  bound once to one only runners are given, and a
+  ``lambda`` naming a runner, ``compile``, ``locals``, ``vars`` or ``globals``, or
+  loading a parameter other than as what it returns, rebinds its parameters.
+  ``compile`` off what may be :mod:`builtins`, or an owner the scan cannot trace, counts
+  as a runner, and refuses held uncalled; the string ``'__builtins__'`` anywhere rebinds
+  every reader (:issue:`4292`).
+  ``isinstance`` refuses where the module may give a class a hook, by naming
+  ``__instancecheck__``, ``__subclasscheck__`` or ``__subclasshook__`` anywhere, storing
+  what the scan cannot spell, ``type()`` of a namespace of computed keys or
+  ``new_class`` given a body, and ``count``, ``index``, ``get`` or ``__contains__``
+  where given anything but constants,
+  displays of them or a name bound once to a string, as JarryShaw/DictDumper@e975208
+  reads them (:issue:`4287`). Not read are a ``def`` run without its name, a ``setattr``
+  passed on, what an imported decorator runs, the namespace of a module reached
+  through a call's result, a ``from sys import`` changed, code a runner is given that
+  the scan cannot resolve so, as a parameter or a name bound twice, and another module's
   writes;
 * a call of a ``def``, ``class`` or ``lambda`` of the module that it does not follow as
   a helper, under a negation too;

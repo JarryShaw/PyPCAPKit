@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, disable_git_maintenance, scale_timeout
 from tests._workflows import steps
-from tests.project.test_requires_python_floor_2051 import UTIL_FLOOR as FLOOR
+from tests.project.test_requires_python_floor_2051 import util_floor
 
 if TYPE_CHECKING:
     from typing import Callable, Optional
@@ -471,7 +471,7 @@ class TestTheStepRunsTheScript(unittest.TestCase):
         check (#2206).
 
         """
-        ast.parse(SCRIPT.read_text(encoding='utf-8'), feature_version=FLOOR)
+        ast.parse(SCRIPT.read_text(encoding='utf-8'), feature_version=util_floor('util/release_reset_build.py'))
 
 
 if __name__ == '__main__':
