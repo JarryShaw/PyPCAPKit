@@ -10,6 +10,8 @@
 * ``on``. The top-level trigger key reads ``'on'``, not YAML 1.1's :data:`True`.
 * **Same objects.** The loader in use builds what :class:`yaml.SafeLoader`
   builds, with only that key told apart, from every workflow file.
+* **No PyYAML.** ``load``, ``loads``, ``job`` and ``steps`` skip their caller;
+  ``pinned`` and ``versions`` need none (#4313).
 
 """
 
@@ -154,6 +156,15 @@ class TestSkipsWithoutPyYAML(unittest.TestCase):
                          lambda: _workflows.job(BIG, 'test'), lambda: _workflows.steps(BIG, 'test')):
                 with self.assertRaises(unittest.SkipTest):
                     call()
+
+    def test_others_need_none(self) -> None:
+        action, found = 'actions/checkout', _workflows.versions(BIG, 'actions/checkout')
+        self.assertTrue(found)
+        with mock.patch.object(_workflows, 'yaml', None):
+            self.assertTrue(_workflows.pinned(f'{action}@{"0" * 40}', action))
+            self.assertEqual(_workflows.versions(BIG, action), found)
+            with self.assertRaises(unittest.SkipTest):
+                _workflows.steps(BIG, 'test')
 
 
 if __name__ == '__main__':
