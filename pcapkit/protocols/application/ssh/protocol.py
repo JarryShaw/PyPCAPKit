@@ -20,17 +20,16 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssh.const import (_MIMIC_RULES, _WIRESHARK_PACKET_LENGTH_MAX,
-                                                     SSH_BLOCK_SIZE, SSH_COMPAT_VERSION,
-                                                     SSH_IDENTIFICATION, SSH_IDENTIFICATION_MAX,
-                                                     SSH_PADDING_MIN, SSH_SOFTWARE_VERSION)
+from pcapkit.protocols.application.ssh.const import (_MIMIC_RULES, SSH_BLOCK_SIZE,
+                                                     SSH_COMPAT_VERSION, SSH_IDENTIFICATION,
+                                                     SSH_IDENTIFICATION_MAX, SSH_PADDING_MIN,
+                                                     SSH_SOFTWARE_VERSION)
 from pcapkit.protocols.application.ssh.data import SSH as Data_SSH
 from pcapkit.protocols.application.ssh.data import BinaryPacket as Data_BinaryPacket
 from pcapkit.protocols.application.ssh.data import VersionExchange as Data_VersionExchange
 from pcapkit.protocols.application.ssh.schema import SSH as Schema_SSH
 from pcapkit.protocols.application.ssh.schema import ssh_exchange_length, ssh_packet_length
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -276,15 +275,15 @@ class SSH(Application[Data_SSH, Schema_SSH],
             'payload': cls._make_payload(data),
         }
 
-    def _read_binary_packet(self, data: 'bytes', *, report: 'bool' = True) -> 'Optional[Data_BinaryPacket]':
+    def _read_binary_packet(self, data: 'bytes', *, check: 'bool' = True) -> 'Optional[Data_BinaryPacket]':
         """Read ``data`` as a cleartext binary packet.
 
         Args:
             data: Octets of the layer.
-            report: Whether to report a format or value rule the packet
-                breaks, through
-                :func:`~pcapkit.utilities.conformance.nonconforming`; a check
-                of what :meth:`make` wrote leaves it to the parse after.
+            check: Whether to report a format or value rule the packet
+                breaks, through :mod:`~pcapkit.utilities.conformance`;
+                :meth:`make`, reading back what it wrote, leaves it to the
+                parse after.
 
         Returns:
             The packet, or :obj:`None` if ``data`` is no such packet (see
@@ -297,11 +296,11 @@ class SSH(Application[Data_SSH, Schema_SSH],
         padding_length = data[4]
         end = len(data) - padding_length
 
-        if report and padding_length < SSH_PADDING_MIN:
+        if check and padding_length < SSH_PADDING_MIN:
             nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(_MIMIC_RULES, 'ssh'))
-        if report and config.MIMIC == 'wireshark' and packet_length >= _WIRESHARK_PACKET_LENGTH_MAX:
-            # NOTE: RFC 4253 allows the length, so it is reported but built (#3354).
-            anomalous(f'SSH: overly large packet length: {packet_length}')
+        if check:
+            report(f'SSH: overly large packet length: {packet_length}',
+                   refused=None, verdict=engine_verdict(_MIMIC_RULES, 'packet_length', packet_length))
         return Data_BinaryPacket(
             type=Type.BINARY_PACKET,
             packet_length=packet_length,
@@ -342,18 +341,18 @@ class SSH(Application[Data_SSH, Schema_SSH],
 
         packet_length = 2 + len(body_) + len(padding_)
         made = packet_length.to_bytes(4, 'big') + bytes((len(padding_), int(number_))) + body_ + padding_
-        if self._read_binary_packet(made, report=False) is None:
+        if self._read_binary_packet(made, check=False) is None:
             raise ProtocolError(f'SSH: invalid binary packet: {len(made)} octets, not a multiple of '
                                 f'{SSH_BLOCK_SIZE}')
         return made
 
     def _read_version_exchange(self, data: 'bytes', *,
-                               report: 'bool' = True) -> 'Optional[Data_VersionExchange]':
+                               check: 'bool' = True) -> 'Optional[Data_VersionExchange]':
         """Read ``data`` as a protocol version exchange.
 
         Args:
             data: Octets of the layer.
-            report: Whether to report a format or value rule the
+            check: Whether to report a format or value rule the
                 identification string breaks, as for :meth:`_read_binary_packet`.
 
         Returns:
@@ -372,7 +371,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         softwareversion = match.group('softwareversion')
         comments = match.group('comments')
 
-        if report:
+        if check:
             mimic = engine_verdict(_MIMIC_RULES, 'ssh')
             if len(string) > SSH_IDENTIFICATION_MAX:
                 nonconforming(f'SSH: invalid identification string length: {len(string)}', mimic=mimic)
@@ -428,7 +427,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         newline = crlf is None or bool(crlf)
         made = b''.join(sent) + string + (b'\r\n' if newline else b'\n')
 
-        info = self._read_version_exchange(made, report=False)
+        info = self._read_version_exchange(made, check=False)
         if info is None or ssh_packet_length(made) is not None or info.lines != sent or info.crlf != newline \
                 or (info.protoversion.encode('ascii'), self._make_text(info.softwareversion),
                     None if info.comments is None else self._make_text(info.comments)) != fields:
