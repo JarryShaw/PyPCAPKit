@@ -539,8 +539,10 @@ if sys.argv[1:3] == ['install', '-e']:
     sys.exit(int(os.environ['PIP_STATUS']))
 sys.exit('unexpected pip ' + ' '.join(sys.argv[1:]))
 '''
-#: ``python`` for ``Verify package``: compileall and the import, each scripted by env.
+#: ``python`` for ``Verify package``: compileall and the import, each scripted by env, and
+#: each call's ``PYTHONWARNINGS`` and arguments appended to ``$RUNNER_TEMP/python-calls``.
 VERIFY_STUB = '''\
+printf '%s|%s\\n' "${PYTHONWARNINGS-}" "$*" >> "$RUNNER_TEMP/python-calls"
 case "$1" in
   -m) printf '%s\\n' "$COMPILE_OUTPUT"; exit "$COMPILE_STATUS" ;;
   -c) [ "$IMPORT_STATUS" != 0 ] || echo 1.5.0; exit "$IMPORT_STATUS" ;;
@@ -658,7 +660,7 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
         ``LEG`` and the job's ``ANNOTATION_LEVEL`` get the values their expressions
         take on that leg; ``-eo pipefail`` is what ``shell: bash`` runs, and ``-e``
         the default shell. With :data:`PIP_STUB`, ``python`` is this interpreter and
-        the stub is its ``pip``.
+        the stub is its ``pip``. No ``PYTHONWARNINGS`` is inherited.
 
         """
         leg = KTLO_LEG if leg is None else leg
@@ -683,8 +685,9 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
         else:
             python.write_text('#!/bin/bash\n' + stub, encoding='utf-8')
             python.chmod(0o755)
+        inherited = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
         return subprocess.run(bash_argv(*flags, '-c', step['run']),
-                              env=dict(os.environ, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+                              env=dict(inherited, PATH=f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                                        RUNNER_TEMP=str(self.tmp), **env),
                               cwd=ROOT, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
@@ -786,6 +789,17 @@ class TestAKTLOLegFailsFast(unittest.TestCase):
                     self.assertTrue(title.endswith(f' on {LEG_KTLO}'), title)
                 if env['COMPILE_STATUS'] != '0':
                     self.assertIn('SyntaxError: invalid syntax', result.stdout)
+
+    def test_only_the_compile_fails_on_a_syntax_warning(self) -> None:
+        """#4293: ``PYTHONWARNINGS`` and ``-f`` on the ``compileall`` command line, so the import runs
+        without it; :mod:`tests.project.test_compat_util_floor_2206` pins that no ``env`` sets it."""
+        result = self.run_step('python-compatibility.yml', 'compatibility', 'Verify package', VERIFY_STUB,
+                               {'COMPILE_OUTPUT': '', 'COMPILE_STATUS': '0', 'IMPORT_STATUS': '0'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.tmp / 'python-calls').read_text(encoding='utf-8').splitlines(), [
+            'error::SyntaxWarning|-m compileall -q -f pcapkit',
+            '|-c import pcapkit; print(pcapkit.__version__)',
+        ])
 
     def test_a_supported_leg_fails_the_same_steps_at_error_level(self) -> None:
         """#1672 is about the KTLO level only: on 3.12 each of these fails as an ``::error``."""

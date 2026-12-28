@@ -183,6 +183,10 @@ jobs:
       # `%2C`: the runner splits a command's properties on `,`, so the KTLO
       # title would stop at "(KTLO" (actions/runner `ActionCommand.TryParseV2`
       # in src/Runner.Common/ActionCommand.cs, at 5f0b3ddcc).
+      # #4293: PYTHONWARNINGS, on the compile's command alone so the import runs
+      # without it, fails the compile on a SyntaxWarning: an invalid escape from
+      # 3.12, a `return` in `finally` from 3.14. -f compiles a module whose .pyc
+      # is fresh, which would otherwise warn of nothing.
       - name: Verify package
         id: verify
         if: ${{ steps.install.outcome == 'success' }}
@@ -193,7 +197,7 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
         run: |
           log="$RUNNER_TEMP/compileall.log"
-          if ! python -m compileall -q pcapkit > "$log" 2>&1; then
+          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f pcapkit > "$log" 2>&1; then
             cat "$log"
             count=$(awk '/^\*\*\* Error compiling /{n++} END{print n+0}' "$log")
             first=$(awk '/^  File "/{sub(/^  /, ""); print; exit}' "$log")
@@ -213,7 +217,7 @@ jobs:
       # pins; the version, an exemption in .github/python-versions.toml. It needs
       # the leg's interpreter, not the install, so it still runs where #3699's
       # floor check skips the install: the scripts it compiles run on this leg
-      # whatever the tree's floor.
+      # whatever the tree's floor. It compiles as Verify package does (#4293).
       - name: Compile the 3.8-floor util scripts
         id: compile-util
         if: ${{ steps.python.outcome == 'success' && matrix.python-version == '3.8' }}
@@ -224,7 +228,7 @@ jobs:
           LEG: Python ${{ matrix.python-version }}${{ matrix.ktlo && ' (KTLO, non-blocking)' || '' }}
         run: |
           log="$RUNNER_TEMP/compileall-util.log"
-          if ! python -m compileall -q \
+          if ! PYTHONWARNINGS=error::SyntaxWarning python -m compileall -q -f \
               util/_actions.py util/apt_packages.py util/cap_file_size.py \
               util/check_suite_report.py util/classify_changes.py util/codeql_report.py \
               util/discussion_report.py util/index_listed.py util/issue_pr_kinds.py \
