@@ -55,7 +55,7 @@ __all__ = [
 
     'ListField', 'OptionField',
 
-    'Extent', 'Covers',
+    'Extent', 'Covers', 'TrailerBlock',
 
     'IPv4AddressField', 'IPv6AddressField',
     'IPv4InterfaceField', 'IPv6InterfaceField',

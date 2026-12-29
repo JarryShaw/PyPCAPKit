@@ -212,7 +212,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
 
         # NOTE: Octets past the Packet Length belong to this layer, as its length
         # leaves them out, and are rebuilt as captured (#1455).
-        keep_trailer(schema, ospf)
+        keep_trailer(schema, ospf, alias=self.alias, length='Packet Length', padded_to=kwargs.get('padded_to'))
 
         # NOTE: The body is handed on at octet 16, on the -1 sentinel, as for OSPFv2 (#3105).
         return self._decode_next_layer(ospf, -1, length - self.length)

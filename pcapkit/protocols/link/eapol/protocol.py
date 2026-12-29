@@ -126,7 +126,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_EAPOL':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_EAPOL':
         """Read EAP over LANs.
 
         Structure of EAPOL PDU [:ieee:`802.1X-2020`]:
@@ -160,7 +160,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
 
         # NOTE: Octets captured past the Packet Body, Ethernet's padding among them, belong
         # to this layer, as L2TPv2 keeps its own (#1455).
-        keep_trailer(schema, eapol)
+        keep_trailer(schema, eapol, alias=self.alias, length='Packet Body Length', padded_to=kwargs.get('padded_to'))
         return self._decode_next_layer(eapol, schema.type, schema.length)
 
     def make(self, *,

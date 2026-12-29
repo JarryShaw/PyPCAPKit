@@ -295,7 +295,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
                                       context=self._exctx)
 
     def _import_ethertype(self, proto: 'Any', length: 'Optional[int]' = None, *, site: 'Site',
-                          packet: 'Optional[dict[str, Any]]' = None) -> 'ProtocolBase':
+                          packet: 'Optional[dict[str, Any]]' = None,
+                          padded_to: 'Optional[int]' = None) -> 'ProtocolBase':
         """Import the next layer an EtherType names.
 
         The class :attr:`Link.__proto__` registers for ``proto``, but
@@ -317,6 +318,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
                 ``'ethertype'`` for any other field
             packet: packet info (passed from :meth:`self.unpack
                 <pcapkit.protocols.protocol.Protocol.unpack>`)
+            padded_to: octets the link layer pads its payload to, handed on
+                as ``padded_to`` where given
 
         Returns:
             Instance of next layer.
@@ -325,6 +328,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         if TYPE_CHECKING:
             protocol: 'Type[ProtocolBase]'
 
+        state = {} if padded_to is None else {'padded_to': padded_to}
         file_ = self._get_payload()
         if length is None:
             length = len(file_)
@@ -342,4 +346,4 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,
-                                      context=self._exctx)
+                                      context=self._exctx, **state)

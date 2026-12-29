@@ -91,3 +91,14 @@ Data Models
 .. autoclass:: pcapkit.protocols.application.ospfv2.data.CryptographicAuthentication
    :members:
    :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.application.ospfv2.const
+
+.. autodata:: pcapkit.protocols.application.ospfv2.const.OSPFV2_OPTIONS_OFFSET
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.ospfv2.const.OSPFV2_LLS_BIT
+   :no-value:

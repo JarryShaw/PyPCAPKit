@@ -524,6 +524,17 @@ CHECKSUM_VERIFY = read_flag('CHECKSUM_VERIFY', False)
 #:    either way, and OSPFv3 computes its own (:issue:`3949`, :issue:`3950`).
 CHECKSUM_COMPUTE = read_flag('CHECKSUM_COMPUTE', True)
 
+#: bool: Whether OSPFv3 reads the octets past an LSR, LSU or LSAck packet as
+#: an Authentication Trailer, :envvar:`PCAPKIT_OSPFV3_EXPECT_AT`.
+#:
+#: Off by default, as Wireshark's ``ospf.v3.expect_at`` is: only a Hello and a
+#: DD packet flag the trailer, with the AT-bit, and for the others a router
+#: knows it from its neighbour's state (:rfc:`7166#section-2.1`). Off, those
+#: octets warn as a trailer no specification places (:issue:`4323`).
+#:
+#: .. versionadded:: 1.13.0
+OSPFV3_EXPECT_AT = read_flag('OSPFV3_EXPECT_AT', False)
+
 ###############################################################################
 # Choices
 ###############################################################################

@@ -21,6 +21,8 @@ imported inside each test, c.f.
 import importlib.util
 import unittest
 
+from tests._support import trailer_warns
+
 #: Test tier (#1958): hand-picked round-trip cases, not a sweep.
 __tier__ = 'ALL'
 
@@ -61,7 +63,8 @@ class TestOSPFRoundTrip(unittest.TestCase):
         from pcapkit.protocols.application.ospf.protocol import OSPF
 
         for name, packet in OSPF_PACKETS.items():
-            with self.subTest(packet=name):
+            # NOTE: The digest is spec-placed; a Length short of the payload is not (#4323).
+            with self.subTest(packet=name), trailer_warns(self, name == 'Length short of the payload'):
                 parsed = OSPF(packet, len(packet))
                 self.assertEqual(bytes(OSPF.from_data(parsed.info)), packet)
 

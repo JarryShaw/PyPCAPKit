@@ -21,6 +21,8 @@ c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 
 import unittest
 
+from tests._support import trailer_warns
+
 #: Destination and source MAC addresses.
 MACS = bytes.fromhex('001122334455' '66778899aabb')
 #: Destination and source IPX addresses.
@@ -52,7 +54,8 @@ class TestIPXTrailerKept(unittest.TestCase):
         from pcapkit.protocols.link.ethernet.protocol import Ethernet
 
         for name, frame in FRAMES.items():
-            with self.subTest(frame=name):
+            # NOTE: Zero octets within Ethernet's 46 are its pad; junk is no one's (#4323).
+            with self.subTest(frame=name), trailer_warns(self, name == 'junk-padding'):
                 parsed = Ethernet(frame, len(frame))
                 self.assertEqual(len(parsed.data), 60)
                 self.assertEqual(parsed.info.ipx.len, 30)
@@ -64,10 +67,11 @@ class TestIPXTrailerKept(unittest.TestCase):
         from pcapkit.protocols.internet.ipx.protocol import IPX
 
         packet = _ipx(34) + b'abcd' + b'\xee' * 5
-        parsed = IPX(packet, len(packet))
-        self.assertEqual(parsed.info.trailer, b'\xee' * 5)
-        self.assertEqual(bytes(parsed.__header__.payload), b'abcd')
-        self.assertEqual(IPX.from_data(parsed.info).data, packet)
+        with trailer_warns(self):
+            parsed = IPX(packet, len(packet))
+            self.assertEqual(parsed.info.trailer, b'\xee' * 5)
+            self.assertEqual(bytes(parsed.__header__.payload), b'abcd')
+            self.assertEqual(IPX.from_data(parsed.info).data, packet)
 
     def test_no_trailer_key_without_excess(self) -> None:
         from pcapkit.protocols.internet.ipx.protocol import IPX
@@ -82,12 +86,13 @@ class TestIPXTrailerKept(unittest.TestCase):
     def test_make_writes_trailer_outside_the_length(self) -> None:
         from pcapkit.protocols.internet.ipx.protocol import IPX
 
-        made = IPX.from_fields(payload=b'abcd', trailer=b'\x00\x01')
-        self.assertEqual(made.info.len, 34)
-        self.assertEqual(len(made.data), 36)
-        self.assertEqual(made.data[-6:], b'abcd\x00\x01')
-        self.assertEqual(made.info.trailer, b'\x00\x01')
-        self.assertEqual(IPX(made.data, len(made.data)).info.trailer, b'\x00\x01')
+        with trailer_warns(self):
+            made = IPX.from_fields(payload=b'abcd', trailer=b'\x00\x01')
+            self.assertEqual(made.info.len, 34)
+            self.assertEqual(len(made.data), 36)
+            self.assertEqual(made.data[-6:], b'abcd\x00\x01')
+            self.assertEqual(made.info.trailer, b'\x00\x01')
+            self.assertEqual(IPX(made.data, len(made.data)).info.trailer, b'\x00\x01')
 
 
 if __name__ == '__main__':

@@ -451,6 +451,26 @@ def collect_protocol_warnings() -> 'Iterator[list[str]]':
 
 
 @contextlib.contextmanager
+def trailer_warns(test: 'unittest.TestCase', warns: 'bool' = True) -> 'Iterator[None]':
+    """Assert the block reports a :class:`~pcapkit.utilities.warnings.TrailerWarning`, or none.
+
+    Other warnings are reported again as the block ends, so a filter the test runs
+    under still sees them (#4323).
+
+    """
+    from pcapkit.utilities.warnings import TrailerWarning
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always', TrailerWarning)
+        yield
+    found = [str(item.message) for item in caught if issubclass(item.category, TrailerWarning)]
+    for item in caught:
+        if not issubclass(item.category, TrailerWarning):
+            warnings.warn_explicit(item.message, item.category, item.filename, item.lineno)
+    test.assertEqual(bool(found), warns, found)
+
+
+@contextlib.contextmanager
 def collect_warnings() -> 'Iterator[list[str]]':
     """Collect the messages of every warning the block issues, of any category.
 

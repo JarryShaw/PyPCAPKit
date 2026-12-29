@@ -20,7 +20,7 @@ import struct
 import unittest
 from unittest import mock
 
-from tests._support import HAS_SCAPY
+from tests._support import HAS_SCAPY, trailer_warns
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
 __tier__ = 'ALL'
@@ -290,7 +290,7 @@ class OSPFv3HeaderTests(_OSPFTestCase):
     def test_parse_rebuild_is_exact(self) -> None:
         for octets in (HELLO, ospfv3(0x2a, body=bytes(range(20))), ospfv3(255, 0xff, b'xy'),
                        ospfv3(1), ospfv3(1) + b'past the packet length'):
-            with self.subTest(octets=octets.hex()):
+            with self.subTest(octets=octets.hex()), trailer_warns(self, octets.endswith(b'length')):
                 self.assertRebuilds(octets, 'OSPFv3')
 
     def test_a_cut_header_rebuilds_as_cut(self) -> None:
@@ -318,7 +318,7 @@ class OSPFv3HeaderTests(_OSPFTestCase):
         for fields in ({'version': 3}, {'version': 3, 'instance_id': 255, 'reserved': b'\xff'},
                        {'version': 3, 'payload': HELLO_BODY, 'trailer': b'tail'},
                        {'version': 3, 'packet_length': 200, 'payload': b'short'}):
-            with self.subTest(fields=fields):
+            with self.subTest(fields=fields), trailer_warns(self, 'trailer' in fields):
                 made = self.OSPF.from_fields(**fields)
                 parsed = self.OSPF(made.data)
                 self.assertEqual((made.length, parsed.length), (16, 16))
@@ -381,7 +381,7 @@ class OSPFv1HeaderTests(_OSPFTestCase):
 
     def test_round_trips_are_exact(self) -> None:
         for octets in (OSPFV1, header24(1), header24(1, body=b'x') + b'trailer'):
-            with self.subTest(octets=octets.hex()):
+            with self.subTest(octets=octets.hex()), trailer_warns(self, octets.endswith(b'trailer')):
                 self.assertRebuilds(octets, 'OSPFv1')
         for cut in range(1, len(OSPFV1)):
             with self.subTest(cut=cut):

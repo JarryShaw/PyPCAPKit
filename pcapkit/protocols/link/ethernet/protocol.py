@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
@@ -295,4 +296,4 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         if proto <= LENGTH_MAX:
             return self._import_llc(proto, length, packet=packet)
         return self._import_ethertype(proto, length, site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
-                                      packet=packet)
+                                      packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)

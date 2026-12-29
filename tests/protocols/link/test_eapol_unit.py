@@ -17,6 +17,7 @@ import tempfile
 import unittest
 import warnings
 
+from tests._support import trailer_warns
 from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
@@ -101,7 +102,8 @@ class TestEAPOL(RebuildMixin, unittest.TestCase):
     def test_octets_past_the_body_are_its_trailer(self) -> None:
         """Ethernet's padding past the Packet Body stays on this layer, and rebuilds (#1455)."""
         for pdu, padding in ((PDU, bytes(32)), (START, bytes(42))):
-            with self.subTest(type=pdu[1]):
+            # NOTE: Alone, with no Ethernet under it, the padding is no one's pad (#4323).
+            with self.subTest(type=pdu[1]), trailer_warns(self):
                 eapol = self._parse(pdu + padding)
                 self.assertEqual(eapol.info.trailer, padding)
                 self.assertEqual(eapol.payload.data, pdu[4:])
@@ -123,17 +125,18 @@ class TestEAPOL(RebuildMixin, unittest.TestCase):
         from pcapkit.protocols.link.eap.protocol import EAP
         from pcapkit.protocols.link.eapol.protocol import EAPOL
 
-        cases = (
-            (EAPOL.from_fields(version=2, payload=EAP.from_fields(code=2, identifier=1, data={'text': 'alice'})),
-             PDU),
-            (EAPOL.from_fields(version=1, type=PacketType.EAPOL_Start), START),
-            (EAPOL.from_fields(version=2, type=3, payload=KEY[4:]), KEY),
-            (EAPOL.from_fields(payload=IDENTITY, trailer=bytes(2)), bytes.fromhex('0300000a') + IDENTITY + bytes(2)),
-        )
-        for made, octets in cases:
-            with self.subTest(octets=octets.hex()):
-                self.assertEqual(made.data, octets)
-                self.assertEqual(bytes(EAPOL.from_data(self._parse(octets).info)), octets)
+        with trailer_warns(self):
+            cases = (
+                (EAPOL.from_fields(version=2, payload=EAP.from_fields(code=2, identifier=1, data={'text': 'alice'})),
+                 PDU),
+                (EAPOL.from_fields(version=1, type=PacketType.EAPOL_Start), START),
+                (EAPOL.from_fields(version=2, type=3, payload=KEY[4:]), KEY),
+                (EAPOL.from_fields(payload=IDENTITY, trailer=bytes(2)), bytes.fromhex('0300000a') + IDENTITY + bytes(2)),
+            )
+            for made, octets in cases:
+                with self.subTest(octets=octets.hex()):
+                    self.assertEqual(made.data, octets)
+                    self.assertEqual(bytes(EAPOL.from_data(self._parse(octets).info)), octets)
 
     def test_make_refuses_what_would_not_read_back(self) -> None:
         from pcapkit.protocols.link.eapol.protocol import EAPOL
