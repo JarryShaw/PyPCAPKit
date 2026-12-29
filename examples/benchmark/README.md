@@ -189,10 +189,11 @@ them silently narrows the table:
 
 **The exit status says which happened**, because a scheduled invocation reads nothing
 else: `0` when every requested version was measured, `3` **when the tables were
-written but a version was lost**, `1` when no table was produced at all, and `2`
-for bad arguments. A `make bench` that measured only some of its columns is not a
-failure -- the tables are there -- but it is not success either, and it should not be
-indistinguishable from it.
+written but a version was lost**, `1` when no table was produced at all, `2` for
+bad arguments, and `4` when every version asked for is below the checked-out tree's
+`requires-python`, so nothing was built. A `make bench` that measured only some of
+its columns is not a failure -- the tables are there -- but it is not success either,
+and it should not be indistinguishable from it.
 
 **pypcap on 3.12+ is deliberately not reported this way.** It did not fail; it
 cannot be installed, which is a fact about the interpreter rather than about this
@@ -339,7 +340,9 @@ add a build per version and no isolation. `native.sh` builds the virtualenvs the
 `benchmark.py` in each and `report.py` over them all, with `run.sh`'s exit statuses.
 It first runs `util/python_floor.py` on each version's interpreter and drops a version
 below the checked-out tree's `requires-python` with a notice; with every version below
-it, it exits `4` and builds nothing (#4259).
+it, it exits `4` and builds nothing (#4259). `run.sh` does the same before it builds
+an image, running the reader on the host's `python3`, or `python`, with
+`--python-version`, and builds every version where the host has neither (#4355).
 The workflow measures the engines' interpreters from `.github/python-versions.toml`, all
 in one job, since the per-version table's absolute times compare only within one
 machine, and posts the ratio table to the `benchmark: weekly engine benchmark report`

@@ -24,6 +24,14 @@
 # where the reporting pass will read it, so it reaches the table rather than
 # scrolling past in this script's stderr.
 #
+# A version below the checked-out tree's requires-python is dropped before anything
+# is built, rather than left to fail its image's install, as native.sh drops one
+# (#4259): util/python_floor.py writes a notice naming the version and the floor.
+# The images' interpreters are not on the host, so the host's python3, or python,
+# runs it with --python-version. Where there is no such interpreter, the floor
+# cannot be read, or the checkout has no util/python_floor.py, every version is
+# built as before (#4355).
+#
 # Written for bash 3.2, which is what macOS ships as /bin/bash: no associative
 # arrays, and every array expansion guarded so `set -u` does not trip over an
 # empty one.
@@ -90,6 +98,8 @@ exit status:
       in full; its reason is in the tables and in <out>/missing/
   1   no table was produced
   2   the arguments were wrong; nothing was built or measured
+  4   every version asked for is below the checked-out tree's requires-python;
+      nothing was built or measured
 USAGE
 }
 
@@ -264,12 +274,47 @@ rm -f "${OUT_DIR}/missing/"*.txt "${OUT_DIR}"/*.json "${OUT_DIR}"/*.rst "${OUT_D
 # the removal because /out is a declared VOLUME, so each container brings an
 # anonymous volume that outlives it otherwise.
 CONTAINERS=''
+FLOOR_OUT=''
 cleanup() {
     for name in ${CONTAINERS}; do
         docker rm --force --volumes "${name}" >/dev/null 2>&1 || true
     done
+    if [ -n "${FLOOR_OUT}" ]; then
+        rm -f "${FLOOR_OUT}"
+    fi
 }
 trap cleanup EXIT INT TERM
+
+# #4355: the floor, before anything is built. `below=true` from a reader that exits
+# 0 alone drops a version; anything else keeps it, so the check fails open.
+FLOOR_SCRIPT="${REPO_ROOT}/util/python_floor.py"
+FLOOR_PYTHON="$(command -v python3 || command -v python || true)"
+if [ -f "${FLOOR_SCRIPT}" ]; then
+    if [ -z "${FLOOR_PYTHON}" ]; then
+        echo "run.sh: no python3 or python on PATH to read the tree's Python floor; building every version." >&2
+    elif ! FLOOR_OUT="$(mktemp "${TMPDIR:-/tmp}/pcapkit-floor.XXXXXX")"; then
+        FLOOR_OUT=''
+    fi
+fi
+below_floor() {
+    [ -n "${FLOOR_OUT}" ] || return 1
+    : > "${FLOOR_OUT}" || return 1
+    GITHUB_OUTPUT="${FLOOR_OUT}" LEG="Python $1" "${FLOOR_PYTHON}" "${FLOOR_SCRIPT}" \
+        --pyproject "${REPO_ROOT}/pyproject.toml" --python-version "$1" \
+        && grep -qx 'below=true' "${FLOOR_OUT}"
+}
+KEPT=''
+for version in ${VERSIONS}; do
+    if ! below_floor "${version}"; then
+        KEPT="${KEPT} ${version}"
+    fi
+done
+if [ -z "${KEPT}" ]; then
+    echo "run.sh: every version asked for is below the checked-out tree's requires-python;" >&2
+    echo '    there is nothing to measure.' >&2
+    exit 4
+fi
+VERSIONS="${KEPT}"
 
 # Recorded rather than announced: this is the note the reporting pass turns into a
 # bullet under the table, so the person reading the table months later sees the same

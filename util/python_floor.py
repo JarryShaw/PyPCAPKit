@@ -24,7 +24,10 @@ KTLO leg whose install fails does (#1672). A genuine install failure is still
 floor. ``engine-tests`` runs it in each cell too, ahead of the cell's own install,
 with an output file of the cell's own; the ``conda-test`` jobs, whose install
 creates the leg's interpreter, run it on the base environment's with
-``--python-version`` naming the leg's.
+``--python-version`` naming the leg's. :file:`examples/benchmark/native.sh` runs it
+on each version's own interpreter, and :file:`examples/benchmark/run.sh`, whose
+images' interpreters are not on the host, on the host's ``python3`` with
+``--python-version`` naming each version's; each drops a version below the floor.
 
 It fails open: where the floor cannot be read -- no TOML reader or no ``packaging``
 imports, :file:`pyproject.toml` is missing, unreadable or not TOML, its
