@@ -203,8 +203,10 @@ footer (optional)
 ```
 
 `type` is one of `feat`, `fix`, `docs`, `test`, `perf`, `refactor`, `ci`, `chore` or `release` —
-the ones in use. `build` is Dependabot's prefix alone, `build(deps):`, its pull requests labelled
-`dependencies` and their ecosystem's label; a packaging change of our own is `chore` (#3050).
+the ones in use. A packaging change of our own is `chore`, not `build` (#3050). Dependabot's
+subjects read `build(deps):` or `chore(deps):`, as `.github/dependabot.yml` sets no
+`commit-message`; it labels its pull requests `dependencies` and their ecosystem's label but no
+type, so the release notes file them under Dependencies.
 `const` is not a type: it is a label for regenerated constant tables, applied alongside the type
 label. `scope` names the part of the package affected — `tcp`, `corekit`, `schema`, `ipv4`,
 `vendor` — with several separated by commas, as in `fix(link,internet):` or
