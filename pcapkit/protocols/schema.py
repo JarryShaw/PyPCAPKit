@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast, final
 
 from pcapkit.corekit.decorators import prepare
 from pcapkit.corekit.fields.collections import ListField, OptionField
+from pcapkit.corekit.fields.extent import Extent
 from pcapkit.corekit.fields.field import FieldBase
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
                                          SchemaField)
@@ -274,6 +275,9 @@ class SchemaMeta(abc.ABCMeta):
             SchemaError: If a class keyword in ``**kwargs`` collides with a
                 parameter of ``abc.ABCMeta.__new__`` or of
                 ``__init_subclass__`` -- see :attr:`_RESERVED_CLASS_KWARGS`.
+            SchemaError: If the class declares more than one
+                :class:`~pcapkit.corekit.fields.extent.Extent`, or its
+                extent's ``_bind`` refuses the declaration.
 
         """
         if clash := cls._RESERVED_CLASS_KWARGS.intersection(kwargs):
@@ -299,7 +303,14 @@ class SchemaMeta(abc.ABCMeta):
 
         # NOTE: Never ``type.__new__``: skipping ``abc._abc_init`` would leave every Schema
         # subclass on the ``_abc_impl`` of ``Mapping``, corrupting ``isinstance`` against them.
-        return super().__new__(cls, name, bases, attrs, **kwargs)  # type: ignore[return-value]
+        schema = super().__new__(cls, name, bases, attrs, **kwargs)
+        # NOTE: Bound here, not in ``__set_name__``, whose errors Python 3.11 wraps (#4323).
+        extents = [value for value in attrs.values() if isinstance(value, Extent)]
+        if len(extents) > 1:
+            raise SchemaError(f'{name}: a schema declares one extent')
+        for extent in extents:
+            extent._bind(schema)  # pylint: disable=protected-access
+        return schema  # type: ignore[return-value]
 
 
 class Schema(ReduceAsProtocol2, Mapping[str, _VT], Generic[_VT], metaclass=SchemaMeta):

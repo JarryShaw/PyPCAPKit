@@ -15,6 +15,7 @@ header's structure.
    ipaddress
    collections
    misc
+   extent
 
 Every field class subclasses :class:`~pcapkit.corekit.fields.field.FieldBase`,
 parsing or formatting a field value:

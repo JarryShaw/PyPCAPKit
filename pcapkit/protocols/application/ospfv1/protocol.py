@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.ospfv1.authentication import Authentication as Enum_Authentication
 from pcapkit.const.ospfv1.packet import Packet as Enum_Packet
 from pcapkit.corekit.checksum.spec import compute_declared, verify_declared
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv1.data import OSPFv1 as Data_OSPFv1
@@ -147,10 +148,7 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
 
         # NOTE: Octets past the Packet Length belong to this layer, as its length
         # leaves them out, and are rebuilt as captured (#1455).
-        if schema.trailer:
-            ospf.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, ospf)
 
         verify_declared(self, ospf)
 
@@ -259,6 +257,4 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
             'auth_type': data.autype,
             'auth_data': data.auth,
             'payload': cls._make_payload(data),
-            # NOTE: And the octets captured past the Packet Length (#1455).
-            'trailer': data.get('trailer', b''),
         }

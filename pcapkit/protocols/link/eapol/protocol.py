@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.eapol.packet_type import PacketType as Enum_PacketType
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.eapol.data import EAPOL as Data_EAPOL
 from pcapkit.protocols.link.eapol.schema import EAPOL as Schema_EAPOL
@@ -159,10 +160,7 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
 
         # NOTE: Octets captured past the Packet Body, Ethernet's padding among them, belong
         # to this layer, as L2TPv2 keeps its own (#1455).
-        if schema.trailer:
-            eapol.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, eapol)
         return self._decode_next_layer(eapol, schema.type, schema.length)
 
     def make(self, *,
@@ -302,5 +300,4 @@ class EAPOL(Link[Data_EAPOL, Schema_EAPOL],
             # NOTE: As ``body_length``: ``length`` is ProtocolBase's parse length (#1172).
             'body_length': data.get('length'),
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }

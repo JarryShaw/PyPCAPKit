@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared, no_ipv6_pseudo
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv3.data import OSPFv3 as Data_OSPFv3
@@ -211,10 +212,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
 
         # NOTE: Octets past the Packet Length belong to this layer, as its length
         # leaves them out, and are rebuilt as captured (#1455).
-        if schema.trailer:
-            ospf.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, ospf)
 
         # NOTE: The body is handed on at octet 16, on the -1 sentinel, as for OSPFv2 (#3105).
         return self._decode_next_layer(ospf, -1, length - self.length)
@@ -321,5 +319,4 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             'reserved': cls._fill_short_read(data.get('reserved', b'\x00'), size=1,
                                              model=data, field='reserved'),
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }

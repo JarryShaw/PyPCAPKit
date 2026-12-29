@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.pppoe.code import Code as Enum_Code
 from pcapkit.const.pppoe.tag import Tag as Enum_Tag
 from pcapkit.corekit.fields.collections import ListField
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField, SchemaField
 from pcapkit.corekit.fields.numbers import EnumField, UInt16Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
@@ -114,7 +115,7 @@ class PPPoE(Schema):
     payload: 'bytes' = PayloadField(length=pppoe_payload_length)
     #: Octets captured past the Length field, see
     #: :attr:`L2TP.trailer <pcapkit.protocols.link.l2tp.schema.L2TP.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PAYLOAD, 0)
 
     if TYPE_CHECKING:
         def __init__(self, info: 'VersionType', code: 'Enum_Code | int', session_id: 'int',

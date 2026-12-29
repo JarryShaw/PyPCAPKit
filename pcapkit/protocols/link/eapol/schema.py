@@ -9,6 +9,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.eapol.packet_type import PacketType as Enum_PacketType
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.protocols.schema import Schema, schema_final
@@ -33,7 +34,7 @@ class EAPOL(Schema):
     payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'])
     #: Octets captured past the Packet Body, see
     #: :attr:`L2TP.trailer <pcapkit.protocols.link.l2tp.schema.L2TP.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PAYLOAD, 0)
 
     if TYPE_CHECKING:
         def __init__(self, version: 'int', type: 'Enum_PacketType | int', length: 'int',  # pylint: disable=redefined-builtin
