@@ -37,6 +37,7 @@ from pcapkit.const.pppoe.code import Code as Enum_Code
 from pcapkit.const.pppoe.tag import Tag as Enum_Tag
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.pppoe.data import PPPoE as Data_PPPoE
@@ -169,10 +170,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
 
         # NOTE: Octets captured past the Length field, Ethernet's padding among them,
         # belong to this layer, as L2TPv2 keeps its own (#1455).
-        if schema.trailer:
-            pppoe.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, pppoe)
 
         if session:
             return self._decode_next_layer(pppoe, Enum_EtherType.Point_to_Point_Protocol, schema.length)
@@ -305,7 +303,6 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
             'payload_length': data.get('length'),
             'tags': data.tags,
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }
 
     def _make_tag(self, tag: 'Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]') -> 'Schema_Tag':

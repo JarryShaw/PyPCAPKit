@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
@@ -49,7 +50,7 @@ class OSPFv3(Schema):
     payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'] - 16)
     #: Octets captured past the Packet Length; compare
     #: :attr:`OSPFv2.trailer <pcapkit.protocols.application.ospfv2.schema.OSPFv2.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 16)
 
     if TYPE_CHECKING:
         def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',

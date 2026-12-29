@@ -79,6 +79,7 @@ __all__ = [
     'IPv4AddressField', 'IPv6AddressField',                 # IP address protocol fields
     'IPv4InterfaceField', 'IPv6InterfaceField',
     'ListField', 'OptionField',                             # container protocol fields
+    'Extent', 'Covers',                                     # declared extent
     'SeekableReader',                                       # Seekable Reader
     'MultiDict', 'OrderedMultiDict',                        # Multi Dict
     'ModuleDescriptor',                                     # Module Descriptor

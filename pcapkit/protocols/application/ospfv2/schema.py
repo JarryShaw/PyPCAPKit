@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.authentication import Authentication as Enum_Authentication
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
@@ -113,7 +114,7 @@ class OSPFv2(Schema):
     #: Octets captured past the Packet Length, such as the message digest
     #: that cryptographic authentication appends (:rfc:`2328#appendix-D.4.3`);
     #: compare :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 24)
 
     if TYPE_CHECKING:
         def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',

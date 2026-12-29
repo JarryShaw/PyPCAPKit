@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ipx.packet import Packet as Enum_Packet
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
@@ -45,7 +46,7 @@ class IPX(Schema):
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value
     #: verbatim on pack, so the octets survive whatever they hold.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('len', Covers.PACKET, 30)
 
     if TYPE_CHECKING:
         def __init__(self, chksum: 'bytes', len: 'int', count: 'int', type: 'Enum_Packet',

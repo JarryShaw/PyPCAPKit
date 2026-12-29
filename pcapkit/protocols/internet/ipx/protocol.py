@@ -32,6 +32,7 @@ from pcapkit.const.ipx.packet import Packet as Enum_Packet
 from pcapkit.const.ipx.socket import Socket as Enum_Socket
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipx.data import IPX as Data_IPX
 from pcapkit.protocols.internet.ipx.data import Address as Data_Address
@@ -179,10 +180,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
 
         # NOTE: Octets captured past the Packet Length, e.g. an Ethernet carrier's padding, belong to
         # this layer, as its length field leaves them out of the payload; rebuilds keep them (#1433).
-        if schema.trailer:
-            ipx.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, ipx)
 
         return self._decode_next_layer(ipx, ipx.type, ipx.len - 30)
 
@@ -328,8 +326,6 @@ class IPX(Internet[Data_IPX, Schema_IPX],
             'dst': cls._make_ipx_address(data.dst),
             'src': cls._make_ipx_address(data.src),
             'payload': cls._make_payload(data),
-            # NOTE: And the octets captured past the Packet Length (#1433).
-            'trailer': data.get('trailer', b''),
         }
 
     def _read_ipx_address(self, addr: 'bytes') -> 'Data_Address':

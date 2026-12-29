@@ -57,6 +57,7 @@ from pcapkit.corekit.io import _read_stream, can_seek
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import MultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.extent import extent_of
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.corekit.sentinels import ABSENT, NO_VALUE
 from pcapkit.protocols.data import Data
@@ -2686,6 +2687,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         _check_construction_keywords(cls, kwargs)
         keywords = {**cls._make_data(data), **kwargs}
         klass = cls._construction_member(keywords)
+        # NOTE: And the octets captured past the extent its schema declares (#4323).
+        extent = extent_of(getattr(klass, '__schema__', None))
+        if extent is not None:
+            keywords.setdefault(extent.name, data.get(extent.name, b''))
         _check_construction_keywords(klass, keywords, strict=False)
 
         self = klass.__new__(klass)

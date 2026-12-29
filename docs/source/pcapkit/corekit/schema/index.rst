@@ -23,6 +23,7 @@ from it load no other group: import each helper from its own module.
    domain_name
    entries
    ext_len
+   extent
    ipaddress
    jumbogram
    octets
