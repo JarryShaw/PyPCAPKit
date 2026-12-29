@@ -10,7 +10,8 @@ refuse, outside a ``mimic`` module:
   imported from :mod:`pcapkit.utilities.config`, as a site of its import;
 * an engine :envvar:`PCAPKIT_MIMIC` names, as a string constant other than a
   docstring;
-* a function named ``_mimic_*``, ``_wireshark_*``, ``_scapy_*`` or ``*_length_mimic``;
+* a function named ``_mimic_*``, ``_wireshark_*``, ``_scapy_*``, ``*_length_mimic`` or
+  ``*_like_scapy``;
 
 and inside one, a ``schema`` module imported outside ``if TYPE_CHECKING:``, and a
 call to ``report``, as the reader reports (#4338, Q5 and Q7).
@@ -21,7 +22,9 @@ form with its count, so a site not listed fails, and so does one listed that is
 gone: the allowlist only shrinks.
 
 Each ``MIMIC_RULES`` also keeps the ``#:`` doc comment directly above it, which
-``autodata`` renders.
+``autodata`` renders. A public name moved into a ``mimic`` module keeps no alias at
+its old module, which may import it only to use it: :data:`MOVED` lists them, and a
+name its old module lists in ``__all__``, assigns, or imports and never reads fails.
 
 This module is unit-tier and reads no capture.
 
@@ -139,51 +142,7 @@ ALLOWLIST = {
     ('pcapkit/protocols/application/ssl/schema.py', '_Structures.layout', 'engine name'): 2,
     ('pcapkit/protocols/application/ssl/schema.py', '_Structures.omitted', 'MIMIC read'): 2,
     ('pcapkit/protocols/application/ssl/schema.py', '_Structures.omitted', 'engine name'): 2,
-    ('pcapkit/protocols/internet/ah/protocol.py', 'AHAssociation.extend', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ah/protocol.py', 'AHAssociation.extend', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESP.__post_init__', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESP.__post_init__', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESP.make', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESP.make', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESPContext.mark_valid', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'ESPContext.mark_valid', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation._aead_inputs', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation._aead_inputs', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation.authenticated', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation.authenticated', 'engine name'): 1,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation.extend', 'MIMIC read'): 2,
-    ('pcapkit/protocols/internet/esp/protocol.py', 'SecurityAssociation.extend', 'engine name'): 2,
-    ('pcapkit/protocols/internet/hip/protocol.py', 'HIP._read_id_list', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/hip/protocol.py', 'HIP._read_id_list', 'engine name'): 1,
-    ('pcapkit/protocols/internet/hip/schema.py', 'parameter_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/hip/schema.py', 'parameter_length_mimic', 'engine name'): 1,
     ('pcapkit/protocols/internet/icmpv6/schema.py', 'NDOptionField._mimic_length', 'def'): 1,
-    ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4._ah_input', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4._ah_input', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4.read', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4.read', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv4/schema.py', 'option_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/ipv4/schema.py', 'option_length_mimic', 'engine name'): 2,
-    ('pcapkit/protocols/internet/ipv4/schema.py', 'takes_rest', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv4/schema.py', 'takes_rest', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6._ah_input', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6._ah_input', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6._ah_options', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6._ah_options', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6.read', 'MIMIC read'): 3,
-    ('pcapkit/protocols/internet/ipv6/protocol.py', 'IPv6.read', 'engine name'): 3,
-    ('pcapkit/protocols/internet/ipv6_ext/schema.py', 'option_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/ipv6_ext/schema.py', 'option_length_mimic', 'engine name'): 2,
-    ('pcapkit/protocols/internet/ipv6_route/protocol.py', 'IPv6_Route.read', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv6_route/protocol.py', 'IPv6_Route.read', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv6_route/schema.py', 'ipv6_route_scapy_tail', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/ipv6_route/schema.py', 'ipv6_route_scapy_tail', 'engine name'): 1,
-    ('pcapkit/protocols/internet/ipv6_route/schema.py', 'srh_tlv_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/ipv6_route/schema.py', 'srh_tlv_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/internet/mh/schema.py', 'ani_suboption_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/mh/schema.py', 'ani_suboption_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/internet/mh/schema.py', 'option_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/internet/mh/schema.py', 'option_length_mimic', 'engine name'): 2,
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG._read_block_unaligned', 'MIMIC read'): 2,
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG._read_block_unaligned', 'engine name'): 3,
     ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG.read', 'MIMIC read'): 1,
@@ -279,7 +238,8 @@ def findings(tree: 'ast.Module', path: 'str', *, mimic: 'bool') -> 'Counter[Key]
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 inner = scope_of(scope, child.name)
                 if not mimic and not isinstance(child, ast.ClassDef) and (
-                        child.name.startswith(('_mimic_', '_wireshark_', '_scapy_')) or child.name.endswith('_length_mimic')):
+                        child.name.startswith(('_mimic_', '_wireshark_', '_scapy_'))
+                        or child.name.endswith(('_length_mimic', '_like_scapy'))):
                     found[path, inner, 'def'] += 1
             if mimic:
                 if imports_schema(child) and not checking:
@@ -341,6 +301,7 @@ class TestFixture(unittest.TestCase):
             def _scapy_read(self): ...
         def _scapy_octets(): ...
         def nd_option_length_mimic(): ...
+        def _unpack_like_scapy(): ...
         def peek():
             from pcapkit.utilities.config import CHECKSUM_VERIFY
             return getattr(config, 'MIMIC', None), getattr(config, 'CHECKSUM_VERIFY'), _M
@@ -367,6 +328,7 @@ class TestFixture(unittest.TestCase):
             ('p.py', 'Reader._wireshark_read', 'def'): 1,
             ('p.py', 'Reader._scapy_read', 'def'): 1,
             ('p.py', '_scapy_octets', 'def'): 1,
+            ('p.py', '_unpack_like_scapy', 'def'): 1,
             ('p.py', 'nd_option_length_mimic', 'def'): 1,
             ('p.py', 'peek', 'MIMIC read'): 1,
         })
@@ -389,6 +351,59 @@ class TestFixture(unittest.TestCase):
         self.assertTrue(any(mimic for _, _, mimic in modules()))
         self.assertFalse(set(EXEMPT) & set(ALLOWLIST))
         self.assertTrue(all(form in OUTSIDE + INSIDE for _, _, form in (*EXEMPT, *ALLOWLIST)))
+
+
+#: Public names moved into a ``mimic`` module, by the module they moved from.
+MOVED = {
+    'pcapkit/protocols/internet/hip/schema.py': ('parameter_length_mimic',),
+    'pcapkit/protocols/internet/icmpv6/schema.py': ('nd_option_length_mimic',),
+    'pcapkit/protocols/internet/ipv4/schema.py': ('option_length_mimic',),
+    'pcapkit/protocols/internet/ipv6_ext/schema.py': ('option_length_mimic',),
+    'pcapkit/protocols/internet/ipv6_route/schema.py': ('ipv6_route_scapy_tail',),
+    'pcapkit/protocols/internet/mh/schema.py': ('option_length_mimic', 'ani_suboption_length_mimic'),
+}
+
+
+def aliases(tree: 'ast.Module', names: 'tuple[str, ...]') -> 'list[str]':
+    """Each of ``names`` the module keeps as an alias, with how it binds it."""
+    found = []
+    read = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            found.extend(f'{alias.asname or alias.name} imported, never read' for alias in node.names
+                         if (alias.asname or alias.name) in names and (alias.asname or alias.name) not in read)
+        targets = node.targets if isinstance(node, ast.Assign) else (
+            [node.target] if isinstance(node, ast.AnnAssign) else [])
+        for target in targets:
+            if (isinstance(target, ast.Name) and target.id == '__all__'
+                    and isinstance(node.value, (ast.List, ast.Tuple))):
+                found.extend(f'{elt.value} in __all__' for elt in node.value.elts
+                             if isinstance(elt, ast.Constant) and elt.value in names)
+            elif isinstance(target, ast.Name) and target.id in names:
+                found.append(f'{target.id} assigned')
+    return found
+
+
+class TestNoAlias(unittest.TestCase):
+    """A public name moved into a ``mimic`` module keeps no alias at its old module."""
+
+    def test_forms_are_found(self) -> 'None':
+        tree = ast.parse(textwrap.dedent('''\
+            from m.mimic import a, b, c
+            import m.mimic as d
+            e = d.e
+            f: 'object' = d.f
+            __all__ = ['g']
+            hook = c
+        '''))
+        self.assertEqual(sorted(aliases(tree, ('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'))), [
+            'a imported, never read', 'b imported, never read', 'e assigned', 'f assigned', 'g in __all__',
+        ])
+
+    def test_no_alias(self) -> 'None':
+        found = {path: aliases(ast.parse((ROOT / path).read_text(encoding='utf-8')), names)
+                 for path, names in MOVED.items()}
+        self.assertEqual({path: hits for path, hits in found.items() if hits}, {})
 
 
 class TestPlacement(unittest.TestCase):

@@ -51,23 +51,24 @@ class HandOnTests(unittest.TestCase):
     def reports(self, message: bytes, value: 'Any' = 'scapy') -> 'tuple[str, bool, int, bool, int]':
         """``message`` parsed behind IPv6 under ``value``, ``read`` warning, then rebuilt: the chain, whether
         the trial read it, the parse's count, whether the rebuild is byte-exact, and its count."""
+        from pcapkit.protocols.internet.icmpv6 import protocol
         from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
         from pcapkit.utilities.warnings import ProtocolWarning, warn
 
-        read, trial, tried = ICMPv6.read, ICMPv6._unpack_like_scapy, []  # pylint: disable=protected-access
+        read, trial, tried = ICMPv6.read, protocol._unpack_like_scapy, []  # pylint: disable=protected-access
 
         def warning_read(self: 'Any', *args: 'Any', **kwargs: 'Any') -> 'Any':
             warn(NEEDLE, ProtocolWarning)
             return read(self, *args, **kwargs)
 
-        def spied_trial(self: 'Any', *args: 'Any', **kwargs: 'Any') -> 'Any':
+        def spied_trial(*args: 'Any', **kwargs: 'Any') -> 'Any':
             tried.append(True)
-            return trial(self, *args, **kwargs)
+            return trial(*args, **kwargs)
 
         frame = ipv6(message)
         with mimic(value), unittest.mock.patch.object(ICMPv6, 'read', warning_read), \
-                unittest.mock.patch.object(ICMPv6, '_unpack_like_scapy', spied_trial):
+                unittest.mock.patch.object(protocol, '_unpack_like_scapy', spied_trial):
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter('always')
                 packet = IPv6(frame, len(frame))

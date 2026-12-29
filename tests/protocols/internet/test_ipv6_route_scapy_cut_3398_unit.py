@@ -190,7 +190,7 @@ class ScapyCutHdrExtLenTests(unittest.TestCase):
 
     def test_the_tail_helper(self) -> None:
         from pcapkit.const.ipv6.routing import Routing
-        from pcapkit.protocols.internet.ipv6_route.schema import ipv6_route_scapy_tail
+        from pcapkit.protocols.internet.ipv6_route.mimic import ipv6_route_scapy_tail
 
         # Hdr Ext Len 3, a 32-octet header: past the whole addresses held, else the last eight
         expected = {None: 8, 0: 8, 7: 8, 8: 24, 23: 24, 24: 8, 31: 8, 32: 8, 99: 8}

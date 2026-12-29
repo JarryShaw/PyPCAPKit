@@ -18,8 +18,21 @@ __all__ = ['MIMIC_RULES']
 #: ``dissect_opt_jumbo`` and ``dissect_fraghdr`` flag, and DPKT's
 #: ``IP6.unpack`` and Scapy's ``IPv6.extract_padding`` check none of; and a
 #: Payload Length of 0 beside a Next Header but 0 or 59 (``'empty'``), which
-#: :rfc:`8200#section-3` allows and Wireshark flags (:ref:`mimic-mode-ipv6`).
+#: :rfc:`8200#section-3` allows and Wireshark flags; the rest choose a layout, as
+#: their comments say (:ref:`mimic-mode-ipv6`).
 MIMIC_RULES = RuleSet(
     Rule('jumbogram', ('dpkt', 'scapy'), 'accept'),
     Rule('empty', 'wireshark', 'flag'),
+    # A Payload Length or Jumbo Payload Length past the octets on the wire, which Wireshark flags
+    # against the framing length (#3531).
+    Rule('framing', 'wireshark', 'framed'),
+    # A capture cut inside a jumbogram's option on its own, which tshark 5.0.1 flags as lacking one
+    # (#3870).
+    Rule('jumbo_cut', 'wireshark', 'missing'),
+    # A Fragment header beside a jumbogram, which Wireshark's ``dissect_fraghdr`` flags only where the
+    # Jumbo Payload Length alone sizes the packet.
+    Rule('jumbo_fragment', 'wireshark', 'sized'),
+    # The header an Authentication Header's ICV covers, as Scapy's ``zero_mutable_fields`` gives it on
+    # receipt (:ref:`mimic-mode-ah`).
+    Rule('ah_input', 'scapy', 'zero_mutable_fields'),
 )

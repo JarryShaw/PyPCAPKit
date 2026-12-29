@@ -772,6 +772,8 @@ UNRELATED = {
                                          "for (#2886), AH's length estimate, its 12-octet "
                                          'fixed part plus a minimal ICV, not the fixed part itself, '
                                          "and the width of an Extended Sequence Number's halves"),
+    'pcapkit/protocols/internet/esp/mimic.py': ((32,), 'the 32 high-order bits of an Extended '
+                                               'Sequence Number (RFC 4303 section 2.2.1)'),
     'pcapkit/protocols/internet/esp/protocol.py': ((12, 16, 24, 32), 'ESP ICV and key sizes'),
     'pcapkit/protocols/internet/hip/const.py': ((6, 16, 32), 'the six IDs a HIP_CIPHER or a '
                                                 'like list holds (#3420), and HIP cipher key and '
@@ -848,6 +850,7 @@ UNRELATED = {
                                                 'IPv6-Opts option fields, widths and sizes'),
     'pcapkit/protocols/internet/ipv6_opts/schema.py': ((6, 16, 20), 'IPv6-Opts option field sizes '
                                                       'and bit-fields'),
+    'pcapkit/protocols/internet/ipv6_route/mimic.py': ((16,), 'an IPv6 address is 16 octets'),
     'pcapkit/protocols/internet/ipv6_route/protocol.py': ((6, 16, 32), 'Routing header address sizes, '
                                                          'the SRH O-flag and the longest SRH HMAC '
                                                          '(RFC 8754 section 2.1.2)'),

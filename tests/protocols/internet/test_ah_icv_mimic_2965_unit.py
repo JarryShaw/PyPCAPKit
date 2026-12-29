@@ -145,14 +145,14 @@ class IPv4Tests(unittest.TestCase):
         self.check(b'\x80\x03\x07\x00', bytes(4), b'\x80' + bytes(3))
 
     def test_the_option_walk_bounds_itself(self) -> None:
-        from pcapkit.protocols.internet.ipv4.protocol import IPv4
+        from pcapkit.protocols.internet.ipv4.mimic import _scapy_ah_options
 
         immutable = {0, 1, 2, 5, 6, 20, 21}
         for octets, seen in ((b'\x07\x00\x01\x01', bytes(2) + b'\x01\x01'),
                              (b'\x01\x01\x01\x07', b'\x01\x01\x01\x00')):
             with self.subTest(octets=octets.hex()):
                 header = bytearray(20) + octets
-                IPv4._ah_scapy_options(header, immutable)  # pylint: disable=protected-access
+                _scapy_ah_options(header, immutable)
                 self.assertEqual(bytes(header[20:]), seen)
 
     def test_a_fragment_is_verified_as_captured(self) -> None:

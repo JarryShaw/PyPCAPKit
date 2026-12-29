@@ -29,8 +29,9 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import option_data_length
+from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES, option_length_mimic
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
@@ -140,37 +141,6 @@ def option_length(option: 'Option') -> 'int':
     return cast('int', option.length)
 
 
-def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an IPv4 option whose Length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`IPv4's Mimic Mode table <mimic-mode-ipv4>` lists
-        for each engine: Wireshark flags a long one and refuses a short one, and
-        Scapy frames an option whose fields its classes fix as pcapkit's do by
-        them (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    if engine == 'wireshark':
-        return 'refuse' if mismatch.fields > mismatch.declared else None
-    # NOTE: ``IPOption.dispatch_hook`` picks these classes of fixed fields by the option number;
-    # fields running past the list leave Scapy the rest as ``Raw``.
-    if engine == 'scapy' and mismatch.fields <= mismatch.left and option.type in (
-            Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_OptionNumber.MTUR,
-            Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT):
-        return 'fields'
-    return 'accept'
-
-
 def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
     """Return whether an IPv4 packet's payload takes all the data past its header.
 
@@ -190,7 +160,8 @@ def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
     .. versionadded:: 1.13.0
 
     """
-    return not total_length or (total_length < header_length and config.MIMIC == 'scapy')
+    return not total_length or (total_length < header_length
+                                and engine_verdict(MIMIC_RULES.short_total_length) == 'rest')
 
 
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':

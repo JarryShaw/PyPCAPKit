@@ -828,6 +828,13 @@ Header Schemas
 
 .. module:: pcapkit.protocols.internet.ipv6_route.schema
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
+   (:issue:`4338`).
+
 .. versionremoved:: 1.6.0
 
    ``pcapkit.protocols.schema.internet.ipv6_route``, with no alias: the module moved
@@ -910,9 +917,7 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_selector
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_data_length
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_header_length
-.. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.srh_tlv_length
-.. autofunction:: pcapkit.protocols.internet.ipv6_route.schema.srh_tlv_length_mimic
 
 Data Models
 -----------
@@ -990,6 +995,10 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.ipv6_route.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail
+
+.. autofunction:: pcapkit.protocols.internet.ipv6_route.mimic.srh_tlv_length_mimic
 
 .. rubric:: Footnotes
 

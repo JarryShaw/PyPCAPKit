@@ -138,6 +138,8 @@ FAMILIES = {
     'pcapkit.protocols.application.rip.const': ('application.ripv1', 'application.ripv2',
                                                 'application.ripng'),
     'pcapkit.protocols.application.rip.schema': ('application.ripv1', 'application.ripv2'),
+    # AH and ESP read the IPsec family's mimic table (#4338).
+    'pcapkit.protocols.internet.ipsec.mimic': ('internet.ah', 'internet.esp'),
     # RIPv1 and RIPv2 read RIP's mimic table (#4327).
     'pcapkit.protocols.application.rip.mimic': ('application.ripv1', 'application.ripv2'),
     # ASAP and ENRP subclass RSerPool, whose mimic table they share (#4198).

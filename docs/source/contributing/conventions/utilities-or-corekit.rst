@@ -299,9 +299,9 @@ its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``.
 :file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
 an attribute, through ``getattr`` or imported from
 :mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*``,
-``_scapy_*`` or ``*_length_mimic`` function outside a ``mimic`` module, and on a runtime
-``schema`` import or a ``report`` call inside one, but at a site its allowlist holds, which
-only shrinks.
+``_scapy_*``, ``*_length_mimic`` or ``*_like_scapy`` function outside a ``mimic`` module,
+and on a runtime ``schema`` import or a ``report`` call inside one, but at a site its
+allowlist holds, which only shrinks.
 
 Shared Helpers
 ~~~~~~~~~~~~~~

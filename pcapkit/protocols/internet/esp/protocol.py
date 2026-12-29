@@ -247,11 +247,13 @@ from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.corekit.ipsec import IntegritySuite, extend_sequence, resolve_transform, split_sequence
 from pcapkit.protocols.internet.esp.data import ESP as Data_ESP
+from pcapkit.protocols.internet.esp.mimic import MIMIC_RULES, _wireshark_esn
 from pcapkit.protocols.internet.esp.schema import ESP as Schema_ESP
+from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES as IPSEC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, ProtocolUnbound, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
@@ -936,8 +938,7 @@ class SecurityAssociation:
         if self.integrity is not Integrity.NONE:
             return True
         # NOTE: An AEAD suite's integrity is always ``NONE``, Wireshark's ``NULL`` (#3262).
-        return self.cipher_suite.is_aead and not (
-            config.MIMIC == 'wireshark' and self.encryption is Cipher.ENCR_AES_GCM_16_IIV)
+        return self.cipher_suite.is_aead and engine_verdict(MIMIC_RULES.aead_integrity, self.encryption) != 'none'
 
     @property
     def seq(self) -> 'int':
@@ -1042,15 +1043,9 @@ class SecurityAssociation:
         if not self.esn:
             return seq
 
-        if config.MIMIC == 'wireshark':
-            # NOTE: Wireshark's window of 0x8000 is fixed, whatever ``window`` is.
-            high = self.seqh
-            if first >= 0x8000:
-                high = high + 1 if seq < first - 0x8000 else high
-            elif first:
-                high = high - 1 if seq >= first - 0x8000 + 0x100000000 else high
-            return ((high % 0x100000000) << 32) | seq
-        if config.MIMIC == 'scapy':
+        if engine_verdict(MIMIC_RULES.esn_window) == 'fixed':
+            return _wireshark_esn(self.seqh, first, seq)
+        if engine_verdict(IPSEC_RULES.esn) == 'as_is':
             return (self.seqh << 32) | seq
 
         return extend_sequence(seq, top=self.__seq__, window=self.window)
@@ -1542,9 +1537,8 @@ class SecurityAssociation:
         if self.cipher_suite.implicit_iv:
             # NOTE: ``dissect_esp`` zeroes nonce octets 4 to 7 and writes the Sequence Number
             # field after them, whatever the SA's ``sn_upper`` (#3253).
-            wireshark = config.MIMIC == 'wireshark' and self.encryption in (
-                Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV)
-            iv = bytes(4) + low if wireshark else seq.to_bytes(8, 'big')
+            zeroed = engine_verdict(MIMIC_RULES.iiv_nonce, self.encryption) == 'zeroed'
+            iv = bytes(4) + low if zeroed else seq.to_bytes(8, 'big')
         return self.__salt__ + iv, spi.to_bytes(4, 'big') + high + low
 
     def _cipher(self, crypto: 'tuple[Any, ...]', iv: 'bytes') -> 'Any':
@@ -1799,7 +1793,7 @@ class ESPContext(ProtocolContext):
         .. versionadded:: 1.10.0
 
         """
-        if config.MIMIC == 'wireshark' and not self.__first__.get(spi):
+        if engine_verdict(MIMIC_RULES.first_valid) == 'recorded' and not self.__first__.get(spi):
             self.__first__[spi] = seq
 
     ##########################################################################
@@ -2245,7 +2239,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         if esn is not None:
             full = esn
         else:
-            full = association.extend(seq) if config.MIMIC == 'scapy' else seq
+            full = association.extend(seq) if engine_verdict(IPSEC_RULES.esn) == 'as_is' else seq
         body, tag = association.encrypt(spi, full, plaintext, iv)
         if association.integrity is not Integrity.NONE:
             tag = association.compute_icv(spi, full, body)
@@ -2317,7 +2311,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             esn = kwargs.get('esn')
             if esn is not None:
                 self._built_seq = esn
-            elif config.MIMIC != 'scapy':
+            elif engine_verdict(IPSEC_RULES.esn) != 'as_is':
                 self._built_seq = kwargs.get('seq', 0)
 
         # call super __post_init__

@@ -58,7 +58,7 @@ from pcapkit.protocols.internet.ipv6_route.data import SRHFlags as Data_SRHFlags
 from pcapkit.protocols.internet.ipv6_route.data import Type2 as Data_Type2
 from pcapkit.protocols.internet.ipv6_route.data import UnknownTLV as Data_UnknownTLV
 from pcapkit.protocols.internet.ipv6_route.data import UnknownType as Data_UnknownType
-from pcapkit.protocols.internet.ipv6_route.mimic import MIMIC_RULES
+from pcapkit.protocols.internet.ipv6_route.mimic import MIMIC_RULES, ipv6_route_scapy_tail
 from pcapkit.protocols.internet.ipv6_route.schema import CRH16 as Schema_CRH16
 from pcapkit.protocols.internet.ipv6_route.schema import CRH32 as Schema_CRH32
 from pcapkit.protocols.internet.ipv6_route.schema import HMACTLV as Schema_HMACTLV
@@ -72,12 +72,10 @@ from pcapkit.protocols.internet.ipv6_route.schema import Type2 as Schema_Type2
 from pcapkit.protocols.internet.ipv6_route.schema import UnknownTLV as Schema_UnknownTLV
 from pcapkit.protocols.internet.ipv6_route.schema import UnknownType as Schema_UnknownType
 from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length,
-                                                          ipv6_route_header_length,
-                                                          ipv6_route_scapy_tail, srh_tlv_length)
+                                                          ipv6_route_header_length, srh_tlv_length)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
@@ -574,7 +572,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
         """Header length of current protocol.
 
         The data model's ``length``, short of the octets
-        :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+        :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
         leaves the next layer.
 
         .. versionchanged:: 1.10.0
@@ -692,7 +690,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its
         # rebuild writes the octets held, which make() marks as such (#3398).
-        cut = config.MIMIC == 'scapy' and record is not None
+        cut = engine_verdict(MIMIC_RULES.held_rebuild) == 'held' and record is not None
         if self._tail > 8 and not cut:
             declared = schema.data.__dict__.get('__declared__')
             if declared is None and constructing.get() is None and cut_at(schema.data) is not None:
@@ -1172,7 +1170,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
                 past the addresses are then ``padding``, a cut of one more
                 address, which :meth:`read` records in the info as its short
                 read, or the next layer's where
-                :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+                :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
                 leaves them to it. ``Hdr Ext Len`` is not checked where the
                 capture cut it or ``Routing Type``.
 
@@ -1934,7 +1932,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
            Takes ``padding``, and a rebuilt home address a ``Hdr Ext Len``
            cut is cut back to it (:issue:`3270`), as is one the octets
-           :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+           :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
            leaves the next layer cut (:issue:`3405`).
 
         .. versionchanged:: 1.10.1

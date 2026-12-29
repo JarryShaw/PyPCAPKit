@@ -63,7 +63,7 @@ from pcapkit.protocols.data import Data
 from pcapkit.protocols.internet.icmp.data import Extension as Data_Extension
 from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_MobilityMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv6.const import (_WIRESHARK_MAX_DNAME_LEN, CODE_REGISTRIES,
+from pcapkit.protocols.internet.icmpv6.const import (CODE_REGISTRIES,
                                                      DUPLICATE_ADDRESS_OPTIONS_OFFSET,
                                                      DUPLICATE_ADDRESS_ROVR_LENGTH,
                                                      FMIPV6_OPTIONS_OFFSET, IND_REQUIRED_OPTIONS,
@@ -176,7 +176,8 @@ from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_Tru
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
-from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES, _wireshark_additional_data
+from pcapkit.protocols.internet.icmpv6.mimic import (_WIRESHARK_MAX_DNAME_LEN, MIMIC_RULES,
+                                                     _unpack_like_scapy, _wireshark_additional_data)
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AddressRegistrationOption as Schema_AddressRegistrationOption
@@ -276,10 +277,8 @@ from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun, dup
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
-from pcapkit.utilities.contextvars import (constructing, frame_depth, scapy_nd_option_reader,
-                                           scapy_reads_captured)
+from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, hold_warnings, warn
 
@@ -905,7 +904,7 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
                     or kind not in ND_MESSAGE_TYPES):
                 parsed = super().unpack(length, **kwargs)
             else:
-                parsed = self._unpack_like_scapy(length, whole, **kwargs)
+                parsed = _unpack_like_scapy(self, super().unpack, length, whole, **kwargs)
         return parsed
 
     def read(self, length: 'Optional[int]' = None, *,
@@ -9302,40 +9301,6 @@ class ICMPv6(ICMP[Data_ICMPv6, Schema_ICMPv6],
             raise ProtocolError(f'{self.alias}: invalid name: single-component but {len(labels)} label(s) '
                                 f'and pointer {pointer!r}')
         return make_name(labels, literal=literal, pointer=pointer, alias=self.alias) + b'\x00' * (not qualified)
-
-    def _unpack_like_scapy(self, length: 'Optional[int]', whole: 'bool', **kwargs: 'Any') -> 'Data_ICMPv6':
-        """Parse an ND message as Scapy does, for :meth:`unpack`.
-
-        A trial parse reads the options as Scapy does where the octets are whole. A trial
-        kept hands its warnings on, as :meth:`unpack` does, so a rebuild reports them once
-        (:issue:`2711`). A trial refused drops them, and the message is parsed again from its
-        first octet, reading only the octets captured where they fall short of ``length``.
-
-        Args:
-            length: Length of packet data.
-            whole: Whether the octets captured hold ``length`` of them.
-            **kwargs: As :meth:`unpack` takes them.
-
-        Returns:
-            Parsed packet data.
-
-        """
-        header = self.__header__
-        with hold_warnings(hand_on=True) as trial:
-            with scoped_set(scapy_nd_option_reader,
-                            (lambda option: self._read_nd_options([option])) if whole else None):
-                try:
-                    with CaughtByCaller(ProtocolError):
-                        return super().unpack(
-                            length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
-                except ProtocolError:
-                    trial.discard = True
-        self.__header__ = header
-        self._file.seek(0)
-        if whole:
-            return super().unpack(length, **kwargs)
-        with scoped_set(scapy_reads_captured, False):
-            return super().unpack(length, **kwargs)
 
     def _read_mobility_rtsolpr(self, data: 'bytes', *,
                                message: 'int') -> 'tuple[Optional[Data_MobilityMessage], bytes]':

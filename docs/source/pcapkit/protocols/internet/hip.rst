@@ -352,7 +352,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - Value
      - Behaviour
    * - HIP, a parameter's ``Length``,
-       :func:`~pcapkit.protocols.internet.hip.schema.parameter_length_mimic`
+       :func:`~pcapkit.protocols.internet.hip.mimic.parameter_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`7401#section-5.2.1`)
    * -
@@ -505,6 +505,13 @@ Header Schemas
 --------------
 
 .. module:: pcapkit.protocols.internet.hip.schema
+
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.internet.hip.schema.parameter_length_mimic``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.internet.hip.mimic.parameter_length_mimic`
+   (:issue:`4338`).
 
 .. versionremoved:: 1.6.0
 
@@ -780,7 +787,6 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_total_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_padding_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length
-.. autofunction:: pcapkit.protocols.internet.hip.schema.parameter_length_mimic
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_len_callback
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_padding_len
 .. autofunction:: pcapkit.protocols.internet.hip.schema.locator_set_extent
@@ -1049,6 +1055,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.hip.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.hip.mimic.parameter_length_mimic
 
 .. rubric:: Footnotes
 

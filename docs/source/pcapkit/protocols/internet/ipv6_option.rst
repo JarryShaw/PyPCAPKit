@@ -110,7 +110,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Options header (:file:`scapy/layers/inet6.py`,
        :file:`scapy/layers/inet.py`)
    * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``,
-       :func:`~pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic`
+       :func:`~pcapkit.protocols.internet.ipv6_ext.mimic.option_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`8200#section-4.2`). Under each
        value, an option the capture cuts after its Length reads as the whole
@@ -180,7 +180,6 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.mpl_opt_seed_id_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.pad_opt_data_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.option_length
-.. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.calipso_pad_len
 .. autofunction:: pcapkit.protocols.internet.ipv6_ext.schema.mpl_opt_pad_len
 
