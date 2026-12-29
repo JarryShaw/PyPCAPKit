@@ -20,7 +20,6 @@ import unittest.mock
 import warnings
 from typing import TYPE_CHECKING
 
-from pcapkit.utilities.warnings import ProtocolWarning, TrailerWarning
 
 if TYPE_CHECKING:
     from typing import Iterator
@@ -37,7 +36,15 @@ HELLO3 = b'\0\0\0\1' + b'\1' + b'\x00\x00\x13' + b'\0\x0a\0\x28' + b'\0' * 8
 
 @contextlib.contextmanager
 def _trailers() -> 'Iterator[list[str]]':
-    """Collect the block's trailer warnings, and report every other warning again."""
+    """Collect the block's trailer warnings, and report every other warning again.
+
+    The category is imported on each call: a module that purges ``pcapkit`` from
+    :data:`sys.modules` leaves a class bound at import time stale for the code that
+    warns, under a runner that loads no ``conftest``.
+
+    """
+    from pcapkit.utilities.warnings import TrailerWarning
+
     messages = []  # type: list[str]
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always', TrailerWarning)
@@ -85,11 +92,13 @@ class TestTrailerWarning(unittest.TestCase):
             self.assertEqual(messages, [f'{alias}: {count} {noun} past the {length} {verb} kept as a trailer, '
                                         f'though no specification places {pronoun} there'])
         # NOTE: The trailer is kept and rebuilt as captured either way.
+        from pcapkit.utilities.warnings import TrailerWarning
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', TrailerWarning)
             self.assertEqual(bytes(klass.from_data(parsed.info)), octets)  # type: ignore[attr-defined]
 
     def test_category(self) -> None:
+        from pcapkit.utilities.warnings import ProtocolWarning, TrailerWarning
         self.assertTrue(issubclass(TrailerWarning, ProtocolWarning))
 
     def test_block(self) -> None:
