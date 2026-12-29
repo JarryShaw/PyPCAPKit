@@ -6,7 +6,8 @@ option of RFC 4988 section 6 records the cut as the message's, as behind IPv4 de
 the whole message: no body is read, as the rebuild reads none (#3880), so an option ahead
 of the cut that breaks a rule warns nothing. Behind IPv4 declaring the message ending
 there, with nothing or more of it captured after, the option overruns the message, which
-is ``Raw``; a construction refuses it. Every octet string is built here.
+is ``Raw``, and the octets captured past it warn as a trailer (#4323); a construction
+refuses it. Every octet string is built here.
 
 """
 from __future__ import annotations
@@ -38,15 +39,21 @@ def ipv4(payload: bytes, length: int) -> bytes:
             + bytes.fromhex('0000' '4000' '40' '01' '0000' '0a000001' '0a000002') + payload)
 
 
+def trailer(count: int) -> str:
+    """What IPv4 warns of ``count`` octets past its Total Length (#4323)."""
+    noun, verb, pronoun = ('octet', 'is', 'it') if count == 1 else ('octets', 'are', 'them')
+    return f'IPv4: {count} {noun} past the Total Length {verb} kept as a trailer, though no specification places {pronoun} there'
+
+
 class CutTests(unittest.TestCase):
     """Each subtype, its data ending at every octet inside each option."""
 
-    def rebuilds(self, layer: 'Any', octets: bytes) -> None:
-        """``layer`` rebuilds as ``octets`` from its data and from ``dict``, reporting nothing."""
+    def rebuilds(self, layer: 'Any', octets: bytes, expected: 'list[str] | None' = None) -> None:
+        """``layer`` rebuilds as ``octets`` from its data and from ``dict``, reporting ``expected`` or nothing."""
         for data in (layer.info, layer.info.to_dict()):
             with reported() as messages:
                 again = type(layer).from_data(data)
-            self.assertEqual((bytes(again).hex(), messages), (octets.hex(), []))
+            self.assertEqual((bytes(again).hex(), messages), (octets.hex(), expected or []))
             self.assertEqual(again.info, layer.info)
 
     def test_each_cut_inside_an_option(self) -> None:
@@ -71,12 +78,14 @@ class CutTests(unittest.TestCase):
                         self.assertEqual((cut_at(layer.info), layer.info.body), (('data', cut - 4), None))
                         self.rebuilds(layer, part)
                     self.rebuilds(packet, ipv4(part, len(whole)))
-                    for frame in (ipv4(part, cut), ipv4(whole, cut)):
+                    # NOTE: The octets captured past the Total Length are a trailer no specification places (#4323).
+                    for frame, past in ((ipv4(part, cut), 0), (ipv4(whole, cut), len(whole) - cut)):
                         with reported() as messages:
                             packet = IPv4(io.BytesIO(frame), len(frame))
+                        expected = [f'{form}: {trailer(past)}' for form in ('logged', 'warned') if past]
                         self.assertEqual((type(packet.payload).__name__, bytes(packet.payload).hex(), messages),
-                                         ('Raw', part.hex(), []))
-                        self.rebuilds(packet, frame)
+                                         ('Raw', part.hex(), expected))
+                        self.rebuilds(packet, frame, expected)
 
     def test_a_construction_refuses_it(self) -> None:
         from pcapkit.protocols.internet.icmpv4.protocol import ICMPv4

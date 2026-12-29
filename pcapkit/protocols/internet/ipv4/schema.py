@@ -21,6 +21,7 @@ from pcapkit.const.ipv4.ts_flag import TSFlag as Enum_TSFlag
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.corekit.fields.collections import ListField, OptionField
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
                                          SchemaField, SwitchField)
@@ -794,7 +795,7 @@ class IPv4(Schema):
     #: padding. A :class:`~pcapkit.corekit.fields.misc.PayloadField` with no
     #: length takes whatever the payload leaves on unpack and writes its value
     #: verbatim on pack, so the octets survive whatever they hold.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, IPV4_HEADER_LEN)
 
     if TYPE_CHECKING:
         def __init__(self, vihl: 'VerIHLField', tos: 'ToSField', length: 'int', id: 'int',

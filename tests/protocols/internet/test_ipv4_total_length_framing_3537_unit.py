@@ -420,7 +420,10 @@ class ConstructionTests(unittest.TestCase):
                     with mimic(value), reported() as messages:
                         made = self.make(total_length=total, payload=UDP, trailer=trailer)
                     self.assertEqual(made.data, ipv4(total or 28, UDP + trailer))
-                    self.assertEqual(messages, [])
+                    # NOTE: Built on its own, no carrier places the zero pad, so it warns as a trailer (#4323).
+                    self.assertEqual(messages, [f'{form}: IPv4: {len(trailer)} octets past the Total Length are kept as '
+                                                'a trailer, though no specification places them there'
+                                                for form in ('logged', 'warned') if trailer])
 
 
 class SharedHelperTests(unittest.TestCase):
