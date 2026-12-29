@@ -14,10 +14,11 @@ nested ``version`` in a ``references`` entry.
 
 :class:`RepositoryCitationTests` reads the real file but never writes it. It is a
 gate rather than a unit test, failing when :file:`CITATION.cff` drifts from
-``pcapkit.__version__``, as a hand-made version change, which never runs this
-script, would leave it. It reads :file:`pcapkit/__init__.py` as text rather than
-importing :mod:`pcapkit`, since an installed copy elsewhere on ``sys.path`` would
-answer for a different file.
+``pcapkit.__version__`` or dates it otherwise than its changelog entry, or when
+:file:`SECURITY.md`'s ``current stable`` row names another line, as a hand-made
+version change, which never runs this script, would leave them. It reads
+:file:`pcapkit/__init__.py` as text rather than importing :mod:`pcapkit`, since an
+installed copy elsewhere on ``sys.path`` would answer for a different file.
 
 :func:`~bump_version.main` is called with ``--init`` and ``--citation`` naming
 scratch files and the working directory moved into the scratch tree, because it
@@ -675,6 +676,12 @@ class VersionReadTests(CitationTreeMixin, unittest.TestCase):
 
     def test_a_plain_assignment_is_read(self) -> None:
         self.assertEqual(self.read(INIT_TAIL), '1.6.1')
+        self.assertEqual(bump_version.CITATION, ROOT / 'CITATION.cff')
+
+    def test_any_target_of_an_assignment(self) -> None:
+        # Beside assignments to an attribute, an item and several names, and one naming it among other names.
+        self.assertEqual(self.read("import os\nos.sep = '/'\nos.environ['X'] = '1'\nfirst, second = 1, 2\n"
+                                   "__version__ = VERSION = '1.6.1'\n"), '1.6.1')
 
     def test_the_last_assignment_counts(self) -> None:
         """As on import, so a later one is read, and refused if it is no string literal."""
@@ -793,7 +800,7 @@ class BumpRunTests(CitationTreeMixin, unittest.TestCase):
 
 
 class RepositoryCitationTests(unittest.TestCase):
-    """A gate: the committed :file:`CITATION.cff` must name the packaged version.
+    """A gate: the committed :file:`CITATION.cff` must name and date the packaged version, and SECURITY.md its line.
 
     This is the half the script cannot guarantee on its own. Measured at
     ``a41137716`` (#625): of the 159 commits that had moved ``__version__`` on
@@ -826,6 +833,39 @@ class RepositoryCitationTests(unittest.TestCase):
             f'{declared.group(1)}. util/bump_version.py keeps these in step when it '
             f'runs; a hand-made version bump has to update both.',
         )
+
+    def test_the_citation_dates_its_version_as_the_changelog_does(self) -> None:
+        """The commit naming a final release dates its changelog entry with the ``date-released`` it gives."""
+        citation = ROOT / 'CITATION.cff'
+        if not citation.is_file():
+            self.skipTest('CITATION.cff is not shipped in the source distribution')
+        text = citation.read_text(encoding='utf-8')
+        cited = re.search(r'^version:[ \t]*[\'"]?([^\'"\s]+)', text, re.MULTILINE)
+        released = re.search(r'^date-released:[ \t]*[\'"]?([^\'"\s]+)', text, re.MULTILINE)
+        self.assertIsNotNone(cited, 'no top-level version field in CITATION.cff')
+        self.assertIsNotNone(released, 'no top-level date-released field in CITATION.cff')
+        assert cited is not None and released is not None
+        entry = ROOT / 'docs' / 'source' / 'changelog' / f'{cited.group(1)}.rst'
+        if not entry.is_file():
+            self.skipTest(f'{cited.group(1)} has no changelog page, as a pre- or post-release has none')
+        title = entry.read_text(encoding='utf-8').partition('\n')[0]
+        self.assertEqual(title, f'{cited.group(1)} -- {released.group(1)}',
+                         f'CITATION.cff dates {cited.group(1)} {released.group(1)}, and its changelog entry otherwise')
+
+    def test_security_names_the_packaged_line_current_stable(self) -> None:
+        """SECURITY.md's ``current stable`` row names the ``X.Y.x`` line of ``__version__``."""
+        security = ROOT / 'SECURITY.md'
+        if not security.is_file():
+            self.skipTest('SECURITY.md is not shipped in the source distribution')
+        declared = re.search(r"^__version__ = '([^']+)'",
+                             (ROOT / 'pcapkit' / '__init__.py').read_text(encoding='utf-8'), re.MULTILINE)
+        assert declared is not None
+        version = Version(declared.group(1))
+        if version.is_prerelease:
+            self.skipTest(f'{version} is a pre-release, whose line is stable only from its final release')
+        rows = re.findall(r'^\|\s*(\S+)\s*\|[^|\n]*\|\s*current stable\s*\|$', security.read_text(encoding='utf-8'),
+                          re.MULTILINE)
+        self.assertEqual(rows, [f'{version.major}.{version.minor}.x'], 'SECURITY.md names another current stable line')
 
 
 if __name__ == '__main__':
