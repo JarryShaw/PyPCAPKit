@@ -2159,7 +2159,9 @@ class DependencyGateScanTests(unittest.TestCase):
         or ``sys.__dict__``'s ``'modules'`` and ``sys.modules.__getitem__`` too (#4333), got by ``get``,
         ``__getitem__`` or ``getattr``, through a name bound to either or to ``sys.modules.__getitem__``, and
         ``setdefault`` (#4334); one setting another name, one never imported, one setting it only in a function, one
-        under a dot directory, and one beside such an import only in a function read (#4319, #4325)."""
+        under a dot directory, and one beside such an import only in a function read (#4319, #4325), as do an item
+        ``'modules'`` of a dict display or of a name bound to a dict, a name bound to ``get`` of another mapping and an
+        item of another namespace, as JarryShaw/DictDumper@5af42a3 reads them (#4348)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2327,6 +2329,21 @@ class DependencyGateScanTests(unittest.TestCase):
             'a store by a module beside an import in a function by a name it cannot spell': (
                 {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
                 "import importlib, os\n\n\ndef f():\n    importlib.import_module(os.environ['W'])"),
+            'an item modules of a dict display': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "{'modules': {'tests.test_read_unit': types.SimpleNamespace()}}['modules']['tests.test_read_unit']"
+                ".N = 'yaml'\n")}, 'import tests.w'),
+            'an item modules of a name bound to a dict': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "d = {'modules': {'tests.test_read_unit': types.SimpleNamespace()}}\n"
+                "d['modules']['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a name bound to get of another mapping': ({'w.py': (
+                "import types\nimport tests.test_read_unit\nD = {'tests.test_read_unit': types.SimpleNamespace()}\n"
+                "g = D.get\ng('tests.test_read_unit').N = 'yaml'\n")}, 'import tests.w'),
+            'an item of another namespace': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "ns = types.SimpleNamespace(D={'tests.test_read_unit': types.SimpleNamespace()})\n"
+                "vars(ns)['D']['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
         }
         for label, (files, body) in read.items():
             with self.subTest(case=label):
