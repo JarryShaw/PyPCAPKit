@@ -2155,9 +2155,10 @@ class DependencyGateScanTests(unittest.TestCase):
         """A module of this repository the test module imports, or a string names, or one those import in turn,
         that spells its name and stores, patches or ``patch.multiple``-s a name on it as it is imported, or cannot be
         read, may rebind ``N``, so the flag refuses, as does any such module where a relative import, an import by a
-        name the scan cannot spell or one on the way cannot be read, ``getattr(sys, 'modules')`` too; one setting
-        another name, one never imported, one setting it only in a function, one under a dot directory, and one
-        beside such an import only in a function read (#4319, #4325)."""
+        name the scan cannot spell or one on the way cannot be read, ``getattr(sys, 'modules')``, ``vars(sys)``'s
+        or ``sys.__dict__``'s ``'modules'`` and ``sys.modules.__getitem__`` too (#4333); one setting another name,
+        one never imported, one setting it only in a function, one under a dot directory, and one beside such an
+        import only in a function read (#4319, #4325)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2187,6 +2188,26 @@ class DependencyGateScanTests(unittest.TestCase):
                 "from importlib import import_module as im\nM = im('tests.test_read_' + 'unit')\nM.N = 'yaml'\n")},
             'a store on an import by an importer bound to a name, spelt in pieces': {'w.py': (
                 "imp = __import__\nM = imp('tests.test_read_' + 'unit', fromlist=['x'])\nM.N = 'yaml'\n")},
+            'a store through vars of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\nvars(sys)['modules'][P + 'unit'].N = 'yaml'\n")},
+            'a store through a name bound to vars of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nm = vars(sys)['modules']\nP = 'tests.test_read_'\nm[P + 'unit'].N = 'yaml'\n")},
+            'a store through the __dict__ of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\nsys.__dict__['modules'][P + 'unit'].N = 'yaml'\n")},
+            'a store through a name bound to the __dict__ of sys, its modules, by a name joined from a name': {
+                'w.py': (
+                    "import sys\nm = sys.__dict__['modules']\nP = 'tests.test_read_'\nm[P + 'unit'].N = 'yaml'\n")},
+            'a store through sys.modules.__getitem__ by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\nsys.modules.__getitem__(P + 'unit').N = 'yaml'\n")},
+            'a store through vars of sys, its modules, by its name': {
+                'w.py': "import sys\nvars(sys)['modules']['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through the __dict__ of sys, its modules, by its name': {
+                'w.py': "import sys\nsys.__dict__['modules']['tests.test_read_unit'].N = 'yaml'\n"},
+            'patch.object of vars of sys, its modules, by its name': {'w.py': (
+                "import sys\nfrom unittest import mock\n"
+                "mock.patch.object(vars(sys)['modules']['tests.test_read_unit'], 'N', 1).start()\n")},
+            'a store through sys.modules.__getitem__ by its name': {
+                'w.py': "import sys\nsys.modules.__getitem__('tests.test_read_unit').N = 'yaml'\n"},
             'patch.multiple of a target spelt in pieces': {'w.py': (
                 "from unittest import mock\nP = 'tests.test_read_'\n"
                 "mock.patch.multiple(P + 'unit', N='yaml').start()\n")},
@@ -2247,6 +2268,15 @@ class DependencyGateScanTests(unittest.TestCase):
             'a store through a name bound to sys.modules by another name joined from a name': ({'w.py': (
                 "import sys\nimport tests.test_read_unit\nm = sys.modules\nP = 'tests.test_other_'\n"
                 "m[P + 'unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a store through vars of sys, its modules, by another name joined from a name': ({'w.py': (
+                "import sys\nP = 'tests.test_other_'\nvars(sys)['modules'][P + 'unit'].N = 'yaml'\n")},
+                'import tests.w'),
+            'a store through the __dict__ of sys, its modules, by another name joined from a name': ({'w.py': (
+                "import sys\nP = 'tests.test_other_'\nsys.__dict__['modules'][P + 'unit'].N = 'yaml'\n")},
+                'import tests.w'),
+            'a store through sys.modules.__getitem__ by another name joined from a name': ({'w.py': (
+                "import sys\nP = 'tests.test_other_'\nsys.modules.__getitem__(P + 'unit').N = 'yaml'\n")},
+                'import tests.w'),
             'a store by a name spelt in pieces only in a function': ({'w.py': (
                 "import sys\n\n\ndef f():\n    sys.modules['tests.test_read_' + 'unit'].N = 'yaml'\n")},
                 'import tests.w'),
@@ -2284,7 +2314,8 @@ class DependencyGateScanTests(unittest.TestCase):
         module, so a string patch or a ``patch.object`` of an imported module may patch it; and the module given to
         what a repository module binds, which may be a patcher, star-bound and rebound too, patches any name; so
         does the module's name given in any position to a function that sets an entry, through a name too, and
-        another name given leaves the requirement (#4239)."""
+        another name given leaves the requirement (#4239); an entry set in text it runs counts too, ``sys.modules``
+        reached through ``vars(sys)`` or ``sys.__dict__`` among them (#4333)."""
         me = "sys.modules['tests.test_read_unit']"
         given = "import tests.other as o\no.q(sys.modules[__name__], 'N', 'yaml').start()"
         shapes = {
@@ -2333,6 +2364,12 @@ class DependencyGateScanTests(unittest.TestCase):
             'runpy.run_module': (writer, f"import runpy\nrunpy.run_module('tests.b'){zz}"),
             'exec of a constant there': (
                 {'b.py': "exec(\"import sys\\nsys.modules['zz'] = sys.modules['tests.test_read_unit']\")\n"},
+                f'import tests.b{zz}'),
+            'exec of a constant there, through vars of sys': ({'b.py': (
+                "exec(\"import sys\\nvars(sys)['modules']['zz'] = sys.modules['tests.test_read_unit']\")\n")},
+                f'import tests.b{zz}'),
+            'exec of a constant there, through the __dict__ of sys': ({'b.py': (
+                "exec(\"import sys\\nsys.__dict__['modules']['zz'] = sys.modules['tests.test_read_unit']\")\n")},
                 f'import tests.b{zz}'),
         })
         reg = {'o.py': ('import sys\n\n\ndef reg(name, modname):\n    sys.modules[name] = sys.modules[modname]\n\n\n'
