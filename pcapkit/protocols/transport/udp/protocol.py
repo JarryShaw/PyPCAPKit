@@ -32,6 +32,7 @@ from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, Offload, com
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.transport.transport import Transport
@@ -420,10 +421,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         # NOTE: Octets captured past the Length field belong to this layer,
         # which leaves them out of the payload; rebuilt as captured (#1461).
-        if schema.trailer:
-            udp.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, udp, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
 
         # NOTE: A jumbogram is IPv6's, as tshark tests ``AT_IPv6``, sized as its IP layer declares (#3947); one in
         # no IP layer, whose ``src`` the packet info lacks, is sized alone, as ``make`` cannot know its carrier.
@@ -579,8 +577,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             # length on the wire (#1155).
             'total_length': data.get('len'),
             'payload': cls._make_payload(data),
-            # NOTE: And the octets captured past the Length field (#1461).
-            'trailer': data.get('trailer', b''),
         }
 
     @beholder  # type: ignore[arg-type]

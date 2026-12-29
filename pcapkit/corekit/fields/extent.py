@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """declared extent field class"""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from aenum import StrEnum
 
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['Covers', 'Extent']
+__all__ = ['Covers', 'Extent', 'TrailerBlock']
 
 
 class Covers(EnumLookup, StrEnum):
@@ -31,6 +31,25 @@ class Covers(EnumLookup, StrEnum):
     PACKET = 'packet'
     #: The fields after it, each sized by it.
     PAYLOAD = 'payload'
+
+
+class TrailerBlock(NamedTuple):
+    """A block a specification places in a trailer, as an :class:`Extent` declares it.
+
+    An extent's blocks are tried in the order given, the specification's, each
+    from where the last one present ended; :func:`~pcapkit.corekit.schema.extent.placed`
+    adds them up and clamps the sum to the octets captured.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: What the block is, for a dissector of it to key on.
+    name: 'str'
+    #: Whether the block is present, given the schema.
+    when: 'Callable[[Schema], bool]'
+    #: Its octets, or how many, given the schema and the trailer from its start.
+    size: 'int | Callable[[Schema, bytes], int]'
 
 
 class Extent:
@@ -55,14 +74,14 @@ class Extent:
             after it, each sized by it.
         minimum: Fewest octets the Length declares; the header for
             :attr:`Covers.PACKET`.
-        trailing: How many of the trailer's octets, from its start, a
-            specification places there, given the schema; :data:`None` where
-            none does.
+        trailing: The :class:`TrailerBlock` records a specification places
+            in the trailer, in its order. Octets past them warn as
+            :func:`~pcapkit.corekit.schema.extent.keep_trailer` says.
 
     Raises:
         TypeError: If ``field`` or ``covers`` is not a :obj:`str`, ``minimum``
-            not an :obj:`int`, or ``trailing`` neither callable nor
-            :data:`None`.
+            not an :obj:`int`, or ``trailing`` not a :obj:`tuple` of
+            :class:`TrailerBlock` records.
         ValueError: If ``covers`` is no value of :class:`Covers`, or
             ``minimum`` is negative.
 
@@ -70,7 +89,7 @@ class Extent:
 
     """
 
-    __slots__ = ('field', 'covers', 'minimum', 'trailing', 'name', 'owner')
+    __slots__ = ('field', 'covers', 'minimum', 'trailing', 'name', 'owner', 'origin')
 
     if TYPE_CHECKING:
         #: Name of the Length field.
@@ -79,15 +98,19 @@ class Extent:
         covers: 'Covers'
         #: Fewest octets the Length declares.
         minimum: 'int'
-        #: Octets of the trailer a specification places there, or :data:`None`.
-        trailing: 'Optional[Callable[[Schema], int]]'
+        #: The blocks a specification places in the trailer, in its order.
+        trailing: 'tuple[TrailerBlock, ...]'
         #: Name of the trailer field, set as the schema class is created.
         name: 'str'
         #: The schema class it is declared in, or :data:`None` before that.
         owner: 'Optional[Type[Schema]]'
+        #: Offset of the first octet the Length counts, set as the schema class is
+        #: created: 0 where it counts the packet, and :data:`None` where a field
+        #: before those it counts varies in length.
+        origin: 'Optional[int]'
 
     def __init__(self, field: 'str', covers: 'Covers | Literal["packet", "payload"]',
-                 minimum: 'int', trailing: 'Optional[Callable[[Schema], int]]' = None) -> 'None':
+                 minimum: 'int', trailing: 'tuple[TrailerBlock, ...]' = ()) -> 'None':
         if not isinstance(field, str):
             raise TypeError(f'Extent: field must be a str, not {field!r}')
         if not isinstance(covers, str):
@@ -100,8 +123,8 @@ class Extent:
             raise TypeError(f'Extent: minimum must be an int, not {minimum!r}')
         if minimum < 0:
             raise ValueError(f'Extent: minimum must not be negative, not {minimum!r}')
-        if trailing is not None and not callable(trailing):
-            raise TypeError(f'Extent: trailing must be callable or None, not {trailing!r}')
+        if not isinstance(trailing, tuple) or not all(isinstance(block, TrailerBlock) for block in trailing):
+            raise TypeError(f'Extent: trailing must be a tuple of TrailerBlock, not {trailing!r}')
         self.field = field
         self.covers = member
         self.minimum = minimum
@@ -166,4 +189,7 @@ class Extent:
                 field = fields[key] = field.__copy__()
                 setattr(owner, key, field)
             field._sized_by = self.field  # pylint: disable=protected-access
+        before = [] if self.covers is Covers.PACKET else [fields[key] for key in names[:names.index(sized[0])]]
+        fixed = all(getattr(field, '_length_callback', None) is None for field in before)
+        self.origin = sum(field.length for field in before) if fixed else None
         owner.__extent__ = self  # type: ignore[attr-defined]

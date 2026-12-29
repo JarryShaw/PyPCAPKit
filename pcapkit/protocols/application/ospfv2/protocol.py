@@ -165,7 +165,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
 
         # NOTE: Octets past the Packet Length (a cryptographic digest among them) belong to
         # this layer, as its length leaves them out, and are rebuilt as captured (#1455).
-        keep_trailer(schema, ospf)
+        keep_trailer(schema, ospf, alias=self.alias, length='Packet Length', padded_to=kwargs.get('padded_to'))
 
         # NOTE: A cut before the Version octet leaves nothing to verify.
         if ospf.version == 2:

@@ -20,6 +20,8 @@ c.f. ``tests/protocols/link/test_ethernet_mac_roundtrip_unit.py``.
 import unittest
 import warnings
 
+from tests._support import trailer_warns
+
 
 def _ospf(length: int) -> bytes:
     """Return a 24-octet OSPFv2 Hello header whose Packet Length is ``length``."""
@@ -108,7 +110,8 @@ class TestOSPFTrailerKept(unittest.TestCase):
         from pcapkit.protocols.application.ospf.protocol import OSPF
 
         for name, (raw, trailer) in OSPF_TRAILER.items():
-            with self.subTest(packet=name):
+            # NOTE: The digest is spec-placed; ``zz`` is not (#4323).
+            with self.subTest(packet=name), trailer_warns(self, name != 'crypto digest'):
                 parsed = OSPF(raw, len(raw))
                 self.assertEqual(parsed.info.trailer, trailer)
                 self.assertEqual(bytes(parsed.__header__.payload), raw[24:len(raw) - len(trailer)])
@@ -138,13 +141,14 @@ class TestOSPFTrailerKept(unittest.TestCase):
     def test_make_writes_trailer_outside_the_length(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF
 
-        made = OSPF.from_fields(version=2, payload=b'abcd', trailer=b'\x00\x01')
-        self.assertEqual(made.info.len, 28)
-        self.assertEqual(made.data[-6:], b'abcd\x00\x01')
-        self.assertEqual(made.info.trailer, b'\x00\x01')
-        reparsed = OSPF(made.data, len(made.data))
-        self.assertEqual(reparsed.info.trailer, b'\x00\x01')
-        self.assertEqual(OSPF.from_data(reparsed.info).data, made.data)
+        with trailer_warns(self):
+            made = OSPF.from_fields(version=2, payload=b'abcd', trailer=b'\x00\x01')
+            self.assertEqual(made.info.len, 28)
+            self.assertEqual(made.data[-6:], b'abcd\x00\x01')
+            self.assertEqual(made.info.trailer, b'\x00\x01')
+            reparsed = OSPF(made.data, len(made.data))
+            self.assertEqual(reparsed.info.trailer, b'\x00\x01')
+            self.assertEqual(OSPF.from_data(reparsed.info).data, made.data)
 
 
 if __name__ == '__main__':

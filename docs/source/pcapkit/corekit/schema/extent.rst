@@ -12,4 +12,6 @@ maker (:issue:`4323`).
 
 .. autofunction:: pcapkit.corekit.schema.extent.extent_of
 
+.. autofunction:: pcapkit.corekit.schema.extent.placed
+
 .. autofunction:: pcapkit.corekit.schema.extent.keep_trailer

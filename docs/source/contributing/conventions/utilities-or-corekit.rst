@@ -226,6 +226,8 @@ enumerations generated from the vendor registries.
    engines, the dumpers and the toolkit read: magic numbers, timestamp
    resolutions, the record header length, the Byte-Order Magic and the block
    minimums.
+*  :mod:`pcapkit.corekit.const.ethernet_frame` -- the payload length Ethernet
+   pads to, which VLAN hands on as well.
 *  :mod:`pcapkit.corekit.const.ip_header` -- the IPv4, IPv6 and IP
    Authentication Header lengths and offsets, and
    :data:`~pcapkit.corekit.const.ip_header.IP_MAX_LENGTH`.

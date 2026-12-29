@@ -275,7 +275,7 @@ class SchemaHelpersBoundaryTests(unittest.TestCase):
                          {'byteorder_callback', 'family_byteorder', 'packet_byteorder'})
         self.assertIn('keep_short_read', shared['pcapkit.corekit.schema.short_read'][0])
         # The helpers reading a schema's extent, whose class is a field module's (#4323).
-        self.assertEqual(shared['pcapkit.corekit.schema.extent'][0], {'extent_of', 'keep_trailer'})
+        self.assertEqual(shared['pcapkit.corekit.schema.extent'][0], {'extent_of', 'keep_trailer', 'placed'})
         # No copy is left behind in a module the ruling checks.
         defined = {name for functions, _ in shared.values() for name in functions}
         for home, (functions, _) in helpers(GENERIC + PROTOCOL).items():

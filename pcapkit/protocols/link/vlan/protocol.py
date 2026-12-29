@@ -45,6 +45,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.vlan.priority_level import PriorityLevel as Enum_PriorityLevel
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.link.link import Link
@@ -322,6 +323,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         else:
             protocol = self._lookup_next_layer(self.__proto__, proto)
 
+        # NOTE: 46, not 42: a bridge inserting the tag keeps the untagged frame's pad (#4323).
         return self._parse_next_layer(protocol, file_, length, alias=proto, packet=packet,
                                       layer=self._exlayer, protocol=self._exproto,
-                                      context=self._exctx)
+                                      context=self._exctx, padded_to=ETHERNET_MIN_PAYLOAD_LEN)

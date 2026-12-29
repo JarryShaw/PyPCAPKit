@@ -104,7 +104,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_PPPoE':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_PPPoE':
         """Read PPP over Ethernet.
 
         Structure of PPPoE header [:rfc:`2516`]:
@@ -170,7 +170,7 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
 
         # NOTE: Octets captured past the Length field, Ethernet's padding among them,
         # belong to this layer, as L2TPv2 keeps its own (#1455).
-        keep_trailer(schema, pppoe)
+        keep_trailer(schema, pppoe, alias=self.alias, length='LENGTH', padded_to=kwargs.get('padded_to'))
 
         if session:
             return self._decode_next_layer(pppoe, Enum_EtherType.Point_to_Point_Protocol, schema.length)

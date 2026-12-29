@@ -20,5 +20,6 @@ other: import each constant from its own module.
 
    capture
    domain_name
+   ethernet_frame
    ip_header
    tcp_header

@@ -141,6 +141,10 @@ through :mod:`logging`::
    :no-members:
    :show-inheritance:
 
+.. autoexception:: pcapkit.utilities.warnings.TrailerWarning
+   :no-members:
+   :show-inheritance:
+
 .. autoexception:: pcapkit.utilities.warnings.AttributeWarning
    :no-members:
    :show-inheritance:

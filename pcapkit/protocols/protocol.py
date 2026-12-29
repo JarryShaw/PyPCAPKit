@@ -323,9 +323,12 @@ _LAYERS = ('link', 'internet', 'transport', 'application')
 #:   extension header, and ``_exthdr_depth``, its place in a chain of them;
 #: * ``framed``, whether a DNS message carries the two-octet TCP length, and
 #:   ``chained``, whether a TLS record or a BGP message follows another in its segment;
-#: * ``fcs``, whether an 802.11 frame ends with its FCS, as radiotap's Flags say.
+#: * ``fcs``, whether an 802.11 frame ends with its FCS, as radiotap's Flags say;
+#: * ``padded_to``, the octets Ethernet and VLAN pad their payload to, whose zero
+#:   octets a trailer counts as pad (:issue:`4323`).
 _NEXT_LAYER_KEYWORDS = frozenset({'alias', 'error', 'packet', '__packet__', 'version',
-                                  'extension', '_exthdr_depth', 'framed', 'chained', 'fcs'})
+                                  'extension', '_exthdr_depth', 'framed', 'chained', 'fcs',
+                                  'padded_to'})
 
 #: contextvars.ContextVar[dict[str, Any] | None]: The next-layer state
 #: :meth:`ProtocolBase._analyze_from_parent

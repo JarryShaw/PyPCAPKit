@@ -20,6 +20,8 @@ import tempfile
 import unittest
 
 from pcapkit.utilities.exceptions import SchemaError
+from tests._support import trailer_warns
+from pcapkit.utilities.warnings import TrailerWarning
 
 #: Test tier (#1958): pure-Python schema declarations, alike on every interpreter.
 __tier__ = 'ALL'
@@ -112,17 +114,14 @@ class TestExtentArguments(unittest.TestCase):
             Extent('length', 'packet', -1)
 
     def test_trailing(self) -> None:
-        from pcapkit.corekit.fields.extent import Extent
+        from pcapkit.corekit.fields.extent import Extent, TrailerBlock
 
-        def digest(schema: 'object') -> int:
-            return 16
-
-        self.assertIsNone(Extent('length', 'packet', 4).trailing)
-        extent = Extent('length', 'packet', 4, digest)
-        self.assertIs(extent.trailing, digest)
-        self.assertEqual(extent.trailing(None), 16)
-        with self.assertRaisesRegex(TypeError, 'trailing must be callable or None'):
-            Extent('length', 'packet', 4, 16)  # type: ignore[arg-type]
+        digest = TrailerBlock('digest', lambda schema: True, 16)
+        self.assertEqual(Extent('length', 'packet', 4).trailing, ())
+        self.assertEqual(Extent('length', 'packet', 4, (digest,)).trailing, (digest,))
+        for value in (16, [digest], (digest, 16)):
+            with self.subTest(trailing=value), self.assertRaisesRegex(TypeError, 'trailing must be a tuple of TrailerBlock'):
+                Extent('length', 'packet', 4, value)  # type: ignore[arg-type]
 
     def test_repr(self) -> None:
         from pcapkit.corekit.fields.extent import Covers, Extent
@@ -335,12 +334,13 @@ class TestExtentHelpers(unittest.TestCase):
 
         schema = _declare(Extent('length', 'packet', 4))
         data = EAPOL(version=1, type=1, length=0)
-        keep_trailer(schema.unpack(b'\x01\x00\x04\x00'), data)
+        keep_trailer(schema.unpack(b'\x01\x00\x04\x00'), data, alias='Test', length='Length')
         self.assertNotIn('trailer', data)
-        keep_trailer(schema.unpack(b'\x01\x00\x04\x00\xee'), data)
+        with self.assertWarnsRegex(TrailerWarning, 'Test: 1 octet past the Length is kept'):
+            keep_trailer(schema.unpack(b'\x01\x00\x04\x00\xee'), data, alias='Test', length='Length')
         self.assertEqual(data.trailer, b'\xee')
         with self.assertRaisesRegex(TypeError, 'declares no extent'):
-            keep_trailer(Ethernet.unpack(bytes(14)), data)
+            keep_trailer(Ethernet.unpack(bytes(14)), data, alias='Test', length='Length')
 
 
 class TestMigratedSites(unittest.TestCase):
@@ -369,10 +369,12 @@ class TestMigratedSites(unittest.TestCase):
 
     def _check(self, name: str, data: bytes, trailer: 'object') -> None:
         cls = self._site(name)[0]
-        parsed = cls(data)
-        self.assertEqual(parsed.info.get('trailer'), trailer)
-        self.assertEqual(bytes(cls.from_data(parsed.info)), data)
-        self.assertEqual(bytes(cls.from_data(parsed.info.to_dict())), data)
+        # NOTE: No site's synthetic data carries a block a specification places.
+        with trailer_warns(self, trailer is not None):
+            parsed = cls(data)
+            self.assertEqual(parsed.info.get('trailer'), trailer)
+            self.assertEqual(bytes(cls.from_data(parsed.info)), data)
+            self.assertEqual(bytes(cls.from_data(parsed.info.to_dict())), data)
 
     def test_past_the_length(self) -> None:
         for name in SITES:
@@ -413,8 +415,9 @@ class TestMigratedSites(unittest.TestCase):
         for name in SITES:
             with self.subTest(site=name):
                 cls, data, _, _, _ = self._site(name)
-                parsed = cls(data + b'\xee')
-                self.assertEqual(bytes(cls.from_data(parsed.info, trailer=b'\xff')), data + b'\xff')
+                with trailer_warns(self):
+                    parsed = cls(data + b'\xee')
+                    self.assertEqual(bytes(cls.from_data(parsed.info, trailer=b'\xff')), data + b'\xff')
 
     def test_ospf_family_base(self) -> None:
         from pcapkit.protocols.application.ospf.protocol import OSPF
@@ -422,9 +425,10 @@ class TestMigratedSites(unittest.TestCase):
         for name in ('OSPFv1', 'OSPFv2', 'OSPFv3'):
             with self.subTest(site=name):
                 data = self._site(name)[1] + b'\x00\xee'
-                parsed = OSPF(data)
-                self.assertEqual(parsed.info.trailer, b'\x00\xee')
-                self.assertEqual(bytes(OSPF.from_data(parsed.info)), data)
+                with trailer_warns(self):
+                    parsed = OSPF(data)
+                    self.assertEqual(parsed.info.trailer, b'\x00\xee')
+                    self.assertEqual(bytes(OSPF.from_data(parsed.info)), data)
 
 
 if __name__ == '__main__':

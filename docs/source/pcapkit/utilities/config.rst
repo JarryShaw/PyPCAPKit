@@ -162,7 +162,7 @@ Limits
 Flags
 -----
 
-The checksum flags (:issue:`2471`) take the values :func:`read_flag` accepts,
+The checksum flags (:issue:`2471`) and the OSPFv3 one (:issue:`4323`) take the values :func:`read_flag` accepts,
 and a bad value warns and falls back to the default.
 
 .. versionadded:: 1.6.0
@@ -179,6 +179,9 @@ and a bad value warns and falls back to the default.
    * - :envvar:`PCAPKIT_CHECKSUM_COMPUTE`
      - on
      - construction computes a checksum the caller leaves out
+   * - :envvar:`PCAPKIT_OSPFV3_EXPECT_AT`
+     - off
+     - OSPFv3 reads the octets past an LSR, LSU or LSAck as an Authentication Trailer
 
 .. envvar:: PCAPKIT_CHECKSUM_VERIFY
 
@@ -188,8 +191,13 @@ and a bad value warns and falls back to the default.
 
    Sets :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE`.
 
+.. envvar:: PCAPKIT_OSPFV3_EXPECT_AT
+
+   Sets :data:`~pcapkit.utilities.config.OSPFV3_EXPECT_AT`.
+
 .. autodata:: pcapkit.utilities.config.CHECKSUM_VERIFY
 .. autodata:: pcapkit.utilities.config.CHECKSUM_COMPUTE
+.. autodata:: pcapkit.utilities.config.OSPFV3_EXPECT_AT
 
 Choices
 -------

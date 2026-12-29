@@ -652,6 +652,11 @@ UNRELATED = {
     'pcapkit/protocols/application/ospfv1/protocol.py': ((24,), 'the OSPFv1 header length (RFC 1131 '
                                                         'section A.2)'),
     'pcapkit/protocols/application/ospfv1/schema.py': ((24,), 'the OSPFv1 header length'),
+    'pcapkit/protocols/application/ospfv2/const.py': ((6, 16), 'the offset 6 of the Options in a '
+                                                     'Hello body (RFC 2328 appendix A.3.2), and '
+                                                     'their L-bit 0x10 (RFC 5613 section 2.1), '
+                                                     'not an IPv6 Next Header offset or a PCAP '
+                                                     'record header'),
     'pcapkit/protocols/application/ospfv2/protocol.py': ((24,), 'the OSPFv2 header length'),
     'pcapkit/protocols/application/ospfv2/schema.py': ((24,), 'the OSPFv2 header length'),
     'pcapkit/protocols/application/ospfv3/protocol.py': ((16,), 'the OSPFv3 header length (RFC 5340 '

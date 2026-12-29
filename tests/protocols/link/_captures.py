@@ -8,6 +8,7 @@ Nothing here imports :mod:`pcapkit`, so each test reads the import its class run
 
 """
 import struct
+import warnings
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -44,8 +45,13 @@ class RebuildMixin(_Base):
 
     def _assert_rebuilds(self, layer) -> None:  # type: ignore[no-untyped-def]
         """``layer`` rebuilds byte-exactly from its info, and from ``info.to_dict()``."""
+        from pcapkit.utilities.warnings import TrailerWarning
+
         for data in (layer.info, layer.info.to_dict()):
-            with self.subTest(layer=type(layer).__name__, data=type(data).__name__):
+            with self.subTest(layer=type(layer).__name__, data=type(data).__name__), warnings.catch_warnings():
+                # NOTE: A layer rebuilt on its own has no carrier to hand it ``padded_to``, so its
+                # zero pad warns where the parse was quiet; the parse's own warnings are the test's (#4323).
+                warnings.simplefilter('ignore', TrailerWarning)
                 rebuilt = type(layer).from_data(data)
                 self.assertEqual(rebuilt.data.hex(), layer.data.hex())
                 self.assertEqual(rebuilt.info, layer.info)

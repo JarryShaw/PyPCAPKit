@@ -88,7 +88,8 @@ __all__ = [
     # ImportWarning
     'FormatWarning', 'EngineWarning', 'InvalidVendorWarning',
     # RuntimeWarning
-    'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'AttributeWarning',
+    'FileWarning', 'LayerWarning', 'ProtocolWarning', 'ChecksumWarning', 'TrailerWarning',
+    'AttributeWarning',
     'DevModeWarning', 'VendorRequestWarning', 'VendorRuntimeWarning',
     'UnknownFieldWarning', 'RegistryWarning', 'SchemaWarning', 'InfoWarning',
     'SeekWarning', 'ExtractionWarning', 'ConfigWarning', 'MissingExtraWarning',
@@ -455,6 +456,19 @@ class ChecksumWarning(ProtocolWarning):
     filter can silence it without silencing other protocol warnings.
 
     .. versionadded:: 1.6.0
+
+    """
+
+
+class TrailerWarning(ProtocolWarning):
+    """Trailer octets no specification places.
+
+    Reported when parsing keeps a trailer past the extent a Length declares
+    and some of its octets are neither a block a specification places there
+    nor link-layer pad, so that a filter can silence it without silencing
+    other protocol warnings.
+
+    .. versionadded:: 1.13.0
 
     """
 

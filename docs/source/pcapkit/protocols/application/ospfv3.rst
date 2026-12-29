@@ -139,3 +139,17 @@ Data Models
 .. autoclass:: pcapkit.protocols.application.ospfv3.data.OSPFv3
    :members:
    :show-inheritance:
+
+Constants
+---------
+
+.. module:: pcapkit.protocols.application.ospfv3.const
+
+.. autodata:: pcapkit.protocols.application.ospfv3.const.OSPFV3_OPTIONS_OFFSET
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.ospfv3.const.OSPFV3_LLS_BIT
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.ospfv3.const.OSPFV3_AT_BIT
+   :no-value:

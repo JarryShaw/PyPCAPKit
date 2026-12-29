@@ -17,6 +17,7 @@ import tempfile
 import unittest
 import warnings
 
+from tests._support import trailer_warns
 from tests.protocols.link._captures import RebuildMixin, pcap, pcapng
 
 #: Test tier (#1958): per-protocol field tests, interpreter-independent pure Python.
@@ -92,7 +93,8 @@ class TestPPPoE(RebuildMixin, unittest.TestCase):
     def test_octets_past_the_length_are_its_trailer(self) -> None:
         """Ethernet's padding past the Length field stays on this layer, and rebuilds (#1455)."""
         for packet, padding in ((SESSION, bytes(6)), (PADI, b'\x01\x02\x03\x04')):
-            with self.subTest(code=packet[1]):
+            # NOTE: Alone, with no Ethernet under it, the padding is no one's pad (#4323).
+            with self.subTest(code=packet[1]), trailer_warns(self):
                 pppoe = self._parse(packet + padding)
                 self.assertEqual(pppoe.info.trailer, padding)
                 self.assertEqual(pppoe.payload.data, packet[6:] if packet is SESSION else b'')

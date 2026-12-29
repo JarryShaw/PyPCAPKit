@@ -180,7 +180,7 @@ class IPX(Internet[Data_IPX, Schema_IPX],
 
         # NOTE: Octets captured past the Packet Length, e.g. an Ethernet carrier's padding, belong to
         # this layer, as its length field leaves them out of the payload; rebuilds keep them (#1433).
-        keep_trailer(schema, ipx)
+        keep_trailer(schema, ipx, alias=self.alias, length='Packet Length', padded_to=kwargs.get('padded_to'))
 
         return self._decode_next_layer(ipx, ipx.type, ipx.len - 30)
 
