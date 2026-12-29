@@ -3199,9 +3199,9 @@ def _field(value: 'Optional[str]', conversion: 'Optional[str]', spec: 'Optional[
 
 def _spelt(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
     """The string ``node`` spells, ``own`` standing for ``__name__``, ``__spec__.name`` and ``__loader__.name``: a
-    constant, or an f-string or a ``+`` of such parts, each field :func:`placed <_field>`, or a ``%`` or
-    ``str.format`` of them, by position or keyword, fields named plainly; :data:`None` for anything else, an
-    attribute among them, which may hold any string."""
+    constant, or an f-string or a ``+`` of such parts, each field :func:`placed <_field>`, a ``%`` or
+    ``str.format`` of them, by position or keyword, fields named plainly, or a ``join`` of a list or tuple of them
+    (#4325); :data:`None` for anything else, an attribute among them, which may hold any string."""
     if isinstance(node, ast.Constant):
         return node.value if isinstance(node.value, str) else None
     if (isinstance(node, ast.Name) and node.id == '__name__'
@@ -3241,6 +3241,10 @@ def _spelt(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
             return template.format(*args, **keywords)
         except (IndexError, KeyError, ValueError):
             return None
+    if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'join'
+            and len(node.args) == 1 and not node.keywords and isinstance(node.args[0], (ast.List, ast.Tuple))):
+        glue, pieces = _spelt(node.func.value, own), [_spelt(item, own) for item in node.args[0].elts]
+        return None if glue is None or None in pieces else glue.join(pieces)  # type: ignore[arg-type]
     return None
 
 
@@ -3446,15 +3450,15 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     repository it runs may set on it (:func:`_set_on`), ``*`` standing for any, as JarryShaw/DictDumper@ef0b736
     reads them (#4319): one an absolute import, or a string naming a module of this repository, runs, and one those
     import in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
-    spelling it where a relative import, whose package is not known here, an import as the module is imported by a
-    name the scan cannot spell (#4325), or a module on the way cannot be read. An import on the way by a name the
-    scan cannot spell is not followed."""
+    spelling it where a relative import, whose package is not known here, or an import as the module is imported by
+    a name the scan cannot spell runs; any where a module it runs cannot be read, or :func:`_blind` holds (#4325).
+    An import on the way by a name the scan cannot spell is not followed."""
     if own is None:
         return frozenset()
     spelling = _spellings(_tiers.ROOT)
     spelt = spelling.get(own, frozenset()) | spelling.get('*', frozenset())
-    if not spelt:
-        return frozenset()  # most modules no other module names
+    if _blind(tree):
+        return frozenset({'*'})
     roots, unread = set(), False  # type: set[pathlib.Path], bool
     bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
     unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers) and _spelt(
@@ -3473,12 +3477,17 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
         elif (isinstance(node, ast.Constant) and isinstance(node.value, str)
               and re.fullmatch(r'\w+(?:[.:]\w+)*', node.value)):
             roots |= _module_files(tuple(node.value.replace(':', '.').split('.')))
+    if not all(_readable(path) for path in sorted(roots)):
+        return frozenset({'*'})  # one it runs that cannot be read may set any (#4325)
+    if not spelt:
+        return frozenset()  # most modules no other module names
     todo, seen = sorted(roots), set(roots)
     while todo and not unread:
         current = todo.pop()
         found = _imported_files(current)
+        if found is None and not _readable(current):
+            return frozenset({'*'})  # it may set any (#4325)
         if found is None:
-            unread = _parse(current) is None
             continue
         todo.extend(found - seen)
         seen |= found
@@ -3488,6 +3497,52 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
         if not (parsed is not None and parsed[1] is tree):
             names |= _set_on(path, own)
     return frozenset(names)
+
+
+@functools.lru_cache(maxsize=None)
+def _readable(path: 'pathlib.Path') -> 'bool':
+    """Whether the module at ``path`` can be read (:func:`_parse`), read off the disk once (#4325)."""
+    return _parse(path) is not None
+
+
+@functools.lru_cache(maxsize=None)
+def _blind(tree: 'ast.Module') -> 'bool':
+    """Whether the module ``tree`` does, as it is imported, what may set any name on it, as
+    JarryShaw/DictDumper@ef0b736 reads it (#4325): calls an attribute of a namespace package of this repository it
+    imports, under another name too, or gives ``patch.dict`` such an attribute or a module of this repository. A
+    module a namespace package holds reads as that module."""
+    def module(parts: 'tuple[str, ...]') -> 'bool':
+        path = _tiers.ROOT.joinpath(*parts)
+        return path.with_suffix('.py').is_file() or (path / '__init__.py').is_file()
+
+    def spaced(parts: 'tuple[str, ...]') -> 'bool':
+        base = _tiers.ROOT
+        for index, part in enumerate(parts):
+            if not (base / part).is_dir() or (base / part / '__init__.py').is_file():
+                return bool(index) and not (base / part).is_dir() and not (base / f'{part}.py').is_file()
+            base = base / part
+        return False
+
+    names = {}  # type: dict[str, tuple[str, ...]]
+    for node in _walked(tree):
+        for alias in node.names if isinstance(node, ast.Import) else ():
+            parts = tuple(alias.name.split('.'))
+            if (_tiers.ROOT / parts[0]).is_dir() and not module(parts[:1]):
+                names[alias.asname or parts[0]] = parts if alias.asname else parts[:1]
+
+    def reach(node: 'Optional[ast.AST]') -> 'tuple[str, ...]':
+        dotted = tuple(_dotted(node).split('.')) if isinstance(node, (ast.Name, ast.Attribute)) else ('',)
+        return (*names[dotted[0]], *dotted[1:]) if dotted[0] in names else ()
+
+    patchers = _call_aliases(tree, frozenset({'patch'}))
+    for node in _walked(_import_time(tree)):
+        if not isinstance(node, ast.Call):
+            continue
+        target = _argument(node, 0, 'in_dict') if _patch_method(node, patchers) == 'dict' else None
+        parts = tuple(_dotted(target).split('.')) if isinstance(target, (ast.Name, ast.Attribute)) else ()
+        if len(parts) > 1 and module(parts) or spaced(reach(target)) or spaced(reach(node.func)):
+            return True
+    return False
 
 
 def _roots(node: 'ast.AST') -> 'Iterator[ast.AST]':
@@ -3535,7 +3590,7 @@ class _Rebinding(NamedTuple):
     """What :func:`_unsettled` reads of a name's bindings beyond :func:`_bindings_of` (#4319)."""
 
     #: Each name a ``for`` loop or a comprehension binds as its plain target, and the displays it runs over, by a
-    #: name bound to one too; a ``match`` capture's subject, as a display of it (#4325).
+    #: name bound to one too; the subject of a ``match`` a capture is in, as a display of it (#4325).
     loops: 'dict[str, tuple[ast.expr, ...]]'
     #: The displays an augmented assignment extends each name by, as ``L += ['site']`` (#4325).
     extended: 'dict[str, tuple[ast.expr, ...]]'
@@ -3556,13 +3611,31 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
         if isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name) and isinstance(node.value, displays):
             extended.setdefault(node.target.id, []).append(node.value)
 
-    def over(node: 'Optional[ast.expr]', seen: 'frozenset[str]' = frozenset()) -> 'list[ast.expr]':
+    def over(node: 'Optional[ast.expr]', seen: 'frozenset[str]' = frozenset(),
+             part: 'str' = 'keys') -> 'list[ast.expr]':
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
             return [ast.Tuple(elts=[node.elt], ctx=ast.Load())]
+        if isinstance(node, ast.Dict):  # its keys, values or both, as ``for S in D`` (#4325)
+            held = {'keys': node.keys, 'values': node.values}.get(part, [node])  # type: list[Optional[ast.expr]]
+            return [ast.Tuple(elts=[item for item in held if item is not None], ctx=ast.Load())]
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and not node.args and (
+                node.func.attr in ('keys', 'values', 'items', 'copy')):
+            return over(node.func.value, seen, part if node.func.attr == 'copy' else node.func.attr)
+        if isinstance(node, ast.Subscript) and isinstance(_key(node), ast.Slice):
+            return over(node.value, seen, part)  # as ``L[:]``
         if not isinstance(node, ast.Name) or node.id in seen:
             return [node] if isinstance(node, displays) else []
         values = (*bound.get(node.id, ()), *extended.get(node.id, ()))  # as ``L = ['site']`` then ``for S in L``
-        return [found for value in values for found in over(value, seen | {node.id})]
+        return [found for value in values for found in over(value, seen | {node.id}, part)]
+
+    def pairs(target: 'ast.expr', rows: 'ast.expr') -> 'bool':
+        # NOTE: only a display of constants in place; through a name, the pieces of an f-string would each read alone.
+        return (isinstance(target, (ast.Tuple, ast.List)) and all(isinstance(name, ast.Name) for name in target.elts)
+                and isinstance(rows, displays) and all(isinstance(row, (ast.Tuple, ast.List)) and len(row.elts) == len(
+                    target.elts) and all(isinstance(item, ast.Constant) for item in row.elts) for row in rows.elts))
+
+    def items(node: 'ast.expr') -> 'bool':
+        return isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'items'
 
     for node in walked:
         if isinstance(node, ast.arg):
@@ -3571,11 +3644,21 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
             augmented.add(node.target.id)
         elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)) and isinstance(node.target, ast.Name):
             loops.setdefault(node.target.id, []).extend(over(node.iter))
+        elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)) and items(node.iter):
+            for name in ast.walk(node.target):  # as ``for k, v in D.items()``, each of both (#4325)
+                if isinstance(name, ast.Name):
+                    loops.setdefault(name.id, []).extend(over(node.iter))
+        elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)) and pairs(node.target, node.iter):
+            for index, name in enumerate(node.target.elts):  # type: ignore[attr-defined]
+                loops.setdefault(name.id, []).append(ast.Tuple(  # as ``for k, v in [('site', 1)]`` (#4325)
+                    elts=[row.elts[index] for row in node.iter.elts], ctx=ast.Load()))  # type: ignore[attr-defined]
         elif isinstance(node, getattr(ast, 'Match', ())):
+            captures = (getattr(ast, 'MatchAs'), getattr(ast, 'MatchStar'))
             for case in node.cases:  # type: ignore[attr-defined]
-                pattern = case.pattern  # a capture, as ``case S:``
-                if isinstance(pattern, ast.MatchAs) and pattern.pattern is None and pattern.name:  # type: ignore
-                    loops.setdefault(pattern.name, []).append(ast.Tuple(elts=[node.subject], ctx=ast.Load()))
+                for part in ast.walk(case.pattern):  # any capture, as ``case S``, ``case 'x' as S`` or ``[*S]``
+                    if isinstance(part, captures) and part.name:  # type: ignore[attr-defined]
+                        loops.setdefault(part.name, []).append(  # type: ignore[attr-defined]
+                            ast.Tuple(elts=[node.subject], ctx=ast.Load()))  # type: ignore[attr-defined]
     return _Rebinding({name: tuple(found) for name, found in loops.items() if found},
                       {name: tuple(found) for name, found in extended.items()}, frozenset(augmented),
                       frozenset(parameters))
@@ -4129,7 +4212,10 @@ def _constant_of(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[
     if isinstance(values[0], ast.Name):
         found = _constant_of(values[0], bound, seen | {node.id})
         return node if found is values[0] else found
-    return values[0] if isinstance(values[0], _STRINGS) else node
+    joined = isinstance(values[0], ast.Call) and isinstance(values[0].func, ast.Attribute) and (
+        values[0].func.attr == 'join') and len(values[0].args) == 1 and isinstance(
+        values[0].args[0], (ast.List, ast.Tuple))  # as ``S = ''.join(['si', 'te'])`` (#4325)
+    return values[0] if isinstance(values[0], _STRINGS) or joined else node
 
 
 @functools.lru_cache(maxsize=None)
