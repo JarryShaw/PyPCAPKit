@@ -285,7 +285,8 @@ class TestTheMerge(unittest.TestCase):
         self.assertEqual(self.origin_git('for-each-ref', '--format=%(refname)').split(),
                          ['refs/heads/develop', 'refs/heads/main'], f'{MIRROR} or another ref written')
         self.assertEqual(self.pushes, 1)
-        self.assertIn(f'pushed it at `{merged[:9]}`, with no pull request (#3102)', summary)
+        self.assertIn(f'Merged `main` at `{self.main[:9]}` into `develop` and pushed it at `{merged[:9]}`, '
+                      'with no pull request (#3102)', summary)
 
     def test_a_develop_behind_main_alone_still_gets_a_merge_commit(self) -> None:
         """No fast-forward: ``develop`` with no commit of its own records the merge too."""
@@ -539,6 +540,8 @@ class TestTheScript(unittest.TestCase):
         [opened] = fake.writes('POST', f'repos/{REPO}/pulls')
         self.assertLess(fake.calls.index(created), fake.calls.index(opened))
         self.assertIn(f'`main` at `{main[:9]}`', fake.field(opened, 'body'))
+        # With no --run-url, it names no run.
+        self.assertIn('Opened by the Sync Develop workflow.', fake.field(opened, 'body'))
         self.assertIn(f'{MIRROR} set to {main[:9]}', stdout)
 
     def test_a_mirror_main_has_moved_past_or_diverged_from_is_force_updated(self) -> None:

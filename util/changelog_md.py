@@ -107,7 +107,10 @@ believed to be broader than it is, is worse than no guard:
 
 What it deliberately does **not** catch: a bare ``name_`` reference on its
 own, because a pattern loose enough to spot a trailing underscore in prose fires on
-ordinary identifiers; its target line is caught instead, as above. And a construct
+ordinary identifiers; its target line is caught instead, as above. Nor an
+enumerated list, a ``+`` bullet, a doctest block or an option list, since the
+patterns that would spot them fire on prose docutils reads as a paragraph
+(``Mix. It works.``). And a construct
 that rule 6 joins into the *middle* of a line rather than the start of one, since
 every line-anchored pattern here then has nothing to anchor to -- a field list
 buried inside a bullet, say. Catching either would need the guard to run before

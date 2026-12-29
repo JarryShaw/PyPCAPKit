@@ -315,6 +315,16 @@ class TestFetch(unittest.TestCase):
         self.assertIsInstance(caught.exception.__cause__, requests.HTTPError)
         self.assertEqual(self.sleeps, [5, 10])
 
+    def test_fetch_tries_as_many_times_as_it_is_given(self) -> None:
+        self.outcomes = [http_response(503)] * 2
+        with self.assertRaises(OSError):
+            self.module.fetch('release-cycle', attempts=2)
+        self.assertEqual((len(self.calls), self.sleeps), (2, [5]))
+
+    def test_with_no_directory_every_source_is_fetched(self) -> None:
+        with mock.patch.object(self.module, 'fetch', side_effect=lambda name: f'{name} text'):
+            self.assertEqual(self.module.read_sources(), {name: f'{name} text' for name in self.module.SOURCES})
+
     def test_loading_the_script_imports_neither_requests_nor_markdown_it(self) -> None:
         """``pr`` runs ``publish`` on a bare ``python3``, so loading the script must not need them."""
         imported = "print(sorted({'requests', 'markdown_it'} & set(sys.modules)))\n"
@@ -524,6 +534,17 @@ class TestTheTiers(unittest.TestCase):
             '"3.15" = { tier = "supported" }\n', '"3.15" = { tier = "supported" }\n"3.16" = { tier = "pre-release" }\n')
         with self.assertRaisesRegex(ValueError, 'no workflow runs pre-release legs'):
             updater().validate(listed)
+
+    def test_a_prerelease_branch_is_held_as_a_feature_one_is(self) -> None:
+        # python.org moves a branch from ``feature`` to ``prerelease`` at its first beta.
+        sources = add_build(as_of_the_file(snapshot()), '3.16.0-beta.1', False,
+                            (('linux', '24.04', 'x64'), ('linux', '26.04', 'x64')))
+        sources['release-cycle']['3.16']['status'] = 'prerelease'
+        result = updater().compute_cpython(frozen()['versions']['cpython'], context(sources))
+        self.assertEqual(result.entries['3.16'], {'tier': 'pre-release'})
+        _, plan, _ = plan_for(self, sources)
+        self.assertEqual(len(notes(plan, 'held')), 1)
+        self.assertIn('python.org status `prerelease`', notes(plan, 'held')[0])
 
     def test_latest_moves_to_the_newest_bugfix_branch(self) -> None:
         _, plan, texts = plan_for(self, three_eleven_ends_and_three_sixteen_ships(as_of_the_file(snapshot())))
@@ -1373,6 +1394,19 @@ class TestTheDescription(unittest.TestCase):
                     'this branch -- the next run keeps commits that are not its own.',
                     *(f'- `tests.t{number}`' for number in range(15)), *rest, '', 'Regenerated: `README.md`.']))
 
+    def test_with_no_run_url_the_run_is_named_without_a_link(self) -> None:
+        body = updater().describe_plan(self.plan([], ['3.15', '3.15']), ('success', []), '')
+        intro = self.INTRO.replace(f'[Python Versions run]({self.URL})', 'Python Versions run')
+        self.assertTrue(body.startswith(intro + '\n'), body[:200])
+
+    def test_a_title_of_up_to_100_characters_is_kept(self) -> None:
+        for size, fits in ((100, True), (101, False)):
+            latest = 'x' * (size - len('ci(python): latest moves to  (#1660)'))
+            with self.subTest(size=size):
+                self.assertEqual(updater().title_of([], ('3.15', latest)),
+                                 f'ci(python): latest moves to {latest} (#1660)' if fits else
+                                 'ci(python): update the Python version tiers (#1660)')
+
     def test_a_template_without_the_placeholder_ends_with_the_description(self) -> None:
         self.assertEqual(updater().fill_template('- [ ] `ci`\n\n\n', 'A description.', 'success'),
                          '- [x] `ci`\n\nA description.\n')
@@ -1836,7 +1870,7 @@ class TestDetectAgainstAHandEditedBranch(ScratchOrigin):
                                           '--out', str(out), '--proposal-branch', self.module.BRANCH,
                                           '--github-output'], output)
         written = dict(line.split('=', 1) for line in output.read_text(encoding='utf-8').splitlines())
-        self.assertEqual(run_main(work, ['body', str(out)])[0], 0)
+        self.assertEqual(run_main(work, ['body', str(out), '--audit-outcome', 'success'])[0], 0)
         return status, printed, written, out
 
     def test_a_hand_edit_on_the_proposal_is_not_proposed_again(self) -> None:
@@ -2098,7 +2132,7 @@ class TestTheWorkflowCommands(unittest.TestCase):
         self.assertEqual(output.read_bytes(), f'changed=false\npublish=false\nfingerprint={FINGERPRINT}\n'.encode())
 
     def test_a_failure_is_one_escaped_error(self) -> None:
-        for command, argv in (('update', ['update']), ('body', ['body', str(self.tmp)]),
+        for command, argv in (('update', ['update']), ('body', ['body', str(self.tmp), '--audit-outcome', 'success']),
                               ('publish', ['publish', str(self.tmp)])):
             with self.subTest(command=command):
                 error = RuntimeError('50%\nof: a, b')
@@ -2125,12 +2159,35 @@ class TestTheWorkflowCommands(unittest.TestCase):
                     summary.write_text('before\n', encoding='utf-8')
                 elif summary.exists():
                     summary.unlink()
-                self.assertEqual(self.main(['body', str(out)], environ, *patches), (0, ''))
+                self.assertEqual(self.main(['body', str(out), '--audit-outcome', 'success'], environ, *patches), (0, ''))
                 self.assertEqual(summary.read_bytes() if summary.exists() else None,
                                  None if written is None else written.encode())
                 self.assertEqual(sorted(path.name for path in self.tmp.iterdir()),
                                  ['.github', 'proposal'] + (['summary'] if written else []))
                 self.assertEqual((out / 'pr-body.md').read_bytes(), b'body\n')
+
+    def test_body_needs_the_audit_outcome(self) -> None:
+        """Without one, a body would say an audit passed that never ran."""
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+            self.main(['body', str(self.tmp), '--run-url', 'https://example.invalid/run'], {})
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn('the following arguments are required: --audit-outcome', stderr.getvalue())
+
+    def test_an_audit_log_not_in_utf_8_is_still_read(self) -> None:
+        out = self.tmp / 'proposal'
+        out.mkdir()
+        (out / 'plan.json').write_text(json.dumps({'title': 't'}), encoding='utf-8')
+        log = self.tmp / 'audit.log'
+        log.write_bytes(b'FAIL: test_x (tests.project.test_python_versions_1660.TestY.test_x) caf\xe9\n')
+        with mock.patch.object(self.module, 'describe_plan', return_value='d') as describe, \
+                mock.patch.object(self.module, 'fill_template', return_value='body\n'):
+            (self.tmp / '.github').mkdir()
+            (self.tmp / self.module.TEMPLATE).write_text('template\n', encoding='utf-8')
+            self.assertEqual(self.main(['body', str(out), '--audit-outcome', 'failure', '--audit-log', str(log)], {}),
+                             (0, ''))
+        self.assertEqual(describe.call_args.args[1:], (
+            ('failure', ['tests.project.test_python_versions_1660.TestY.test_x']), ''))
 
     def publish(self, staged: 'bool', found: 'Any', opened: 'list[list[str]]', pushed: 'list[tuple[int, str]]',
                 url: 'str' = '') -> 'tuple[int, str]':
@@ -2267,6 +2324,10 @@ class TestTheWorkflow(unittest.TestCase):
                           'status': '${{ steps.run-report.outputs.status }}'})
         upload = self.step('detect', 'Upload the proposal')
         self.assertEqual(upload['if'], "${{ steps.update.outputs.publish == 'true' }}")
+        self.assertEqual(self.step('detect', 'Write the pull request body')['if'],
+                         "${{ steps.update.outputs.changed == 'true' }}")
+        self.assertEqual(self.step('detect', 'Fail on a failing audit of an unchanged tree')['if'],
+                         "${{ steps.update.outputs.changed != 'true' && steps.audit.outcome == 'failure' }}")
         # The proposal's files/.github/python-versions.toml is a hidden path.
         self.assertIs(upload['with']['include-hidden-files'], True)
         download = self.step('pr', 'Download the proposal')
