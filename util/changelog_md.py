@@ -39,9 +39,9 @@ The conversion
 The entries are written in a deliberately small reStructuredText subset, so the
 conversion is the mechanical rules below rather than a document converter:
 
-  1. a setext heading becomes an ATX heading, one level per underline
-     character: ``=`` (the version heading) is ``##``, ``-`` (a module
-     section) is ``###``, and ``~`` (an ``Added``/``Changed``/``Fixed``
+  1. a setext heading that starts a block becomes an ATX heading, one level
+     per underline character: ``=`` (the version heading) is ``##``, ``-`` (a
+     module section) is ``###``, and ``~`` (an ``Added``/``Changed``/``Fixed``
      subsection) is ``####`` -- the hierarchy the ``1.5.0`` entry's nesting
      already implies, with no level skipped;
   2. ``:rfc:`NNNN``` -- and ``:rfc:`NNNN#section-3```, the anchored spelling
@@ -578,10 +578,13 @@ def convert_traced(rst: str) -> tuple[str, list[tuple[int, int]]]:
         #    requires the underline to be no shorter than the title, so an
         #    over-long one falls straight through this check and is joined into
         #    the prose by rule 6 like any other unconverted construct, where the
-        #    residual guard's mid-line pattern catches it. The heading is attributed to
-        #    the title, not to the underline that followed it, because the
-        #    title is what a reader would look for.
-        if index + 1 < len(lines) and line and len(lines[index + 1]) == len(line):
+        #    residual guard's mid-line pattern catches it. So is a title under a
+        #    line of prose rather than at the entry's start or under a blank line,
+        #    as docutils reads it as part of that paragraph. The heading is
+        #    attributed to the title, not to the underline that followed it,
+        #    because the title is what a reader would look for.
+        if (index + 1 < len(lines) and line and len(lines[index + 1]) == len(line)
+                and (index == 0 or not lines[index - 1].strip())):
             underline = lines[index + 1]
             level = {'=': '##', '-': '###', '~': '####'}.get(
                 underline[0] if underline else '')
@@ -621,8 +624,8 @@ def convert_traced(rst: str) -> tuple[str, list[tuple[int, int]]]:
 def unwrap(lines: Sequence[str], origin: Sequence[int]) -> tuple[str, list[tuple[int, int]]]:
     """Rule 6: collapse each paragraph and each bullet onto a single line.
 
-    A block ends at a blank line, at the next bullet, at a heading, or at a
-    footnote definition. Nothing in these entries is indentation-sensitive --
+    A block ends at a blank line, at the next bullet, at a footnote definition,
+    and before and after a heading. Nothing in these entries is indentation-sensitive --
     no literal blocks, no tables, no definition lists -- so joining a block's
     lines with a single space is lossless.
 
@@ -656,12 +659,13 @@ def unwrap(lines: Sequence[str], origin: Sequence[int]) -> tuple[str, list[tuple
             if rows and rows[-1]:
                 rows.append([])
             continue
-        if re.match(r'^\s*- ', line) or line.startswith('## ') \
-                or re.match(r'^\[\^\d+\]: ', line):
+        # A heading is a block of its own, as docutils reads a title the next line follows.
+        heading = re.match(r'^#{2,4} ', line) is not None
+        if heading or re.match(r'^\s*- ', line) or re.match(r'^\[\^\d+\]: ', line):
             flush()
-            current.append((line, source))
-            continue
         current.append((line, source))
+        if heading:
+            flush()
     flush()
 
     out = []  # type: list[str]

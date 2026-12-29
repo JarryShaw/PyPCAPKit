@@ -327,7 +327,7 @@ class TestFetch(unittest.TestCase):
             f'module.read_sources(pathlib.Path({str(FIXTURES)!r}))\n'
             + imported
         )
-        result = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True, check=False,
+        result = subprocess.run([sys.executable, '-B', '-c', script], capture_output=True, text=True, check=False,
                                 timeout=scale_timeout(60))
         # Not imported at startup either, or the second answer would prove nothing.
         self.assertEqual((result.returncode, result.stdout), (0, '[]\n[]\n'), result.stderr)
@@ -361,6 +361,13 @@ class TestTheImageTable(unittest.TestCase):
         text = ('| The YAML Label column below is what `runs-on` takes.\n\n'
                 + TABLE_HEAD + '| Ubuntu 24.04 | x64 | `ubuntu-24.04` | [ubuntu-24.04] |\n')
         self.assertEqual(module.parse_images(text), [module.Image('ubuntu', '24.04', 'x64', ('ubuntu-24.04',))])
+
+    def test_outer_pipes_are_optional_and_a_lone_row_is_no_table(self) -> None:
+        module = updater()
+        tables = [module.markdown_tables(text) for text in ('|a|b|\n|-|-|\n', '| a | b\n| - | -\n')]
+        self.assertEqual([[[cell.content for cell in row] for row in table] for found in tables for table in found],
+                         [[['a', 'b']], [['a', 'b']]])
+        self.assertEqual(module.markdown_tables('| a line, not a table\n'), [])
 
     def test_what_it_refuses(self) -> None:
         """What the table reader refuses, and the error each gets."""
@@ -1228,7 +1235,9 @@ def run_prose_audit(root: 'pathlib.Path') -> 'unittest.TestResult':
 AUDIT_LOG = '''\
 test_x (tests.project.test_python_matrix_tiers_1633.TestPython37IsKTLO.test_x) ... FAIL
 ======================================================================
-FAIL: test_x (tests.project.test_python_matrix_tiers_1633.TestPython37IsKTLO.test_x)
+FAIL: test_x (tests.project.test_python_matrix_tiers_1633.TestPython37IsKTLO.test_x) (case=1)
+----------------------------------------------------------------------
+FAIL: test_x (tests.project.test_python_matrix_tiers_1633.TestPython37IsKTLO.test_x) (case=2)
 ----------------------------------------------------------------------
 ERROR: test_y (tests.project.test_ktlo_legs_stay_green_1672.TestAKTLOFailureIsAWarning.test_y)
 '''
@@ -1258,7 +1267,8 @@ class TestThePullRequestBody(unittest.TestCase):
         self.assertIn('`Compat Python 3.11` -> `Compat Python 3.11 (KTLO)`', body)
         self.assertIn('`ktlo_311`', body)
         self.assertIn('**failure**', body)
-        self.assertIn(f'- `{failures[0]}`', body)
+        # A test failing in two subtests is one failure.
+        self.assertEqual(body.count(f'- `{failures[0]}`'), 1)
         self.assertIn('#1660', body)
         self.assertLess(len(description.splitlines()), 40)
 
@@ -1779,6 +1789,19 @@ class TestTheProposalIsNotRepeated(unittest.TestCase):
                 self.assertEqual('::notice title=Proposing afresh::' in printed, held is not None and not opened)
                 # No branch, no pull request to look up.
                 self.assertEqual(lookup.call_args_list, [] if held is None else [mock.call('bot/python-versions')])
+
+    def test_a_hand_edit_fails_detect_only_where_the_rewrite_changes_something(self) -> None:
+        """With nothing to rewrite, the branch is not read, so commits this job did not make fail nothing."""
+        root = scratch(self)
+        sources, output = save_sources(self, as_of_the_file(snapshot())), root / 'github-output'
+        with mock.patch.object(updater(), 'proposed', return_value=[None]) as read, \
+                mock.patch.object(updater(), 'open_pull_requests', return_value=['7']):
+            status, printed = run_main(root, ['update', '--sources', str(sources), '--proposal-branch',
+                                              'bot/python-versions', '--github-output'], output)
+        self.assertEqual(status, 0, printed)
+        self.assertNotIn('::error', printed)
+        self.assertTrue(output.read_text(encoding='utf-8').startswith('changed=false\npublish=false\n'))
+        self.assertEqual(read.call_args_list, [])
 
 
 class TestDetectAgainstAHandEditedBranch(ScratchOrigin):
