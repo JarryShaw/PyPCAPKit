@@ -327,6 +327,45 @@ class CitationFormattingTests(CitationTreeMixin, unittest.TestCase):
 
         self.assertIn('\nversion: 1.5.0b5\n', rewritten)
 
+    def test_a_quoted_value_with_a_trailing_comment_keeps_its_quotes(self) -> None:
+        # A comment after a quoted value leaves its closing quote short of the line's
+        # end (#4361), so the quote is matched anywhere after the opening one.
+        rows = (
+            ('version: 1.5.0b4', 'version: "1.5.0b4"  # the release',
+             '\nversion: "1.5.0b5"\n'),
+            ("date-released: '2026-09-20'", "date-released: '2026-09-20'  # the day",
+             "\ndate-released: '2026-09-22'\n"),
+        )
+        for field, spelling, wanted in rows:
+            with self.subTest(spelling=spelling):
+                rewritten = bump_version.plan_citation(
+                    FIXTURE.replace(field, spelling), '1.5.0b5', '2026-09-22')
+
+                self.assertIn(wanted, rewritten)
+
+    def test_a_quoted_value_holding_its_own_quote_keeps_its_quotes(self) -> None:
+        # YAML doubles a single quote inside a single-quoted scalar and escapes a
+        # double one, so the quote character can recur before the closing quote.
+        rows = (
+            ("version: '1.5''0b4'", "\nversion: '1.5.0b5'\n"),
+            ("version: '1.5''0b4'  # it's quoted", "\nversion: '1.5.0b5'\n"),
+            ('version: "1.5\\"0b4"  # say "quoted"', '\nversion: "1.5.0b5"\n'),
+        )
+        for spelling, wanted in rows:
+            with self.subTest(spelling=spelling):
+                rewritten = bump_version.plan_citation(
+                    FIXTURE.replace('version: 1.5.0b4', spelling), '1.5.0b5', '2026-09-22')
+
+                self.assertIn(wanted, rewritten)
+
+    def test_a_bare_value_with_a_quote_in_its_comment_stays_bare(self) -> None:
+        # Only a quote opening the value makes it quoted, not one in a comment.
+        commented = FIXTURE.replace('version: 1.5.0b4', 'version: 1.5.0b4  # "bare"')
+
+        rewritten = bump_version.plan_citation(commented, '1.5.0b5', '2026-09-22')
+
+        self.assertIn('\nversion: 1.5.0b5\n', rewritten)
+
     def test_a_value_with_a_trailing_comment_loses_the_comment(self) -> None:
         # An acknowledged limit rather than a defect. Telling an inline ``#``
         # comment from a ``#`` inside a quoted scalar needs the YAML round trip this

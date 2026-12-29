@@ -193,7 +193,7 @@ def _restyle(key: str, body: str, value: str) -> str:
     current = body[len(key):].strip()
 
     quote = ''
-    if len(current) > 1 and current[0] in ('"', "'") and current[-1] == current[0]:
+    if len(current) > 1 and current[0] in ('"', "'") and current[0] in current[1:]:
         quote = current[0]
 
     return f'{key} {quote}{value}{quote}'
