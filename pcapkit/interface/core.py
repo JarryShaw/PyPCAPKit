@@ -19,7 +19,10 @@ if TYPE_CHECKING:
     from typing import IO, Iterable, Literal, Mapping, Optional, Type
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
-    from pcapkit.foundation.extraction import Engines, Layers, Protocols, VerboseHandler
+    # NOTE: runtime names are imported apart from guard-only ones, since a failed
+    # import strands every name after it in the documentation build (#4328).
+    from pcapkit.foundation.extraction import Engines, Protocols, VerboseHandler
+    from pcapkit.foundation.extraction import Layers  # isort: skip
     from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOptions,
                                             TraceFlowOptions)
     from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
