@@ -51,6 +51,7 @@ from pcapkit.corekit.checksum.crc import crc16
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import (Algorithm, Checksum, Cover, compute_declared,
                                            verify_declared)
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own, field_cut
 from pcapkit.protocols.link.l2f.const import (L2F_DIGEST_LENGTH, L2F_ECHO_LIMIT, L2F_ECHOES,
                                               L2F_PROTOCOLS, L2F_RESERVED, L2F_SUBOPTION_TYPES,
@@ -335,10 +336,8 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
         l2f.__update__([
             ('hdr_len', header + skipped + (body if protocol == Enum_Protocol.L2F_PROTO else 0)),
         ])
-        if schema.trailer:
-            l2f.__update__([
-                ('trailer', schema.trailer),
-            ])
+        # NOTE: No ``padded_to``: no link layer carries L2F, whose checksum is past its Len (#4323).
+        keep_trailer(schema, l2f, alias=self.alias, length='Len')
         verify_declared(self, l2f)
 
         if protocol == Enum_Protocol.L2F_PROTO:
@@ -549,7 +548,6 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
             'checksum': data.checksum,
             'checksum_present': data.flags.checksum,
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }
 
     def _read_message(self, octets: 'bytes', *, cut: 'bool') -> 'Optional[Data_Message]':

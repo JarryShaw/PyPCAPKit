@@ -5,6 +5,8 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
+from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
+from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.fields.strings import BytesField
@@ -77,6 +79,11 @@ def ethernet_payload_length(pkt: 'dict[str, Any]') -> 'int':
     return pkt['__length__']
 
 
+#: The pad that brings a frame's MAC client data to its minimum (:ieee:`802.3-2022`
+#: §3.2.7), whatever it holds.
+PAD = TrailerBlock('pad', lambda pkt: True, lambda pkt, block: ETHERNET_MIN_PAYLOAD_LEN - pkt.type)
+
+
 @schema_final
 class Ethernet(Schema):
     """Header schema for ethernet packet."""
@@ -94,7 +101,7 @@ class Ethernet(Schema):
     )
     #: Octets captured past the length a Length/Type field gives, the pad
     #: among them.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('type', Covers.PAYLOAD, 0, trailing=(PAD,))
 
     if TYPE_CHECKING:
         def __init__(self, dst: 'bytes', src: 'bytes', type: 'Enum_EtherType',

@@ -4,6 +4,7 @@
 
 from typing import TYPE_CHECKING
 
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import UInt16Field
 from pcapkit.corekit.fields.strings import BitField, PaddingField
@@ -112,7 +113,7 @@ class L2TP(Schema):
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     #: Always empty when the ``L`` flag is clear, since the payload then takes
     #: the rest of the datagram.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 8)
 
     if TYPE_CHECKING:
         def __init__(self, flags: 'FlagsType', length: 'Optional[int]', tunnel_id: 'int',

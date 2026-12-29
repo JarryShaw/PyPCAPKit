@@ -9,6 +9,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.radius.code import Code as Enum_Code
+from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
@@ -40,6 +41,11 @@ def radius_attributes_length(pkt: 'dict[str, Any]') -> 'int':
     return max(pkt['length'] - RADIUS_HEADER_LENGTH, 0)
 
 
+#: The octets past the Length, all of the trailer, which are padding
+#: (:rfc:`2865#section-3`).
+PADDING = TrailerBlock('padding', lambda pkt: True, lambda pkt, block: len(block))
+
+
 @schema_final
 class RADIUS(Schema):
     """Header schema for RADIUS packets."""
@@ -58,7 +64,7 @@ class RADIUS(Schema):
     payload: 'bytes' = PayloadField(length=lambda pkt: 0)
     #: Octets captured past the Length field, which :rfc:`2865#section-3`
     #: treats as padding.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, RADIUS_HEADER_LENGTH, trailing=(PADDING,))
 
     @classmethod
     def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':

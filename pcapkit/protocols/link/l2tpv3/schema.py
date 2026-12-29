@@ -8,6 +8,7 @@
 
 from typing import TYPE_CHECKING
 
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField
@@ -211,7 +212,7 @@ class L2TPv3(Schema):
     #: Octets captured past a control message's Length, see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     #: Always empty for a message with no Length, whose payload takes the rest.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 8)
 
     @classmethod
     def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':

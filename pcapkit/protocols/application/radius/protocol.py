@@ -40,6 +40,7 @@ from pcapkit.const.radius.attribute import Attribute as Enum_Attribute
 from pcapkit.const.radius.code import Code as Enum_Code
 from pcapkit.const.radius.extended_attribute import ExtendedAttribute as Enum_ExtendedAttribute
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut
 from pcapkit.protocols.application.application import Application
@@ -457,7 +458,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RADIUS':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_RADIUS':
         """Read Remote Authentication Dial In User Service.
 
         Structure of RADIUS packet [:rfc:`2865`]:
@@ -545,10 +546,7 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             radius.__update__([
                 ('remainder', remainder),
             ])
-        if schema.trailer:
-            radius.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, radius, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
         return self._decode_next_layer(radius, -1, 0)
 
     def make(self, *,
@@ -708,7 +706,6 @@ class RADIUS(Application[Data_RADIUS, Schema_RADIUS],
             'authenticator': data.authenticator,
             'attributes': data.attributes,
             'remainder': data.get('remainder', b''),
-            'trailer': data.get('trailer', b''),
         }
 
     def _read_radius_attributes(self, data: 'bytes', end: 'int') -> 'tuple[tuple[Data_Attribute, ...], bytes]':
