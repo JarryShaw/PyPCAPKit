@@ -3282,15 +3282,38 @@ class _Resolved(ast.NodeTransformer):
     holding the names followed to get here (#4315)."""
 
     def __init__(self, bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
-                 seen: 'frozenset[str]' = frozenset()) -> 'None':
-        self.bound, self.seen = bound, seen
+                 seen: 'frozenset[str]' = frozenset(), pick: 'int' = 0) -> 'None':
+        self.bound, self.seen, self.pick = bound, seen, pick
 
     def visit_NamedExpr(self, node: 'ast.NamedExpr') -> 'ast.AST':  # noqa: N802
         return self.visit(node.value)
 
     def visit_Name(self, node: 'ast.Name') -> 'ast.AST':  # noqa: N802
         found = _constant_of(node, self.bound, self.seen)
-        return node if found is node else _Resolved(self.bound, self.seen | {node.id}).visit(copy.deepcopy(found))
+        return node if found is node else _Resolved(self.bound, self.seen | {node.id}, self.pick).visit(
+            copy.deepcopy(found))
+
+    def visit_Call(self, node: 'ast.Call') -> 'ast.AST':  # noqa: N802
+        listed = _listed(node, self.bound)  # a join of a list a name holds or a generator runs over (#4325)
+        if listed:
+            node.args = [copy.deepcopy(listed[min(self.pick, len(listed) - 1)])]
+        return self.generic_visit(node)
+
+
+def _listed(node: 'ast.AST', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'tuple[ast.expr, ...]':
+    """The lists or tuples a ``join`` ``node`` may join where it is given a name bound to one, as ``''.join(L)``,
+    each such binding of one bound more than once, or a generator yielding its plain target over one, as
+    ``''.join(s for s in L)``; none otherwise (#4325)."""
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'join'
+            and len(node.args) == 1 and not node.keywords):
+        return ()
+    given = node.args[0]  # type: Optional[ast.expr]
+    if (isinstance(given, ast.GeneratorExp) and len(given.generators) == 1 and not given.generators[0].ifs
+            and isinstance(given.elt, ast.Name) and isinstance(given.generators[0].target, ast.Name)
+            and given.elt.id == given.generators[0].target.id):
+        given = given.generators[0].iter
+    found = bound.get(given.id, ()) if isinstance(given, ast.Name) else (given,)
+    return tuple(item for item in found if isinstance(item, (ast.List, ast.Tuple)) and item is not node.args[0])
 
 
 def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str',
@@ -3307,14 +3330,19 @@ def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str',
         return True
     if rebinding is not None and _unsettled(node, module, own, bound, rebinding):
         return True
+    variants = [node]
     if _spelt(node, own) is None and node is not None and any(isinstance(sub, ast.NamedExpr) or isinstance(
-            sub, ast.Name) and _constant_of(sub, bound) is not sub for sub in ast.walk(node)):
-        node = _Resolved(bound).visit(copy.deepcopy(node))
-    spelt = _spelt(node, own)
-    if spelt is not None:
-        return spelt.replace(':', '.').partition('.')[0] == module
-    lead = (_lead(node, own) or '').replace(':', '.')
-    return bool(lead) and (module.startswith(lead) or lead.startswith(f'{module}.'))
+            sub, ast.Name) and _constant_of(sub, bound) is not sub or _listed(sub, bound) for sub in ast.walk(node)):
+        picks = max([len(_listed(sub, bound)) for sub in ast.walk(node)] + [1])  # each list a join may join (#4325)
+        variants = [_Resolved(bound, pick=pick).visit(copy.deepcopy(node)) for pick in range(picks)]
+    for variant in variants:
+        spelt = _spelt(variant, own)
+        if spelt is not None and spelt.replace(':', '.').partition('.')[0] == module:
+            return True
+        lead = '' if spelt is not None else (_lead(variant, own) or '').replace(':', '.')
+        if lead and (module.startswith(lead) or lead.startswith(f'{module}.')):
+            return True
+    return False
 
 
 def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset(),
@@ -3448,21 +3476,27 @@ def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
 def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     """The names of the module ``tree`` is, ``own`` the last part of its name, that another module of this
     repository it runs may set on it (:func:`_set_on`), ``*`` standing for any, as JarryShaw/DictDumper@ef0b736
-    reads them (#4319): one an absolute import, or a string naming a module of this repository, runs, and one those
+    reads them (#4319): one an absolute import or a string naming a module of this repository runs, and one those
     import in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
     spelling it where a relative import, whose package is not known here, or an import as the module is imported by
-    a name the scan cannot spell runs; any where a module it runs cannot be read, or :func:`_blind` holds (#4325).
-    An import on the way by a name the scan cannot spell is not followed."""
+    a name the scan cannot spell runs. Any where :func:`_blind` holds and an import or a string
+    (:func:`_string_imports`) reaches this repository, where a module an import runs cannot be read, or, where a
+    module spells ``own``, where one on the way cannot (#4325); so one only a string names, unread, sets nothing
+    where none spells it. An import on the way by a name the scan cannot spell is not followed."""
     if own is None:
         return frozenset()
     spelling = _spellings(_tiers.ROOT)
     spelt = spelling.get(own, frozenset()) | spelling.get('*', frozenset())
-    if _blind(tree):
-        return frozenset({'*'})
+    imported, named = _repository_imports(tree), _string_imports(tree, own)
+    if (imported or named) and _blind(tree, own) or imported and not all(
+            _readable(path) for path in sorted(imported)):
+        return frozenset({'*'})  # one it runs that cannot be read may set any (#4325)
+    if not spelt:
+        return frozenset()  # most modules no other module names
     roots, unread = set(), False  # type: set[pathlib.Path], bool
     bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
     unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers) and _spelt(
-        _constant_of(_argument(node, 0, 'name'), bound), own) is None for node in _walked(_import_time(tree)))
+        _constant_of(_argument(node, 0, 'name'), bound), own) is None for node in _import_walk(tree))
     for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -3477,10 +3511,6 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
         elif (isinstance(node, ast.Constant) and isinstance(node.value, str)
               and re.fullmatch(r'\w+(?:[.:]\w+)*', node.value)):
             roots |= _module_files(tuple(node.value.replace(':', '.').split('.')))
-    if not all(_readable(path) for path in sorted(roots)):
-        return frozenset({'*'})  # one it runs that cannot be read may set any (#4325)
-    if not spelt:
-        return frozenset()  # most modules no other module names
     todo, seen = sorted(roots), set(roots)
     while todo and not unread:
         current = todo.pop()
@@ -3500,17 +3530,66 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
 
 
 @functools.lru_cache(maxsize=None)
-def _readable(path: 'pathlib.Path') -> 'bool':
-    """Whether the module at ``path`` can be read (:func:`_parse`), read off the disk once (#4325)."""
-    return _parse(path) is not None
+def _repository_imports(tree: 'ast.Module') -> 'frozenset[pathlib.Path]':
+    """The files of this repository an ``import`` or an absolute ``from`` import in ``tree`` runs, a namespace
+    package's directory standing for one with no ``__init__.py`` (#4325)."""
+    found = set()  # type: set[pathlib.Path]
+    for node in _walked(tree):
+        if isinstance(node, ast.Import):
+            names = [tuple(alias.name.split('.')) for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            base = tuple(node.module.split('.'))
+            names = [base, *((*base, alias.name) for alias in node.names)]
+        else:
+            continue
+        for parts in names:
+            found |= _module_files(parts)
+            if (_tiers.ROOT / parts[0]).is_dir() and not (_tiers.ROOT / parts[0] / '__init__.py').is_file():
+                found.add(_tiers.ROOT / parts[0])
+    return frozenset(found)
 
 
 @functools.lru_cache(maxsize=None)
-def _blind(tree: 'ast.Module') -> 'bool':
+def _string_imports(tree: 'ast.Module', own: 'str') -> 'dict[Optional[str], frozenset[tuple[str, ...]]]':
+    """The dotted names of this repository a call of :data:`_IMPORTERS` in ``tree`` is given a string spelling
+    (:func:`_spelt`), by the name an assignment binds its result to, :data:`None` for none, as ``pcapkit =
+    importlib.import_module('pcapkit')`` (#4325); ``__import__`` gives the first part."""
+    bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
+    found = {}  # type: dict[Optional[str], set[tuple[str, ...]]]
+    for node in _walked(tree):
+        call = node.value if isinstance(node, ast.Assign) else node
+        if not (isinstance(call, ast.Call) and _tiers.referenced(call.func, _IMPORTERS, importers)):
+            continue
+        spelt = _spelt(_constant_of(_argument(call, 0, 'name'), bound), own)
+        parts = tuple((spelt or '').split('.'))
+        if not (spelt and re.fullmatch(r'\w+(?:\.\w+)*', spelt) and (
+                (_tiers.ROOT / parts[0]).is_dir() or (_tiers.ROOT / f'{parts[0]}.py').is_file())):
+            continue
+        given = parts[:1] if _dotted(call.func).rpartition('.')[2] == '__import__' else parts
+        targets = [target.id for target in node.targets if isinstance(target, ast.Name)] if call is not node else []
+        for name in targets or [None]:
+            found.setdefault(name, set()).add(given)
+    return {name: frozenset(parts) for name, parts in found.items()}
+
+
+@functools.lru_cache(maxsize=None)
+def _import_walk(tree: 'ast.Module') -> 'tuple[ast.AST, ...]':
+    """What :func:`_import_time` keeps of ``tree``, walked once (#4325)."""
+    return _walked(_import_time(tree))
+
+
+@functools.lru_cache(maxsize=None)
+def _readable(path: 'pathlib.Path') -> 'bool':
+    """Whether the module at ``path`` can be read (:func:`_parse`), read off the disk once (#4325)."""
+    return path.is_dir() or _parse(path) is not None
+
+
+@functools.lru_cache(maxsize=None)
+def _blind(tree: 'ast.Module', own: 'str') -> 'bool':
     """Whether the module ``tree`` does, as it is imported, what may set any name on it, as
     JarryShaw/DictDumper@ef0b736 reads it (#4325): calls an attribute of a namespace package of this repository it
-    imports, under another name too, or gives ``patch.dict`` such an attribute or a module of this repository. A
-    module a namespace package holds reads as that module."""
+    imports, under another name too, by a string too (:func:`_string_imports`), or gives ``patch.dict`` such an
+    attribute or a module of this repository. A module a namespace package holds reads as that module."""
     def module(parts: 'tuple[str, ...]') -> 'bool':
         path = _tiers.ROOT.joinpath(*parts)
         return path.with_suffix('.py').is_file() or (path / '__init__.py').is_file()
@@ -3529,13 +3608,17 @@ def _blind(tree: 'ast.Module') -> 'bool':
             parts = tuple(alias.name.split('.'))
             if (_tiers.ROOT / parts[0]).is_dir() and not module(parts[:1]):
                 names[alias.asname or parts[0]] = parts if alias.asname else parts[:1]
+    for name, given in _string_imports(tree, own).items():
+        for parts in sorted(given) if name is not None else ():
+            if (_tiers.ROOT / parts[0]).is_dir() and not module(parts[:1]):
+                names[name] = parts  # as ``ns = importlib.import_module('ns')``
 
     def reach(node: 'Optional[ast.AST]') -> 'tuple[str, ...]':
         dotted = tuple(_dotted(node).split('.')) if isinstance(node, (ast.Name, ast.Attribute)) else ('',)
         return (*names[dotted[0]], *dotted[1:]) if dotted[0] in names else ()
 
     patchers = _call_aliases(tree, frozenset({'patch'}))
-    for node in _walked(_import_time(tree)):
+    for node in _import_walk(tree):
         if not isinstance(node, ast.Call):
             continue
         target = _argument(node, 0, 'in_dict') if _patch_method(node, patchers) == 'dict' else None
@@ -3594,6 +3677,9 @@ class _Rebinding(NamedTuple):
     loops: 'dict[str, tuple[ast.expr, ...]]'
     #: The displays an augmented assignment extends each name by, as ``L += ['site']`` (#4325).
     extended: 'dict[str, tuple[ast.expr, ...]]'
+    #: Each name a loop over a name bound to pairs of constants unpacks, and what it takes from each, read only
+    #: where the name is all of what a call is given, as ``__import__(k)`` (#4325).
+    paired: 'dict[str, tuple[ast.expr, ...]]'
     #: The names an augmented assignment rebinds, as ``S += 'te'``.
     augmented: 'frozenset[str]'
     #: The names a parameter binds, of a scope of their own unless a name bound otherwise reaches one.
@@ -3605,6 +3691,7 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
     """The :class:`_Rebinding` of ``tree``."""
     displays, bound = (ast.List, ast.Tuple, ast.Set), _bindings_of(tree)
     loops, extended = {}, {}  # type: dict[str, list[ast.expr]], dict[str, list[ast.expr]]
+    paired = {}  # type: dict[str, list[ast.expr]]
     augmented, parameters = set(), set()  # type: set[str], set[str]
     walked = _walked(tree)
     for node in walked:
@@ -3629,7 +3716,7 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
         return [found for value in values for found in over(value, seen | {node.id}, part)]
 
     def pairs(target: 'ast.expr', rows: 'ast.expr') -> 'bool':
-        # NOTE: only a display of constants in place; through a name, the pieces of an f-string would each read alone.
+        # NOTE: through a name, only where a call is given it bare; an f-string's pieces would each read alone.
         return (isinstance(target, (ast.Tuple, ast.List)) and all(isinstance(name, ast.Name) for name in target.elts)
                 and isinstance(rows, displays) and all(isinstance(row, (ast.Tuple, ast.List)) and len(row.elts) == len(
                     target.elts) and all(isinstance(item, ast.Constant) for item in row.elts) for row in rows.elts))
@@ -3652,6 +3739,12 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
             for index, name in enumerate(node.target.elts):  # type: ignore[attr-defined]
                 loops.setdefault(name.id, []).append(ast.Tuple(  # as ``for k, v in [('site', 1)]`` (#4325)
                     elts=[row.elts[index] for row in node.iter.elts], ctx=ast.Load()))  # type: ignore[attr-defined]
+        elif isinstance(node, (ast.For, ast.AsyncFor, ast.comprehension)) and isinstance(node.iter, ast.Name):
+            for rows in (value for value in bound.get(node.iter.id, ()) if value is not None and pairs(
+                    node.target, value)):
+                for index, name in enumerate(node.target.elts):  # type: ignore[attr-defined]
+                    paired.setdefault(name.id, []).append(ast.Tuple(  # as ``P = [('site', 1)]``, ``for k, v in P``
+                        elts=[row.elts[index] for row in rows.elts], ctx=ast.Load()))  # type: ignore[attr-defined]
         elif isinstance(node, getattr(ast, 'Match', ())):
             captures = (getattr(ast, 'MatchAs'), getattr(ast, 'MatchStar'))
             for case in node.cases:  # type: ignore[attr-defined]
@@ -3660,7 +3753,8 @@ def _rebinding(tree: 'ast.Module') -> '_Rebinding':
                         loops.setdefault(part.name, []).append(  # type: ignore[attr-defined]
                             ast.Tuple(elts=[node.subject], ctx=ast.Load()))  # type: ignore[attr-defined]
     return _Rebinding({name: tuple(found) for name, found in loops.items() if found},
-                      {name: tuple(found) for name, found in extended.items()}, frozenset(augmented),
+                      {name: tuple(found) for name, found in extended.items()},
+                      {name: tuple(found) for name, found in paired.items()}, frozenset(augmented),
                       frozenset(parameters))
 
 
@@ -3690,7 +3784,8 @@ def _unsettled(node: 'Optional[ast.AST]', module: 'str', own: 'str',
                 return True  # a concatenation of displays, as ``T = ('json',) + ('site',)`` (#4325)
             continue
         seen.add(root.id)
-        values, loops = bound.get(root.id, ()), rebinding.loops.get(root.id, ())
+        values = bound.get(root.id, ())
+        loops = (*rebinding.loops.get(root.id, ()), *(rebinding.paired.get(root.id, ()) if root is node else ()))
         many = strict or len(values) > 1
         followed = [value for value in (*values, *rebinding.extended.get(root.id, ()))
                     if isinstance(value, (*_STRINGS, *_FOLLOWED))]

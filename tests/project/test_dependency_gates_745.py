@@ -2189,6 +2189,11 @@ class DependencyGateScanTests(unittest.TestCase):
                 {'_one.py': 'ns = {}\n'}, "import tests._one\nmock.patch.dict(tests._one, {'x': 1}).start()"),
             'patch.dict of an attribute of a namespace package': (
                 {'../docs/a.py': 'X = 1\n'}, "import docs\nmock.patch.dict(docs.x, {'x': 1}).start()"),
+            'patch.dict of a module a string imports': ({'_one.py': 'ns = {}\n'}, (
+                "import importlib\ntests = importlib.import_module('tests')\n"
+                "mock.patch.dict(tests._one, {'x': 1}).start()")),
+            'a namespace package a string imports, called': (
+                {'../ns/sub/m.py': 'X = 1\n'}, "import importlib\nq = importlib.import_module('ns')\nq.go()"),
         }.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset())
@@ -2218,6 +2223,8 @@ class DependencyGateScanTests(unittest.TestCase):
             'a plain module from-imported': ({'patchy.py': 'X = 1\n'}, 'from tests import patchy'),
             'a module a namespace package holds, called': (
                 {'../ns/sub/m.py': 'def go():\n    pass\n'}, 'import ns.sub.m\nns.sub.m.go()'),
+            'a module a string names that does not parse': (
+                {'broken.py': 'def (:\n'}, "import importlib\nimportlib.import_module('tests.broken')"),
             'a store by a module beside an import in a function by a name it cannot spell': (
                 {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
                 "import importlib, os\n\n\ndef f():\n    importlib.import_module(os.environ['W'])"),
@@ -4202,8 +4209,16 @@ class DependencyGateScanTests(unittest.TestCase):
             'site named to a call by a join of a list': ("x = __import__(''.join(['si', 'te']))", chain),
             'site named to a call by a name bound once to a join of a list': (
                 "S = ''.join(['si', 'te'])\nx = __import__(S)", chain),
+            'site named to a call by a join of a list a name holds': (
+                "L = ['si', 'te']\nx = __import__(''.join(L))", chain),
+            'site named to a call by a join of a generator over a list': (
+                "x = __import__(''.join(s for s in ['si', 'te']))", chain),
+            'site named to a call by a join of a list a name bound twice holds': (
+                "L = ['json']\nL = ['si', 'te']\nx = __import__(''.join(L))", chain),
             'site named to a call by a name a loop over pairs in place unpacks': (
                 "for k, v in [('site', 1)]:\n    x = __import__(k)", chain),
+            'site named to a call by a name a loop over pairs a name holds unpacks': (
+                "P = [('site', 1)]\nfor k, v in P:\n    x = __import__(k)", chain),
             'site named to a call by a value a loop over the items of a dict unpacks': (
                 "D = {'a': 'site'}\nfor k, v in D.items():\n    x = __import__(v)", chain),
             **{f'site named to a call by a loop over {how}': (
@@ -4293,6 +4308,14 @@ class DependencyGateScanTests(unittest.TestCase):
             'another module named to a call by a join of a list': ("x = __import__(''.join(['js', 'on']))", chain),
             'another module named to a call by a name bound once to a join of a list': (
                 "S = ''.join(['js', 'on'])\nx = __import__(S)", chain),
+            'another module named to a call by a join of a list a name holds': (
+                "L = ['js', 'on']\nx = __import__(''.join(L))", chain),
+            'another module named to a call by a join of a generator over a list': (
+                "x = __import__(''.join(s for s in ['js', 'on']))", chain),
+            'another module named to a call by a join of a list a name bound twice holds': (
+                "L = ['json']\nL = ['sy', 's']\nx = __import__(''.join(L))", chain),
+            'another module named to a call by a name a loop over pairs a name holds unpacks beside site': (
+                "P = [('json', 'site')]\nfor k, v in P:\n    x = __import__(k)", chain),
             'another module named to a call by a name a loop over pairs in place unpacks beside site': (
                 "for k, v in [('json', 'site')]:\n    x = __import__(k)", chain),
             'another module named to a call by a value a loop over the items of a dict unpacks': (
