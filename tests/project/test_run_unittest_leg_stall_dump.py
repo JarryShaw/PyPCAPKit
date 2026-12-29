@@ -109,7 +109,7 @@ class TestStallDumpFires(unittest.TestCase):
             leg.build_suite = lambda *a: unittest.TestLoader().loadTestsFromTestCase(Stall)
             sys.exit(leg.main(['cli', '--stall-dump', '0.5']))
         ''')
-        proc = subprocess.run([sys.executable, '-c', script], cwd=str(ROOT),
+        proc = subprocess.run([sys.executable, '-B', '-c', script], cwd=str(ROOT),
                               capture_output=True, text=True, timeout=scale_timeout(120), check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn('Timeout (0:00:00.500000)!', proc.stderr)

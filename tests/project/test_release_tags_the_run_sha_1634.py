@@ -1177,7 +1177,7 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
         super().setUp()
         self.bin = self.tmp / 'bin'
         self.bin.mkdir()
-        for name, text in (('python3', f'#!/bin/sh\nexec "{sys.executable}" "$@"\n'), ('curl', FAKE_CURL)):
+        for name, text in (('python3', f'#!/bin/sh\nexec "{sys.executable}" -B "$@"\n'), ('curl', FAKE_CURL)):
             (self.bin / name).write_text(text, encoding='utf-8')
             (self.bin / name).chmod(0o755)
         self.env['PATH'] = f'{self.bin}{os.pathsep}{self.env["PATH"]}'

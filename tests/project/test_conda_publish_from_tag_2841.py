@@ -117,7 +117,7 @@ class _ReleaseRepository(CondaStepHarness):
         super().setUp()
         # The steps run `python`, setup-python's interpreter; this one stands for it.
         python = self.root / 'bin' / 'python'
-        python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+        python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', encoding='utf-8')
         python.chmod(0o755)
         work = self._clone('work')
         self.release = self._commit(work, self.RELEASED, 'release')
@@ -250,7 +250,7 @@ class TestCheckTheDependencies(CondaStepHarness, unittest.TestCase):
     def setUp(self) -> None:
         super().setUp()
         python = self.root / 'bin' / 'python'
-        python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+        python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', encoding='utf-8')
         python.chmod(0o755)
         self.work = self._clone('work')
         for path in ('util/conda_vendor.py', 'util/python_versions.py'):

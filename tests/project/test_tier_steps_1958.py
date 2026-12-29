@@ -8,7 +8,7 @@ Every step asks :data:`~tests._tiers.LATEST_TIER_SELECTOR`,
 :class:`WorkflowAgreementTests` runs the steps' scripts with :mod:`tests._steps`'
 recording ``python`` and checks what they select, and :class:`PythonStubTests`
 checks that stand-in. The selection is workflow text, the same on every
-interpreter, so they run once per push, in a project pin, rather than on every leg
+interpreter, so they run on ``latest`` alone, in a project pin, rather than on every leg
 with :file:`tests/test_tier_guard.py` (#3148), which checks each leg's own answer at
 collection.
 
@@ -29,7 +29,7 @@ from tests._steps import (BASH, EXPERIMENTAL_WORKFLOW, PYTHON_STUB, WORKFLOW, jo
 from tests._support import scale_timeout
 
 #: Test tier (#1958): runs the workflow steps, whose selection is the same on every
-#: interpreter, once per push (#3148).
+#: interpreter, on ``latest`` alone (#3148).
 __tier__ = 'LATEST'
 
 

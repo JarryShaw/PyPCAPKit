@@ -1527,7 +1527,7 @@ def latest_tier_paths() -> 'tuple[str, ...]':
 
 
 def is_project_pin(path: 'pathlib.Path | str') -> 'bool':
-    """Whether ``path`` names a project pin, which runs once per push (#1954).
+    """Whether ``path`` names a project pin, which runs on ``latest`` alone (#1954).
 
     A project pin is a unit-tier test module under
     :file:`tests/`:data:`PROJECT_PINS_DIR` whose run does not

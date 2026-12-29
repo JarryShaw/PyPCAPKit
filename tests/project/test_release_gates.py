@@ -4870,7 +4870,7 @@ class CondaStepHarness(CondaWorkflowMixin):
         bin_dir = self.root / 'bin'
         bin_dir.mkdir()
         (bin_dir / 'python3').write_text(
-            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', encoding='utf-8')
         (bin_dir / 'python3').chmod(0o755)
         self.env = {
             'PATH': f'{bin_dir}{os.pathsep}{os.environ.get("PATH", "")}',
