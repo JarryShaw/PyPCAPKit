@@ -503,6 +503,21 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((fake.writes('POST'), fake.writes('PATCH')), ([], []))
 
+    def test_the_repository_defaults_to_the_runs(self) -> None:
+        """``$GITHUB_REPOSITORY`` where set, else this repository."""
+        for env, expected in (({'GITHUB_REPOSITORY': REPO}, REPO), ({'GITHUB_REPOSITORY': ''}, sync_develop.REPO)):
+            with self.subTest(**env):
+                calls = []  # type: list[tuple[str, ...]]
+
+                def refuse(*argv: 'str') -> 'subprocess.CompletedProcess[str]':
+                    calls.append(argv)
+                    return done(1, stderr='gh: Server Error (HTTP 502)')
+
+                with mock.patch.object(sync_develop, 'run', refuse), mock.patch.dict(os.environ, env), \
+                        mock.patch('sys.stdout', new_callable=io.StringIO):
+                    self.assertEqual(sync_develop.main(['--propose']), 1)
+                self.assertEqual([call[2] for call in calls], [f'repos/{expected}/branches/develop'])
+
     def test_a_level_develop_needs_nothing(self) -> None:
         """Not even the mirror moves."""
         code, output, _, _ = self.run_script('--check', ahead=0)
@@ -535,7 +550,7 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(code, 0)
         [created] = fake.writes('POST', f'repos/{REPO}/git/refs')
         self.assertEqual((fake.field(created, 'ref'), fake.field(created, 'sha')), (f'refs/heads/{MIRROR}', main))
-        self.assertEqual(fake.writes('PATCH', MIRROR_REF), [])
+        self.assertEqual((fake.writes('PATCH', MIRROR_REF), fake.comparisons()), ([], []))
         [opened] = fake.writes('POST', f'repos/{REPO}/pulls')
         self.assertLess(fake.calls.index(created), fake.calls.index(opened))
         self.assertIn(f'`main` at `{main[:9]}`', fake.field(opened, 'body'))

@@ -191,6 +191,14 @@ class TestDeciding(unittest.TestCase):
             self.assertEqual(output.read_text('utf-8'), 'publish=true\n')
             self.assertEqual(decide.call_args.args[1], TEXT)
 
+    def test_the_repo_is_github_repository_else_this_one(self) -> None:
+        for env, expected in (({'GITHUB_REPOSITORY': 'o/r'}, 'o/r'), ({'GITHUB_REPOSITORY': ''}, issue_pr_kinds.REPO)):
+            with self.subTest(env=env), tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env), \
+                    mock.patch.object(issue_pr_kinds, 'fetch', return_value={2: 'issue'}) as fetch, \
+                    mock.patch('sys.stdout', new_callable=io.StringIO):
+                self.assertEqual(issue_pr_kinds.main(['--output', str(pathlib.Path(tmp, 'kinds.json'))]), 0)
+                fetch.assert_called_once_with(expected)
+
 
 class TestPublishing(unittest.TestCase):
     """``--publish`` moves only :data:`util.issue_pr_kinds.BRANCH` and opens its pull request once."""

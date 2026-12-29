@@ -151,7 +151,7 @@ class NoConvertTests(unittest.TestCase):
             output = scratch / 'output'
             output.write_text('', encoding='utf-8')
             result = subprocess.run(
-                [sys.executable, str(ROOT / 'util' / 'release_conda.py'), 'build'], cwd=temp,  # nosec: B603
+                [sys.executable, '-B', str(ROOT / 'util' / 'release_conda.py'), 'build'], cwd=temp,  # nosec: B603
                 env=dict(os.environ, PATH=f'{scratch / "bin"}{os.pathsep}{os.environ["PATH"]}',
                          TMPDIR=temp, GITHUB_OUTPUT=str(output), FAKE_SUBDIR=built,
                          PCAPKIT_VERSION='1.0', PCAPKIT_BUILD='0', PCAPKIT_CONDA_OS=label,
@@ -295,7 +295,7 @@ class SmokeArchitectureTests(unittest.TestCase):
                     archive.addfile(info, io.BytesIO(data))
             package.write_bytes(bz2.compress(buffer.getvalue()))
             result = subprocess.run(  # nosec: B603
-                [sys.executable, str(ROOT / 'util' / 'conda_vendor.py'), '--smoke', str(package)],
+                [sys.executable, '-B', str(ROOT / 'util' / 'conda_vendor.py'), '--smoke', str(package)],
                 capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         return result.returncode, result.stdout + result.stderr
 

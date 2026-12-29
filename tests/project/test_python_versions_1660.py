@@ -401,6 +401,8 @@ def toml(value: 'Any') -> 'str':
         return '{%s}' % ', '.join(f'{json.dumps(key)} = {toml(item)}' for key, item in value.items())
     if isinstance(value, list):
         return '[%s]' % ', '.join(map(toml, value))
+    if isinstance(value, int):
+        return str(value)
     raise TypeError(f'no TOML for {value!r}')
 
 
@@ -462,6 +464,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
             'misspelt version': 'cpython 3.16.0: not spelt as',
             'runner typo': "cpython 3.10: runner 'ubuntu-latest' is not an ubuntu-YY.04 image",
             'unknown key': 'cpython 3.10: an entry is {"tier": ...}, with an optional "runner"',
+            'an entry that is no table': 'cpython 3.10: an entry is {"tier": ...}, with an optional "runner"',
             'out of order': 'cpython: list the versions oldest first',
             'latest is not supported': "latest '3.10' is not a supported CPython version",
             'an exemption has no value': 'exemption 0: give each of',
@@ -469,6 +472,8 @@ class TestTheFileAndTheScript(unittest.TestCase):
             'an unknown top-level key': 'the top level holds only',
             'no PyPy': '"versions" maps',
             'PyPy lists nothing': 'pypy lists no versions',
+            'versions is an array': '"versions" maps',
+            'PyPy is an array': 'pypy lists no versions',
         }
         cases = {
             'unknown tier': dict(cpython, **{'3.15': {'tier': 'blocking'}}),
@@ -476,6 +481,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
             'misspelt version': dict(cpython, **{'3.16.0': {'tier': 'supported'}}),
             'runner typo': dict(cpython, **{'3.10': {'tier': 'ktlo', 'runner': 'ubuntu-latest'}}),
             'unknown key': dict(cpython, **{'3.10': {'tier': 'ktlo', 'os': 'ubuntu-24.04'}}),
+            'an entry that is no table': dict(cpython, **{'3.10': 1}),
             'out of order': dict(list(cpython.items())[::-1]),
         }
         for label, versions in cases.items():
@@ -493,7 +499,10 @@ class TestTheFileAndTheScript(unittest.TestCase):
                                 dict(exemption, reason='why')])),
                             ('an unknown top-level key', dict(TIERS_AT_MAIN, matrices={})),
                             ('no PyPy', dict(TIERS_AT_MAIN, versions={'cpython': cpython})),
-                            ('PyPy lists nothing', dict(TIERS_AT_MAIN, versions={'cpython': cpython, 'pypy': {}}))):
+                            ('PyPy lists nothing', dict(TIERS_AT_MAIN, versions={'cpython': cpython, 'pypy': {}})),
+                            ('versions is an array', dict(TIERS_AT_MAIN, versions=['cpython', 'pypy'])),
+                            ('PyPy is an array', dict(TIERS_AT_MAIN, versions={'cpython': cpython,
+                                                                               'pypy': ['pypy3.11']}))):
             with self.subTest(case=label), self.assertRaisesRegex(ValueError, re.escape(reasons[label])):
                 script().load(write_tiers(self.tmp, data))
         invalid = self.tmp / 'invalid.toml'
@@ -568,7 +577,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
                 self.assertRegex(printed, rf'^::error title={title}::')
         # And as a workflow runs it, by path, with nothing but the runner's environment.
         output.unlink()
-        result = subprocess.run([sys.executable, str(SCRIPT), '--github-output'],
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT), '--github-output'],
                                 cwd=ROOT, env={'GITHUB_OUTPUT': str(output), 'PATH': ''},
                                 capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -1083,7 +1092,7 @@ class TestTheAnacondaCheckCountsTheFile(unittest.TestCase):
             words = step['run'].replace('/tmp/anaconda_release.json', str(scratch / 'release.json')).split()
             self.assertEqual(words[:2], ['python3', 'util/release_published.py'])
             result = subprocess.run(
-                [sys.executable, str(ROOT / words[1]), *words[2:]],
+                [sys.executable, '-B', str(ROOT / words[1]), *words[2:]],
                 env=dict(os.environ, PATH=f'{scratch}{os.pathsep}{os.environ["PATH"]}', REPLY=str(reply),
                          GITHUB_OUTPUT=str(output), PCAPKIT_VERSION='1.5.0', PCAPKIT_CONDA_BUILDS=builds,
                          PCAPKIT_TAG_EXISTS='false'),

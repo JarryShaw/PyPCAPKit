@@ -104,18 +104,28 @@ class WheelRenameTests(unittest.TestCase):
             raise AssertionError(result.stdout + result.stderr)
         cls.built = out / result.stdout.strip().splitlines()[-1]
 
-    def retag(self, name: 'str', major: 'int', minor: 'int') -> 'pathlib.Path':
-        """The built wheel's copy after the script runs as implementation ``name`` at ``major.minor``."""
+    def retag(self, name: 'str', major: 'int', minor: 'int', *skipped: 'str') -> 'pathlib.Path':
+        """The built wheel's copy after the script runs as implementation ``name`` at ``major.minor``, given the
+        ``skipped`` files first."""
         dist = pathlib.Path(tempfile.mkdtemp(dir=self.temp.name)) / 'dist'
         dist.mkdir()
         shutil.copy2(self.built, dist)
-        argv = [sys.executable, '-c', DRIVER, name, str(major), str(minor), str(SCRIPT), str(dist / self.built.name)]
+        for skip in skipped:
+            (dist / skip).write_bytes(b'')
+        argv = [sys.executable, '-B', '-c', DRIVER, name, str(major), str(minor), str(SCRIPT),
+                *(str(dist / skip) for skip in skipped), str(dist / self.built.name)]
         result = subprocess.run(argv, capture_output=True, text=True, check=False,  # nosec
                                 env=dict(os.environ, SOURCE_DATE_EPOCH='1700000000'), timeout=scale_timeout(120))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        wheels = sorted(dist.iterdir())
-        self.assertEqual(len(wheels), 1, wheels)
+        wheels = sorted(path for path in dist.iterdir() if path.name not in skipped)
+        self.assertEqual((len(wheels), sorted(path.name for path in dist.iterdir() if path not in wheels)),
+                         (1, sorted(skipped)), wheels)
         return wheels[0]
+
+    def test_a_file_it_skips_does_not_stop_the_wheels_after_it(self) -> None:
+        for skip in ('pypcapkit.whl', f'other-{VERSION}-py3-none-any.whl', f'pypcapkit-{VERSION}.tar.gz'):
+            with self.subTest(skip=skip):
+                self.assertEqual(self.retag('cpython', 3, 14, skip).name, f'pypcapkit-{VERSION}-cp314-none-any.whl')
 
     def test_the_name_and_the_wheel_tag_agree(self) -> None:
         self.assertEqual(self.built.name, f'pypcapkit-{VERSION}-py3-none-any.whl')

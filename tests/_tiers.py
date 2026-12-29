@@ -461,7 +461,10 @@ def is_unit_tier(path: 'pathlib.Path | str') -> 'bool':
 #: :func:`unittest.mock.patch`, which imports its target's module, and ``find_spec``
 #: imports a dotted name's parents.
 _IMPORTING_CALLS = frozenset({'import_module', '__import__', 'patch', 'find_spec'})
-#: Of those, the ones whose computed argument may import anything at all.
+#: Of those, the ones whose computed argument may import anything at all. A computed
+#: ``patch`` or ``find_spec`` target imports nothing here, as counting one would vary
+#: pins that import nothing by it: test_docs_footer_github_unit's ``find_spec(name)``,
+#: test_ktlo_legs_stay_green_1672's ``patch(f'{__name__}.ROOT', ...)``.
 _COMPUTED_IMPORTS = frozenset({'import_module', '__import__'})
 #: Calls that run a file or a child process, so the files, directories and modules
 #: their arguments name run too.
@@ -1185,9 +1188,11 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
     and the regions of other repository files it runs.
 
     By the AST alone, and erring towards "varies": an unparsable file does, and so
-    does an import whose target is computed, or a file run whose name is. A
-    comparison counts in what the region defines, not in what merely runs on
-    import: a ``skipIf`` on a class nothing asked for decides nothing here.
+    does an ``import_module`` or ``__import__`` whose target is computed, or a file
+    run whose name is; a computed ``patch`` or ``find_spec`` target imports nothing
+    here (:data:`_COMPUTED_IMPORTS`). A comparison counts in what the region defines,
+    not in what merely runs on import: a ``skipIf`` on a class nothing asked for
+    decides nothing here.
 
     """
     tree = _parse_module(path)
@@ -1271,8 +1276,9 @@ def varies_by_interpreter(path: 'pathlib.Path | str') -> 'bool':
     it flows into a call that runs one, e.g. ``spec_from_file_location`` or
     ``subprocess.run``: a ``util/`` script, a
     generator, :file:`docs/source/conf.py`, a test directory a child ``pytest``
-    collects. A computed import, a computed ``.py`` name, or a file that cannot be
-    parsed counts as importing the package.
+    collects. A computed ``import_module`` or ``__import__`` argument, a computed
+    ``.py`` name, or a file that cannot be parsed counts as importing the package; a
+    computed ``patch`` or ``find_spec`` target does not.
 
     Args:
         path: Path to a module, absolute or relative to :data:`ROOT`.

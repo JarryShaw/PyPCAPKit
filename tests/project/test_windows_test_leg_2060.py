@@ -207,7 +207,7 @@ class TestItNeverBlocks(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='pcapkit-2060-') as tmp:
             page = pathlib.Path(tmp, 'summary.md')
             page.write_text('', encoding='utf-8')
-            run = self.summary['run'].replace('python ', f'{sys.executable} ', 1)
+            run = self.summary['run'].replace('python ', f'{sys.executable} -B ', 1)
             result = bash(run, {'LEG': name, 'STEPS': json.dumps(context), 'GITHUB_STEP_SUMMARY': str(page)})
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.splitlines(), [

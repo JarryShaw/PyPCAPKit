@@ -283,7 +283,9 @@ def main(argv: 'Optional[list[str]]' = None) -> 'int':
     parser.add_argument('--category', required=True, help='the Discussions category, by name')
     parser.add_argument('--title', required=True, help="the report's thread, by its exact title")
     parser.add_argument('--report', required=True, type=pathlib.Path, help='the Markdown report to post')
-    parser.add_argument('--mode', required=True, choices=MODES, help='scheduled posts every run; push, see above')
+    parser.add_argument('--mode', required=True, choices=MODES,
+                        help='scheduled posts every run; push posts a run that did not succeed, and one that did '
+                             'only when the last report did not')
     parser.add_argument('--status', required=True, type=read_status,
                         help=f"how the run ended, one of {', '.join(STATUSES)}; any other reads as failure")
     parser.add_argument('--run-url', default='', help='the run that wrote the report, where it is not this one')

@@ -194,7 +194,7 @@ class TestTheScript(unittest.TestCase):
         """
         with github_files() as (output, summary, env), pyproject(text) as path:
             copy = path.with_name('job-summary.md')
-            proc = subprocess.run([sys.executable, str(SCRIPT), '--pyproject', str(path), *args],
+            proc = subprocess.run([sys.executable, '-B', str(SCRIPT), '--pyproject', str(path), *args],
                                   env=dict(os.environ, JOB_SUMMARY_COPY=str(copy), **env), capture_output=True,
                                   text=True, check=False, timeout=scale_timeout(60))
             written = summary.read_text(encoding='utf-8')

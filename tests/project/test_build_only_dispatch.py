@@ -376,7 +376,7 @@ class TestCreateReleaseIgnoresAManualVendorUpdate(unittest.TestCase):
         script = WORKFLOWS.parents[1] / 'util' / 'release_status.py'
         env = {**os.environ, **STATUS_BASE, **SKIPPED_CHECK, 'PCAPKIT_VENDOR_UPDATED': '',
                'PCAPKIT_WORKFLOW_RUN_EVENT': DISPATCH}
-        result = subprocess.run([sys.executable, str(script)], env=env, capture_output=True,  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', str(script)], env=env, capture_output=True,  # nosec: B603
                                 text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('::notice title=Nothing to release::the triggering Vendor Update run was a manual, '

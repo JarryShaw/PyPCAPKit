@@ -270,7 +270,7 @@ def script_command(run: 'str') -> 'Optional[list[str]]':
     words = shlex.split(run)
     if len(run.strip().splitlines()) != 1 or words[:1] != ['python3'] or not words[1].startswith('util/'):
         return None
-    return [sys.executable, str(ROOT / words[1]), *words[2:]]
+    return [sys.executable, '-B', str(ROOT / words[1]), *words[2:]]
 
 
 class WorkflowMixin:
@@ -1205,7 +1205,7 @@ class TestTheCountsAreOfTheReleasedTiers(ScratchRepository):
     def read(tiers: 'pathlib.Path') -> 'dict[str, str]':
         """``pypi-wheels`` and ``conda-builds`` as "Read the Python versions" writes them for ``tiers``."""
         names = ('pypi-wheels', 'conda-builds')
-        printed = subprocess.run([sys.executable, str(READER), '--file', str(tiers), *names], capture_output=True,
+        printed = subprocess.run([sys.executable, '-B', str(READER), '--file', str(tiers), *names], capture_output=True,
                                  text=True, check=True, timeout=scale_timeout(60)).stdout
         return dict(zip(names, printed.splitlines()))
 

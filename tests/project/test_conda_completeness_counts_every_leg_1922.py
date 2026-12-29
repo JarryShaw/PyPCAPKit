@@ -103,7 +103,7 @@ class TheCheckRunsAsTheWorkflowRunsIt(unittest.TestCase):
             output.write_text('', encoding='utf-8')
             words = step['run'].replace('/tmp/anaconda_release.json', str(scratch / 'release.json')).split()
             result = subprocess.run(  # nosec: B603
-                [sys.executable, str(ROOT / words[1]), *words[2:]],
+                [sys.executable, '-B', str(ROOT / words[1]), *words[2:]],
                 env=dict(os.environ, PATH=f'{scratch}{os.pathsep}{os.environ["PATH"]}', REPLY=str(reply),
                          GITHUB_OUTPUT=str(output), PCAPKIT_VERSION='1.8.2', PCAPKIT_CONDA_BUILDS=builds(),
                          PCAPKIT_TAG_EXISTS='false'),

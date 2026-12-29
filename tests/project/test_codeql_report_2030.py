@@ -237,7 +237,7 @@ class TestTheReport(unittest.TestCase):
             env['FAKE_ALERTS'] = str(self.answer)
         env.update(extra)
         self.output.write_text('', encoding='utf-8')
-        done = subprocess.run([sys.executable, str(REPORTER), '--result', result,  # nosec: B603
+        done = subprocess.run([sys.executable, '-B', str(REPORTER), '--result', result,  # nosec: B603
                                '--report', str(self.report)],
                               env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

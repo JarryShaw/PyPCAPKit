@@ -154,11 +154,13 @@ class TestTheCheck(unittest.TestCase):
         self.assertIn("ANNOTATION_LEVEL is 'notice'", stderr.getvalue())
 
     def test_a_lagging_index_passes_once_it_lists_the_files(self) -> None:
-        replies = ((200, page()), (503, None), (200, page(WHEEL)), (200, page(WHEEL, SDIST)))
+        # A reply other than a 200 lists nothing, though its page parses.
+        replies = ((200, page()), (503, None), (203, page(WHEEL, SDIST)), (200, page(WHEEL)), (200, page(WHEEL, SDIST)))
         status, printed, urls, waits = self.check(*replies)
-        self.assertEqual((status, urls, waits), (0, [URL] * 4, 3))
+        self.assertEqual((status, urls, waits), (0, [URL] * 5, 4))
         self.assertIn(f'{URL}: HTTP 503, 2 of 2 files not listed (read 2 of {index_listed.ATTEMPTS})', printed)
-        self.assertIn(f'{URL}: HTTP 200, 1 of 2 files not listed (read 3 of {index_listed.ATTEMPTS})', printed)
+        self.assertIn(f'{URL}: HTTP 203, 2 of 2 files not listed (read 3 of {index_listed.ATTEMPTS})', printed)
+        self.assertIn(f'{URL}: HTTP 200, 1 of 2 files not listed (read 4 of {index_listed.ATTEMPTS})', printed)
         self.assertNotIn('::error', printed)
 
     def test_an_unreadable_index_leaves_the_files_unchecked(self) -> None:
@@ -208,7 +210,7 @@ class TestTheCheck(unittest.TestCase):
         root = f'http://127.0.0.1:{server.getsockname()[1]}/simple/'
         env = dict(os.environ, PCAPKIT_INDEX_URL=root, PCAPKIT_FILES='dist/*.whl', ANNOTATION_LEVEL='error')
         start = time.monotonic()
-        result = subprocess.run([sys.executable, '-c', CHILD, str(ROOT / 'util')],  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', '-c', CHILD, str(ROOT / 'util')],  # nosec: B603
                                 cwd=self.root, env=env, capture_output=True, text=True, check=False,
                                 timeout=scale_timeout(20))
         self.assertEqual(result.returncode, 1, result.stderr)
@@ -252,7 +254,7 @@ class TestTheCheck(unittest.TestCase):
         self.assertEqual(index_listed.listed(page(WHEEL)), {WHEEL})
 
     def test_the_script_runs_as_the_step_runs_it(self) -> None:
-        result = subprocess.run([sys.executable, str(ROOT / 'util' / 'index_listed.py'), '--help'],  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', str(ROOT / 'util' / 'index_listed.py'), '--help'],  # nosec: B603
                                 capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('usage: index_listed.py', result.stdout)

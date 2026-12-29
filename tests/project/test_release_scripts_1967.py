@@ -221,7 +221,7 @@ class _Stand(unittest.TestCase):
 
     def script(self, name: 'str', *args: 'str', env: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
         """``python3 util/<name>`` as the step runs it, with this interpreter."""
-        return subprocess.run([sys.executable, str(UTIL / name), *args], cwd=self.work,  # nosec: B603
+        return subprocess.run([sys.executable, '-B', str(UTIL / name), *args], cwd=self.work,  # nosec: B603
                               env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
     def tags_env(self, case_env: 'dict[str, str]', **variables: 'str') -> 'dict[str, str]':

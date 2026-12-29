@@ -597,7 +597,7 @@ class _Stand(unittest.TestCase):
     def run_both(self, shell: 'str', script: 'str', env: 'dict[str, str]',
                  reply: 'bytes' = b'') -> 'tuple[tuple[object, ...], tuple[object, ...]]':
         """The state each leaves: :meth:`reference` on ``shell``, then ``python3 util/<script>`` as its step runs it."""
-        return self.reference(shell, env, reply), self.state([sys.executable, str(UTIL / script)], env, reply)
+        return self.reference(shell, env, reply), self.state([sys.executable, '-B', str(UTIL / script)], env, reply)
 
     def branches(self, shell: 'str', cases: 'list[tuple[str, dict[str, str], bytes]]',
                  classify: 'Callable[[tuple[object, ...]], list[str]]') -> 'dict[str, list[str]]':
@@ -679,7 +679,7 @@ class TestTheStepMatchesTheReferenceShell(_Stand):
         cases = dict(STATUS_CASES)
         for name, (code, title) in UNKNOWN_RESULTS.items():
             with self.subTest(case=name):
-                status, stdout, stderr, *_ = self.state([sys.executable, str(UTIL / 'release_status.py')],
+                status, stdout, stderr, *_ = self.state([sys.executable, '-B', str(UTIL / 'release_status.py')],
                                                         self.status_env(cases[name]), b'')
                 self.assertEqual(status, code, f'{stdout}{stderr}')
                 self.assertEqual(str(stdout).splitlines()[-1].split('::', 2)[1], title, stdout)

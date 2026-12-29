@@ -1170,6 +1170,9 @@ Each was found by grepping every workflow file for its name:
      - job ``compatibility``, matrix leg ``3.15``
      - ``python-compatibility.yml``, key ``"3.15"`` of ``.github/python-versions.toml``
 
+Both also refuse a force-push or a deletion of their branch, and a deploy key, the
+admin role and ``pypcapkit-agent[bot]`` (:issue:`4311`) bypass both.
+
 Moving a version between the tiers below means editing both rulesets in the same
 change, as :issue:`1633` did for 3.15 and 3.10.
 
@@ -2283,9 +2286,10 @@ it runs by path imports ``pcapkit``, or compares ``sys.version_info``,
 another name too: through a name that ``from subprocess import run as r`` or
 ``r = subprocess.run`` binds, unless the module binds it to anything else, and
 through ``getattr(subprocess, 'run')`` or ``(r := subprocess.run)``. A computed
-import, or a ``.py`` name computed for a loader or a child process, counts as
-importing it, and so does a file that does not parse. Every pin is in
-the ``LATEST`` test tier (see `Test Tiers`_ above), and a ``tests/project``
+``importlib.import_module`` or ``__import__`` argument, or a ``.py`` name computed
+for a loader or a child process, counts as importing it, and so does a file that
+does not parse; a computed ``patch`` or ``find_spec`` target does not. Every pin is
+in the ``LATEST`` test tier (see `Test Tiers`_ above), and a ``tests/project``
 module marked ``__tier__ = 'ALL'`` is no pin. The modules that import
 ``pcapkit`` are no pins either; those the tiers send to ``latest`` run in a half
 of ``test-latest-tier``, under coverage.
@@ -3068,8 +3072,9 @@ workflow file, which that token cannot
 push, so workflow comments name the tiers rather than restate them. While the
 branch's pull request is open, it does not re-push tiers a commit on the branch
 already proposes, hand edits or merges of ``main`` on top or not, nor overwrite
-commits it did not make: when the branch holds some and proposes other tiers,
-``detect`` fails, so ``pr`` does not run. Where no pull request from the branch is
+commits it did not make: where the rewrite changes something and the branch holds
+some and proposes other tiers, ``detect`` fails, so ``pr`` does not run. Where no
+pull request from the branch is
 open, as its last was merged or closed, ``pr`` restarts it from ``main``, a closed
 proposal's tiers included. Where moving the branch would change a workflow file
 ``main`` changed since, which that token cannot push, ``pr`` deletes the branch and

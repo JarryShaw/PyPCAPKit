@@ -743,7 +743,7 @@ class BumpRunTests(CitationTreeMixin, unittest.TestCase):
         # `python util/bump_version.py --github-output`, from outside the checkout.
         env = dict(os.environ, GITHUB_OUTPUT=str(self.output))
         result = subprocess.run(
-            [sys.executable, str(ROOT / 'util' / 'bump_version.py'), '--init', str(self.init),
+            [sys.executable, '-B', str(ROOT / 'util' / 'bump_version.py'), '--init', str(self.init),
              '--citation', str(self.citation), '--github-output'],
             cwd=self.tmp_path, env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 

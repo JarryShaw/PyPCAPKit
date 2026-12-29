@@ -202,7 +202,7 @@ class _FakeGitHub(unittest.TestCase):
         """``python3 util/discussion_report.py``, as the step runs it; :meth:`calls` then holds its calls alone."""
         if self.log_path.exists():
             self.log_path.unlink()
-        argv = [sys.executable, str(SCRIPT), '--category', CATEGORY, '--title', title,
+        argv = [sys.executable, '-B', str(SCRIPT), '--category', CATEGORY, '--title', title,
                 '--report', str(report or self.report), '--mode', mode, '--status', status, *args]
         return subprocess.run(argv, cwd=self.tmp, env=self.env() if env is None else env,  # nosec: B603
                               capture_output=True, text=True, check=False, timeout=scale_timeout(120))
@@ -487,7 +487,8 @@ class TestTheFailuresWarn(_FakeGitHub):
 
     def test_a_bad_command_line_exits_2(self) -> None:
         """A missing mode or status, or an unknown mode; an unknown status reads as ``failure`` (#4248)."""
-        base = [sys.executable, str(SCRIPT), '--category', CATEGORY, '--title', TITLE, '--report', str(self.report)]
+        base = [sys.executable, '-B', str(SCRIPT), '--category', CATEGORY, '--title', TITLE,
+                '--report', str(self.report)]
         for args in ((), ('--mode', 'scheduled'), ('--status', 'success'),
                      ('--mode', 'nightly', '--status', 'success')):
             with self.subTest(args=args):

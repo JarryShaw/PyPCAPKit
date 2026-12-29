@@ -73,13 +73,14 @@ Its commands:
 ``update``
     Recompute, print what changed, and with ``--write`` rewrite the files.
     ``--out`` writes the proposal (the changed files, the plan, the commit
-    message) for the ``pr`` job. ``--proposal-branch`` reads every commit that
-    branch holds ahead of ``main``, merges of ``main`` left out, while its pull
-    request is open: when one carries this proposal, hand edits on top or not,
-    it is not proposed again, and when the branch holds commits this job did
-    not make and proposes other tiers, ``update`` refuses as ``publish`` would,
-    rather than start ``pr`` for a refusal. A branch with no open
-    pull request was merged or closed, and is proposed afresh.
+    message) for the ``pr`` job. Where the rewrite changes something,
+    ``--proposal-branch`` reads every commit that branch holds ahead of ``main``,
+    merges of ``main`` left out, while its pull request is open: when one carries
+    this proposal, hand edits on top or not, it is not proposed again, and when
+    the branch holds commits this job did not make and proposes other tiers,
+    ``update`` refuses as ``publish`` would, rather than start ``pr`` for a
+    refusal. A branch with no open pull request was merged or closed, and is
+    proposed afresh.
 ``body``
     Render the pull request body from a proposal, with the audit's result.
 ``publish``

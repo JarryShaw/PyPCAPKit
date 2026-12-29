@@ -85,7 +85,8 @@ def rest_ignores(shards: 'str', part: 'Optional[int]' = None, junit: 'Optional[s
     code = ('import json, sys; from util import pytest_shards; command = json.loads(sys.argv[3]); '
             'print(json.dumps(pytest_shards.runs(sys.argv[1].split(), command, json.loads(sys.argv[2]))[-1][1]'
             '[len(command):]))')
-    result = subprocess.run([sys.executable, '-c', code, shards, json.dumps(part), json.dumps([junit] if junit else [])],
+    result = subprocess.run([sys.executable, '-B', '-c', code, shards, json.dumps(part),
+                             json.dumps([junit] if junit else [])],
                             cwd=ROOT, capture_output=True, text=True, check=True,  # nosec: B603
                             timeout=scale_timeout(60))
     return json.loads(result.stdout)
@@ -177,7 +178,7 @@ class TestTheStepRuns(unittest.TestCase):
         self.assertEqual(shutil.which('sudo', path=self.env['PATH']), str(self.bindir / 'sudo'))
         script = step(TESTS)['run'] if script is None else script
         script = script.replace('/proc/vmstat', str(self.vmstat))
-        script = script.replace('/usr/bin/python3 util/pytest_shards.py', f'"{sys.executable}" "{SCRIPT}"')
+        script = script.replace('/usr/bin/python3 util/pytest_shards.py', f'"{sys.executable}" -B "{SCRIPT}"')
         return sh(script, self.env, DEFAULT)
 
     def runs(self) -> 'list[list[str]]':
@@ -292,7 +293,7 @@ class TestTheShardsPartitionTheTier(unittest.TestCase):
         size = -(-len(shards) // PARTS)
         groups = [shards[start:start + size] for start in range(0, len(shards), size)]
         spec = ' | '.join(' '.join(group) for group in groups)
-        commands = [collect, *([sys.executable, str(SCRIPT), '--part', str(part), spec, '--', *collect]
+        commands = [collect, *([sys.executable, '-B', str(SCRIPT), '--part', str(part), spec, '--', *collect]
                                for part in range(1, len(groups) + 1))]
         with concurrent.futures.ThreadPoolExecutor(len(commands)) as pool:
             ran = list(pool.map(collected, commands))
@@ -352,7 +353,7 @@ class TestTheScript(unittest.TestCase):
         self.assertEqual(pytest_shards.runs(['tests/a'], command)[0], ('tests/a', [*command, 'tests/a']))
 
     def run_script(self, *args: 'str') -> 'subprocess.CompletedProcess[str]':
-        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True,  # nosec: B603
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), *args], capture_output=True, text=True,  # nosec: B603
                               check=False, timeout=scale_timeout(60))
 
     def test_a_part_runs_its_shards_and_the_last_the_rest(self) -> None:

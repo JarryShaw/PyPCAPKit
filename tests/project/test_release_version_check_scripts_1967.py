@@ -590,7 +590,7 @@ class _Stand(unittest.TestCase):
         words = run.replace('/tmp/pypi_release.json', str(self.tmp / 'release.json')) \
             .replace('/tmp/anaconda_release.json', str(self.tmp / 'release.json')).split()
         assert words[0] == 'python3' and words[1].startswith('util/'), run
-        return self.state([sys.executable, str(util / words[1][len('util/'):]), *words[2:]], env, reply, git)
+        return self.state([sys.executable, '-B', str(util / words[1][len('util/'):]), *words[2:]], env, reply, git)
 
 
 def compared(name: 'str', state: 'tuple[object, ...]') -> 'tuple[object, ...]':

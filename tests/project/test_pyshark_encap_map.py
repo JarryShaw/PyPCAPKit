@@ -696,7 +696,7 @@ class RealSweepTests(unittest.TestCase):
             self.skipTest(f'{source} is absent')
 
         completed = subprocess.run(
-            [sys.executable, str(ROOT / 'util' / 'pyshark_encap_map.py'), '--check'],
+            [sys.executable, '-B', str(ROOT / 'util' / 'pyshark_encap_map.py'), '--check'],
             capture_output=True, text=True, check=False, cwd=str(ROOT),
         )
 

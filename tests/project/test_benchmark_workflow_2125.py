@@ -114,7 +114,7 @@ def github_outputs() -> 'dict[str, str]':
         raise unittest.SkipTest('tomllib, which util/python_versions.py reads its file with, needs Python 3.11+')
     with tempfile.TemporaryDirectory(prefix='pcapkit-2125-') as tmp:
         path = pathlib.Path(tmp) / 'github-output'
-        subprocess.run([sys.executable, str(VERSIONS_SCRIPT), '--github-output'], cwd=ROOT,  # nosec: B603
+        subprocess.run([sys.executable, '-B', str(VERSIONS_SCRIPT), '--github-output'], cwd=ROOT,  # nosec: B603
                        env=dict(os.environ, GITHUB_OUTPUT=str(path)), capture_output=True, check=True,
                        timeout=scale_timeout(60))
         lines = path.read_text(encoding='utf-8').splitlines()

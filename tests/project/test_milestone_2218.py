@@ -90,7 +90,7 @@ class TestTitle(unittest.TestCase):
     def test_titles_read_back(self) -> None:
         self.assertEqual(milestone.title_release('PyPCAPKit v1.4'), (1, 4))
         self.assertEqual(milestone.title_release('PyPCAPKit v0.16'), (0, 16))
-        for title in ('PyPCAPKit v1', 'PyPCAPKit v1.5.1', 'pypcapkit v1.5', 'Backlog', 'PyPCAPKit v1.5b'):
+        for title in ('PyPCAPKit v1', 'PyPCAPKit v1.5.1', 'pypcapkit v1.5', 'Backlog', 'PyPCAPKit v1.5b', '1.5'):
             with self.subTest(title=title):
                 self.assertIsNone(milestone.title_release(title))
 
@@ -312,6 +312,18 @@ class TestOneItem(_Runs):
         self.assertEqual(code, 0)
         self.assertEqual(fake.patches, [(2205, 10)])
         self.assertEqual(out, "#2205: set milestone to 'PyPCAPKit v1.5'\n1 of 1 item(s) changed\n")
+
+    def test_the_repo_is_github_repository_else_this_one(self) -> None:
+        paths = []  # type: list[str]
+
+        def rest(method: 'str', path: 'str', body: 'Any') -> 'Any':
+            paths.append(path)
+            raise LookupError(path)
+
+        for env, expected in (({'GITHUB_REPOSITORY': 'o/r'}, 'o/r'), ({}, REPO), ({'GITHUB_REPOSITORY': ''}, REPO)):
+            with self.subTest(env=env), mock.patch.dict(os.environ, env, clear=True), self.assertRaises(LookupError):
+                milestone.main(['--item', '2205', '--version-file', self.version], rest=rest)
+            self.assertEqual(paths.pop(), f'repos/{expected}/issues/2205')
 
     def test_a_completed_issue_gets_it(self) -> None:
         fake = FakeRest([issue(2218)])
@@ -640,6 +652,12 @@ class TestRateLimit(unittest.TestCase):
             self.call(completed(FORBIDDEN, 1), completed(UPDATED))
         self.assertNotIsInstance(caught.exception, milestone.RateLimited)
         self.assertEqual(self.slept, [])
+
+    def test_each_sign_alone_is_a_limit(self) -> None:
+        for headers in ({'Retry-After': '7'}, {'X-RateLimit-Remaining': '0'}):
+            with self.subTest(headers=headers):
+                text = response(403, 'Forbidden', headers, '{"message":"Forbidden"}')
+                self.assertIs(milestone.rate_limited(*milestone.split_response(text)), True)
 
     def test_the_split(self) -> None:
         self.assertEqual(milestone.split_response(RETRY_AFTER),

@@ -306,9 +306,9 @@ class TestScriptsImportIt(unittest.TestCase):
                        if not key.startswith(('GITHUB_', 'PYTHON'))}
                 env.update(GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(pathlib.Path(tmp) / 'summary'),
                            **extra)
-                result = subprocess.run([sys.executable, '-X', 'importtime', f'util/{name}.py', *args],  # nosec: B603
-                                        cwd=ROOT, env=env, capture_output=True, text=True, check=False,
-                                        timeout=scale_timeout(60))
+                result = subprocess.run([sys.executable, '-B', '-X', 'importtime',  # nosec: B603
+                                         f'util/{name}.py', *args], cwd=ROOT, env=env, capture_output=True,
+                                        text=True, check=False, timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, 0, result.stderr[-2000:])
                 modules = IMPORT_TIME.findall(result.stderr)
                 self.assertIn('_actions', modules)

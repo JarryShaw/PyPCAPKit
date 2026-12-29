@@ -3459,6 +3459,17 @@ class TestTheExpressionEvaluator(unittest.TestCase):
         """Compared with a non-empty default: ``null``, as a dropped default would read, equals ``''``."""
         self.assertTrue(evaluate_condition("${{ case(a.d == 'x', 'yes', 'no') == 'no' }}", {'a': {}}))
 
+    def test_null_true_and_an_array_compare_as_actions_does(self) -> None:
+        """``null`` compares as ``0`` either side and reads as ``''``, ``true`` compares as ``1``, an array as no
+        number, ``startsWith`` reads only the start, ``case`` can return ``''``, and ``${{true}}`` needs no spaces."""
+        for condition, expected in (("${{ contains(null, 'l') }}", False), ('${{ 0 == a.d }}', True),
+                                    ('${{ true == true }}', True), ('${{ true == 1 }}', True),
+                                    ('${{ 1 == true }}', True), ("${{ fromJSON('[1]') == 1 }}", False),
+                                    ("${{ startsWith('a-v1', 'v') }}", False), ('${{true}}', True),
+                                    ("${{ case(false, 'a', true, '', 'c') == '' }}", True)):
+            with self.subTest(condition=condition):
+                self.assertIs(evaluate_condition(condition, {'a': {}}), expected)
+
     def test_always_is_true_and_cancelled_comes_from_the_scenario(self) -> None:
         self.assertTrue(self.evaluate('${{ always() }}'))
         self.assertTrue(self.evaluate('${{ always() }}', cancelled=True))
@@ -3672,7 +3683,7 @@ class TestReleaseStatusScriptExecutesCorrectly(WorkflowMixin, unittest.TestCase)
         step = step_block(cls.jobs['release_status'], RELEASE_STATUS_STEP)  # type: ignore[attr-defined]
         run = re.search(r'^\s*run: python3 (util/\w+\.py)\s*$', step, re.M)
         assert run is not None, step
-        cls.command = [sys.executable, str(ROOT / run.group(1))]
+        cls.command = [sys.executable, '-B', str(ROOT / run.group(1))]
 
     def _run(self, overrides: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
         env = {
