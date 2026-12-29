@@ -120,12 +120,3 @@ FMIPV6_MESSAGES = frozenset({
 FMIPV6_CODES = frozenset({
     Enum_MobilitySubtype.RtSolPr, Enum_MobilitySubtype.PrRtAdv, Enum_MobilitySubtype.HI, Enum_MobilitySubtype.HAck,
 })
-
-#: Messages, as ``(alias, type)``, whose extension structure Scapy 2.8.0 reads
-#: (``ICMP`` in :file:`scapy/layers/inet.py`, ``ICMPv6DestUnreach`` and
-#: ``ICMPv6TimeExceeded`` in :file:`scapy/layers/inet6.py`).
-_SCAPY_EXTENSIONS = frozenset({
-    ('ICMPv4', Enum_ICMPv4Type.Destination_Unreachable), ('ICMPv4', Enum_ICMPv4Type.Time_Exceeded),
-    ('ICMPv4', Enum_ICMPv4Type.Parameter_Problem),
-    ('ICMPv6', Enum_ICMPv6Type.Destination_Unreachable), ('ICMPv6', Enum_ICMPv6Type.Time_Exceeded),
-})

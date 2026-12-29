@@ -25,6 +25,8 @@ MIMIC_RULES = RuleSet(
     Rule('router_solicitation_code', ('dpkt', 'scapy'), 'accept'),
     # A type 41 message's code for its subtype.
     Rule('fmipv4_code', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    # The reserved bits of an FMIPv4 message, which each engine sums as they are rather than as 0.
+    Rule('fmipv4_checksum', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     # Each engine's verdict on a bit of :data:`RESERVED_BITS` set, at the site
     # ``'reserved'``, for the name of the data model holding it, as
     # :func:`~pcapkit.utilities.conformance.engine_verdict` reads it: Wireshark

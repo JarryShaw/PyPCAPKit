@@ -119,7 +119,6 @@ from pcapkit.protocols.internet.icmpv4.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv4.schema import WhereAreYou as Schema_WhereAreYou
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -3037,7 +3036,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         .. versionadded:: 1.13.0
 
         """
-        if (config.MIMIC is None and len(data) > 5
+        if (engine_verdict(MIMIC_RULES.fmipv4_checksum) != 'accept' and len(data) > 5
                 and data[0] == Enum_Type.ICMP_messages_utilized_by_experimental_mobility_protocols_such_as_Seamoby):
             reserved = FMIPV4_RESERVED_BITS.get(data[4])
             if reserved is not None:

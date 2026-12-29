@@ -250,7 +250,8 @@ that protocol or its family references, by import or as an attribute of the modu
 **Every other constant of a protocol's own modules lives in its package's**
 ``const`` **module**, whichever of its ``protocol``, ``schema`` and ``data`` modules
 reads it, and one a family shares in the family base's: SSL's for TLS and DTLS,
-HTTP's for HTTP/1 and HTTP/2. Ruled by the owner in review of :pr:`2895`
+HTTP's for HTTP/1 and HTTP/2, but for a fact of an engine Mimic Mode follows, which
+lives in its ``mimic`` module (below). Ruled by the owner in review of :pr:`2895`
 (:issue:`2883`) and recorded on :issue:`2896`. So
 :data:`~pcapkit.protocols.misc.pcap.header.const.GLOBAL_HEADER_LEN`, which only the
 PCAP global header reads, is in :mod:`pcapkit.protocols.misc.pcap.header.const`.
@@ -285,6 +286,19 @@ module that binds anything else or imports beyond these.
 family base's, and one a layer's base module reads in that layer's package's, as
 :data:`~pcapkit.protocols.link.mimic.MIMIC_UNREGISTERED_ETHERTYPES` is. Ruled by the owner
 on :issue:`4327`.
+
+**So is the rest of its Mimic Mode**, ruled by the owner on :issue:`4338`: its
+``protocol``, ``schema``, ``const`` and ``data`` modules keep only ``engine_verdict`` and
+the calls into the ``mimic`` module. An engine branch, a layout choice included, is a site
+whose verdict may be any value; an engine's fact, such as the messages whose extension
+structure an engine reads, sits beside the records that read it; and a function reached
+only under an engine returns a value its reader reports. A ``schema`` module may import
+its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``.
+:file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
+an attribute, through ``getattr`` or imported from
+:mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*`` or
+``*_length_mimic`` function outside a ``mimic`` module, and on a runtime ``schema`` import
+or a ``report`` call inside one, but at a site its allowlist holds, which only shrinks.
 
 Shared Helpers
 ~~~~~~~~~~~~~~

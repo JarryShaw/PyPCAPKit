@@ -57,6 +57,8 @@ EXPECTED = {
             (('ICMPv6', 160), {'wireshark': 'accept'}),
         ],
         'extension_excess': [((), {'wireshark': 'accept'})],
+        'extension_version': [((0,), {'wireshark': 'undecoded'}), ((1,), {}), ((2,), {}),
+                              ((3,), {'wireshark': 'undecoded'})],
         'object_pieces': [((MPLS,), {'wireshark': 'accept'}), ((IIO,), {'wireshark': 'accept'}),
                           ((IDENT,), {})],
         'sub_object_afi': [((IIO,), {'wireshark': 'accept'}), ((IDENT,), {})],
@@ -77,6 +79,7 @@ EXPECTED = {
         'router_advertisement_entry_size': [((), {'wireshark': 'accept'})],
         'router_solicitation_code': [((), {'dpkt': 'accept', 'scapy': 'accept'})],
         'fmipv4_code': [((), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'})],
+        'fmipv4_checksum': [((), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'})],
     },
     'pcapkit.protocols.internet.icmpv6.mimic': {
         'reserved': [(('TimeExceeded',), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}),
