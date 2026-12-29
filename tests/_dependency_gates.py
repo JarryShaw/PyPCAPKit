@@ -3078,16 +3078,23 @@ def _held_module(parts: 'tuple[str, ...]', own: 'str', seen: 'frozenset[str]' = 
     """Whether what the dotted ``parts`` reach, off a module of this repository, may be the module itself, as that
     module binds it: a name or attribute it binds to what :func:`_the_module` reads as the module; one that cannot
     be read refuses already, as a module that does not parse does (#4325, #4334). A name bound to another, an item
-    of a display by a constant, ``setattr`` by a constant, a keyword of a call, and a re-export count too (#4337)."""
+    of a display by a constant, ``setattr`` by a constant, a keyword of a call, and a re-export count too (#4337),
+    a relative one and one through an attribute of an import as well (#4345)."""
     found = _repository(parts) if parts and parts[0] else None
     parsed = _parse(found[0]) if found is not None and found[0] is not None and found[1] else None
     if found is None or parsed is None or str(found[0]) in seen:
         return False
-    tree, rest = parsed[1], found[1]
+    tree, rest, seen = parsed[1], found[1], seen | {str(found[0])}
     bound, paths = _bindings_of(tree), _imported(tree)
-    if rest[0] in paths:  # a re-export, read where it is bound (#4337)
-        return any(not path.startswith('.') and _held_module((*path.split('.'), *rest[1:]), own, seen | {str(
-            found[0])}) for path in paths[rest[0]])
+    package = found[0].relative_to(_tiers.ROOT).parent.parts
+    exported = {name: [tuple(path.split('.')) for path in found] for name, found in paths.items()}
+    for node in _walked(tree):
+        if isinstance(node, ast.ImportFrom) and 0 < node.level <= len(package) + 1:  # as ``from .p import mod``
+            base = (*package[:len(package) - node.level + 1], *(node.module.split('.') if node.module else ()))
+            for alias in node.names:
+                exported.setdefault(alias.asname or alias.name, []).append((*base, alias.name))  # (#4345)
+    if rest[0] in exported:  # a re-export, read where it is bound (#4337)
+        return any(_held_module((*path, *rest[1:]), own, seen) for path in exported[rest[0]])
     tables, importers = _tables(tree, bound), _call_aliases(tree, _IMPORTERS)
     # NOTE: a binding in any scope counts, and a store by its attribute name on any owner: both refuse in the safe
     # direction, as ``mod`` bound only in a ``def``, or ``B.mod`` beside a patch of ``o.A.mod``, does (#4334).
@@ -3108,6 +3115,10 @@ def _held_module(parts: 'tuple[str, ...]', own: 'str', seen: 'frozenset[str]' = 
             values.extend(value.value.elts[_key(value).value:][:1])  # type: ignore[attr-defined]
         elif isinstance(value, ast.Call) and len(rest) > 1:
             values.extend(keyword.value for keyword in value.keywords if keyword.arg == rest[1])
+        elif isinstance(value, ast.Attribute) and _dotted(value).partition('.')[0] in exported and any(
+                _held_module((*path, *_dotted(value).split('.')[1:]), own, seen)
+                for path in exported[_dotted(value).partition('.')[0]]):
+            return True  # as ``mod = q.mod`` beside ``import tests.p as q`` (#4345)
         if value is not None and _the_module(value, frozenset(), tables, importers, own):
             return True
     # NOTE: a function's return is not followed, as no reader here follows one into a call (#4337).
@@ -3543,6 +3554,7 @@ def _own_attributes(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
 _PIECED = re.compile(r'''(?:\bmodules['"]?\s*[\])]?\s*(?:\[|\.\s*(?:get|setdefault|pop|__getitem__)\s*\()'''
                      r'''|\bmodules['"]\s*,[^()\n]*\)\s*\[|\bgetitem\s*\(\s*(?:\w+\s*\.\s*)?modules\s*,'''
                      r'''|\bmodules\s*,\s*['"](?:get|setdefault|pop|__getitem__)['"]\s*\)\s*\('''
+                     r'''|\b(?:vars\s*\(\s*\w+\s*\)|__dict__)\s*\[[^\[\]\n]*\]\s*\['''
                      r'''|\bpatch(?:\s*\.\s*multiple)?\s*\(|\b(?:import_module|__import__)\s*\()'''
                      r'''\s*(?![rRuU]?(?P<q>['"])[^'"\\\n]*(?P=q)\s*[\]),])'''
                      r'''(?!__name__\s*[\]),])''')

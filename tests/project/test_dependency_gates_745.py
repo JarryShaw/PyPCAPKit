@@ -2338,7 +2338,8 @@ class DependencyGateScanTests(unittest.TestCase):
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
         ``copy()`` of ``vars(sys)``, ``builtins.vars``, a lookup ``getattr`` gets or a name holds, ``'modules'`` in
         pieces or held by a name, a parameter's default, and ``operator.getitem`` refuses, by its name or one joined
-        from a name; of another entry it reads (#4337)."""
+        from a name, also beside ``'modules'`` in pieces or held by a name (#4345); of another entry it reads
+        (#4337)."""
         forms = {
             'dict of vars of sys': "dict(vars(sys))['modules'][{}].N = 1",
             'a copy of vars of sys': "vars(sys).copy()['modules'][{}].N = 1",
@@ -2355,23 +2356,20 @@ class DependencyGateScanTests(unittest.TestCase):
             'operator.getitem of sys.modules': "import operator\noperator.getitem(sys.modules, {}).N = 1",
             'get of sys.modules got by getattr': "getattr(sys.modules, 'get')({}).N = 1",
         }
-        # NOTE: joined keys beside these two read, as the text pre-filter (``_PIECED``) finds ``modules`` beside
-        # neither; a joined key is read only where it does (#4325).
-        unindexed = {'vars of sys by modules in pieces', 'vars of sys by a name bound to modules'}
         for label, text in forms.items():
             for key, reading in (('tests.test_read_', frozenset()), ('tests.test_other_', frozenset({'dpkt'}))):
                 for how, spelt in (('by its name', repr(f'{key}unit')), ('by a name joined', "P + 'unit'")):
                     with self.subTest(case=f'{label}, {key}unit {how}'):
                         files = {'w.py': f"import sys\nP = '{key}'\n{text.format(spelt)}\n"}
-                        self.assertEqual(self.suite_reading(files, 'import tests.w'), frozenset({'dpkt'}) if (
-                            label in unindexed and how != 'by its name') else reading)
+                        self.assertEqual(self.suite_reading(files, 'import tests.w'), reading)
 
     def test_a_patch_object_of_the_module_another_module_holds_refuses(self) -> None:
         """``patch.object`` of a name or attribute a module of this repository binds to what reads as the test module
         refuses, through ``import``, ``from`` and an importer, as do one off a module that does not parse, one bound
         only in a function, one stored on another class, and one of another entry through a name bound to
         ``vars(sys)['modules']`` (#4334); through a name bound to another, an item of a tuple, ``setattr``, a keyword,
-        a re-export and ``pop`` too (#4337); another entry or module held, or one a function returns, reads."""
+        a re-export and ``pop`` too (#4337), a relative re-export and an attribute of an import as well (#4345);
+        another entry or module held, or one a function returns, reads."""
         held = "import sys, types\nT = types.SimpleNamespace()\nT.mod = mod = sys.modules['{}']\n"
         refused = {
             'a name bound to its entry': (
@@ -2413,13 +2411,12 @@ class DependencyGateScanTests(unittest.TestCase):
         patched = "import tests.o as o\nmock.patch.object(o.{}, 'N', 1)"
         refused.update({f'{label} its entry': ({'o.py': text.format('tests.test_read_unit')}, patched.format(name))
                         for label, (text, name) in forms.items()})
-        refused['a name another module re-exports bound to its entry'] = (
-            {'o.py': 'from tests.p import mod\n', 'p.py': "import sys\nmod = sys.modules['tests.test_read_unit']\n"},
-            "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)")
+        exports = {
+            'a name another module re-exports': 'from tests.p import mod\n',
+            'a name another module re-exports relatively': 'from .p import mod\n',
+            'a name bound to an attribute of an import': 'import tests.p as q\nmod = q.mod\n',
+        }
         read = {
-            'a name another module re-exports bound to another entry': (
-                {'o.py': 'from tests.p import mod\n', 'p.py': "import sys\nmod = sys.modules['os']\n"},
-                "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
             'a name two modules re-export from each other': (
                 {'o.py': 'from tests.p import mod\n', 'p.py': 'from tests.o import mod\n'},
                 "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
@@ -2438,6 +2435,15 @@ class DependencyGateScanTests(unittest.TestCase):
             'another entry through a name bound to sys.modules': (
                 {'lib.py': 'X = 1\n'}, "m = sys.modules\nmock.patch.object(m['tests.lib'], 'N', 1)"),
         }
+        for label, export in exports.items():
+            for key, entry in (('tests.test_read_unit', 'its entry'), ('tests.test_other_unit', 'another entry')):
+                (refused if key == 'tests.test_read_unit' else read)[f'{label} bound to {entry}'] = (
+                    {'o.py': export, 'p.py': f"import sys\nmod = sys.modules['{key}']\n"}, patched.format('mod'))
+        for key, entry in (('tests.test_read_unit', 'its entry'), ('tests.test_other_unit', 'another entry')):
+            (refused if key == 'tests.test_read_unit' else read)[f'a name re-exported from two up bound to {entry}'] = (
+                {'sub/__init__.py': '', 'sub/o.py': 'from ..pkg.p import mod\n', 'pkg/__init__.py': '',
+                 'pkg/p.py': f"import sys\nmod = sys.modules['{key}']\n"},
+                "import tests.sub.o as o\nmock.patch.object(o.mod, 'N', 1)")
         for label, (files, body) in refused.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, f'{body}.start()'), frozenset())
