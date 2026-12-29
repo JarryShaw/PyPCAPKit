@@ -332,8 +332,9 @@ the default branch, and ``tag`` pulls ``main`` before tagging.
   ``gh release upload`` never calls Update a release. On a release that
   exists, the action skips that call only when the step changes none of the
   release's metadata, and otherwise leaves out an unchanged target, which by
-  the REST docs below Update a release checks all the same (3.0.6's
-  ``release()`` and ``updateRelease()`` in ``src/github.ts``). A file
+  the REST docs below Update a release checks all the same (3.1.1's
+  ``planUpdate()`` in ``src/metadata.ts`` for the skip, and ``release()``
+  and ``updateRelease()`` in ``src/github.ts``). A file
   the release already has is left alone
   (:issue:`1640`): the action
   deletes and re-uploads it, and a rebuild against live PyPI is not
@@ -415,7 +416,7 @@ Create Release's tag check.
 The action would also retarget a draft at ``commit``
 (``Action.updateDraftOrCreateRelease()`` and ``Action.updateRelease()``), which ``omitDraftDuringUpdate`` keeps a
 draft, but Create Release's ``workflow_run`` run finds the draft and resets
-its target to the run's sha (``action-gh-release`` 3.0.6's ``release()``,
+its target to the run's sha (``action-gh-release`` 3.1.1's ``release()``,
 ``findTagFromReleases()`` and ``updateRelease()``, which sends a target that
 differs from the release's), so skipping a draft is a precaution
 against retargeting a release Create Release owns.
