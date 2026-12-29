@@ -59,8 +59,6 @@ Auxiliary Functions
 
 .. autofunction:: pcapkit.toolkit.pcap._sctp_stops
 
-.. autodata:: pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS
-
 .. autofunction:: pcapkit.toolkit.pcap._sctp_fragments
 
 .. autofunction:: pcapkit.toolkit.pcap._sctp_flow
@@ -106,7 +104,19 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - a chunk type Scapy has no class for stops the reading, as
        ``_SCTPChunkGuessPayload.default_payload_class`` reads it and every
        chunk after it as raw data (:file:`scapy/layers/sctp.py`,
-       :data:`~pcapkit.toolkit.pcap._SCAPY_SCTP_CHUNKS`)
+       :data:`~pcapkit.toolkit.mimic._SCAPY_SCTP_CHUNKS`)
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.toolkit.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.toolkit.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.toolkit.mimic._SCAPY_SCTP_CHUNKS
 
 PCAP-NG Tools
 =============

@@ -150,30 +150,6 @@ ALLOWLIST = {
     ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic', 'def'): 1,
     ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic.mimic', 'engine name'): 2,
     ('pcapkit/protocols/transport/sctp/schema.py', 'NestedOptionField._mimic_length', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', '_scapy_parameter', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', '_scapy_parameter', 'engine name'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'cause_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'cause_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'chunk_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'chunk_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'heartbeat_parameter_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'heartbeat_parameter_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'parameter_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'parameter_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._make_mode_scps', 'MIMIC read'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._make_mode_scps', 'engine name'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._read_mode_exp', 'MIMIC read'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._read_mode_exp', 'engine name'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._read_mode_scps', 'MIMIC read'): 1,
-    ('pcapkit/protocols/transport/tcp/protocol.py', 'TCP._read_mode_scps', 'engine name'): 1,
-    ('pcapkit/protocols/transport/tcp/schema.py', 'option_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/transport/tcp/schema.py', 'option_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/transport/udp/protocol.py', 'UDP._next_layer_port', 'MIMIC read'): 1,
-    ('pcapkit/protocols/transport/udp/protocol.py', 'UDP._next_layer_port', 'engine name'): 1,
-    ('pcapkit/protocols/transport/udp/protocol.py', 'UDP._next_layer_registry', 'MIMIC read'): 1,
-    ('pcapkit/protocols/transport/udp/protocol.py', 'UDP._next_layer_registry', 'engine name'): 1,
-    ('pcapkit/toolkit/pcap.py', '_sctp_stops', 'MIMIC read'): 1,
-    ('pcapkit/toolkit/pcap.py', '_sctp_stops', 'engine name'): 3,
 }  # type: dict[Key, int]
 
 
@@ -361,6 +337,9 @@ MOVED = {
     'pcapkit/protocols/internet/ipv6_ext/schema.py': ('option_length_mimic',),
     'pcapkit/protocols/internet/ipv6_route/schema.py': ('ipv6_route_scapy_tail',),
     'pcapkit/protocols/internet/mh/schema.py': ('option_length_mimic', 'ani_suboption_length_mimic'),
+    'pcapkit/protocols/transport/sctp/schema.py': (
+        'chunk_length_mimic', 'parameter_length_mimic', 'heartbeat_parameter_length_mimic', 'cause_length_mimic'),
+    'pcapkit/protocols/transport/tcp/schema.py': ('option_length_mimic',),
 }
 
 

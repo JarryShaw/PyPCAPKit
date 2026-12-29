@@ -295,7 +295,8 @@ the calls into the ``mimic`` module. An engine branch, a layout choice included,
 whose verdict may be any value; an engine's fact, such as the messages whose extension
 structure an engine reads, sits beside the records that read it; and a function reached
 only under an engine returns a value its reader reports. A ``schema`` module may import
-its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``.
+its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``. The
+adapters of :mod:`pcapkit.toolkit` keep theirs in :mod:`pcapkit.toolkit.mimic`.
 :file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
 an attribute, through ``getattr`` or imported from
 :mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*``,

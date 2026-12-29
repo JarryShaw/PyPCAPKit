@@ -182,7 +182,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - Value
      - Behaviour
    * - TCP, an option's Length,
-       :func:`~pcapkit.protocols.transport.tcp.schema.option_length_mimic`
+       :func:`~pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
      - unset
      - one that disagrees with the fields its RFC fixes ends at its Length, its
        surplus kept or itself read short, and is warned of on a parse and
@@ -336,6 +336,13 @@ Header Schemas
 --------------
 
 .. module:: pcapkit.protocols.transport.tcp.schema
+
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.transport.tcp.schema.option_length_mimic``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
+   (:issue:`4338`).
 
 .. versionremoved:: 1.6.0
 
@@ -612,7 +619,6 @@ Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.option_length
-.. autofunction:: pcapkit.protocols.transport.tcp.schema.option_length_mimic
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_data_selector
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_add_address_selector
 .. autofunction:: pcapkit.protocols.transport.tcp.schema.mptcp_dss_checksum
@@ -862,6 +868,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.transport.tcp.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.transport.tcp.mimic.option_length_mimic
 
 .. rubric:: Footnotes
 

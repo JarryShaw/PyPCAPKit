@@ -37,9 +37,8 @@ from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
-from pcapkit.protocols.transport.udp.mimic import MIMIC_RULES
+from pcapkit.protocols.transport.udp.mimic import MIMIC_RULES, _wireshark_port
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -633,11 +632,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ``decode_udp_ports`` tries the lower port, then the higher.
 
         """
-        if config.MIMIC != 'wireshark':
-            return ports[1] if ports[1] in cls.__dstport__ else super()._next_layer_port(ports)
-        bound = cls.__proto__.keys() | cls.__dstport__.keys()
-        low, high = sorted(ports)
-        return high if low not in bound and high in bound else low
+        if engine_verdict(MIMIC_RULES.next_port) == 'lower':
+            return _wireshark_port(ports, cls.__proto__.keys() | cls.__dstport__.keys())
+        return ports[1] if ports[1] in cls.__dstport__ else super()._next_layer_port(ports)
 
     @classmethod
     def _next_layer_registry(cls, port: 'int', ports: 'tuple[Any, Any]'
@@ -655,6 +652,6 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             :attr:`__proto__`.
 
         """
-        if port in cls.__dstport__ and (config.MIMIC == 'wireshark' or port == ports[1]):
+        if port in cls.__dstport__ and (engine_verdict(MIMIC_RULES.next_registry) == 'either' or port == ports[1]):
             return cls.__dstport__
         return cls.__proto__

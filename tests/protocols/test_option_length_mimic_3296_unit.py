@@ -643,7 +643,8 @@ class LengthMimicHookTests(unittest.TestCase):
 
     def test_no_engine_or_no_hook(self) -> None:
         from pcapkit.corekit.fields.collections import LengthMismatch, OptionField
-        from pcapkit.protocols.transport.tcp.schema import TCP, Option, option_length_mimic
+        from pcapkit.protocols.transport.tcp.mimic import option_length_mimic
+        from pcapkit.protocols.transport.tcp.schema import TCP, Option
 
         field = TCP.__fields__['options']
         self.assertIs(field.length_mimic, option_length_mimic)
