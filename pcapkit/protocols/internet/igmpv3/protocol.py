@@ -66,7 +66,6 @@ from pcapkit.protocols.internet.igmpv3.schema import IGMPv3 as Schema_IGMPv3
 from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
@@ -398,7 +397,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         field = b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum')
         # NOTE: A sender includes no octets past a Query's sources or a Report's last Group Record, which a receiver
         # ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).
-        refused = constructing.get() == 'fields' and config.MIMIC not in ('wireshark', 'scapy')
+        refused = constructing.get() == 'fields' and engine_verdict(MIMIC_RULES.additional_data) != 'accept'
         if type_value == Enum_Type.IGMPv3_Membership_Report:
             record_list = []  # type: list[Schema_GroupRecord]
             for index, record in enumerate(() if records is None else records):
@@ -669,7 +668,8 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         """
         # NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read
         # (RFC 3376 section 4.2.10, #3458, #3487); under Wireshark a construction builds the words counted, as made.
-        fresh = constructing.get() == 'fields' and config.MIMIC != 'scapy'
+        layout = engine_verdict(MIMIC_RULES.aux_data)  # type: Optional[str]
+        fresh = constructing.get() == 'fields' and layout != 'absent'
         if record is not None:
             record_type, aux_data_len, num_sources = record.record_type, record.aux_data_len, record.num_sources
             multicast_address, sources, aux_data = record.multicast_address, record.sources, record.aux_data
@@ -678,7 +678,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.
         words = self._make_uint(len(aux_data) // 4 if aux_data_len is None else aux_data_len,
                                 bits=8, name='aux_data_len')
-        if fresh and config.MIMIC != 'wireshark' and (words or aux_data):
+        if fresh and layout != 'filled' and (words or aux_data):
             raise ProtocolError(f'{self.alias}: auxiliary data: {words!r} word(s) counted and {len(aux_data)} '
                                 'octet(s) given in a group record')
         if fresh:

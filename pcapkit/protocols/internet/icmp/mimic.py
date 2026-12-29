@@ -11,13 +11,23 @@ tables for ICMP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 from typing import TYPE_CHECKING
 
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
-from pcapkit.protocols.internet.icmp.const import _SCAPY_EXTENSIONS
+from pcapkit.const.icmp.type import Type as Enum_ICMPv4Type
+from pcapkit.const.icmpv6.type import Type as Enum_ICMPv6Type
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
     from typing import Optional
 
 __all__ = ['MIMIC_RULES']
+
+#: Messages, as ``(alias, type)``, whose extension structure Scapy 2.8.0 reads
+#: (``ICMP`` in :file:`scapy/layers/inet.py`, ``ICMPv6DestUnreach`` and
+#: ``ICMPv6TimeExceeded`` in :file:`scapy/layers/inet6.py`).
+_SCAPY_EXTENSIONS = frozenset({
+    ('ICMPv4', Enum_ICMPv4Type.Destination_Unreachable), ('ICMPv4', Enum_ICMPv4Type.Time_Exceeded),
+    ('ICMPv4', Enum_ICMPv4Type.Parameter_Problem),
+    ('ICMPv6', Enum_ICMPv6Type.Destination_Unreachable), ('ICMPv6', Enum_ICMPv6Type.Time_Exceeded),
+})
 
 
 def _scapy_extension(alias: 'str', message: 'int') -> 'bool':
@@ -99,6 +109,9 @@ MIMIC_RULES = RuleSet(
     Rule('extension_header_short', 'wireshark', 'accept'),
     Rule('extension_header', 'wireshark', 'accept'),
     Rule('extension_header', 'scapy', 'accept', when=_scapy_extension),
+    # How an extension header's version lays out the octets past it: Wireshark decodes no object
+    # past a version other than 1 or 2, and keeps the octets as ``data`` (dissect_icmp_extension).
+    Rule('extension_version', 'wireshark', 'undecoded', when=lambda version: version not in (1, 2)),
     # Octets past the objects short of an object header, a structural refusal.
     Rule('extension_excess', 'wireshark', 'accept'),
     # An object whose pieces run past its length, and its sub-objects.
