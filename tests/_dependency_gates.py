@@ -2448,14 +2448,28 @@ def _scope_strings(bindings: 'dict[str, list[_Binding]]', outer: 'dict[str, tupl
 
 def _tables(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Optional[ast.expr]]]') -> 'frozenset[str]':
     """The names of ``tree`` that may hold ``sys.modules``: each a binding of which, as ``bound`` reads them, is an
-    attribute ``modules``, ``from sys import modules`` among them, or ``getattr`` of one (#4325), and ``modules``
-    where it imports ``*`` from :mod:`sys`."""
+    attribute ``modules``, ``from sys import modules`` among them, or another spelling :func:`_modules_of` reads
+    (#4325, #4333), and ``modules`` where it imports ``*`` from :mod:`sys`."""
     return frozenset(name for name, values in bound.items() if any(
-        isinstance(value, ast.Attribute) and value.attr == 'modules' or isinstance(value, ast.Call)
-        and 'modules' in _member(value, {}, '') for value in values)) | frozenset(
+        _modules_of(value, frozenset()) for value in values)) | frozenset(
             {'modules'} if any(isinstance(node, ast.ImportFrom) and node.module == 'sys' and not node.level
                                and any(alias.name == '*' for alias in node.names) for node in _walked(tree))
             else ()) | _starred_tables(tree)
+
+
+def _modules_of(node: 'Optional[ast.AST]', tables: 'frozenset[str]', own: 'str' = '',
+                paths: 'Optional[Mapping[str, Iterable[str]]]' = None) -> 'bool':
+    """Whether ``node`` may be ``sys.modules``: an attribute ``modules``, a name of ``tables``, ``getattr`` of one
+    (:func:`_member` given ``paths``, #4325), or the item ``'modules'`` of ``vars()`` of a name or of a
+    ``__dict__`` (#4333)."""
+    if isinstance(node, ast.Subscript) and _spelt(_key(node), own) == 'modules':
+        owner = node.value
+        if isinstance(owner, ast.Call) and isinstance(owner.func, ast.Name) and owner.func.id == 'vars' and len(
+                owner.args) == 1 and isinstance(owner.args[0], ast.Name):
+            return True  # as ``vars(sys)['modules']``
+        return isinstance(owner, ast.Attribute) and owner.attr == '__dict__'  # as ``sys.__dict__['modules']``
+    return (isinstance(node, ast.Attribute) and node.attr == 'modules' or isinstance(node, ast.Name)
+            and node.id in tables or 'modules' in _member(node, paths or {}, own))
 
 
 def _starred_tables(tree: 'ast.Module', seen: 'frozenset[pathlib.Path]' = frozenset()) -> 'frozenset[str]':
@@ -3362,19 +3376,20 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
                 tables: 'frozenset[str]' = frozenset(),
                 importers: 'Optional[Mapping[str, frozenset[str]]]' = None, own: 'Optional[str]' = None) -> 'bool':
     """Whether ``node`` may be the module itself, ``own`` the last part of its name: a dotted name :func:`naming
-    <_names_module>` it, as an import binds it; its entry in ``sys.modules``, reached as an attribute, by ``getattr``
-    (#4325) or as a name of ``tables``, those a binding of which binds it, subscripted or got, or a call of
-    :data:`_IMPORTERS` as an attribute or by a name of ``importers``, their :func:`~tests._tiers.call_aliases`,
-    given a string :func:`spelling <_spelt>` its name, ``__name__``, ``__spec__.name`` or ``__loader__.name``; or a
-    name of ``modules``, those a binding of which binds one. Without ``own`` only ``__name__`` and ``__spec__.name``
-    name it."""
+    <_names_module>` it, as an import binds it; its entry in ``sys.modules``, reached as :func:`_modules_of` reads
+    it (#4325, #4333) or as a name of ``tables``, those a binding of which binds it, subscripted, got or got by
+    ``__getitem__``, or a call of :data:`_IMPORTERS` as an attribute or by a name of ``importers``, their
+    :func:`~tests._tiers.call_aliases`, given a string :func:`spelling <_spelt>` its name, ``__name__``,
+    ``__spec__.name`` or ``__loader__.name``; or a name of ``modules``, those a binding of which binds one. Without
+    ``own`` only ``__name__`` and ``__spec__.name`` name it."""
     if isinstance(node, ast.Name):
         return node.id in modules
     if isinstance(node, ast.Attribute):
         return own is not None and _names_module(_dotted(node), own)
     if isinstance(node, ast.Subscript):
         table, key = node.value, _key(node)  # type: Optional[ast.AST], Optional[ast.AST]
-    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'get':
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in (
+            'get', '__getitem__'):  # as ``sys.modules.__getitem__(...)`` too (#4333)
         table, key = node.func.value, (node.args[0] if node.args else None)
     elif isinstance(node, ast.Call):
         key = node.args[0] if node.args else next(
@@ -3385,9 +3400,7 @@ def _the_module(node: 'Optional[ast.AST]', modules: 'frozenset[str]' = frozenset
     if table is None:
         found = bool(_tiers.referenced(node.func, _IMPORTERS, importers or {}))  # type: ignore[union-attr]
     else:
-        found = (isinstance(table, ast.Attribute) and table.attr == 'modules'
-                 or isinstance(table, ast.Name) and table.id in tables
-                 or 'modules' in _member(table, {}, own or ''))  # as getattr(sys, 'modules') (#4325)
+        found = _modules_of(table, tables, own or '')  # as getattr(sys, 'modules') (#4325)
     if own is not None:
         return found and _names_module(_spelt(key, own), own)
     return found and (isinstance(key, ast.Name) and key.id == '__name__'
@@ -3433,13 +3446,15 @@ def _own_attributes(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
 
 #: A text that may spell in pieces the module an item or a ``get`` of ``sys.modules``, an importer or a ``patch``
 #: reaches: one given a string that is not a lone constant, nor ``__name__`` (:func:`_spellings`, #4325).
-_PIECED = re.compile(r'''(?:\bmodules['"]?\s*\)?\s*\[|\bmodules\s*\.\s*(?:get|setdefault|pop)\s*\('''
+_PIECED = re.compile(r'''(?:\bmodules['"]?\s*[\])]?\s*\[|\bmodules\s*\.\s*(?:get|setdefault|pop|__getitem__)\s*\('''
                      r'''|\bpatch(?:\s*\.\s*multiple)?\s*\(|\b(?:import_module|__import__)\s*\()'''
                      r'''\s*(?![rRuU]?(?P<q>['"])[^'"\\\n]*(?P=q)\s*[\]),])'''
                      r'''(?!__name__\s*[\]),])''')
 #: A text binding ``sys.modules`` to a name, as ``m = sys.modules``, searched only where it holds ``modules`` (#4325).
 _ALIASED = re.compile(r'''=\s*(?:\w+\s*\.\s*)?modules\b(?!\s*[\[.(])'''
-                      r'''|=\s*getattr\s*\(\s*\w+\s*,\s*['"]modules['"]\s*\)''')
+                      r'''|=\s*getattr\s*\(\s*\w+\s*,\s*['"]modules['"]\s*\)'''
+                      r'''|=\s*vars\s*\(\s*\w+\s*\)\s*\[\s*['"]modules['"]\s*\](?!\s*[\[.(])'''
+                      r'''|=\s*\w+\s*\.\s*__dict__\s*\[\s*['"]modules['"]\s*\](?!\s*[\[.(])''')
 #: What a text binds ``sys.modules``, an importer or ``patch`` to another name by, as ``patch as p`` (#4325).
 _ALIASING = ('modules as ', 'import_module as ', '__import__ as ', 'patch as ')
 #: A text binding an importer or ``patch`` to a name, as ``imp = __import__`` (#4325).
@@ -3454,14 +3469,13 @@ def _entry(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.ex
     if isinstance(node, ast.Subscript):
         table, key = node.value, _key(node)  # type: Optional[ast.AST], Optional[ast.AST]
     elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in (
-            'get', 'setdefault', 'pop'):
+            'get', 'setdefault', 'pop', '__getitem__'):
         table, key = node.func.value, (node.args[0] if node.args else None)
     elif isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers):
         table, key = None, _argument(node, 0, 'name')
     else:
         return None
-    if table is not None and not (isinstance(table, ast.Attribute) and table.attr == 'modules' or isinstance(
-            table, ast.Name) and table.id in tables or 'modules' in _member(table, {}, '')):
+    if table is not None and not _modules_of(table, tables):
         return None
     if key is None or isinstance(key, ast.Constant):
         return None
@@ -4429,10 +4443,9 @@ def _written(tree: 'ast.Module', tables: 'frozenset[str]', own: 'str' = '',
         if isinstance(node, (ast.Call, ast.Subscript, ast.AugAssign)) and _replaced(
                 node, patchers, setters, paths, own, bound):
             keys.add('*')
-        if not (isinstance(node, ast.Attribute) and node.attr == 'modules'
-                or isinstance(node, ast.Name) and node.id in tables and isinstance(node.ctx, ast.Load)
-                or 'modules' in _member(node, paths, own)):
-            continue
+        if not _modules_of(node, tables, own, paths) or isinstance(node, ast.Name) and not isinstance(
+                node.ctx, ast.Load):
+            continue  # reached as :func:`_modules_of` reads it (#4333)
         parent = parents.get(id(node))
         call = parents.get(id(parent))
         if _blocks(node, parent, parents, tree):
