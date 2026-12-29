@@ -2156,9 +2156,10 @@ class DependencyGateScanTests(unittest.TestCase):
         that spells its name and stores, patches or ``patch.multiple``-s a name on it as it is imported, or cannot be
         read, may rebind ``N``, so the flag refuses, as does any such module where a relative import, an import by a
         name the scan cannot spell or one on the way cannot be read, ``getattr(sys, 'modules')``, ``vars(sys)``'s
-        or ``sys.__dict__``'s ``'modules'`` and ``sys.modules.__getitem__`` too (#4333); one setting another name,
-        one never imported, one setting it only in a function, one under a dot directory, and one beside such an
-        import only in a function read (#4319, #4325)."""
+        or ``sys.__dict__``'s ``'modules'`` and ``sys.modules.__getitem__`` too (#4333), got by ``get``,
+        ``__getitem__`` or ``getattr``, through a name bound to either or to ``sys.modules.__getitem__``, and
+        ``setdefault`` (#4334); one setting another name, one never imported, one setting it only in a function, one
+        under a dot directory, and one beside such an import only in a function read (#4319, #4325)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2208,6 +2209,35 @@ class DependencyGateScanTests(unittest.TestCase):
                 "mock.patch.object(vars(sys)['modules']['tests.test_read_unit'], 'N', 1).start()\n")},
             'a store through sys.modules.__getitem__ by its name': {
                 'w.py': "import sys\nsys.modules.__getitem__('tests.test_read_unit').N = 'yaml'\n"},
+            'a store through get of the __dict__ of sys, its modules, by its name': {
+                'w.py': "import sys\nsys.__dict__.get('modules')['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through get of vars of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\nvars(sys).get('modules')[P + 'unit'].N = 'yaml'\n")},
+            'a store through __getitem__ of vars of sys, its modules, by its name': {
+                'w.py': "import sys\nvars(sys).__getitem__('modules')['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through getattr of the __dict__ of sys, its modules, by its name': {
+                'w.py': "import sys\ngetattr(sys, '__dict__')['modules']['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through getattr of the __dict__ of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\ngetattr(sys, '__dict__')['modules'][P + 'unit'].N = 'yaml'\n")},
+            'a store through a name bound to the __dict__ of sys, its modules, by its name': {
+                'w.py': "import sys\nd = sys.__dict__\nd['modules']['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through a name bound to the __dict__ of sys, its modules, by a name joined from a name': {
+                'w.py': "import sys\nd = sys.__dict__\nP = 'tests.test_read_'\nd['modules'][P + 'unit'].N = 'yaml'\n"},
+            'a store through the __dict__ of sys imported under another name, its modules, by its name': {
+                'w.py': "from sys import __dict__ as d\nd['modules']['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through a name bound to sys.modules.__getitem__ by its name': {
+                'w.py': "import sys\ng = sys.modules.__getitem__\ng('tests.test_read_unit').N = 'yaml'\n"},
+            'a store through a name bound to sys.modules.__getitem__ by a name joined from a name': {
+                'w.py': "import sys\ng = sys.modules.__getitem__\nP = 'tests.test_read_'\ng(P + 'unit').N = 'yaml'\n"},
+            'a store through setdefault of vars of sys, its modules, by its name': {'w.py': (
+                "import sys\nvars(sys)['modules'].setdefault('tests.test_read_unit', None).N = 'yaml'\n")},
+            'a store through setdefault of vars of sys, its modules, by a name joined from a name': {'w.py': (
+                "import sys\nP = 'tests.test_read_'\nvars(sys)['modules'].setdefault(P + 'unit', None).N = 'yaml'\n")},
+            'a store through sys.modules.setdefault by its name': {
+                'w.py': "import sys\nsys.modules.setdefault('tests.test_read_unit', None).N = 'yaml'\n"},
+            # NOTE: refused as ``os.modules`` is: ``modules`` is read off any name, which may hold sys (#4334).
+            'a store through vars of another module, its modules, by its name': {
+                'w.py': "import os\nvars(os)['modules']['tests.test_read_unit'].N = 'yaml'\n"},
             'patch.multiple of a target spelt in pieces': {'w.py': (
                 "from unittest import mock\nP = 'tests.test_read_'\n"
                 "mock.patch.multiple(P + 'unit', N='yaml').start()\n")},
@@ -2277,6 +2307,15 @@ class DependencyGateScanTests(unittest.TestCase):
             'a store through sys.modules.__getitem__ by another name joined from a name': ({'w.py': (
                 "import sys\nP = 'tests.test_other_'\nsys.modules.__getitem__(P + 'unit').N = 'yaml'\n")},
                 'import tests.w'),
+            'a store through getattr of the __dict__ of sys, its modules, by another name joined from a name': ({
+                'w.py': ("import sys\nP = 'tests.test_other_'\n"
+                         "getattr(sys, '__dict__')['modules'][P + 'unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a store through a name bound to sys.modules.__getitem__ by another name joined from a name': ({'w.py': (
+                "import sys\ng = sys.modules.__getitem__\nP = 'tests.test_other_'\ng(P + 'unit').N = 'yaml'\n")},
+                'import tests.w'),
+            'a store through setdefault of vars of sys, its modules, by another name joined from a name': ({
+                'w.py': ("import sys\nP = 'tests.test_other_'\n"
+                         "vars(sys)['modules'].setdefault(P + 'unit', None).N = 'yaml'\n")}, 'import tests.w'),
             'a store by a name spelt in pieces only in a function': ({'w.py': (
                 "import sys\n\n\ndef f():\n    sys.modules['tests.test_read_' + 'unit'].N = 'yaml'\n")},
                 'import tests.w'),
@@ -2292,6 +2331,56 @@ class DependencyGateScanTests(unittest.TestCase):
         for label, (files, body) in read.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+
+    def test_a_patch_object_of_the_module_another_module_holds_refuses(self) -> None:
+        """``patch.object`` of a name or attribute a module of this repository binds to what reads as the test module
+        refuses, through ``import``, ``from`` and an importer, as do one off a module that does not parse, one bound
+        only in a function, one stored on another class, and one of another entry through a name bound to
+        ``vars(sys)['modules']``; another entry or module held reads (#4334)."""
+        held = "import sys, types\nT = types.SimpleNamespace()\nT.mod = mod = sys.modules['{}']\n"
+        refused = {
+            'a name bound to its entry': (
+                {'o.py': held.format('tests.test_read_unit')}, "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
+            'an attribute its entry is stored on': (
+                {'o.py': held.format('tests.test_read_unit')},
+                "import tests.o\nmock.patch.object(tests.o.T.mod, 'N', 1)"),
+            'a name bound to its entry, from-imported': (
+                {'o.py': "import sys\nmod = sys.modules['tests.test_read_unit']\n"},
+                "from tests.o import mod\nmock.patch.object(mod, 'N', 1)"),
+            'a name bound to it imported': (
+                {'o.py': "import importlib\nmod = importlib.import_module('tests.test_read_unit')\n"},
+                "from tests import o\nmock.patch.object(o.mod, 'N', 1)"),
+            'a name of a module that does not parse': (
+                {'o.py': 'def (:\n'}, "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
+            # NOTE: these two refuse in the safe direction: a binding in a def counts, and a store on any owner.
+            'a name bound to its entry only in a function': (
+                {'o.py': "import sys\n\n\ndef f():\n    mod = sys.modules['tests.test_read_unit']\n"},
+                "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
+            'an attribute of one class beside its entry stored on another': ({'o.py': (
+                "import sys\n\n\nclass A:\n    mod = None\n\n\nclass B:\n    pass\n\n\n"
+                "B.mod = sys.modules['tests.test_read_unit']\n")},
+                "import tests.o as o\nmock.patch.object(o.A.mod, 'N', 1)"),
+            # NOTE: ``m`` reads as ``getattr(sys, 'modules')``, a call, so may set any entry; only an attribute is
+            # exempt (#4333).
+            "another entry through a name bound to vars(sys)['modules']": (
+                {'lib.py': 'X = 1\n'}, "m = vars(sys)['modules']\nmock.patch.object(m['tests.lib'], 'N', 1)"),
+        }
+        read = {
+            'a name bound to another entry': (
+                {'o.py': held.format('os')}, "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
+            'an attribute another entry is stored on': (
+                {'o.py': held.format('os')}, "import tests.o\nmock.patch.object(tests.o.T.mod, 'N', 1)"),
+            'a name bound to another module': ({'o.py': 'import os\nmod = os\n'},
+                                               "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
+            'another entry through a name bound to sys.modules': (
+                {'lib.py': 'X = 1\n'}, "m = sys.modules\nmock.patch.object(m['tests.lib'], 'N', 1)"),
+        }
+        for label, (files, body) in refused.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, f'{body}.start()'), frozenset())
+        for label, (files, body) in read.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, f'{body}.start()'), frozenset({'dpkt'}))
 
     def test_a_string_target_through_an_import_binding_another_name_reads_its_own_module(self) -> None:
         """A string target whose first part an import binds to a module of another name, ``import tests.x as t``,
