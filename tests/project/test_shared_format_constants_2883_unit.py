@@ -122,6 +122,8 @@ FAMILIES = {
     'pcapkit.protocols.application.bgp.protocol': ('application.bgpv3', 'application.bgpv4'),
     # BGP-3 reads BGP's mimic table, and BGP-4 its Marker check (#4327).
     'pcapkit.protocols.application.bgp.mimic': ('application.bgpv3', 'application.bgpv4'),
+    # BGP's mimic module replays BGP-4's deciders for BGP-2 and BGP-3 (#4338).
+    'pcapkit.protocols.application.bgpv4.mimic': ('application.bgp',),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.

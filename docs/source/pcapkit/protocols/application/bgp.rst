@@ -727,6 +727,9 @@ Mimic Mode Tables
 .. autodata:: pcapkit.protocols.application.bgp.mimic.MIMIC_RULES
    :no-value:
 
+.. autofunction:: pcapkit.protocols.application.bgp.mimic._wireshark_orfs
+.. autofunction:: pcapkit.protocols.application.bgp.mimic._mimic_bgp_message
+
 Auxiliary Data
 --------------
 

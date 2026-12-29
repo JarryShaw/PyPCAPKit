@@ -220,7 +220,7 @@ class BGPVerdictTests(unittest.TestCase):
 
     def test_table(self) -> None:
         """Each site's entry, by the value it is given."""
-        from pcapkit.protocols.application.bgpv4.protocol import _MIMIC_RULES
+        from pcapkit.protocols.application.bgpv4.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         cases = (
@@ -232,7 +232,7 @@ class BGPVerdictTests(unittest.TestCase):
         for args, flagged in cases:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), flagged if value == 'wireshark' else None)
+                    self.assertEqual(engine_verdict(MIMIC_RULES[args[0]], *args[1:]), flagged if value == 'wireshark' else None)
 
 
 if __name__ == '__main__':

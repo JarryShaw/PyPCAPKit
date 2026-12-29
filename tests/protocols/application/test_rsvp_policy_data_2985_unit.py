@@ -162,6 +162,7 @@ class TestPolicyData(unittest.TestCase):
     def test_a_cut_at_every_octet_rebuilds_as_captured(self) -> None:
         """At every octet past the header, the cut message rebuilds as captured under each mimic."""
         from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.protocols.application.rsvp.mimic import _mimic_rsvp_contents
         from pcapkit.protocols.application.rsvp.protocol import RSVP
 
         # NOTE: A cut one is sized as whole one is: by the 4 octets ahead of its Option List, at least.
@@ -173,7 +174,7 @@ class TestPolicyData(unittest.TestCase):
         # NOTE: tshark 5.0.1 reads the contents as data, so under wireshark only a cut inside them stays a short read.
         for captured in (-1, 0, 4):
             with self.subTest(captured=captured):
-                self.assertEqual(RSVP._mimic_rsvp_contents(ClassNum.POLICY_DATA, 1, 8, captured, 8),  # pylint: disable=protected-access
+                self.assertEqual(_mimic_rsvp_contents(ClassNum.POLICY_DATA, 1, 8, captured, 8),  # pylint: disable=protected-access
                                  None if captured < 0 else 'accept')
         broken = rsvp(1, SESSION, HOP, obj(14, 1, policy(SESSION)), obj(14, 1, nested(2)), obj(14, 1, policy(offset=16)))
         for message, value in itertools.product((MESSAGE, broken), VALUES):

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Each RSVP Mimic Mode verdict ``_MIMIC_RULES`` gives, under every engine and unset (#4198).
+"""Each RSVP Mimic Mode verdict ``MIMIC_RULES`` gives, under every engine and unset (#4198).
 
 A header's Vers and RSVP Length, and an Integrated Services construction's version,
 are refused under every value but those of the engines reading them, on a parse, a
 rebuild and a construction alike. A message breaking a rule warns, as unset, but
 under Wireshark and Scapy, which read and build it silently. Contents breaking their
-format take Wireshark's verdict from ``RSVP._mimic_rsvp_contents``, called under
+format take Wireshark's verdict from ``rsvp.mimic._mimic_rsvp_contents``, called under
 Wireshark alone. A NUL in a Session Name and a parameter number Wireshark gives no
 format are flagged under Wireshark alone, and built.
 
@@ -95,15 +95,16 @@ class RSVPVerdictTests(unittest.TestCase):
 
     def test_contents_callable_runs_under_wireshark_alone(self) -> None:
         from pcapkit.const.rsvp.class_num import ClassNum
+        from pcapkit.protocols.application.rsvp import mimic as rsvp_mimic
         from pcapkit.protocols.application.rsvp import protocol
         from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 
         args = (ClassNum.SESSION, 1, 4, 0, 0, bytes(4))
-        decider = protocol.RSVP._mimic_rsvp_contents  # pylint: disable=protected-access
+        decider = rsvp_mimic._mimic_rsvp_contents  # pylint: disable=protected-access
         spy = mock.Mock(wraps=decider)
         rules = RuleSet(*(Rule(rule.site, rule.engines, spy, rule.when) if rule.verdict is decider else rule
-                        for rule in protocol._MIMIC_RULES))  # pylint: disable=protected-access
-        with mock.patch.object(protocol, '_MIMIC_RULES', rules):
+                        for rule in rsvp_mimic.MIMIC_RULES))
+        with mock.patch.object(protocol, 'MIMIC_RULES', rules):
             for value, expected in zip(ENGINES, (None, 'refuse', None, 'accept')):
                 with self.subTest(mimic=value), mimic(value):
                     spy.reset_mock()

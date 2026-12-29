@@ -284,8 +284,7 @@ module that binds anything else or imports beyond these.
 ``MIMIC_RULES``, beside the functions its records call; one a family shares is in the
 family base's, and one a layer's base module reads in that layer's package's, as
 :data:`~pcapkit.protocols.link.mimic.MIMIC_UNREGISTERED_ETHERTYPES` is. Ruled by the owner
-on :issue:`4327`, which keeps BGP-4's and RSVP's in their ``protocol`` modules for now,
-as their records call their classes' methods.
+on :issue:`4327`.
 
 Shared Helpers
 ~~~~~~~~~~~~~~
