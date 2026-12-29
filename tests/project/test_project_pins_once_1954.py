@@ -143,8 +143,8 @@ class TestTheDocsSayIt(unittest.TestCase):
 
     def test_the_workflows_page_says_which_computed_targets_import(self) -> None:
         """As ``_COMPUTED_IMPORTS`` in :file:`tests/_tiers.py` holds (#4340)."""
-        self.assertEqual(_tiers._COMPUTED_IMPORTS, frozenset({'import_module', '__import__'}))
-        for phrase in ('A computed ``importlib.import_module`` or ``__import__`` argument',
+        self.assertEqual(_tiers._COMPUTED_IMPORTS, frozenset({'import_module', '__import__', 'run_module'}))
+        for phrase in ('A computed ``importlib.import_module``, ``__import__`` or ``runpy.run_module`` argument',
                        'a computed ``patch`` or ``find_spec`` target does not'):
             with self.subTest(phrase=phrase):
                 self.assert_says(phrase)

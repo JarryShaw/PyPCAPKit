@@ -475,6 +475,20 @@ class TestTheReport(unittest.TestCase):
         self.artifacts = self.root / 'artifacts'
         self.artifacts.mkdir()
 
+    def test_a_command_line_without_the_report_exits_2(self) -> None:
+        """#4360: before anything is read or written."""
+        env = {'PATH': f'{self.bin}{os.pathsep}{os.environ.get("PATH", "")}', 'FAKE_SUITE_LOG': str(self.log),
+               'GITHUB_OUTPUT': str(self.output), 'RUNNER_TEMP': str(self.root), 'GH_TOKEN': 'token',
+               'GITHUB_REPOSITORY': 'JarryShaw/PyPCAPKit', 'FAKE_ARTIFACTS': str(self.artifacts),
+               'WORKFLOW': 'Unit Tests', 'SUITE': SUITE, 'RUN_ID': RUN_ID, 'RUN_URL': RUN_URL, 'RUN_EVENT': 'push',
+               'RUN_CONCLUSION': 'success', 'HEAD_SHA': SHA, 'HEAD_BRANCH': 'main'}
+        script = self.work / 'util' / 'check_suite_report.py'
+        result = subprocess.run([sys.executable, '-B', str(script)], cwd=self.work, env=env,  # nosec: B603
+                                capture_output=True, text=True, check=False, timeout=scale_timeout(60))
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertFalse(self.log.exists())
+        self.assertFalse(self.output.exists())
+
     def artifact(self, folder: 'str', summary: 'str', job: 'Optional[str]' = None) -> None:
         """An artifact of the run: a job's copy of its summary, and its name if given."""
         path = self.artifacts / folder
@@ -1007,8 +1021,8 @@ class TestTheHelperCopies(unittest.TestCase):
     def test_a_copy_whose_write_fails_is_dropped_and_the_summary_kept(self) -> None:
         """Closed and left behind after the write that failed, and the summary written all the same."""
         copy = unittest.mock.Mock(write=unittest.mock.Mock(side_effect=OSError('disk full')))
-        with self.page.open('a', encoding='utf-8') as file:
-            teed = _actions._Teed(file, copy)  # pylint: disable=protected-access
+        # #4360: closing it afterwards closes the summary alone.
+        with _actions._Teed(self.page.open('a', encoding='utf-8'), copy) as teed:  # pylint: disable=protected-access
             teed.write('one\n')
             teed.write('two\n')
             teed.flush()

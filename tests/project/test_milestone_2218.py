@@ -306,6 +306,13 @@ class _Runs(unittest.TestCase):
 class TestOneItem(_Runs):
     """``--item N``: one issue or pull request, re-read from the API."""
 
+    def test_a_mode_is_required(self) -> None:
+        """#4360: neither ``--item`` nor ``--backfill`` exits 2, before any request."""
+        calls = []  # type: list[object]
+        with self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()):
+            self.run_main([], lambda *args: calls.append(args))  # type: ignore[arg-type]
+        self.assertEqual((caught.exception.code, calls), (2, []))
+
     def test_a_merged_pull_request_gets_the_milestone(self) -> None:
         fake = FakeRest([pull(2205, merged=True)])
         code, out = self.run_main(['--item', '2205'], fake)

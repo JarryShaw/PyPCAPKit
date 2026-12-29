@@ -1062,6 +1062,13 @@ class TestBoardSync(unittest.TestCase):
                                        today=datetime.date(2026, 10, 5))
         return code, out.getvalue()
 
+    def test_a_mode_is_required(self) -> None:
+        """#4360: neither ``--item`` nor ``--reconcile`` exits 2, before any query."""
+        calls = []  # type: list[object]
+        with self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()):
+            self.run_main([], lambda *args, **kwargs: calls.append(args))
+        self.assertEqual((caught.exception.code, calls), (2, []))
+
     def test_missing_token_skips_with_a_notice(self) -> None:
         fake = FakeGraphQL([item(1, 'wip')])
         code, out = self.run_main(['--item', '1'], fake, token=None)

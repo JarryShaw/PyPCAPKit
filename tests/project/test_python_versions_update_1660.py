@@ -792,6 +792,15 @@ class TestTheMatrixExpansion(test_python_versions_1660.TestTheMatrixExpansion):
 class TestTheRewrite(unittest.TestCase):
     """The tier file keeps its comments and layout; the prose follows it; nothing else moves."""
 
+    def test_a_command_is_required(self) -> None:
+        """#4360: a command line naming no command exits 2, before the tree is read."""
+        root = scratch(self, regenerate=False)
+        before = {path: path.read_bytes() for path in sorted(root.rglob('*')) if path.is_file()}
+        with self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()):
+            run_main(root, [])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertEqual({path: path.read_bytes() for path in sorted(root.rglob('*')) if path.is_file()}, before)
+
     def test_an_unchanged_tier_file_renders_byte_for_byte(self) -> None:
         """The checkout's tier file, and :data:`FROZEN`."""
         module = updater()
@@ -1259,7 +1268,8 @@ class TestThePullRequestBody(unittest.TestCase):
         self.assertIn('- [ ] Described the user-visible change below and left its [changelog entry]', body)
         self.assertIn('keeping `docs/source/changelog/` and `CHANGELOG.md` out of the diff, '
                       'if the change is user-visible — N/A — centralised in #657', body)
-        self.assertIn('### Description of Your *Pull Request* and Other Information', body)
+        # #4360: the description takes the placeholder's line, under its heading.
+        self.assertIn(f'### Description of Your *Pull Request* and Other Information\n\n{description}', body)
         self.assertNotIn('&emsp; Explanation of your', body)
         self.assertIn(f'| `3.11` | supported | KTLO | {plan["changes"][0]["reason"]} |', body)
         self.assertIn('**Before merging, edit rulesets 23497679 (`main`) and 28079111 (`develop`)**', body)

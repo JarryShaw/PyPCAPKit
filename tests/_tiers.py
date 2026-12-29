@@ -457,15 +457,17 @@ def is_unit_tier(path: 'pathlib.Path | str') -> 'bool':
     return FIXTURE_TIER_DIRS.isdisjoint(relative.parts[:-1])
 
 
-#: Calls that import the module their first argument names. ``patch`` is
-#: :func:`unittest.mock.patch`, which imports its target's module, and ``find_spec``
-#: imports a dotted name's parents.
-_IMPORTING_CALLS = frozenset({'import_module', '__import__', 'patch', 'find_spec'})
+#: Calls that import the module their first argument, or their ``name``, ``target`` or
+#: ``mod_name`` keyword, names. ``patch`` is :func:`unittest.mock.patch`, which imports
+#: its target's module, ``find_spec`` imports a dotted name's parents, and ``run_module``
+#: is :func:`runpy.run_module`, which imports the module it runs.
+_IMPORTING_CALLS = frozenset({'import_module', '__import__', 'patch', 'find_spec', 'run_module'})
 #: Of those, the ones whose computed argument may import anything at all. A computed
 #: ``patch`` or ``find_spec`` target imports nothing here, as counting one would vary
 #: pins that import nothing by it: test_docs_footer_github_unit's ``find_spec(name)``,
-#: test_ktlo_legs_stay_green_1672's ``patch(f'{__name__}.ROOT', ...)``.
-_COMPUTED_IMPORTS = frozenset({'import_module', '__import__'})
+#: test_ktlo_legs_stay_green_1672's ``patch(f'{__name__}.ROOT', ...)``. A computed
+#: ``run_module`` target imports anything, as tests/vendor's ``run_module(target, ...)`` does.
+_COMPUTED_IMPORTS = frozenset({'import_module', '__import__', 'run_module'})
 #: Calls that run a file or a child process, so the files, directories and modules
 #: their arguments name run too.
 _RUNNING_CALLS = frozenset({
@@ -1093,7 +1095,7 @@ def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path',
                 continue
             values = _bound_values(tree, node, bound)
             todo.extend((value, where) for value in values)
-            origin = _imported_from(tree, where, node.id) if isinstance(node, ast.Name) and not values else None
+            origin = _imported_from(tree, where, node.id) if isinstance(node, ast.Name) else None
             if origin is not None and origin not in origins:
                 origins.add(origin)
                 todo.append((ast.Name(id=origin[1], ctx=ast.Load()), origin[0]))
@@ -1188,9 +1190,9 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
     and the regions of other repository files it runs.
 
     By the AST alone, and erring towards "varies": an unparsable file does, and so
-    does an ``import_module`` or ``__import__`` whose target is computed, or a file
-    run whose name is; a computed ``patch`` or ``find_spec`` target imports nothing
-    here (:data:`_COMPUTED_IMPORTS`). A comparison counts in what the region defines,
+    does an ``import_module``, ``__import__`` or ``run_module`` whose target is
+    computed, or a file run whose name is; a computed ``patch`` or ``find_spec``
+    target imports nothing here (:data:`_COMPUTED_IMPORTS`). A comparison counts in what the region defines,
     not in what merely runs on import: a ``skipIf`` on a class nothing asked for
     decides nothing here.
 
@@ -1220,7 +1222,10 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
                 # Both kinds where a name may hold either: ``x = mock.patch`` and ``x = subprocess.run``.
                 through = referenced(node.func, _CALLS, _calls(path))
                 if through & _IMPORTING_CALLS:
-                    target = _literal(tree, node.args[0], binding) if node.args else None
+                    first = node.args[0] if node.args else next(
+                        (keyword.value for keyword in node.keywords
+                         if keyword.arg in ('name', 'target', 'mod_name')), None)
+                    target = None if first is None else _literal(tree, first, binding)
                     if target is not None:
                         modules.append((target, None))
                     elif through & _COMPUTED_IMPORTS:
@@ -1238,11 +1243,11 @@ def _region_reach(path: 'pathlib.Path', names: 'Optional[frozenset[str]]') -> 't
             elif _compares_interpreter(node) and defined:
                 return True, frozenset()
             elif isinstance(node, (ast.List, ast.Tuple)):
-                # ``[sys.executable, '-m', 'pcapkit']``
+                # ``[sys.executable, '-m', 'pcapkit']``, the module spelt or held by a name
                 values = [_literal(tree, element, binding) for element in node.elts]
-                if any(first == '-m' and second is not None and _is_package(second)
-                       for first, second in zip(values, values[1:])):
-                    return True, frozenset()
+                for first, element in zip(values, node.elts[1:]):
+                    if first == '-m' and any(map(_is_package, _flowing_strings([element], path, binding)[0])):
+                        return True, frozenset()
 
     regions = {(file, None) for file in files}  # type: set[_Region]
     for module, taken in modules:
@@ -1261,9 +1266,10 @@ def varies_by_interpreter(path: 'pathlib.Path | str') -> 'bool':
 
     By the AST of the module and of the repository code it runs. It may when any
     of that imports :data:`PROJECT_PIN_PACKAGE` -- an ``import`` at any depth;
-    :func:`importlib.import_module`, :func:`__import__`, :func:`unittest.mock.patch`
-    or :func:`importlib.util.find_spec` naming it; a child interpreter's ``import
-    pcapkit`` or ``-m pcapkit`` -- or compares ``sys.version_info``,
+    :func:`importlib.import_module`, :func:`__import__`, :func:`unittest.mock.patch`,
+    :func:`importlib.util.find_spec` or :func:`runpy.run_module` naming it, first or
+    by keyword; a child interpreter's ``import pcapkit`` or ``-m pcapkit``, the module
+    spelt or held by a name -- or compares ``sys.version_info``,
     ``sys.implementation`` or the like. Each call here that imports or runs counts
     under any name :func:`call_aliases` finds for it, ``from subprocess import run as
     r`` or ``(r := subprocess.run)`` too. The module runs whole, and so does a module
@@ -1276,9 +1282,9 @@ def varies_by_interpreter(path: 'pathlib.Path | str') -> 'bool':
     it flows into a call that runs one, e.g. ``spec_from_file_location`` or
     ``subprocess.run``: a ``util/`` script, a
     generator, :file:`docs/source/conf.py`, a test directory a child ``pytest``
-    collects. A computed ``import_module`` or ``__import__`` argument, a computed
-    ``.py`` name, or a file that cannot be parsed counts as importing the package; a
-    computed ``patch`` or ``find_spec`` target does not.
+    collects. A computed ``import_module``, ``__import__`` or ``run_module`` argument,
+    a computed ``.py`` name, or a file that cannot be parsed counts as importing the
+    package; a computed ``patch`` or ``find_spec`` target does not.
 
     Args:
         path: Path to a module, absolute or relative to :data:`ROOT`.

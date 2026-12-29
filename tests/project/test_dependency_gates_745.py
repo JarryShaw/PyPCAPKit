@@ -1114,6 +1114,9 @@ class DependencyGateScanTests(unittest.TestCase):
             'its module, twice': ('from tests import _one as flags\nfrom tests import _two as flags', 'flags.HAS_X',
                                   None),
             'a flag by name, in a function': ('def load():\n    from tests._one import HAS_X', 'HAS_X', None),
+            # #4360: a relative import is not read against its package, though tests/_one.py is the path it would
+            # have from the root.
+            'a flag by name, relatively': ('from .tests._one import HAS_X', 'HAS_X', None),
         }
         cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
                   _dependency_gates.flag_requirements)
@@ -2424,6 +2427,40 @@ class DependencyGateScanTests(unittest.TestCase):
             for key, reading in (('tests.test_read_unit', frozenset()), ('tests.test_other_unit', frozenset({'dpkt'}))):
                 with self.subTest(case=f'{label}, {key}'):
                     self.assertEqual(self.suite_reading({'third.py': text.format(key)}, 'import tests.third'), reading)
+
+    def test_each_name_of_the_fromlist_import_is_given_is_followed(self) -> None:
+        """Each name of the ``fromlist`` ``__import__`` is given, by position or keyword, at level ``0`` too, is
+        followed under its package, and one storing on the test module refuses; ``__import__`` given a ``level``, ``*``
+        or a ``fromlist`` it cannot spell, holding ``'*'`` or held by a name counts every module that spells the test
+        module's name; one naming another module, or a ``fromlist`` of ``None``, reads, as
+        JarryShaw/DictDumper@620ae67 reads them (#4360)."""
+        stored = "import sys\nsys.modules['{}'].N = 'yaml'\n"
+        followed = {
+            'a fromlist by keyword': "__import__('tests', fromlist=['o'])",
+            'a fromlist by position': "__import__('tests', None, None, ('o',))",
+            'a fromlist at level 0': "__import__('tests', None, None, ['o'], 0)",
+        }
+        unread = {
+            'a level by position': "__import__('o', {'__package__': 'tests'}, None, [], 1)",
+            'a level by keyword': "__import__('o', {'__package__': 'tests'}, level=1)",
+            'a fromlist it cannot spell': "import os\n__import__('tests', fromlist=[os.environ.get('M', 'o')])",
+            'a fromlist held by a name': "F = ['o']\n__import__('tests', fromlist=F)",
+            'a fromlist given by *': "__import__('tests', *[None, None, ['o']])",
+            'a star fromlist': "__import__('tests', fromlist=['*'])",
+        }
+        for label, body in {**followed, **unread}.items():
+            for key in ('tests.test_read_unit', 'tests.test_other_unit'):
+                with self.subTest(case=f'{label}, storing on {key}'):
+                    reading = frozenset({'dpkt'}) if key == 'tests.test_other_unit' else frozenset()
+                    self.assertEqual(self.suite_reading({'o.py': stored.format(key)}, body), reading)
+        others = {
+            'a fromlist naming another': "__import__('tests', fromlist=['lib'])",
+            'a fromlist of None': "__import__('tests', fromlist=None)",
+        }
+        files = {'o.py': stored.format('tests.test_read_unit'), 'lib.py': 'X = 1\n'}
+        for label, body in others.items():
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
 
     def test_the_remaining_spellings_of_sys_modules_another_module_run_on_import_reads_refuse(self) -> None:
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
@@ -6812,6 +6849,10 @@ class DependencyGateDegradationTests(unittest.TestCase):
         self.assertEqual(_dependency_gates.module_gates(module, 'test_broken_unit.py'), ())
         self.assertEqual(_dependency_gates.module_flag_requirements(module), {})
         self.assertEqual(_dependency_gates.module_flag_exclusions(module), {})
+        # #4360: past the tokenizer's indentation limit, so not parsed; brackets past it overflow 3.8's parser first.
+        nested = write_module(self.tmp_path, 'test_nested_unit.py', ''.join(
+            ' ' * depth + 'if 1:\n' for depth in range(101)) + ' ' * 101 + 'pass\n')
+        self.assertEqual(_dependency_gates.module_gates(nested, 'test_nested_unit.py'), ())
 
         # A suite holding one: the gate scan reads no helper, but the flag reading reads every module.
         root = self.tmp_path / 'suite'

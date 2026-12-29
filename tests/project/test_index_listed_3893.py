@@ -218,6 +218,24 @@ class TestTheCheck(unittest.TestCase):
         self.assertIn(f"::{root}pypcapkit/: the check's 1 s ran out after 1 of {index_listed.ATTEMPTS} reads",
                       result.stdout)
 
+    def test_a_read_waits_for_its_answer_and_gives_none_past_its_seconds(self) -> None:
+        """#4360: :func:`read` waits up to its seconds for :func:`fetch`'s answer, and gives ``(0, None)`` past them."""
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def slow(url: 'str') -> 'tuple[int, Any]':  # pylint: disable=unused-argument
+            time.sleep(0.2)
+            return 200, page(WHEEL)
+
+        def stalled(url: 'str') -> 'tuple[int, Any]':  # pylint: disable=unused-argument
+            release.wait(60)
+            return 200, page(WHEEL)
+
+        with mock.patch.object(index_listed, 'fetch', side_effect=slow):
+            self.assertEqual(index_listed.read(URL, 10), (200, page(WHEEL)))
+        with mock.patch.object(index_listed, 'fetch', side_effect=stalled):
+            self.assertEqual(index_listed.read(URL, 0.05), (0, None))
+
     def test_a_stalled_read_is_given_up_at_the_deadline(self) -> None:
         # The read would list both files, had the check waited for it.
         release = threading.Event()

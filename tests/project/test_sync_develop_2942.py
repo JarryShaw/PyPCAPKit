@@ -471,6 +471,14 @@ class TestTheScript(unittest.TestCase):
                 code = sync_develop.main([*args, '--repo', REPO])
             return code, output.read_text(encoding='utf-8'), stdout.getvalue(), fake
 
+    def test_a_mode_is_required(self) -> None:
+        """#4360: none of ``--check``, ``--merge`` and ``--propose`` exits 2, before any call."""
+        fake = FakeGh()
+        with mock.patch.object(sync_develop, 'run', fake), mock.patch('sys.stderr', new_callable=io.StringIO), \
+                self.assertRaises(SystemExit) as caught:
+            sync_develop.main(['--repo', REPO])
+        self.assertEqual((caught.exception.code, fake.calls), (2, []))
+
     def test_a_develop_that_does_not_exist_yet_is_a_notice(self) -> None:
         code, output, stdout, fake = self.run_script('--check', develop=False)
         self.assertEqual((code, output), (0, 'behind=false\n'))
@@ -623,6 +631,9 @@ class TestTheScript(unittest.TestCase):
         self.assertIn(f'`main` at `{SHA[:9]}`', body)
         self.assertIn('lacks 3 of its commits', body)
         self.assertIn('(https://run)', body)
+        # #4360: the description takes the placeholder's line, under its heading.
+        self.assertIn('### Description of Your *Pull Request* and Other Information\n\nMerges `main` at', body)
+        self.assertNotIn('&emsp; Explanation', body)
         self.assertIn('opened pull request #42', stdout)
 
     def test_an_open_pull_request_is_updated_and_never_duplicated(self) -> None:
