@@ -501,8 +501,8 @@ jobs:
           # release upload``, which never calls Update a release; cron-conda.yml's
           # upload does, naming the default branch: see releasing.rst.
           target_commitish: ${{ github.event_name == 'workflow_run' && github.sha || '' }}
-          # "A non-empty explicit token overrides GITHUB_TOKEN" (the action's
-          # ``action.yml``), so no ``env:`` names one.
+          # A non-empty ``token`` wins over ``GITHUB_TOKEN`` (``parseToken`` in
+          # the action's ``src/util.ts``), so no ``env:`` names one.
           token: ${{ steps.app_token.outputs.token || secrets.GITHUB_TOKEN }}
 
       # #1634: the same check ``pypi`` and ``conda`` make before they publish
@@ -756,11 +756,12 @@ jobs:
       # #1634: ``gh release upload`` never calls Update a release. That call re-checks
       # the target against the workflow-file rule, so a workflow change reaching
       # ``main`` after ``github`` ran could fail that call after PyPI published;
-      # ``action-gh-release`` 3.0.6 skips it only on a run changing no release
-      # metadata (``release`` in its ``src/github.ts``). #1640: a file already
-      # ``uploaded`` is left alone, which the action re-uploads, as a rebuild is not
-      # byte-identical; ``--clobber`` replaces one a 502 left "with a state of
-      # starter". A missing release fails; the action makes one on main.
+      # ``action-gh-release`` 3.1.1 skips it only on a run changing no release
+      # metadata (``planUpdate`` in its ``src/metadata.ts``, from ``release`` in
+      # ``src/github.ts``). #1640: a file already ``uploaded`` is left alone, which
+      # the action re-uploads, as a rebuild is not byte-identical; ``--clobber``
+      # replaces one a 502 left "with a state of starter". A missing release
+      # fails; the action makes one on main.
       - name: Upload package to GitHub Release
         id: upload
         if: ${{ steps.publish.outcome == 'success' }}
