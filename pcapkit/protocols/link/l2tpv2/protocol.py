@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.l2tp.type import Type as Enum_Type
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.link.l2tp.data import L2TP as Data_L2TP
 from pcapkit.protocols.link.l2tp.data import Flags as Data_Flags
@@ -173,7 +174,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TP':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TP':
         """Read Layer Two Tunnelling Protocol.
 
         Structure of L2TP header [:rfc:`2661`]:
@@ -245,10 +246,7 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
 
         # NOTE: Octets captured past the Length field belong to this layer, as its own
         # length field leaves them out of the payload; the rebuild keeps them (#1455).
-        if schema.trailer:
-            l2tp.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, l2tp, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
 
         length = schema.length if flags.len else (length or len(self))
         # NOTE: A data message carries a PPP frame (RFC 2661 Section 3), dispatched as EtherType
@@ -426,6 +424,4 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
             'offset': data.offset,
             'padding': data.get('padding'),
             'payload': cls._make_payload(data),
-            # NOTE: And the octets captured past the Length field (#1455).
-            'trailer': data.get('trailer', b''),
         }

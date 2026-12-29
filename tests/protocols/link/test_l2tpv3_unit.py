@@ -286,11 +286,14 @@ class L2TPv3Tests(unittest.TestCase):
                  {'udp': False, 'flags': {'type': Type.Data}, 'ccid': 1, 'ns': 2, 'nr': 3},
                  (12, 2, 3, 16, b'', b''))):
             expected = [message.format(bit) for bit in clear]
+            # NOTE: No specification places octets past the Length, so they warn under every value (#4323).
+            trailer = [f'L2TPv3: {len(read[5])} octets past the Length are kept as a trailer, '
+                       'though no specification places them there'] if read[5] else []
             for value in VALUES:
                 with self.subTest(case=label, mimic=value), mimic(value):
                     with collect_protocol_warnings() as warned:
                         layer = L2TPv3(octets, udp=udp)
-                    self.assertEqual(warned, [] if value == 'wireshark' else expected)
+                    self.assertEqual(warned, ([] if value == 'wireshark' else expected) + trailer)
                     info = layer.info
                     self.assertIs(info.type, Type.Control)
                     self.assertEqual((info.flags.type, info.flags.len, info.flags.seq),

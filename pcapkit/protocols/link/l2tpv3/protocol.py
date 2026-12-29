@@ -44,6 +44,7 @@ from pcapkit.const.l2tp.sublayer_type import SublayerType as Enum_SublayerType
 from pcapkit.const.l2tp.type import Type as Enum_Type
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.context import ProtocolContext
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.link.l2tp.protocol import L2TP
@@ -251,7 +252,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TPv3':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_L2TPv3':
         """Read Layer Two Tunnelling Protocol version 3.
 
         Structure of an L2TPv3 control message header over UDP
@@ -384,10 +385,7 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
 
         # NOTE: Octets captured past a control message's Length belong to this layer, as for
         # L2TPv2 (#1455); without a Length, the payload takes the rest.
-        if schema.trailer:
-            l2tpv3.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, l2tpv3, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
 
         if flags is not None and flags.len:
             size = cast('int', schema.length) - header
@@ -721,7 +719,6 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
             'cookie': data.cookie,
             'sublayer': data.sublayer,
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }
 
     def _make_sublayer(self, sublayer: 'Data_Sublayer | Mapping[str, Any]') -> 'SublayerType':

@@ -58,7 +58,8 @@ class EAPVerdictTests(unittest.TestCase):
                 with collect_protocol_warnings() as caught:
                     self.assertEqual(EAP.from_data(layer.info).data, raw)
                 self.assertEqual(caught, expected)
-                fields = EAP._make_data(layer.info)  # pylint: disable=protected-access
+                # NOTE: ``from_data`` hands on the trailer, which ``_make_data`` leaves to it (#4323).
+                fields = {**EAP._make_data(layer.info), 'trailer': layer.info.get('trailer', b'')}  # pylint: disable=protected-access
                 if verdict == 'warn':
                     with self.assertRaisesRegex(ProtocolError, exact):
                         EAP.from_fields(**fields)

@@ -31,6 +31,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN
 from pcapkit.corekit.decorators import beholder
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
 from pcapkit.protocols.link.ethernet.data import Ethernet as Data_Ethernet
@@ -127,7 +128,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
     # Methods.
     ##########################################################################
 
-    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Ethernet':  # pylint: disable=unused-argument
+    def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_Ethernet':
         """Read Ethernet Protocol.
 
         Structure of Ethernet header [:rfc:`7042`]:
@@ -169,10 +170,7 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         )
 
         # NOTE: Octets captured past a Length belong to this layer, as PPPoE keeps its own.
-        if schema.trailer:
-            ethernet.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, ethernet, alias=self.alias, length='Length/Type', padded_to=kwargs.get('padded_to'))
 
         # NOTE: A header the capture cut leaves a negative length, which keeps the next layer
         # raw however the cut left the Length/Type field (#1170).
@@ -272,7 +270,6 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
             'src': data.src,
             'type': data.type,
             'payload': cls._make_payload(data),
-            'trailer': data.get('trailer', b''),
         }
 
     @beholder  # type: ignore[arg-type]

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.eap.code import Code as Enum_Code
 from pcapkit.const.eap.method_type import MethodType as Enum_MethodType
+from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
@@ -52,6 +53,11 @@ def eap_data_length(pkt: 'dict[str, Any]') -> 'int':
     return max(pkt['length'] - (5 if eap_has_type(pkt) else 4), 0)
 
 
+#: The octets outside the Length, all of the trailer, which are data link layer
+#: padding (:rfc:`3748#section-4`).
+PADDING = TrailerBlock('padding', lambda pkt: True, lambda pkt, block: len(block))
+
+
 @schema_final
 class EAP(Schema):
     """Header schema for EAP packets."""
@@ -71,9 +77,9 @@ class EAP(Schema):
     data: 'bytes' = BytesField(length=eap_data_length)
     #: Payload, which is empty, as the packet ends with its data.
     payload: 'bytes' = PayloadField(length=lambda pkt: 0)
-    #: Octets captured past the Length field, see
-    #: :attr:`L2TP.trailer <pcapkit.protocols.link.l2tp.schema.L2TP.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    #: Octets captured past the Length field, which :rfc:`3748#section-4` treats
+    #: as data link layer padding.
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 4, trailing=(PADDING,))
 
     if TYPE_CHECKING:
         def __init__(self, code: 'Enum_Code | int', identifier: 'int', length: 'int',  # pylint: disable=redefined-builtin

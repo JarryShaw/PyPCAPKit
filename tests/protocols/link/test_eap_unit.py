@@ -346,7 +346,8 @@ class TestEAP(RebuildMixin, unittest.TestCase):
                         again = EAP.from_data(layer.info)
                     self.assertEqual(again.data, packet)
                     self.assertEqual(rebuilt, [] if outcome == 'accept' else [f'EAP: {message}'])
-                    fields = EAP._make_data(layer.info)  # pylint: disable=protected-access
+                    # NOTE: ``from_data`` hands on the trailer, which ``_make_data`` leaves to it (#4323).
+                    fields = {**EAP._make_data(layer.info), 'trailer': layer.info.get('trailer', b'')}  # pylint: disable=protected-access
                     if outcome in ('accept', 'flag'):
                         with collect_protocol_warnings() as made:
                             self.assertEqual(EAP.from_fields(**fields).data, packet)

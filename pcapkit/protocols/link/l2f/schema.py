@@ -9,6 +9,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.l2f.protocol import Protocol as Enum_Protocol
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
@@ -145,7 +146,7 @@ class L2F(Schema):
     )
     #: Octets captured past the packet and its checksum, see
     #: :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.PACKET, 9)
 
     if TYPE_CHECKING:
         def __init__(self, flags: 'FlagsType', protocol: 'int', sequence: 'Optional[int]', mid: 'int',

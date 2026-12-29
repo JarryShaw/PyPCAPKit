@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING
 from pcapkit.const.eap.code import Code as Enum_Code
 from pcapkit.const.eap.method_type import MethodType as Enum_MethodType
 from pcapkit.const.eapol.packet_type import PacketType as Enum_PacketType
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.protocols.link.eap.const import EXPANDED_NAK, TEXT_RULES
 from pcapkit.protocols.link.eap.data import EAP as Data_EAP
@@ -219,10 +220,7 @@ class EAP(Link[Data_EAP, Schema_EAP],
 
         # NOTE: Octets captured past the Length field, Ethernet's padding among them,
         # belong to this layer, as L2TPv2 keeps its own (#1455).
-        if schema.trailer:
-            eap.__update__([
-                ('trailer', schema.trailer),
-            ])
+        keep_trailer(schema, eap, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
         return self._decode_next_layer(eap, -1, 0)
 
     def make(self, *,
@@ -394,7 +392,6 @@ class EAP(Link[Data_EAP, Schema_EAP],
             'total_length': data.get('length'),
             'type': data.type,
             'data': data.data,
-            'trailer': data.get('trailer', b''),
         }
 
     def _check_type_data(self, code: 'Enum_Code', type: 'Enum_MethodType', data: 'bytes') -> 'None':  # pylint: disable=redefined-builtin
