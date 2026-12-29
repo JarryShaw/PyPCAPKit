@@ -2271,6 +2271,11 @@ class DependencyGateScanTests(unittest.TestCase):
                 "mock.patch.dict(tests._one, {'x': 1}).start()")),
             'a namespace package a string imports, called': (
                 {'../ns/sub/m.py': 'X = 1\n'}, "import importlib\nq = importlib.import_module('ns')\nq.go()"),
+            # #4360: __import__ by another name gives the first part too, the namespace package.
+            'a namespace package __import__ by a name gives, called': (
+                {'../ns/sub/m.py': 'X = 1\n'}, "imp = __import__\nq = imp('ns.sub.m')\nq.go()"),
+            'a namespace package __import__ imported under another name gives, called': (
+                {'../ns/sub/m.py': 'X = 1\n'}, "from builtins import __import__ as imp\nq = imp('ns.sub.m')\nq.go()"),
         }.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset())

@@ -3815,7 +3815,7 @@ def _repository_imports(tree: 'ast.Module') -> 'frozenset[pathlib.Path]':
 def _string_imports(tree: 'ast.Module', own: 'str') -> 'dict[Optional[str], frozenset[tuple[str, ...]]]':
     """The dotted names of this repository a call of :data:`_IMPORTERS` in ``tree`` is given a string spelling
     (:func:`_spelt`), by the name an assignment binds its result to, :data:`None` for none, as ``pcapkit =
-    importlib.import_module('pcapkit')`` (#4325); ``__import__`` gives the first part."""
+    importlib.import_module('pcapkit')`` (#4325); ``__import__``, by another name too (#4360), gives the first part."""
     bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
     found = {}  # type: dict[Optional[str], set[tuple[str, ...]]]
     for node in _walked(tree):
@@ -3827,7 +3827,7 @@ def _string_imports(tree: 'ast.Module', own: 'str') -> 'dict[Optional[str], froz
         if not (spelt and re.fullmatch(r'\w+(?:\.\w+)*', spelt) and (
                 (_tiers.ROOT / parts[0]).is_dir() or (_tiers.ROOT / f'{parts[0]}.py').is_file())):
             continue
-        given = parts[:1] if _dotted(call.func).rpartition('.')[2] == '__import__' else parts
+        given = parts[:1] if '__import__' in _tiers.referenced(call.func, _IMPORTERS, importers) else parts
         targets = [target.id for target in node.targets if isinstance(target, ast.Name)] if call is not node else []
         for name in targets or [None]:
             found.setdefault(name, set()).add(given)

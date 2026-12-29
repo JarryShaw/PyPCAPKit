@@ -830,6 +830,16 @@ class TestTheDownload(unittest.TestCase):
                 self.assertEqual(check_suite_report.download('o/r', RUN_ID, pathlib.Path(directory)), ([], why))
 
 
+class TestTheCodeSpan(unittest.TestCase):
+    """#4360: :func:`check_suite_report.code` is one inert line of at most 200 characters."""
+
+    def test_code_is_one_inert_line(self) -> None:
+        self.assertEqual(check_suite_report.code('a `b`\n  c @someone'), "`a 'b' c @someone`")
+        # 200 stay whole, and 201 are cut.
+        self.assertEqual(check_suite_report.code('x' * 200), f'`{"x" * 200}`')
+        self.assertEqual(check_suite_report.code('x' * 201), f'`{"x" * 197}...`')
+
+
 class TestTheFit(unittest.TestCase):
     """:func:`check_suite_report.fit` shares the room smallest first."""
 
