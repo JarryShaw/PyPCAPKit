@@ -8,11 +8,13 @@ which cannot see sites, are advisory in ``lint.yml``, so nothing else fails on i
 These checks read every :mod:`pcapkit` module with :mod:`ast` and resolve each site
 against the tables as imported:
 
-* :class:`TestCalls` -- no ``engine_verdict`` call passes a :class:`str` or a bare
-  table as its site, nor a site after its table;
+* :class:`TestCalls` -- no call passes a :class:`str` or a bare table where its
+  function takes a parameter annotated ``Site``, as ``engine_verdict`` and the
+  helpers that hand one on do (#4326), nor ``engine_verdict`` a site after its table;
 * :class:`TestSites` -- every ``T.site`` and literal ``T['site']`` on a module-level
   table is held, and every ``self._mimic.site`` and ``cls._mimic.site`` by each
-  class whose method lookup reaches its function and whose ``_mimic`` is a table;
+  class whose method lookup reaches its function and whose ``_mimic`` is a table,
+  read directly or through a local bound to the table (#4326);
 * :class:`TestReleasedMappings` -- every key of a released mapping is a site of the
   table read from it;
 * :class:`TestFixture` -- a misspelt site in each form is reported, and the modules
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import ast
 import importlib
+import inspect
 import pathlib
 import textwrap
 import unittest
@@ -35,6 +38,9 @@ from pcapkit.utilities.conformance import RuleSet
 
 if TYPE_CHECKING:
     from typing import Any, Iterable, Iterator
+
+    #: Each local bound to a table, by name, as the tables it may be.
+    Aliases = dict[str, list[tuple[str, RuleSet]]]
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -50,10 +56,12 @@ RELEASED = (
 
 
 def modules() -> 'Iterator[tuple[str, pathlib.Path, ast.Module]]':
-    """Each module of :mod:`pcapkit` that names a table, with its path and tree."""
+    """Each module of :mod:`pcapkit` that names a table or may call a ``Site``
+    helper, as every protocol module may, with its path and tree."""
     for path in sorted((ROOT / 'pcapkit').rglob('*.py')):
         text = path.read_text(encoding='utf-8')
-        if 'RuleSet' not in text and '_mimic' not in text and 'engine_verdict' not in text:
+        if 'RuleSet' not in text and '_mimic' not in text and 'engine_verdict' not in text \
+                and ROOT / 'pcapkit' / 'protocols' not in path.parents:
             continue
         parts = path.relative_to(ROOT).with_suffix('').parts
         yield '.'.join(parts[:-1] if parts[-1] == '__init__' else parts), path, ast.parse(text)
@@ -62,6 +70,48 @@ def modules() -> 'Iterator[tuple[str, pathlib.Path, ast.Module]]':
 def owner(cls: 'type', name: 'str') -> 'type | None':
     """The class of ``cls``'s method resolution order whose body binds ``name``."""
     return next((base for base in cls.__mro__ if name in vars(base)), None)
+
+
+def names_site(annotation: 'Any') -> 'bool':
+    """Whether the string ``annotation`` names ``Site``, as ``'Site | None'`` does, or a
+    string it holds does, as under ``from __future__ import annotations``."""
+    if not isinstance(annotation, str):
+        return False
+    try:
+        tree = ast.parse(annotation, mode='eval')
+    except SyntaxError:
+        return False
+    return any(isinstance(node, ast.Name) and node.id == 'Site'
+               or isinstance(node, ast.Constant) and names_site(node.value) for node in ast.walk(tree))
+
+
+def site_parameters(function: 'Any', *, bound: 'bool') -> 'dict[int | str, str]':
+    """The parameters of ``function`` annotated with ``Site``, by position and by keyword.
+
+    Args:
+        function: A function, or a :class:`staticmethod` or :class:`classmethod` of one.
+        bound: Whether the call binds the first parameter, as ``self.f(...)`` does.
+
+    Returns:
+        Each such parameter's name, keyed by its position in the call and by its name.
+
+    """
+    if isinstance(function, (staticmethod, classmethod)):
+        bound = bound and isinstance(function, classmethod)
+        function = function.__func__
+    code = getattr(function, '__code__', None)
+    if code is None:
+        return {}
+    annotations = inspect.get_annotations(function)
+    names = code.co_varnames[:code.co_argcount + code.co_kwonlyargcount]
+    held = {}  # type: dict[int | str, str]
+    for index, name in enumerate(names):
+        if not names_site(annotations.get(name)):
+            continue
+        held[name] = name
+        if int(bound) <= index < code.co_argcount:
+            held[index - int(bound)] = name
+    return held
 
 
 def problems(tree: 'ast.Module', namespace: 'dict[str, Any]', candidates: 'Iterable[type]') -> 'list[str]':
@@ -77,52 +127,141 @@ def problems(tree: 'ast.Module', namespace: 'dict[str, Any]', candidates: 'Itera
 
     """
     found = []  # type: list[str]
-    candidates = tuple(candidates)
+    candidates = set(candidates)
 
-    def tables(node: 'ast.AST', scope: 'tuple[str, str] | None') -> 'list[tuple[str, RuleSet]]':
+    trees = {}  # type: dict[type, list[type]]
+    reached = {}  # type: dict[tuple[str, str], list[type]]
+
+    def reaching(scope: 'tuple[str, str] | None') -> 'list[type]':
+        """The candidates whose lookup of the scope's method reaches its class's."""
+        if scope is None:
+            return []
+        if scope not in reached:
+            base = namespace.get(scope[0])
+            if isinstance(base, type) and base not in trees:
+                below, seen = [base], {base}
+                for cls in below:  # NOTE: Grows as it runs, to walk each subclass once.
+                    for sub in type.__subclasses__(cls):
+                        if sub not in seen:
+                            seen.add(sub)
+                            below.append(sub)
+                trees[base] = below
+            reached[scope] = [cls for cls in (trees[base] if isinstance(base, type) else [])
+                              if (cls is base or cls in candidates) and owner(cls, scope[1]) is base]
+        return reached[scope]
+
+    def tables(node: 'ast.AST', scope: 'tuple[str, str] | None', aliases: 'Aliases') -> 'list[tuple[str, RuleSet]]':
+        if isinstance(node, ast.Name) and node.id in aliases:
+            return aliases[node.id]
         if isinstance(node, ast.Name) and isinstance(namespace.get(node.id), RuleSet):
             return [(node.id, namespace[node.id])]
         if isinstance(node, ast.Attribute) and node.attr == '_mimic' and isinstance(node.value, ast.Name) \
-                and node.value.id in ('self', 'cls') and scope is not None:
-            base = namespace.get(scope[0])
-            held = []
-            for cls in candidates:
-                if isinstance(base, type) and issubclass(cls, base) and owner(cls, scope[1]) is base:
-                    table = getattr(cls, '_mimic', None)
-                    if isinstance(table, RuleSet):
-                        held.append((f'{cls.__name__}._mimic', table))
-            return held
+                and node.value.id in ('self', 'cls'):
+            return [(f'{cls.__name__}._mimic', cls._mimic) for cls in reaching(scope)
+                    if isinstance(getattr(cls, '_mimic', None), RuleSet)]
+        if isinstance(node, ast.IfExp):
+            body, orelse = tables(node.body, scope, aliases), tables(node.orelse, scope, aliases)
+            return body + orelse if body and orelse else []
         return []
 
-    def visit(node: 'ast.AST', scope: 'tuple[str, str] | None', klass: 'str | None') -> 'None':
+    def callees(node: 'ast.Call', scope: 'tuple[str, str] | None') -> 'list[tuple[Any, bool]]':
+        func = node.func
+        if isinstance(func, ast.Name):
+            return [(namespace.get(func.id), False)]
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name):
+            if func.value.id in ('self', 'cls'):
+                return [(inspect.getattr_static(cls, func.attr, None), True) for cls in reaching(scope)]
+            module = namespace.get(func.value.id)
+            if inspect.ismodule(module):
+                return [(getattr(module, func.attr, None), False)]
+        return []
+
+    def check_call(node: 'ast.Call', scope: 'tuple[str, str] | None', aliases: 'Aliases') -> 'None':
+        name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, 'id', None)
+        given = {}  # type: dict[int | str, ast.expr]
+        for index, arg in enumerate(node.args):
+            if isinstance(arg, ast.Starred):
+                break
+            given[index] = arg
+        given.update((keyword.arg, keyword.value) for keyword in node.keywords if keyword.arg is not None)
+        sites = {}  # type: dict[int | str, str]
+        for function, bound in callees(node, scope):
+            sites.update(site_parameters(function, bound=bound))
+        for where in sorted({where for where in sites if where in given}, key=str):
+            arg = given[where]
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                found.append(f'{node.lineno}: {name} takes a str site')
+            elif tables(arg, scope, aliases):
+                found.append(f'{node.lineno}: {name} takes a bare table')
+        if name == 'engine_verdict' and len(node.args) > 1 and isinstance(node.args[1], ast.Constant) \
+                and isinstance(node.args[1].value, str):
+            found.append(f'{node.lineno}: engine_verdict takes a site after its table')
+
+    def bind(function: 'ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda', scope: 'tuple[str, str] | None',
+             aliases: 'Aliases') -> 'Aliases':
+        """The aliases in ``function``: those of its enclosing scopes, and each local it
+        binds only to tables, less the names it binds otherwise."""
+        held = {name: value for name, value in aliases.items()
+                if name not in {arg.arg for arg in ast.walk(function.args) if isinstance(arg, ast.arg)}}
+        if isinstance(function, ast.Lambda):
+            return held
+        values = {}  # type: dict[int, ast.expr]
+        for node in ast.walk(function):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                values[id(node.targets[0])] = node.value
+            elif isinstance(node, (ast.AnnAssign, ast.NamedExpr)) and isinstance(node.target, ast.Name) \
+                    and node.value is not None:
+                values[id(node.target)] = node.value
+        bound = {}  # type: dict[str, list[tuple[str, RuleSet]] | None]
+        for node in ast.walk(function):
+            names = []  # type: list[tuple[str, ast.expr | None]]
+            if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+                names = [(node.id, values.get(id(node)))]
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node is not function:
+                names = [(node.name, None)]
+            elif isinstance(node, ast.alias):
+                names = [((node.asname or node.name).partition('.')[0], None)]
+            elif isinstance(node, (ast.Global, ast.Nonlocal)):
+                names = [(name, None) for name in node.names]
+            elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name:
+                names = [(node.name, None)]
+            elif isinstance(node, ast.MatchMapping) and node.rest:
+                names = [(node.rest, None)]
+            for name, value in names:
+                resolved = [] if value is None else tables(value, scope, held)
+                previous = bound.get(name, [])
+                bound[name] = previous + resolved if resolved and previous is not None else None
+        for name, value in bound.items():
+            held.pop(name, None)
+            if value:
+                held[name] = value
+        return held
+
+    def visit(node: 'ast.AST', scope: 'tuple[str, str] | None', klass: 'str | None', aliases: 'Aliases') -> 'None':
         if isinstance(node, ast.ClassDef) and klass is None and scope is None:
             for child in node.body:
-                visit(child, None, node.name)
+                visit(child, None, node.name, aliases)
             return
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and klass is not None and scope is None:
             scope = (klass, node.name)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'engine_verdict':
-            first = node.args[0] if node.args else None
-            if isinstance(first, ast.Constant) and isinstance(first.value, str):
-                found.append(f'{node.lineno}: engine_verdict takes a str site')
-            elif first is not None and tables(first, scope):
-                found.append(f'{node.lineno}: engine_verdict takes a bare table')
-            if len(node.args) > 1 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
-                found.append(f'{node.lineno}: engine_verdict takes a site after its table')
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            aliases = bind(node, scope, aliases)
+        if isinstance(node, ast.Call):
+            check_call(node, scope, aliases)
         key = None  # type: Any
         if isinstance(node, ast.Attribute) and not node.attr.startswith('_') and node.attr != 'get':
             key = node.attr
         elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant):
             key = node.slice.value
         if key is not None:
-            for name, table in tables(node.value, scope):
+            for name, table in tables(node.value, scope, aliases):
                 if key not in table:
                     found.append(f'{node.lineno}: {name} has no site {key!r}')
         for child in ast.iter_child_nodes(node):
-            visit(child, scope, klass)
+            visit(child, scope, klass, aliases)
 
     for stmt in tree.body:
-        visit(stmt, None, None)
+        visit(stmt, None, None, {})
     return found
 
 
@@ -139,7 +278,8 @@ def classes() -> 'list[type]':
 
 
 class TestFixture(unittest.TestCase):
-    """The checks report a misspelt site, and read this tree."""
+    """The checks report a misspelt site and a site passed as a :class:`str` or a bare
+    table, through a local alias too, and read this tree."""
 
     SOURCE = textwrap.dedent('''
         from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
@@ -147,11 +287,24 @@ class TestFixture(unittest.TestCase):
         class Base:
             def read(self):
                 return engine_verdict(self._mimic.tlv_tpye), engine_verdict(self._mimic.tlv_type)
+            @classmethod
+            def conform(cls, rule: 'Site', message: 'str'): ...
+            def plain(self, message: 'str'): ...
+            def alias(self):
+                m = self._mimic
+                return m.tlv_tpye, self.conform('tlv_type', 'x'), self.conform(m, 'x'), self.plain('x')
         class Member(Base):
             _mimic = T
         def read():
             return (engine_verdict(T.tlv_tpye), engine_verdict(T['fdi']), engine_verdict(T.fid),
                     engine_verdict(T, 'tlv_type'), engine_verdict('tlv_type'), engine_verdict(T))
+        def helper(code, site: 'Site | None', *, other: 'Site' = None): ...
+        def call(code):
+            m = T
+            k = T
+            n = T if code else None
+            k = None
+            return helper(1, 'fid', other=m), helper(1, T.fid, other='fid'), m.fdi, n.fdi, k.fdi
     ''')
 
     def test_misspelt_sites_are_reported(self) -> 'None':
@@ -160,12 +313,19 @@ class TestFixture(unittest.TestCase):
         found = problems(ast.parse(self.SOURCE), namespace, [namespace['Base'], namespace['Member']])
         self.assertEqual(found, [
             "6: Member._mimic has no site 'tlv_tpye'",
-            "10: T has no site 'tlv_tpye'",
-            "10: T has no site 'fdi'",
-            '11: engine_verdict takes a bare table',
-            '11: engine_verdict takes a site after its table',
-            '11: engine_verdict takes a str site',
-            '11: engine_verdict takes a bare table',
+            "12: Member._mimic has no site 'tlv_tpye'",
+            '12: conform takes a str site',
+            '12: conform takes a bare table',
+            "16: T has no site 'tlv_tpye'",
+            "16: T has no site 'fdi'",
+            '17: engine_verdict takes a bare table',
+            '17: engine_verdict takes a site after its table',
+            '17: engine_verdict takes a str site',
+            '17: engine_verdict takes a bare table',
+            '24: helper takes a str site',
+            '24: helper takes a bare table',
+            '24: helper takes a str site',
+            "24: T has no site 'fdi'",
         ])
 
     def test_reads_this_tree(self) -> 'None':
@@ -174,7 +334,7 @@ class TestFixture(unittest.TestCase):
 
 
 class TestCalls(unittest.TestCase):
-    """No ``engine_verdict`` call passes a :class:`str` or a bare table."""
+    """No call passes a :class:`str` or a bare table as a ``Site``."""
 
     def test_calls(self) -> 'None':
         candidates = classes()
@@ -182,7 +342,7 @@ class TestCalls(unittest.TestCase):
         for name, path, tree in modules():
             namespace = vars(importlib.import_module(name))
             found.extend(f'{path.relative_to(ROOT)}:{problem}' for problem in problems(tree, namespace, candidates)
-                         if 'engine_verdict' in problem)
+                         if ' takes ' in problem)
         self.maxDiff = None
         self.assertEqual(found, [])
 
@@ -198,7 +358,7 @@ class TestSites(unittest.TestCase):
             namespace = vars(importlib.import_module(name))
             count += 1
             found.extend(f'{path.relative_to(ROOT)}:{problem}' for problem in problems(tree, namespace, candidates)
-                         if 'engine_verdict' not in problem)
+                         if ' takes ' not in problem)
         self.assertGreater(count, 0)
         self.maxDiff = None
         self.assertEqual(found, [])
