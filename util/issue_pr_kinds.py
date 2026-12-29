@@ -125,8 +125,8 @@ def body(kinds_text: 'str', run_url: 'str') -> 'str':
     text = re.sub(r'(?m)^(- \[ \] .*\[changelog entry\].*)$', r'\1 — N/A — centralised in #657', text)
     description = (f'Regenerated `{PATH}` from the tracker with `python util/issue_pr_kinds.py`, up to #{newest}, '
                    'so `tests/project/test_docs_issue_pr_roles_1103_unit.py` checks every role citing a number '
-                   f'up to it. Opened by the Issue and PR Kinds workflow ({run_url}); a later run force-pushes '
-                   'this branch, so edit `main` rather than this branch.')
+                   'up to it. Opened by the Issue and PR Kinds workflow' + (f' ({run_url})' if run_url else '') +
+                   '; a later run force-pushes this branch, so edit `main` rather than this branch.')
     placeholder = re.search(r'(?m)^&emsp; Explanation of your \*pull request\*.*$', text)
     if placeholder is None:
         return text.rstrip('\n') + '\n\n' + description + '\n'

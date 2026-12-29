@@ -260,6 +260,13 @@ class TestHandBack(_Events):
                 self.assertEqual(fake.patches, want)
                 self.assertEqual(fake.queries, [('pullRequest', 3637)] + [('issue', 3630)] * (len(want) - 1))
 
+    def test_a_missing_line_hands_nothing_back(self) -> None:
+        fake = FakeRest([pull(3637, merged=False, current=V111), issue(3634, state='open', reason=None, current=V111)],
+                        found=(V19_CLOSED, V111), pulls={3637: branches('main', closes=(3634,))})
+        _, out = self.run_main(['--item', '3637'], fake)
+        self.assertEqual((fake.patches, out), ([(3637, None)],
+                                               "#3637: remove milestone 'PyPCAPKit v1.11'\n1 of 1 item(s) changed\n"))
+
     def test_no_open_milestone_warns_and_keeps_it(self) -> None:
         fake = FakeRest([pull(3637, merged=False, current=V110_CLOSED),
                          issue(3634, state='open', reason=None, current=V110_CLOSED)],

@@ -194,9 +194,12 @@ until then, with the commit's UTC date, as ``date-released`` (JarryShaw/DictDump
 
 The entry is dated before the release starts, since the release ships its run's commit,
 whose :file:`CHANGELOG.md` the source distribution carries and the release body leads
-with. Nothing fails an undated entry, as ``github``'s "Select release body" step only
-warns (below), but :file:`tests/project/test_changelog_md.py` fails a half-dated one,
-where a version's line disagrees with its page's title or :file:`CHANGELOG.md` is stale.
+with. :file:`tests/project/test_bump_version.py`'s
+``test_the_citation_dates_its_version_as_the_changelog_does`` fails where the entry of
+the version :file:`CITATION.cff` cites is not dated with its ``date-released``, while
+``github``'s "Select release body" step only warns (below), and
+:file:`tests/project/test_changelog_md.py` fails a half-dated one, where a version's
+line disagrees with its page's title or :file:`CHANGELOG.md` is stale.
 
 **An** ``X.Y.0`` **release's commit also moves the supported versions in**
 :file:`SECURITY.md` (:issue:`3892`): the ``current stable`` row names the new ``X.Y.x``

@@ -505,7 +505,15 @@ class ExtlinksRoleTests(ChangelogTreeMixin, unittest.TestCase):
         self.assertEqual(changelog_md.extlink('raw', '7', table),
                          '[https://example.org/r/7](https://example.org/r/7)')
 
+    def test_the_conf_py_reader_finds_a_table_assigned_with_other_names(self) -> None:
+        conf = pathlib.Path(tempfile.mkdtemp()) / 'conf.py'
+        self.addCleanup(shutil.rmtree, conf.parent, True)
+        conf.write_text("extlinks = links = {'bug': ('https://example.org/b/%s', 'bug %s')}\n", encoding='utf-8')
+
+        self.assertEqual(changelog_md.read_extlinks(conf), {'bug': ('https://example.org/b/%s', 'bug %s')})
+
     def test_the_constant_has_not_drifted_from_conf_py(self) -> None:
+        self.assertEqual(changelog_md.CONF, ROOT / 'docs' / 'source' / 'conf.py')
         if not changelog_md.CONF.is_file():
             self.skipTest(f'{changelog_md.CONF} is absent (docs/ is pruned from a source tarball)')
 
@@ -762,6 +770,7 @@ class ResidualMarkupTests(ChangelogTreeMixin, unittest.TestCase):
     def test_a_definition_list_is_fatal(self) -> None:
         # docutils reads a line indented under a paragraph's line as a definition, which no rule converts.
         self._reject('\nA term\n  its definition.\n', 'definition list')
+        self._reject('\n.. [2] A note.\n\n   A term\n     its definition.\n', 'definition list')
 
     def test_an_indented_block_is_fatal(self) -> None:
         # docutils reads a block indented other than to a bullet's text or a footnote's body as a block
@@ -859,6 +868,13 @@ class ComplaintLocationTests(ChangelogTreeMixin, unittest.TestCase):
             assert found is not None
             numbers.append(int(found.group(1)))
         return numbers
+
+    def test_a_block_quote_cites_its_own_line(self) -> None:
+        entry = ENTRY + '\nA paragraph.\n\n  Quoted.\n\nMore prose.\n'
+
+        number, = self.cited(self.complaints(entry))
+
+        self.assertEqual(entry.split('\n')[number - 1], '  Quoted.')
 
     def test_a_cited_line_holds_the_construct_it_was_cited_for(self) -> None:
         entry = padded_entry('and then :term:`sys.modules` at the very end.')

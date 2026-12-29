@@ -114,6 +114,12 @@ class TestReadVersion(unittest.TestCase):
         path = self.write("raise SystemExit('ran')\nimport nonexistent\n__version__ = '3.1.4'\n")
         self.assertEqual(milestone.read_version(path), '3.1.4')
 
+    def test_any_target_of_an_assignment(self) -> None:
+        # Beside assignments to an attribute, an item and several names, and one naming it among other names.
+        path = self.write("import os\nos.sep = '/'\nos.environ['X'] = '1'\nfirst, second = 1, 2\n"
+                          "__version__ = VERSION = '3.1.4'\n")
+        self.assertEqual(milestone.read_version(path), '3.1.4')
+
     def test_only_a_top_level_string(self) -> None:
         # #4360: a constant other than a string is no version either.
         for text in ("def f():\n    __version__ = '1.0'\n", "__version__ = VERSION\n", "version = '1.0'\n",
@@ -243,6 +249,8 @@ class FakeRest:
                 nodes = {'nodes': self.closed_by(number)}
                 return {'data': {'repository': {'issue': {'closedByPullRequestsReferences': nodes}}}}
             self.queries.append(('pullRequest', number))
+            # GitHub resolves no pullRequest for an issue's number, and the query fails.
+            assert self.items[number].get('pull_request') is not None, f'#{number} is an issue'
             return {'data': {'repository': {'pullRequest': dict(self.pulls.get(number, branches()), number=number)}}}
         assert method == 'GET', method
         self.gets.append(path)
@@ -683,6 +691,9 @@ class TestRateLimit(unittest.TestCase):
                          (429, {'retry-after': '7'}, '{"message":"Too Many Requests"}'))
         self.assertEqual(milestone.split_response('{"a": 1}'), (0, {}, '{"a": 1}'))
         self.assertEqual(milestone.split_response(''), (0, {}, ''))
+        # Half a response, with a status line and no blank line, or a blank line and no status line.
+        self.assertEqual(milestone.split_response('HTTP/2.0 200 OK\r\nA: b'), (0, {}, 'HTTP/2.0 200 OK\r\nA: b'))
+        self.assertEqual(milestone.split_response('{"a": 1}\n\n{}'), (0, {}, '{"a": 1}\n\n{}'))
 
 
 class TestWorkflow(unittest.TestCase):
