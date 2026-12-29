@@ -25,6 +25,6 @@ pyshark==0.6
 # a build into a compile -- it publishes cp311 manylinux wheels for both aarch64
 # and x86_64, so neither architecture needs a compiler for it.
 lxml==6.2.1
-termcolor==3.3.0
+termcolor==3.4.0
 appdirs==1.4.4
 packaging==26.4
