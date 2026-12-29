@@ -116,6 +116,18 @@ class ProjectPinRuleTests(unittest.TestCase):
             'import_module, computed': 'import importlib\ndef f(name):\n    importlib.import_module(name)\n',
             'mock.patch target': 'from unittest import mock\n@mock.patch("pcapkit.utilities.logging.logger")\n'
                                  'def test(_):\n    pass\n',
+            # #4360: a target passed by keyword names it as one passed first does.
+            'mock.patch target by keyword': 'from unittest import mock\n'
+                                            '@mock.patch(target="pcapkit.utilities.logging.logger")\n'
+                                            'def test(_):\n    pass\n',
+            'find_spec by keyword': 'import importlib.util\n'
+                                    'SPEC = importlib.util.find_spec(name="pcapkit.foundation")\n',
+            'run_module by keyword': 'import runpy\nrunpy.run_module(mod_name="pcapkit")\n',
+            # #4360: the module runpy runs, and the one -m runs a name holds.
+            'run_module': 'import runpy\nrunpy.run_module("pcapkit")\n',
+            'run_module, computed': 'import runpy\ndef f(name):\n    runpy.run_module(name, run_name="__main__")\n',
+            '-m held by a name': 'import subprocess, sys\nMODULE = "pcapkit"\n'
+                                 'subprocess.run([sys.executable, "-m", MODULE])\n',
             '-m in a child': 'import subprocess, sys\nsubprocess.run([sys.executable, "-m", "pcapkit"])\n',
             '-c in a child': 'import subprocess, sys\nSCRIPT = "import pcapkit"\n'
                              'subprocess.run([sys.executable, "-c", SCRIPT])\n',
@@ -381,6 +393,12 @@ class ProjectPinRuleTests(unittest.TestCase):
             '_two_names_holder': ('OTHER = "pass"\nSCRIPT = "import pcapkit"\n',
                                   'import subprocess, sys\nfrom tests._two_names_holder import OTHER, SCRIPT\n'
                                   'subprocess.run([sys.executable, "-c", SCRIPT])\n', True),
+            # #4360: a name the module also assigns holds what the helper binds too, since which binding runs is
+            # not read.
+            '_reassigned_holder': ('SCRIPT = "import pcapkit"\n',
+                                   'import os, subprocess, sys\nfrom tests._reassigned_holder import SCRIPT\n'
+                                   'if os.name == "nt":\n    SCRIPT = "pass"\n'
+                                   'subprocess.run([sys.executable, "-c", SCRIPT])\n', True),
             '_renamed_holder': ('SCRIPT = "import pcapkit"\n',
                                 'import subprocess, sys\nfrom tests._renamed_holder import SCRIPT as S\n'
                                 'subprocess.run([sys.executable, "-c", S])\n', True),
@@ -677,6 +695,9 @@ class ProjectPinRuleTests(unittest.TestCase):
             'a computed find_spec target': 'import importlib.util\nNAME = "j" + "son"\n'
                                            'SPEC = importlib.util.find_spec(NAME)\n',
             'another module run with -m': 'import subprocess, sys\nsubprocess.run([sys.executable, "-m", "pip"])\n',
+            # #4360: a literal target passed by keyword is read, not taken for a computed one.
+            'another module imported by keyword': 'import importlib\nimportlib.import_module(name="json")\n',
+            'another module run by keyword': 'import runpy\nrunpy.run_module(mod_name="json")\n',
             'the package named in a list': 'ARGS = ["--name", "pcapkit"]\n',
         }
         for label, source in cases.items():

@@ -764,12 +764,14 @@ class ResidualMarkupTests(ChangelogTreeMixin, unittest.TestCase):
         self._reject('\nA term\n  its definition.\n', 'definition list')
 
     def test_an_indented_block_is_fatal(self) -> None:
-        # docutils reads a block indented other than to a bullet's text as a block quote, which no rule converts.
+        # docutils reads a block indented other than to a bullet's text or a footnote's body as a block
+        # quote, which no rule converts.
         cases = {
             'an indented paragraph': '\nA paragraph.\n\n  An indented one.\n',
             'an indented bullet under a paragraph': '\nA paragraph.\n\n  * An indented bullet.\n',
             "a paragraph deeper than a bullet's text": '\n* A bullet.\n\n    A deeper paragraph.\n',
             "a paragraph deeper than a footnote's body": '\n.. [2] A note\n   wraps.\n\n     A deeper paragraph.\n',
+            'four columns under [^a]:, since only a digit label is a footnote': '\n[^a]: A note.\n\n    later\n',
         }
         for name, tail in cases.items():
             with self.subTest(name):

@@ -3686,16 +3686,41 @@ def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
     return frozenset(found)
 
 
+def _fromlist(node: 'ast.Call', own: 'str', runners: 'Mapping[str, frozenset[str]]') -> 'Optional[tuple[str, ...]]':
+    """The names of the ``fromlist`` ``node`` gives ``__import__``, by position or keyword, as :func:`_spelt` spells
+    them, as JarryShaw/DictDumper@620ae67 reads them (#4360): ``()`` for none, a false constant or a call of another
+    runner (``runners``, the :func:`~tests._tiers.call_aliases` of :data:`_MODULE_RUNNERS`); :data:`None` where it
+    is given ``*`` or ``**``, a ``level`` but ``0``, or a ``fromlist`` other than a list or tuple display of names it
+    spells, ``'*'`` not among them."""
+    if '__import__' not in _tiers.referenced(node.func, _MODULE_RUNNERS, runners):
+        return ()
+    if any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+            keyword.arg is None for keyword in node.keywords):
+        return None
+    level, listed = _argument(node, 4, 'level'), _argument(node, 3, 'fromlist')
+    if level is not None and not (isinstance(level, ast.Constant) and level.value == 0):
+        return None
+    if listed is None or isinstance(listed, ast.Constant) and not listed.value:
+        return ()
+    if not isinstance(listed, (ast.List, ast.Tuple)):
+        return None
+    names = tuple(name for name in (_spelt(element, own) for element in listed.elts)
+                  if name is not None and name != '*')
+    return names if len(names) == len(listed.elts) else None
+
+
 @functools.lru_cache(maxsize=None)
 def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     """The names of the module ``tree`` is, ``own`` the last part of its name, that another module of this
     repository it runs may set on it (:func:`_set_on`), ``*`` standing for any, as JarryShaw/DictDumper@ef0b736
     reads them (#4319): one an absolute import or a string naming a module of this repository runs, a target of
     ``patch``, ``patch.multiple`` or ``patch.dict`` and what :data:`_IMPORTERS` or ``runpy.run_module`` is given
-    :func:`spelt in place <_spelt>` too, as JarryShaw/DictDumper@34a23e8 reads them (#4342), and one those import
-    in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
-    spelling it where a relative import, whose package is not known here, or an import as the module is imported by
-    a name the scan cannot spell or a relative one runs. Any where :func:`_blind` holds and an import or a string
+    :func:`spelt in place <_spelt>` too, as JarryShaw/DictDumper@34a23e8 reads them (#4342), each name of
+    ``__import__``'s ``fromlist`` under it too (:func:`_fromlist`, #4360), and one those import in turn
+    (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one spelling it
+    where a relative import, whose package is not known here, ``__import__`` given a ``level`` or a ``fromlist``
+    :func:`_fromlist` cannot read, or an import as the module is imported by a name the scan cannot spell or a
+    relative one runs. Any where :func:`_blind` holds and an import or a string
     (:func:`_string_imports`) reaches this repository, where a module an import runs cannot be read, or, where a
     module spells ``own``, where one on the way cannot (#4325); so one only a string names, unread, sets nothing
     where none spells it. An import on the way by a name the scan cannot spell is not followed."""
@@ -3719,15 +3744,21 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     for node in _walked(tree):  # a target spelt in place, as JarryShaw/DictDumper@34a23e8 reads it (#4342)
         if isinstance(node, ast.Call) and _tiers.referenced(node.func, _MODULE_RUNNERS, runners):
             named = _spelt(_constant_of(_argument(node, 0, 'name') or _argument(node, 0, 'mod_name'), bound), own)
+            listed = _fromlist(node, own, runners) or ()
         elif isinstance(node, ast.Call) and _patch_method(node, patchers) in ('', 'multiple', 'dict'):
             named = _spelt(_argument(node, 0, 'in_dict' if _patch_method(node, patchers) == 'dict' else 'target'), own)
+            listed = ()
         else:
             continue
         if named is not None and re.fullmatch(r'\w+(?:[.:]\w+)*', named):
-            roots |= _module_files(tuple(named.replace(':', '.').split('.')))
-    unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _MODULE_RUNNERS, runners) and (_spelt(
+            parts = tuple(named.replace(':', '.').split('.'))
+            roots |= _module_files(parts)
+            for name in listed:
+                roots |= _module_files((*parts, *name.split('.')))  # each name of __import__'s fromlist (#4360)
+    unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _MODULE_RUNNERS, runners) and ((_spelt(
         _constant_of(_argument(node, 0, 'name') or _argument(node, 0, 'mod_name'), bound), own) or '.').startswith(
-            '.') for node in _import_walk(tree))  # one unspelt or relative (#4342)
+            '.') or _fromlist(node, own, runners) is None)  # or given a level or a fromlist unread (#4360)
+        for node in _import_walk(tree))  # one unspelt or relative (#4342)
     for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -3784,7 +3815,7 @@ def _repository_imports(tree: 'ast.Module') -> 'frozenset[pathlib.Path]':
 def _string_imports(tree: 'ast.Module', own: 'str') -> 'dict[Optional[str], frozenset[tuple[str, ...]]]':
     """The dotted names of this repository a call of :data:`_IMPORTERS` in ``tree`` is given a string spelling
     (:func:`_spelt`), by the name an assignment binds its result to, :data:`None` for none, as ``pcapkit =
-    importlib.import_module('pcapkit')`` (#4325); ``__import__`` gives the first part."""
+    importlib.import_module('pcapkit')`` (#4325); ``__import__``, by another name too (#4360), gives the first part."""
     bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
     found = {}  # type: dict[Optional[str], set[tuple[str, ...]]]
     for node in _walked(tree):
@@ -3796,7 +3827,7 @@ def _string_imports(tree: 'ast.Module', own: 'str') -> 'dict[Optional[str], froz
         if not (spelt and re.fullmatch(r'\w+(?:\.\w+)*', spelt) and (
                 (_tiers.ROOT / parts[0]).is_dir() or (_tiers.ROOT / f'{parts[0]}.py').is_file())):
             continue
-        given = parts[:1] if _dotted(call.func).rpartition('.')[2] == '__import__' else parts
+        given = parts[:1] if '__import__' in _tiers.referenced(call.func, _IMPORTERS, importers) else parts
         targets = [target.id for target in node.targets if isinstance(target, ast.Name)] if call is not node else []
         for name in targets or [None]:
             found.setdefault(name, set()).add(given)
@@ -7516,8 +7547,8 @@ def _gate_scope(module: '_Module',
 def _parse(path: 'pathlib.Path') -> 'Optional[tuple[str, ast.Module]]':
     """The source of the module at ``path``, decoded by its encoding cookie as Python decodes it, and its tree;
     :data:`None` where it is gone, does not decode or does not parse, as JarryShaw/DictDumper@ef0b736 reads it,
-    parentheses nested past the parser's limit among them; a source nested too deep otherwise may raise, as a
-    :exc:`RecursionError` or :exc:`MemoryError`."""
+    indentation nested past the tokenizer's limit among them, and brackets from Python 3.9; a source nested too deep
+    otherwise, for :func:`ast.parse` or this scan, may raise, as a :exc:`RecursionError` or :exc:`MemoryError`."""
     try:
         with tokenize.open(path) as stream:
             source = stream.read()
@@ -7653,7 +7684,7 @@ def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
     settled = _scanned(source, _own_name(path)).settled
     imported = {}  # type: dict[str, str]
     for node in _scope_nodes(tree.body):
-        if isinstance(node, ast.ImportFrom) and node.module is not None:
+        if isinstance(node, ast.ImportFrom) and node.module is not None and not node.level:
             for alias in node.names:
                 if alias.name.startswith('HAS_') and alias.asname is None and alias.name in settled:
                     imported[alias.name] = node.module.replace('.', '/') + '.py'

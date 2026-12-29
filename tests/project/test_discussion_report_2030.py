@@ -486,15 +486,20 @@ class TestTheFailuresWarn(_FakeGitHub):
                 self.assertEqual(self.calls(), [])
 
     def test_a_bad_command_line_exits_2(self) -> None:
-        """A missing mode or status, or an unknown mode; an unknown status reads as ``failure`` (#4248)."""
+        """A missing mode, status, category, title or report (#4360), or an unknown mode; an unknown status reads as
+        ``failure`` (#4248)."""
         base = [sys.executable, '-B', str(SCRIPT), '--category', CATEGORY, '--title', TITLE,
                 '--report', str(self.report)]
-        for args in ((), ('--mode', 'scheduled'), ('--status', 'success'),
-                     ('--mode', 'nightly', '--status', 'success')):
-            with self.subTest(args=args):
+        full = [*base, '--mode', 'scheduled', '--status', 'success']
+        argvs = [[*base, *args] for args in ((), ('--mode', 'scheduled'), ('--status', 'success'),
+                                             ('--mode', 'nightly', '--status', 'success'))]
+        argvs += [full[:full.index(flag)] + full[full.index(flag) + 2:]
+                  for flag in ('--category', '--title', '--report')]
+        for argv in argvs:
+            with self.subTest(argv=argv[3:]):
                 if self.log_path.exists():
                     self.log_path.unlink()
-                result = subprocess.run([*base, *args], cwd=self.tmp, env=self.env(),  # nosec: B603
+                result = subprocess.run(argv, cwd=self.tmp, env=self.env(),  # nosec: B603
                                         capture_output=True, text=True, check=False, timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertEqual(self.calls(), [])

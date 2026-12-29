@@ -243,6 +243,19 @@ class TestTheReport(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done, self.report.read_text(encoding='utf-8'), self.output.read_text(encoding='utf-8')
 
+    def test_a_command_line_without_the_result_or_the_report_exits_2(self) -> None:
+        """#4360: before anything is read or written."""
+        env = {key: value for key, value in os.environ.items() if not key.startswith(('GITHUB_', 'GH_'))}
+        env.update(PATH=f'{self.root / "bin"}{os.pathsep}{env.get("PATH", "")}', GITHUB_REPOSITORY='o/r',
+                   GH_TOKEN='token', FAKE_ALERTS_LOG=str(self.log))
+        for argv in (['--report', str(self.report)], ['--result', 'success']):
+            with self.subTest(argv=argv):
+                done = subprocess.run([sys.executable, '-B', str(REPORTER), *argv],  # nosec: B603
+                                      env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
+                self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+                self.assertFalse(self.log.exists())
+                self.assertFalse(self.report.exists())
+
     def test_the_request(self) -> None:
         self.run_report([])
         [args] = [json.loads(line) for line in self.log.read_text(encoding='utf-8').splitlines()]

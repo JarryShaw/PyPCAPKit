@@ -2287,9 +2287,10 @@ it runs by path imports ``pcapkit``, or compares ``sys.version_info``,
 another name too: through a name that ``from subprocess import run as r`` or
 ``r = subprocess.run`` binds, unless the module binds it to anything else, and
 through ``getattr(subprocess, 'run')`` or ``(r := subprocess.run)``. A computed
-``importlib.import_module`` or ``__import__`` argument, or a ``.py`` name computed
-for a loader or a child process, counts as importing it, and so does a file that
-does not parse; a computed ``patch`` or ``find_spec`` target does not. Every pin is
+``importlib.import_module``, ``__import__`` or ``runpy.run_module`` argument, or a
+``.py`` name computed for a loader or a child process, counts as importing it, and
+so does a file that does not parse; a computed ``patch`` or ``find_spec`` target
+does not. Every pin is
 in the ``LATEST`` test tier (see `Test Tiers`_ above), and a ``tests/project``
 module marked ``__tier__ = 'ALL'`` is no pin. The modules that import
 ``pcapkit`` are no pins either; those the tiers send to ``latest`` run in a half
