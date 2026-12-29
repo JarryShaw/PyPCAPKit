@@ -813,6 +813,9 @@ UNRELATED = {
                                                  '4), and the octets ahead of a Neighbor Discovery '
                                                  "message's options (RFC 4861 sections 4.1 to 4.5), "
                                                  "and an MLDv1 message's length (RFC 2710 section 3)"),
+    'pcapkit/protocols/internet/icmpv6/mimic.py': ((16, 20), 'an IPv6 address is 16 octets, and the '
+                                                 'fixed part of an MLDv2 multicast address record '
+                                                 '20 (RFC 9777 section 5.2)'),
     'pcapkit/protocols/internet/icmpv6/protocol.py': ((6, 12, 16, 20, 24, 32), 'the IP version, an IPv6 '
                                                     'address of 16 octets, the 12 a PREF64 option '
                                                     'carries, the Route Information option sizes, the '

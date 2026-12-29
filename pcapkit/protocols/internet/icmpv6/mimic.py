@@ -11,17 +11,110 @@ tables for ICMPv6, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 import operator
 from typing import TYPE_CHECKING
 
+from pcapkit.const.icmpv6.nd_option import NDOption as Enum_NDOption
 from pcapkit.corekit.schema.der import der_size
-from pcapkit.protocols.internet.icmpv6.schema import \
-    AddressRegistrationOption as Schema_AddressRegistrationOption
-from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
-from pcapkit.protocols.internet.icmpv6.schema import _wireshark_additional_data
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
-    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+    from typing import Literal, Optional
 
-__all__ = ['MIMIC_RULES']
+    from pcapkit.corekit.fields.collections import LengthMismatch
+    from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
+    from pcapkit.protocols.internet.icmpv6.schema import \
+        AddressRegistrationOption as Schema_AddressRegistrationOption
+    from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
+    from pcapkit.protocols.internet.icmpv6.schema import NDOption
+
+__all__ = ['MIMIC_RULES', 'nd_option_length_mimic']
+
+
+def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
+    """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
+
+    Args:
+        data: Octets of a Report the data holds whole, past the 8 ahead of
+            its records: the records and the Additional Data
+            (:rfc:`9777#section-5.2.12`).
+        count: Number of Records.
+
+    Returns:
+        The octets past the ``count`` records ``dissect_mldrv2`` reads, as it
+        reads records on to the end of the message whatever Number of Records
+        counts, where a field of one past them runs past ``data``, ending the
+        frame "Malformed Packet"; otherwise ``-1`` (:issue:`3434`).
+
+    """
+    offset, length, index, start = 0, len(data), 0, -1
+    while offset < length:
+        if index == count:
+            start = offset
+        # NOTE: The 20 octets ahead of a record's sources (RFC 9777 section 5.2).
+        end = offset + 20
+        if end <= length:
+            end += 16 * int.from_bytes(data[offset + 2:offset + 4], 'big') + 4 * data[offset + 1]
+        if end > length:
+            return length - start if index >= count else -1
+        offset, index = end, index + 1
+    return -1
+
+
+def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
+                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
+    """Return what an engine does with an ND option whose Length disagrees with its fields.
+
+    Args:
+        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
+        option: Option unpacked schema, by its fields.
+        mismatch: How its Length disagrees with them.
+
+    Returns:
+        How ``OptionField._mimic_length`` frames and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
+        lists for each engine: Wireshark flags octets a long one leaves, but
+        reads an even Length's RDNSS (:issue:`3417`) or Source or Target
+        Address List option (:issue:`3416`) on to the end of the address it
+        ends inside, and an RSA Signature or Proxy Signature option's Reserved
+        and Key Hash whatever its Length (:issue:`3545`), each refused past
+        the message; and Scapy frames an option its classes fix
+        the fields of by them (:issue:`3296`), a Source or Target Link-Layer
+        Address option's among them, as
+        :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
+        reads it (:issue:`3415`), whether or not they run past the message
+        (:issue:`3517`), and an RDNSS option (:issue:`3407`) or an Address List
+        option (:issue:`3416`) of an even Length by its whole addresses, where
+        the area holds them, any other by its Length, silently. An RSA
+        Signature or Proxy Signature option of a Length short of its fields
+        reaches it as the
+        :class:`~pcapkit.protocols.internet.icmpv6.schema.UnknownOption` that
+        ``NDOptionField._read_by_length`` reads it as (:issue:`3545`).
+
+    .. versionadded:: 1.13.0
+
+       Moved here from :mod:`pcapkit.protocols.internet.icmpv6.schema` (:issue:`4338`).
+
+    """
+    listed = mismatch.declared > mismatch.fields and option.type in (
+        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+        Enum_NDOption.Target_Address_List,
+    )
+    if engine == 'wireshark':
+        if mismatch.past:
+            return 'refuse'
+        if listed:
+            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
+            return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
+        if mismatch.fields > mismatch.declared:
+            return 'accept'
+        return None
+    if engine == 'scapy':
+        fixed = option.type in (
+            Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
+            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
+            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
+        )
+        # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407);
+        # its classes' fixed fields are read whatever follows, so octets declared past a capture decide nothing (#3517).
+        return 'fields' if fixed or listed and mismatch.fields <= mismatch.left else 'accept'
+    return None
 
 
 def _wireshark_additional_data_short(schema: 'Schema_MLDv2Report') -> 'bool':
@@ -32,8 +125,7 @@ def _wireshark_additional_data_short(schema: 'Schema_MLDv2Report') -> 'bool':
 
     Returns:
         :data:`True` where ``dissect_mldrv2`` reads a record past the end of the
-        message, as :func:`~pcapkit.protocols.internet.icmpv6.schema._wireshark_additional_data`
-        counts it (:issue:`3434`).
+        message, as ``_wireshark_additional_data`` counts it (:issue:`3434`).
 
     """
     return _wireshark_additional_data(schema.__buffer__['records'] + schema.data, schema.num_records) >= 0
@@ -141,6 +233,9 @@ MIMIC_RULES = RuleSet(
     Rule('fixed_part_short', 'scapy', 'refuse'),
     Rule('node_information_short', 'scapy', 'refuse'),
     Rule('fixed_part_declared', 'wireshark', 'flag'),
+    # A Node Information message its frame declares short of its Nonce's end, which Scapy 2.8.0
+    # reads short, so its fields past the message read as cut (#3753).
+    Rule('nonce_declared', 'scapy', 'cut'),
     # A Neighbor Discovery or Inverse ND message's code, and an Inverse ND message missing a
     # required option.
     Rule('nd_code', ('wireshark', 'scapy'), 'accept'),
@@ -176,14 +271,49 @@ MIMIC_RULES = RuleSet(
     Rule('ilnp_locators', 'wireshark', 'accept'),
     # A Duplicate Address Request or Confirmation breaking a rule.
     Rule('duplicate_address', 'wireshark', 'accept'),
+    # A Duplicate Address Request's first octet, which ``dissect_icmpv6`` reads as a Status, so no
+    # message is an EDAR, and the options of either message, which it reads none of.
+    Rule('edar', 'wireshark', 'status'),
+    Rule('duplicate_address_options', 'wireshark', 'absent'),
+    # A Mobile Prefix Solicitation's options, which neither engine reads.
+    Rule('mps_options', ('wireshark', 'scapy'), 'absent'),
     # An MPL Control Message's code but 0.
     Rule('mpl_code', 'wireshark', 'flag'),
+    # An ND option of a message the capture cuts, which Scapy 2.8.0 reads from the octets captured as
+    # the whole message (#3450).
+    Rule('nd_captured', 'scapy', 'captured'),
+    # A Source or Target Link-Layer Address, which Scapy 2.8.0's ``SourceMACField`` reads as six
+    # octets whatever the Length (#3415), and an Address List or RDNSS option's addresses, which its
+    # ``IP6ListField.getfield`` reads by the whole addresses the message holds (#3417, #3450).
+    Rule('link_layer_address', 'scapy', 'fixed'),
+    Rule('nd_address_list', 'scapy', 'whole'),
+    # An RSA Signature or Proxy Signature option of a Length short of its fields, which Scapy 2.8.0
+    # reads by that Length as ``ICMPv6NDOptUnknown`` (#3545).
+    Rule('nd_signature_short', 'scapy', 'unknown'),
+    # A DNS Search List option the message its frame declares ends inside the names and padding of,
+    # which tshark 5.0.1 reads as cut there (#3524).
+    Rule('dnssl_names', 'wireshark', 'cut'),
+    # A Home Agent Address Discovery Reply's addresses, which Scapy 2.8.0's ``IP6ListField`` reads
+    # from the octets captured as the whole message.
+    Rule('haad_address_list', 'scapy', 'captured'),
     # An Address List or RDNSS option length, a Trust Anchor pad length, and a DNSSL domain name
     # over its limit.
     Rule('address_list_length', ('wireshark', 'scapy'), 'accept'),
     Rule('trust_anchor_pad', 'wireshark', 'refuse'),
     Rule('rdnss_length', ('wireshark', 'scapy'), 'accept'),
     Rule('dnssl_name_length', 'scapy', 'accept'),
+    # An MLD Query the capture cuts short of MLDv2's 28 octets, which Scapy 2.8.0's
+    # ``_IPv6GuessPayload`` reads as MLDv1's by the octets captured (#3471).
+    Rule('mld_query_version', 'scapy', 'captured'),
+    # MLDv2 source lists, which Scapy 2.8.0's ``IP6ListField.getfield`` reads by their whole
+    # addresses, of the octets captured where the capture cuts the message (#3407, #3414, #3436).
+    Rule('mld_sources', 'scapy', 'whole'),
+    # An MLDv2 record's Aux Data Len, which Scapy 2.8.0's ``StrLenField`` counts in octets (#3435),
+    # leaving the octets of a source the list ends inside to the next layer (#3414).
+    Rule('mld_aux_data', 'scapy', 'octets'),
+    # MLDv2 records, which Scapy 2.8.0 reads as the data holds them, the octets past them a ``Raw``,
+    # so records counted past the data are no cut (#3434, #3471).
+    Rule('mld_records', 'scapy', 'raw'),
     # MLDv2 sources past the message.
     Rule('mld_num_sources', 'wireshark', 'refuse'),
     Rule('mld_num_sources', 'scapy', 'accept'),

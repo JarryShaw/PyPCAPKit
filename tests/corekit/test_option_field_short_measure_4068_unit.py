@@ -121,8 +121,8 @@ class MeasureTests(unittest.TestCase):
     def test_nd_options_on_their_own(self) -> None:
         """The cases of #4068 through :func:`nd_option_length_mimic`, which refuses them for ``past``."""
         from pcapkit.corekit.fields.collections import LengthMismatch
-        from pcapkit.protocols.internet.icmpv6.schema import (NDOption, NDOptionField, nd_option_length_mimic,
-                                                              nd_option_octets)
+        from pcapkit.protocols.internet.icmpv6.mimic import nd_option_length_mimic
+        from pcapkit.protocols.internet.icmpv6.schema import NDOption, NDOptionField, nd_option_octets
         from pcapkit.protocols.schema import Schema, schema_final
         from pcapkit.utilities.exceptions import ProtocolError
 
