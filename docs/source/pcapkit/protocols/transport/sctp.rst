@@ -224,7 +224,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        computes it, as :rfc:`9260` has it, only where the field is left out,
        and builds one given, zeros too, as given (:file:`scapy/layers/sctp.py`)
    * - SCTP, a chunk's Length,
-       :func:`~pcapkit.protocols.transport.sctp.schema.chunk_length_mimic`
+       :func:`~pcapkit.protocols.transport.sctp.mimic.chunk_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>`, the Length padded to 4 octets (:rfc:`9260#section-3.2`)
    * -
@@ -249,9 +249,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        :mod:`pcapkit` does not follow, as it frames the chunks by their
        Lengths (:file:`scapy/layers/sctp.py`, :file:`scapy/packet.py`)
    * - SCTP, a parameter's or error cause's Length,
-       :func:`~pcapkit.protocols.transport.sctp.schema.parameter_length_mimic`,
-       :func:`~pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`
-       and :func:`~pcapkit.protocols.transport.sctp.schema.cause_length_mimic`
+       :func:`~pcapkit.protocols.transport.sctp.mimic.parameter_length_mimic`,
+       :func:`~pcapkit.protocols.transport.sctp.mimic.heartbeat_parameter_length_mimic`
+       and :func:`~pcapkit.protocols.transport.sctp.mimic.cause_length_mimic`
      - unset
      - as for a chunk (:rfc:`9260#section-3.2.1`)
    * -
@@ -387,6 +387,15 @@ Header Schemas
 --------------
 
 .. module:: pcapkit.protocols.transport.sctp.schema
+
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.transport.sctp.schema.chunk_length_mimic``,
+   ``pcapkit.protocols.transport.sctp.schema.parameter_length_mimic``,
+   ``pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`` and
+   ``pcapkit.protocols.transport.sctp.schema.cause_length_mimic``, no longer
+   defined or exported there; import them from
+   :mod:`pcapkit.protocols.transport.sctp.mimic` (:issue:`4338`).
 
 .. versionremoved:: 1.6.0
 
@@ -630,10 +639,6 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.padding_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.pre_pack_padding
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.padded_length
-.. autofunction:: pcapkit.protocols.transport.sctp.schema.chunk_length_mimic
-.. autofunction:: pcapkit.protocols.transport.sctp.schema.parameter_length_mimic
-.. autofunction:: pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic
-.. autofunction:: pcapkit.protocols.transport.sctp.schema.cause_length_mimic
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.bounded
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.nested_length
 .. autofunction:: pcapkit.protocols.transport.sctp.schema.raw_padding_length
@@ -863,6 +868,21 @@ Data Models
 .. autoclass:: pcapkit.protocols.transport.sctp.data.ProtocolViolationCause
    :members:
    :show-inheritance:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.transport.sctp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autofunction:: pcapkit.protocols.transport.sctp.mimic.chunk_length_mimic
+
+.. autofunction:: pcapkit.protocols.transport.sctp.mimic.parameter_length_mimic
+
+.. autofunction:: pcapkit.protocols.transport.sctp.mimic.heartbeat_parameter_length_mimic
+
+.. autofunction:: pcapkit.protocols.transport.sctp.mimic.cause_length_mimic
 
 .. rubric:: Footnotes
 

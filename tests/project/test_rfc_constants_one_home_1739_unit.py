@@ -951,6 +951,8 @@ UNRELATED = {
     'pcapkit/protocols/transport/dccp/schema.py': ((6,), 'a 48-bit DCCP sequence or '
                                                    'acknowledgement number, and a Timestamp Echo '
                                                    'option without its Elapsed Time'),
+    'pcapkit/protocols/transport/sctp/mimic.py': ((16,), 'the fixed part of a SACK chunk, 16 octets '
+                                                 '(RFC 9260 section 3.3.4)'),
     'pcapkit/protocols/transport/sctp/protocol.py': ((12, 16, 20), 'SCTP chunk and parameter sizes'),
     'pcapkit/protocols/transport/sctp/schema.py': ((6, 16, 20), 'SCTP chunk and parameter sizes, '
                                                   'and a flag bit'),
@@ -960,7 +962,7 @@ UNRELATED = {
     'pcapkit/protocols/transport/tcp/schema.py': ((6, 16, 28), 'TCP and MPTCP option sizes, and '
                                                  'the MP_ADD_ADDR lengths'),
     'pcapkit/toolkit/dpkt.py': ((12,), 'the SCTP common header length (RFC 9260 section 3.1)'),
-    'pcapkit/toolkit/pcap.py': ((6, 9), 'SCTP chunk types Scapy has a class for (#3230)'),
+    'pcapkit/toolkit/mimic.py': ((6, 9), 'SCTP chunk types Scapy has a class for (#3230)'),
     'pcapkit/toolkit/pyshark.py': ((6, 9, 20, 24, 28), 'Wireshark encapsulation numbers mapped '
                                    'to link types'),
 }

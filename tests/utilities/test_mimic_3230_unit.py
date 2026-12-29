@@ -181,7 +181,7 @@ class SCTPStopTests(unittest.TestCase):
             self.assertEqual(got, SCTP_EXPECTED['scapy'])
 
     def test_the_set_is_scapy_2_8_0s(self) -> None:
-        from pcapkit.toolkit.pcap import _SCAPY_SCTP_CHUNKS
+        from pcapkit.toolkit.mimic import _SCAPY_SCTP_CHUNKS
 
         self.assertEqual(_SCAPY_SCTP_CHUNKS, SCAPY_CHUNKS)
 
@@ -191,13 +191,13 @@ class SCTPStopTests(unittest.TestCase):
         from scapy.config import conf
         from scapy.layers.sctp import SCTP
 
-        from pcapkit.toolkit.pcap import _SCAPY_SCTP_CHUNKS
+        from pcapkit.toolkit.mimic import _SCAPY_SCTP_CHUNKS
 
         # NOTE: held to the release CI pins alone, so a bump of the pin re-checks the set (#3404).
         skip_unless_pinned(self, 'scapy', VERSION)
         known = {code for code in range(256)
                  if SCTP().default_payload_class(chunk(code)) is not conf.raw_layer}
-        self.assertEqual(known, _SCAPY_SCTP_CHUNKS, 'refresh _SCAPY_SCTP_CHUNKS in pcapkit/toolkit/pcap.py '
+        self.assertEqual(known, _SCAPY_SCTP_CHUNKS, 'refresh _SCAPY_SCTP_CHUNKS in pcapkit/toolkit/mimic.py '
                          f'and its version for Scapy {VERSION} (#3230)')
 
 

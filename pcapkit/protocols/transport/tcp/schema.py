@@ -31,6 +31,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, option_data_length
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.protocols.transport.tcp.mimic import option_length_mimic
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -55,9 +56,8 @@ __all__ = [
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
-    from typing import IO, Any, DefaultDict, Literal, Optional, Type
+    from typing import IO, Any, DefaultDict, Optional, Type
 
-    from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.corekit.fields.field import FieldBase as Field
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -253,47 +253,6 @@ def option_length(option: 'Schema') -> 'int':
 
     """
     return cast('int', option.length)
-
-
-def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with a TCP option whose Length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode-tcp` lists for each engine: Wireshark
-        flags it, but reads a kind it has no dissector for silently, and a
-        Multipath TCP subtype by its own lengths (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.13.0
-
-       Refuses a short MP_TCPRST option under ``wireshark``, which reads its
-       reason past the Length (:issue:`2987`).
-
-    """
-    if engine != 'wireshark':
-        return 'accept'
-    if option['kind'] in (Enum_Option.Partial_Order_Connection_Permitted, Enum_Option.Partial_Order_Service_Profile,
-                          Enum_Option.TCP_Alternate_Checksum_Request):
-        return 'accept'
-    if option['kind'] != Enum_Option.Multipath_TCP:
-        return None
-
-    # NOTE: The list reports no subtype's surplus, which the reader refuses; ``dissect_tcpopt_mptcp``
-    # reads a short one's fields within the Length, all of these, the others' up to their variable ones.
-    subtype = option['test']['subtype']
-    if subtype in (Enum_MPTCPOption.DSS, Enum_MPTCPOption.MP_FAIL, Enum_MPTCPOption.MP_FASTCLOSE,
-                   Enum_MPTCPOption.MP_TCPRST):
-        return 'refuse'
-    return 'refuse' if mismatch.declared < (4 if subtype == Enum_MPTCPOption.MP_CAPABLE else 3) else 'accept'
 
 
 class _SubtypeField(SchemaField['MPTCP']):
