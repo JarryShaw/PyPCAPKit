@@ -1279,13 +1279,14 @@ scratch tree and run the affected tests before calling it ready.</p></li>
 original worker, which still holds the context, and is filed as an issue of its
 own, linked to the pull request. A separate pull request is for a follow-up on one
 already merged, or a concern genuinely apart from it (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3491">#3491</a>).</p></li>
-<li><p><strong>A nit is fixed where it is found</strong>, in the same round, rather than filed, since a
-fix now saves a round trip. The fix is delegated – to the original worker while it
-holds the context, or to a fresh agent – never made by the coordinator itself,
-whose context is kept for coordinating, except for one in a pull request body or
-commit message (<a class="reference internal" href="#actors-and-roles">Actors and Roles</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>). A nit that cannot be fixed on
-the spot is filed together with the other nits of its area, in one issue, never one
-issue each.</p></li>
+<li><p><strong>A nit is fixed where it is found</strong> (<a class="reference internal" href="releasing.html#sweep-rounds"><span class="std std-ref">what counts as one</span></a>),
+in the same round, rather than filed, since a fix now saves a round trip. The fix
+is delegated – to the original worker while it holds the context, or to a fresh
+agent – never made by the coordinator itself, whose context is kept for
+coordinating, except for one in a pull request body or commit message
+(<a class="reference internal" href="#actors-and-roles">Actors and Roles</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3876">#3876</a>). A nit that cannot be fixed on the spot is
+filed together with the other nits of its area, in one issue, never one issue
+each.</p></li>
 <li><p><strong>Two or three queued issues of one lane may be paired in one pull request</strong> –
 issues editing the same files, which would otherwise be serialised – in one
 squashed commit whose subject ends <code class="docutils literal notranslate"><span class="pre">(#A,</span> <span class="pre">#B)</span></code>. A pull request is capped at three

@@ -59,6 +59,15 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
 #. **A docs sweep** runs once they have closed and before the bump: the documentation
    re-checked against the code and the rules on :ref:`documentation`. It also brings
    :doc:`the roadmap <pep>` up to date, a page feature pull requests leave alone.
+
+   .. _sweep-rounds:
+
+   It runs in rounds, each re-reading the whole repository rather than what changed
+   (:issue:`719`), on the tip once the previous round's fixes have landed. The rounds
+   end at the first one that finds nothing, or once two rounds in a row find only
+   nits, which are fixed before the release goes on (:issue:`4343`). A **nit** is a
+   fix that changes no meaning, such as a typo, markup or a sentence reworded; any
+   other finding is substantive.
 #. **At a minor release, a test-suite audit** runs beside the docs sweep, on the
    owner's ask in review of :pr:`3147` (:issue:`3146`), with its rules on
    :issue:`3148`. It looks for slow, overlapping and mis-tiered tests and for copied

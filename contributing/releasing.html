@@ -807,7 +807,7 @@ minor, so the major lands on a mostly closed-out roadmap. Ruled on <a class="ext
 work goes in which version is in the milestones and their scope issues.</p>
 <p>A final release, <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> or <code class="docutils literal notranslate"><span class="pre">X.Y.Z</span></code>, runs these steps in order, ruled on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>:</p>
-<ol class="arabic simple">
+<ol class="arabic">
 <li><p><strong>One central changelog pull request opens first</strong>, for <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> with the line’s
 milestone and view. It alone edits <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> and
 <code class="file docutils literal notranslate"><span class="pre">docs/source/changelog/</span></code>: feature pull requests carry no changelog edits
@@ -819,7 +819,14 @@ entry (<a class="extlink-issue reference external" href="https://github.com/Jarr
 <li><p><strong>The release’s other issues and pull requests close.</strong></p></li>
 <li><p><strong>A docs sweep</strong> runs once they have closed and before the bump: the documentation
 re-checked against the code and the rules on <a class="reference internal" href="conventions/documentation.html#documentation"><span class="std std-ref">Writing the Documentation</span></a>. It also brings
-<a class="reference internal" href="pep.html"><span class="doc">the roadmap</span></a> up to date, a page feature pull requests leave alone.</p></li>
+<a class="reference internal" href="pep.html"><span class="doc">the roadmap</span></a> up to date, a page feature pull requests leave alone.</p>
+<p id="sweep-rounds">It runs in rounds, each re-reading the whole repository rather than what changed
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>), on the tip once the previous round’s fixes have landed. The rounds
+end at the first one that finds nothing, or once two rounds in a row find only
+nits, which are fixed before the release goes on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4343">#4343</a>). A <strong>nit</strong> is a
+fix that changes no meaning, such as a typo, markup or a sentence reworded; any
+other finding is substantive.</p>
+</li>
 <li><p><strong>At a minor release, a test-suite audit</strong> runs beside the docs sweep, on the
 owner’s ask in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3147">#3147</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>), with its rules on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>. It looks for slow, overlapping and mis-tiered tests and for copied
