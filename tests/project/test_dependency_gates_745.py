@@ -2332,11 +2332,53 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
 
+    def test_a_module_a_target_spelt_in_place_names_is_followed(self) -> None:
+        """A module of this repository a ``patch``, ``patch.multiple`` or ``patch.dict`` target, or what
+        ``importlib.import_module`` or ``runpy.run_module`` is given, names, built in place too, is followed as an
+        import is, and one storing on the test module refuses; an importer or ``run_module`` given a name the scan
+        cannot spell or a relative one counts every module that spells the test module's name; one storing on
+        another entry reads, as do the stores of the probe it calls and through ``getattr(sys, 'modules')`` of
+        another, as JarryShaw/DictDumper@34a23e8 reads them (#4342)."""
+        stored = "import sys\nD = {{}}\nsys.modules['{}'].N = 'yaml'\n"
+        cases = {
+            'a joined string target': "mock.patch('.'.join(['tests', 'o', 'X']), 1, create=True).start()",
+            'patch.multiple of a joined target': (
+                "mock.patch.multiple(target='.'.join(['tests', 'o']), X=1, create=True).start()"),
+            'patch.dict of a joined target': "mock.patch.dict(in_dict='.'.join(['tests', 'o', 'D']), k=1).start()",
+            'an import by a joined name': "import importlib\nimportlib.import_module('.'.join(['tests', 'o']))",
+            'a run_module of a joined name': "import runpy\nrunpy.run_module(mod_name='.'.join(['tests', 'o']))",
+            'a run_module of its name': "import runpy\nrunpy.run_module('tests.o')",
+            'a joined target naming an attribute after a colon': "mock.patch('tests' + '.o:X', 1, create=True).start()",
+            'a run_module imported under another name, of a joined name': (
+                "from runpy import run_module as r\nr('.'.join(['tests', 'o']))"),
+        }
+        unread = {
+            'an import by a joined relative name': (
+                "import importlib\nimportlib.import_module('.'.join(['', 'o']), 'tests')"),
+            'an import by a name it cannot spell': "import importlib\nimportlib.import_module('tests.' + chr(111))",
+            'a run_module of a name it cannot spell': "import runpy\nrunpy.run_module('tests.' + chr(111))",
+            'a run_module of a relative name': "import runpy\nrunpy.run_module('.o')",
+        }
+        for label, body in {**cases, **unread}.items():
+            for key in ('tests.test_read_unit', 'tests.test_other_unit'):
+                with self.subTest(case=f'{label}, storing on {key}'):
+                    reading = frozenset({'dpkt'}) if key == 'tests.test_other_unit' else frozenset()
+                    self.assertEqual(self.suite_reading({'o.py': stored.format(key)}, body), reading)
+        controls = {
+            'a store of the probe it calls': "import {} as t\nt.find_spec = lambda name: None\n",
+            'a store through getattr of sys.modules': "import sys\ngetattr(sys, 'modules')['{}'].N = 'yaml'\n",
+        }
+        for label, text in controls.items():
+            for key, reading in (('tests.test_read_unit', frozenset()), ('tests.test_other_unit', frozenset({'dpkt'}))):
+                with self.subTest(case=f'{label}, {key}'):
+                    self.assertEqual(self.suite_reading({'third.py': text.format(key)}, 'import tests.third'), reading)
+
     def test_the_remaining_spellings_of_sys_modules_another_module_run_on_import_reads_refuse(self) -> None:
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
         ``copy()`` of ``vars(sys)``, ``builtins.vars``, a lookup ``getattr`` gets or a name holds, ``'modules'`` in
         pieces or held by a name, a parameter's default, and ``operator.getitem`` refuses, by its name or one joined
-        from a name; of another entry it reads (#4337)."""
+        from a name, also beside ``'modules'`` in pieces or held by a name (#4345); of another entry it reads
+        (#4337)."""
         forms = {
             'dict of vars of sys': "dict(vars(sys))['modules'][{}].N = 1",
             'a copy of vars of sys': "vars(sys).copy()['modules'][{}].N = 1",
@@ -2353,23 +2395,20 @@ class DependencyGateScanTests(unittest.TestCase):
             'operator.getitem of sys.modules': "import operator\noperator.getitem(sys.modules, {}).N = 1",
             'get of sys.modules got by getattr': "getattr(sys.modules, 'get')({}).N = 1",
         }
-        # NOTE: joined keys beside these two read, as the text pre-filter (``_PIECED``) finds ``modules`` beside
-        # neither; a joined key is read only where it does (#4325).
-        unindexed = {'vars of sys by modules in pieces', 'vars of sys by a name bound to modules'}
         for label, text in forms.items():
             for key, reading in (('tests.test_read_', frozenset()), ('tests.test_other_', frozenset({'dpkt'}))):
                 for how, spelt in (('by its name', repr(f'{key}unit')), ('by a name joined', "P + 'unit'")):
                     with self.subTest(case=f'{label}, {key}unit {how}'):
                         files = {'w.py': f"import sys\nP = '{key}'\n{text.format(spelt)}\n"}
-                        self.assertEqual(self.suite_reading(files, 'import tests.w'), frozenset({'dpkt'}) if (
-                            label in unindexed and how != 'by its name') else reading)
+                        self.assertEqual(self.suite_reading(files, 'import tests.w'), reading)
 
     def test_a_patch_object_of_the_module_another_module_holds_refuses(self) -> None:
         """``patch.object`` of a name or attribute a module of this repository binds to what reads as the test module
         refuses, through ``import``, ``from`` and an importer, as do one off a module that does not parse, one bound
         only in a function, one stored on another class, and one of another entry through a name bound to
         ``vars(sys)['modules']`` (#4334); through a name bound to another, an item of a tuple, ``setattr``, a keyword,
-        a re-export and ``pop`` too (#4337); another entry or module held, or one a function returns, reads."""
+        a re-export and ``pop`` too (#4337), a relative re-export and an attribute of an import as well (#4345);
+        another entry or module held, or one a function returns, reads."""
         held = "import sys, types\nT = types.SimpleNamespace()\nT.mod = mod = sys.modules['{}']\n"
         refused = {
             'a name bound to its entry': (
@@ -2411,13 +2450,12 @@ class DependencyGateScanTests(unittest.TestCase):
         patched = "import tests.o as o\nmock.patch.object(o.{}, 'N', 1)"
         refused.update({f'{label} its entry': ({'o.py': text.format('tests.test_read_unit')}, patched.format(name))
                         for label, (text, name) in forms.items()})
-        refused['a name another module re-exports bound to its entry'] = (
-            {'o.py': 'from tests.p import mod\n', 'p.py': "import sys\nmod = sys.modules['tests.test_read_unit']\n"},
-            "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)")
+        exports = {
+            'a name another module re-exports': 'from tests.p import mod\n',
+            'a name another module re-exports relatively': 'from .p import mod\n',
+            'a name bound to an attribute of an import': 'import tests.p as q\nmod = q.mod\n',
+        }
         read = {
-            'a name another module re-exports bound to another entry': (
-                {'o.py': 'from tests.p import mod\n', 'p.py': "import sys\nmod = sys.modules['os']\n"},
-                "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
             'a name two modules re-export from each other': (
                 {'o.py': 'from tests.p import mod\n', 'p.py': 'from tests.o import mod\n'},
                 "import tests.o as o\nmock.patch.object(o.mod, 'N', 1)"),
@@ -2436,6 +2474,15 @@ class DependencyGateScanTests(unittest.TestCase):
             'another entry through a name bound to sys.modules': (
                 {'lib.py': 'X = 1\n'}, "m = sys.modules\nmock.patch.object(m['tests.lib'], 'N', 1)"),
         }
+        for label, export in exports.items():
+            for key, entry in (('tests.test_read_unit', 'its entry'), ('tests.test_other_unit', 'another entry')):
+                (refused if key == 'tests.test_read_unit' else read)[f'{label} bound to {entry}'] = (
+                    {'o.py': export, 'p.py': f"import sys\nmod = sys.modules['{key}']\n"}, patched.format('mod'))
+        for key, entry in (('tests.test_read_unit', 'its entry'), ('tests.test_other_unit', 'another entry')):
+            (refused if key == 'tests.test_read_unit' else read)[f'a name re-exported from two up bound to {entry}'] = (
+                {'sub/__init__.py': '', 'sub/o.py': 'from ..pkg.p import mod\n', 'pkg/__init__.py': '',
+                 'pkg/p.py': f"import sys\nmod = sys.modules['{key}']\n"},
+                "import tests.sub.o as o\nmock.patch.object(o.mod, 'N', 1)")
         for label, (files, body) in refused.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, f'{body}.start()'), frozenset())
