@@ -58,7 +58,10 @@ if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import IO, Any, Literal, Optional, Type, TypedDict
 
-    from pcapkit.corekit.fields.collections import LengthMimic, LengthMismatch
+    # NOTE: runtime names are imported apart from guard-only ones, since a failed
+    # import strands every name after it in the documentation build (#4328).
+    from pcapkit.corekit.fields.collections import LengthMimic
+    from pcapkit.corekit.fields.collections import LengthMismatch  # isort: skip
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):

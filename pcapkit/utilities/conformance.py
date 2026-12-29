@@ -26,7 +26,7 @@ fields (:issue:`3945`).
 """
 import collections.abc
 import dataclasses
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Literal, NamedTuple, Union
 
 from pcapkit.utilities import config
 from pcapkit.utilities.contextvars import constructing
@@ -34,13 +34,14 @@ from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, warn
 
 if TYPE_CHECKING:
-    from typing import (Any, Callable, Collection, Container, Hashable, Iterable, Iterator, Literal,
-                        Optional, Union)
+    from typing import Any, Callable, Collection, Container, Hashable, Iterable, Iterator, Optional
 
-    #: What an engine does with a value at a site, as :func:`report` takes it.
-    Verdict = Literal['accept', 'flag', 'refuse']
-    #: A rule, as :class:`Length` or a tuple of its fields.
-    LengthRule = Union['Length', tuple]
+# NOTE: bound at runtime, as the documentation build imports them from other
+# modules' guards, where a failed import strands the names after it (#4328).
+#: What an engine does with a value at a site, as :func:`report` takes it.
+Verdict = Literal['accept', 'flag', 'refuse']
+#: A rule, as :class:`Length` or a tuple of its fields.
+LengthRule = Union['Length', tuple]
 
 __all__ = ['Rule', 'RuleSet', 'Site', 'nonconforming', 'anomalous', 'engine_verdict',
            'report', 'Length', 'check_length']
