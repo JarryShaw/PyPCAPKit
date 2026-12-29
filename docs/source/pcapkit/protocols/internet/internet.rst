@@ -73,3 +73,14 @@ engines and toolkits:
        in the octets to find TCP.
    * - ``pypcapfile`` toolkit
      - Walks no chain, so it finds no upper layer behind one.
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.mimic.MIMIC_EXTENSION_PLACEMENT
+   :no-value:
+

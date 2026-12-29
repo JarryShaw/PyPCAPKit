@@ -1122,6 +1122,16 @@ Constants
 .. autodata:: pcapkit.protocols.misc.pcapng.const.PACKET_FLAGS
    :no-value:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.misc.pcapng.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.misc.pcapng.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://www.ietf.org/archive/id/draft-tuexen-opsawg-pcapng-03.html

@@ -981,6 +981,16 @@ Constants
 Routing header breaking a rule, some worked out from the header
 (:ref:`mimic-mode-ipv6-route`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.ipv6_route.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.ipv6_route.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Routing

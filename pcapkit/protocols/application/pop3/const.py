@@ -7,7 +7,6 @@
 import re
 
 from pcapkit.const.pop3.command import Command
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'POP3_COMMAND', 'POP3_COMMAND_MAX', 'POP3_UTF8_COMMANDS',
@@ -45,9 +44,3 @@ POP3_CHALLENGE = re.compile(rb'\+ (?P<challenge>[^\r\n]*)\Z')
 #: has it.
 POP3_BASE64 = re.compile(rb'(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\Z')
 
-#: What each engine does with a line breaking a rule, keyed by the protocol:
-#: Wireshark's ``dissect_pop`` (:file:`dissectors/packet-pop.c`) checks none of
-#: the rules, and neither DPKT nor Scapy dissects POP3 (:ref:`mimic-mode-pop3`).
-_MIMIC_RULES = RuleSet(
-    Rule('pop3', 'wireshark', 'accept'),
-)

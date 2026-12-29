@@ -366,6 +366,16 @@ Constants
 :mod:`pcapkit.protocols.link.mpls.const` holds the engines' verdicts on a label stack
 breaking a rule (:ref:`mimic-mode-mpls`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.mpls.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.mpls.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Multiprotocol_Label_Switching

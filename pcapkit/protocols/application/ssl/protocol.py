@@ -87,8 +87,7 @@ from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_
                                                      _RECORD_MAX_LENGTH, _RECORD_NUMBER_LENGTH,
                                                      _RECORD_SIZE_LIMIT_MIN, _RSA_KEY_EXCHANGES,
                                                      _RSAE_SCHEMES, _SCAPY_BY_MESSAGE,
-                                                     _SCAPY_CURVE_NAMES, _SCAPY_CURVES,
-                                                     _SCAPY_KEY_EXCHANGE_SUITES,
+                                                     _SCAPY_CURVES, _SCAPY_KEY_EXCHANGE_SUITES,
                                                      _SESSION_ID_MAX_LENGTH, _SHA1_HASH_LENGTH,
                                                      _SHA1_HASH_TYPES, _SIGNED_KEY_EXCHANGES,
                                                      _SSL30_KEY_EXCHANGES, _STATIC_KEY_EXCHANGES,
@@ -273,6 +272,7 @@ from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_Trus
 from pcapkit.protocols.application.ssl.data import URLAndHash as Data_URLAndHash
 from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
 from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
+from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES, _dtls, _scapy_imports
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
 from pcapkit.protocols.application.ssl.schema import AuthzDataFormats as Schema_AuthzDataFormats
 from pcapkit.protocols.application.ssl.schema import \
@@ -541,7 +541,7 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -840,7 +840,7 @@ def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     kind = int(authority.identifier_type)
     identifier = authority.identifier
     if (kind not in _IDENTIFIER_TYPES and constructing.get() != 'data'
-            and engine_verdict(_SSL_MIMIC.identifier_type) != 'accept'):
+            and engine_verdict(MIMIC_RULES.identifier_type) != 'accept'):
         raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
     if kind in _SHA1_HASH_TYPES:
         if identifier is None or len(identifier) != _SHA1_HASH_LENGTH:
@@ -2103,105 +2103,6 @@ def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
             yield int.from_bytes(contents[key_end:key_end + 2], 'big')
 
 
-#: Cached |cryptography|_ modules, see :func:`_load_cryptography`. It is
-#: :data:`NotImplemented` before the import is attempted and :data:`None` once
-#: it has failed, so a missing dependency is not retried on every key.
-_CRYPTO = NotImplemented  # type: Any
-
-
-def _load_cryptography() -> 'Optional[types.SimpleNamespace]':
-    """Load the optional |cryptography|_ modules Scapy imports a ``key_exchange`` with.
-
-    Returns:
-        The modules, by name, and ``unsupported`` the exception of a curve the
-        backend lacks; or :data:`None` when |cryptography|_ is not installed.
-
-    """
-    global _CRYPTO  # pylint: disable=global-statement
-
-    if _CRYPTO is NotImplemented:
-        try:
-            # pylint: disable=import-outside-toplevel
-            from cryptography.exceptions import UnsupportedAlgorithm
-            from cryptography.hazmat.primitives.asymmetric import ec, x448, x25519
-        except ImportError:
-            _CRYPTO = None
-        else:
-            _CRYPTO = types.SimpleNamespace(ec=ec, x448=x448, x25519=x25519, unsupported=UnsupportedAlgorithm)
-    return _CRYPTO
-
-
-def _scapy_imports(group: 'int', key: 'bytes') -> 'bool':
-    """Whether Scapy 2.8.0's ``_tls_named_groups_import`` imports ``key`` as a public key of ``group``.
-
-    It imports a key of a curve :data:`~pcapkit.protocols.application.ssl.const._SCAPY_CURVE_NAMES`
-    names through |cryptography|_, and of no other group a failure can come from
-    (:file:`scapy/layers/tls/crypto/groups.py`). An X25519 or X448 key passes
-    where the backend lacks the curve, as ``crypto_valid_advanced`` then skips
-    its import. Every key passes where |cryptography|_ is missing, a
-    conservative choice: Scapy then dissects no TLS record at all, failing on
-    the ``HMAC`` it lacks (:file:`scapy/layers/tls/crypto/h_mac.py`), so there
-    is no reading to follow.
-
-    Args:
-        group: ``NamedGroup`` of the key.
-        key: Its ``key_exchange``.
-
-    Returns:
-        Whether the import passes, or is skipped.
-
-    """
-    name = _SCAPY_CURVE_NAMES.get(group)
-    crypto = _load_cryptography()
-    if name is None or crypto is None:
-        return True
-    try:
-        if name == 'x25519':
-            crypto.x25519.X25519PublicKey.from_public_bytes(key)
-        elif name == 'x448':
-            crypto.x448.X448PublicKey.from_public_bytes(key)
-        else:
-            curve = crypto.ec._CURVE_TYPES[name]  # pylint: disable=protected-access
-            crypto.ec.EllipticCurvePublicKey.from_encoded_point(curve() if isinstance(curve, type) else curve, key)
-    except crypto.unsupported:
-        return name in ('x25519', 'x448')
-    except Exception:  # pylint: disable=broad-except
-        return False
-    return True
-
-
-def _scapy_unloaded(params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
-    """Whether Scapy 2.8.0's ``register_pubkey`` loads no key from a ``ServerKeyExchange``'s
-    ``params``, so that its ``post_dissection`` fails and Scapy keeps the message as ``Raw``
-    (:file:`scapy/layers/tls/keyexchange.py`).
-
-    ``ServerDHParams`` reads each vector as an integer with ``pkcs_os2ip``, which fails on
-    an empty one, and builds the group with |cryptography|_'s ``DHParameterNumbers``,
-    which refuses a ``dh_p`` under 512 bits or a ``dh_g`` under 2. The check OpenSSL then
-    makes of the group is not followed, as it would run the finite-field Diffie-Hellman
-    |cryptography|_ deprecates, which :mod:`pcapkit.foundation.engines.scapy` notes
-    :mod:`pcapkit` never runs. ``ServerECDHNamedCurveParams`` imports its point as
-    ``_tls_named_groups_import`` imports a ``key_share``'s (:func:`_scapy_imports`), an
-    empty one of a curve :data:`~pcapkit.protocols.application.ssl.const._SCAPY_CURVES`
-    holds failing as an empty ``key_exchange`` does.
-
-    Args:
-        params: Parameters of the ``ServerKeyExchange``.
-
-    Returns:
-        Whether the load fails.
-
-    """
-    if isinstance(params, Data_ServerDHParams):
-        if not (params.dh_p and params.dh_g and params.dh_ys):
-            return True
-        return int.from_bytes(params.dh_p, 'big').bit_length() < 512 or int.from_bytes(params.dh_g, 'big') < 2
-    curve = int(params.named_curve)
-    if not params.public:
-        return curve in _SCAPY_CURVES
-    return not _scapy_imports(curve, params.public)
-
-
 def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'Any') -> 'Optional[str]':
     """What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or
     ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello
@@ -2453,76 +2354,6 @@ def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
         joined[-1] = Data_Handshake(msg_type=joined[-1].msg_type, length=joined[-1].length,
                                     body=_with_extension(hello, index, entry + message.data))
     return joined
-
-
-def _dtls(dtls: 'bool', *_: 'Any') -> 'bool':
-    """Whether the record is DTLS's, which neither DPKT nor Scapy dissects."""
-    return dtls
-
-
-def _wireshark_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether Wireshark refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'wireshark' in refused_by
-
-
-def _dpkt_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether DPKT refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'dpkt' in refused_by
-
-
-def _scapy_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether Scapy refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'scapy' in refused_by
-
-
-def _wireshark_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                     flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether Wireshark flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'wireshark' in flagged_by
-
-
-def _dpkt_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether DPKT flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'dpkt' in flagged_by
-
-
-def _scapy_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                 flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether Scapy flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'scapy' in flagged_by
-
-
-def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
-                           params: 'Data_ServerDHParams | Data_ServerECDHParams') -> 'bool':
-    """Whether Scapy refuses a ``ServerKeyExchange``'s ``params``: where
-    :func:`_scapy_unloaded` finds it loads no key from them."""
-    return _scapy_unloaded(params)
-
-
-#: Each site's verdicts, as :class:`~pcapkit.utilities.conformance.Rule` records
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads (:ref:`mimic-mode-ssl`).
-_SSL_MIMIC = RuleSet(
-    # A value SSL._conform reports, given the record's DTLS-ness and the site's refused_by
-    # and flagged_by. Wireshark's dissectors, in packet-tls.c, packet-dtls.c and
-    # packet-tls-utils.c, read every other value on silently, and so do DPKT's and Scapy's
-    # TLS ones; neither dissects DTLS.
-    Rule('ssl', ('dpkt', 'scapy'), None, when=_dtls),
-    Rule('ssl', 'wireshark', 'refuse', when=_wireshark_refuses),
-    Rule('ssl', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('ssl', 'scapy', 'refuse', when=_scapy_refuses),
-    Rule('ssl', 'wireshark', 'flag', when=_wireshark_flags),
-    Rule('ssl', 'dpkt', 'flag', when=_dpkt_flags),
-    Rule('ssl', 'scapy', 'flag', when=_scapy_flags),
-    Rule('ssl', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    # A TrustedAuthority of an IdentifierType RFC 6066 does not define, for which
-    # ssl_dissect_hnd_hello_ext_trusted_ca_keys reads no identifier.
-    Rule('identifier_type', 'wireshark', 'accept'),
-    # A ServerKeyExchange's params Scapy's register_pubkey loads no key from, keeping the message Raw.
-    Rule('server_key_exchange', 'scapy', None, when=_dtls),
-    Rule('server_key_exchange', 'scapy', 'refuse', when=_scapy_unloaded_params),
-    Rule('server_key_exchange', 'scapy', 'accept'),
-)
 
 
 class TLSContext(ProtocolContext):
@@ -3315,7 +3146,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             kind = item.identifier_type
             if kind not in _IDENTIFIER_TYPES:
                 report(f'{self.alias}: [Extension {ext_type}] unknown identifier_type {kind}',
-                       verdict=engine_verdict(_SSL_MIMIC.identifier_type), structural=True)
+                       verdict=engine_verdict(MIMIC_RULES.identifier_type), structural=True)
             if kind in _SHA1_HASH_TYPES:
                 identifier = item.sha1_hash  # type: Optional[bytes]
             else:
@@ -6136,7 +5967,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         # parameters, as from an empty vector (``scapy/layers/tls/keyexchange.py``).
         if params is not None:
             report(f'{self.alias}: invalid format: server_key_exchange.params: no key Scapy loads', refused=None,
-                   verdict=engine_verdict(_SSL_MIMIC.server_key_exchange, self._dtls, params), structural=True)
+                   verdict=engine_verdict(MIMIC_RULES.server_key_exchange, self._dtls, params), structural=True)
         for name in empty:
             self._conform(f'invalid server_key_exchange.{name}: empty')
         return Data_ServerKeyExchange(psk_identity_hint=hint, params=params, algorithm=algorithm,
@@ -11568,7 +11399,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
     def _mimic(self, refused_by: 'tuple[str, ...]', flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Verdict]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
-        :meth:`_conform` reports, as the module's ``_SSL_MIMIC`` gives it.
+        :meth:`_conform` reports, as the module's ``MIMIC_RULES`` gives it.
 
         Args:
             refused_by: The engines that refuse it.
@@ -11583,4 +11414,4 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             another.
 
         """
-        return engine_verdict(_SSL_MIMIC.ssl, self._dtls, refused_by, flagged_by)
+        return engine_verdict(MIMIC_RULES.ssl, self._dtls, refused_by, flagged_by)

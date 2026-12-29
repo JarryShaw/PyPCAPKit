@@ -30,9 +30,10 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.fields.numbers import EnumField
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.protocols.link.link import _MIMIC_CDP, Link
-from pcapkit.protocols.link.snap.const import _MIMIC_ETHERTYPE_OUIS
+from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.protocols.link.snap.data import SNAP as Data_SNAP
+from pcapkit.protocols.link.snap.mimic import MIMIC_RULES
 from pcapkit.protocols.link.snap.schema import SNAP as Schema_SNAP
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities.conformance import engine_verdict
@@ -62,10 +63,10 @@ def _ethertype(oui: 'int') -> 'bool':
     Returns:
         Whether ``oui`` is ``00-00-00`` (:rfc:`9542#section-3`), or one under
         which the engine mimicked reads the PID as an EtherType, by
-        ``_MIMIC_ETHERTYPE_OUIS``.
+        ``MIMIC_RULES``.
 
     """
-    return not oui or oui in (engine_verdict(_MIMIC_ETHERTYPE_OUIS.pid) or ())
+    return not oui or oui in (engine_verdict(MIMIC_RULES.pid) or ())
 
 
 class SNAP(Link[Data_SNAP, Schema_SNAP],
@@ -305,7 +306,9 @@ class SNAP(Link[Data_SNAP, Schema_SNAP],
         oui = int.from_bytes(self.__header__.oui, 'big')
         key = (oui, self.__header__.pid)
         if _ethertype(oui) or key not in self.__pid__:
-            return self._import_ethertype(proto, length, site=_MIMIC_CDP.ethertype, packet=packet)
+            return self._import_ethertype(proto, length,
+                                          site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
+                                          packet=packet)
 
         file_ = self._get_payload()
         if length is None:

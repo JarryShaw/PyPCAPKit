@@ -48,8 +48,7 @@ from pcapkit.protocols.internet.icmp.data import MobilityMessage as Data_Mobilit
 from pcapkit.protocols.internet.icmp.data import PrRtAdvMessage as Data_PrRtAdvMessage
 from pcapkit.protocols.internet.icmp.data import RtSolPrMessage as Data_RtSolPrMessage
 from pcapkit.protocols.internet.icmp.protocol import ICMP
-from pcapkit.protocols.internet.icmpv4.const import (_MIMIC_RULES, CODE_REGISTRIES, RESERVED_BITS,
-                                                     RESERVED_MIMIC, RESERVED_WHERE)
+from pcapkit.protocols.internet.icmpv4.const import CODE_REGISTRIES, RESERVED_BITS, RESERVED_WHERE
 from pcapkit.protocols.internet.icmpv4.data import SKIP as Data_SKIP
 from pcapkit.protocols.internet.icmpv4.data import AddressMask as Data_AddressMask
 from pcapkit.protocols.internet.icmpv4.data import \
@@ -83,6 +82,7 @@ from pcapkit.protocols.internet.icmpv4.data import Timestamp as Data_Timestamp
 from pcapkit.protocols.internet.icmpv4.data import Traceroute as Data_Traceroute
 from pcapkit.protocols.internet.icmpv4.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv4.data import WhereAreYou as Data_WhereAreYou
+from pcapkit.protocols.internet.icmpv4.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.icmpv4.schema import SKIP as Schema_SKIP
 from pcapkit.protocols.internet.icmpv4.schema import AddressMask as Schema_AddressMask
 from pcapkit.protocols.internet.icmpv4.schema import \
@@ -441,7 +441,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         else:
             meth = name[0]
         icmp = meth(schema.data, header=schema, length=length)
-        self._check_reserved(icmp, bits=RESERVED_BITS, verdicts=RESERVED_MIMIC.reserved, where=RESERVED_WHERE)
+        self._check_reserved(icmp, bits=RESERVED_BITS, verdicts=MIMIC_RULES.reserved, where=RESERVED_WHERE)
 
         # NOTE: Every schema in the body reads to the end of the data, so a cut
         # inside one is the message's (#2848).
@@ -859,14 +859,14 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         # dpkt and Scapy 2.8.0 read the code silently and no other field of the message.
         if header.code not in (0, 16):
             report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0 or 16',
-                   verdict=engine_verdict(_MIMIC_RULES.router_advertisement_code))
+                   verdict=engine_verdict(MIMIC_RULES.router_advertisement_code))
         if not schema.num_addrs and not self._cut_short(schema, 'num_addrs'):
             report(f'{self.alias}: [TypeNo {header.type}] invalid number of addresses: 0',
-                   verdict=engine_verdict(_MIMIC_RULES.router_advertisement_addresses))
+                   verdict=engine_verdict(MIMIC_RULES.router_advertisement_addresses))
         if schema.entry_size < 2 and not self._cut_short(schema, 'entry_size'):
             report(f'{self.alias}: [TypeNo {header.type}] invalid address entry size: '
                    f'{schema.entry_size}, short of 2 words',
-                   verdict=engine_verdict(_MIMIC_RULES.router_advertisement_entry_size))
+                   verdict=engine_verdict(MIMIC_RULES.router_advertisement_entry_size))
 
         entries = ()  # type: tuple[Data_RouterAddress, ...]
         data = schema.data
@@ -930,7 +930,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         # NOTE: Wireshark flags a nonzero code; dpkt and Scapy 2.8.0 read it silently.
         if header.code:
             report(f'{self.alias}: [TypeNo {header.type}] invalid code: {header.code}, not 0',
-                   verdict=engine_verdict(_MIMIC_RULES.router_solicitation_code))
+                   verdict=engine_verdict(MIMIC_RULES.router_solicitation_code))
         return Data_RouterSolicitation(
             type=header.type,
             code=header.code,
@@ -1711,7 +1711,7 @@ class ICMPv4(ICMP[Data_ICMPv4, Schema_ICMPv4],
         if codes is not None and header.code not in codes[0]:
             report(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid code: '
                    f'{header.code}, not {codes[1]}',
-                   verdict=engine_verdict(_MIMIC_RULES.fmipv4_code))
+                   verdict=engine_verdict(MIMIC_RULES.fmipv4_code))
         if isinstance(body, Data_HIMessage) and header.code == 1 and body.s:
             nonconforming(f'{self.alias}: [TypeNo {header.type}] [Subtype {schema.subtype}] invalid flags: '
                           'S set on code 1')

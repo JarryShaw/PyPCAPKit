@@ -92,7 +92,8 @@ from pcapkit.protocols.application.bgp.const import (BGP_FLAG_EXTENDED_LENGTH, B
                                                      BGP_FLAG_PARTIAL, BGP_FLAG_TRANSITIVE,
                                                      BGP_FLAG_UNUSED, BGP_HEADER_LENGTH, BGP_MARKER,
                                                      BGP_MAX_LENGTH, BGPV4_MINIMUM)
-from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext, _wireshark_marker
+from pcapkit.protocols.application.bgp.mimic import _wireshark_marker
+from pcapkit.protocols.application.bgp.protocol import BGP, BGPContext
 from pcapkit.protocols.application.bgpv4.const import (BGP_ATTRIBUTE_LENGTH, BGP_CAPABILITY_LENGTH,
                                                        BGP_EXTENDED_LENGTH,
                                                        BGP_OPTIONAL_NON_TRANSITIVE,
@@ -3743,7 +3744,8 @@ def _wireshark_routes(data: 'bytes', rest: 'bytes', detect: 'bool', read: 'bool'
 #: callable one with the octets the site reads: Wireshark's ``dissect_bgp``
 #: (:file:`dissectors/packet-bgp.c`) and Scapy 2.8.0's ``BGP`` layers
 #: (:file:`scapy/contrib/bgp.py`), and DPKT's ``TCP`` dispatches no port to its
-#: ``BGP`` (:ref:`mimic-mode-bgpv4`).
+#: ``BGP`` (:ref:`mimic-mode-bgpv4`). It stays here rather than in a ``mimic``
+#: module, as its records call ``BGPv4``'s methods (:issue:`4327`).
 _MIMIC_RULES = RuleSet(
     # A Marker not all ones (RFC 4271, section 4.1).
     Rule('marker', 'scapy', 'refuse'),

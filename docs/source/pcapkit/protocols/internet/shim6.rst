@@ -100,6 +100,16 @@ Constants
 .. autodata:: pcapkit.protocols.internet.shim6.const.SHIM6_CONTEXT_TAG_TYPES
 .. autodata:: pcapkit.protocols.internet.shim6.const.SHIM6_OPTION_HEADER_LENGTH
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.shim6.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.shim6.mimic.MIMIC_RULES
+   :no-value:
+
 .. _mimic-mode-shim6:
 
 Mimic Mode

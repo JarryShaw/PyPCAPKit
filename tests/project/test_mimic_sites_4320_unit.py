@@ -46,10 +46,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: The released ``{site: ...}`` mappings, by module, and the table each is read as.
 RELEASED = (
-    ('pcapkit.protocols.application.dhcpv6.const', ('DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG'), '_DHCPV6_MIMIC'),
-    ('pcapkit.protocols.application.mqttv5.const', ('MQTTV5_MIMIC_ACCEPT',), '_MQTTV5_MIMIC'),
-    ('pcapkit.protocols.application.mqttv311.const', ('MQTTV311_MIMIC_ACCEPT',), '_MQTTV311_MIMIC'),
-    ('pcapkit.protocols.application.ntp.const', ('NTP_MIMIC_ACCEPT',), '_NTP_MIMIC'),
+    ('pcapkit.protocols.application.dhcpv6.const', ('DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG'), 'pcapkit.protocols.application.dhcpv6.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.mqttv5.const', ('MQTTV5_MIMIC_ACCEPT',), 'pcapkit.protocols.application.mqttv5.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.mqttv311.const', ('MQTTV311_MIMIC_ACCEPT',), 'pcapkit.protocols.application.mqttv311.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.ntp.const', ('NTP_MIMIC_ACCEPT',), 'pcapkit.protocols.application.ntp.mimic:MIMIC_RULES'),
     ('pcapkit.protocols.application.snmpv1.const', ('SNMPV1_MIMIC',), 'pcapkit.protocols.application.snmpv1.protocol:SNMPv1'),
     ('pcapkit.protocols.application.snmpv3.const', ('_SNMPV3_MIMIC',), 'pcapkit.protocols.application.snmpv3.protocol:SNMPv3'),
 )
@@ -371,8 +371,9 @@ class TestReleasedMappings(unittest.TestCase):
         for module, mappings, table in RELEASED:
             const = importlib.import_module(module)
             if ':' in table:
-                where, klass = table.split(':')
-                rules = getattr(importlib.import_module(where), klass)._mimic  # pylint: disable=protected-access
+                where, name = table.split(':')
+                rules = getattr(importlib.import_module(where), name)
+                rules = rules if isinstance(rules, RuleSet) else rules._mimic  # pylint: disable=protected-access
             else:
                 rules = getattr(const, table)
             for mapping in mappings:

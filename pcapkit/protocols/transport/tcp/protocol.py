@@ -63,7 +63,6 @@ from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
-from pcapkit.protocols.transport.tcp.const import _MIMIC_RULES
 from pcapkit.protocols.transport.tcp.data import CC as Data_CC
 from pcapkit.protocols.transport.tcp.data import MPTCP as Data_MPTCP
 from pcapkit.protocols.transport.tcp.data import MPTCPDSS as Data_MPTCPDSS
@@ -120,6 +119,7 @@ from pcapkit.protocols.transport.tcp.data import Timestamps as Data_Timestamps
 from pcapkit.protocols.transport.tcp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.tcp.data import UserTimeout as Data_UserTimeout
 from pcapkit.protocols.transport.tcp.data import WindowScale as Data_WindowScale
+from pcapkit.protocols.transport.tcp.mimic import MIMIC_RULES
 from pcapkit.protocols.transport.tcp.schema import CC as Schema_CC
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
@@ -1813,7 +1813,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         """
         # NOTE: ``dissect_tcpopt_scps`` flags none of these and reads no escape, and dpkt and Scapy keep the
         # option as octets.
-        mimic = engine_verdict(_MIMIC_RULES.scps)  # type: Optional[Verdict]
+        mimic = engine_verdict(MIMIC_RULES.scps)  # type: Optional[Verdict]
         escapes = config.MIMIC != 'wireshark'
         where = f'{self.alias}: [OptNo {schema.kind}]'
         contents = schema.contents
@@ -1909,7 +1909,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         if schema.bitvector:
             # NOTE: CCSDS allows a bit-vector, but ``dissect_tcpopt_snack`` flags a Length other than 6 (#3354).
             report(f'{self.alias}: [OptNo {schema.kind}] SNACK bit-vector: Length {schema.length}, not 6',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES.snack_bitvector))
+                   refused=None, verdict=engine_verdict(MIMIC_RULES.snack_bitvector))
         return Data_SNACK(kind=schema.kind, length=schema.length, offset=schema.offset, size=schema.size,
                           bitvector=schema.bitvector)
 
@@ -2585,7 +2585,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         if reserved:
             # NOTE: ``dissect_tcpopt_mptcp`` reads the flags unflagged, and dpkt and Scapy keep the option as octets.
             report(f'{self.alias}: [OptNo {schema.kind}] {schema.subtype}: invalid flags: U, V or W set '
-                   f'({reserved:#05b})', verdict=engine_verdict(_MIMIC_RULES.mptcp_tcprst))
+                   f'({reserved:#05b})', verdict=engine_verdict(MIMIC_RULES.mptcp_tcprst))
 
         data = Data_MPTCPSubflowReset(
             kind=Enum_Option.Multipath_TCP,  # type: ignore[arg-type]
@@ -2694,7 +2694,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                                               data=schema.contents)
 
         # NOTE: ``tcp.option`` registers no dissector for the option, and dpkt and Scapy keep it as octets.
-        mimic = engine_verdict(_MIMIC_RULES.eno)  # type: Optional[Verdict]
+        mimic = engine_verdict(MIMIC_RULES.eno)  # type: Optional[Verdict]
         where = f'{self.alias}: [OptNo {schema.kind}]'
         if Enum_Option.Encryption_Negotiation in options:
             report(f'{where} invalid option: a second TCP-ENO option in a SYN segment', verdict=mimic)
@@ -2791,7 +2791,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         if schema.length not in (2, 5, 8, 11) and not cut_on_its_own(schema, 'length'):
             # NOTE: ``dissect_tcpopt_acc_ecn`` flags the length, and dpkt and Scapy keep the option as octets.
             report(f'{self.alias}: [OptNo {schema.kind}] invalid length: {schema.length}, not 2, 5, 8 or 11',
-                   verdict=engine_verdict(_MIMIC_RULES.accecn_length))
+                   verdict=engine_verdict(MIMIC_RULES.accecn_length))
 
         count = min(max(schema.length - 2, 0) // 3, 3)
         fields = self._read_uints(schema.data[:3 * count], size=3, what='counter fields') + (None,) * (3 - count)
@@ -2865,7 +2865,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         # NOTE: RFC 6994 sets no Length, but ``dissect_tcpopt_exp`` flags these (#3354); a Length the cut left
         # as zero declares nothing to check (#3830).
-        verdict = engine_verdict(_MIMIC_RULES.exp_length)  # type: Optional[Verdict]
+        verdict = engine_verdict(MIMIC_RULES.exp_length)  # type: Optional[Verdict]
         if verdict is not None and not cut_on_its_own(schema, 'length'):
             where = f'{self.alias}: [OptNo {schema.kind}]'
             accecn = (4, 7, 10, 13)
@@ -4525,7 +4525,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         value = self._make_index(exid, Enum_ExID, bits=32, name=f'{where} ExID')
         if value > 0xFFFF:
             report(f'{self.alias}: invalid {where} ExID: {int(value):#010x}, where Wireshark reads 16 bits',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES.exp_wide_exid), structural=True)
+                   refused=None, verdict=engine_verdict(MIMIC_RULES.exp_wide_exid), structural=True)
             if not isinstance(value, Enum_ExID):
                 raise ProtocolError(f'{self.alias}: invalid {where} ExID: {value:#010x}, '
                                     'of 32 bits but no ExID recorded, read back as 16')
@@ -4536,7 +4536,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             wide = Enum_ExID._value2member_map_.get(first)  # pylint: disable=protected-access
             if len(contents) >= 4 and wide is not None and wide > 0xFFFF:
                 report(f'{self.alias}: invalid {where} data: {data[:2].hex()} first, read back with the ExID as '
-                       f'the 32-bit {wide.name}', verdict=engine_verdict(_MIMIC_RULES.exp_wide_data),
+                       f'the 32-bit {wide.name}', verdict=engine_verdict(MIMIC_RULES.exp_wide_data),
                        structural=True)
         return Schema_Experimental(kind=code, length=2 + len(contents), contents=contents)
 

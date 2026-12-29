@@ -6,8 +6,6 @@
 """
 import re
 
-from pcapkit.utilities.conformance import Rule, RuleSet
-
 __all__ = [
     'SSH_IDENTIFICATION', 'SSH_IDENTIFICATION_MAX', 'SSH_PROTOVERSIONS', 'SSH_COMPAT_VERSION',
     'SSH_SOFTWARE_VERSION',
@@ -45,13 +43,3 @@ SSH_PADDING_MIN = 4
 #: overly large, ``SSH_MAX_PACKET_LEN`` in :file:`epan/dissectors/packet-ssh.c`.
 _WIRESHARK_PACKET_LENGTH_MAX = 32768
 
-#: Each site's verdicts, by engine (:ref:`mimic-mode-ssh`). Wireshark's
-#: ``ssh_dissect_protocol`` and ``ssh_dissect_key_exchange``
-#: (:file:`dissectors/packet-ssh.c`) and Scapy's ``SSHVersionExchange`` and
-#: ``SSH`` (:file:`scapy/layers/ssh.py`) read silently a layer breaking a rule,
-#: and Wireshark flags an overly large packet length. DPKT does not dissect SSH.
-_MIMIC_RULES = RuleSet(
-    Rule('ssh', ('wireshark', 'scapy'), 'accept'),
-    # A length RFC 4253 allows and Wireshark flags, warned of and built (#3354).
-    Rule('packet_length', 'wireshark', 'flag', when=lambda length: length >= _WIRESHARK_PACKET_LENGTH_MAX),
-)

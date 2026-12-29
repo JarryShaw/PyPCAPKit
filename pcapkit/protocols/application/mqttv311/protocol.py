@@ -56,8 +56,7 @@ from pcapkit.const.mqtt.subscribe_return_code import SubscribeReturnCode as Enum
 from pcapkit.protocols.application.mqtt.const import MQTT_PROTOCOL_NAME
 from pcapkit.protocols.application.mqtt.protocol import MQTT
 from pcapkit.protocols.application.mqtt.schema import MQTT as Schema_MQTT
-from pcapkit.protocols.application.mqttv311.const import (_MQTTV311_MIMIC,
-                                                          MQTTV311_ACKNOWLEDGEMENTS, MQTTV311_EMPTY,
+from pcapkit.protocols.application.mqttv311.const import (MQTTV311_ACKNOWLEDGEMENTS, MQTTV311_EMPTY,
                                                           MQTTV311_LEVEL, MQTTV311_SUBACK_CODES)
 from pcapkit.protocols.application.mqttv311.data import Acknowledgement as Data_Acknowledgement
 from pcapkit.protocols.application.mqttv311.data import ConnAck as Data_ConnAck
@@ -69,6 +68,7 @@ from pcapkit.protocols.application.mqttv311.data import SubAck as Data_SubAck
 from pcapkit.protocols.application.mqttv311.data import Subscribe as Data_Subscribe
 from pcapkit.protocols.application.mqttv311.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv311.data import Unsubscribe as Data_Unsubscribe
+from pcapkit.protocols.application.mqttv311.mimic import MIMIC_RULES
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -944,4 +944,4 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
     #: engines of :data:`~pcapkit.protocols.application.mqttv311.const.MQTTV311_MIMIC_ACCEPT`.
-    _mimic = _MQTTV311_MIMIC
+    _mimic = MIMIC_RULES

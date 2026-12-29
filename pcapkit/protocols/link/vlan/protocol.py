@@ -47,7 +47,8 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.const.vlan.priority_level import PriorityLevel as Enum_PriorityLevel
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
-from pcapkit.protocols.link.link import _MIMIC_CDP, Link
+from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.protocols.link.vlan.data import TCI as Data_TCI
 from pcapkit.protocols.link.vlan.data import VLAN as Data_VLAN
 from pcapkit.protocols.link.vlan.schema import TCI as Schema_TCI
@@ -316,7 +317,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif proto in (engine_verdict(_MIMIC_CDP.ethertype) or ()):
+        elif proto in (engine_verdict(MIMIC_UNREGISTERED_ETHERTYPES.ethertype) or ()):
             protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
         else:
             protocol = self._lookup_next_layer(self.__proto__, proto)

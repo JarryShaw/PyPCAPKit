@@ -315,6 +315,16 @@ Constants
 :rfc:`2675#section-3` has a receiver detect and on a Payload Length of 0
 (:ref:`mimic-mode-ipv6`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.ipv6.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.ipv6.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet

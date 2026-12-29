@@ -21,7 +21,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.ipv6_ext import schema as ipv6_option
-from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_OPTIONS
+from pcapkit.protocols.internet.ipv6_ext.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipv6_ext.schema import (option_length, option_length_mimic,
                                                         pad_opt_data_len, rpl_opt_sub_tlv_len)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
@@ -621,7 +621,7 @@ class MPLOption(Option, code=Enum_Option.MPL_Option):
             # seed comment is added over any carrier, flagging none (#3967).
             if isinstance(src, ipaddress.IPv4Address):
                 anomalous(f'IPv6-Opts: [OptNo {self.type}] S 0 behind IPv4, with no IPv6 Source Address '
-                          'for the seed', mimic=engine_verdict(_MIMIC_OPTIONS.seed))
+                          'for the seed', mimic=engine_verdict(MIMIC_RULES.seed))
         return self
 
     if TYPE_CHECKING:

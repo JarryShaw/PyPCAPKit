@@ -5,7 +5,6 @@
 
 """
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'NTP_VERSIONS', 'NTP_CONTROL_MODE', 'NTP_PRIVATE_MODE',
@@ -74,8 +73,3 @@ NTP_MIMIC_ACCEPT = {
     'control': frozenset({'wireshark', 'scapy'}),
 }
 
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: ``'accept'``
-#: for the engines of :data:`NTP_MIMIC_ACCEPT` (:issue:`4198`).
-_NTP_MIMIC = RuleSet(*(Rule(site, engines, 'accept') for site, engines in NTP_MIMIC_ACCEPT.items() if engines),
-                       empty=(site for site, engines in NTP_MIMIC_ACCEPT.items() if not engines))

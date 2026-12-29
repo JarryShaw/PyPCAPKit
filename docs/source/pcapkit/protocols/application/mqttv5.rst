@@ -324,3 +324,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.mqttv5.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.mqttv5.mimic.MIMIC_RULES
+   :no-value:
+

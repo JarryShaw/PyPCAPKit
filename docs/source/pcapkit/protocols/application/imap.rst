@@ -184,3 +184,14 @@ Constants
 .. autodata:: pcapkit.protocols.application.imap.const.IMAP_NUMBER_MAX
 
 .. autodata:: pcapkit.protocols.application.imap.const.IMAP_NUMBER64_MAX
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.imap.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.imap.mimic.MIMIC_RULES
+   :no-value:
+

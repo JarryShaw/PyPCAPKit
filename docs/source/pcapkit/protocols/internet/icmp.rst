@@ -870,6 +870,16 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_REQUIRED_OPTIONS
 .. autodata:: pcapkit.protocols.internet.icmp.const.FMIPV4_RESERVED_BITS
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.icmp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.icmp.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Internet_Control_Message_Protocol

@@ -94,8 +94,8 @@ from pcapkit.corekit.schema.domain_name import (make_name, name_length, name_to_
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import record_cut
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.dhcp.const import (_MIMIC_SIZES, CHADDR_LENGTH, HEADER_LENGTH,
-                                                      MAGIC_COOKIE, MINIMUMS, SIZES)
+from pcapkit.protocols.application.dhcp.const import (CHADDR_LENGTH, HEADER_LENGTH, MAGIC_COOKIE,
+                                                      MINIMUMS, SIZES)
 from pcapkit.protocols.application.dhcp.data import Address as Data_Address
 from pcapkit.protocols.application.dhcp.data import Addresses as Data_Addresses
 from pcapkit.protocols.application.dhcp.data import AddressMask as Data_AddressMask
@@ -134,10 +134,11 @@ from pcapkit.protocols.application.dhcp.data import VendorClassEntry as Data_Ven
 from pcapkit.protocols.application.dhcp.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcp.data import VendorOptions as Data_VendorOptions
 from pcapkit.protocols.application.dhcp.data import VendorSpecific as Data_VendorSpecific
+from pcapkit.protocols.application.dhcp.mimic import MIMIC_RULES, MIMIC_SIZES
 from pcapkit.protocols.application.dhcp.schema import DHCP as Schema_DHCP
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import Rule, RuleSet, check_length, engine_verdict, report
+from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -174,55 +175,6 @@ _MEMBERS = (
     ModuleDescriptor('pcapkit.protocols.application.dhcpv4.protocol', 'DHCPv4'),
     ModuleDescriptor('pcapkit.protocols.application.dhcpv6.protocol', 'DHCPv6'),
 )  # type: tuple[ModuleDescriptor[DHCP], ...]
-
-
-def _wireshark_client_ndi(data: 'bytes') -> 'bool':
-    """Whether Wireshark refuses a Client Network Interface Identifier option of a length other than its size.
-
-    Its handler reads the option by its type, so more than the length decides,
-    and throws where it reads past the option's data.
-
-    Args:
-        data: Option data.
-
-    Returns:
-        Whether it reads past ``data``, as for no octets, or a type 1 short of
-        its 3; otherwise it reads the option without expert info.
-
-    """
-    return not data or (data[0] == 1 and len(data) < 3)
-
-
-def _wireshark_subnet_selection(data: 'bytes') -> 'bool':
-    """Whether Wireshark reads a Subnet Selection option of a length other than its size silently.
-
-    Its handler reads the option by its ``ipv4_list`` type, at any multiple of
-    4, which no bounded Length range holds, as concatenated instances take any
-    length (:rfc:`3396#section-7`).
-
-    Args:
-        data: Option data.
-
-    Returns:
-        Whether it is a multiple of 4, which it reads without expert info;
-        otherwise it flags the length, which
-        :func:`~pcapkit.utilities.conformance.check_length` checks.
-
-    """
-    return not len(data) % 4
-
-
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
-#: :ref:`mimic-mode-dhcp` lists (:issue:`4198`): an option of a fixed size by
-#: its code, where no Length rule of ``_MIMIC_SIZES`` holds Wireshark's, and a
-#: Domain Search name as ``'domain_name'``.
-_DHCP_MIMIC = RuleSet(
-    Rule(Enum_Option.Client_NDI, 'wireshark', 'refuse', when=_wireshark_client_ndi),
-    Rule(Enum_Option.Client_NDI, 'wireshark', 'accept'),
-    Rule(Enum_Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection),
-    Rule('domain_name', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-)
 
 
 class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -2532,9 +2484,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         ``'scapy'``, another length is read and built silently, and under
         ``'wireshark'`` it is where Wireshark reads the option with no expert
         info, the message refused where Wireshark reads past the option's data:
-        as ``_MIMIC_SIZES`` of :mod:`pcapkit.protocols.application.dhcp.const`
+        as ``MIMIC_SIZES`` of :mod:`pcapkit.protocols.application.dhcp.const`
         has them, or, for the two options no Length rule holds, as
-        ``_DHCP_MIMIC`` has them (:issue:`3945`).
+        ``MIMIC_RULES`` has them (:issue:`3945`).
 
         Args:
             code: Option code.
@@ -2555,9 +2507,9 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         if size is None or len(data) == size:
             return
         name, message = f'{self.alias}: [Option {code}]', f'{{name}} invalid length: {{length}}, not {size}'
-        verdict = engine_verdict(_DHCP_MIMIC.get(code), data)  # type: Optional[Verdict]
+        verdict = engine_verdict(MIMIC_RULES.get(code), data)  # type: Optional[Verdict]
         if verdict is None:
-            check_length(len(data), (size, True), _MIMIC_SIZES.get(code), name=name, message=message)
+            check_length(len(data), (size, True), MIMIC_SIZES.get(code), name=name, message=message)
         else:
             report(message.format(name=name, length=len(data)), verdict=verdict)
 
@@ -2594,7 +2546,7 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         """
         # NOTE: Wireshark follows such a pointer, or names the name <Name too long>, with no
         # expert info, and DPKT and Scapy keep the option's octets undecoded.
-        verdict = engine_verdict(_DHCP_MIMIC.domain_name)  # type: Optional[Verdict]
+        verdict = engine_verdict(MIMIC_RULES.domain_name)  # type: Optional[Verdict]
         forward = name.get('__forward__')  # type: Optional[tuple[int, int]]
         if forward is not None:
             report(f'{self.alias}: [Option {code}] invalid domain name: compression pointer at offset '

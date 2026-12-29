@@ -1765,3 +1765,14 @@ Constants
 
 :mod:`pcapkit.protocols.internet.mh.const` holds the engines' verdicts on an
 option value or a code its RFC refuses or is silent on (:ref:`mimic-mode-mh`).
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.mh.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.mh.mimic.MIMIC_RULES
+   :no-value:
+

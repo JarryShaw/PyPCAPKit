@@ -303,6 +303,16 @@ the engines' verdicts on a ``PadN`` whose padding is not zeros
 seed that HOPOPT and IPv6-Opts read on; and the verdicts on an IPv6-Ext header read
 behind a version other than 6 (:issue:`3968`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.ipv6_ext.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.ipv6_ext.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] :rfc:`6564`

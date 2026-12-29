@@ -223,6 +223,16 @@ Constants
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES
    :no-value:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.radius.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.radius.mimic.MIMIC_RULES
+   :no-value:
+
 .. _mimic-mode-radius:
 
 Mimic Mode

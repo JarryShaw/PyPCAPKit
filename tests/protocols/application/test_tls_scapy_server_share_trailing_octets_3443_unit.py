@@ -351,7 +351,7 @@ class ScapyTests(_Case):
         from pcapkit.utilities.exceptions import ProtocolError
 
         empty = b'\x00\x1d' + vec(b'')
-        loader = 'pcapkit.protocols.application.ssl.protocol._load_cryptography'
+        loader = 'pcapkit.protocols.application.ssl.mimic._load_cryptography'
         with mimic('scapy'), mock.patch(loader, return_value=None):
             for octets in (b'', b'\x00'):
                 wire = tls_record(server_hello(SELECT, ext(51, empty + octets)))

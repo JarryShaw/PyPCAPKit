@@ -147,6 +147,7 @@ from pcapkit.protocols.misc.pcapng.data import UnknownSecrets as Data_UnknownSec
 from pcapkit.protocols.misc.pcapng.data import WireGuardKeyLog as Data_WireGuardKeyLog
 from pcapkit.protocols.misc.pcapng.data import ZigBeeAPSKey as Data_ZigBeeAPSKey
 from pcapkit.protocols.misc.pcapng.data import ZigBeeNWKKey as Data_ZigBeeNWKKey
+from pcapkit.protocols.misc.pcapng.mimic import MIMIC_RULES
 from pcapkit.protocols.misc.pcapng.schema import PCAPNG as Schema_PCAPNG
 from pcapkit.protocols.misc.pcapng.schema import BlockType as Schema_BlockType
 from pcapkit.protocols.misc.pcapng.schema import CommentOption as Schema_CommentOption
@@ -219,7 +220,7 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
@@ -344,35 +345,6 @@ def _unassigned_member(enum_cls: 'Type[_FlagsEnum]', value: 'int') -> '_FlagsEnu
     obj._name_ = 'Unassigned'  # pylint: disable=protected-access
     obj._value_ = value  # pylint: disable=protected-access
     return obj
-
-
-def _wireshark_minor(minor: 'int') -> 'bool':
-    """Whether Wireshark reads a Section Header Block whose Minor Version is not 0.
-
-    Args:
-        minor: The block's Minor Version.
-
-    Returns:
-        Whether it is 2, which Wireshark reads as 0; it refuses any other.
-
-    """
-    return minor == 2
-
-
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
-#: :ref:`mimic-mode-pcapng` lists (:issue:`4198`).
-_PCAPNG_MIMIC = RuleSet(
-    Rule('block_length', ('wireshark', 'dpkt'), 'accept'),
-    Rule('minor_version', ('dpkt', 'scapy'), 'accept'),
-    Rule('minor_version', 'wireshark', 'accept', when=_wireshark_minor),
-    Rule('minor_version', 'wireshark', 'refuse'),
-    Rule('flags_reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('record_unterminated', 'wireshark', 'refuse'),
-    Rule('record_empty', 'wireshark', 'accept'),
-    Rule('option_once', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('padding', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-)
 
 
 def _block_type_name(block_type: 'Enum_BlockType | int') -> 'str':
@@ -1481,7 +1453,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         extent = declared
         if declared % 4:
             report(f'PCAP-NG: [Block {schema.type}] block length {declared} is not a multiple of 4',
-                   verdict=engine_verdict(_PCAPNG_MIMIC.block_length))
+                   verdict=engine_verdict(MIMIC_RULES.block_length))
             if config.MIMIC in ('wireshark', 'scapy'):
                 extent += pad_length(declared, 4)
         self._type = schema.type
@@ -2087,7 +2059,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if not minor or (minor == 2 and constructing.get() != 'fields'):
             return
         report(f'PCAP-NG: [SHB] minor version {minor} is not 0',
-               verdict=engine_verdict(_PCAPNG_MIMIC.minor_version, minor))
+               verdict=engine_verdict(MIMIC_RULES.minor_version, minor))
 
     def _read_block_unknown(self, schema: 'Schema_UnknownBlock', *,
                             header: 'Schema_PCAPNG') -> 'Data_UnknownBlock':
@@ -6722,7 +6694,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         if reserved & 0xF:
             report(f'PCAP-NG: [{name}] reserved bits 12-15 are not zero: {reserved & 0xF:#x}',
-                   verdict=engine_verdict(_PCAPNG_MIMIC.flags_reserved))
+                   verdict=engine_verdict(MIMIC_RULES.flags_reserved))
 
     def _check_record_names(self, schema: 'Schema_IPv4Record | Schema_IPv6Record',
                             record: 'Data_IPv4Record | Data_IPv6Record') -> 'None':
@@ -6759,10 +6731,10 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         record.__update__([('unterminated', True)])
         if resol:
             report(f'PCAP-NG: [{schema.type.name}] name resolution data is not zero-terminated',
-                   verdict=engine_verdict(_PCAPNG_MIMIC.record_unterminated))
+                   verdict=engine_verdict(MIMIC_RULES.record_unterminated))
         else:
             report(f'PCAP-NG: [{schema.type.name}] name resolution data holds no name',
-                   verdict=engine_verdict(_PCAPNG_MIMIC.record_empty))
+                   verdict=engine_verdict(MIMIC_RULES.record_empty))
 
     def _check_option_once(self, code: 'Enum_OptionType', name: 'str', *, made: 'bool' = False) -> 'None':
         """Report an option the block already holds, of those it may hold once.
@@ -6791,7 +6763,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         """
         if self._opt[code] > 0 and (not made or constructing.get() == 'fields'):
             report(f'PCAP-NG: [{name}] option must be only one, not {self._opt[code] + 1}',
-                   verdict=engine_verdict(_PCAPNG_MIMIC.option_once))
+                   verdict=engine_verdict(MIMIC_RULES.option_once))
 
     def _get_payload(self) -> 'bytes':
         """Get payload of :attr:`self.__header__ <pcapkit.protocols.protocol.Protocol.__header__>`.
@@ -7063,7 +7035,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             data.__update__([(key or name, padding)])
             if where is not None and any(padding):
                 report(f'PCAP-NG: [{where}] padding is not all zeros: {padding.hex()}',
-                       verdict=engine_verdict(_PCAPNG_MIMIC.padding))
+                       verdict=engine_verdict(MIMIC_RULES.padding))
 
     @staticmethod
     def _make_padding(schema: '_S', source: 'Any', name: 'str' = 'padding',

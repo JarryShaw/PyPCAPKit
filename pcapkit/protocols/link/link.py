@@ -32,7 +32,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -42,18 +42,6 @@ if TYPE_CHECKING:
     from pcapkit.utilities.conformance import Site
 
 __all__ = ['Link']
-
-#: The EtherTypes each engine reads as
-#: :class:`~pcapkit.protocols.application.cdp.protocol.CDP`, which no EtherType
-#: registry holds, at each site that imports an EtherType's payload: DPKT's at
-#: each (``'ethertype'``, ``'gre'``), as its ``Ethernet._typesw`` maps
-#: ``ETH_TYPE_CDP`` (:file:`dpkt/ethernet.py`), and Wireshark's at GRE's
-#: Protocol Type alone (``'gre'``), as ``proto_reg_handoff_cdp`` binds
-#: ``gre.proto`` (:file:`dissectors/packet-cdp.c`) (:issue:`4035`).
-_MIMIC_CDP = RuleSet(
-    Rule('ethertype', 'dpkt', frozenset({0x2000})),
-    Rule('gre', ('wireshark', 'dpkt'), frozenset({0x2000})),
-)
 
 
 class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-method
@@ -312,7 +300,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
 
         The class :attr:`Link.__proto__` registers for ``proto``, but
         :class:`~pcapkit.protocols.application.cdp.protocol.CDP` for one the
-        engine mimicked reads as CDP at ``site``, by ``_MIMIC_CDP``. It names
+        engine mimicked reads as CDP at ``site``, by
+        :data:`~pcapkit.protocols.link.mimic.MIMIC_UNREGISTERED_ETHERTYPES`. It names
         :attr:`Link.__proto__` itself, so a class keeping a registry of its own,
         as :class:`~pcapkit.protocols.link.linux_sll.protocol.LinuxSLL` does,
         reads an EtherType through it too. The ``_import_next_layer`` of

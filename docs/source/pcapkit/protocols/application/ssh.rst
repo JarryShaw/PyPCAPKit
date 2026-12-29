@@ -138,3 +138,14 @@ Constants
 .. autodata:: pcapkit.protocols.application.ssh.const.SSH_BLOCK_SIZE
 
 .. autodata:: pcapkit.protocols.application.ssh.const.SSH_PADDING_MIN
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ssh.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ssh.mimic.MIMIC_RULES
+   :no-value:
+

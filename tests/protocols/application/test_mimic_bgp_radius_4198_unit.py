@@ -160,7 +160,7 @@ class RADIUSVerdictTests(unittest.TestCase):
 
     def test_table(self) -> None:
         """Each site's entry, a callable one by the octets it is given."""
-        from pcapkit.protocols.application.radius.protocol import _MIMIC_RULES
+        from pcapkit.protocols.application.radius.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         cases = (
@@ -179,7 +179,7 @@ class RADIUSVerdictTests(unittest.TestCase):
         for args, verdicts in cases:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
+                    self.assertEqual(engine_verdict(MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
 
 
 class BGPVerdictTests(unittest.TestCase):

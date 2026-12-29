@@ -48,17 +48,17 @@ from pcapkit.const.snmpv1.error_status import ErrorStatus as Enum_ErrorStatus
 from pcapkit.const.snmpv1.generic_trap import GenericTrap as Enum_GenericTrap
 from pcapkit.const.snmpv1.pdu_type import PDUType as Enum_PDUType
 from pcapkit.corekit.enum import EnumLookup
-from pcapkit.protocols.application.snmp.protocol import SNMP, _rules, _unbounded, load_pycrate
-from pcapkit.protocols.application.snmpv1.const import (SNMPV1_ADDRESS_LENGTH, SNMPV1_MIMIC,
-                                                        SNMPV1_MIMIC_INT64, SNMPV1_PDU_FIELDS,
-                                                        SNMPV1_SIMPLE_SYNTAX, SNMPV1_SYNTAX_TYPES,
-                                                        SNMPV1_TRAP_FIELDS, SNMPV1_UINT32_MAX,
-                                                        SNMPV1_VERSION)
+from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
+from pcapkit.protocols.application.snmpv1.const import (SNMPV1_ADDRESS_LENGTH, SNMPV1_MIMIC_INT64,
+                                                        SNMPV1_PDU_FIELDS, SNMPV1_SIMPLE_SYNTAX,
+                                                        SNMPV1_SYNTAX_TYPES, SNMPV1_TRAP_FIELDS,
+                                                        SNMPV1_UINT32_MAX, SNMPV1_VERSION)
 from pcapkit.protocols.application.snmpv1.data import PDU as Data_PDU
 from pcapkit.protocols.application.snmpv1.data import SNMPv1 as Data_SNMPv1
 from pcapkit.protocols.application.snmpv1.data import Trap as Data_Trap
 from pcapkit.protocols.application.snmpv1.data import Value as Data_Value
 from pcapkit.protocols.application.snmpv1.data import VarBind as Data_VarBind
+from pcapkit.protocols.application.snmpv1.mimic import MIMIC_RULES
 from pcapkit.protocols.application.snmpv1.schema import SNMPv1 as Schema_SNMPv1
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
@@ -178,9 +178,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
 
     """
 
-    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC` has them,
-    #: and the base's sites it reads with no record.
-    _mimic = _rules(SNMPV1_MIMIC, empty=('integer', 'integer32', 'integer_long', 'oid', 'oid_name', 'string'))
+    _mimic = MIMIC_RULES
 
     ##########################################################################
     # Properties.

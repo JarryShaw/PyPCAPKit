@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Each PCAP-NG Mimic Mode verdict, read through ``engine_verdict``, under every engine and unset (#4198).
 
-Each site of ``_PCAPNG_MIMIC`` is reported on a parse, a rebuild and a construction:
+Each site of ``pcapng.mimic.MIMIC_RULES`` is reported on a parse, a rebuild and a construction:
 a value its engine accepts is read and built silently, one it refuses is refused on a
 parse and a construction and warned of on a rebuild, and, as unset, one an engine
 leaves out warns on a parse and a rebuild and is refused on a construction. A Minor
@@ -77,14 +77,14 @@ class PCAPNGVerdictTests(unittest.TestCase):
                     self.assertEqual(self.outcome(func, path), OUTCOMES[verdicts.get(value)][index])
 
     def test_the_table_holds_literal_verdicts(self) -> None:
-        from pcapkit.protocols.misc.pcapng.protocol import _PCAPNG_MIMIC, _wireshark_minor
+        from pcapkit.protocols.misc.pcapng.mimic import MIMIC_RULES, _wireshark_minor
         from pcapkit.utilities.conformance import Rule
 
-        for rule in _PCAPNG_MIMIC:
+        for rule in MIMIC_RULES:
             with self.subTest(site=rule.site, engines=rule.engines):
                 self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
                 self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
-        self.assertEqual([rule for rule in _PCAPNG_MIMIC if rule.site == 'minor_version' and 'wireshark' in rule.engines],
+        self.assertEqual([rule for rule in MIMIC_RULES if rule.site == 'minor_version' and 'wireshark' in rule.engines],
                          [Rule('minor_version', 'wireshark', 'accept', when=_wireshark_minor),
                           Rule('minor_version', 'wireshark', 'refuse')])
         self.assertEqual((_wireshark_minor(2), _wireshark_minor(1), _wireshark_minor(3)), (True, False, False))

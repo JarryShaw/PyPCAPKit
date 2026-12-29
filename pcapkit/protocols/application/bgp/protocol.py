@@ -84,10 +84,10 @@ from pcapkit.protocols.application.bgp.data import Notification as Data_Notifica
 from pcapkit.protocols.application.bgp.data import Origin as Data_Origin
 from pcapkit.protocols.application.bgp.data import PathAttribute as Data_PathAttribute
 from pcapkit.protocols.application.bgp.data import Update as Data_Update
+from pcapkit.protocols.application.bgp.mimic import MIMIC_RULES
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import (Rule, RuleSet, anomalous, engine_verdict, nonconforming,
-                                           report)
+from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -122,82 +122,6 @@ _MEMBERS: 'tuple[tuple[int, ModuleDescriptor[BGP]], ...]' = (
     (2, ModuleDescriptor('pcapkit.protocols.application.bgpv2.protocol', 'BGPv2')),
     (3, ModuleDescriptor('pcapkit.protocols.application.bgpv3.protocol', 'BGPv3')),
     (4, ModuleDescriptor('pcapkit.protocols.application.bgpv4.protocol', 'BGPv4')),
-)
-
-
-def _wireshark_marker(chained: 'bool') -> 'bool':
-    """Whether Wireshark flags a Marker not all ones: :data:`False` in a segment's
-    first message, where ``dissect_bgp`` finds none, and :data:`True` in one after
-    another."""
-    return chained
-
-
-def _wireshark_classful_length(type_: 'int') -> 'bool':
-    """Whether Wireshark flags a BGP-2 or BGP-3 Length breaking a rule: :data:`True`
-    for a KEEPALIVE, an OPEN and a Type 6 message, the Types ``bgp_length_is_valid``
-    checks, and :data:`False` otherwise."""
-    return type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
-
-
-def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
-    """What Wireshark does with a message of a Type BGP-2 and BGP-3 do not assign,
-    which it reads as BGP-4's, as
-    :meth:`BGPv4._mimic_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._mimic_bgp_message>`
-    works it out (:issue:`3296`)."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
-    from pcapkit.protocols.application.bgpv4.protocol import \
-        BGPv4  # pylint: disable=import-outside-toplevel
-
-    return BGPv4.__new__(BGPv4)._mimic_bgp_message(type_, length, data)  # pylint: disable=protected-access
-
-
-def _scapy_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':  # pylint: disable=unused-argument
-    """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign,
-    as :meth:`BGPv4._scapy_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._scapy_bgp_message>`
-    works it out."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
-    from pcapkit.protocols.application.bgpv4.protocol import \
-        BGPv4  # pylint: disable=import-outside-toplevel
-
-    return BGPv4.__new__(BGPv4)._scapy_bgp_message(type_, data)  # pylint: disable=protected-access
-
-
-def _wireshark_classful_update(data: 'bytes') -> 'Verdict':
-    """What Wireshark does with a BGP-2 or BGP-3 UPDATE, which it reads as BGP-4's, as
-    :meth:`BGPv4._mimic_bgp_update <pcapkit.protocols.application.bgpv4.protocol.BGPv4._mimic_bgp_update>`
-    works it out (:issue:`4214`)."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
-    from pcapkit.protocols.application.bgpv4.protocol import \
-        BGPv4  # pylint: disable=import-outside-toplevel
-
-    return BGPv4.__new__(BGPv4)._mimic_bgp_update(data)  # pylint: disable=protected-access
-
-
-#: What each engine does with a BGP-2 or BGP-3 message breaking a rule, keyed by
-#: the site: Wireshark's ``dissect_bgp`` (:file:`dissectors/packet-bgp.c`) and
-#: Scapy 2.8.0's ``BGP`` layers (:file:`scapy/contrib/bgp.py`) read each as BGP-4's,
-#: and DPKT's ``TCP`` dispatches no port to its ``BGP`` (:ref:`mimic-mode-bgp`).
-_MIMIC_RULES = RuleSet(
-    # A Marker not all ones: an OPEN's (RFC 1163 and RFC 1267, section 4.1), and another's.
-    Rule('marker', 'scapy', 'refuse'),
-    Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),
-    Rule('marker', 'wireshark', 'refuse'),
-    Rule('classful_marker', 'scapy', 'refuse'),
-    Rule('classful_marker', 'wireshark', 'flag', when=_wireshark_marker),
-    Rule('classful_marker', 'wireshark', 'refuse'),
-    # A Type the RFCs do not assign.
-    Rule('type', 'wireshark', _wireshark_classful_message),
-    Rule('type', 'scapy', _scapy_classful_message),
-    # A Length over 4096, a KEEPALIVE's other than 19, or an UPDATE's below 37 (section 6.1).
-    Rule('length', 'scapy', 'accept'),
-    Rule('length', 'wireshark', 'flag', when=_wireshark_classful_length),
-    Rule('length', 'wireshark', 'accept'),
-    # A message short of BGP-4's layout, which both engines read it by and throw past.
-    Rule('short', ('wireshark', 'scapy'), 'refuse'),
-    # An UPDATE, which Wireshark reads by BGP-4's layout (RFC 1163 and RFC 1267, section 4.3).
-    Rule('update', 'wireshark', _wireshark_classful_update),
-    # Any other rule, which neither engine checks.
-    Rule('rule', ('wireshark', 'scapy'), 'accept'),
 )
 
 
@@ -694,28 +618,28 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             # RFC requires all ones of an OPEN alone, as the authentication it names may compute another's.
             if type_ == Enum_MessageType.OPEN:
                 report(f'{self.alias}: [Type 1] invalid marker: {schema.marker.hex()}',
-                       verdict=engine_verdict(_MIMIC_RULES.marker, chained))
+                       verdict=engine_verdict(MIMIC_RULES.marker, chained))
             else:
                 report(f'{self.alias}: invalid marker: {schema.marker.hex()}', refused=None,
-                       verdict=engine_verdict(_MIMIC_RULES.classful_marker, chained))
+                       verdict=engine_verdict(MIMIC_RULES.classful_marker, chained))
         if type_.name == 'Unassigned':
             # NOTE: Wireshark reads Types 5, 6 and 128, and Scapy Type 5, as BGP-4 lays them out.
             report(f'{self.alias}: invalid message type: {int(type_)}',
-                   verdict=engine_verdict(_MIMIC_RULES.type, int(type_), schema.length,
+                   verdict=engine_verdict(MIMIC_RULES.type, int(type_), schema.length,
                                           schema.message if cut is None else schema.message[:cut]))
         if (schema.length > BGP_MAX_LENGTH
                 or (type_ == Enum_MessageType.KEEPALIVE and schema.length != BGP_HEADER_LENGTH)
                 or (type_ == Enum_MessageType.UPDATE and schema.length < BGP_CLASSFUL_UPDATE_MINIMUM)):
             # NOTE: Wireshark flags the Length of a KEEPALIVE, an OPEN and a Type 6 message alone.
             report(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}',
-                   verdict=engine_verdict(_MIMIC_RULES.length, int(type_)))
+                   verdict=engine_verdict(MIMIC_RULES.length, int(type_)))
         self._check_bgp_version(type_, schema.message if cut is None else schema.message[:cut], version)
         if cut is None and int(type_) in minimum and len(schema.message) < BGPV4_MINIMUM[int(type_)]:
             # NOTE: Wireshark and Scapy read a message of each of those Types by BGP-4's layout, and
             # throw past its end, as on a BGP-2 OPEN below 29 octets and an UPDATE below 23, after
             # another message whatever its Marker (#4213). A cut message is kept as read (#3842).
             report(f'{self.alias}: [Type {int(type_)}] invalid length: {schema.length}', refused=None,
-                   verdict=engine_verdict(_MIMIC_RULES.short))
+                   verdict=engine_verdict(MIMIC_RULES.short))
         return cut
 
     def _read_classful_message(self, type_: 'Enum_MessageType', data: 'bytes',
@@ -836,7 +760,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         attributes = self._read_classful_attributes(self._read_octets(data, 2, size=total,
                                                                       what='[Type 2] path attributes'))
         # NOTE: Wireshark reads the UPDATE as BGP-4 lays it out, the path attributes as withdrawn routes (#4214).
-        verdict = engine_verdict(_MIMIC_RULES.update, data)  # type: Optional[Verdict]
+        verdict = engine_verdict(MIMIC_RULES.update, data)  # type: Optional[Verdict]
         how = 'flagged' if verdict == 'flag' else 'read past the message'
         report(f"{self.alias}: [Type 2] {how}, as Wireshark reads the UPDATE as BGP-4's", refused=None, verdict=verdict)
 
@@ -1255,7 +1179,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             address: The address.
             name: The field, as messages name it.
             network: Whether it is a network number rather than a host address.
-            site: The site of the module's ``_MIMIC_RULES`` the engines'
+            site: The site of the module's ``MIMIC_RULES`` the engines'
                 verdicts on one that is not are read at; :obj:`None` as unset.
 
         Raises:

@@ -52,17 +52,18 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.snmpv2.pdu_type import PDUType as Enum_PDUType
 from pcapkit.protocols.application.snmp.const import SNMP_INT32_MAX
-from pcapkit.protocols.application.snmp.protocol import SNMP, _rules, _unbounded, load_pycrate
-from pcapkit.protocols.application.snmpv3.const import (_SNMPV3_MIMIC, SNMPV3_AUTH_FLAG,
-                                                        SNMPV3_CONFIRMED, SNMPV3_FLAGS_LENGTH,
-                                                        SNMPV3_MAX_SIZE_MIN, SNMPV3_PRIV_FLAG,
-                                                        SNMPV3_REPORTABLE_FLAG, SNMPV3_RESERVED_MAX,
-                                                        SNMPV3_RESERVED_SHIFT, SNMPV3_USER_NAME_MAX,
-                                                        SNMPV3_USM, SNMPV3_VERSION)
+from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
+from pcapkit.protocols.application.snmpv3.const import (SNMPV3_AUTH_FLAG, SNMPV3_CONFIRMED,
+                                                        SNMPV3_FLAGS_LENGTH, SNMPV3_MAX_SIZE_MIN,
+                                                        SNMPV3_PRIV_FLAG, SNMPV3_REPORTABLE_FLAG,
+                                                        SNMPV3_RESERVED_MAX, SNMPV3_RESERVED_SHIFT,
+                                                        SNMPV3_USER_NAME_MAX, SNMPV3_USM,
+                                                        SNMPV3_VERSION)
 from pcapkit.protocols.application.snmpv3.data import USM as Data_USM
 from pcapkit.protocols.application.snmpv3.data import Flags as Data_Flags
 from pcapkit.protocols.application.snmpv3.data import ScopedPDU as Data_ScopedPDU
 from pcapkit.protocols.application.snmpv3.data import SNMPv3 as Data_SNMPv3
+from pcapkit.protocols.application.snmpv3.mimic import MIMIC_RULES
 from pcapkit.protocols.application.snmpv3.schema import SNMPv3 as Schema_SNMPv3
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
@@ -161,11 +162,7 @@ class SNMPv3(SNMP[Data_SNMPv3, Schema_SNMPv3],
 
     """
 
-    #: Each site's verdicts, those of
-    #: :data:`~pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC` and the PDU's
-    #: of :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` but Scapy's,
-    #: with Wireshark flagging an empty msgUserName.
-    _mimic = _rules(_SNMPV3_MIMIC)
+    _mimic = MIMIC_RULES
 
     ##########################################################################
     # Properties.

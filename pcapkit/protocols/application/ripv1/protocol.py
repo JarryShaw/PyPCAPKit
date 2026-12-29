@@ -69,8 +69,8 @@ from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.rip.const import (RIP_ENTRY_COMMANDS, RIP_ENTRY_LENGTH,
                                                      RIP_HEADER_LENGTH, RIP_HEADER_ONLY_COMMANDS,
                                                      RIP_INFINITY, RIP_IP_FAMILIES,
-                                                     RIP_LATER_VERSIONS, RIP_MIMIC,
-                                                     RIP_RESPONSE_COMMANDS)
+                                                     RIP_LATER_VERSIONS, RIP_RESPONSE_COMMANDS)
+from pcapkit.protocols.application.rip.mimic import MIMIC_RULES
 from pcapkit.protocols.application.rip.protocol import RIP
 from pcapkit.protocols.application.ripv1.data import Entry as Data_Entry
 from pcapkit.protocols.application.ripv1.data import OtherEntry as Data_OtherEntry
@@ -240,12 +240,12 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
 
         if checked and schema.reserved and self._held(schema, 'reserved') is None:
             report(f'RIPv1: must-be-zero field: {schema.reserved:#06x}',
-                   verdict=engine_verdict(RIP_MIMIC.reserved))
+                   verdict=engine_verdict(MIMIC_RULES.reserved))
         self._check_entries(command, len(entries))
         payload = len(self._get_payload())
         if payload and command in RIP_HEADER_ONLY_COMMANDS:
             report(f'RIPv1: {payload} octet(s) past a command {int(command)} message',
-                   verdict=engine_verdict(RIP_MIMIC.payload))
+                   verdict=engine_verdict(MIMIC_RULES.payload))
 
         self._flag_wireshark(length)
 
@@ -367,10 +367,10 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             for name in ('reserved_1', 'reserved_2', 'reserved_3'):
                 if getattr(entry, name):
                     report(f'RIPv1: entry {index}: must-be-zero field {name}: {getattr(entry, name)}',
-                           verdict=engine_verdict(RIP_MIMIC.entry_reserved))
+                           verdict=engine_verdict(MIMIC_RULES.entry_reserved))
         if whole and command in RIP_RESPONSE_COMMANDS and entry.afi == 2 and not 1 <= entry.metric <= RIP_INFINITY:
             report(f'RIPv1: entry {index}: invalid metric: {entry.metric}',
-                   verdict=engine_verdict(RIP_MIMIC.metric))
+                   verdict=engine_verdict(MIMIC_RULES.metric))
         return Data_Entry(
             afi=entry.afi,
             reserved_1=entry.reserved_1,

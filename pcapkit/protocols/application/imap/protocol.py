@@ -23,8 +23,8 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.imap.const import (_MIMIC_RULES, IMAP_COMMAND, IMAP_CONTINUE_REQ,
-                                                      IMAP_DATA, IMAP_LITERAL, IMAP_NUMBER64_MAX,
+from pcapkit.protocols.application.imap.const import (IMAP_COMMAND, IMAP_CONTINUE_REQ, IMAP_DATA,
+                                                      IMAP_LITERAL, IMAP_NUMBER64_MAX,
                                                       IMAP_NUMBER_MAX, IMAP_NZ_NUMBER_NAMES,
                                                       IMAP_RESP_CODE, IMAP_STATUS, IMAP_TAG)
 from pcapkit.protocols.application.imap.data import IMAP as Data_IMAP
@@ -34,6 +34,7 @@ from pcapkit.protocols.application.imap.data import ContinueReq as Data_Continue
 from pcapkit.protocols.application.imap.data import ServerData as Data_ServerData
 from pcapkit.protocols.application.imap.data import Status as Data_Status
 from pcapkit.protocols.application.imap.data import StringLiteral as Data_StringLiteral
+from pcapkit.protocols.application.imap.mimic import MIMIC_RULES
 from pcapkit.protocols.application.imap.schema import IMAP as Schema_IMAP
 from pcapkit.protocols.application.imap.schema import imap_kind, imap_split
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
@@ -433,7 +434,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         raw = IMAP_CONTINUE_REQ.match(line).group('text')  # type: ignore[union-attr]
         if raw is None:
             nonconforming('IMAP: invalid continuation request: no SP after "+"',
-                          mimic=engine_verdict(_MIMIC_RULES.imap))
+                          mimic=engine_verdict(MIMIC_RULES.imap))
         code, code_args = self._read_resp_code(raw)
         return Data_ContinueReq(
             type=Type.CONTINUE_REQ,
@@ -472,7 +473,7 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         tag, raw_status, raw = match.group('tag', 'status', 'text')  # type: ignore[union-attr]
         if raw is None:
             nonconforming(f'IMAP: invalid status response: no SP after {raw_status.decode("ascii")!r}',
-                          mimic=engine_verdict(_MIMIC_RULES.imap))
+                          mimic=engine_verdict(MIMIC_RULES.imap))
         code, code_args = self._read_resp_code(raw)
         return Data_Status(
             type=Type.STATUS,
@@ -535,10 +536,10 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
         except ValueError as error:
             raise ProtocolError(f'IMAP: invalid number: {len(number)} digits') from error
         if value is not None and value > IMAP_NUMBER_MAX:
-            nonconforming(f'IMAP: invalid number: {value}', mimic=engine_verdict(_MIMIC_RULES.imap))
+            nonconforming(f'IMAP: invalid number: {value}', mimic=engine_verdict(MIMIC_RULES.imap))
         elif number is not None and number.startswith(b'0') and name.upper() in IMAP_NZ_NUMBER_NAMES:
             nonconforming(f'IMAP: invalid number: {number.decode("ascii")!r} before {name.decode("ascii")!r} '
-                          'is not an nz-number', mimic=engine_verdict(_MIMIC_RULES.imap))
+                          'is not an nz-number', mimic=engine_verdict(MIMIC_RULES.imap))
         return Data_ServerData(
             type=Type.SERVER_DATA,
             number=value,
@@ -710,13 +711,13 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
             nonsync = match.group('nonsync') is not None  # type: ignore[union-attr]
             size = int(match.group('size'))  # type: ignore[union-attr]
             if size > IMAP_NUMBER64_MAX:
-                nonconforming(f'IMAP: invalid literal octet count: {size}', mimic=engine_verdict(_MIMIC_RULES.imap))
+                nonconforming(f'IMAP: invalid literal octet count: {size}', mimic=engine_verdict(MIMIC_RULES.imap))
             if server and nonsync:
                 nonconforming('IMAP: invalid literal: non-synchronizing literal in server data',
-                              mimic=engine_verdict(_MIMIC_RULES.imap))
+                              mimic=engine_verdict(MIMIC_RULES.imap))
             if octets is not None and not binary and b'\x00' in octets:
                 nonconforming('IMAP: invalid literal: null character outside literal8',
-                              mimic=engine_verdict(_MIMIC_RULES.imap))
+                              mimic=engine_verdict(MIMIC_RULES.imap))
             if binary:
                 kind = LiteralType.LITERAL8_NON_SYNC if nonsync else LiteralType.LITERAL8
             else:
@@ -830,11 +831,11 @@ class IMAP(Application[Data_IMAP, Schema_IMAP],
 
         """
         if b'\x00' in text:
-            nonconforming('IMAP: invalid text: null character', mimic=engine_verdict(_MIMIC_RULES.imap))
+            nonconforming('IMAP: invalid text: null character', mimic=engine_verdict(MIMIC_RULES.imap))
         try:
             return text.decode('utf-8')
         except UnicodeDecodeError:
-            nonconforming('IMAP: invalid text: not UTF-8', mimic=engine_verdict(_MIMIC_RULES.imap))
+            nonconforming('IMAP: invalid text: not UTF-8', mimic=engine_verdict(MIMIC_RULES.imap))
             return text
 
     @staticmethod

@@ -220,5 +220,13 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.ripng.const.RIPNG_PREFIX_LENGTH
 
-.. autodata:: pcapkit.protocols.application.ripng.const.RIPNG_MIMIC
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ripng.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ripng.mimic.MIMIC_RULES
    :no-value:
+

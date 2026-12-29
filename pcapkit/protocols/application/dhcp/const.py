@@ -6,7 +6,6 @@
 """
 
 from pcapkit.const.dhcp.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['HEADER_LENGTH', 'MAGIC_COOKIE', 'SNAME_LENGTH', 'FILE_LENGTH', 'CHADDR_LENGTH', 'MINIMUMS', 'SIZES']
 
@@ -75,18 +74,3 @@ SIZES = {
     Enum_Option.Subnet_Selection_Option: 4,  # [RFC 3011, section 3]
 }
 
-#: The Lengths each engine :data:`~pcapkit.utilities.config.MIMIC` names reads an
-#: option of :data:`SIZES` at, by its code, as :ref:`mimic-mode-dhcp` has them
-#: (:issue:`3946`, :issue:`3945`): each the fields of a
-#: :class:`~pcapkit.utilities.conformance.Length`, or ``'accept'`` where the
-#: engine reads every Length silently, as DPKT's ``DHCP.unpack`` and Scapy 2.8.0's
-#: ``DHCPOptionsField.m2i`` do. Wireshark's ``dhcp_handle_basic_types`` flags
-#: another Length, but its handlers read an Option Overload or a DHCP Message Type
-#: of an octet or more, and a Client Machine Identifier of any Length, silently,
-#: and refuse a DHCP Message Type of no octets, which they read past.
-_MIMIC_SIZES = RuleSet(
-    *(Rule(code, ('dpkt', 'scapy'), 'accept') for code in SIZES),
-    Rule(Enum_Option.Overload, 'wireshark', (1, False)),
-    Rule(Enum_Option.DHCP_Msg_Type, 'wireshark', (1, False, (), (0,))),
-    Rule(Enum_Option.UUID_GUID, 'wireshark', 'accept'),
-)

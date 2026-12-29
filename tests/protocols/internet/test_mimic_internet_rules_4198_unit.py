@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """The Internet-layer sites that picked their Mimic Mode verdict by hand, read through ``engine_verdict``. C.f. #4198.
 
-ICMP's reserved-bit check reads each member's ``RESERVED_MIMIC``; ICMPv6's message cut
+ICMP's reserved-bit check reads each member's ``MIMIC_RULES``; ICMPv6's message cut
 short, message its frame declares short, Use-Prefix Part, Node Information Qtype and
 Code and MPL Code, and IPv6-Route's odd Hdr Ext Len a capture cuts, read their
-``_MIMIC_RULES``. Each site is pinned under each value of ``PCAPKIT_MIMIC``, unset
+``MIMIC_RULES``. Each site is pinned under each value of ``PCAPKIT_MIMIC``, unset
 first, on a parse and, where it reports there, on a rebuild and a construction, as it
 behaved while it picked the verdict itself. Every octet string is built here.
 
@@ -30,7 +30,7 @@ ADDRESS = ipaddress.IPv6Address('2001:db8::1').packed
 
 #: Case -> an ICMPv4 message setting a reserved bit, what a parse warns of unset, and the values reading it
 #: silently: dpkt and Scapy a Source Quench's, Scapy alone a Router Solicitation's, and Wireshark and Scapy a
-#: Parameter Problem's (``RESERVED_MIMIC``).
+#: Parameter Problem's (``MIMIC_RULES``).
 ICMPV4 = {
     'source quench': (bytes([4, 0, 0, 0, 0, 0, 0, 1]) + QUOTED,
                       'ICMPv4: [TypeNo 4] invalid unused: reserved bits 0x1, not 0', ('dpkt', 'scapy')),
@@ -104,7 +104,7 @@ def framed(packet: bytes, declared: int) -> bytes:
 
 
 class ReservedTests(unittest.TestCase):
-    """``ICMP._check_reserved`` reads each member's ``RESERVED_MIMIC``."""
+    """``ICMP._check_reserved`` reads each member's ``MIMIC_RULES``."""
 
     def check(self, cls: 'Any', cases: 'dict[str, tuple[bytes, str, tuple[str, ...]]]') -> None:
         for case, (packet, message, silent) in cases.items():

@@ -273,3 +273,14 @@ Constants
    :no-value:
 
 .. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC_INT64
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.snmpv1.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.snmpv1.mimic.MIMIC_RULES
+   :no-value:
+

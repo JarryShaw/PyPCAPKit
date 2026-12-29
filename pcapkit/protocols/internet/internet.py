@@ -22,10 +22,11 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.short_read import field_cut, keep_short_read, replay_short_read
+from pcapkit.protocols.internet.mimic import MIMIC_EXTENSION_PLACEMENT
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import frame_length, rebuilding
 from pcapkit.utilities.exceptions import stacklevel
 from pcapkit.utilities.warnings import ProtocolWarning, RegistryWarning, warn
@@ -46,18 +47,6 @@ __all__ = ['Internet']
 #: it while parsing, see :data:`~pcapkit.utilities.config.EXTENSION_HEADER_LIMIT`.
 _exthdr_rebuilt = contextvars.ContextVar('_exthdr_rebuilt', default=0)
 
-#: Each engine's verdict on a Hop-by-Hop Options header anywhere but immediately
-#: after an IPv6 header, which :rfc:`8200#section-4.1` forbids: met by
-#: :meth:`IPv6._decode_next_layer
-#: <pcapkit.protocols.internet.ipv6.protocol.IPv6._decode_next_layer>` behind
-#: another extension header (``'extension'``), or named by a carrier other than
-#: IPv6, as IPv4 (``'carrier'``), where neither DPKT nor Scapy reads one
-#: (:issue:`3975`).
-_MIMIC_HOPOPT_PLACEMENT = RuleSet(
-    Rule('extension', 'wireshark', 'flag'),
-    Rule('extension', ('dpkt', 'scapy'), 'accept'),
-    Rule('carrier', 'wireshark', 'flag'),
-)
 
 #: The IGMP base :meth:`Internet._next_layer_class` hands a message to, to pick its
 #: version class. Resolved there rather than imported, so its first import holds
@@ -546,7 +535,7 @@ class Internet(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=ab
             if header is None or not field_cut(header, 'proto' if 'proto' in header.__fields__ else 'next'):
                 report(f'{self.alias}: Hop-by-Hop Options header follows {self.alias}, where RFC 8200 allows '
                        'one only immediately after an IPv6 header',
-                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT.carrier))
+                       verdict=engine_verdict(MIMIC_EXTENSION_PLACEMENT.carrier))
 
         # NOTE: The length this layer hands on bounds the payload, so a cut past it is none of
         # the next layer's (#2653); a layer declaring none hands the frame's cut on (#2689).

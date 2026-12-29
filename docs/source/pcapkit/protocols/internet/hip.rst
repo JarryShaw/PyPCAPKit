@@ -1040,6 +1040,16 @@ Constants
 .. autodata:: pcapkit.protocols.internet.hip.const.REGISTRATION_HMAC
 .. autodata:: pcapkit.protocols.internet.hip.const.ID_LIST_LIMIT
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.hip.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.hip.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Host_Identity_Protocol

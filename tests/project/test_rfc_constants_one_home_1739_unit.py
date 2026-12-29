@@ -500,9 +500,10 @@ UNRELATED = {
                                                    'and RFC 4271 section 4.3), and the 16 and 24 '
                                                    'bits of the network number of a class B and a '
                                                    'class C address (RFC 791 section 3.2)'),
-    'pcapkit/protocols/application/bgp/protocol.py': ((6, 65535), 'the message Type 6, whose Length '
-                                                      'Wireshark flags, and the 16-bit AFI of an '
-                                                      'ADD-PATH family (RFC 4760 section 3)'),
+    'pcapkit/protocols/application/bgp/mimic.py': ((6,), 'the message Type 6, whose Length Wireshark '
+                                                   'flags'),
+    'pcapkit/protocols/application/bgp/protocol.py': ((65535,), 'the 16-bit AFI of an ADD-PATH family '
+                                                      '(RFC 4760 section 3)'),
     'pcapkit/protocols/application/bgpv2/protocol.py': ((6,), 'the Authentication Data at octet 6 '
                                                         'of an OPEN (RFC 1163 section 4.2)'),
     'pcapkit/protocols/application/bgpv2/schema.py': ((16,), 'the 16-octet Marker (RFC 1163 section '
@@ -846,8 +847,8 @@ UNRELATED = {
                                                     'top 7 bits of a 47-bit context tag'),
     'pcapkit/protocols/link/arp/protocol.py': ((6, 9, 16, 28), 'address sizes, InARP operation codes, '
                                       'and the 28-octet IPv4 ARP length'),
-    'pcapkit/protocols/link/eap/protocol.py': ((32,), 'the space opening the printable ASCII '
-                                              'Wireshark holds an Identity to'),
+    'pcapkit/protocols/link/eap/mimic.py': ((32,), 'the space opening the printable ASCII '
+                                           'Wireshark holds an Identity to'),
     'pcapkit/protocols/link/ethernet/schema.py': ((6,), 'a MAC address is 6 octets'),
     'pcapkit/protocols/link/ieee802_11/protocol.py': ((6, 9, 12, 16, 32), 'a 6-octet MAC address, '
                                                      'Frame Control bit offsets, a 16-octet PMKID or '
@@ -884,7 +885,18 @@ UNRELATED = {
                                           'the bit offsets of its TC and TTL (RFC 3032 Section 2.1)'),
     'pcapkit/protocols/link/netlink/protocol.py': ((16,), 'the nlmsghdr fixed header length (16 '
                                           'octets), not a PCAP record header'),
-    'pcapkit/protocols/link/ppp/const.py': ((6, 9), 'the PPP option Lengths of six octets: the least of '
+    'pcapkit/protocols/link/ppp/const.py': ((6,), 'the PPP option Lengths of six octets: the least of '
+                                           'an OUI or Vendor-Specific option, and Microsoft PPC, '
+                                           'LZS-DCP, BACP Favored-Peer, ATCP AppleTalk-Address and '
+                                           'Default-Router-Address, and IPXCP IPX-Network-Number '
+                                           '(RFC 1962 Section 4.1, RFC 1968 Section 4.1, RFC 2153 '
+                                           'Section 2.1, RFC 2118 Section 2, RFC 1967 Section 4, '
+                                           'RFC 2125 Section 4.1, RFC 1378 Sections 3.1 and 3.7, '
+                                           'RFC 1552 Section 3.1), and the 3GPP2 VSNCP IPv4 Default '
+                                           'Router Address Wireshark checks at 6; and the 3GPP2 VSNCP '
+                                           'option types 6 and 9, Error Code and Address Allocation '
+                                           'Cause, typed by number'),
+    'pcapkit/protocols/link/ppp/mimic.py': ((6, 9), 'the PPP option Lengths of six octets: the least of '
                                            'an OUI or Vendor-Specific option, and Microsoft PPC, '
                                            'LZS-DCP, BACP Favored-Peer, ATCP AppleTalk-Address and '
                                            'Default-Router-Address, and IPXCP IPX-Network-Number '

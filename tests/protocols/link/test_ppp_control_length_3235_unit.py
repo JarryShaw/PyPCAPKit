@@ -73,8 +73,8 @@ class TestPPPControlLength(unittest.TestCase):
 
         lcp = Protocol.Link_Control_Protocol
         table = RuleSet(Rule(lcp, 'wireshark', value),
-                        *(rule for rule in protocol._MIMIC_SHORT_LENGTH if rule.site != lcp))
-        with mimic('wireshark'), mock.patch.object(protocol, '_MIMIC_SHORT_LENGTH', table):
+                        *(rule for rule in protocol.MIMIC_SHORT_LENGTH if rule.site != lcp))
+        with mimic('wireshark'), mock.patch.object(protocol, 'MIMIC_SHORT_LENGTH', table):
             yield
 
     def assertRebuilds(self, layer: 'Any', expected: 'list[str]') -> None:  # pylint: disable=invalid-name

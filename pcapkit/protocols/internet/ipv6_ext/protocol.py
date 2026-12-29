@@ -128,8 +128,8 @@ from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.internet.internet import Internet
-from pcapkit.protocols.internet.ipv6_ext.const import _MIMIC_VERSION
 from pcapkit.protocols.internet.ipv6_ext.data import IPv6_Ext as Data_IPv6_Ext
+from pcapkit.protocols.internet.ipv6_ext.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipv6_ext.schema import IPv6_Ext as Schema_IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
@@ -713,7 +713,7 @@ class IPv6_Ext(Internet[_PT, _ST], Generic[_PT, _ST],
         """
         if self.__data__ is Data_IPv6_Ext and version != 6:
             report(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}',
-                   verdict=engine_verdict(_MIMIC_VERSION.ipv6_ext), structural=True)
+                   verdict=engine_verdict(MIMIC_RULES.ipv6_ext), structural=True)
 
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension

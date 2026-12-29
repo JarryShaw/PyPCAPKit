@@ -130,11 +130,11 @@ class RuleTests(unittest.TestCase):
 
     def test_each_site_is_one_wireshark_flag(self) -> None:
         for package, _, site, flagged, silent in RULES:
-            rules = [rule for rule in load(package)._MIMIC_RULES if rule.site == site]  # pylint: disable=protected-access
+            rules = [rule for rule in load(package).MIMIC_RULES if rule.site == site]  # pylint: disable=protected-access
             with self.subTest(site=site):
                 self.assertEqual([(rule.engines, rule.verdict) for rule in rules], [(('wireshark',), 'flag')])
                 self.assertEqual((rules[0].when(flagged[2]), rules[0].when(silent[2])), (True, False))
-        length, = (rule for rule in load('ssh')._MIMIC_RULES if rule.site == 'packet_length')  # pylint: disable=protected-access
+        length, = (rule for rule in load('ssh').MIMIC_RULES if rule.site == 'packet_length')  # pylint: disable=protected-access
         self.assertEqual((length.when(32767), length.when(32768)), (False, True))
 
     def test_each_rule_decides_its_site(self) -> None:
@@ -144,7 +144,7 @@ class RuleTests(unittest.TestCase):
 
         for package, name, site, flagged, silent in RULES:
             protocol = load(package)
-            others = [rule for rule in protocol._MIMIC_RULES if rule.site != site]  # pylint: disable=protected-access
+            others = [rule for rule in protocol.MIMIC_RULES if rule.site != site]  # pylint: disable=protected-access
             for mutant, flags in (
                     # Moved to Scapy, for every value: Scapy flags both, and Wireshark neither.
                     (Rule(site, 'scapy', 'flag'), {'scapy': (flagged, silent)}),
@@ -155,7 +155,7 @@ class RuleTests(unittest.TestCase):
                         raw, warned, _ = layer
                         expected = [warned] if layer in flags.get(value, ()) else []
                         with self.subTest(site=site, mutant=mutant, mimic=value, warned=warned), mimic(value), \
-                                mock.patch.object(protocol, '_MIMIC_RULES', RuleSet(*others, mutant)):
+                                mock.patch.object(protocol, 'MIMIC_RULES', RuleSet(*others, mutant)):
                             with collect_protocol_warnings() as caught:
                                 getattr(protocol, name)(raw, len(raw))
                             self.assertEqual(caught, expected)

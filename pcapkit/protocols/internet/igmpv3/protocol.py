@@ -56,11 +56,11 @@ from pcapkit.const.igmp.type import Type as Enum_Type
 from pcapkit.corekit.checksum.spec import Context, compute_declared, verify_declared
 from pcapkit.corekit.schema.short_read import cut_at, field_cut, hoist_short_read
 from pcapkit.protocols.internet.igmp.protocol import IGMP as IGMPBase
-from pcapkit.protocols.internet.igmpv3.const import _MIMIC_RULES
 from pcapkit.protocols.internet.igmpv3.data import GroupRecord as Data_GroupRecord
 from pcapkit.protocols.internet.igmpv3.data import IGMPv3 as Data_IGMPv3
 from pcapkit.protocols.internet.igmpv3.data import Query as Data_Query
 from pcapkit.protocols.internet.igmpv3.data import Report as Data_Report
+from pcapkit.protocols.internet.igmpv3.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.igmpv3.schema import GroupRecord as Schema_GroupRecord
 from pcapkit.protocols.internet.igmpv3.schema import IGMPv3 as Schema_IGMPv3
 from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
@@ -604,7 +604,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
                    'of the message')
         # NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;
         # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
-        verdict = engine_verdict(_MIMIC_RULES.past, 8 + end > length)  # type: Optional[Verdict]
+        verdict = engine_verdict(MIMIC_RULES.past, 8 + end > length)  # type: Optional[Verdict]
         if verdict == 'refuse' or not cut:
             report(message, verdict=verdict)
 

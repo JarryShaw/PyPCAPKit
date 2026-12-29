@@ -1,0 +1,43 @@
+# -*- coding: utf-8 -*-
+"""Mimic Mode Tables for DNS
+===============================
+
+:envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
+tables for DNS, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+
+.. versionadded:: 1.13.0
+
+"""
+from pcapkit.corekit.const.domain_name import NAME_LIMIT
+from pcapkit.corekit.schema.domain_name import name_length
+from pcapkit.utilities.conformance import Rule, RuleSet
+
+__all__ = ['MIMIC_RULES']
+
+
+def _dpkt_name_length(size: 'int') -> 'bool':
+    """Whether DPKT reads a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
+
+    Args:
+        size: The name's octets, as
+            :func:`~pcapkit.corekit.schema.domain_name.name_length` measures them.
+
+    Returns:
+        Whether it is 256; DPKT refuses more, as ``unpack_name`` refuses a name
+        once its labels and their length octets pass 255, the root's zero octet
+        uncounted.
+
+    """
+    return size == NAME_LIMIT + 1
+
+
+#: Each site's verdicts, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
+#: :ref:`mimic-mode-dns` lists (:issue:`4198`).
+MIMIC_RULES = RuleSet(
+    Rule('name_pointer', ('wireshark', 'scapy'), 'accept'),
+    Rule('name_pointer', 'dpkt', 'refuse'),
+    Rule('name_length', ('wireshark', 'scapy'), 'accept'),
+    Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
+    Rule('name_length', 'dpkt', 'refuse'),
+)

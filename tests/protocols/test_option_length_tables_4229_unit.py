@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """The Length tables ``check_length`` reads are ``Rule`` records of a ``RuleSet`` table.
 
-GitHub issue #4229, #4225's Q4 (a): PPP's ``_MIMIC_OPTION_LENGTH``, DHCP's
-``_MIMIC_SIZES`` and DCCP's ``_MIMIC_OPTION_LENGTHS`` give each engine's rule at a
+GitHub issue #4229, #4225's Q4 (a): PPP's ``MIMIC_OPTION_LENGTH``, DHCP's
+``MIMIC_SIZES`` and DCCP's ``MIMIC_RULES`` give each engine's rule at a
 site as the verdict of a ``Rule``, the fields of a ``Length`` or ``'accept'``. Each
 table's verdicts are pinned whole, at every site it holds a record for, against the
 mapping it was written as before, so a record dropped or changed fails.
@@ -21,9 +21,9 @@ from pcapkit.const.ppp.ecp_option import ECPOption
 from pcapkit.const.ppp.osinlcp_option import OSINLCPOption
 from pcapkit.const.ppp.pppmuxcp_option import PPPMuxCPOption
 from pcapkit.const.ppp.protocol import Protocol as PPP_Protocol
-from pcapkit.protocols.application.dhcp import const as dhcp
-from pcapkit.protocols.link.ppp import const as ppp
-from pcapkit.protocols.transport.dccp import const as dccp
+from pcapkit.protocols.application.dhcp import mimic as dhcp
+from pcapkit.protocols.link.ppp import mimic as ppp
+from pcapkit.protocols.transport.dccp import mimic as dccp
 from pcapkit.utilities.conformance import RuleSet
 
 #: Test tier (#1958): per-protocol table checks, interpreter-independent pure Python.
@@ -137,13 +137,13 @@ class TableTests(unittest.TestCase):
     """Each table is a ``RuleSet`` table, and gives every engine's rule its mapping gave."""
 
     def test_each_table_is_rules(self) -> None:
-        for table in (ppp._MIMIC_OPTION_LENGTH, dhcp._MIMIC_SIZES, dccp._MIMIC_OPTION_LENGTHS):
+        for table in (ppp.MIMIC_OPTION_LENGTH, dhcp.MIMIC_SIZES, dccp.MIMIC_RULES):
             with self.subTest(table=table):
                 self.assertIsInstance(table, RuleSet)
 
     def test_every_verdict(self) -> None:
-        for table, expected in ((ppp._MIMIC_OPTION_LENGTH, PPP), (dhcp._MIMIC_SIZES, DHCP),
-                                (dccp._MIMIC_OPTION_LENGTHS, DCCP)):
+        for table, expected in ((ppp.MIMIC_OPTION_LENGTH, PPP), (dhcp.MIMIC_SIZES, DHCP),
+                                (dccp.MIMIC_RULES, DCCP)):
             with self.subTest(table=table):
                 self.assertEqual(snapshot(table), expected)
 

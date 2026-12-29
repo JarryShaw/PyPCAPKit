@@ -853,6 +853,16 @@ Constants
 :mod:`pcapkit.protocols.transport.tcp.const` holds the engines' verdicts on an option
 breaking a rule, and on an ExID wider than an engine reads (:ref:`mimic-mode-tcp`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.transport.tcp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.transport.tcp.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Transmission_Control_Protocol

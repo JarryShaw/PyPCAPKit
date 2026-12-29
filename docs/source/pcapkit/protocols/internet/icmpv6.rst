@@ -2664,11 +2664,19 @@ Constants
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_WHERE
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.SPARE_BITS
-.. autodata:: pcapkit.protocols.internet.icmpv6.const.RESERVED_MIMIC
-   :no-value:
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_SKI_HASHES
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.TRUST_ANCHOR_EXPERIMENTAL
 .. autodata:: pcapkit.protocols.internet.icmpv6.const.CODE_REGISTRIES
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.icmpv6.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES
+   :no-value:
 
 .. rubric:: Footnotes
 

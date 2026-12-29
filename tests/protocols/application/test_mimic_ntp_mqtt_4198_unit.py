@@ -47,25 +47,26 @@ class TableTests(unittest.TestCase):
     def test_each_table_follows_its_accept_set(self) -> None:
         from pcapkit.utilities.conformance import engine_verdict
 
-        for package, table, accept in (('ntp', '_NTP_MIMIC', 'NTP_MIMIC_ACCEPT'),
-                                       ('mqttv311', '_MQTTV311_MIMIC', 'MQTTV311_MIMIC_ACCEPT'),
-                                       ('mqttv5', '_MQTTV5_MIMIC', 'MQTTV5_MIMIC_ACCEPT')):
+        for package, table, accept in (('ntp', 'MIMIC_RULES', 'NTP_MIMIC_ACCEPT'),
+                                       ('mqttv311', 'MIMIC_RULES', 'MQTTV311_MIMIC_ACCEPT'),
+                                       ('mqttv5', 'MIMIC_RULES', 'MQTTV5_MIMIC_ACCEPT')):
             const = importlib.import_module(f'pcapkit.protocols.application.{package}.const')
             sites = getattr(const, accept)
-            self.assertEqual({rule.site for rule in getattr(const, table)},
+            rules = importlib.import_module(f'pcapkit.protocols.application.{package}.mimic')
+            self.assertEqual({rule.site for rule in getattr(rules, table)},
                              {site for site, engines in sites.items() if engines})
             for site, engines in sites.items():
                 for value in ENGINES:
                     with self.subTest(table=table, site=site, mimic=value), mimic(value):
-                        self.assertEqual(engine_verdict(getattr(const, table)[site]),
+                        self.assertEqual(engine_verdict(getattr(rules, table)[site]),
                                          'accept' if value in engines else None)
 
     def test_each_mqtt_member_reads_its_own_table(self) -> None:
-        from pcapkit.protocols.application.mqttv5.const import _MQTTV5_MIMIC
-        from pcapkit.protocols.application.mqttv311.const import _MQTTV311_MIMIC
+        from pcapkit.protocols.application.mqttv5.mimic import MIMIC_RULES as MQTTV5_RULES
+        from pcapkit.protocols.application.mqttv311.mimic import MIMIC_RULES as MQTTV311_RULES
 
-        self.assertIs(load('mqttv311', 'MQTTv311')._mimic, _MQTTV311_MIMIC)
-        self.assertIs(load('mqttv5', 'MQTTv5')._mimic, _MQTTV5_MIMIC)
+        self.assertIs(load('mqttv311', 'MQTTv311')._mimic, MQTTV311_RULES)
+        self.assertIs(load('mqttv5', 'MQTTv5')._mimic, MQTTV5_RULES)
 
 
 class VerdictTests(unittest.TestCase):

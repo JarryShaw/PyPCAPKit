@@ -566,6 +566,16 @@ Constants
 Length below the header length and on a route or Timestamp option's pointer
 (:ref:`mimic-mode-ipv4`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.ipv4.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.ipv4.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv4
