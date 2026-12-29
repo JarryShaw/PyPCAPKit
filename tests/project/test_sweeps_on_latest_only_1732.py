@@ -438,8 +438,8 @@ class TestTheIntegrationSubset(unittest.TestCase):
 
     @staticmethod
     def flags() -> 'list[str]':
-        return ['-q', '-n', 'logical', '--dist', 'load', '--durations=30', '--durations-min=1.0',
-                f'--junitxml={RUNNER_TEMP}/junit.xml']
+        return ['-q', '-n', 'logical', '--dist', 'load', '--timeout', '600', '--durations=30',
+                '--durations-min=1.0', f'--junitxml={RUNNER_TEMP}/junit.xml']
 
     def test_the_all_selection_leaves_out_the_latest_modules(self) -> None:
         """What the ``ALL`` part drops is exactly the ``LATEST`` modules the whole selection reaches."""
@@ -481,7 +481,7 @@ class TestTheIntegrationSubset(unittest.TestCase):
         self.assertNotIn(self.latest, [leg['python-version'] for leg in found])
         self.assertIn(_tiers.FIXTURE_ALL_TIER_SELECTOR, step(PARITY)['run'])
         self.assertEqual(pytest_args(run_step(legs(*PARITY)[0], PARITY)),
-                         ['-q', '-n', 'logical', '--dist', 'load'] + self.all)
+                         ['-q', '-n', 'logical', '--dist', 'load', '--timeout', '600'] + self.all)
 
 
 def pytest_commands(run: 'str') -> 'Iterator[str]':
