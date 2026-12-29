@@ -947,9 +947,12 @@ until then, with the commit’s UTC date, as <code class="docutils literal notra
 </ul>
 <p>The entry is dated before the release starts, since the release ships its run’s commit,
 whose <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> the source distribution carries and the release body leads
-with. Nothing fails an undated entry, as <code class="docutils literal notranslate"><span class="pre">github</span></code>’s “Select release body” step only
-warns (below), but <code class="file docutils literal notranslate"><span class="pre">tests/project/test_changelog_md.py</span></code> fails a half-dated one,
-where a version’s line disagrees with its page’s title or <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> is stale.</p>
+with. <code class="file docutils literal notranslate"><span class="pre">tests/project/test_bump_version.py</span></code>’s
+<code class="docutils literal notranslate"><span class="pre">test_the_citation_dates_its_version_as_the_changelog_does</span></code> fails where the entry of
+the version <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> cites is not dated with its <code class="docutils literal notranslate"><span class="pre">date-released</span></code>, while
+<code class="docutils literal notranslate"><span class="pre">github</span></code>’s “Select release body” step only warns (below), and
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_changelog_md.py</span></code> fails a half-dated one, where a version’s
+line disagrees with its page’s title or <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> is stale.</p>
 <p><strong>An</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>release’s commit also moves the supported versions in</strong>
 <code class="file docutils literal notranslate"><span class="pre">SECURITY.md</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3892">#3892</a>): the <code class="docutils literal notranslate"><span class="pre">current</span> <span class="pre">stable</span></code> row names the new <code class="docutils literal notranslate"><span class="pre">X.Y.x</span></code>
 line, and the <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">longer</span> <span class="pre">patched</span></code> row the line before it and older. A patch release
