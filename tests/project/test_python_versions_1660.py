@@ -698,7 +698,7 @@ class TestTheFileAndTheScript(unittest.TestCase):
         modules = ['tests.project.test_python_versions_1660', 'tests.project.test_python_matrix_tiers_1633',
                    'tests.project.test_ktlo_legs_stay_green_1672', 'tests.project.test_ci_timing',
                    'tests.project.test_unit_tests_queue', 'tests.project.test_workflow_apt_cache']
-        result = subprocess.run([sys.executable, '-c', probe, *modules], cwd=ROOT, capture_output=True,
+        result = subprocess.run([sys.executable, '-B', '-c', probe, *modules], cwd=ROOT, capture_output=True,
                                 text=True, check=False, timeout=scale_timeout(120))
         self.assertEqual(result.returncode, 0, result.stderr)
         skipped = f'skipped: {NO_TOMLLIB}'

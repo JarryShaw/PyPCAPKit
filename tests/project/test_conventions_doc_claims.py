@@ -1431,6 +1431,9 @@ class ProcessConventionTests(unittest.TestCase):
                          .read_text(encoding='utf-8'),
                          'dependabot.yml now configures labels, so the page is wrong '
                          'to say dependabot uses its own defaults')
+        self.assertIn('no labels: key', self.flat.replace('`', ''),
+                      'process.rst no longer says dependabot.yml configures no labels: key, '
+                      'which the check above holds the YAML to')
         self.assertIn('applied by hand', self.flat,
                       'process.rst no longer states that the labels are applied by '
                       'hand, which is the correction it was asked to carry')

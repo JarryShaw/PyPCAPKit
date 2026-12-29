@@ -108,7 +108,7 @@ def launcher(directory: 'pathlib.Path', name: 'str', script: 'Optional[str]' = N
     """``directory/name`` running this interpreter, on ``script`` if one is given."""
     target = '' if script is None else f' "$(dirname "$0")/{script}"'
     path = directory / name
-    path.write_text(f'#!/bin/sh\nexec \'{sys.executable}\'{target} "$@"\n', encoding='utf-8')
+    path.write_text(f'#!/bin/sh\nexec \'{sys.executable}\' -B{target} "$@"\n', encoding='utf-8')
     path.chmod(0o755)
 
 

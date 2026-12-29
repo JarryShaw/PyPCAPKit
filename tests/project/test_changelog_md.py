@@ -288,6 +288,9 @@ class ConversionRuleTests(ChangelogTreeMixin, unittest.TestCase):
             '* <div> a bullet\n': '- \\<div> a bullet\n',
             '<https://example.com> opens it\n': '<https://example.com> opens it\n',
             '* <mailto:a@example.com> opens it\n': '- <mailto:a@example.com> opens it\n',
+            # CommonMark's scheme is 2 to 32 characters, so one letter is no autolink.
+            '<a:b> x\n': '\\<a:b> x\n',
+            '<ab:c> x\n': '<ab:c> x\n',
         }
         wrong = {entry: self.convert(entry) for entry in cases}
 
@@ -322,6 +325,9 @@ class ConversionRuleTests(ChangelogTreeMixin, unittest.TestCase):
             '.. [1] A note line\n   - deeper continues it\n': '[^1]: A note line - deeper continues it\n',
             '* a\n\n  later para\n* b\n': '- a\n\n  later para\n- b\n',
             '* outer\n\n  * inner\n* next\n': '- outer\n\n  - inner\n- next\n',
+            '* a\n\n  * b\n\n    later\n  * c\n': '- a\n\n  - b\n\n    later\n  - c\n',
+            # docutils warns that explicit markup ends without a blank line, and still opens the bullet.
+            '.. [1] A note.\n\n   More of it.\n* a bullet\n': '[^1]: A note.\n\nMore of it.\n- a bullet\n',
         }
         wrong = {entry: self.convert(entry) for entry in cases}
 

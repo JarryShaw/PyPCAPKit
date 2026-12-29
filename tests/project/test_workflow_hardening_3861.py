@@ -157,7 +157,7 @@ class TestUntrustedInput(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = pathlib.Path(tmp.name)
         (root / 'bin').mkdir()
-        for name, text in (('gh', FAKE_GH), ('python3', f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')):
+        for name, text in (('gh', FAKE_GH), ('python3', f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n')):
             (root / 'bin' / name).write_text(text, encoding='utf-8')
             (root / 'bin' / name).chmod(0o755)
         summary = root / 'artifacts' / 'coverage-summary-1' / 'coverage-summary.json'

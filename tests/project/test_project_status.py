@@ -1474,7 +1474,7 @@ class TestTheStepRunsTheFetchedScript(unittest.TestCase):
         self.bin.mkdir()
         (self.bin / 'gh.py').write_text(FAKE_GH, encoding='utf-8')
         for name, text in (('gh', f'#!/bin/sh\nexec "{sys.executable}" "{self.bin / "gh.py"}" "$@"\n'),
-                           ('python3', f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')):
+                           ('python3', f'#!/bin/sh\nexec "{sys.executable}" -B "$@"\n')):
             (self.bin / name).write_text(text, encoding='utf-8')
             (self.bin / name).chmod(0o755)
         self.temp = self.tmp / 'runner-temp'
@@ -1500,8 +1500,8 @@ class TestTheStepRunsTheFetchedScript(unittest.TestCase):
         for name in ('_actions.py', 'project_status.py'):
             self.assertEqual((self.temp / name).read_bytes(), (ROOT / 'util' / name).read_bytes())
         # And the copy imports the copy beside it, not the tree's.
-        imported = subprocess.run([sys.executable, '-X', 'importtime', str(self.temp / 'project_status.py'), '--help'],
-                                  cwd=self.tmp, env=self.env, capture_output=True, text=True, check=False,
+        imported = subprocess.run([sys.executable, '-B', '-X', 'importtime', str(self.temp / 'project_status.py'),
+                                   '--help'], cwd=self.tmp, env=self.env, capture_output=True, text=True, check=False,
                                   timeout=scale_timeout(60))
         self.assertEqual(imported.returncode, 0, imported.stderr[-2000:])
         modules = re.findall(r'^import time:.*\|\s*(\S+)\s*$', imported.stderr, re.M)

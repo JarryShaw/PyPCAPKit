@@ -518,7 +518,7 @@ class TestTheDocumentationCommitStep(WorkflowMixin, ScratchRepository):
         bin_dir = self.root / 'bin'
         bin_dir.mkdir()
         (bin_dir / 'python').write_text(
-            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+            f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', encoding='utf-8')
         (bin_dir / 'python').chmod(0o755)
         self.env['PATH'] = f'{bin_dir}{os.pathsep}{self.env["PATH"]}'
         for script in VERSION_SCRIPTS:

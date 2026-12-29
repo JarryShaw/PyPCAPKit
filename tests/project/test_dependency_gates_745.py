@@ -2162,8 +2162,10 @@ class DependencyGateScanTests(unittest.TestCase):
         ``__getitem__`` or ``getattr``, through a name bound to either or to ``sys.modules.__getitem__``, and
         ``setdefault`` (#4334); one setting another name, one never imported, one setting it only in a function, one
         under a dot directory, and one beside such an import only in a function read (#4319, #4325), as do an item
-        ``'modules'`` of a dict display or of a name bound to a dict, a name bound to ``get`` of another mapping and an
-        item of another namespace, as JarryShaw/DictDumper@5af42a3 reads them (#4348)."""
+        ``'modules'`` of a dict display, its ``copy()`` or ``dict()``, a name bound to a dict or ``builtins.vars()``
+        given no argument, a name bound to ``get`` of another mapping or a dict display, an item of another namespace,
+        got by ``get`` or by a name bound to its key too, a default bound to another mapping and ``operator.getitem``
+        of one, as JarryShaw/DictDumper@5af42a3 and JarryShaw/DictDumper@fb02de9 read them (#4348, #4350)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2346,6 +2348,37 @@ class DependencyGateScanTests(unittest.TestCase):
                 "import types\nimport tests.test_read_unit\n"
                 "ns = types.SimpleNamespace(D={'tests.test_read_unit': types.SimpleNamespace()})\n"
                 "vars(ns)['D']['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'an item modules of a copy of a dict display': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "{'modules': {'tests.test_read_unit': types.SimpleNamespace()}}.copy()['modules']"
+                "['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'an item modules of dict of a dict display': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "dict({'modules': {'tests.test_read_unit': types.SimpleNamespace()}})['modules']"
+                "['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'an item modules of builtins.vars given no argument': ({'w.py': (
+                "import builtins\nimport types\nimport tests.test_read_unit\n"
+                "modules = {'tests.test_read_unit': types.SimpleNamespace()}\n"
+                "builtins.vars()['modules']['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a name bound to get of a dict display': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "g = {'modules': {'tests.test_read_unit': types.SimpleNamespace()}}.get\n"
+                "g('modules')['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'another item through a name bound to get of another namespace': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "ns = types.SimpleNamespace(D={'tests.test_read_unit': types.SimpleNamespace()})\n"
+                "g = vars(ns).get\ng('D')['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'an item of another namespace by a name bound to its key': ({'w.py': (
+                "import types\nimport tests.test_read_unit\n"
+                "ns = types.SimpleNamespace(D={'tests.test_read_unit': types.SimpleNamespace()})\n"
+                "k = 'D'\nvars(ns)[k]['tests.test_read_unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a default bound to another mapping': ({'w.py': (
+                "import types\nimport tests.test_read_unit\nD = {'tests.test_read_unit': types.SimpleNamespace()}\n"
+                "\n\ndef f(n, m=D):\n    m['tests.test_read_unit'].N = n\n\n\nf('yaml')\n")}, 'import tests.w'),
+            'operator.getitem of another mapping': ({'w.py': (
+                "import operator\nimport types\nimport tests.test_read_unit\n"
+                "D = {'tests.test_read_unit': types.SimpleNamespace()}\n"
+                "operator.getitem(D, 'tests.test_read_unit').N = 'yaml'\n")}, 'import tests.w'),
         }
         for label, (files, body) in read.items():
             with self.subTest(case=label):
@@ -2394,10 +2427,10 @@ class DependencyGateScanTests(unittest.TestCase):
 
     def test_the_remaining_spellings_of_sys_modules_another_module_run_on_import_reads_refuse(self) -> None:
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
-        ``copy()`` of ``vars(sys)``, ``builtins.vars``, a lookup ``getattr`` gets or a name holds, ``'modules'`` in
-        pieces or held by a name, a parameter's default, and ``operator.getitem`` refuses, by its name or one joined
-        from a name, also beside ``'modules'`` in pieces or held by a name (#4345); of another entry it reads
-        (#4337)."""
+        ``copy()`` of ``vars(sys)`` or ``sys.__dict__``, by a name too, ``builtins.vars``, a lookup ``getattr`` gets
+        or a name holds, ``'modules'`` in pieces or held by a name, a parameter's default, keyword-only too, and
+        ``operator.getitem`` refuses, by its name or one joined from a name, also beside ``'modules'`` in pieces or
+        held by a name (#4345, #4350); of another entry it reads (#4337)."""
         forms = {
             'dict of vars of sys': "dict(vars(sys))['modules'][{}].N = 1",
             'a copy of vars of sys': "vars(sys).copy()['modules'][{}].N = 1",
@@ -2413,6 +2446,11 @@ class DependencyGateScanTests(unittest.TestCase):
             'a default bound to sys.modules': "\n\ndef f(m=sys.modules):\n    m[{}].N = 1\n\n\nf()",
             'operator.getitem of sys.modules': "import operator\noperator.getitem(sys.modules, {}).N = 1",
             'get of sys.modules got by getattr': "getattr(sys.modules, 'get')({}).N = 1",
+            'a copy of the __dict__ of sys': "sys.__dict__.copy()['modules'][{}].N = 1",
+            'a name bound to a copy of vars of sys': "d = vars(sys).copy()\nd['modules'][{}].N = 1",
+            'a name bound to get of the __dict__ of sys': "g = sys.__dict__.get\ng('modules')[{}].N = 1",
+            'a keyword-only default bound to sys.modules.__getitem__': (
+                "\n\ndef f(*, g=sys.modules.__getitem__):\n    g({}).N = 1\n\n\nf()"),
         }
         for label, text in forms.items():
             for key, reading in (('tests.test_read_', frozenset()), ('tests.test_other_', frozenset({'dpkt'}))):

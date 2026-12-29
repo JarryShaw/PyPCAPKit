@@ -104,7 +104,7 @@ def run_step(cwd: 'pathlib.Path', tmp: 'pathlib.Path', script: 'str | None' = No
     if not bindir.exists():
         bindir.mkdir()
         # A launcher: a symlink to a venv's interpreter loses the venv's packages, which Verify package's import needs.
-        (bindir / 'python').write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n', encoding='utf-8')
+        (bindir / 'python').write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} -B "$@"\n', encoding='utf-8')
         (bindir / 'python').chmod(0o755)
     env = {key: value for key, value in os.environ.items() if key != 'PYTHONWARNINGS'}
     env.update(PATH=f'{bindir}{os.pathsep}{os.environ["PATH"]}', RUNNER_TEMP=str(tmp),
