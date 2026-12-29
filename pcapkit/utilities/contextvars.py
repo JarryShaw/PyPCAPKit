@@ -21,7 +21,8 @@ if TYPE_CHECKING:
     from typing import Any, Callable, Literal, Mapping, Optional
 
 __all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'in_fragment', 'rebuilding',
-           'replayed_missing', 'scapy_nd_option_reader', 'scapy_reads_captured']
+           'replayed_missing', 'scapy_nd_cut_list', 'scapy_nd_list_end', 'scapy_nd_option_reader',
+           'scapy_nd_to_length', 'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -93,6 +94,33 @@ replayed_missing = contextvars.ContextVar(
     'pcapkit.utilities.contextvars.replayed_missing', default=types.MappingProxyType({}),
 )  # type: contextvars.ContextVar[Mapping[int, int]]
 
+#: contextvars.ContextVar[bool]: Whether the Neighbor Discovery option list
+#: :meth:`NDOptionField.unpack
+#: <pcapkit.protocols.internet.icmpv6.schema.NDOptionField.unpack>` is unpacking
+#: reads an option running past the end of the data as cut there, as Scapy 2.8.0
+#: reads the octets it is given, under :data:`~pcapkit.utilities.config.MIMIC`
+#: ``'scapy'``: from the start in a message the capture cuts (:issue:`3450`), and
+#: past the whole addresses of an RDNSS or Address List option of an even Length
+#: (:issue:`3498`), or of one whose Length runs past the message (:issue:`3499`),
+#: and from any other option whose fields or Length run past it (:issue:`3517`),
+#: in one its frame holds whole, so that no list reads another's.
+#:
+#: .. versionadded:: 1.13.0
+scapy_nd_cut_list = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_nd_cut_list', default=False)
+
+#: contextvars.ContextVar[int | None]: The stream position at which an RDNSS or
+#: Address List option :meth:`NDOptionField._read_by_length
+#: <pcapkit.protocols.internet.icmpv6.schema.NDOptionField._read_by_length>` reads
+#: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` ends by its Length,
+#: where that runs past the message, so that the options past its whole addresses
+#: read in the area up to there, as where the capture cuts the message at its
+#: end; :data:`None` ahead of such an option (:issue:`3499`).
+#:
+#: .. versionadded:: 1.13.0
+scapy_nd_list_end = contextvars.ContextVar(
+    'pcapkit.utilities.contextvars.scapy_nd_list_end', default=None,
+)  # type: contextvars.ContextVar[Optional[int]]
+
 #: contextvars.ContextVar[Callable[[Any], object] | None]: How
 #: :meth:`ICMPv6.unpack <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`
 #: reads a Neighbor Discovery option, raising
@@ -108,6 +136,16 @@ replayed_missing = contextvars.ContextVar(
 scapy_nd_option_reader = contextvars.ContextVar(
     'pcapkit.utilities.contextvars.scapy_nd_option_reader', default=None,
 )  # type: contextvars.ContextVar[Optional[Callable[[Any], object]]]
+
+#: contextvars.ContextVar[bool]: Whether the option
+#: :meth:`NDOptionField._read_by_length
+#: <pcapkit.protocols.internet.icmpv6.schema.NDOptionField._read_by_length>` reads
+#: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` is read to its Length
+#: (:issue:`3498`), its addresses those its Length declares where it runs past
+#: the message (:issue:`3499`).
+#:
+#: .. versionadded:: 1.13.0
+scapy_nd_to_length = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_nd_to_length', default=False)
 
 #: contextvars.ContextVar[bool]: Whether, under
 #: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the Neighbor Discovery
