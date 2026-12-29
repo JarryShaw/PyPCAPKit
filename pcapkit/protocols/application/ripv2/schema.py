@@ -300,6 +300,7 @@ class RIPv2(Schema):
     #: Entries.
     entries: 'list[Entry]' = ListField(length=ripv2_entries_length,
                                        item_type=SchemaField(length=RIP_ENTRY_LENGTH, schema=Entry))
+    # NOTE: Not an Extent: no Length bounds a message, which ends in an optional block (RFC 4822 s2.1) (#4323).
     #: Authentication trailer.
     auth_trailer: 'AuthenticationTrailer' = ConditionalField(
         SchemaField(length=ripv2_trailer_length, schema=AuthenticationTrailer),

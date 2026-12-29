@@ -459,6 +459,7 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             dns.__update__([
                 ('length', schema.length),
             ])
+        # NOTE: Not an Extent: the records, and so the trailer past them, are read outside the schema (#4323).
         # NOTE: Octets the message holds past its last record are kept, so the
         # message rebuilds as captured.
         if pos < len(message):

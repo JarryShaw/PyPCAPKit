@@ -164,6 +164,7 @@ class IEEE802_11(Schema):
         UInt32Field(byteorder='little'),
         lambda pkt: pkt['__fcs__'],
     )
+    # NOTE: Not an Extent: no Length bounds a frame, and this is an FCS the capture cut short (#4323).
     #: Octets of the FCS a capture cut short inside it holds.
     trailer: 'bytes' = PayloadField(default=b'')
 

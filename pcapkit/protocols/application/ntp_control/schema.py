@@ -69,6 +69,7 @@ class NTPControl(Schema):
     offset: 'int' = UInt16Field(default=0)
     #: Count.
     count: 'int' = UInt16Field(default=0)
+    # NOTE: Not an Extent: the Count covers only the data, not the padding or authenticator (#4323).
     #: The octets after the header to the end of the datagram, holding the data, the
     #: padding and an authenticator.
     trailer: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])

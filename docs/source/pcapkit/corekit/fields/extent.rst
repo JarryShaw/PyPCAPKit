@@ -23,3 +23,22 @@ in the schema.
 
 .. autoclass:: pcapkit.corekit.fields.extent.TrailerBlock
    :members: name, when, size
+
+Hand-Written Trailers
+~~~~~~~~~~~~~~~~~~~~~
+
+Where no Length field bounds a layer, its trailer stays read by hand rather than
+declared as an :class:`Extent` (:issue:`4323`):
+
+* :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11` has no Length,
+  and its trailer is an FCS the capture cut short.
+* :class:`~pcapkit.protocols.application.ntp_control.protocol.NTPControl`'s Count
+  covers only the data.
+* :class:`~pcapkit.protocols.application.ntp_message.protocol.NTPMessage` and
+  :class:`~pcapkit.protocols.application.ripv2.protocol.RIPv2` end in optional blocks
+  (:rfc:`7822`, :rfc:`4822#section-2.1`).
+* :class:`~pcapkit.protocols.transport.sctp.protocol.SCTP` ends after its last whole
+  chunk.
+* :class:`~pcapkit.protocols.application.dns.protocol.DNS` and
+  :class:`~pcapkit.protocols.application.cdp.protocol.CDP` read their trailer outside
+  the schema.

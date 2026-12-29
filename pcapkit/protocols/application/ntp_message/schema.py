@@ -60,6 +60,7 @@ class NTPMessage(Schema):
     receive_timestamp: 'int' = UInt64Field(default=0)
     #: Transmit Timestamp.
     transmit_timestamp: 'int' = UInt64Field(default=0)
+    # NOTE: Not an Extent: no Length bounds a message, which ends in optional blocks (RFC 7822) (#4323).
     #: The octets after the header to the end of the datagram, holding extension
     #: fields and a MAC, or an authenticator.
     trailer: 'bytes' = BytesField(length=lambda pkt: pkt['__length__'])

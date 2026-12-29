@@ -2050,6 +2050,7 @@ class SCTP(Schema):
         option_length=padded_length,
         length_mimic=chunk_length_mimic,
     )
+    # NOTE: Not an Extent: no Length bounds a packet, which ends after its last whole chunk (#4323).
     #: Octets captured after the last whole chunk, see :class:`ChunkListField`
     #: and :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     trailer: 'bytes' = PayloadField(default=b'')

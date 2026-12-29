@@ -194,6 +194,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
                    verdict=engine_verdict(MIMIC_VERSION.ppp if self._ppp else MIMIC_VERSION.other))
 
         record_frame_cut(schema)
+        # NOTE: Not an Extent: the TLVs, and so the trailer past them, are read outside the schema (#4323).
         tlvs, trailer = self._read_tlvs(schema)
         cdp = Data_CDP(
             version=schema.version,
