@@ -1527,6 +1527,42 @@ class ProcessConventionTests(unittest.TestCase):
                               'does not state that label next to the template that '
                               'applies it')
 
+    def test_the_dependabot_prefixes_follow_its_configuration(self) -> 'None':
+        """Dependabot's subjects take either prefix while nothing pins one (#4347).
+
+        :file:`process.rst` and :file:`CONTRIBUTING.md` say its subjects read
+        ``build(deps):`` or ``chore(deps):``, as :file:`.github/dependabot.yml` sets no
+        ``commit-message``. A ``commit-message`` key on any update entry fixes the
+        prefix, so both pages are then wrong.
+
+        """
+        text = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
+        try:
+            import yaml  # pylint: disable=import-outside-toplevel
+        except ImportError:  # pragma: no cover
+            keyed = [line.strip() for line in text.splitlines()
+                     if line.split('#', 1)[0].strip().lstrip('- ').startswith('commit-message:')]
+        else:
+            keyed = [entry.get('package-ecosystem') for entry in yaml.safe_load(text)['updates']
+                     if 'commit-message' in entry]
+
+        contributing = ' '.join((ROOT / 'CONTRIBUTING.md').read_text(encoding='utf-8').split())
+        for name, flat in (('process.rst', self.flat), ('CONTRIBUTING.md', contributing)):
+            # Backticks dropped, so the reST and the Markdown literals read alike.
+            plain = flat.replace('`', '')
+            with self.subTest(page=name):
+                self.assertIn('dependabot.yml sets no commit-message', plain,
+                              f'{name} no longer says dependabot.yml sets no commit-message, '
+                              'so its claim about Dependabot\'s prefixes is unpinned')
+                self.assertFalse(keyed,
+                                 f'dependabot.yml now sets commit-message on {keyed}, so '
+                                 f'{name} is wrong to say it sets none and that Dependabot\'s '
+                                 'subjects take either prefix')
+                for prefix in ('build(deps):', 'chore(deps):'):
+                    self.assertIn(prefix, plain,
+                                  f'{name} no longer names {prefix}, one of the two prefixes '
+                                  'Dependabot\'s subjects take while nothing pins one')
+
     def test_every_issue_link_number_matches_its_own_url(self) -> 'None':
         """A ``#NNN`` label and the issue or pull number in its own URL must agree.
 
