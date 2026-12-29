@@ -85,7 +85,7 @@ class CoverageDataGuardTests(unittest.TestCase):
 
     def run_guard(self, stage: str = 'check') -> 'subprocess.CompletedProcess[str]':
         env = dict(os.environ, GITHUB_STEP_SUMMARY=str(self.summary))
-        return subprocess.run([sys.executable, str(SCRIPT), stage], cwd=self.tempdir, env=env,  # nosec: B603
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), stage], cwd=self.tempdir, env=env,  # nosec: B603
                               capture_output=True, text=True, check=False, timeout=scale_timeout(60))
 
     def write(self, log: str, pids: 'list[int]') -> None:

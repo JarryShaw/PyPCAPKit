@@ -114,7 +114,7 @@ class TestEachBuildStepNamesItsPackage(unittest.TestCase):
             output = scratch / 'output'
             output.write_text('', encoding='utf-8')
             result = subprocess.run(
-                [sys.executable, str(ROOT / 'util' / 'release_conda.py'), 'build'], cwd=temp,  # nosec: B603
+                [sys.executable, '-B', str(ROOT / 'util' / 'release_conda.py'), 'build'], cwd=temp,  # nosec: B603
                 env=dict(os.environ, PATH=f'{scratch / "bin"}{os.pathsep}{os.environ["PATH"]}',
                          TMPDIR=temp, GITHUB_OUTPUT=str(output), FAKE_SUBDIR='noarch',
                          PCAPKIT_VERSION='1.0', PCAPKIT_BUILD='0', PCAPKIT_CONDA_OS='ubuntu-latest',

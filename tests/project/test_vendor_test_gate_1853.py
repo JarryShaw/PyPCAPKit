@@ -284,7 +284,7 @@ class TestTheGate(ScratchRepository):
         environment = dict(self.env, GATE_LOG=str(self.log), GITHUB_OUTPUT=str(self.output),
                            GITHUB_STEP_SUMMARY=str(self.summary), **env)
         result = subprocess.run(
-            [sys.executable, str(SCRIPT), '--budget-minutes', str(budget), '--max-memory-mib', str(memory),
+            [sys.executable, '-B', str(SCRIPT), '--budget-minutes', str(budget), '--max-memory-mib', str(memory),
              '--max-file-size-mib', str(file_size), '--', sys.executable, str(self.fake), '-q'],
             cwd=self.repo, env=environment, capture_output=True, text=True, check=False,
             timeout=scale_timeout(120))
@@ -434,7 +434,7 @@ class TestTheGate(ScratchRepository):
         self.assertTrue(SCRIPT.exists(), f'{SCRIPT.relative_to(ROOT)} does not exist')
         self.write('pcapkit/const/a.py', module('a', 'regenerated'))
         gate = subprocess.Popen(
-            [sys.executable, str(SCRIPT), '--budget-minutes', '5', '--max-memory-mib', '4096',
+            [sys.executable, '-B', str(SCRIPT), '--budget-minutes', '5', '--max-memory-mib', '4096',
              '--max-file-size-mib', '2048', '--', sys.executable, str(self.fake)],
             cwd=self.repo, env=dict(self.env, GATE_LOG=str(self.log), SLEEP='120'),
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

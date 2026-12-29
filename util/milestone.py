@@ -576,7 +576,7 @@ def main(argv: 'Optional[list[str]]' = None, rest: 'Rest' = gh_rest,
     mode.add_argument('--item', type=int, help='apply the rule to one issue or pull request')
     mode.add_argument('--backfill', action='store_true',
                       help="apply the rule to every item without a milestone since the previous release's")
-    parser.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY', 'JarryShaw/PyPCAPKit'))
+    parser.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY') or 'JarryShaw/PyPCAPKit')
     parser.add_argument('--version-file', default=VERSION_FILE, help='the file holding __version__')
     parser.add_argument('--dry-run', action='store_true',
                         help='report changes without making them (still reads, so needs GH_TOKEN)')

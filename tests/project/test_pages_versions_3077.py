@@ -255,7 +255,7 @@ class TestTheScript(unittest.TestCase):
                        capture_output=True, timeout=scale_timeout(30))
 
     def run_script(self) -> 'subprocess.CompletedProcess[str]':
-        return subprocess.run([sys.executable, str(SCRIPT), str(self.build), '--remote', str(self.repo)],  # nosec
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), str(self.build), '--remote', str(self.repo)],  # nosec
                               capture_output=True, text=True, check=False, env=self.env,
                               timeout=scale_timeout(60))
 

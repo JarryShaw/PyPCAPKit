@@ -140,6 +140,10 @@ class MermaidVersionTests(unittest.TestCase):
         self.assertFalse(wrong, f'Mermaid 12 re-lays out, restyles and re-wraps the diagrams without these, '
                                 f'and stretches one with useMaxWidth on: {wrong}')
 
+    def test_each_diagram_keeps_its_natural_size(self) -> None:
+        """The plugin's own sizing fits every diagram into one 500px box as wide as the page."""
+        self.assertEqual((assigned('mermaid_width'), assigned('mermaid_height')), ('fit-content', 'auto'))
+
 
 if __name__ == '__main__':
     unittest.main()

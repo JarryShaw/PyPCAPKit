@@ -625,6 +625,15 @@ class TestTheReport(unittest.TestCase):
         found = check_suite_report.assess(nodes(GREEN, ('Docs build', 'NEUTRAL', [])), 'success', 'push', {})
         self.assertEqual((found.status, found.failed), ('success', []))
 
+    def test_an_earlier_jobs_annotation_counts_and_is_dropped_too(self) -> None:
+        """Each passing job's annotations count or are dropped, not only the last one's."""
+        found = check_suite_report.assess(nodes(('Compat Python 3.15', 'SUCCESS', [('WARNING', 'a')]),
+                                                ('Compat Python 3.11', 'SUCCESS', [])), 'success', 'scheduled', {})
+        self.assertEqual((found.status, found.warned), ('warning', ['`Compat Python 3.15`: `a`']))
+        found = check_suite_report.assess(nodes(('Python 3.12', 'SUCCESS', [RETRY]), ('Python 3.11', 'SUCCESS', [])),
+                                          'success', 'scheduled', {})
+        self.assertEqual((found.status, found.dropped), ('success', True))
+
     def test_a_job_that_failed_without_failing_the_run_is_a_warning(self) -> None:
         outputs, report, _ = self.report('success', check_runs(GREEN, ('Python 3.9 (KTLO)', 'FAILURE', [])))
         self.assertEqual(outputs['status'], 'warning')
@@ -1030,7 +1039,7 @@ class TestTheHelperCopies(unittest.TestCase):
         env = {key: value for key, value in os.environ.items() if not key.startswith(('GITHUB_', 'PYTHON'))}
         env.update(GITHUB_STEP_SUMMARY=str(self.page), JOB_SUMMARY_COPY=str(self.copy),
                    LEG='Python 3.8 (KTLO, non-blocking)', STEPS=json.dumps({'tests': {'outcome': 'failure'}}))
-        result = subprocess.run([sys.executable, 'util/leg_summary.py', 'ktlo'], cwd=ROOT, env=env,  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', 'util/leg_summary.py', 'ktlo'], cwd=ROOT, env=env,  # nosec: B603
                                 capture_output=True, text=True, check=False, timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)
         line = '- Python 3.8 (KTLO, non-blocking): step `tests` failed; non-blocking, so this job still succeeds.\n'

@@ -200,7 +200,7 @@ class _Stand(unittest.TestCase):
         words = run.replace('/tmp/anaconda_release.json', str(self.release)).split()
         assert words[0] in ('python', 'python3') and 'util/' in words[1], run
         script = UTIL / words[1].rsplit('/', 1)[1]
-        return self.state(subprocess.run([sys.executable, str(script), *words[2:]], cwd=self.work,  # nosec: B603
+        return self.state(subprocess.run([sys.executable, '-B', str(script), *words[2:]], cwd=self.work,  # nosec: B603
                                          env=env, capture_output=True, text=True, check=False,
                                          timeout=scale_timeout(120)))
 

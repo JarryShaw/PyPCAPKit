@@ -398,7 +398,7 @@ class TestTheStepMatchesTheReferenceShell(unittest.TestCase):
     def script(self, build: 'Callable[[Scratch], str]', env: 'dict[str, Optional[str]]') -> 'tuple[object, ...]':
         """``python3 util/release_reset_build.py`` as the step runs it, with this interpreter."""
         scratch, run = self.scratch(build)
-        result = subprocess.run([sys.executable, str(SCRIPT)], cwd=scratch.work,  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT)], cwd=scratch.work,  # nosec: B603
                                 env=self.environ(scratch, run, env), capture_output=True, text=True,
                                 check=False, timeout=scale_timeout(120))
         return self.state(scratch, result)

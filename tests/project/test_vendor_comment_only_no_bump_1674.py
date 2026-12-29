@@ -226,7 +226,7 @@ class TestTheScriptOnARegeneratedTree(ScratchRepository):
         env = dict(self.env, GITHUB_OUTPUT=str(output))
         if changed_files is not None:
             env['CHANGED_FILES'] = changed_files
-        result = subprocess.run([sys.executable, str(SCRIPT), *paths], cwd=self.repo, env=env,
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT), *paths], cwd=self.repo, env=env,
                                 capture_output=True, text=True, check=False,
                                 timeout=scale_timeout(60))
         written = re.findall(r'^code_changed=(.*)$', output.read_text(encoding='utf-8'), re.M)

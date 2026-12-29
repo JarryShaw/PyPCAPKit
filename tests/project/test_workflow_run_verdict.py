@@ -149,7 +149,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
         self._git('checkout', '-q', '--detach', head, cwd=repo)
         output = self.root / 'output'
         output.write_text('', encoding='utf-8')
-        result = subprocess.run([sys.executable, str(SCRIPT)], cwd=repo,
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT)], cwd=repo,
                                 env=dict(self.env, VERDICT_SHA=verdict, GITHUB_OUTPUT=str(output)),
                                 capture_output=True, text=True, timeout=scale_timeout(60))
         written = re.findall(r'^verified=(.*)$', output.read_text(encoding='utf-8'), re.M)
@@ -292,7 +292,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
                 output = self.root / 'output'
                 output.write_text('', encoding='utf-8')
                 result = subprocess.run(
-                    [sys.executable, str(SCRIPT), '--head', head, '--exit-code'], cwd=self.repo,
+                    [sys.executable, '-B', str(SCRIPT), '--head', head, '--exit-code'], cwd=self.repo,
                     env=dict(self.env, VERDICT_SHA=checkout, GITHUB_OUTPUT=str(output)),
                     capture_output=True, text=True, timeout=scale_timeout(60))
                 self.assertEqual(result.returncode, status, result.stdout + result.stderr)
@@ -324,7 +324,7 @@ class TestTheRuleOnRealRunShapes(unittest.TestCase):
         if output is not None:
             path.write_bytes(output)
             env['GITHUB_OUTPUT'] = str(path)
-        result = subprocess.run([sys.executable, str(SCRIPT), *argv], cwd=self.repo, env=env, capture_output=True,
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT), *argv], cwd=self.repo, env=env, capture_output=True,
                                 timeout=scale_timeout(60))
         self.assertEqual(result.stderr, b'')
         return result.returncode, result.stdout.decode('utf-8'), path.read_bytes() if path.exists() else None

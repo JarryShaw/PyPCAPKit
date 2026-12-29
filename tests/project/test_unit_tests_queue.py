@@ -506,7 +506,7 @@ class TestClassifierAgainstARealMerge(_Scratch):
     def classify(self, own_pr: 'str' = 'true', cwd: 'Optional[pathlib.Path]' = None) -> 'str':
         """Run the classifier and return the lines it wrote to ``GITHUB_OUTPUT``."""
         output = self.tmp / f'output-{self.repo.name}'
-        status = subprocess.run([sys.executable, str(CLASSIFIER)],
+        status = subprocess.run([sys.executable, '-B', str(CLASSIFIER)],
                                 env=dict(os.environ, OWN_PR=own_pr, GITHUB_OUTPUT=str(output)),
                                 cwd=str(cwd or self.repo), check=False, capture_output=True, text=True).returncode
         self.assertEqual(status, 0)

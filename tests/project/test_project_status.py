@@ -1037,6 +1037,20 @@ class FakeGraphQL:
                                              'last': {'nodes': last}}}}
 
 
+class TestGhGraphQL(unittest.TestCase):
+    """:func:`util.project_status.gh_graphql` sends the request on standard input and returns its ``data``."""
+
+    def test_the_data_or_the_failure(self) -> None:
+        answered = subprocess.CompletedProcess(['gh'], 0, stdout='{"data": {"a": 1}}', stderr='')
+        refused = subprocess.CompletedProcess(['gh'], 1, stdout='', stderr='gh: Bad credentials (HTTP 401)\n')
+        with mock.patch.object(project_status.subprocess, 'run', side_effect=[answered, refused]) as run:
+            self.assertEqual(project_status.gh_graphql('{ a }', {'x': 1}), {'a': 1})
+            with self.assertRaisesRegex(RuntimeError, r'^gh api graphql failed \(1\): gh: Bad credentials'):
+                project_status.gh_graphql('{ a }', {})
+        self.assertEqual(run.call_args_list[0].args, (['gh', 'api', 'graphql', '--input', '-'],))
+        self.assertEqual(run.call_args_list[0].kwargs['input'], '{"query": "{ a }", "variables": {"x": 1}}')
+
+
 class TestBoardSync(unittest.TestCase):
     """The script against a fake endpoint: what it mutates, and when it skips."""
 
@@ -1054,6 +1068,15 @@ class TestBoardSync(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('::notice', out)
         self.assertEqual(fake.mutations, [])
+
+    def test_the_repo_is_github_repository_else_this_one(self) -> None:
+        for env, expected in (({'GITHUB_REPOSITORY': 'o/r'}, 'o/r'), ({}, 'JarryShaw/PyPCAPKit'),
+                              ({'GITHUB_REPOSITORY': ''}, 'JarryShaw/PyPCAPKit')):
+            fake = FakeGraphQL([item(5, 'wip', on_board='WIP')])
+            with self.subTest(env=env), mock.patch.dict(os.environ, dict(env, GH_TOKEN='x'), clear=True), \
+                    mock.patch.object(project_status, 'fetch_item', side_effect=LookupError) as fetch:
+                self.assertRaises(LookupError, project_status.main, ['--item', '5'], graphql=fake)
+                self.assertEqual(fetch.call_args.args[1:], (expected, 5))
 
     def test_item_status_is_corrected(self) -> None:
         fake = FakeGraphQL([item(5, 'wip', 'needs: decision', on_board='WIP')])
@@ -1302,9 +1325,13 @@ class TestIssueStatusSync(unittest.TestCase):
 
     def test_a_merge_into_the_default_branch_leaves_its_issues_status(self) -> None:
         # GitHub closes the issues as the merge lands; an open status would reopen them.
-        for base, writes in (('main', []), ('develop', [('status', 'node-11', STATUS_IDS['In progress'])])):
-            with self.subTest(base=base):
-                fake = FakeGraphQL([item(10, kind='PullRequest', state='MERGED', base=base, on_board='Done',
+        # An open one into it closes none, so its issues are synced.
+        for state, base, board, writes in (
+                ('MERGED', 'main', 'Done', []),
+                ('MERGED', 'develop', 'Done', [('status', 'node-11', STATUS_IDS['In progress'])]),
+                ('OPEN', 'main', 'In review', [('status', 'node-11', STATUS_IDS['In progress'])])):
+            with self.subTest(state=state, base=base):
+                fake = FakeGraphQL([item(10, kind='PullRequest', state=state, base=base, on_board=board,
                                          closes=(11,)),
                                     item(11, 'wip', on_board='Pending', links=[MERGED])], statuses={11: 'In review'})
                 self.run_main(['--item', '10'], fake)

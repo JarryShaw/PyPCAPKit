@@ -43,7 +43,7 @@ def steps_json(**outcomes: 'str') -> 'str':
 def run(script: 'str', *args: 'str', env: 'dict[str, str]',
         cwd: 'pathlib.Path') -> 'subprocess.CompletedProcess[str]':
     """``python util/<script> args`` in ``cwd``, with ``env`` on top of this process's."""
-    return subprocess.run([sys.executable, str(UTIL / script), *args], cwd=cwd,  # nosec: B603
+    return subprocess.run([sys.executable, '-B', str(UTIL / script), *args], cwd=cwd,  # nosec: B603
                           env=dict(os.environ, **env), capture_output=True, text=True, check=False,
                           timeout=scale_timeout(300))
 
@@ -119,7 +119,7 @@ class TestClassifyChanges(_Scratch):
         output = self.tmp / 'output'
         env = {key: value for key, value in os.environ.items() if key != 'OWN_PR'}
         env['GITHUB_OUTPUT'] = str(output)
-        result = subprocess.run([sys.executable, str(UTIL / 'classify_changes.py')], cwd=self.tmp,  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', str(UTIL / 'classify_changes.py')], cwd=self.tmp,  # nosec: B603
                                 env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(300))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(output.read_text(encoding='utf-8'), 'code=true\ntest-only=false\n')
@@ -187,6 +187,13 @@ class TestCoverageReport(_Scratch):
             'total': 79.17, 'tests': 'failure', 'python': '3.15',
             'packages': [['pcapkit (top level)', 10, 0, 0, 0, 100.0], ['pcapkit/protocols', 10, 4, 4, 1, 64.29]]})
 
+    def test_a_total_over_passing_tests_is_not_partial(self) -> None:
+        (self.tmp / 'coverage.json').write_text(json.dumps(COVERAGE_JSON), encoding='utf-8')
+        result = run('coverage_report.py', 'summary', env=self.env(TESTS_OUTCOME='success'), cwd=self.tmp)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.page.read_text(encoding='utf-8').splitlines()[1],
+                         '**Coverage: 79.17%** (unit tier, Python 3.15, `012345678`)')
+
     def test_a_failing_coverage_command_ends_the_step_with_its_status(self) -> None:
         """As under ``set -e``: no summary after a failed ``coverage`` command."""
         (self.tmp / 'coverage-processes.log').write_text(
@@ -222,7 +229,7 @@ class TestCoverageReport(_Scratch):
                    PYTHONPATH=str(self.tmp))
         subprocess.run([sys.executable, '-m', 'coverage', 'run', '--rcfile=.github/coverage.toml',  # nosec: B603
                         'spawn.py'], cwd=self.tmp, env=env, check=True, timeout=scale_timeout(120), capture_output=True)
-        result = subprocess.run([sys.executable, str(UTIL / 'coverage_report.py')], cwd=self.tmp,  # nosec: B603
+        result = subprocess.run([sys.executable, '-B', str(UTIL / 'coverage_report.py')], cwd=self.tmp,  # nosec: B603
                                 env=dict(env, **self.env(TESTS_OUTCOME='success')),
                                 capture_output=True, text=True, check=False, timeout=scale_timeout(300))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

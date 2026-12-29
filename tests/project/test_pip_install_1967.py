@@ -212,7 +212,7 @@ class _Scratch(unittest.TestCase):
 
     def script(self, *args: 'str', env: 'dict[str, str]') -> 'subprocess.CompletedProcess[str]':
         """``python util/pip_install.py ARGS`` from the scratch root, as the step runs it."""
-        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.tmp, env=env,  # nosec: B603
+        return subprocess.run([sys.executable, '-B', str(SCRIPT), *args], cwd=self.tmp, env=env,  # nosec: B603
                               capture_output=True, text=True, check=False, timeout=scale_timeout(120))
 
 

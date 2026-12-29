@@ -366,7 +366,7 @@ class TestCheck(unittest.TestCase):
             env = {key: value for key, value in os.environ.items() if not key.startswith('GITHUB_')}
             env.update(PYTHONPATH=tmp, GITHUB_EVENT_NAME='push', GITHUB_REF='refs/heads/main', GITHUB_SHA=OURS,
                        GITHUB_REPOSITORY=REPO, GITHUB_OUTPUT=str(output), GITHUB_API_URL='http://127.0.0.1:9')
-            result = subprocess.run([sys.executable, str(ROOT / 'util' / 'superseded.py'), 'check'],  # nosec B603
+            result = subprocess.run([sys.executable, '-B', str(ROOT / 'util' / 'superseded.py'), 'check'],  # nosec B603
                                     env=env, capture_output=True, text=True, check=False, timeout=scale_timeout(60))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('requests is not installed', result.stdout)

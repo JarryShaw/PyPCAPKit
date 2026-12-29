@@ -115,7 +115,7 @@ class TestTheBumpCommitStep(WorkflowMixin, ScratchRepository):
         """
         output = self.root / 'classify.output'
         output.write_text('', encoding='utf-8')
-        result = subprocess.run([sys.executable, str(SCRIPT)], cwd=self.repo,
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT)], cwd=self.repo,
                                 env=dict(self.env, GITHUB_OUTPUT=str(output),
                                          CHANGED_FILES=' '.join(paths)),
                                 capture_output=True, text=True, check=False,

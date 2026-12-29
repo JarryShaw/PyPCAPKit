@@ -422,7 +422,7 @@ class TestTheScript(unittest.TestCase):
     def test_run_as_the_step_runs_it(self) -> None:
         """``python3 util/stable_branch.py`` from the root, with util/ first on the path, finds both imports."""
         env = {key: value for key, value in os.environ.items() if not key.startswith(('GITHUB_', 'PYTHON'))}
-        result = subprocess.run([sys.executable, 'util/stable_branch.py', '--help'],  # nosec B603
+        result = subprocess.run([sys.executable, '-B', 'util/stable_branch.py', '--help'],  # nosec B603
                                 cwd=ROOT, env=env, capture_output=True, text=True, check=False,
                                 timeout=scale_timeout(60))
         self.assertEqual(result.returncode, 0, result.stderr)

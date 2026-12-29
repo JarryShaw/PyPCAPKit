@@ -398,7 +398,7 @@ class SmokeTests(unittest.TestCase):
     def smoke(self, files: 'dict[str, str]') -> 'tuple[int, str]':
         with tempfile.TemporaryDirectory() as temp:
             package = self.package(temp, files)
-            result = subprocess.run([sys.executable, str(SCRIPT), '--smoke', str(package)],  # nosec
+            result = subprocess.run([sys.executable, '-B', str(SCRIPT), '--smoke', str(package)],  # nosec
                                     capture_output=True, text=True, check=False, timeout=scale_timeout(120))
         return result.returncode, result.stdout + result.stderr
 
