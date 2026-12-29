@@ -2761,6 +2761,16 @@ Constants
 .. autodata:: pcapkit.protocols.application.ssl.const._HRR_RANDOM
    :no-value:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ssl.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ssl.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Transport_Layer_Security

@@ -120,6 +120,8 @@ FAMILIES = {
     'pcapkit.protocols.application.bgp.const': ('application.bgpv1', 'application.bgpv2', 'application.bgpv3',
                                                 'application.bgpv4'),
     'pcapkit.protocols.application.bgp.protocol': ('application.bgpv3', 'application.bgpv4'),
+    # BGP-3 reads BGP's mimic table, and BGP-4 its Marker check (#4327).
+    'pcapkit.protocols.application.bgp.mimic': ('application.bgpv3', 'application.bgpv4'),
     # BOOTP and DHCPv4 subclass DHCP, whose header layout and magic cookie they share.
     'pcapkit.protocols.application.dhcp.const': ('application.bootp', 'application.dhcpv4'),
     # HTTP/1 and HTTP/2 subclass HTTP, whose patterns and preface they share.
@@ -128,18 +130,24 @@ FAMILIES = {
     'pcapkit.protocols.application.mqtt.const': ('application.mqttv311', 'application.mqttv5'),
     # NTPMessage and NTPControl subclass NTP, whose Modes, lengths and mimic table they share (#4198).
     'pcapkit.protocols.application.ntp.const': ('application.ntp_message', 'application.ntp_control'),
+    'pcapkit.protocols.application.ntp.mimic': ('application.ntp_message', 'application.ntp_control'),
     # RIPv1, RIPv2 and RIPng subclass RIP, whose header, entry length and commands
     # they share, and the first two its entry and extension-header schema helpers (#2982).
     'pcapkit.protocols.application.rip.const': ('application.ripv1', 'application.ripv2',
                                                 'application.ripng'),
     'pcapkit.protocols.application.rip.schema': ('application.ripv1', 'application.ripv2'),
+    # RIPv1 and RIPv2 read RIP's mimic table (#4327).
+    'pcapkit.protocols.application.rip.mimic': ('application.ripv1', 'application.ripv2'),
     # ASAP and ENRP subclass RSerPool, whose mimic table they share (#4198).
-    'pcapkit.protocols.application.rserpool.const': ('application.asap', 'application.enrp'),
+    'pcapkit.protocols.application.rserpool.mimic': ('application.asap', 'application.enrp'),
     # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
     # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
     'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),
     'pcapkit.protocols.application.snmp.protocol': ('application.snmpv1', 'application.snmpv2c',
                                                     'application.snmpv3'),
+    # Each builds its mimic table through SNMP's (#4327).
+    'pcapkit.protocols.application.snmp.mimic': ('application.snmpv1', 'application.snmpv2c',
+                                                 'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
     # ICMPv4 subclasses ICMP, whose FMIPv4 codes it checks a type 41 message against (#3787).
@@ -148,7 +156,7 @@ FAMILIES = {
     # length callbacks they share.
     'pcapkit.protocols.internet.ipv6_ext.schema': ('internet.hopopt', 'internet.ipv6_opts'),
     # HOPOPT, IPv6-Opts and MH subclass IPv6_Ext, whose PadN mimic table they share (#3945).
-    'pcapkit.protocols.internet.ipv6_ext.const': ('internet.hopopt', 'internet.ipv6_opts', 'internet.mh'),
+    'pcapkit.protocols.internet.ipv6_ext.mimic': ('internet.hopopt', 'internet.ipv6_opts', 'internet.mh'),
     # LinuxSLL1 and LinuxSLL2 subclass LinuxSLL, whose next-layer and link-address
     # checks they share.
     'pcapkit.protocols.link.linux_sll.protocol': ('link.linux_sll1', 'link.linux_sll2'),
@@ -244,10 +252,17 @@ def sources() -> 'dict[str, str]':
 
 
 def owned(module: 'str') -> 'bool':
-    """Whether ``module`` is a protocol's own ``protocol``, ``schema``, ``data`` or ``const`` module."""
+    """Whether ``module`` is a protocol's own ``protocol``, ``schema``, ``data``, ``const`` or
+    ``mimic`` module."""
     parts = module.split('.')
     return parts[:2] == ['pcapkit', 'protocols'] and len(parts) > 3 \
-        and parts[-1] in ('protocol', 'schema', 'data', 'const')
+        and (parts[-1] in ('protocol', 'schema', 'data', 'const') or parts[-1] == 'mimic' and len(parts) > 4)
+
+
+def mimic_module(module: 'str') -> 'bool':
+    """Whether ``module`` is a protocol's own ``mimic`` module, which holds its Mimic Mode
+    tables (#4327)."""
+    return owned(module) and module.rpartition('.')[2] == 'mimic'
 
 
 def const_module(module: 'str') -> 'bool':
@@ -339,7 +354,8 @@ def own_constants(trees: 'dict[str, ast.Module]') -> 'dict[str, set[str]]':
     """Each protocol's own ``protocol``, ``schema`` and ``data`` module mapped to the
     constants it binds, which its package's ``const`` module should (#2896)."""
     return {module: {name for name, reason in classify(module, tree).items() if reason is None}
-            for module, tree in trees.items() if owned(module) and not const_module(module)}
+            for module, tree in trees.items()
+            if owned(module) and not const_module(module) and not mimic_module(module)}
 
 
 def helpers(trees: 'dict[str, ast.Module]') -> 'dict[str, set[str]]':

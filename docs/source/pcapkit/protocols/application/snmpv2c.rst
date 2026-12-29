@@ -297,3 +297,14 @@ Constants
 .. module:: pcapkit.protocols.application.snmpv2c.const
 
 .. autodata:: pcapkit.protocols.application.snmpv2c.const.SNMPV2C_VERSION
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.snmpv2c.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.snmpv2c.mimic.MIMIC_RULES
+   :no-value:
+

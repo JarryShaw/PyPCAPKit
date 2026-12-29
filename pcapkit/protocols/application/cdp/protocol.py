@@ -31,11 +31,11 @@ from pcapkit.corekit.checksum.spec import (MESSAGE, Checksum, Cover, compute_dec
                                            verify_declared)
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, field_cut, record_frame_cut
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.cdp.const import _MIMIC_PADDING, _MIMIC_VERSION
 from pcapkit.protocols.application.cdp.data import CDP as Data_CDP
 from pcapkit.protocols.application.cdp.data import TLV as Data_TLV
 from pcapkit.protocols.application.cdp.data import Address as Data_Address
 from pcapkit.protocols.application.cdp.data import Prefix as Data_Prefix
+from pcapkit.protocols.application.cdp.mimic import MIMIC_PADDING, MIMIC_VERSION
 from pcapkit.protocols.application.cdp.schema import CDP as Schema_CDP
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
@@ -60,10 +60,10 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
     Returns:
         The octets of the layer, an odd count of which :rfc:`1071` pads with a
         zero; under the ``wireshark`` and ``scapy`` mimics, with the last octet
-        padded as the engine pads it, by ``_MIMIC_PADDING`` (:ref:`mimic-mode-cdp`).
+        padded as the engine pads it, by ``MIMIC_PADDING`` (:ref:`mimic-mode-cdp`).
 
     """
-    carrier = _MIMIC_PADDING.ppp if layer._ppp else _MIMIC_PADDING.other  # pylint: disable=protected-access
+    carrier = MIMIC_PADDING.ppp if layer._ppp else MIMIC_PADDING.other  # pylint: disable=protected-access
     high = engine_verdict(carrier) if len(octets) % 2 else None
     if high is None:
         return Cover(octets)
@@ -191,7 +191,7 @@ class CDP(Application[Data_CDP, Schema_CDP],
 
         if schema.version != 1 and not cut_on_its_own(schema, 'version'):
             report(f'{self.alias}: version {schema.version} is not 1',
-                   verdict=engine_verdict(_MIMIC_VERSION.ppp if self._ppp else _MIMIC_VERSION.other))
+                   verdict=engine_verdict(MIMIC_VERSION.ppp if self._ppp else MIMIC_VERSION.other))
 
         record_frame_cut(schema)
         tlvs, trailer = self._read_tlvs(schema)

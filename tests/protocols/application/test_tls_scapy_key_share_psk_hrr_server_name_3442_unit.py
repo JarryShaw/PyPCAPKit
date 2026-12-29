@@ -460,13 +460,13 @@ class ScapyTests(_Case):
     def test_without_cryptography_a_key_reads_on(self) -> None:
         """Without ``cryptography`` the key check is skipped, a conservative choice: Scapy then dissects
         no TLS record at all, failing on the ``HMAC`` it lacks, so no reading is there to follow."""
-        from pcapkit.protocols.application.ssl import protocol
+        from pcapkit.protocols.application.ssl import mimic as ssl_mimic
         from pcapkit.protocols.application.tls.protocol import TLS
 
         for case, code, body, wire, _, _, model in cases(keys=True):
             if not HELLOS[case[0]][5] or case[1] != 'alone':
                 continue
-            with self.subTest(case=case), mimic('scapy'), mock.patch.object(protocol, '_CRYPTO', NotImplemented), \
+            with self.subTest(case=case), mimic('scapy'), mock.patch.object(ssl_mimic, '_CRYPTO', NotImplemented), \
                     blocked('cryptography.exceptions'), reported() as messages:
                 parsed = TLS(wire, len(wire))
                 data = self.data(parsed.info, code)
@@ -481,7 +481,7 @@ class ScapyTests(_Case):
         Scapy's lookup too."""
         from cryptography.hazmat.primitives.asymmetric import ec
 
-        from pcapkit.protocols.application.ssl import protocol
+        from pcapkit.protocols.application.ssl import mimic as ssl_mimic
         from pcapkit.protocols.application.ssl.const import _SCAPY_CURVE_NAMES
 
         table = getattr(ec, '_CURVE_TYPES', None)
@@ -492,14 +492,14 @@ class ScapyTests(_Case):
             with self.subTest(name=name):
                 curve = table[name]
                 self.assertIsInstance(curve() if isinstance(curve, type) else curve, ec.EllipticCurve)
-        self.assertTrue(protocol._scapy_imports(0x17, P256[4:]))  # pylint: disable=protected-access
+        self.assertTrue(ssl_mimic._scapy_imports(0x17, P256[4:]))  # pylint: disable=protected-access
 
     def test_a_backend_lacking_a_curve(self) -> None:
         """An X25519 or X448 key reads on, as Scapy's ``crypto_valid_advanced`` skips its import there,
         and another curve's is refused, as its import raises."""
         import types
 
-        from pcapkit.protocols.application.ssl import protocol
+        from pcapkit.protocols.application.ssl import mimic as ssl_mimic
 
         class Unsupported(Exception):
             """The backend's refusal."""
@@ -513,11 +513,11 @@ class ScapyTests(_Case):
                                      ec=types.SimpleNamespace(EllipticCurvePublicKey=key,
                                                               _CURVE_TYPES={'secp256r1': object}),
                                      unsupported=Unsupported)
-        with mock.patch.object(protocol, '_CRYPTO', fake):
-            self.assertTrue(protocol._scapy_imports(0x1d, bytes(31)))  # pylint: disable=protected-access
-            self.assertTrue(protocol._scapy_imports(0x1e, bytes(55)))  # pylint: disable=protected-access
-            self.assertFalse(protocol._scapy_imports(0x17, bytes(65)))  # pylint: disable=protected-access
-            self.assertTrue(protocol._scapy_imports(0x0100, b''))  # pylint: disable=protected-access
+        with mock.patch.object(ssl_mimic, '_CRYPTO', fake):
+            self.assertTrue(ssl_mimic._scapy_imports(0x1d, bytes(31)))  # pylint: disable=protected-access
+            self.assertTrue(ssl_mimic._scapy_imports(0x1e, bytes(55)))  # pylint: disable=protected-access
+            self.assertFalse(ssl_mimic._scapy_imports(0x17, bytes(65)))  # pylint: disable=protected-access
+            self.assertTrue(ssl_mimic._scapy_imports(0x0100, b''))  # pylint: disable=protected-access
 
     def test_a_key_share_in_another_message_is_refused(self) -> None:
         """Scapy fails on the message, not the octets, there, a placement TLS 1.3 does not list,

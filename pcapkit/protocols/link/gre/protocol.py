@@ -71,7 +71,8 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import field_cut
 from pcapkit.protocols.link.gre.data import GRE as Data_GRE
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
-from pcapkit.protocols.link.link import _MIMIC_CDP, Link
+from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -493,7 +494,7 @@ class GRE(Link[Data_GRE, Schema_GRE],
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif proto in (engine_verdict(_MIMIC_CDP.gre) or ()):
+        elif proto in (engine_verdict(MIMIC_UNREGISTERED_ETHERTYPES.gre) or ()):
             protocol = ModuleDescriptor('pcapkit.protocols.application.cdp.protocol', 'CDP').klass
         else:
             protocol = self._lookup_next_layer(self.__proto__, proto)

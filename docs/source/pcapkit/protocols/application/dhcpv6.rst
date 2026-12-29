@@ -1929,3 +1929,14 @@ Constants
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_FLAG
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.dhcpv6.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.mimic.MIMIC_RULES
+   :no-value:
+

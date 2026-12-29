@@ -3,7 +3,7 @@
 
 ``SSL._conform`` reports each site through
 :func:`pcapkit.utilities.conformance.report`, with the verdict ``SSL._mimic``
-reads from the module's ``_SSL_MIMIC`` table: ``'refuse'`` under an engine the
+reads from the module's ``MIMIC_RULES`` table: ``'refuse'`` under an engine the
 site's ``refused_by`` names, ``'flag'`` under one its ``flagged_by`` names,
 ``'accept'`` under another, and none unset or under DPKT or Scapy for a DTLS
 record. A value the RFC allows but Wireshark flags -- a DTLS cookie past 32 octets
@@ -83,10 +83,10 @@ def records():  # type: ignore[no-untyped-def]
 
 
 class TableTests(unittest.TestCase):
-    """``_SSL_MIMIC`` gives each engine's verdict from the site's engines and the record."""
+    """``MIMIC_RULES`` gives each engine's verdict from the site's engines and the record."""
 
     def test_each_engine(self) -> None:
-        from pcapkit.protocols.application.ssl.protocol import _SSL_MIMIC
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         for engine in ENGINES:
@@ -101,7 +101,7 @@ class TableTests(unittest.TestCase):
                 for (refused_by, flagged_by), expected in cases.items():
                     with self.subTest(engine=engine, dtls=dtls, refused_by=refused_by, flagged_by=flagged_by), \
                             mimic(engine):
-                        self.assertEqual(engine_verdict(_SSL_MIMIC.ssl, dtls, refused_by, flagged_by), expected)
+                        self.assertEqual(engine_verdict(MIMIC_RULES.ssl, dtls, refused_by, flagged_by), expected)
 
     def test_mimic_reads_the_table(self) -> None:
         tls, dtls = records()
@@ -200,14 +200,14 @@ class IdentifierTypeTests(unittest.TestCase):
     def test_each_engine(self) -> None:
         from pcapkit.const.tls.handshake_type import HandshakeType
         from pcapkit.protocols.application.ssl.data import TrustedAuthorities
-        from pcapkit.protocols.application.ssl.protocol import _SSL_MIMIC
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         wire = (3).to_bytes(2, 'big') + vec(vec(b'\x04', 2), 2)
         for proto in records():
             for engine in ENGINES:
                 with mimic(engine):
-                    self.assertEqual(engine_verdict(_SSL_MIMIC.identifier_type),
+                    self.assertEqual(engine_verdict(MIMIC_RULES.identifier_type),
                                      'accept' if engine == 'wireshark' else None)
                     for how in HOWS:
                         with self.subTest(proto=proto.alias, engine=engine, how=how), built(how), \
@@ -234,9 +234,9 @@ class IdentifierTypeTests(unittest.TestCase):
         msg_type = HandshakeType.client_hello
         tls, _ = records()
         for accepted in ('wireshark', 'dpkt'):
-            rules = RuleSet(*(rule for rule in protocol._SSL_MIMIC  # pylint: disable=protected-access
+            rules = RuleSet(*(rule for rule in protocol.MIMIC_RULES  # pylint: disable=protected-access
                             if rule.site != 'identifier_type'), Rule('identifier_type', accepted, 'accept'))
-            with mock.patch.object(protocol, '_SSL_MIMIC', rules):
+            with mock.patch.object(protocol, 'MIMIC_RULES', rules):
                 for engine in ENGINES:
                     with self.subTest(accepted=accepted, engine=engine), mimic(engine):
                         parsed = tls._read_tls_extensions(wire, msg_type=msg_type)[0]

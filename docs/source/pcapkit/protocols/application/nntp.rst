@@ -149,3 +149,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.nntp.const.NNTP_ARGUMENTS
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.nntp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.nntp.mimic.MIMIC_RULES
+   :no-value:
+

@@ -34,18 +34,17 @@ EVERY = {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}
 DPKT_SCAPY = {'dpkt': 'accept', 'scapy': 'accept'}
 WIRESHARK = {'wireshark': 'accept'}
 
-#: Each fixed entry, by ``const`` module of :mod:`pcapkit.protocols.internet` and table.
+#: Each fixed entry, by ``mimic`` module of :mod:`pcapkit.protocols.internet` and table.
 FIXED = {
-    ('ipv4', '_MIMIC_RULES'): {
+    ('ipv4', 'MIMIC_RULES'): {
         'trailer': DPKT_SCAPY, 'tso': EVERY, 'route_pointer': DPKT_SCAPY, 'route_boundary': DPKT_SCAPY,
         'ts_pointer': EVERY, 'ts_boundary': EVERY,
     },
-    ('ipv6', '_MIMIC_RULES'): {'jumbogram': DPKT_SCAPY, 'empty': {'wireshark': 'flag'}},
-    ('ipv6_ext', '_MIMIC_OPTIONS'): {'tid_len': WIRESHARK, 'seed': WIRESHARK},
-    ('ipv6_ext', '_MIMIC_VERSION'): {'ipv6_ext': WIRESHARK},
-    ('shim6', '_MIMIC_VERSION'): {'shim6': WIRESHARK},
-    ('hip', '_MIMIC_RULES'): {'cipher': WIRESHARK, 'id_list': WIRESHARK},
-    ('ipv6_route', '_MIMIC_RULES'): {
+    ('ipv6', 'MIMIC_RULES'): {'jumbogram': DPKT_SCAPY, 'empty': {'wireshark': 'flag'}},
+    ('ipv6_ext', 'MIMIC_RULES'): {'tid_len': WIRESHARK, 'seed': WIRESHARK, 'ipv6_ext': WIRESHARK},
+    ('shim6', 'MIMIC_RULES'): {'shim6': WIRESHARK},
+    ('hip', 'MIMIC_RULES'): {'cipher': WIRESHARK, 'id_list': WIRESHARK},
+    ('ipv6_route', 'MIMIC_RULES'): {
         'rt0_length': DPKT_SCAPY, 'rt0_seg_left': DPKT_SCAPY, 'rpl_pad': DPKT_SCAPY, 'srh_seg_left': DPKT_SCAPY,
         'crh_seg_left': {'wireshark': 'refuse', **DPKT_SCAPY}, 'crh_seg_left_last': {'wireshark': 'refuse'},
         'srh_flags': EVERY, 'pad_tlv': EVERY, 'hmac_tlv': EVERY, 'rpl_elided': WIRESHARK,
@@ -55,8 +54,8 @@ FIXED = {
 
 
 def table(package: str, name: str) -> Any:
-    """The table ``name`` of :mod:`pcapkit.protocols.internet` ``package``'s ``const`` module."""
-    return getattr(importlib.import_module(f'pcapkit.protocols.internet.{package}.const'), name)
+    """The table ``name`` of :mod:`pcapkit.protocols.internet` ``package``'s ``mimic`` module."""
+    return getattr(importlib.import_module(f'pcapkit.protocols.internet.{package}.mimic'), name)
 
 
 def verdict(package: str, name: str, site: str, value: Optional[str], *args: Any) -> Any:
@@ -82,7 +81,7 @@ class TableTests(unittest.TestCase):
         for length, wireshark in ((0, 'refuse'), (1, 'refuse'), (3, None), (4, None)):
             for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
                 with self.subTest(length=length, mimic=value):
-                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'type2_length', value, length), expected)
+                    self.assertEqual(verdict('ipv6_route', 'MIMIC_RULES', 'type2_length', value, length), expected)
 
     def test_rpl_length(self) -> None:
         # Hdr Ext Len, the octets past Addresses[n-1], an address's octets, Pad.
@@ -90,7 +89,7 @@ class TableTests(unittest.TestCase):
                                 ((0, -8, 16, 0), 'accept'), ((1, 3, 16, 0), 'accept')):
             for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
                 with self.subTest(args=args, mimic=value):
-                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'rpl_length', value, *args), expected)
+                    self.assertEqual(verdict('ipv6_route', 'MIMIC_RULES', 'rpl_length', value, *args), expected)
 
     def test_rpl_seg_left(self) -> None:
         # Hdr Ext Len, the octets past Addresses[n-1], an address's octets, Segments Left.
@@ -98,13 +97,13 @@ class TableTests(unittest.TestCase):
                                 ((0, 0, 16, 1), None), ((1, -8, 16, 1), 'accept'), ((1, -8, 16, 2), None)):
             for value, expected in zip(ENGINES, (None, wireshark, 'accept', 'accept')):
                 with self.subTest(args=args, mimic=value):
-                    self.assertEqual(verdict('ipv6_route', '_MIMIC_RULES', 'rpl_seg_left', value, *args), expected)
+                    self.assertEqual(verdict('ipv6_route', 'MIMIC_RULES', 'rpl_seg_left', value, *args), expected)
 
     def test_igmpv3_past(self) -> None:
         for beyond, wireshark in ((True, 'refuse'), (False, None)):
             for value, expected in zip(ENGINES, (None, wireshark, None, 'accept')):
                 with self.subTest(beyond=beyond, mimic=value):
-                    self.assertEqual(verdict('igmpv3', '_MIMIC_RULES', 'past', value, beyond), expected)
+                    self.assertEqual(verdict('igmpv3', 'MIMIC_RULES', 'past', value, beyond), expected)
 
 
 class SiteTests(unittest.TestCase):
@@ -236,67 +235,67 @@ def cga(count: int, key: bytes) -> bytes:
 #: Each call site and the key it reads: the module importing the table, the table,
 #: the key, the layer to parse, its octets, and the start of what the site reports.
 KEYS = (
-    ('ipv4.protocol', '_MIMIC_RULES', 'trailer', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'trailer', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(total=10, payload=wire.udp(b'4198')), 'IPv4: Total Length 10'),
-    ('ipv4.protocol', '_MIMIC_RULES', 'tso', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'tso', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(total=0, payload=wire.udp(b'4198')), 'IPv4: Total Length 0'),
-    ('ipv4.protocol', '_MIMIC_RULES', 'route_pointer', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'route_pointer', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(bytes([7, 11, 3]) + SLOTS), 'IPv4: [OptNo 7] invalid format: pointer too small'),
-    ('ipv4.protocol', '_MIMIC_RULES', 'route_boundary', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'route_boundary', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(bytes([131, 11, 6]) + SLOTS), 'IPv4: [OptNo 131] pointer misses'),
-    ('ipv4.protocol', '_MIMIC_RULES', 'ts_pointer', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'ts_pointer', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(bytes([68, 12, 1, 0]) + bytes(8)), 'IPv4: [OptNo 68] invalid format: pointer too small'),
-    ('ipv4.protocol', '_MIMIC_RULES', 'ts_boundary', 'ipv4.protocol.IPv4',
+    ('ipv4.protocol', 'MIMIC_RULES', 'ts_boundary', 'ipv4.protocol.IPv4',
      lambda: ipv4_header(bytes([68, 12, 6, 0]) + bytes(8)), 'IPv4: [OptNo 68] pointer misses'),
-    ('ipv6.protocol', '_MIMIC_RULES', 'jumbogram', 'ipv6.protocol.IPv6',
+    ('ipv6.protocol', 'MIMIC_RULES', 'jumbogram', 'ipv6.protocol.IPv6',
      lambda: (bytes.fromhex('60000000') + b'\x00\x00' + bytes([0, 64]) + bytes(range(32))
               + bytes([17, 0, 1, 4, 0, 0, 0, 0]) + wire.udp(b'4198')), 'IPv6: Payload Length 0 and'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'rt0_length', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'rt0_length', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 1, 0, 0, 0, 0, 0, 0]) + ADDR[:8], 'IPv6-Route: [TypeNo 0] invalid format: Hdr Ext Len'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'rt0_seg_left', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'rt0_seg_left', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 0, 3, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 0] invalid format: Segments Left'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'type2_length', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'type2_length', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 3, 2, 1, 0, 0, 0, 0]) + ADDR + ADDR[:8], 'IPv6-Route: [TypeNo 2] invalid format: Hdr Ext Len'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'type2_seg_left', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'type2_seg_left', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 2, 2, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 2] invalid format: Segments Left'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_pad', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'rpl_pad', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 3, 1, 0x00, 0x30, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 3] invalid format: Pad'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_length', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'rpl_length', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 3, 3, 1, 0x00, 0x00, 0, 0]) + ADDR + ADDR[:8], 'IPv6-Route: [TypeNo 3] invalid format: Hdr'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'rpl_seg_left', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'rpl_seg_left', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 3, 5, 0x00, 0x00, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 3] invalid format: Segments'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'srh_seg_left', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'srh_seg_left', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 4, 3, 0, 0, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 4] invalid format: Segments Left'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'srh_flags', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'srh_flags', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 2, 4, 0, 0, 0x7F, 0, 0]) + ADDR, 'IPv6-Route: [TypeNo 4] invalid format: unassigned'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'crh_seg_left', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'crh_seg_left', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 1, 5, 7, 0, 0, 0, 0]) + bytes(range(8)), 'IPv6-Route: [TypeNo 5] invalid format: Segments'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'pad_tlv', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'pad_tlv', 'ipv6_route.protocol.IPv6_Route',
      lambda: bytes([59, 3, 4, 0, 0, 0, 0, 0]) + ADDR + bytes([4, 6]) + b'\x01' * 6, 'IPv6-Route: [TLVNo 4]'),
-    ('ipv6_route.protocol', '_MIMIC_RULES', 'hmac_tlv', 'ipv6_route.protocol.IPv6_Route',
+    ('ipv6_route.protocol', 'MIMIC_RULES', 'hmac_tlv', 'ipv6_route.protocol.IPv6_Route',
      lambda: (bytes([59, 7, 4, 0, 0, 0, 0, 0]) + ADDR + bytes([5, 38, 0x12, 0x34]) + (1).to_bytes(4, 'big')
               + bytes(32) + bytes([4, 0])), 'IPv6-Route: [TLVNo 5] invalid format: RESERVED'),
-    ('hopopt.protocol', '_MIMIC_OPTIONS', 'tid_len', 'hopopt.protocol.HOPOPT',
+    ('hopopt.protocol', 'MIMIC_RULES', 'tid_len', 'hopopt.protocol.HOPOPT',
      lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'HOPOPT: [OptNo 8] invalid TaggerID length'),
-    ('ipv6_opts.protocol', '_MIMIC_OPTIONS', 'tid_len', 'ipv6_opts.protocol.IPv6_Opts',
+    ('ipv6_opts.protocol', 'MIMIC_RULES', 'tid_len', 'ipv6_opts.protocol.IPv6_Opts',
      lambda: bytes([59, 0, 8, 4, 0x02, 0x01, 0x02, 0x03]), 'IPv6-Opts: [OptNo 8] invalid TaggerID length'),
-    ('mh.protocol', '_MIMIC_RULES', 'lla_code', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'lla_code', 'mh.protocol.MH',
      lambda: brr(2, '070703001122334455' '01050000000000'), 'MH: [Opt 7] Option-Code: 3 is not 2 (MN)'),
-    ('mh.protocol', '_MIMIC_RULES', 'cga_collision_count', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'cga_collision_count', 'mh.protocol.MH',
      lambda: cga(3, spki_key()), 'MH: [Opt 12] Collision Count: 3 is not 0, 1 or 2'),
-    ('mh.protocol', '_MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
      lambda: cga(0, b'\x04' + spki_key()[1:]), 'MH: [Opt 12] invalid public key: not one DER SEQUENCE'),
-    ('mh.protocol', '_MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'cga_public_key', 'mh.protocol.MH',
      lambda: cga(0, bytes.fromhex('3003020100')), 'MH: [Opt 12] invalid public key: not a SubjectPublicKeyInfo'),
-    ('mh.protocol', '_MIMIC_RULES', 'ipv4_hoa_prefix_zero', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'ipv4_hoa_prefix_zero', 'mh.protocol.MH',
      lambda: brr(1, '1d060000c0000201'), 'MH: [Opt 29] Prefix-len: 0 is invalid'),
-    ('mh.protocol', '_MIMIC_RULES', 'ipv4_hoa_prefix_length', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'ipv4_hoa_prefix_length', 'mh.protocol.MH',
      lambda: brr(1, f'1d06{33 << 10:04x}c0000201'), 'MH: [Opt 29] Prefix-len: 33 exceeds 32'),
-    ('mh.protocol', '_MIMIC_RULES', 'ipv6_ap_prefix_length', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'ipv6_ap_prefix_length', 'mh.protocol.MH',
      lambda: brr(3, '22120281' + ADDR.hex() + '01020000'), 'MH: [Opt 34] Prefix Length: 129 exceeds 128'),
-    ('mh.protocol', '_MIMIC_RULES', 'redirect_flags', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'redirect_flags', 'mh.protocol.MH',
      lambda: brr(1, '2f020000' '01020000'), 'MH: [Opt 47] K and N flags: both clear'),
-    ('mh.protocol', '_MIMIC_RULES', 'closed', 'mh.protocol.MH',
+    ('mh.protocol', 'MIMIC_RULES', 'closed', 'mh.protocol.MH',
      lambda: bytes.fromhex('3b010900' '0000' '0280' '1234' '000a' '0102' '0000'),
      'MH: status: 2 is no FastBindingAcknowledgmentStatus'),
 )

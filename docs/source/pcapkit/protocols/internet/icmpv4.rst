@@ -522,9 +522,17 @@ Constants
 
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_BITS
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_WHERE
-.. autodata:: pcapkit.protocols.internet.icmpv4.const.RESERVED_MIMIC
-   :no-value:
 .. autodata:: pcapkit.protocols.internet.icmpv4.const.CODE_REGISTRIES
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.icmpv4.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.icmpv4.mimic.MIMIC_RULES
+   :no-value:
 
 .. rubric:: Footnotes
 

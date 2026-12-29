@@ -20,13 +20,13 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssh.const import (_MIMIC_RULES, SSH_BLOCK_SIZE,
-                                                     SSH_COMPAT_VERSION, SSH_IDENTIFICATION,
-                                                     SSH_IDENTIFICATION_MAX, SSH_PADDING_MIN,
-                                                     SSH_SOFTWARE_VERSION)
+from pcapkit.protocols.application.ssh.const import (SSH_BLOCK_SIZE, SSH_COMPAT_VERSION,
+                                                     SSH_IDENTIFICATION, SSH_IDENTIFICATION_MAX,
+                                                     SSH_PADDING_MIN, SSH_SOFTWARE_VERSION)
 from pcapkit.protocols.application.ssh.data import SSH as Data_SSH
 from pcapkit.protocols.application.ssh.data import BinaryPacket as Data_BinaryPacket
 from pcapkit.protocols.application.ssh.data import VersionExchange as Data_VersionExchange
+from pcapkit.protocols.application.ssh.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ssh.schema import SSH as Schema_SSH
 from pcapkit.protocols.application.ssh.schema import ssh_exchange_length, ssh_packet_length
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
@@ -297,10 +297,10 @@ class SSH(Application[Data_SSH, Schema_SSH],
         end = len(data) - padding_length
 
         if check and padding_length < SSH_PADDING_MIN:
-            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(_MIMIC_RULES.ssh))
+            nonconforming(f'SSH: invalid padding length: {padding_length}', mimic=engine_verdict(MIMIC_RULES.ssh))
         if check:
             report(f'SSH: overly large packet length: {packet_length}',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES.packet_length, packet_length))
+                   refused=None, verdict=engine_verdict(MIMIC_RULES.packet_length, packet_length))
         return Data_BinaryPacket(
             type=Type.BINARY_PACKET,
             packet_length=packet_length,
@@ -372,7 +372,7 @@ class SSH(Application[Data_SSH, Schema_SSH],
         comments = match.group('comments')
 
         if check:
-            mimic = engine_verdict(_MIMIC_RULES.ssh)
+            mimic = engine_verdict(MIMIC_RULES.ssh)
             if len(string) > SSH_IDENTIFICATION_MAX:
                 nonconforming(f'SSH: invalid identification string length: {len(string)}', mimic=mimic)
             if b'\x00' in string:

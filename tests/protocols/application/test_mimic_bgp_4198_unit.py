@@ -115,13 +115,13 @@ class BGPTableTests(unittest.TestCase):
     """Each site's entry, a callable one by the octets it is given."""
 
     def test_classful(self) -> None:
-        from pcapkit.protocols.application.bgp.protocol import _MIMIC_RULES
+        from pcapkit.protocols.application.bgp.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         for args, verdicts in CLASSFUL:
             for value in ENGINES:
                 with self.subTest(site=args, mimic=value), mimic(value):
-                    self.assertEqual(engine_verdict(_MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
+                    self.assertEqual(engine_verdict(MIMIC_RULES[args[0]], *args[1:]), verdicts.get(value))  # type: ignore[arg-type]
 
     def test_bgpv4(self) -> None:
         from pcapkit.protocols.application.bgpv4.protocol import _MIMIC_RULES, BGPv4

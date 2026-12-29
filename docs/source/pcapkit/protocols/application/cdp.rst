@@ -94,6 +94,19 @@ Constants
 
 .. versionadded:: 1.13.0
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.cdp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.cdp.mimic.MIMIC_VERSION
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.cdp.mimic.MIMIC_PADDING
+   :no-value:
+
 .. _mimic-mode-cdp:
 
 Mimic Mode

@@ -209,6 +209,16 @@ Data Models
    :members:
    :show-inheritance:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.httpv1.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.httpv1.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Hypertext_Transfer_Protocol

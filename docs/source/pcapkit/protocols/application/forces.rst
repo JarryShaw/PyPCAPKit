@@ -183,3 +183,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.forces.const.FORCES_FLAGS
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.forces.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.forces.mimic.MIMIC_RULES
+   :no-value:
+

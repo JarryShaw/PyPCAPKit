@@ -292,3 +292,14 @@ Constants
 
 :mod:`pcapkit.protocols.internet.igmpv3.const` holds the engines' verdicts on a Report
 whose group records run past its message (:ref:`mimic-mode-igmpv3`).
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.igmpv3.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.igmpv3.mimic.MIMIC_RULES
+   :no-value:
+

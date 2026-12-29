@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Each EAP Mimic Mode verdict ``_MIMIC_RULES`` gives, under every engine and unset (#4198).
+"""Each EAP Mimic Mode verdict ``MIMIC_RULES`` gives, under every engine and unset (#4198).
 
 A Length below 4, and a Request or a Response of no Type, are refused under
 Wireshark and Scapy where they read a Type past the packet's end, and otherwise as
@@ -107,7 +107,7 @@ class EAPVerdictTests(unittest.TestCase):
         from pcapkit.protocols.link.eap import protocol
         from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 
-        table = protocol._MIMIC_RULES  # pylint: disable=protected-access
+        table = protocol.MIMIC_RULES  # pylint: disable=protected-access
         for site, args in (('length', (True, False, True)), ('type', (True,)), ('text', (True,)),
                            ('identity', (b'\x01',))):
             for index, entry in enumerate(table):
@@ -116,7 +116,7 @@ class EAPVerdictTests(unittest.TestCase):
                 spy = mock.Mock(wraps=entry.when)
                 rules = RuleSet(*(Rule(rule.site, rule.engines, rule.verdict, spy) if rule is entry else rule
                                 for rule in table))
-                with mock.patch.object(protocol, '_MIMIC_RULES', rules):
+                with mock.patch.object(protocol, 'MIMIC_RULES', rules):
                     for value in ENGINES:
                         with self.subTest(site=site, engines=entry.engines, mimic=value), mimic(value):
                             spy.reset_mock()

@@ -4,14 +4,12 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'RIP_LATER_VERSIONS', 'RIP_HEADER_LENGTH', 'RIP_EXTENSION_LENGTH', 'RIP_ENTRY_LENGTH', 'RIP_MAX_ENTRIES',
     'RIP_INFINITY', 'RIP_AUTHENTICATION', 'RIP_IP_FAMILIES', 'RIP_ENTRY_COMMANDS', 'RIP_RESPONSE_COMMANDS',
     'RIP_TRIGGER_COMMANDS', 'RIP_TRIGGERED_REQUEST', 'RIP_UPDATE_REQUEST', 'RIP_UPDATE_COMMANDS',
-    'RIP_HEADER_ONLY_COMMANDS', 'RIP_COMMANDS', 'RIP_UPDATE_VERSION', 'RIP_MIMIC',
-]
+    'RIP_HEADER_ONLY_COMMANDS', 'RIP_COMMANDS', 'RIP_UPDATE_VERSION', ]
 
 #: The Versions after RIPv2's, which RIPv1 reads, the must-be-zero fields of
 #: :rfc:`1058` ignored, as :rfc:`1058#section-3.4` has a version over 1 processed
@@ -69,23 +67,3 @@ RIP_COMMANDS = RIP_ENTRY_COMMANDS | RIP_HEADER_ONLY_COMMANDS
 #: defines.
 RIP_UPDATE_VERSION = 1
 
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark and
-#: Scapy read silently a value breaking a rule RIPv1 or RIPv2 checks, and Wireshark
-#: flags an entry of a family it does not know, and a message it marks malformed,
-#: RIPng's among them. DPKT, left out, is as unset, as the Mimic Mode tables say.
-RIP_MIMIC = RuleSet(
-    Rule('update_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('flush', ('wireshark', 'scapy'), 'accept'),
-    Rule('entries', ('wireshark', 'scapy'), 'accept'),
-    Rule('reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('payload', ('wireshark', 'scapy'), 'accept'),
-    Rule('entry_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('metric', ('wireshark', 'scapy'), 'accept'),
-    Rule('next_hop', ('wireshark', 'scapy'), 'accept'),
-    Rule('auth_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('trailer', ('wireshark', 'scapy'), 'accept'),
-    Rule('auth_data_len', ('wireshark', 'scapy'), 'accept'),
-    Rule('family', 'wireshark', 'flag'),
-    Rule('malformed', 'wireshark', 'flag'),
-)

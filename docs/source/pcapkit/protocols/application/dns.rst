@@ -355,3 +355,14 @@ Constants
    :data:`pcapkit.corekit.const.domain_name.POINTER_LIMIT` (:issue:`2934`).
 
 .. autodata:: pcapkit.protocols.application.dns.const.HEADER_LENGTH
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.dns.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.dns.mimic.MIMIC_RULES
+   :no-value:
+

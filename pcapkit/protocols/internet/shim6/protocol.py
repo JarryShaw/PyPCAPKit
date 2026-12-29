@@ -50,11 +50,11 @@ from pcapkit.corekit.checksum.spec import (INTERNET, Checksum, Cover, compute_de
                                            verify_declared)
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
-from pcapkit.protocols.internet.shim6.const import (_MIMIC_PAYLOAD_LENGTH, _MIMIC_VERSION,
-                                                    SHIM6_CONTEXT_TAG_TYPES, SHIM6_FIXED_LENGTH,
+from pcapkit.protocols.internet.shim6.const import (SHIM6_CONTEXT_TAG_TYPES, SHIM6_FIXED_LENGTH,
                                                     SHIM6_OPTION_HEADER_LENGTH)
 from pcapkit.protocols.internet.shim6.data import Option as Data_Option
 from pcapkit.protocols.internet.shim6.data import Shim6 as Data_Shim6
+from pcapkit.protocols.internet.shim6.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.shim6.schema import Shim6 as Schema_Shim6
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import ProtocolBase
@@ -267,7 +267,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         if shim6.p:
             if schema.len:
                 report(f'{self.alias}: Hdr Ext Len {schema.len} of a payload extension header, '
-                       'where RFC 5533 has 0', verdict=engine_verdict(_MIMIC_PAYLOAD_LENGTH.payload))
+                       'where RFC 5533 has 0', verdict=engine_verdict(MIMIC_RULES.payload))
         elif complete:
             header = bytes((int(schema.next), schema.len)) + body
             verify_declared(self, shim6, octets=header, schema=shim6)
@@ -430,7 +430,7 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
         """
         if version != 6:
             report(f'{self.__class__.__name__}: invalid version: must be 6, not {version!r}',
-                   verdict=engine_verdict(_MIMIC_VERSION.shim6), structural=True)
+                   verdict=engine_verdict(MIMIC_RULES.shim6), structural=True)
 
         #: bool: If the protocol is used as an IPv6 extension header.
         self._extf = extension

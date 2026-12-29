@@ -466,7 +466,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.rip.const.RIP_UPDATE_VERSION
 
-.. autodata:: pcapkit.protocols.application.rip.const.RIP_MIMIC
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.rip.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.rip.mimic.MIMIC_RULES
    :no-value:
 
 .. rubric:: Footnotes

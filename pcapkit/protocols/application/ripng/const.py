@@ -4,10 +4,8 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
 
-__all__ = ['RIPNG_VERSION', 'RIPNG_COMMANDS', 'RIPNG_RESPONSE', 'RIPNG_NEXT_HOP', 'RIPNG_PREFIX_LENGTH',
-           'RIPNG_MIMIC']
+__all__ = ['RIPNG_VERSION', 'RIPNG_COMMANDS', 'RIPNG_RESPONSE', 'RIPNG_NEXT_HOP', 'RIPNG_PREFIX_LENGTH']
 
 #: The Version of a RIPng message (:rfc:`2080#section-2.1`).
 RIPNG_VERSION = 1
@@ -22,14 +20,3 @@ RIPNG_NEXT_HOP = 0xFF
 #: The longest prefix, in bits, an IPv6 prefix has (:rfc:`2080#section-2.1`).
 RIPNG_PREFIX_LENGTH = 128
 
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark
-#: reads silently a value breaking a rule
-#: :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` checks. DPKT and
-#: Scapy, left out, are as unset, as its Mimic Mode table says.
-RIPNG_MIMIC = RuleSet(
-    Rule('reserved', 'wireshark', 'accept'),
-    Rule('prefix_len', 'wireshark', 'accept'),
-    Rule('metric', 'wireshark', 'accept'),
-    Rule('next_hop', 'wireshark', 'accept'),
-)

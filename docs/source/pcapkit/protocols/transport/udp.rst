@@ -193,6 +193,16 @@ Constants
 :mod:`pcapkit.protocols.transport.udp.const` holds the engines' verdicts on a Length
 below the header's (:ref:`mimic-mode-udp`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.transport.udp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.transport.udp.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/User_Datagram_Protocol

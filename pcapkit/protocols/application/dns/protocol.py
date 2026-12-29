@@ -78,10 +78,11 @@ from pcapkit.protocols.application.dns.data import Option as Data_Option
 from pcapkit.protocols.application.dns.data import Question as Data_Question
 from pcapkit.protocols.application.dns.data import ResourceRecord as Data_ResourceRecord
 from pcapkit.protocols.application.dns.data import TCPKeepalive as Data_TCPKeepalive
+from pcapkit.protocols.application.dns.mimic import MIMIC_RULES
 from pcapkit.protocols.application.dns.schema import DNS as Schema_DNS
 from pcapkit.protocols.application.dns.schema import compress_name, record_name
 from pcapkit.protocols.protocol import _layout
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -218,34 +219,6 @@ def _frames_message(octets: 'bytes') -> 'bool':
     rest = octets[2 + length:]
     nested = int.from_bytes(rest[:2], 'big')
     return _opens_whole_message(rest) and _sections_end(rest[2:2 + nested]) == nested
-
-
-def _dpkt_name_length(size: 'int') -> 'bool':
-    """Whether DPKT reads a domain name over the 255 octets of :rfc:`1035#section-2.3.4`.
-
-    Args:
-        size: The name's octets, as
-            :func:`~pcapkit.corekit.schema.domain_name.name_length` measures them.
-
-    Returns:
-        Whether it is 256; DPKT refuses more, as ``unpack_name`` refuses a name
-        once its labels and their length octets pass 255, the root's zero octet
-        uncounted.
-
-    """
-    return size == NAME_LIMIT + 1
-
-
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
-#: :ref:`mimic-mode-dns` lists (:issue:`4198`).
-_DNS_MIMIC = RuleSet(
-    Rule('name_pointer', ('wireshark', 'scapy'), 'accept'),
-    Rule('name_pointer', 'dpkt', 'refuse'),
-    Rule('name_length', ('wireshark', 'scapy'), 'accept'),
-    Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
-    Rule('name_length', 'dpkt', 'refuse'),
-)
 
 
 class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
@@ -1769,12 +1742,12 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             # expand_dns_name and dns_get_str follow it silently.
             report(f'{self.alias}: invalid domain name: compression pointer at offset {forward[0]} '
                    f'refers to offset {forward[1]}, not a prior one',
-                   verdict=engine_verdict(_DNS_MIMIC.name_pointer))
+                   verdict=engine_verdict(MIMIC_RULES.name_pointer))
         size = name_length(name.labels)
         if size <= NAME_LIMIT:
             return
         report(f'{self.alias}: invalid domain name: {size} octets, over {NAME_LIMIT}',
-               verdict=engine_verdict(_DNS_MIMIC.name_length, size))
+               verdict=engine_verdict(MIMIC_RULES.name_length, size))
 
     def _read_dns_opt(self, name: 'Data_Name', udp_payload_size: 'int', ttl: 'int',
                       rdata: 'bytes') -> 'Data_OPT':

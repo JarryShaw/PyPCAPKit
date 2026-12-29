@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Each DNS and DHCP Mimic Mode verdict, read through ``engine_verdict``, under every engine and unset (#4198).
 
-Each site of ``_DNS_MIMIC`` and ``_DHCP_MIMIC`` is reported on a parse, a rebuild and
+Each site of DNS's and DHCP's ``MIMIC_RULES`` is reported on a parse, a rebuild and
 a construction: a value its engine accepts is read and built silently, one it refuses
 is refused on a parse and a construction and warned of on a rebuild, and, as unset,
 one an engine leaves out warns on a parse and a rebuild and is refused on a
@@ -78,24 +78,25 @@ class VerdictTests(unittest.TestCase):
 
     def test_the_tables_hold_literal_verdicts(self) -> None:
         from pcapkit.const.dhcp.option import Option
-        from pcapkit.protocols.application.dhcp.protocol import (_DHCP_MIMIC, _wireshark_client_ndi,
-                                                                 _wireshark_subnet_selection)
-        from pcapkit.protocols.application.dns.protocol import _DNS_MIMIC, _dpkt_name_length
+        from pcapkit.protocols.application.dhcp.mimic import MIMIC_RULES as DHCP_RULES
+        from pcapkit.protocols.application.dhcp.mimic import _wireshark_client_ndi, _wireshark_subnet_selection
+        from pcapkit.protocols.application.dns.mimic import MIMIC_RULES as DNS_RULES
+        from pcapkit.protocols.application.dns.mimic import _dpkt_name_length
         from pcapkit.utilities.conformance import Rule
 
-        for table in (_DNS_MIMIC, _DHCP_MIMIC):
+        for table in (DNS_RULES, DHCP_RULES):
             for rule in table:
                 with self.subTest(site=rule.site, engines=rule.engines):
                     self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
                     self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
-        self.assertEqual([rule for rule in _DNS_MIMIC if rule.site == 'name_length' and 'dpkt' in rule.engines],
+        self.assertEqual([rule for rule in DNS_RULES if rule.site == 'name_length' and 'dpkt' in rule.engines],
                          [Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
                           Rule('name_length', 'dpkt', 'refuse')])
         self.assertEqual((_dpkt_name_length(256), _dpkt_name_length(257)), (True, False))
-        self.assertEqual([rule for rule in _DHCP_MIMIC if rule.site == Option.Client_NDI],
+        self.assertEqual([rule for rule in DHCP_RULES if rule.site == Option.Client_NDI],
                          [Rule(Option.Client_NDI, 'wireshark', 'refuse', when=_wireshark_client_ndi),
                           Rule(Option.Client_NDI, 'wireshark', 'accept')])
-        self.assertEqual([rule for rule in _DHCP_MIMIC if rule.site == Option.Subnet_Selection_Option],
+        self.assertEqual([rule for rule in DHCP_RULES if rule.site == Option.Subnet_Selection_Option],
                          [Rule(Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection)])
         self.assertEqual([_wireshark_client_ndi(data) for data in (b'', b'\x01\x00', b'\x00\x00', b'\x01\x00\x00\x00')],
                          [True, True, False, False])

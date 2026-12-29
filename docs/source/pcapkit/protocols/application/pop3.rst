@@ -139,3 +139,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.pop3.const.POP3_BASE64
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.pop3.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.pop3.mimic.MIMIC_RULES
+   :no-value:
+

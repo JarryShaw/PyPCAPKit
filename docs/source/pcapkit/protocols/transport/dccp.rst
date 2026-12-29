@@ -334,6 +334,16 @@ Constants
 
 .. autodata:: pcapkit.protocols.transport.dccp.const.RESET_TYPE
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.transport.dccp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.transport.dccp.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Datagram_Congestion_Control_Protocol

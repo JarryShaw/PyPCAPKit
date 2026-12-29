@@ -38,11 +38,12 @@ from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.rip.const import (RIP_ENTRY_LENGTH, RIP_HEADER_LENGTH,
                                                      RIP_INFINITY)
 from pcapkit.protocols.application.rip.protocol import RIP
-from pcapkit.protocols.application.ripng.const import (RIPNG_COMMANDS, RIPNG_MIMIC, RIPNG_NEXT_HOP,
+from pcapkit.protocols.application.ripng.const import (RIPNG_COMMANDS, RIPNG_NEXT_HOP,
                                                        RIPNG_PREFIX_LENGTH, RIPNG_RESPONSE,
                                                        RIPNG_VERSION)
 from pcapkit.protocols.application.ripng.data import RTE as Data_RTE
 from pcapkit.protocols.application.ripng.data import RIPng as Data_RIPng
+from pcapkit.protocols.application.ripng.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ripng.schema import RTE as Schema_RTE
 from pcapkit.protocols.application.ripng.schema import RIPng as Schema_RIPng
 from pcapkit.utilities import config
@@ -191,7 +192,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         )
         if schema.reserved and self._held(schema, 'reserved') is None:
             report(f'RIPng: must-be-zero field: {schema.reserved:#06x}',
-                   verdict=engine_verdict(RIPNG_MIMIC.reserved))
+                   verdict=engine_verdict(MIMIC_RULES.reserved))
 
         self._flag_wireshark(length)
 
@@ -302,13 +303,13 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         if whole:
             if entry.prefix_len > RIPNG_PREFIX_LENGTH:
                 report(f'RIPng: entry {index}: invalid prefix length: {entry.prefix_len}',
-                       verdict=engine_verdict(RIPNG_MIMIC.prefix_len))
+                       verdict=engine_verdict(MIMIC_RULES.prefix_len))
             if command == RIPNG_RESPONSE and entry.metric != RIPNG_NEXT_HOP and not 1 <= entry.metric <= RIP_INFINITY:
                 report(f'RIPng: entry {index}: invalid metric: {entry.metric}',
-                       verdict=engine_verdict(RIPNG_MIMIC.metric))
+                       verdict=engine_verdict(MIMIC_RULES.metric))
             if entry.metric == RIPNG_NEXT_HOP and (entry.route_tag or entry.prefix_len):
                 report(f'RIPng: entry {index}: next hop with route tag {entry.route_tag} and prefix '
-                       f'length {entry.prefix_len}', verdict=engine_verdict(RIPNG_MIMIC.next_hop))
+                       f'length {entry.prefix_len}', verdict=engine_verdict(MIMIC_RULES.next_hop))
         return Data_RTE(
             prefix=entry.prefix,
             route_tag=entry.route_tag,

@@ -89,6 +89,16 @@ Constants
 
 .. versionadded:: 1.13.0
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.snap.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.snap.mimic.MIMIC_RULES
+   :no-value:
+
 .. _mimic-mode-snap:
 
 Mimic Mode

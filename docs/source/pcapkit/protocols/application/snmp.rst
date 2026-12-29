@@ -200,6 +200,16 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.snmp.mimic
+
+.. versionadded:: 1.13.0
+
+It holds no table of its own, only the private helper with which the members'
+``mimic`` modules build theirs from their ``const`` modules' tables.
+
 Vendored ASN.1 Modules
 ----------------------
 

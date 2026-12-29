@@ -717,6 +717,16 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.bgp.const.BGP_CLASSFUL_RESERVED
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.bgp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.bgp.mimic.MIMIC_RULES
+   :no-value:
+
 Auxiliary Data
 --------------
 

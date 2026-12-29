@@ -39,10 +39,10 @@ import copy
 import threading
 from typing import TYPE_CHECKING
 
-from pcapkit.protocols.application.snmp.const import SNMP_MIMIC
-from pcapkit.protocols.application.snmp.protocol import SNMP, _rules, _unbounded, load_pycrate
+from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
 from pcapkit.protocols.application.snmpv2c.const import SNMPV2C_VERSION
 from pcapkit.protocols.application.snmpv2c.data import SNMPv2c as Data_SNMPv2c
+from pcapkit.protocols.application.snmpv2c.mimic import MIMIC_RULES
 from pcapkit.protocols.application.snmpv2c.schema import SNMPv2c as Schema_SNMPv2c
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -133,8 +133,7 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
 
     """
 
-    #: Each site's verdicts, as :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC` has them.
-    _mimic = _rules(SNMP_MIMIC)
+    _mimic = MIMIC_RULES
 
     ##########################################################################
     # Properties.

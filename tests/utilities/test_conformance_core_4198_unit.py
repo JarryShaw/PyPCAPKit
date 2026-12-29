@@ -161,11 +161,11 @@ class DHCPv6Tests(unittest.TestCase):
     """DHCPv6 reads each site through ``engine_verdict`` and ``report`` as its tables say."""
 
     def test_its_verdict_table(self) -> None:
-        from pcapkit.protocols.application.dhcpv6.const import (_DHCPV6_MIMIC, DHCPV6_MIMIC_ACCEPT,
-                                                                DHCPV6_MIMIC_FLAG)
+        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
+        from pcapkit.protocols.application.dhcpv6.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
-        sites = {rule.site for rule in _DHCPV6_MIMIC}
+        sites = {rule.site for rule in MIMIC_RULES}
         self.assertEqual(sites, {site for table in (DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG)
                                  for site, engines in table.items() if engines})
         for site in set(DHCPV6_MIMIC_ACCEPT) | set(DHCPV6_MIMIC_FLAG):
@@ -173,7 +173,7 @@ class DHCPv6Tests(unittest.TestCase):
                 with self.subTest(site=site, mimic=value), mimic(value):
                     expected = ('accept' if value in DHCPV6_MIMIC_ACCEPT.get(site, ())
                                 else 'flag' if value in DHCPV6_MIMIC_FLAG.get(site, ()) else None)
-                    self.assertEqual(engine_verdict(_DHCPV6_MIMIC[site]), expected)
+                    self.assertEqual(engine_verdict(MIMIC_RULES[site]), expected)
 
     def test_each_site_parses_rebuilds_and_constructs_as_its_tables_say(self) -> None:
         # a rule broken warns, rebuilds and is refused unless the engine accepts it;

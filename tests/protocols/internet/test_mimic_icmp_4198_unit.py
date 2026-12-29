@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """ICMP, ICMPv4 and ICMPv6 pick each Mimic Mode verdict through ``engine_verdict``. C.f. #4198.
 
-Each member's ``_MIMIC_RULES`` maps its sites to their engines' verdicts, read through
+Each member's ``MIMIC_RULES`` maps its sites to their engines' verdicts, read through
 :func:`~pcapkit.utilities.conformance.engine_verdict`; a verdict worked out from the octets
 is a callable, and a structural refusal, as of the RFC 4884 extension header the octets past
 an original datagram do not hold, refuses on every path but under the engine reading it.
@@ -39,7 +39,7 @@ def report(records: bytes, data: bytes, count: int) -> 'Any':
 
 #: Each site's calls, as ``(args, {engine: verdict})``, by the module holding its table.
 EXPECTED = {
-    'pcapkit.protocols.internet.icmp.protocol': {
+    'pcapkit.protocols.internet.icmp.mimic': {
         'interface_identification': [((), {'wireshark': 'accept'})],
         'interface_probe': [((), {'wireshark': 'accept'})],
         'original_datagram_short': [
@@ -68,14 +68,20 @@ EXPECTED = {
             ((IDENT, 0), {}),
         ],
     },
-    'pcapkit.protocols.internet.icmpv4.const': {
+    'pcapkit.protocols.internet.icmpv4.mimic': {
+        'reserved': [(('TimeExceeded',), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}),
+                     (('SourceQuench',), {'dpkt': 'accept', 'scapy': 'accept'}),
+                     (('EchoReply',), {'scapy': 'accept'})],
         'router_advertisement_code': [((), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'})],
         'router_advertisement_addresses': [((), {'wireshark': 'accept'})],
         'router_advertisement_entry_size': [((), {'wireshark': 'accept'})],
         'router_solicitation_code': [((), {'dpkt': 'accept', 'scapy': 'accept'})],
         'fmipv4_code': [((), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'})],
     },
-    'pcapkit.protocols.internet.icmpv6.protocol': {
+    'pcapkit.protocols.internet.icmpv6.mimic': {
+        'reserved': [(('TimeExceeded',), {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}),
+                     (('UsePrefixPart',), {'wireshark': 'accept'}),
+                     (('NDPSignatureOption',), {})],
         'fixed_part_short': [((), {'scapy': 'refuse'})],
         'node_information_short': [((), {'scapy': 'refuse'})],
         'fixed_part_declared': [((), {'wireshark': 'flag'})],
@@ -147,7 +153,7 @@ class TestTables(unittest.TestCase):
         from pcapkit.utilities.conformance import RuleSet
 
         for module, sites in EXPECTED.items():
-            table = importlib.import_module(module)._MIMIC_RULES
+            table = importlib.import_module(module).MIMIC_RULES
             with self.subTest(module=module):
                 self.assertEqual(sorted({rule.site for rule in table} if isinstance(table, RuleSet) else table),
                                  sorted(sites))
@@ -156,7 +162,7 @@ class TestTables(unittest.TestCase):
         from pcapkit.utilities.conformance import engine_verdict
 
         for module, sites in EXPECTED.items():
-            table = importlib.import_module(module)._MIMIC_RULES
+            table = importlib.import_module(module).MIMIC_RULES
             for site, calls in sites.items():
                 for args, verdicts in calls:
                     for value in VALUES:
@@ -396,14 +402,14 @@ class TestPins(unittest.TestCase):
     """What a mutant of the #4198 tables survived in #4322's tests."""
 
     def test_reserved_members(self) -> 'None':
-        from pcapkit.protocols.internet.icmpv6.const import RESERVED_MIMIC
+        from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         for name in ('DestinationUnreachable', 'TimeExceeded', 'PacketTooBig'):
             for value in VALUES:
                 with self.subTest(name=name, value=value), mimic(value):
                     expected = {'scapy': 'accept'} if name == 'PacketTooBig' else {'dpkt': 'accept', 'scapy': 'accept'}
-                    self.assertEqual(engine_verdict(RESERVED_MIMIC.reserved, name),
+                    self.assertEqual(engine_verdict(MIMIC_RULES.reserved, name),
                                      {**expected, 'wireshark': 'accept'}.get(value) if value else None)
 
     def test_use_prefix_part_structural(self) -> 'None':

@@ -34,7 +34,8 @@ from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.ethernet.const import LENGTH_MAX
 from pcapkit.protocols.link.ethernet.data import Ethernet as Data_Ethernet
 from pcapkit.protocols.link.ethernet.schema import Ethernet as Schema_Ethernet
-from pcapkit.protocols.link.link import _MIMIC_CDP, Link
+from pcapkit.protocols.link.link import Link
+from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -293,4 +294,5 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
         """
         if proto <= LENGTH_MAX:
             return self._import_llc(proto, length, packet=packet)
-        return self._import_ethertype(proto, length, site=_MIMIC_CDP.ethertype, packet=packet)
+        return self._import_ethertype(proto, length, site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
+                                      packet=packet)

@@ -4,7 +4,6 @@
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['SHIM6_FIXED_LENGTH', 'SHIM6_CONTEXT_TAG_TYPES', 'SHIM6_OPTION_HEADER_LENGTH']
 
@@ -29,14 +28,4 @@ SHIM6_CONTEXT_TAG_TYPES = frozenset({1, 3, 4, 5, 6, 64, 65})
 #: Octets of an option's Type, C bit and Length (:rfc:`5533#section-5.15`).
 SHIM6_OPTION_HEADER_LENGTH = 4
 
-#: What each engine does with a payload extension header whose Hdr Ext Len is not
-#: ``0`` (:ref:`mimic-mode-shim6`).
-_MIMIC_PAYLOAD_LENGTH = RuleSet(
-    Rule('payload', 'wireshark', 'accept'),
-)
 
-#: Each site's verdicts, by engine, on a Shim6 header read behind a version other
-#: than 6, as IPv4, which Wireshark alone reads (:issue:`3968`).
-_MIMIC_VERSION = RuleSet(
-    Rule('shim6', 'wireshark', 'accept'),
-)

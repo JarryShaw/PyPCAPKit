@@ -68,9 +68,9 @@ from pcapkit.const.mqtt.retain_handling import RetainHandling as Enum_RetainHand
 from pcapkit.protocols.application.mqtt.const import MQTT_PROTOCOL_NAME
 from pcapkit.protocols.application.mqtt.protocol import MQTT
 from pcapkit.protocols.application.mqtt.schema import MQTT as Schema_MQTT
-from pcapkit.protocols.application.mqttv5.const import (_MQTTV5_MIMIC, MQTTV5_BINARY, MQTTV5_BYTE,
-                                                        MQTTV5_EMPTY, MQTTV5_FOUR_BYTE,
-                                                        MQTTV5_LEVEL, MQTTV5_NON_ZERO, MQTTV5_PAIR,
+from pcapkit.protocols.application.mqttv5.const import (MQTTV5_BINARY, MQTTV5_BYTE, MQTTV5_EMPTY,
+                                                        MQTTV5_FOUR_BYTE, MQTTV5_LEVEL,
+                                                        MQTTV5_NON_ZERO, MQTTV5_PAIR,
                                                         MQTTV5_PROPERTIES_AUTH,
                                                         MQTTV5_PROPERTIES_CONNACK,
                                                         MQTTV5_PROPERTIES_CONNECT,
@@ -103,6 +103,7 @@ from pcapkit.protocols.application.mqttv5.data import Subscribe as Data_Subscrib
 from pcapkit.protocols.application.mqttv5.data import Subscription as Data_Subscription
 from pcapkit.protocols.application.mqttv5.data import UnsubAck as Data_UnsubAck
 from pcapkit.protocols.application.mqttv5.data import Unsubscribe as Data_Unsubscribe
+from pcapkit.protocols.application.mqttv5.mimic import MIMIC_RULES
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -1366,4 +1367,4 @@ class MQTTv5(MQTT[Data_MQTTv5, Schema_MQTT],
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
     #: engines of :data:`~pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT`.
-    _mimic = _MQTTV5_MIMIC
+    _mimic = MIMIC_RULES

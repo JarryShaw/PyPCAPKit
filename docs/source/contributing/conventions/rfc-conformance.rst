@@ -108,9 +108,9 @@ not (:issue:`3214`).
    on purpose with no record is declared ``RuleSet(..., empty=(...))``. A verdict worked
    out from the octets is a literal verdict under a ``when`` predicate, and only a
    named decider choosing among several verdicts stands as the ``verdict`` itself.
-   A ``when`` is a lambda in a ``const`` module, which defines no function, and
-   anywhere else a named function, or a builtin or :mod:`operator` callable, as
-   ``bool`` or ``operator.not_``. ``engine_verdict`` reads a site of a ``RuleSet``
+   A table lives in its package's ``mimic`` module (:issue:`4327`), and a ``when``
+   there is a lambda or a named function, or a builtin or :mod:`operator` callable,
+   as ``bool`` or ``operator.not_``. ``engine_verdict`` reads a site of a ``RuleSet``
    table alone, so a released ``{site: {engine: verdict}}`` mapping, as SNMP's, is read
    as ``RuleSet`` by its member.
 *  **That path covers every verdict a site gives**, ruled by the owner on

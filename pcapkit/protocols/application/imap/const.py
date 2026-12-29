@@ -6,8 +6,6 @@
 """
 import re
 
-from pcapkit.utilities.conformance import Rule, RuleSet
-
 __all__ = [
     'IMAP_TAG', 'IMAP_CONTINUE_REQ', 'IMAP_STATUS', 'IMAP_DATA', 'IMAP_NZ_NUMBER_NAMES', 'IMAP_COMMAND',
     'IMAP_CONTINUATION', 'IMAP_LITERAL', 'IMAP_RESP_CODE', 'IMAP_NUMBER_MAX', 'IMAP_NUMBER64_MAX',
@@ -75,9 +73,3 @@ IMAP_NUMBER_MAX = 2 ** 32 - 1
 #: 63-bit integer (:rfc:`9051#section-9`).
 IMAP_NUMBER64_MAX = 2 ** 63 - 1
 
-#: What each engine does with a message breaking a rule, keyed by the protocol:
-#: Wireshark's ``dissect_imap`` (:file:`dissectors/packet-imap.c`) checks none of
-#: the rules, and neither DPKT nor Scapy dissects IMAP (:ref:`mimic-mode-imap`).
-_MIMIC_RULES = RuleSet(
-    Rule('imap', 'wireshark', 'accept'),
-)

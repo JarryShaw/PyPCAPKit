@@ -1,0 +1,111 @@
+# -*- coding: utf-8 -*-
+"""Mimic Mode Tables for ICMP
+================================
+
+:envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
+tables for ICMP, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+
+.. versionadded:: 1.13.0
+
+"""
+from typing import TYPE_CHECKING
+
+from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
+from pcapkit.protocols.internet.icmp.const import _SCAPY_EXTENSIONS
+from pcapkit.utilities.conformance import Rule, RuleSet
+
+if TYPE_CHECKING:
+    from typing import Optional
+
+__all__ = ['MIMIC_RULES']
+
+
+def _scapy_extension(alias: 'str', message: 'int') -> 'bool':
+    """Whether Scapy 2.8.0 accepts an extension structure, or the original datagram before it, breaking a rule.
+
+    Args:
+        alias: The protocol's alias.
+        message: The message's type.
+
+    Returns:
+        :data:`True` for a message of :data:`_SCAPY_EXTENSIONS`, whose structure
+        Scapy reads checking no rule; :data:`False` for any other, as unset.
+
+    """
+    return (alias, message) in _SCAPY_EXTENSIONS
+
+
+def _wireshark_pieces(class_num: 'int') -> 'bool':
+    """Whether Wireshark accepts an object whose C-Type lays out pieces past its length.
+
+    Args:
+        class_num: The object's Class-Num.
+
+    Returns:
+        :data:`True` for the MPLS Label Stack and Interface Information Objects,
+        whose pieces that fit Wireshark reads unflagged; :data:`False` for any
+        other, as unset.
+
+    """
+    return class_num in (Enum_ExtensionClass.MPLS_Label_Stack_Class,
+                                     Enum_ExtensionClass.Interface_Information_Object)
+
+
+def _sub_object(class_num: 'int', length: 'Optional[int]' = None) -> 'bool':
+    """Whether Wireshark and Scapy 2.8.0 accept a sub-object breaking a rule.
+
+    Args:
+        class_num: The Class-Num of the object holding it.
+        length: The Name Sub-Object's length, which it does not turn on.
+
+    Returns:
+        :data:`True` in the Interface Information Object, the only one whose
+        sub-objects they read; :data:`False` in any other, as unset.
+
+    """
+    return class_num == Enum_ExtensionClass.Interface_Information_Object
+
+
+def _wireshark_name_length(class_num: 'int', length: 'int') -> 'bool':
+    """Whether Wireshark accepts a Name Sub-Object length breaking a rule.
+
+    Args:
+        class_num: The Class-Num of the object holding it.
+        length: The Name Sub-Object's length.
+
+    Returns:
+        As :func:`_sub_object`, but :data:`False` for a zero length, which
+        Wireshark flags.
+
+    """
+    return bool(length) and _sub_object(class_num)
+
+
+#: Each site's verdicts, as
+#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, by
+#: :ref:`mimic-mode-icmp` (:issue:`4198`).
+MIMIC_RULES = RuleSet(
+    # An Interface Identification Object breaking a rule, and an Extended Echo Request with no
+    # extension structure.
+    Rule('interface_identification', 'wireshark', 'accept'),
+    Rule('interface_probe', 'wireshark', 'accept'),
+    # A length attribute short of the 128 octets an extension follows, or one leaving fewer octets
+    # than an extension header past it.
+    Rule('original_datagram_short', 'wireshark', 'accept'),
+    Rule('original_datagram_short', 'scapy', 'accept', when=_scapy_extension),
+    Rule('original_datagram_tail', 'wireshark', 'accept'),
+    # Octets past the original datagram short of an extension header, a structural refusal, and a
+    # header of a version or reserved bits breaking a rule.
+    Rule('extension_header_short', 'wireshark', 'accept'),
+    Rule('extension_header', 'wireshark', 'accept'),
+    Rule('extension_header', 'scapy', 'accept', when=_scapy_extension),
+    # Octets past the objects short of an object header, a structural refusal.
+    Rule('extension_excess', 'wireshark', 'accept'),
+    # An object whose pieces run past its length, and its sub-objects.
+    Rule('object_pieces', 'wireshark', 'accept', when=_wireshark_pieces),
+    Rule('sub_object_afi', 'wireshark', 'accept', when=_sub_object),
+    Rule('sub_object_family', 'wireshark', 'accept', when=_sub_object),
+    Rule('sub_object_family', 'scapy', 'accept', when=_sub_object),
+    Rule('sub_object_name_length', 'wireshark', 'accept', when=_wireshark_name_length),
+    Rule('sub_object_name_length', 'scapy', 'accept', when=_sub_object),
+)

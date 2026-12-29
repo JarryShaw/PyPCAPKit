@@ -4,7 +4,6 @@
 .. versionadded:: 1.12.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'FORCES_VERSION', 'FORCES_HEADER_LENGTH', 'FORCES_TLV_LENGTH', 'FORCES_ALIGN', 'FORCES_TYPES',
@@ -61,13 +60,3 @@ _WIRESHARK_TLVS = (0x0001, 0x0010, 0x0011, FORCES_LFBSELECT)
 #: (``forces.lfbselect.tlv.type.operation.type.unsupported``).
 _WIRESHARK_OPER_TLVS = range(0x0000, 0x000F)
 
-#: Each site's verdicts, by engine (:ref:`mimic-mode-forces`). Wireshark's
-#: ``dissect_forces`` (:file:`dissectors/packet-forces.c`) reads silently a
-#: message breaking a rule, and flags a TLV or an OPER-TLV of a type it does not
-#: name. DPKT and Scapy do not dissect ForCES.
-_MIMIC_RULES = RuleSet(
-    Rule('forces', 'wireshark', 'accept'),
-    # A type RFC 5810 allows and Wireshark flags, warned of and built (#3359).
-    Rule('tlv_type', 'wireshark', 'flag', when=lambda code: code not in _WIRESHARK_TLVS),
-    Rule('oper_tlv_type', 'wireshark', 'flag', when=lambda oper: oper not in _WIRESHARK_OPER_TLVS),
-)

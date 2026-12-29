@@ -262,3 +262,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.ntp.const.NTP_MIMIC_ACCEPT
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ntp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ntp.mimic.MIMIC_RULES
+   :no-value:
+

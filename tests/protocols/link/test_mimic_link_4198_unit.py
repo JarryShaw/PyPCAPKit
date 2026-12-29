@@ -57,40 +57,40 @@ def cases() -> 'list[dict[str, Any]]':
             **mpls._make_data(layer.info))}  # pylint: disable=protected-access
 
     return [
-        {'name': 'L2TPv3, a control message with L clear', 'table': ('l2tpv3.const', 'control_bits'),
+        {'name': 'L2TPv3, a control message with L clear', 'table': ('l2tpv3.mimic', 'control_bits'),
          'verdicts': {'wireshark': 'accept'}, 'refused': True, 'raw': control,
          'message': 'L2TPv3: invalid L bit: 0, which a control message sets',
          'parse': lambda: l2tpv3(control, udp=True),
          'build': lambda _: l2tpv3.from_fields(type=1, flags={'len': False}, ccid=1, ns=2, nr=3, payload=b'avps')},
-        {'name': 'L2TPv3, a data message of Session ID 0 over UDP', 'table': ('l2tpv3.const', 'session_id'),
+        {'name': 'L2TPv3, a data message of Session ID 0 over UDP', 'table': ('l2tpv3.mimic', 'session_id'),
          'verdicts': {'wireshark': 'accept'}, 'refused': True, 'raw': session, 'built': session[:8],
          'message': 'L2TPv3: invalid Session ID: 0, which is reserved for control messages',
          'parse': lambda: l2tpv3(session), 'build': lambda _: l2tpv3.from_fields(session_id=0)},
-        {'name': 'MPLS, an ELI at the bottom', 'table': ('mpls.const', 'stack'),
+        {'name': 'MPLS, an ELI at the bottom', 'table': ('mpls.mimic', 'stack'),
          'verdicts': {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}, 'refused': True, 'raw': eli,
          'message': 'MPLS: an Entropy Label Indicator is at the bottom of the stack', **mpls_case(eli)},
-        {'name': 'MPLS, an Entropy Label of 13', 'table': ('mpls.const', 'label_13'),
+        {'name': 'MPLS, an Entropy Label of 13', 'table': ('mpls.mimic', 'label_13'),
          'verdicts': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'}, 'refused': True, 'raw': el13,
          'message': 'MPLS: Entropy Label 13 is in the special-purpose range', **mpls_case(el13)},
-        {'name': 'MPLS, a GAL above the bottom', 'table': ('mpls.const', 'gal_off_bottom'),
+        {'name': 'MPLS, a GAL above the bottom', 'table': ('mpls.mimic', 'gal_off_bottom'),
          'verdicts': {'wireshark': 'flag'}, 'refused': None, 'raw': gal,
          'message': 'MPLS: a Generic Associated Channel Label is off the bottom of the stack, which Wireshark flags',
          **mpls_case(gal)},
-        {'name': 'PPP, an LCP packet of Length 2', 'table': ('ppp.const', 0xC021, '_MIMIC_SHORT_LENGTH'),
+        {'name': 'PPP, an LCP packet of Length 2', 'table': ('ppp.mimic', 0xC021, 'MIMIC_SHORT_LENGTH'),
          'verdicts': {'wireshark': 'accept', 'scapy': 'accept'}, 'refused': True, 'raw': lcp,
          'message': 'PPP: invalid control packet length: 2', 'parse': lambda: ppp(lcp, len(lcp)),
          'build': lambda _: ppp.from_fields(protocol=0xC021, control_packet={'code': 1, 'identifier': 7, 'length': 2})},
-        {'name': 'PPP, a CHAP packet of Length 2', 'table': ('ppp.const', 0xC223, '_MIMIC_SHORT_LENGTH'),
+        {'name': 'PPP, a CHAP packet of Length 2', 'table': ('ppp.mimic', 0xC223, 'MIMIC_SHORT_LENGTH'),
          'verdicts': {'scapy': 'accept'}, 'refused': True, 'raw': chap,
          'message': 'PPP: invalid control packet length: 2', 'parse': lambda: ppp(chap, len(chap)),
          'build': lambda _: ppp.from_fields(protocol=0xC223, control_packet={'code': 1, 'identifier': 7, 'length': 2})},
-        {'name': "PPP, a Multilink header's reserved bits", 'table': ('ppp.const', 'multilink_reserved'),
+        {'name': "PPP, a Multilink header's reserved bits", 'table': ('ppp.mimic', 'multilink_reserved'),
          'verdicts': {'wireshark': 'accept'}, 'refused': True, 'raw': multilink,
          'message': 'PPP: invalid Multilink reserved bits: 0x1, not zero',
          'parse': lambda: ppp(multilink, len(multilink)),
          'build': lambda _: ppp.from_fields(protocol=0x3D, multilink={'reserved': 1, 'sequence': 1},
                                             payload=b'\x21' + PPP_IPV4)},
-        {'name': 'PPP, a CBCP Code of 4', 'table': ('ppp.const', 'cbcp_code'),
+        {'name': 'PPP, a CBCP Code of 4', 'table': ('ppp.mimic', 'cbcp_code'),
          'verdicts': {'wireshark': 'accept'}, 'refused': True, 'raw': b'\xff\x03\xc0\x29' + cbcp,
          'message': 'PPP: invalid CBCP code: 4, not 1 to 3',
          'parse': lambda: ppp(b'\xff\x03\xc0\x29' + cbcp, 4 + len(cbcp)),
@@ -152,7 +152,7 @@ class LinkVerdictTests(unittest.TestCase):
 
         for case in cases():
             module, site, *name = case['table']
-            table = load(module, name[0] if name else '_MIMIC_RULES')
+            table = load(module, name[0] if name else 'MIMIC_RULES')
             for value in VALUES:
                 with self.subTest(case=case['name'], mimic=value), mimic(value):
                     self.assertEqual(engine_verdict(table[site]), case['verdicts'].get(value) if value else None)

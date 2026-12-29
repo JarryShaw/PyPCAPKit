@@ -141,6 +141,16 @@ Constants
 .. autodata:: pcapkit.protocols.link.eap.const.TEXT_RULES
    :no-value:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.eap.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.eap.mimic.MIMIC_RULES
+   :no-value:
+
 .. _mimic-mode-eap:
 
 Mimic Mode

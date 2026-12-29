@@ -24,9 +24,8 @@ from pcapkit.const.rserpool.parameter_type import ParameterType as Enum_Paramete
 from pcapkit.const.rserpool.policy_type import PolicyType as Enum_PolicyType
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.rserpool.const import (_MIMIC_RULES, RSERPOOL_ADDRESS_LENGTHS,
-                                                          RSERPOOL_ALIGN, RSERPOOL_DEPTH,
-                                                          RSERPOOL_HEADER_LENGTH,
+from pcapkit.protocols.application.rserpool.const import (RSERPOOL_ADDRESS_LENGTHS, RSERPOOL_ALIGN,
+                                                          RSERPOOL_DEPTH, RSERPOOL_HEADER_LENGTH,
                                                           RSERPOOL_POLICY_FIELDS,
                                                           RSERPOOL_TLV_LENGTH,
                                                           RSERPOOL_TRANSPORT_USES,
@@ -58,6 +57,7 @@ from pcapkit.protocols.application.rserpool.data import \
 from pcapkit.protocols.application.rserpool.data import \
     TransportParameter as Data_TransportParameter
 from pcapkit.protocols.application.rserpool.data import UnknownParameter as Data_UnknownParameter
+from pcapkit.protocols.application.rserpool.mimic import MIMIC_RULES
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import ProtocolError
@@ -186,7 +186,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         if flags & ~mask:
             defined = f'of which only {mask:#04x} is defined' if mask else 'none of which is defined'
             nonconforming(f'{self.alias}: invalid message flags: {flags:#04x}, {defined}',
-                          mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                          mimic=engine_verdict(MIMIC_RULES.rserpool))
 
     def _read_message_padding(self, data: 'bytes', length: 'int') -> 'bytes':
         """Read the padding after a message, which is all ``data`` has left.
@@ -220,10 +220,10 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         """
         if len(padding) != size:
             nonconforming(f'{self.alias}: invalid padding: {len(padding)} octet(s) padding the {what}, '
-                          f'not {size}', mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                          f'not {size}', mimic=engine_verdict(MIMIC_RULES.rserpool))
         if any(padding):
             nonconforming(f'{self.alias}: invalid padding: {padding!r} padding the {what} is not zeros',
-                          mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                          mimic=engine_verdict(MIMIC_RULES.rserpool))
 
     def _read_parameters(self, data: 'bytes', depth: 'int' = 0) -> 'tuple[Data_Parameter, ...]':
         """Read the parameters ``data`` holds, the Length of what encloses them having ended it.
@@ -326,7 +326,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
                     or codes[2] != Enum_ParameterType.SCTP_Transport):
                 nonconforming(f'{self.alias}: invalid {kind.name} parameter: holds {self._names(parameters)}, '
                               'not a user transport, a selection policy and an SCTP transport',
-                              mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                              mimic=engine_verdict(MIMIC_RULES.rserpool))
             return Data_PoolElementParameter(
                 type=kind, length=length,
                 identifier=int.from_bytes(value[0:4], 'big'),
@@ -339,7 +339,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
             parameters = self._read_parameters(value[4:], depth + 1)
             if tuple(int(item.type) for item in parameters) != (Enum_ParameterType.SCTP_Transport,):
                 nonconforming(f'{self.alias}: invalid {kind.name} parameter: holds {self._names(parameters)}, '
-                              'not an SCTP transport', mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                              'not an SCTP transport', mimic=engine_verdict(MIMIC_RULES.rserpool))
             return Data_ServerInformationParameter(type=kind, length=length,
                                                    server_id=int.from_bytes(value[0:4], 'big'),
                                                    parameters=parameters, padding=padding)
@@ -348,7 +348,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
                            for cause, size, info, pad in self._read_tlvs(value, 'error cause'))
             if not causes:
                 nonconforming(f'{self.alias}: invalid {kind.name} parameter: holds no error cause',
-                              mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                              mimic=engine_verdict(MIMIC_RULES.rserpool))
             return Data_OperationErrorParameter(type=kind, length=length, causes=causes, padding=padding)
         if code == Enum_ParameterType.Cookie:
             return Data_CookieParameter(type=kind, length=length, cookie=value, padding=padding)
@@ -393,12 +393,12 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
                                             else addresses != 1):
             nonconforming(f'{self.alias}: invalid {kind.name} parameter: holds {self._names(parameters)}, '
                           f'not {"address parameters" if kind == Enum_ParameterType.SCTP_Transport else "an address parameter"}',  # pylint: disable=line-too-long
-                          mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                          mimic=engine_verdict(MIMIC_RULES.rserpool))
 
         if kind == Enum_ParameterType.SCTP_Transport:
             if second not in RSERPOOL_TRANSPORT_USES:
                 nonconforming(f'{self.alias}: invalid transport use: {second:#06x}',
-                              mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                              mimic=engine_verdict(MIMIC_RULES.rserpool))
             return Data_SCTPTransportParameter(type=kind, length=length, port=port, transport_use=second,
                                                parameters=parameters, padding=padding)
         if kind == Enum_ParameterType.DCCP_Transport:
@@ -435,7 +435,7 @@ class RSerPool(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abs
         if fields is not None and len(rest) != 4 * len(fields):
             nonconforming(f'{self.alias}: invalid {policy.name} policy: {len(rest)} octet(s) of '
                           f'policy-specific data, not {4 * len(fields)}',
-                          mimic=engine_verdict(_MIMIC_RULES.rserpool))
+                          mimic=engine_verdict(MIMIC_RULES.rserpool))
             fields = None
         if fields is None:
             return Data_PolicyParameter(type=kind, length=length, policy=policy, data=rest, padding=padding)

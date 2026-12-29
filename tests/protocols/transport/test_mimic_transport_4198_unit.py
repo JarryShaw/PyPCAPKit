@@ -69,45 +69,45 @@ def cases() -> 'list[dict[str, Any]]':
 
     every = {'wireshark': 'accept', 'dpkt': 'accept', 'scapy': 'accept'}
     return [
-        {'name': 'UDP, a Length of 4', 'table': ('udp.const', 'length'),
+        {'name': 'UDP, a Length of 4', 'table': ('udp.mimic', 'length'),
          'verdicts': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'}, 'refused': True, 'raw': datagram,
          'message': 'UDP: Length 4 is below its header length 8, so the rest of the data is its payload, '
                     'kept raw as no Length bounds it',
          'parse': lambda: udp(datagram),
          'build': lambda _: udp.from_fields(srcport=40000, dstport=9, total_length=4, checksum=b'\x00\x00',
                                             payload=DATA)},
-        {'name': 'TCP, an SCPS Capabilities option with SN2 set without SN1', 'table': ('tcp.const', 'scps'),
+        {'name': 'TCP, an SCPS Capabilities option with SN2 set without SN1', 'table': ('tcp.mimic', 'scps'),
          'verdicts': every, 'refused': True, 'message': 'TCP: [OptNo 20] invalid bit-vector: 0x20, SN2 set without SN1',
          **tcp_case(SYN, bytes([20, 4, 0x20, 0x00]))},
-        {'name': 'TCP, a TCP-ENO global suboption with a zero bit set', 'table': ('tcp.const', 'eno'),
+        {'name': 'TCP, a TCP-ENO global suboption with a zero bit set', 'table': ('tcp.mimic', 'eno'),
          'verdicts': every, 'refused': True,
          'message': 'TCP: [OptNo 69] invalid global suboption: 0x04 at octet 0, a zero bit set',
          **tcp_case(SYN, bytes([69, 3, 0x04]))},
-        {'name': 'TCP, an MP_TCPRST option with U set', 'table': ('tcp.const', 'mptcp_tcprst'),
+        {'name': 'TCP, an MP_TCPRST option with U set', 'table': ('tcp.mimic', 'mptcp_tcprst'),
          'verdicts': every, 'refused': True, 'message': 'TCP: [OptNo 30] 8: invalid flags: U, V or W set (0b001)',
          **tcp_case(ACK, bytes([30, 4, 0x82, 0x00]))},
-        {'name': 'TCP, an AccECN option of Length 3', 'table': ('tcp.const', 'accecn_length'),
+        {'name': 'TCP, an AccECN option of Length 3', 'table': ('tcp.mimic', 'accecn_length'),
          'verdicts': {'wireshark': 'flag', 'dpkt': 'accept', 'scapy': 'accept'}, 'refused': True,
          'message': 'TCP: [OptNo 172] invalid length: 3, not 2, 5, 8 or 11', **tcp_case(ACK, bytes([172, 3, 0x00]))},
-        {'name': 'TCP, a SNACK option with a bit-vector', 'table': ('tcp.const', 'snack_bitvector'),
+        {'name': 'TCP, a SNACK option with a bit-vector', 'table': ('tcp.mimic', 'snack_bitvector'),
          'verdicts': {'wireshark': 'flag'}, 'refused': None,
          'message': 'TCP: [OptNo 21] SNACK bit-vector: Length 8, not 6',
          **tcp_case(ACK, bytes([21, 8, 0x00, 0x01, 0x00, 0x02, 0xf0, 0x0f]))},
-        {'name': 'TCP, an experimental option of Length 3', 'table': ('tcp.const', 'exp_length'),
+        {'name': 'TCP, an experimental option of Length 3', 'table': ('tcp.mimic', 'exp_length'),
          'verdicts': {'wireshark': 'flag'}, 'refused': None,
          'message': 'TCP: [OptNo 253] invalid length: 3, below 4, which holds no ExID',
          **tcp_case(SYN, bytes.fromhex('fd0301'))},
-        {'name': 'TCP, an experimental option of ExID 0x00AC and Length 6', 'table': ('tcp.const', 'exp_length'),
+        {'name': 'TCP, an experimental option of ExID 0x00AC and Length 6', 'table': ('tcp.mimic', 'exp_length'),
          'verdicts': {'wireshark': 'flag'}, 'refused': None,
          'message': 'TCP: [OptNo 254] invalid length: 6, not 4 or 5 for ExID 0x00ac',
          **tcp_case(SYN, bytes.fromhex('fe0600ac0102'))},
-        {'name': 'TCP, a 32-bit ExID built', 'table': ('tcp.const', 'exp_wide_exid'),
+        {'name': 'TCP, a 32-bit ExID built', 'table': ('tcp.mimic', 'exp_wide_exid'),
          'verdicts': {'wireshark': 'refuse'}, 'refused': None, 'structural': True,
          'built': made(SYN, bytes.fromhex('fe0675ecffee')),
          'message': 'TCP: invalid [OptNo 254] ExID: 0x75ecffee, where Wireshark reads 16 bits',
          'build': lambda _: tcp.from_fields(options=[(254, {'exid': 0x75ECFFEE})], syn=True, **FIELDS)},
         {'name': 'TCP, a 16-bit ExID built with data reading back as a 32-bit one',
-         'table': ('tcp.const', 'exp_wide_data'), 'verdicts': {'wireshark': 'accept'}, 'refused': True,
+         'table': ('tcp.mimic', 'exp_wide_data'), 'verdicts': {'wireshark': 'accept'}, 'refused': True,
          'structural': True, 'built': made(SYN, WIDE_DATA), 'message': WIDE_DATA_MESSAGE,
          'build': lambda _: tcp.from_fields(options=[(254, {'exid': 0x75EC, 'data': b'\xff\xee'})], syn=True,
                                             **FIELDS)},
@@ -168,7 +168,7 @@ class TransportVerdictTests(unittest.TestCase):
 
         for case in cases():
             module, site = case['table']
-            table = load(module, '_MIMIC_RULES')
+            table = load(module, 'MIMIC_RULES')
             for value in VALUES:
                 with self.subTest(case=case['name'], mimic=value), mimic(value):
                     self.assertEqual(engine_verdict(table[site]), case['verdicts'].get(value) if value else None)

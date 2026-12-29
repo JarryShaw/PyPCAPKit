@@ -49,12 +49,12 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
 from pcapkit.corekit.schema.short_read import carry_framing, cut_on_its_own, framing_length
-from pcapkit.protocols.internet.internet import _MIMIC_HOPOPT_PLACEMENT
 from pcapkit.protocols.internet.ip.protocol import IP
-from pcapkit.protocols.internet.ipv6.const import _MIMIC_RULES
 from pcapkit.protocols.internet.ipv6.data import IPv6 as Data_IPv6
+from pcapkit.protocols.internet.ipv6.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipv6.schema import IPv6 as Schema_IPv6
 from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
+from pcapkit.protocols.internet.mimic import MIMIC_EXTENSION_PLACEMENT
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
@@ -354,7 +354,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         # missing its option. Wireshark flags one beside a Next Header but 0, as a cut one reads, or 59 (#3536).
         if not schema.length and schema.next not in (Enum_TransType.HOPOPT, Enum_TransType.IPv6_NoNxt):
             report(f'{self.alias}: Payload Length 0 leaves no payload for Next Header {int(schema.next)}',
-                   refused=None, verdict=engine_verdict(_MIMIC_RULES.empty))
+                   refused=None, verdict=engine_verdict(MIMIC_RULES.empty))
 
         # update packet info
         if __packet__ is None:
@@ -380,7 +380,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             cut = not (frame_depth.get() or constructing.get() == 'fields' or config.MIMIC == 'wireshark')
             for error in jumbogram_errors(schema.length, schema.next, rest,
                                           None if config.MIMIC == 'wireshark' and not sized else fragment, cut=cut):
-                report(f'{self.alias}: {error}', verdict=engine_verdict(_MIMIC_RULES.jumbogram))
+                report(f'{self.alias}: {error}', verdict=engine_verdict(MIMIC_RULES.jumbogram))
         return ipv6
 
     def make(self, *,
@@ -721,7 +721,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             if ex_proto == Enum_ExtensionHeader.HOPOPT and _protos:
                 report(f'{self.alias}: Hop-by-Hop Options header follows {_protos[-1].alias}, where RFC 8200 '
                        'allows one only immediately after the IPv6 header',
-                       verdict=engine_verdict(_MIMIC_HOPOPT_PLACEMENT.extension))
+                       verdict=engine_verdict(MIMIC_EXTENSION_PLACEMENT.extension))
 
             # NOTE: The Payload Length left bounds this header, so with all of it present a longer
             # header is malformed, not capture-cut, which its option area is told (#2694).

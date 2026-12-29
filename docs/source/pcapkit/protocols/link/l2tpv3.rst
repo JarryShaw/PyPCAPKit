@@ -274,6 +274,16 @@ Constants
 .. autodata:: pcapkit.protocols.link.l2tpv3.const.DATA_RESERVED
    :no-value:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.l2tpv3.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.l2tpv3.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Layer_2_Tunneling_Protocol

@@ -53,8 +53,8 @@ from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.protocols.schema import Schema
-from pcapkit.protocols.transport.dccp.const import (_MIMIC_OPTION_LENGTHS, ACK_TYPES,
-                                                    DCCP_MAX_HEADER_LEN, DCCP_MIN_HEADER_LEN,
+from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MAX_HEADER_LEN,
+                                                    DCCP_MIN_HEADER_LEN,
                                                     DCCP_SINGLE_OCTET_OPTION_MAX, OPTION_LENGTHS,
                                                     RESET_TYPE, SERVICE_TYPES)
 from pcapkit.protocols.transport.dccp.data import DCCP as Data_DCCP
@@ -74,6 +74,7 @@ from pcapkit.protocols.transport.dccp.data import SlowReceiver as Data_SlowRecei
 from pcapkit.protocols.transport.dccp.data import Timestamp as Data_Timestamp
 from pcapkit.protocols.transport.dccp.data import TimestampEcho as Data_TimestampEcho
 from pcapkit.protocols.transport.dccp.data import UnassignedOption as Data_UnassignedOption
+from pcapkit.protocols.transport.dccp.mimic import MIMIC_RULES
 from pcapkit.protocols.transport.dccp.schema import DCCP as Schema_DCCP
 from pcapkit.protocols.transport.dccp.schema import AckVector as Schema_AckVector
 from pcapkit.protocols.transport.dccp.schema import Change as Schema_Change
@@ -1750,5 +1751,5 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
         # NOTE: A Length the cut left as zero declares nothing to check (#3832).
         if lengths is None or cut_on_its_own(schema, 'length'):
             return
-        check_length(schema.length, (lengths,), _MIMIC_OPTION_LENGTHS.get(schema.type),
+        check_length(schema.length, (lengths,), MIMIC_RULES.get(schema.type),
                      name=f'{self.alias}: [Opt {schema.type}]', message='{name} invalid length: {length}, {wants}')

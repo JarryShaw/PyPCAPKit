@@ -8,7 +8,6 @@ import re
 
 from pcapkit.const.nntp.command import Command
 from pcapkit.const.nntp.response_code import ResponseCode
-from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = [
     'NNTP_COMMAND', 'NNTP_ARGUMENT', 'NNTP_TOKEN', 'NNTP_COMMAND_MAX', 'NNTP_ARGUMENT_MAX',
@@ -102,9 +101,3 @@ NNTP_ARGUMENTS = {
     ResponseCode.CODE_439: re.compile(_MESSAGE_ID + _COMMENT),
 }
 
-#: What each engine does with a line breaking a rule, keyed by the protocol:
-#: Wireshark's ``dissect_nntp`` (:file:`dissectors/packet-nntp.c`) checks none of
-#: the rules, and neither DPKT nor Scapy dissects NNTP (:ref:`mimic-mode-nntp`).
-_MIMIC_RULES = RuleSet(
-    Rule('nntp', 'wireshark', 'accept'),
-)

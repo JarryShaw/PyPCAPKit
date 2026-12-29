@@ -624,6 +624,28 @@ Constants
 
 .. autodata:: pcapkit.protocols.link.ppp.const.PPP_CBCP_CODES
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.ppp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.ppp.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.link.ppp.mimic.MIMIC_SHORT_LENGTH
+   :no-value:
+
+.. autodata:: pcapkit.protocols.link.ppp.mimic.MIMIC_OPTION_LENGTH
+   :no-value:
+
+.. autodata:: pcapkit.protocols.link.ppp.mimic.MIMIC_CBCP_ADDRESS
+   :no-value:
+
+.. autodata:: pcapkit.protocols.link.ppp.mimic.MIMIC_CBCP_CALLBACK_ADDRESS
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Point-to-Point_Protocol

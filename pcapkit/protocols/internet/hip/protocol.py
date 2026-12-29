@@ -94,10 +94,9 @@ from pcapkit.corekit.schema.ext_len import ext_len_to_octets, octets_to_ext_len
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
-from pcapkit.protocols.internet.hip.const import (_MIMIC_RULES, CIPHER_KEY_LEN, ECDSA_CURVE_LEN,
-                                                  EDDSA_CURVE_LEN, HI_ALGORITHM_SUITE,
-                                                  HIT_SUITE_HASH, ID_LIST_LIMIT, ORCHID_PREFIX,
-                                                  REGISTRATION_HMAC)
+from pcapkit.protocols.internet.hip.const import (CIPHER_KEY_LEN, ECDSA_CURVE_LEN, EDDSA_CURVE_LEN,
+                                                  HI_ALGORITHM_SUITE, HIT_SUITE_HASH, ID_LIST_LIMIT,
+                                                  ORCHID_PREFIX, REGISTRATION_HMAC)
 from pcapkit.protocols.internet.hip.data import HIP as Data_HIP
 from pcapkit.protocols.internet.hip.data import AckDataParameter as Data_AckDataParameter
 from pcapkit.protocols.internet.hip.data import ACKParameter as Data_ACKParameter
@@ -166,6 +165,7 @@ from pcapkit.protocols.internet.hip.data import \
     TransportFormatListParameter as Data_TransportFormatListParameter
 from pcapkit.protocols.internet.hip.data import UnassignedParameter as Data_UnassignedParameter
 from pcapkit.protocols.internet.hip.data import ViaRVSParameter as Data_ViaRVSParameter
+from pcapkit.protocols.internet.hip.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.hip.schema import HIP as Schema_HIP
 from pcapkit.protocols.internet.hip.schema import AckDataParameter as Schema_AckDataParameter
 from pcapkit.protocols.internet.hip.schema import ACKParameter as Schema_ACKParameter
@@ -3089,7 +3089,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                 if (constructing.get() == 'fields' and schema.len < 20
                         and suites[0][0] in (Enum_Cipher.AES_128_CBC, Enum_Cipher.AES_256_CBC)):
                     raise ProtocolError(f'{message}, whose IV a Length of {schema.len} cannot hold')
-                nonconforming(message, mimic=engine_verdict(_MIMIC_RULES.cipher))
+                nonconforming(message, mimic=engine_verdict(MIMIC_RULES.cipher))
             if len(suites[0]) > 1:
                 anomalous(f'HIP: [ParamNo {Enum_Parameter.ENCRYPTED}] HIP_CIPHER parameter lists more than '
                           'one Cipher ID')
@@ -7053,7 +7053,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
         if len(ids) > ID_LIST_LIMIT:
             # NOTE: Wireshark's ``dissect_hip_tlv`` lists every ID a Length holds, and counts none.
             nonconforming(f'HIPv{version}: [ParamNo {code}] invalid format: {len(ids)} {name}s, '
-                          f'more than {ID_LIST_LIMIT}', mimic=engine_verdict(_MIMIC_RULES.id_list))
+                          f'more than {ID_LIST_LIMIT}', mimic=engine_verdict(MIMIC_RULES.id_list))
         if not drop or config.MIMIC == 'wireshark':
             return tuple(ids), b''
         return (tuple(ids[:ID_LIST_LIMIT]),

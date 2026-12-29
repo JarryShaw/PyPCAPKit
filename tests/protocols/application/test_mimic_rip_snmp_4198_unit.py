@@ -52,13 +52,13 @@ FLAG = {'wireshark': 'flag'}
 
 #: Each table, by its module and name, and each site's verdicts.
 TABLES = {
-    ('rip.const', 'RIP_MIMIC'): {
+    ('rip.mimic', 'MIMIC_RULES'): {
         **dict.fromkeys(('update_reserved', 'flush', 'entries', 'reserved', 'payload', 'entry_reserved', 'metric',
                          'next_hop', 'auth_reserved', 'trailer', 'auth_data_len'), BOTH),
         'family': FLAG,
         'malformed': FLAG,
     },
-    ('ripng.const', 'RIPNG_MIMIC'): dict.fromkeys(('reserved', 'prefix_len', 'metric', 'next_hop'), WIRESHARK),
+    ('ripng.mimic', 'MIMIC_RULES'): dict.fromkeys(('reserved', 'prefix_len', 'metric', 'next_hop'), WIRESHARK),
     ('snmp.const', 'SNMP_MIMIC'): {
         'definite': SCAPY_REFUSES, 'primitive': SCAPY_REFUSES, 'integer': BOTH, 'integer_long': SCAPY,
         'bound': SCAPY, 'integer32': SCAPY, 'range': BOTH, 'range_long': SCAPY, 'string': BOTH,
@@ -86,7 +86,7 @@ class TableTests(unittest.TestCase):
     """Each site's verdict, under each engine and unset."""
 
     def test_each_site_under_each_engine(self) -> None:
-        from pcapkit.protocols.application.snmp.protocol import _rules
+        from pcapkit.protocols.application.snmp.mimic import _rules
         from pcapkit.utilities.conformance import RuleSet, engine_verdict
 
         for (module, name), sites in TABLES.items():

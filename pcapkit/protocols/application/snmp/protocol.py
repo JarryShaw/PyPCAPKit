@@ -76,7 +76,7 @@ from pcapkit.protocols.application.snmp.data import Value as Data_Value
 from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import RuleSet, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import warn_missing_extra
 
@@ -88,7 +88,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.utilities.conformance import Site, Verdict
+    from pcapkit.utilities.conformance import Site
 
 __all__ = ['SNMP', 'ValueType', 'load_pycrate']
 
@@ -166,17 +166,6 @@ def load_pycrate(action: 'str') -> 'Any':
         raise ProtocolError(f'SNMP: {action} needs the optional "pycrate" dependency, '
                             'which is not installed; pip install pypcapkit[asn1]')
     return _PYCRATE
-
-
-def _rules(table: 'Mapping[str, Mapping[str, Verdict]]', empty: 'Iterable[str]' = ()) -> 'RuleSet':
-    """A member's verdicts, given as its ``const`` module's ``{site: {engine:
-    verdict}}`` table, as the :class:`~pcapkit.utilities.conformance.RuleSet` its
-    ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`: a
-    site with no engine, and each of ``empty``, a base's site the member reads with
-    no record, is declared empty."""
-    return RuleSet(*(Rule(site, engine, verdict) for site, engines in table.items()
-                     for engine, verdict in engines.items()),
-                   empty=(*(site for site, engines in table.items() if not engines), *empty))
 
 
 def _unbounded(spec: 'Any') -> 'Any':

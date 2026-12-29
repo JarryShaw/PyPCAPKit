@@ -39,3 +39,14 @@ and :class:`~pcapkit.protocols.link.vlan.protocol.VLAN`.
 
    .. automethod:: _import_llc
    .. automethod:: _import_ethertype
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.mimic.MIMIC_UNREGISTERED_ETHERTYPES
+   :no-value:
+

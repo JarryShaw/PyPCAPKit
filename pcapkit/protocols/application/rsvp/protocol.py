@@ -2946,6 +2946,8 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark's
 #: ``dissect_rsvp_msg_tree`` (:file:`epan/dissectors/packet-rsvp.c`) and Scapy 2.8.0's
 #: ``RSVP`` (:file:`scapy/contrib/rsvp.py`), as DPKT has no RSVP (:ref:`mimic-mode-rsvp`).
+#: It stays here rather than in a ``mimic`` module, as its records call ``RSVP``'s
+#: methods (:issue:`4327`).
 _MIMIC_RULES = RuleSet(
     # A Vers other than 1, which both engines read as 1's.
     Rule('version', ('wireshark', 'scapy'), 'accept'),

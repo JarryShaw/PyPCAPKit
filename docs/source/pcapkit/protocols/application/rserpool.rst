@@ -216,3 +216,14 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.rserpool.const.RSERPOOL_POLICY_FIELDS
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.rserpool.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.rserpool.mimic.MIMIC_RULES
+   :no-value:
+
