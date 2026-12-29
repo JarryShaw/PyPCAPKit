@@ -1189,11 +1189,12 @@ without defining it.
 requires it and the ``Compat Python 3.11``-``3.15`` legs, with ``Lint``, and
 nothing else. It ``needs:`` the gating jobs of ``unit-tests.yml`` --
 ``test``, ``test-latest-tier``, ``coverage``, ``integration``, ``engine-tests``
-and ``pypcap-parity``, plus ``project-tests``, the one run of the project pins,
-and ``changes`` for the docs-only path -- and checks each result explicitly, in its "Check every
-required job succeeded" step. Rulesets match check names literally, with no
-wildcard, so requiring the matrix cells one by one would mean editing both
-rulesets whenever a matrix changes; the aggregate keeps the required list fixed.
+and ``pypcap-parity``, plus ``project-tests``, which runs the project pins each leg
+leaves out, and ``changes`` for the docs-only path -- and checks each result
+explicitly, in its "Check every required job succeeded" step. Rulesets match check
+names literally, with no wildcard, so requiring the matrix cells one by one would
+mean editing both rulesets whenever a matrix changes; the aggregate keeps the
+required list fixed.
 It accepts the gating jobs as ``skipped`` only on a docs-only pull request, where
 ``project-tests`` runs every test that reads ``docs/`` or Markdown as well, and
 ``engine-tests`` and ``pypcap-parity`` only on a test-only one (see `Light Pull
@@ -1928,8 +1929,8 @@ structure tests. The vendor extra is installed on ``latest`` alone and the crawl
 are pure Python, so the vendor modules are ``LATEST``, each saying so, but for the
 file-restore and environment-variable tests, which stay on every leg. The tier guard itself is ``ALL``, since :file:`tests/conftest.py`
 runs it at collection on every leg. The steps that use its answer select by workflow
-text, the same on every interpreter, so a project pin runs them once per push
-(:issue:`1958`, :issue:`3148`).
+text, the same on every interpreter, so a project pin runs them on ``latest``
+alone (:issue:`1958`, :issue:`3148`).
 
 Which legs run which tier:
 
@@ -2275,9 +2276,9 @@ is named in ``NON_DISTRIBUTION_FLAGS`` instead (:issue:`4224`).
 Project Pins
 ------------
 
-The *project pins* run once per push (`#1954
-<https://github.com/JarryShaw/PyPCAPKit/issues/1954>`__): the modules under
-:file:`tests/project` whose run does not vary by interpreter, as they read the
+The *project pins* run on ``latest`` alone, in ``project-tests`` rather than on each
+leg (`#1954 <https://github.com/JarryShaw/PyPCAPKit/issues/1954>`__): the modules
+under :file:`tests/project` whose run does not vary by interpreter, as they read the
 repository's text or drive a ``util/`` script. ``is_project_pin()`` in
 :file:`tests/_tiers.py` decides, by the AST of each module and of the repository
 code it runs: a module is a pin unless it, a module it takes names from, or a file

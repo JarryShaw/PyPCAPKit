@@ -1960,11 +1960,12 @@ without defining it.</p>
 requires it and the <code class="docutils literal notranslate"><span class="pre">Compat</span> <span class="pre">Python</span> <span class="pre">3.11</span></code>-<code class="docutils literal notranslate"><span class="pre">3.15</span></code> legs, with <code class="docutils literal notranslate"><span class="pre">Lint</span></code>, and
 nothing else. It <code class="docutils literal notranslate"><span class="pre">needs:</span></code> the gating jobs of <code class="docutils literal notranslate"><span class="pre">unit-tests.yml</span></code> –
 <code class="docutils literal notranslate"><span class="pre">test</span></code>, <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, <code class="docutils literal notranslate"><span class="pre">coverage</span></code>, <code class="docutils literal notranslate"><span class="pre">integration</span></code>, <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code>
-and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>, plus <code class="docutils literal notranslate"><span class="pre">project-tests</span></code>, the one run of the project pins,
-and <code class="docutils literal notranslate"><span class="pre">changes</span></code> for the docs-only path – and checks each result explicitly, in its “Check every
-required job succeeded” step. Rulesets match check names literally, with no
-wildcard, so requiring the matrix cells one by one would mean editing both
-rulesets whenever a matrix changes; the aggregate keeps the required list fixed.
+and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code>, plus <code class="docutils literal notranslate"><span class="pre">project-tests</span></code>, which runs the project pins each leg
+leaves out, and <code class="docutils literal notranslate"><span class="pre">changes</span></code> for the docs-only path – and checks each result
+explicitly, in its “Check every required job succeeded” step. Rulesets match check
+names literally, with no wildcard, so requiring the matrix cells one by one would
+mean editing both rulesets whenever a matrix changes; the aggregate keeps the
+required list fixed.
 It accepts the gating jobs as <code class="docutils literal notranslate"><span class="pre">skipped</span></code> only on a docs-only pull request, where
 <code class="docutils literal notranslate"><span class="pre">project-tests</span></code> runs every test that reads <code class="docutils literal notranslate"><span class="pre">docs/</span></code> or Markdown as well, and
 <code class="docutils literal notranslate"><span class="pre">engine-tests</span></code> and <code class="docutils literal notranslate"><span class="pre">pypcap-parity</span></code> only on a test-only one (see <a class="reference internal" href="#light-pull-requests-2243">Light Pull
@@ -2649,8 +2650,8 @@ structure tests. The vendor extra is installed on <code class="docutils literal 
 are pure Python, so the vendor modules are <code class="docutils literal notranslate"><span class="pre">LATEST</span></code>, each saying so, but for the
 file-restore and environment-variable tests, which stay on every leg. The tier guard itself is <code class="docutils literal notranslate"><span class="pre">ALL</span></code>, since <code class="file docutils literal notranslate"><span class="pre">tests/conftest.py</span></code>
 runs it at collection on every leg. The steps that use its answer select by workflow
-text, the same on every interpreter, so a project pin runs them once per push
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1958">#1958</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>).</p>
+text, the same on every interpreter, so a project pin runs them on <code class="docutils literal notranslate"><span class="pre">latest</span></code>
+alone (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1958">#1958</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>).</p>
 <p>Which legs run which tier:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -3000,8 +3001,9 @@ is named in <code class="docutils literal notranslate"><span class="pre">NON_DIS
 </section>
 <section id="project-pins">
 <h2>Project Pins<a class="headerlink" href="#project-pins" title="Link to this heading">¶</a></h2>
-<p>The <em>project pins</em> run once per push (<a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1954">#1954</a>): the modules under
-<code class="file docutils literal notranslate"><span class="pre">tests/project</span></code> whose run does not vary by interpreter, as they read the
+<p>The <em>project pins</em> run on <code class="docutils literal notranslate"><span class="pre">latest</span></code> alone, in <code class="docutils literal notranslate"><span class="pre">project-tests</span></code> rather than on each
+leg (<a class="reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1954">#1954</a>): the modules
+under <code class="file docutils literal notranslate"><span class="pre">tests/project</span></code> whose run does not vary by interpreter, as they read the
 repository’s text or drive a <code class="docutils literal notranslate"><span class="pre">util/</span></code> script. <code class="docutils literal notranslate"><span class="pre">is_project_pin()</span></code> in
 <code class="file docutils literal notranslate"><span class="pre">tests/_tiers.py</span></code> decides, by the AST of each module and of the repository
 code it runs: a module is a pin unless it, a module it takes names from, or a file
