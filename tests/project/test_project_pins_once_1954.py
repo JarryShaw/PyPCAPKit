@@ -125,6 +125,16 @@ class TestTheDocsSayIt(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, section)
 
+    def test_the_workflows_page_says_which_computed_targets_import(self) -> None:
+        """As ``_COMPUTED_IMPORTS`` in :file:`tests/_tiers.py` holds (#4340)."""
+        text = DOC.read_text(encoding='utf-8')
+        section = ' '.join(text.split('\nProject Pins\n------------\n', 1)[1].split('\n----', 1)[0].split())
+        self.assertEqual(_tiers._COMPUTED_IMPORTS, frozenset({'import_module', '__import__'}))
+        for phrase in ('A computed ``importlib.import_module`` or ``__import__`` argument',
+                       'a computed ``patch`` or ``find_spec`` target does not'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, section)
+
 
 if __name__ == '__main__':
     unittest.main()
