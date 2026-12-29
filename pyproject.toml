@@ -415,9 +415,11 @@ python_files = [
 ]
 # pytest-timeout. 900s per test is a hang backstop, not a speed limit:
 # the slowest test measured locally was 21s (in test_pyshark_encap_map.py), so
-# even the 10-15x slowdown seen on CI (315s) leaves it about 3x short, while a
-# hang still fails by name well inside the jobs' 45-minute cap. ``thread``, not
-# the POSIX default ``signal``: a pending SIGALRM fails
+# even the 10-15x slowdown seen on CI (315s) leaves it about 3x short. Each cap
+# over a pytest run, a job's, a step's or a deadline's, is at least twice its
+# timeout, so a hang fails by name: a step capped under 30 minutes passes a
+# smaller ``--timeout``, as tests/project/test_pytest_timeout_caps_4362.py pins.
+# ``thread``, not the POSIX default ``signal``: a pending SIGALRM fails
 # TimeLimitTests.test_nothing_is_re_armed_when_nothing_was_pending, measured.
 # ``thread`` keeps each test's timer for the session, pinning the pcapkit
 # generation live when it started, unless tests/conftest.py's
