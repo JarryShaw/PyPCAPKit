@@ -1944,6 +1944,8 @@ Each was found by grepping every workflow file for its name:</p>
 </tbody>
 </table>
 </div>
+<p>Both also refuse a force-push or a deletion of their branch, and a deploy key, the
+admin role and <code class="docutils literal notranslate"><span class="pre">pypcapkit-agent[bot]</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4311">#4311</a>) bypass both.</p>
 <p>Moving a version between the tiers below means editing both rulesets in the same
 change, as <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/1633">#1633</a> did for 3.15 and 3.10.</p>
 <p><code class="docutils literal notranslate"><span class="pre">Required</span> <span class="pre">checks</span> <span class="pre">passed</span></code> is defined by exactly one, the <code class="docutils literal notranslate"><span class="pre">name:</span></code> of the
@@ -3008,9 +3010,10 @@ it runs by path imports <code class="docutils literal notranslate"><span class="
 another name too: through a name that <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">subprocess</span> <span class="pre">import</span> <span class="pre">run</span> <span class="pre">as</span> <span class="pre">r</span></code> or
 <code class="docutils literal notranslate"><span class="pre">r</span> <span class="pre">=</span> <span class="pre">subprocess.run</span></code> binds, unless the module binds it to anything else, and
 through <code class="docutils literal notranslate"><span class="pre">getattr(subprocess,</span> <span class="pre">'run')</span></code> or <code class="docutils literal notranslate"><span class="pre">(r</span> <span class="pre">:=</span> <span class="pre">subprocess.run)</span></code>. A computed
-import, or a <code class="docutils literal notranslate"><span class="pre">.py</span></code> name computed for a loader or a child process, counts as
-importing it, and so does a file that does not parse. Every pin is in
-the <code class="docutils literal notranslate"><span class="pre">LATEST</span></code> test tier (see <a class="reference internal" href="#test-tiers">Test Tiers</a> above), and a <code class="docutils literal notranslate"><span class="pre">tests/project</span></code>
+<code class="docutils literal notranslate"><span class="pre">importlib.import_module</span></code> or <code class="docutils literal notranslate"><span class="pre">__import__</span></code> argument, or a <code class="docutils literal notranslate"><span class="pre">.py</span></code> name computed
+for a loader or a child process, counts as importing it, and so does a file that
+does not parse; a computed <code class="docutils literal notranslate"><span class="pre">patch</span></code> or <code class="docutils literal notranslate"><span class="pre">find_spec</span></code> target does not. Every pin is
+in the <code class="docutils literal notranslate"><span class="pre">LATEST</span></code> test tier (see <a class="reference internal" href="#test-tiers">Test Tiers</a> above), and a <code class="docutils literal notranslate"><span class="pre">tests/project</span></code>
 module marked <code class="docutils literal notranslate"><span class="pre">__tier__</span> <span class="pre">=</span> <span class="pre">'ALL'</span></code> is no pin. The modules that import
 <code class="docutils literal notranslate"><span class="pre">pcapkit</span></code> are no pins either; those the tiers send to <code class="docutils literal notranslate"><span class="pre">latest</span></code> run in a half
 of <code class="docutils literal notranslate"><span class="pre">test-latest-tier</span></code>, under coverage.</p>
@@ -3779,8 +3782,9 @@ workflow file, which that token cannot
 push, so workflow comments name the tiers rather than restate them. While the
 branch’s pull request is open, it does not re-push tiers a commit on the branch
 already proposes, hand edits or merges of <code class="docutils literal notranslate"><span class="pre">main</span></code> on top or not, nor overwrite
-commits it did not make: when the branch holds some and proposes other tiers,
-<code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. Where no pull request from the branch is
+commits it did not make: where the rewrite changes something and the branch holds
+some and proposes other tiers, <code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. Where no
+pull request from the branch is
 open, as its last was merged or closed, <code class="docutils literal notranslate"><span class="pre">pr</span></code> restarts it from <code class="docutils literal notranslate"><span class="pre">main</span></code>, a closed
 proposal’s tiers included. Where moving the branch would change a workflow file
 <code class="docutils literal notranslate"><span class="pre">main</span></code> changed since, which that token cannot push, <code class="docutils literal notranslate"><span class="pre">pr</span></code> deletes the branch and

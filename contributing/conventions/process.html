@@ -955,7 +955,8 @@ the issue was not a defect. <a class="extlink-issue reference external" href="ht
 example, closed as invalid because it was filed against <code class="docutils literal notranslate"><span class="pre">main</span></code> rather than against the
 pull request’s diff.</p>
 <p><strong>Type – what kind of change it is.</strong> Each corresponds to the subject prefix of the
-commit, so the label and the message agree by construction:</p>
+commit, so the label and the message agree by construction, Dependabot’s pull
+requests aside:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1007,9 +1008,12 @@ rather than instead of it.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">build</span></code> has no row: it is Dependabot’s prefix alone, <code class="docutils literal notranslate"><span class="pre">build(deps):</span></code>,
-and its pull requests take <code class="docutils literal notranslate"><span class="pre">dependencies</span></code> and their ecosystem’s label (<em>Scope</em>,
-below). A packaging change of our own is <code class="docutils literal notranslate"><span class="pre">chore</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3050">#3050</a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">build</span></code> has no row, since a packaging change of our own is <code class="docutils literal notranslate"><span class="pre">chore</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3050">#3050</a>). Dependabot’s subjects read <code class="docutils literal notranslate"><span class="pre">build(deps):</span></code> or <code class="docutils literal notranslate"><span class="pre">chore(deps):</span></code>,
+as <code class="file docutils literal notranslate"><span class="pre">.github/dependabot.yml</span></code> sets no <code class="docutils literal notranslate"><span class="pre">commit-message</span></code>. It labels its pull
+requests <code class="docutils literal notranslate"><span class="pre">dependencies</span></code> and their ecosystem’s label but no type (<em>Scope</em>,
+below), so the generated release notes file them under <em>Dependencies</em>
+(<code class="file docutils literal notranslate"><span class="pre">.github/release.yml</span></code>).</p>
 </div>
 <p><strong>Issue kind</strong>, for issues rather than pull requests: <code class="docutils literal notranslate"><span class="pre">design</span></code> marks a pattern being
 decided rather than a defect or a request, alongside <code class="docutils literal notranslate"><span class="pre">bug</span></code>, <code class="docutils literal notranslate"><span class="pre">enhancement</span></code> and
