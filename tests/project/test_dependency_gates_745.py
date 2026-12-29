@@ -2175,6 +2175,25 @@ class DependencyGateScanTests(unittest.TestCase):
                 'w.py': 'import tests.v\n', 'v.py': 'import tests.u\n', 'u.py': f"import sys\n{own}.N = 'yaml'\n"},
             'a store by any module where one it imports in turn does not parse': {
                 'w.py': 'import tests.bad\n', 'bad.py': 'def (:\n', 'z.py': f"import sys\n{own}.N = 'yaml'\n"},
+            'a store through sys.modules by a name spelt in pieces': {
+                'w.py': "import sys\nsys.modules['tests.test_read_' + 'unit'].N = 'yaml'\n"},
+            'a store through sys.modules by a name joined from a name': {
+                'w.py': "import sys\nP = 'tests.test_read_'\nsys.modules[P + 'unit'].N = 'yaml'\n"},
+            'a store on an import by a name spelt in pieces': {
+                'w.py': "import importlib\nM = importlib.import_module(f'tests.test_{\"read\"}_unit')\nM.N = 'yaml'\n"},
+            'a store through a name bound to sys.modules by a name joined from a name': {'w.py': (
+                "import sys\nm = sys.modules\nP = 'tests.test_read_'\nm[P + 'unit'].N = 'yaml'\n")},
+            'a store through a name bound to getattr of sys.modules by a name joined from a name': {'w.py': (
+                "import sys\nm = getattr(sys, 'modules')\nP = 'tests.test_read_'\nm[P + 'unit'].N = 'yaml'\n")},
+            'a store on an import by an importer imported under another name, spelt in pieces': {'w.py': (
+                "from importlib import import_module as im\nM = im('tests.test_read_' + 'unit')\nM.N = 'yaml'\n")},
+            'a store on an import by an importer bound to a name, spelt in pieces': {'w.py': (
+                "imp = __import__\nM = imp('tests.test_read_' + 'unit', fromlist=['x'])\nM.N = 'yaml'\n")},
+            'patch.multiple of a target spelt in pieces': {'w.py': (
+                "from unittest import mock\nP = 'tests.test_read_'\n"
+                "mock.patch.multiple(P + 'unit', N='yaml').start()\n")},
+            'a patch target spelt in pieces': {'w.py': (
+                "from unittest import mock\nP = 'tests.test_read_'\nmock.patch(P + 'unit.N', 'yaml').start()\n")},
         }
         for label, (files, body) in {  # as JarryShaw/DictDumper@ef0b736 reads them (#4325)
             'a module that does not parse, called': ({'broken.py': 'def (:\n'}, 'import tests.broken as b\nb.q(1)'),
@@ -2225,6 +2244,19 @@ class DependencyGateScanTests(unittest.TestCase):
                 {'../ns/sub/m.py': 'def go():\n    pass\n'}, 'import ns.sub.m\nns.sub.m.go()'),
             'a module a string names that does not parse': (
                 {'broken.py': 'def (:\n'}, "import importlib\nimportlib.import_module('tests.broken')"),
+            'a store through sys.modules by another name spelt in pieces': (
+                {'w.py': "import sys\nsys.modules['tests.test_other_' + 'unit'].N = 'yaml'\n"}, 'import tests.w'),
+            'a store through a name bound to sys.modules by another name joined from a name': ({'w.py': (
+                "import sys\nimport tests.test_read_unit\nm = sys.modules\nP = 'tests.test_other_'\n"
+                "m[P + 'unit'].N = 'yaml'\n")}, 'import tests.w'),
+            'a store by a name spelt in pieces only in a function': ({'w.py': (
+                "import sys\n\n\ndef f():\n    sys.modules['tests.test_read_' + 'unit'].N = 'yaml'\n")},
+                'import tests.w'),
+            'a store by a name spelt in pieces in a module never imported': (
+                {'w.py': "import sys\nsys.modules['tests.test_read_' + 'unit'].N = 'yaml'\n"}, ''),
+            'a patch target spelt in pieces setting another name': ({'w.py': (
+                "from unittest import mock\nP = 'tests.test_read_'\nmock.patch(P + 'unit.T', 'yaml').start()\n")},
+                'import tests.w'),
             'a store by a module beside an import in a function by a name it cannot spell': (
                 {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
                 "import importlib, os\n\n\ndef f():\n    importlib.import_module(os.environ['W'])"),
@@ -4215,6 +4247,12 @@ class DependencyGateScanTests(unittest.TestCase):
                 "x = __import__(''.join(s for s in ['si', 'te']))", chain),
             'site named to a call by a join of a list a name bound twice holds': (
                 "L = ['json']\nL = ['si', 'te']\nx = __import__(''.join(L))", chain),
+            'site named to a call by a name bound once to a join of a list a name bound twice holds': (
+                "L = ['json']\nL = ['si', 'te']\nS = ''.join(L)\nx = __import__(S)", chain),
+            'site named to a call by a name bound twice to joins': (
+                "S = ''.join(['js', 'on'])\nS = ''.join(['si', 'te'])\nx = __import__(S)", chain),
+            'site named to a call by a name bound to a sum with a join of a list bound twice': (
+                "L = ['json']\nL = ['te']\nS = 'si' + ''.join(L)\nx = __import__(S)", chain),
             'site named to a call by a name a loop over pairs in place unpacks': (
                 "for k, v in [('site', 1)]:\n    x = __import__(k)", chain),
             'site named to a call by a name a loop over pairs a name holds unpacks': (
@@ -4314,6 +4352,12 @@ class DependencyGateScanTests(unittest.TestCase):
                 "x = __import__(''.join(s for s in ['js', 'on']))", chain),
             'another module named to a call by a join of a list a name bound twice holds': (
                 "L = ['json']\nL = ['sy', 's']\nx = __import__(''.join(L))", chain),
+            'another module named to a call by a name bound once to a join of a list a name bound twice holds': (
+                "L = ['json']\nL = ['sy', 's']\nS = ''.join(L)\nx = __import__(S)", chain),
+            'another module named to a call by a name bound twice to joins': (
+                "S = ''.join(['js', 'on'])\nS = ''.join(['sy', 's'])\nx = __import__(S)", chain),
+            'another module named to a call by a name bound to a sum with a join of a list bound twice': (
+                "L = ['on']\nL = ['s']\nS = 'sy' + ''.join(L)\nx = __import__(S)", chain),
             'another module named to a call by a name a loop over pairs a name holds unpacks beside site': (
                 "P = [('json', 'site')]\nfor k, v in P:\n    x = __import__(k)", chain),
             'another module named to a call by a name a loop over pairs in place unpacks beside site': (

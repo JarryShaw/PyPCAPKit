@@ -2448,10 +2448,11 @@ def _scope_strings(bindings: 'dict[str, list[_Binding]]', outer: 'dict[str, tupl
 
 def _tables(tree: 'ast.Module', bound: 'Mapping[str, Iterable[Optional[ast.expr]]]') -> 'frozenset[str]':
     """The names of ``tree`` that may hold ``sys.modules``: each a binding of which, as ``bound`` reads them, is an
-    attribute ``modules``, ``from sys import modules`` among them, and ``modules`` where it imports ``*`` from
-    :mod:`sys`."""
+    attribute ``modules``, ``from sys import modules`` among them, or ``getattr`` of one (#4325), and ``modules``
+    where it imports ``*`` from :mod:`sys`."""
     return frozenset(name for name, values in bound.items() if any(
-        isinstance(value, ast.Attribute) and value.attr == 'modules' for value in values)) | frozenset(
+        isinstance(value, ast.Attribute) and value.attr == 'modules' or isinstance(value, ast.Call)
+        and 'modules' in _member(value, {}, '') for value in values)) | frozenset(
             {'modules'} if any(isinstance(node, ast.ImportFrom) and node.module == 'sys' and not node.level
                                and any(alias.name == '*' for alias in node.names) for node in _walked(tree))
             else ()) | _starred_tables(tree)
@@ -3279,35 +3280,46 @@ def _lead(node: 'Optional[ast.AST]', own: 'str') -> 'Optional[str]':
 
 class _Resolved(ast.NodeTransformer):
     """A string's pieces with a ``:=`` read as its value and each name as :func:`_constant_of` reads it, ``seen``
-    holding the names followed to get here (#4315)."""
+    holding the names followed to get here (#4315); a ``join`` joins the list of :func:`_listed` at ``pick``, and
+    ``width`` counts the most any one of them may join, names resolved (#4325)."""
 
     def __init__(self, bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
                  seen: 'frozenset[str]' = frozenset(), pick: 'int' = 0) -> 'None':
-        self.bound, self.seen, self.pick = bound, seen, pick
+        self.bound, self.seen, self.pick, self.width = bound, seen, pick, 1
 
     def visit_NamedExpr(self, node: 'ast.NamedExpr') -> 'ast.AST':  # noqa: N802
         return self.visit(node.value)
 
     def visit_Name(self, node: 'ast.Name') -> 'ast.AST':  # noqa: N802
         found = _constant_of(node, self.bound, self.seen)
-        return node if found is node else _Resolved(self.bound, self.seen | {node.id}, self.pick).visit(
-            copy.deepcopy(found))
+        if found is node:
+            return node
+        inner = _Resolved(self.bound, self.seen | {node.id}, self.pick)
+        resolved = inner.visit(copy.deepcopy(found))
+        self.width = max(self.width, inner.width)
+        return resolved
 
     def visit_Call(self, node: 'ast.Call') -> 'ast.AST':  # noqa: N802
         listed = _listed(node, self.bound)  # a join of a list a name holds or a generator runs over (#4325)
         if listed:
+            self.width = max(self.width, len(listed))
             node.args = [copy.deepcopy(listed[min(self.pick, len(listed) - 1)])]
         return self.generic_visit(node)
+
+
+def _joins(node: 'Optional[ast.AST]') -> 'bool':
+    """Whether ``node`` is a call of a ``join`` given one argument (#4325)."""
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'join'
+            and len(node.args) == 1 and not node.keywords)
 
 
 def _listed(node: 'ast.AST', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'tuple[ast.expr, ...]':
     """The lists or tuples a ``join`` ``node`` may join where it is given a name bound to one, as ``''.join(L)``,
     each such binding of one bound more than once, or a generator yielding its plain target over one, as
     ``''.join(s for s in L)``; none otherwise (#4325)."""
-    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == 'join'
-            and len(node.args) == 1 and not node.keywords):
+    if not _joins(node):
         return ()
-    given = node.args[0]  # type: Optional[ast.expr]
+    given = node.args[0] if isinstance(node, ast.Call) else None  # type: Optional[ast.expr]
     if (isinstance(given, ast.GeneratorExp) and len(given.generators) == 1 and not given.generators[0].ifs
             and isinstance(given.elt, ast.Name) and isinstance(given.generators[0].target, ast.Name)
             and given.elt.id == given.generators[0].target.id):
@@ -3333,8 +3345,9 @@ def _may_name(node: 'Optional[ast.AST]', module: 'str', own: 'str',
     variants = [node]
     if _spelt(node, own) is None and node is not None and any(isinstance(sub, ast.NamedExpr) or isinstance(
             sub, ast.Name) and _constant_of(sub, bound) is not sub or _listed(sub, bound) for sub in ast.walk(node)):
-        picks = max([len(_listed(sub, bound)) for sub in ast.walk(node)] + [1])  # each list a join may join (#4325)
-        variants = [_Resolved(bound, pick=pick).visit(copy.deepcopy(node)) for pick in range(picks)]
+        first = _Resolved(bound)
+        variants = [first.visit(copy.deepcopy(node))]  # then each other list a join may join (#4325)
+        variants += [_Resolved(bound, pick=pick).visit(copy.deepcopy(node)) for pick in range(1, first.width)]
     for variant in variants:
         spelt = _spelt(variant, own)
         if spelt is not None and spelt.replace(':', '.').partition('.')[0] == module:
@@ -3418,6 +3431,72 @@ def _own_attributes(tree: 'ast.Module', own: 'str') -> 'frozenset[str]':
     return frozenset(loose)
 
 
+#: A text that may spell in pieces the module an item or a ``get`` of ``sys.modules``, an importer or a ``patch``
+#: reaches: one given a string that is not a lone constant, nor ``__name__`` (:func:`_spellings`, #4325).
+_PIECED = re.compile(r'''(?:\bmodules['"]?\s*\)?\s*\[|\bmodules\s*\.\s*(?:get|setdefault|pop)\s*\('''
+                     r'''|\bpatch(?:\s*\.\s*multiple)?\s*\(|\b(?:import_module|__import__)\s*\()'''
+                     r'''\s*(?![rRuU]?(?P<q>['"])[^'"\\\n]*(?P=q)\s*[\]),])'''
+                     r'''(?!__name__\s*[\]),])''')
+#: A text binding ``sys.modules`` to a name, as ``m = sys.modules``, searched only where it holds ``modules`` (#4325).
+_ALIASED = re.compile(r'''=\s*(?:\w+\s*\.\s*)?modules\b(?!\s*[\[.(])'''
+                      r'''|=\s*getattr\s*\(\s*\w+\s*,\s*['"]modules['"]\s*\)''')
+#: What a text binds ``sys.modules``, an importer or ``patch`` to another name by, as ``patch as p`` (#4325).
+_ALIASING = ('modules as ', 'import_module as ', '__import__ as ', 'patch as ')
+#: A text binding an importer or ``patch`` to a name, as ``imp = __import__`` (#4325).
+_BOUND = re.compile(r'=[ \t]*(?:\w+\.)*(?:import_module|__import__|patch)[ \t]*(?:#|$)', re.M)
+
+
+def _entry(node: 'Optional[ast.AST]', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]',
+           tables: 'frozenset[str]', importers: 'Mapping[str, frozenset[str]]') -> 'Optional[str]':
+    """The module ``node`` is where it is an item or a ``get`` of ``sys.modules``, or a call of
+    :data:`_IMPORTERS`, given a string that is not a constant, as :func:`_spelt` spells it, its names
+    :class:`resolved <_Resolved>`; :data:`None` for one it cannot spell, ``__name__`` or anything else (#4325)."""
+    if isinstance(node, ast.Subscript):
+        table, key = node.value, _key(node)  # type: Optional[ast.AST], Optional[ast.AST]
+    elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in (
+            'get', 'setdefault', 'pop'):
+        table, key = node.func.value, (node.args[0] if node.args else None)
+    elif isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers):
+        table, key = None, _argument(node, 0, 'name')
+    else:
+        return None
+    if table is not None and not (isinstance(table, ast.Attribute) and table.attr == 'modules' or isinstance(
+            table, ast.Name) and table.id in tables or 'modules' in _member(table, {}, '')):
+        return None
+    if key is None or isinstance(key, ast.Constant):
+        return None
+    return _whole(key, bound)
+
+
+def _whole(node: 'ast.AST', bound: 'Mapping[str, tuple[Optional[ast.expr], ...]]') -> 'Optional[str]':
+    """The string ``node`` spells (:func:`_spelt`), its names :class:`resolved <_Resolved>`, ``:`` read as ``.``;
+    :data:`None` for one it cannot spell or one holding ``__name__`` (#4325)."""
+    spelt = _spelt(_Resolved(bound).visit(copy.deepcopy(node)), _RAISES)
+    return None if spelt is None or _RAISES in spelt else spelt.replace(':', '.')
+
+
+@functools.lru_cache(maxsize=None)
+def _pieced(path: 'pathlib.Path') -> 'frozenset[str]':
+    """The modules the module at ``path``, its text :data:`_PIECED`, reaches by a name it spells only in pieces
+    (:func:`_entry`), or patches by such a ``patch`` or ``patch.multiple`` target, anywhere in it (#4325)."""
+    parsed = _parse(path)
+    if parsed is None:
+        return frozenset()  # :func:`_spellings` counts it under ``*``
+    tree = parsed[1]
+    bound = _bindings_of(tree)
+    tables, importers = _tables(tree, bound), _call_aliases(tree, _IMPORTERS)
+    patchers = _call_aliases(tree, frozenset({'patch'}))
+    found = set()  # type: set[str]
+    for node in _walked(tree):
+        name = _entry(node, bound, tables, importers)
+        if name is None and isinstance(node, ast.Call) and _patch_method(node, patchers) in ('', 'multiple'):
+            target = _argument(node, 0, 'target')
+            name = _whole(target, bound) if target is not None and not isinstance(target, ast.Constant) else None
+        if name is not None:
+            found.add(name)
+    return frozenset(found)
+
+
 @functools.lru_cache(maxsize=None)
 def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
     """The names the module of this repository at ``path`` may set, as it is imported, on the module ``own`` is the
@@ -3435,15 +3514,20 @@ def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
     walked = _walked(_import_time(tree))  # what runs before the module's flags are read
     modules = {alias.asname for node in walked if isinstance(node, ast.Import) for alias in node.names
                if alias.asname and _names_module(alias.name, own)}
-    modules |= {name for name, values in bound.items()
-                if any(value is not None and _the_module(value, frozenset(), tables, importers, own) for value in values)}
+    pieced = _pieced(path)
     patchers, setters = _call_aliases(tree, frozenset({'patch'})), _call_aliases(tree, _WRITERS)
 
+    def entry(node: 'Optional[ast.AST]') -> 'bool':  # one it spells in pieces (#4325)
+        return bool(pieced) and _names_module(_entry(node, bound, tables, importers), own)
+
+    modules |= {name for name, values in bound.items() if any(value is not None and (_the_module(
+        value, frozenset(), tables, importers, own) or entry(value)) for value in values)}
+
     def module(node: 'Optional[ast.AST]') -> 'bool':
-        return _the_module(node, frozenset(modules), tables, importers, own)
+        return _the_module(node, frozenset(modules), tables, importers, own) or entry(node)
 
     def named(node: 'Optional[ast.AST]') -> 'str':
-        spelt = _spelt(node, own)
+        spelt = _spelt(_Resolved(bound).visit(copy.deepcopy(node)) if pieced and node is not None else node, own)
         return '*' if spelt is None else spelt
 
     found = set()  # type: set[str]
@@ -3459,7 +3543,7 @@ def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
         target = _argument(node, 0, 'in_dict' if method == 'dict' else 'target')
         if method == 'object' and module(target):
             found.add(named(_argument(node, 1, 'attribute')))
-        elif method == 'multiple' and (module(target) or _names_module(_spelt(target, own), own)):
+        elif method == 'multiple' and (module(target) or _names_module(named(target), own)):
             found.update(keyword.arg or '*' for keyword in node.keywords if keyword.arg not in _PATCH_OPTIONS)
         elif method == 'dict' and module(target):
             found.add('*')
@@ -3491,6 +3575,10 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     if (imported or named) and _blind(tree, own) or imported and not all(
             _readable(path) for path in sorted(imported)):
         return frozenset({'*'})  # one it runs that cannot be read may set any (#4325)
+    pieced = frozenset(path for path in sorted(spelling.get('?', frozenset())) if any(
+        _names_module(name, own) or _names_module(name.rpartition('.')[0], own)
+        for name in _pieced(path)))  # one spelling it in pieces (#4325)
+    spelt |= pieced
     if not spelt:
         return frozenset()  # most modules no other module names
     roots, unread = set(), False  # type: set[pathlib.Path], bool
@@ -3793,7 +3881,7 @@ def _unsettled(node: 'Optional[ast.AST]', module: 'str', own: 'str',
                 strict and root.id in rebinding.parameters):
             return True
         for value in (*followed, *(element for loop in loops for element in loop.elts)):  # type: ignore[attr-defined]
-            if isinstance(value, _STRINGS) and _may_name(value, module, own, bound) or _unsettled(
+            if (isinstance(value, _STRINGS) or _joins(value)) and _may_name(value, module, own, bound) or _unsettled(
                     value, module, own, bound, rebinding, seen, many and isinstance(value, ast.Name)):
                 return True
     return False
@@ -6431,8 +6519,9 @@ def _others_write(tree: 'ast.Module', own: 'Optional[str]') -> 'bool':
 @functools.lru_cache(maxsize=None)
 def _spellings(root: 'pathlib.Path') -> 'dict[str, frozenset[pathlib.Path]]':
     """Each word the text of a module under ``root`` that an import may run spells, and the modules that spell it,
-    as Python reads an identifier, ``*`` for one that cannot be read (#4239). An import runs no module under a
-    directory whose name starts with a dot, which no dotted name spells."""
+    as Python reads an identifier, ``*`` for one that cannot be read (#4239), and ``?`` for one that may spell a
+    module's name in pieces (:data:`_PIECED`, #4325). An import runs no module under a directory whose name starts
+    with a dot, which no dotted name spells."""
     index = {}  # type: dict[str, set[pathlib.Path]]
     for entry in sorted(root.iterdir()):
         if entry.name.startswith('.'):
@@ -6446,6 +6535,10 @@ def _spellings(root: 'pathlib.Path') -> 'dict[str, frozenset[pathlib.Path]]':
                 words = {'*'}
             else:
                 words = set(re.findall(r'\w+', text if text.isascii() else unicodedata.normalize('NFKC', text)))
+                if (_PIECED.search(text) or 'modules' in text and _ALIASED.search(text)
+                        or any(alias in text for alias in _ALIASING) or any(
+                            name in text for name in ('import_module', '__import__', 'patch')) and _BOUND.search(text)):
+                    words.add('?')
             for word in words:
                 index.setdefault(word, set()).add(file)
     return {word: frozenset(files) for word, files in index.items()}
