@@ -20,7 +20,8 @@ Outside the RFC*), reports it through :func:`pcapkit.utilities.conformance.anoma
   length, and a cut of the frame is handed on to it, as behind a Total Length of 0
   (#2689);
 * a Total Length of the header length or more is never reported, nor, parsed on its
-  own, one the cut left as zero (#2880);
+  own, one the cut left as zero (#2880); one of the header length leaves the octets
+  past it a trailer no specification places, which warns as ``TrailerWarning`` (#4323);
 * an extraction that reassembles the frame reports it once, from the parse.
 
 Each frame is extracted with :func:`pcapkit.extract` from a PCAP savefile built here.
@@ -75,6 +76,14 @@ def message(total: int, header: int) -> str:
     return "IPv4: Total Length 0 is read as TCP segmentation offload's, so the rest of the data is its payload"
 
 
+def reported(total: int, header: int, value: 'str | None', under: 'tuple[str | None, ...]') -> 'list[str]':
+    """What a parse of a case reports under ``value``: its anomaly, or the trailer past a Total Length of the header's."""
+    if total == header:
+        return [f'IPv4: {len(PAYLOAD)} octets past the Total Length are kept as a trailer, '
+                'though no specification places them there']
+    return [message(total, header)] if value in under else []
+
+
 #: Each upper layer Scapy decodes after a Total Length below the header length: its
 #: protocol number and its octets.
 UPPER = {'UDP': (17, PAYLOAD), 'TCP': (6, wire.tcp(b'3361', seq=1))}
@@ -121,7 +130,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
             for value in VALUES:
                 with self.subTest(case=label, mimic=value), mimic(value):
                     (ipv4,), messages = self.extract([datagram(options, total)])
-                    self.assertEqual(messages, [message(total, header)] if value in under else [])
+                    self.assertEqual(messages, reported(total, header, value, under))
                     self.assertEqual(ipv4.info.len, total)
                     if total == 0 or total >= header + len(PAYLOAD) or (value == 'scapy' and total < header):
                         # NOTE: the rest is payload after TSO's 0, and after another below the header under Scapy.
@@ -146,7 +155,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
                                 rebuilt = IPv4.from_data(data)
                             self.assertEqual((rebuilt.data.hex(), rebuilt.info, messages),
                                              (datagram(options, total).hex(), ipv4.info,
-                                              [message(total, header)] if value in under else []))
+                                              reported(total, header, value, under)))
 
     def test_a_construction_builds_and_warns(self) -> None:
         from pcapkit.const.reg.transtype import TransType
@@ -167,7 +176,7 @@ class TestIPv4TotalLengthAnomaly(unittest.TestCase):
                                                 payload=b'' if below else PAYLOAD,
                                                 trailer=PAYLOAD if below else b'')
                     self.assertEqual(made.data, datagram(options, total))
-                    self.assertEqual(messages, [message(total, header)] if value in under else [])
+                    self.assertEqual(messages, reported(total, header, value, under))
 
     def test_scapy_reads_the_rest_as_the_payload(self) -> None:
         from pcapkit.const.reg.transtype import TransType

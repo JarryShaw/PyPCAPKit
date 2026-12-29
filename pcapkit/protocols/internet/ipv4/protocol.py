@@ -64,6 +64,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import (check_declared, declared_octets, keep_declared,
                                                     replay_declared)
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import (carry_framing, cut_at, cut_on_its_own,
@@ -606,10 +607,14 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         # NOTE: Octets captured past the Total Length belong to this layer, as its own length
         # leaves them out of the payload, and the rebuild keeps them as captured (#1209).
-        if schema.trailer:
+        # NOTE: A Total Length below the header leaves its trailer to the #3361 anomaly, which
+        # Mimic Mode may accept silently, so it does not warn here as well (#4323).
+        if ipv4.len < ipv4.hdr_len and schema.trailer:
             ipv4.__update__([
                 ('trailer', schema.trailer),
             ])
+        else:
+            keep_trailer(schema, ipv4, alias=self.alias, length='Total Length', padded_to=kwargs.get('padded_to'))
 
         # update packet info
         if __packet__ is None:
@@ -1033,8 +1038,6 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
             # length is not passed, so edited options recompute it.
             'padding': padding,
             'payload': cls._make_payload(data),
-            # NOTE: And the octets captured past the Total Length (#1209).
-            'trailer': data.get('trailer', b''),
         }
 
     def _read_ipv4_options(self, length: 'int') -> 'Option':
