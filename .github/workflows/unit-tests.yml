@@ -723,7 +723,9 @@ jobs:
       # #3479: on a KTLO leg, as in `Run unit tests`, GNU's `timeout` ends
       # pytest at 20 minutes, under a 25-minute cap; the leg's tests took at
       # most 2.2 minutes here (job 143998343604), and its other steps 1.3 (job
-      # 143411569772).
+      # 143411569772). #4362: `--timeout 600`, half the KTLO deadline, so a hung
+      # test fails by name on every leg; the slowest took 16.5s (job
+      # 162508793939).
       - name: Run full test suite
         id: suite
         if: ${{ steps.install.outcome == 'success' }}
@@ -755,7 +757,7 @@ jobs:
             gnu_timeout=$(command -v gnutimeout || command -v timeout)
             deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$KTLO_TIMEOUT")
           fi
-          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load \
+          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load --timeout 600 \
             --durations=30 --durations-min=1.0 --junitxml="$RUNNER_TEMP/junit.xml" "${selection[@]}"
 
       # See the `test` job's step of the same name.
@@ -1009,6 +1011,8 @@ jobs:
       # `set -eu`, as a broken base install would otherwise read as "expected" (#845).
       #
       # `-n logical` for the reason in `test`'s `Run unit tests` (#2571).
+      # #4362: `--timeout 150`, half a KTLO cell's deadline, so a hung test fails
+      # by name; a KTLO cells step took at most 36s (job 162508794022).
       - name: Write the per-cell script
         run: |
           cat > "$RUNNER_TEMP/engine-cell.sh" <<'CELL'
@@ -1109,7 +1113,7 @@ jobs:
           esac
           echo "Running: $TEST_PATHS"
           # shellcheck disable=SC2086
-          if ! python util/cap_file_size.py python -m pytest -q -n logical --dist load $TEST_PATHS; then
+          if ! python util/cap_file_size.py python -m pytest -q -n logical --dist load --timeout 150 $TEST_PATHS; then
             echo "::${ANNOTATION_LEVEL} title=$ENGINE tests failed on Python $PY::See the 'Python $PY ($ENGINE)' group in this step's log."
             exit 1
           fi
@@ -1392,7 +1396,7 @@ jobs:
       # is `latest`, so each runs the `ALL` tier's part of the selection.
       # #3479: its KTLO caps, under the job's 45 with the apt steps' 4 and 10;
       # the leg's tests took at most 0.9 minutes (job 144330346403), and its
-      # other steps 2.4 (job 143972165292).
+      # other steps 2.4 (job 143972165292). #4362: `integration`'s `--timeout`.
       - name: Run full test suite
         id: suite
         if: ${{ steps.install.outcome == 'success' }}
@@ -1417,7 +1421,7 @@ jobs:
             gnu_timeout=$(command -v gnutimeout || command -v timeout)
             deadline=("$gnu_timeout" --signal=INT --kill-after=2m "$KTLO_TIMEOUT")
           fi
-          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load "${selection[@]}"
+          "${deadline[@]}" python util/cap_file_size.py python -m pytest -q -n logical --dist load --timeout 600 "${selection[@]}"
 
       # #1672: see the `test` job's step of the same name.
       - name: KTLO summary
@@ -1832,7 +1836,10 @@ jobs:
       # step rather than letting a bare `pytest` run the whole suite. #1969:
       # every pytest and unittest command in this file runs under
       # util/cap_file_size.py, which caps any file a test writes;
-      # tests/project/test_file_size_caps_1969.py pins that.
+      # tests/project/test_file_size_caps_1969.py pins that. #4362: `--timeout
+      # 300`, half the step's cap, so a hung pin fails by name; the slowest,
+      # test_each_dark_test_runs_on_a_latest_leg, peaked at 161s (run
+      # 52473885121).
       - name: Run the project pins
         if: ${{ needs.changes.outputs.code != 'false' }}
         timeout-minutes: 10
@@ -1849,7 +1856,7 @@ jobs:
             exit 1
           fi
           read -ra pins <<< "$pins"
-          python util/cap_file_size.py python -m pytest -q -n logical --dist load \
+          python util/cap_file_size.py python -m pytest -q -n logical --dist load --timeout 300 \
             --durations=30 --durations-min=1.0 --junitxml="$RUNNER_TEMP/junit.xml" "${pins[@]}"
 
       # Named as `unittest-ordering`'s step is, so util/ci_timing.py's
