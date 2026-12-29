@@ -57,9 +57,10 @@ conversion is the mechanical rules below rather than a document converter:
      under any line at a shallower indent than its block's first; a ``*`` or ``-``
      line under a paragraph's line, or deeper under a bullet's, continues it;
   5. ``[n]_`` / ``.. [n]`` footnotes become GitHub's ``[^n]`` / ``[^n]:``;
-  6. each paragraph and each bullet is unwrapped onto one line, and a nested
+  6. each paragraph and each bullet is unwrapped onto one line, a nested
      bullet or a bullet's later paragraph keeps its indent to its bullet's text,
-     so Markdown nests it;
+     so Markdown nests it, and a footnote's later paragraph is indented four
+     columns, where GitHub continues a footnote;
   7. a ``#``, ``>`` or ``<`` opening a paragraph or a bullet, which docutils reads
      as prose and Markdown as a heading, a block quote or HTML, is escaped with a
      backslash, but for a ``<`` opening an autolink, ``<scheme:...>``, which both
@@ -98,7 +99,8 @@ believed to be broader than it is, is worse than no guard:
   * a line block, ``| line``, which rule 6 joins into something GFM may read as a
     table row;
   * a grid or simple table, which rule 6 mangles onto one line;
-  * a block quote or a definition list, a line indented but not to a bullet's text;
+  * a block quote or a definition list, a line indented but not to a bullet's text
+    or a footnote's;
   * a setext underline, whether left on its own line or joined into the prose
     above it by rule 6 -- the second is how a sub-heading would silently
     disappear into a paragraph.
@@ -661,12 +663,12 @@ def unwrap(lines: Sequence[str], origin: Sequence[int], *,
 
     A block ends at a blank line, a bullet, a footnote definition, or a line
     indented under a paragraph's line, and before and after a heading rule 1
-    wrote. A block keeps its first line's indent where it sits at the text of a
-    bullet above it, a nested bullet or a bullet's later paragraph, so Markdown
-    nests it, and where it sits anywhere else but in a footnote, a block quote or
-    a definition list no rule converts, so :func:`residual` reports it. The subset
-    is indentation-sensitive only at a block's first line, so joining a block's
-    lines with a single space is lossless.
+    wrote. A block keeps its first line's indent, so Markdown nests one at a
+    bullet's text and :func:`residual` reports any other, a block quote or a
+    definition list no rule converts; in a footnote, the entry's body column moves
+    to four, where GitHub continues a footnote. The subset is indentation-sensitive
+    only at a block's first line, so joining a block's lines with a single space is
+    lossless.
 
     Joining is also what costs the output its line numbers, so each line's source
     is carried alongside it and comes back as the source map described in
@@ -685,11 +687,10 @@ def unwrap(lines: Sequence[str], origin: Sequence[int], *,
     rows = []  # type: list[list[tuple[str, int]]]
     current = []  # type: list[tuple[str, int]]
     titles = set()  # type: set[int]
-    # The indent each row keeps, by index; the text column of each open bullet,
-    # outermost first; and whether a footnote is open.
+    # The indent each row keeps, by index; whether a footnote is open; and the
+    # column its body sits at in the entry, zero until a line shows it.
     pads = {}  # type: dict[int, int]
-    items = []  # type: list[int]
-    note = False
+    note, body = False, 0
 
     def flush() -> None:
         if current:
@@ -726,16 +727,18 @@ def unwrap(lines: Sequence[str], origin: Sequence[int], *,
             flush()
         if not current:
             depth = indent(line)
-            while items and items[-1] > depth:
-                items.pop()
-            inside = bool(items) and items[-1] == depth
             if not depth:
-                note = footnote
-            elif nested or inside or not note:
+                note, body = footnote, 0
+            elif note:
+                # GitHub continues a footnote only through lines indented four
+                # columns, so its body moves there.
+                body = body or depth
+                pads[len(rows)] = depth - body + 4
+            else:
                 pads[len(rows)] = depth
-            if bullet and (inside or not depth):
-                items.append(depth + 2)
         current.append((line, source))
+        if note and not body:
+            body = indent(line)
         if heading:
             titles.add(len(rows))
             flush()
@@ -825,8 +828,9 @@ def residual(markdown: str,
         for match in pattern.finditer(masked):
             report(match.start(), label, _SPAN_RUN.sub('`...`', match.group(0)))
 
-    # Rule 6 indents a row only to the text of a bullet above it, so any other
-    # indent is a block quote or a definition list, which no rule converts.
+    # Rule 6 indents a row only to the text of a bullet above it or to a footnote's
+    # four columns, so any other indent is a block quote or a definition list, which
+    # no rule converts.
     columns = []  # type: list[int]
     start = 0
     for line in masked.split('\n'):
@@ -836,10 +840,12 @@ def residual(markdown: str,
                 columns.pop()
             if depth and not (columns and columns[-1] == depth):
                 report(start, 'an unconverted block quote or definition list '
-                       "(a line indented, but not to a bullet's text)",
+                       "(a line indented, but not to a bullet's text or a footnote's)",
                        _SPAN_RUN.sub('`...`', line[:depth + 1]))
             elif line.startswith('- ', depth):
                 columns.append(depth + 2)
+            elif not depth and re.match(r'\[\^\d+\]: ', line):
+                columns.append(4)
         start += len(line) + 1
 
     # In source order, so a reader walks the entry once rather than once per
