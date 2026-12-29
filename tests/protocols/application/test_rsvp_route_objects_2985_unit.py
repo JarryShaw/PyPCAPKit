@@ -300,7 +300,7 @@ class TestRouteObjects(unittest.TestCase):
     def test_the_size_a_cut_leaves_is_the_least_each_reader_takes(self) -> None:
         """:meth:`RSVP._rsvp_fits` takes a route of a subobject or more, and a SESSION_ATTRIBUTE of its fixed fields."""
         from pcapkit.const.rsvp.class_num import ClassNum
-        from pcapkit.protocols.application.rsvp.protocol import RSVP
+        from pcapkit.protocols.application.rsvp.mimic import _mimic_rsvp_contents
 
         layer = self._parse(MESSAGE)
         # pylint: disable=protected-access
@@ -312,7 +312,7 @@ class TestRouteObjects(unittest.TestCase):
                                               (ClassNum.EXPLICIT_ROUTE, 2, 0, True)):
             with self.subTest(class_num=class_num, c_type=c_type, size=size):
                 self.assertIs(layer._rsvp_fits(class_num, c_type, size), fits)
-        self.assertEqual(RSVP._mimic_rsvp_contents(ClassNum.EXPLICIT_ROUTE, 1, 0, 0, 0), 'accept')
+        self.assertEqual(_mimic_rsvp_contents(ClassNum.EXPLICIT_ROUTE, 1, 0, 0, 0), 'accept')
         for class_num, size, octets, captured, wire, verdict in (
                 (ClassNum.ROUTE_RECORD, 4, bytes((1, 0, 0, 0)), 0, 0, 'refuse'),
                 (ClassNum.ROUTE_RECORD, 4, bytes((1, 0, 0, 0)) + bytes(8), 8, 8, None),
@@ -327,11 +327,11 @@ class TestRouteObjects(unittest.TestCase):
                 (ClassNum.EXPLICIT_ROUTE, 4, bytes((9, 2, 9, 2)), 0, 0, 'refuse'),
         ):
             with self.subTest(octets=octets.hex(), captured=captured, wire=wire):
-                self.assertEqual(RSVP._mimic_rsvp_contents(class_num, 1, size, captured, wire, octets), verdict)
-        self.assertEqual(RSVP._mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 7, 0, 8, 8), 'accept')
-        self.assertEqual(RSVP._mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 1, 4, 0, 0), 'refuse')
-        self.assertEqual(RSVP._mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 1, 15, 0, 0), 'refuse')
-        self.assertIsNone(RSVP._mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 7, 0, 0, 3))
+                self.assertEqual(_mimic_rsvp_contents(class_num, 1, size, captured, wire, octets), verdict)
+        self.assertEqual(_mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 7, 0, 8, 8), 'accept')
+        self.assertEqual(_mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 1, 4, 0, 0), 'refuse')
+        self.assertEqual(_mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 1, 15, 0, 0), 'refuse')
+        self.assertIsNone(_mimic_rsvp_contents(ClassNum.SESSION_ATTRIBUTE, 7, 0, 0, 3))
 
 
 if __name__ == '__main__':

@@ -52,10 +52,9 @@ from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.corekit.schema.short_read import _frame_missing, cut_at
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.rsvp.const import (_ADSPEC_GENERAL, _AS_SUBOBJECT,
-                                                      _EXPLICIT_READS, _EXPLICIT_SIZES,
-                                                      _GUARANTEED_RSPEC, _GUARANTEED_TERMS,
-                                                      _INTSERV_NEEDS, _INTSERV_READS,
-                                                      _INTSERV_WORDS, _RECORD_READS, _RECORD_SIZES,
+                                                      _EXPLICIT_SIZES, _GUARANTEED_RSPEC,
+                                                      _GUARANTEED_TERMS, _INTSERV_NEEDS,
+                                                      _INTSERV_READS, _INTSERV_WORDS, _RECORD_SIZES,
                                                       _SUB_CODED, RSVP_HEADER_LENGTH,
                                                       RSVP_INTSERV_VERSION, RSVP_MAX_PRIORITY,
                                                       RSVP_OBJECT_HEADER_LENGTH, RSVP_VERSION)
@@ -99,10 +98,11 @@ from pcapkit.protocols.application.rsvp.data import SubCodeErrorSpec as Data_Sub
 from pcapkit.protocols.application.rsvp.data import Subobject as Data_Subobject
 from pcapkit.protocols.application.rsvp.data import TimeValues as Data_TimeValues
 from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_TokenBucketTSpec
+from pcapkit.protocols.application.rsvp.mimic import MIMIC_RULES
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout, _replayed_cut
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict, report
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -465,10 +465,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: invalid format: {min(length, len(self))} octet(s) for the header')
         version = schema.vers_flags['version']
         if version != RSVP_VERSION:
-            report(f'{self.alias}: unsupported version: {version}', verdict=engine_verdict(_MIMIC_RULES.version),
+            report(f'{self.alias}: unsupported version: {version}', verdict=engine_verdict(MIMIC_RULES.version),
                    structural=True)
         if schema.length < RSVP_HEADER_LENGTH:
-            report(f'{self.alias}: invalid length: {schema.length}', verdict=engine_verdict(_MIMIC_RULES.length),
+            report(f'{self.alias}: invalid length: {schema.length}', verdict=engine_verdict(MIMIC_RULES.length),
                    structural=True)
         wire = length
         if frame_depth.get() and not constructing.get():
@@ -812,7 +812,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         address, rest = self._read_rsvp_address(name, c_type, data, 4)
         if not int(address) or not rest[0]:
             report(f'{self.alias}: {name} zero DestAddress or Protocol Id',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Session(address=address, protocol=Enum_TransType.get(rest[0]), police=bool(rest[1] & 0x01),
                             reserved=rest[1] >> 1, port=int.from_bytes(rest[2:4], 'big'))
 
@@ -870,10 +870,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # NOTE: The digest is a multiple of 4 octets exactly where the object Length is, which is checked already.
         if data[0] & 0x7F:
             report(f'{self.alias}: {name} reserved Flags not zero: {data[0] & 0x7F:#04x}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         if data[1]:
             report(f'{self.alias}: {name} Reserved not zero: {data[1]:#04x}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Integrity(handshake=bool(data[0] & 0x80), flags=data[0] & 0x7F, reserved=data[1],
                               key_identifier=int.from_bytes(data[2:8], 'big'),
                               sequence_number=int.from_bytes(data[8:16], 'big'), digest=data[16:])
@@ -937,7 +937,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         ss, u, r, sub_code = value >> 14, bool(value & 0x2000), bool(value & 0x1000), value & 0xFFF
         if ss == 0b01 or r or u and not _SUB_CODED[code]:
             report(f'{self.alias}: {name} Error Value {value:#06x} of Error Code {int(code)} has an ss of '
-                   '0b01 or sets a bit that is zero', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   '0b01 or sets a bit that is zero', verdict=engine_verdict(MIMIC_RULES.rsvp))
         # NOTE: The RFC lists the sub-codes of codes 1 and 12 where ssur is 0000, and of code 21 where ss is 00,
         #       so no other value is looked up (#2874).
         if registry is not None and not value >> (12 if _SUB_CODED[code] else 14):
@@ -975,7 +975,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # NOTE: Octets of one width compare as the addresses they hold do.
         if any(later < earlier for earlier, later in itertools.pairwise(octets)):
             report(f'{self.alias}: {name} address lower than the one before it',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Scope(addresses=tuple(ipaddress.ip_address(item) for item in octets))
 
     def _read_obj_style(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
@@ -1066,7 +1066,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if 4 + length * 4 != len(data):
             raise ProtocolError(f'{self.alias}: {name} invalid overall length: {length}')
         # NOTE: Wireshark's verdict on a parameter breaking its length is the one on the contents as a whole.
-        mimic = engine_verdict(_MIMIC_RULES.contents, class_num, c_type, len(data), *self._rsvp_after,
+        mimic = engine_verdict(MIMIC_RULES.contents, class_num, c_type, len(data), *self._rsvp_after,
                                data)  # type: Optional[Verdict]
         fragments, groups, offset = [], [], 4  # type: list[Data_IntServFragment], list[tuple[int, list[int]]], int
         while offset < len(data):
@@ -1088,7 +1088,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             for item in parameters:
                 if isinstance(item, Data_GuaranteedRSpec) and tspec is not None and 1.0 <= item.rate < tspec.rate:
                     report(f'{self.alias}: {name} RSpec rate {item.rate!r} below the TSpec rate {tspec.rate!r}',
-                           verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                           verdict=engine_verdict(MIMIC_RULES.rsvp))
             fragments.append(Data_IntServFragment(service=service, break_bit=bool(data[offset + 1] >> 7),
                                                   reserved=data[offset + 1] & 0x7F, length=words,
                                                   parameters=tuple(parameters)))
@@ -1099,10 +1099,10 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             groups = [(1, [number for code, numbers in groups if code == 1 for number in numbers])]
         elif class_num == Enum_ClassNum.ADSPEC and codes[:1] != [1]:
             report(f'{self.alias}: {name} has no default general parameters fragment first',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         elif class_num == Enum_ClassNum.ADSPEC and codes != sorted(codes):
             report(f'{self.alias}: {name} fragments out of service number order',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         for code, numbers in groups:
             # NOTE: An ADSPEC's Guaranteed fragment may be its header alone (RFC 2210 s3.3.3).
             needs = () if class_num == Enum_ClassNum.ADSPEC and code == 2 and not numbers else \
@@ -1110,13 +1110,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             missing = [number for number in needs if number not in numbers]
             for number in missing:
                 report(f'{self.alias}: {name} service {code} has no parameter {number}',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
             # NOTE: An ADSPEC fragment's service-specific data comes first, the rest by number (RFC 2210 s3.3).
             head = list(_GUARANTEED_TERMS) if code == 2 else []
             if class_num == Enum_ClassNum.ADSPEC and numbers and not missing and \
                     numbers != head + sorted(number for number in numbers if number not in head):
                 report(f'{self.alias}: {name} service {code} parameters out of order',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
         # NOTE: Wireshark reads a parameter kept as octets at its number's offsets, and throws past the message.
         if mimic == 'refuse' and not any(
                 isinstance(item, Data_RawParameter) and self._intserv_formatted(class_num, fragment.service,
@@ -1152,7 +1152,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         name = self._rsvp_name('Class-Num', class_num)
         address, rest = self._read_rsvp_address(name, c_type, data, 4)
         if not int(address):
-            report(f'{self.alias}: {name} zero SrcAddress', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+            report(f'{self.alias}: {name} zero SrcAddress', verdict=engine_verdict(MIMIC_RULES.rsvp))
         if c_type == 3:
             # NOTE: The address of C-Type 3 is IPv6 (see ``_read_rsvp_address``).
             return Data_FlowLabelFilterSpec(address=cast('ipaddress.IPv6Address', address), reserved=rest[0],
@@ -1204,7 +1204,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid Data Offset: {offset}')
         if reserved:
             report(f'{self.alias}: {name} Reserved not zero: {reserved:#06x}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         options, elements = [], []  # type: list[Data_Object], list[Data_PolicyElement]
         start, end, (captured, wire) = 4, offset - RSVP_OBJECT_HEADER_LENGTH, self._rsvp_after
         while start < end:
@@ -1215,7 +1215,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             if data[start + 2] not in (Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SCOPE, Enum_ClassNum.RSVP_HOP,
                                        Enum_ClassNum.INTEGRITY, Enum_ClassNum.TIME_VALUES):
                 report(f'{self.alias}: {name} invalid option at octet {RSVP_OBJECT_HEADER_LENGTH + start}: '
-                       f'{self._rsvp_name("Class-Num", data[start + 2])}', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       f'{self._rsvp_name("Class-Num", data[start + 2])}', verdict=engine_verdict(MIMIC_RULES.rsvp))
             after = len(data) - start - length
             # NOTE: A POLICY_DATA option would hold options in turn, without end, so its contents stay octets.
             self._rsvp_policy = True  # pylint: disable=attribute-defined-outside-init
@@ -1227,7 +1227,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             start += length
         if {Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SCOPE} <= {option.class_num for option in options}:
             report(f'{self.alias}: {name} invalid options: a FILTER_SPEC and a SCOPE',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         while start < len(data):
             length = int.from_bytes(data[start:start + 2], 'big') if len(data) - start >= 4 else 0
             if not 4 <= length <= len(data) - start:
@@ -1322,11 +1322,11 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         low, high = int.from_bytes(data[4:8], 'big'), int.from_bytes(data[8:], 'big')
         dli = low >> 23 & 0b11
         if dli not in (0, 2):
-            report(f'{self.alias}: {name} invalid DLI: {dli}', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+            report(f'{self.alias}: {name} invalid DLI: {dli}', verdict=engine_verdict(MIMIC_RULES.rsvp))
         for bound, dlci in (('Minimum', low & 0x7FFFFF), ('Maximum', high & 0x7FFFFF)):
             if not dli and dlci >> 10:
                 report(f'{self.alias}: {name} {bound} DLCI {dlci} past the 10 bits of DLI 0',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_FrameRelayLabelRequest(reserved=reserved, l3pid=l3pid, min_reserved=low >> 25, dli=dli,
                                            min_dlci=low & 0x7FFFFF, max_reserved=high >> 23, max_dlci=high & 0x7FFFFF)
 
@@ -1359,7 +1359,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         if not data:
             raise ProtocolError(f'{self.alias}: {name} no subobject')
         # NOTE: Wireshark's verdict on a subobject breaking its Length is the one on the route as a whole.
-        mimic = engine_verdict(_MIMIC_RULES.contents, class_num, c_type, len(data), *self._rsvp_after,
+        mimic = engine_verdict(MIMIC_RULES.contents, class_num, c_type, len(data), *self._rsvp_after,
                                data)  # type: Optional[Verdict]
         subobjects, offset = [], 0  # type: list[Data_Subobject], int
         while offset < len(data):
@@ -1397,7 +1397,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
         instance = int.from_bytes(data[:4], 'big')
         if not instance:
-            report(f'{self.alias}: {name} zero Src_Instance', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+            report(f'{self.alias}: {name} zero Src_Instance', verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Hello(src_instance=instance, dst_instance=int.from_bytes(data[4:], 'big'))
 
     def _read_obj_challenge(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
@@ -1428,7 +1428,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         reserved = int.from_bytes(data[:2], 'big')
         if reserved:
             report(f'{self.alias}: {name} Reserved not zero: {reserved:#06x}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_Challenge(reserved=reserved, key_identifier=int.from_bytes(data[2:8], 'big'), cookie=data[8:])
 
     def _read_obj_session_attribute(self, class_num: 'Enum_ClassNum', c_type: 'IntEnum | int',
@@ -1463,13 +1463,13 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         setup, holding, flags, end = data[fixed - 4], data[fixed - 3], data[fixed - 2], fixed + data[fixed - 1]
         if max(setup, holding) > RSVP_MAX_PRIORITY:
             report(f'{self.alias}: {name} priority past {RSVP_MAX_PRIORITY}: {setup}, {holding}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         # NOTE: ``dissect_rsvp_session_attribute`` flags a NUL ahead of another octet of the name (#3316).
         if data[fixed:end].rstrip(b'\x00').count(0):
             report(f'{self.alias}: {name} Session Name holds a NUL: {data[fixed:end]!r}', refused=None,
-                   verdict=engine_verdict(_MIMIC_RULES.name))
+                   verdict=engine_verdict(MIMIC_RULES.name))
         check_padding(data[end:], name=f'{self.alias}: {name} Session Name',
-                      verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                      verdict=engine_verdict(MIMIC_RULES.rsvp))
         fields = {'setup_priority': setup, 'holding_priority': holding, 'local_protection': bool(flags & 0x01),
                   'label_recording': bool(flags & 0x02), 'se_style': bool(flags & 0x04), 'reserved': flags >> 3,
                   'name': data[fixed:end], 'padding': data[end:]}  # type: dict[str, Any]
@@ -1769,7 +1769,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         version = self._make_uint(data.get('version', RSVP_INTSERV_VERSION), bits=4, name=f'{name} version')
         if version != RSVP_INTSERV_VERSION:
             report(f'{self.alias}: {name} no format for version {version}',
-                   verdict=engine_verdict(_MIMIC_RULES.intserv_version), structural=True)
+                   verdict=engine_verdict(MIMIC_RULES.intserv_version), structural=True)
         body = b''.join(self._make_intserv_fragment(name, class_num, item)
                         for item in self._make_rsvp_items(name, 'fragments', data.get('fragments', ())))
         return self._make_pack(version << 12 | self._make_uint(data.get('reserved', 0), bits=12,
@@ -1852,7 +1852,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             if isinstance(item, Mapping) and 'class_num' in item and self._make_index(
                     item['class_num'], Enum_ClassNum, bits=8, name='class_num') == Enum_ClassNum.POLICY_DATA and (
                         not isinstance(item.get('contents', b''), (bytes, bytearray))
-                        or constructing.get() == 'fields' and engine_verdict(_MIMIC_RULES.rsvp) is None):
+                        or constructing.get() == 'fields' and engine_verdict(MIMIC_RULES.rsvp) is None):
                 raise ProtocolError(f'{self.alias}: {name} invalid option: '
                                     f'{self._rsvp_name("Class-Num", Enum_ClassNum.POLICY_DATA)}')
         options = b''.join(map(self._make_rsvp_object, items))
@@ -2115,122 +2115,6 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             self._make_uint(len(session), bits=8, name=f'{name} name length'),
         )) + bytes(session) + bytes(padding)
 
-    @staticmethod
-    def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', size: 'int', captured: 'int',
-                             wire: 'int', octets: 'bytes' = b'') -> 'Optional[Literal["accept", "refuse"]]':
-        """What Wireshark does with contents breaking their format.
-
-        Args:
-            class_num: Class-Num.
-            c_type: C-Type.
-            size: Octets of the contents, as the Length gives them.
-            captured: Octets the capture holds after the object, or, negated,
-                those of it a cut leaves out.
-            wire: Octets on the wire after the object.
-            octets: The contents and the octets the capture holds after
-                them, through which an EXPLICIT_ROUTE's or RECORD_ROUTE's
-                subobject Lengths step.
-
-        Returns:
-            ``dissect_rsvp_session``, ``dissect_rsvp_hop``,
-            ``dissect_rsvp_error``, ``dissect_rsvp_scope``,
-            ``dissect_rsvp_template_filter``, ``dissect_rsvp_confirm`` and
-            ``dissect_rsvp_hello`` read the fields of a SESSION, an RSVP_HOP,
-            an ERROR_SPEC, a SCOPE, a FILTER_SPEC, a SENDER_TEMPLATE, a
-            RESV_CONFIRM or a HELLO of C-Type 1 or 2,
-            ``dissect_rsvp_label_request`` those of a LABEL_REQUEST of C-Type
-            1, 2 or 3, and ``dissect_rsvp_integrity``,
-            ``dissect_rsvp_time_values``, ``dissect_rsvp_style`` and
-            ``dissect_rsvp_label`` those of an INTEGRITY, a TIME_VALUES, a
-            STYLE or an RSVP_LABEL of C-Type 1, and
-            ``dissect_rsvp_session_attribute`` those of a SESSION_ATTRIBUTE of
-            C-Type 1 or 7 ahead of its Session Name, at their offsets whatever
-            the Length, those of a short object out of the octets after it, and
-            throw at the first the capture does not hold: ``'refuse'`` where it
-            runs past the octets on the wire too (:issue:`3296`), and
-            :obj:`None` where not, as a capture cut stays a short read
-            (:issue:`2880`). ``'accept'`` where the capture holds them, and for
-            other contents. ``dissect_rsvp_error`` reads no field of an
-            ERROR_SPEC of no contents, ``dissect_rsvp_scope`` reads a SCOPE's
-            addresses while the Length leaves octets, the last one whole, and
-            ``dissect_rsvp_template_filter`` reads a FILTER_SPEC or
-            SENDER_TEMPLATE of C-Type 3 as data, to the Length, as
-            ``dissect_rsvp_policy`` reads a POLICY_DATA and
-            ``dissect_rsvp_unknown`` a CHALLENGE, so only a cut inside it is
-            :obj:`None`. ``dissect_rsvp_integrity`` reads an INTEGRITY's
-            Keyed Message Digest by the Length less 20, and throws past the
-            octets on the wire where that is negative but -1, which reads to
-            the end of those captured. ``dissect_rsvp_ro_subobjects`` reads
-            each subobject of an EXPLICIT_ROUTE or RECORD_ROUTE of C-Type 1 at
-            its Type's offsets, stepping by its Length while inside the
-            contents, the same way, and stops at a Length below 1, which it
-            flags, :obj:`None` where the capture holds the fields before it.
-            ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` and
-            ``dissect_rsvp_adspec`` read a FLOWSPEC's, SENDER_TSPEC's or
-            ADSPEC's Integrated Services contents of C-Type 2 the same way, as
-            :meth:`_mimic_intserv_reads` steps through them, :obj:`None` where
-            they flag them.
-
-        """
-        address, flagged = 4 if c_type == 1 else 16, False
-        if class_num == Enum_ClassNum.SESSION and c_type in (1, 2):
-            # NOTE: The Info column's summary of an IPv4 SESSION reads its Port ahead of its other fields.
-            ends = [address + 4] if c_type == 1 else [address, address + 1, address + 2, address + 4]
-        elif class_num == Enum_ClassNum.RSVP_HOP and c_type in (1, 2):
-            ends = [address, address + 4]
-        elif class_num == Enum_ClassNum.INTEGRITY and c_type == 1:
-            # NOTE: The digest's negative length, at a Length below 19, throws past the octets on the wire.
-            ends = [1, 8, 16] if size >= 15 else [1, 8, 16, size + wire + 1]
-        elif class_num == Enum_ClassNum.TIME_VALUES and c_type == 1:
-            ends = [4]
-        elif class_num == Enum_ClassNum.ERROR_SPEC and c_type in (1, 2):
-            ends = [address, address + 1, address + 2, address + 4] if size else []
-        elif class_num == Enum_ClassNum.SCOPE and c_type in (1, 2):
-            # NOTE: ``dissect_rsvp_scope`` reads an address at each multiple of its width below the Length.
-            ends = list(range(address, size + address, address))
-        elif class_num == Enum_ClassNum.STYLE and c_type == 1:
-            ends = [1, 4]
-        elif class_num in (Enum_ClassNum.FILTER_SPEC, Enum_ClassNum.SENDER_TEMPLATE) and c_type in (1, 2, 3):
-            # NOTE: ``summary_template`` reads an IPv4 one's SrcPort ahead of its SrcAddress, and
-            # ``dissect_rsvp_template_filter`` a Flow-label one's contents as data, to the Length.
-            ends = [address + 4] if c_type == 1 else [address, address + 4] if c_type == 2 else [size]
-        elif class_num == Enum_ClassNum.RESV_CONFIRM and c_type in (1, 2):
-            ends = [address]
-        elif class_num == Enum_ClassNum.RSVP_LABEL and c_type == 1:
-            ends = [4]
-        elif class_num == Enum_ClassNum.LABEL_REQUEST and c_type in (1, 2, 3):
-            # NOTE: ``dissect_rsvp_label_request`` reads the L3PID first, then an ATM range's M bit
-            # ahead of the 2 octets holding it, and a Frame Relay range's DLI ahead of its DLCIs.
-            ends = [4] if c_type == 1 else [4, 5, 6, 8, 10, 12] if c_type == 2 else [4, 6, 8, 12]
-        elif class_num == Enum_ClassNum.HELLO and c_type in (1, 2):
-            ends = [4, 8]
-        elif class_num in (Enum_ClassNum.POLICY_DATA, Enum_ClassNum.CHALLENGE) and c_type == 1:
-            ends = [size]
-        elif class_num in (Enum_ClassNum.EXPLICIT_ROUTE, Enum_ClassNum.ROUTE_RECORD) and c_type == 1:
-            explicit, ends, offset = class_num == Enum_ClassNum.EXPLICIT_ROUTE, [], 0
-            while offset < size:
-                type_ = octets[offset] & 0x7F if explicit else octets[offset]
-                ends.extend(offset + end for end in (_EXPLICIT_READS if explicit else _RECORD_READS).get(type_, (3,)))
-                if offset + 1 >= len(octets) or octets[offset + 1] < 1:
-                    flagged = offset + 1 < len(octets)
-                    break
-                offset += octets[offset + 1]
-        elif class_num in (Enum_ClassNum.FLOWSPEC, Enum_ClassNum.SENDER_TSPEC, Enum_ClassNum.ADSPEC) and c_type == 2:
-            ends, flagged = RSVP._mimic_intserv_reads(class_num, size, octets)
-        elif class_num == Enum_ClassNum.SESSION_ATTRIBUTE and c_type in (1, 7):
-            # NOTE: ``dissect_rsvp_session_attribute`` reads an LSP_TUNNEL_RA one's affinities ahead of the rest,
-            # then the Session Name by its Name Length, flagging a NUL ahead of another octet of it.
-            ends = [4, 8, 12, 13, 14, 15, 16] if c_type == 1 else [1, 2, 3, 4]
-            if len(octets) >= ends[-1]:
-                ends.append(ends[-1] + octets[ends[-1] - 1])
-                flagged = bool(octets[ends[-2]:ends[-1]].rstrip(b'\x00').count(0))
-        else:
-            return 'accept'
-        end = next((end for end in ends if end > size + captured), None)
-        if end is None:
-            return None if flagged else 'accept'
-        return 'refuse' if end > size + wire else None
-
     def _read_rsvp_object(self, data: 'bytes', captured: 'int', wire: 'int', after: 'bytes' = b'') -> 'Data_Object':
         """Read an object.
 
@@ -2250,7 +2134,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             ProtocolError: If :attr:`__object__` names a method the class does
                 not have; under :envvar:`PCAPKIT_MIMIC` ``wireshark``, for
                 contents breaking their format, those a cut ends inside by
-                their Length, that :meth:`_mimic_rsvp_contents` refuses.
+                their Length, that
+                :func:`~pcapkit.protocols.application.rsvp.mimic._mimic_rsvp_contents`
+                refuses.
 
         Warns:
             ProtocolWarning: On a parse or a rebuild, as the class docstring
@@ -2262,7 +2148,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         c_type = self._read_rsvp_c_type(class_num, data[3])
         if length % 4:
             report(f'{self.alias}: {self._rsvp_name("Class-Num", class_num)} invalid length: {length}, '
-                   'not a multiple of 4', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   'not a multiple of 4', verdict=engine_verdict(MIMIC_RULES.rsvp))
         contents = data[RSVP_OBJECT_HEADER_LENGTH:]  # type: Data_ObjectContents | bytes
         size = length - RSVP_OBJECT_HEADER_LENGTH
         error = None  # type: Optional[str]
@@ -2281,7 +2167,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             error = f'{self.alias}: {self._rsvp_name("Class-Num", class_num)} invalid length: {length}'
         if error is not None:
             # NOTE: Wireshark reads a short object's fields on out of the octets after it (#3296).
-            report(error, verdict=engine_verdict(_MIMIC_RULES.contents, class_num, c_type, size, captured, wire,
+            report(error, verdict=engine_verdict(MIMIC_RULES.contents, class_num, c_type, size, captured, wire,
                                                  data[RSVP_OBJECT_HEADER_LENGTH:] + after))
         return Data_Object(length=length, class_num=class_num, c_type=c_type, contents=contents)
 
@@ -2341,7 +2227,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             data: The subobject, to the end its Length gives.
             mimic: What the engine mimicked does with the route, as
                 :func:`~pcapkit.utilities.conformance.engine_verdict` gives it,
-                through :meth:`_mimic_rsvp_contents` under Wireshark.
+                through
+                :func:`~pcapkit.protocols.application.rsvp.mimic._mimic_rsvp_contents`
+                under Wireshark.
 
         Returns:
             Parsed subobject; its contents as raw octets for a Type with no format.
@@ -2468,7 +2356,9 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             data: The parameter, to the end its length gives.
             mimic: What the engine mimicked does with the contents, as
                 :func:`~pcapkit.utilities.conformance.engine_verdict` gives it,
-                through :meth:`_mimic_rsvp_contents` under Wireshark.
+                through
+                :func:`~pcapkit.protocols.application.rsvp.mimic._mimic_rsvp_contents`
+                under Wireshark.
 
         Returns:
             Parsed parameter; its data as raw octets for a number given no
@@ -2498,7 +2388,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         # NOTE: ``dissect_rsvp_tspec`` and ``dissect_rsvp_flowspec`` flag a number they give no format (#3359).
         if number not in _INTSERV_READS[class_num]:
             report(f'{self.alias}: {name} parameter {number} unknown to Wireshark', refused=None,
-                   verdict=engine_verdict(_MIMIC_RULES.parameter))
+                   verdict=engine_verdict(MIMIC_RULES.parameter))
         formatted = self._intserv_formatted(class_num, service, number)
         if formatted and words != _INTSERV_WORDS[number]:
             report(f'{self.alias}: {name} parameter {number} invalid length: {words}', verdict=mimic)
@@ -2510,20 +2400,20 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             # NOTE: The composed IS hop count runs from 1 to 255, the bound on IP hop count (RFC 2215 s3.2).
             if number == Enum_IntServParameter.NUMBER_OF_IS_HOPS_composed and not 1 <= count <= 255:
                 report(f'{self.alias}: {name} invalid IS hop count: {count}',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
             return Data_IntegerParameter(value=count, **fields)
         if formatted == 4:
             bandwidth = self._read_intserv_float(data[4:8])
             if not 0.0 <= bandwidth < math.inf or math.copysign(1.0, bandwidth) < 0:
                 report(f'{self.alias}: {name} invalid path bandwidth: {bandwidth!r}',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
             return Data_FloatParameter(value=bandwidth, **fields)
         least = 1.0 if guaranteed else 0.0
         if number == _GUARANTEED_RSPEC:
             rate = self._read_intserv_float(data[4:8])
             if not rate >= 1.0 or math.copysign(1.0, rate) < 0:
                 report(f'{self.alias}: {name} RSpec invalid rate: {rate!r}',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
             return Data_GuaranteedRSpec(rate=rate, slack=int.from_bytes(data[8:12], 'big'), **fields)
         rate, size, peak = (self._read_intserv_float(data[index:index + 4]) for index in (4, 8, 12))
         low, high = int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
@@ -2534,14 +2424,14 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             if not valid or math.copysign(1.0, value) < 0:
                 ruled_out.append(term)
                 report(f'{self.alias}: {name} TSpec invalid {term}: {value!r}',
-                       verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                       verdict=engine_verdict(MIMIC_RULES.rsvp))
         # NOTE: A Guaranteed peak rate is at least the rate (RFC 2212); one its own check rules out is not compared.
         if guaranteed and 'peak rate' not in ruled_out and peak < rate:
             report(f'{self.alias}: {name} TSpec invalid peak rate: {peak!r}, below the rate {rate!r}',
-                   verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   verdict=engine_verdict(MIMIC_RULES.rsvp))
         if not 0 < low <= high:
             report(f'{self.alias}: {name} TSpec invalid minimum policed unit and maximum packet size: '
-                   f'{low}, {high}', verdict=engine_verdict(_MIMIC_RULES.rsvp))
+                   f'{low}, {high}', verdict=engine_verdict(MIMIC_RULES.rsvp))
         return Data_TokenBucketTSpec(rate=rate, bucket_size=size, peak_rate=peak, min_policed_unit=low,
                                      max_packet_size=high, **fields)
 
@@ -2745,54 +2635,6 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
             raise ProtocolError(f'{self.alias}: {name} invalid {key}: {value!r}') from None
 
     @staticmethod
-    def _mimic_intserv_reads(class_num: 'int', size: 'int', octets: 'bytes') -> 'tuple[list[int], bool]':
-        """Where ``dissect_rsvp_flowspec``, ``dissect_rsvp_tspec`` or ``dissect_rsvp_adspec`` reads Integrated
-        Services contents.
-
-        Args:
-            class_num: Class-Num of the object.
-            size: Octets of the contents, as the Length gives them.
-            octets: The contents and the octets the capture holds after them.
-
-        Returns:
-            The octets past each field it reads, in its order, and whether it
-            flags the contents. It reads the message header, then while the
-            Length leaves octets each fragment's header and, to the fragment's
-            length, each parameter's header and the fields it reads of the
-            parameter's number whatever its length, flagging a number it
-            reads none of. For
-            a FLOWSPEC, it flags contents below a message header, or leaving
-            below a fragment header, reading no field of them. For an ADSPEC,
-            it counts the octets left by each parameter's length rather than
-            by the fragment's.
-
-        """
-        flowspec, adspec = class_num == Enum_ClassNum.FLOWSPEC, class_num == Enum_ClassNum.ADSPEC
-        ends, flagged, left, offset = [], False, size - 4, 4  # type: list[int], bool, int, int
-        if flowspec and size < 4:
-            return ends, True
-        ends.extend((1, 4))
-        while left > 0:
-            if flowspec and left < 4:
-                return ends, True
-            ends.extend((offset + 1, offset + 4))
-            if len(octets) < offset + 4:
-                return ends, flagged
-            words, done, left, offset = int.from_bytes(octets[offset + 2:offset + 4], 'big'), 0, left - 4, offset + 4
-            while done < words:
-                ends.extend((offset + 1, offset + 4))
-                if len(octets) < offset + 4:
-                    return ends, flagged
-                reads = _INTSERV_READS[class_num].get(octets[offset])
-                flagged = flagged or reads is None
-                ends.extend(offset + end for end in reads or ())
-                step = int.from_bytes(octets[offset + 2:offset + 4], 'big') + 1
-                done, offset = done + step, offset + step * 4
-                left -= step * 4 if adspec else 0
-            left -= 0 if adspec else words * 4
-        return ends, flagged
-
-    @staticmethod
     def _read_rsvp_c_type(class_num: 'Enum_ClassNum', c_type: 'int') -> 'IntEnum | int':
         """Resolve a C-Type by its class's registry.
 
@@ -2942,27 +2784,3 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         return f'[{kind} {int(code)}]'
 
 
-#: Each site's verdicts, as
-#: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them: Wireshark's
-#: ``dissect_rsvp_msg_tree`` (:file:`epan/dissectors/packet-rsvp.c`) and Scapy 2.8.0's
-#: ``RSVP`` (:file:`scapy/contrib/rsvp.py`), as DPKT has no RSVP (:ref:`mimic-mode-rsvp`).
-#: It stays here rather than in a ``mimic`` module, as its records call ``RSVP``'s
-#: methods (:issue:`4327`).
-_MIMIC_RULES = RuleSet(
-    # A Vers other than 1, which both engines read as 1's.
-    Rule('version', ('wireshark', 'scapy'), 'accept'),
-    # An RSVP Length below the header's, which Wireshark reads as the header alone.
-    Rule('length', 'wireshark', 'accept'),
-    # Integrated Services contents of a version other than 0, which Wireshark makes as 0's.
-    Rule('intserv_version', 'wireshark', 'accept'),
-    # A message breaking a rule, which Wireshark flags none of, and Scapy checks none of.
-    Rule('rsvp', ('wireshark', 'scapy'), 'accept'),
-    # Contents breaking their format, where Wireshark reads silently, or throws at a field past
-    # the octets captured, given what RSVP._mimic_rsvp_contents takes.
-    Rule('contents', 'scapy', 'accept'),  # pylint: disable=protected-access
-    Rule('contents', 'wireshark', RSVP._mimic_rsvp_contents),
-    # A NUL ahead of another octet of a Session Name, and an Integrated Services parameter number
-    # given no format, which Wireshark flags.
-    Rule('name', 'wireshark', 'flag'),
-    Rule('parameter', 'wireshark', 'flag'),
-)

@@ -11,9 +11,11 @@ tables for BGP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
+from pcapkit.protocols.application.bgp.const import BGP_MAX_LENGTH
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
+    from pcapkit.protocols.application.bgpv4.protocol import BGPv4
     from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MIMIC_RULES']
@@ -33,38 +35,118 @@ def _wireshark_classful_length(type_: 'int') -> 'bool':
     return type_ in (Enum_MessageType.OPEN, Enum_MessageType.KEEPALIVE, 6)
 
 
+def _wireshark_orfs(data: 'bytes') -> 'Verdict':
+    """What Wireshark does with octets past the SAFI of a ROUTE-REFRESH message.
+
+    Args:
+        data: The octets.
+
+    Returns:
+        ``'refuse'`` where ``dissect_bgp_route_refresh`` reads them past the
+        message as ORF entries (:rfc:`5291#section-4`), which throws; ``'flag'``
+        where it flags an ORF type, an action or a prefix length; ``'accept'``
+        otherwise.
+
+    """
+    flagged = False
+    offset = 0
+    while offset < len(data):
+        if offset + 4 > len(data):
+            return 'refuse'
+        kind, size = data[offset + 1], int.from_bytes(data[offset + 2:offset + 4], 'big')
+        offset += 4
+        end = offset + size
+        if kind not in (0x40, 0x80):
+            flagged = True
+        while kind in (0x40, 0x80) and offset < end:
+            if offset >= len(data):
+                return 'refuse'
+            action = data[offset] >> 6
+            offset += 1
+            if action == 2:
+                continue
+            if action > 2:
+                flagged = True
+                continue
+            if offset + 7 > len(data):
+                return 'refuse'
+            length = data[offset + 6]
+            if length > 32:
+                flagged = True
+                break
+            offset += 7 + (length + 7) // 8
+            if offset > len(data):
+                return 'refuse'
+        offset = end
+    return 'flag' if flagged else 'accept'
+
+
+def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
+    """What Wireshark does with a message of a Type IANA leaves unassigned or reserves.
+
+    BGP-2 and BGP-3 ask it of a Type they do not assign, Type 5 included.
+
+    Args:
+        type_: Type.
+        length: Length.
+        data: The octets past the header.
+
+    Returns:
+        What ``dissect_bgp_pdu`` does with the three it reads: for Type 6, a
+        dynamic capability message, ``'flag'`` where ``bgp_length_is_valid``
+        flags a Length over 4096, and else as
+        :func:`~pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_items` works out
+        its capabilities; for Type 5 and Type 128, a ROUTE-REFRESH and
+        Cisco's, ``'refuse'`` short of its AFI, subtype and SAFI, which
+        throws, and else as :func:`_wireshark_orfs` works out the octets past
+        them; ``'accept'`` for another Type.
+
+    """
+    # NOTE: Imported here, as the member imports this module.
+    from pcapkit.protocols.application.bgpv4.mimic import \
+        _mimic_bgp_items  # pylint: disable=import-outside-toplevel
+
+    if type_ == 6:
+        return 'flag' if length > BGP_MAX_LENGTH else _mimic_bgp_items(reader, data, 3)
+    if type_ in (5, 128):
+        return 'refuse' if len(data) < 4 else _wireshark_orfs(data[4:])
+    return 'accept'
+
+
 def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
     """What Wireshark does with a message of a Type BGP-2 and BGP-3 do not assign,
     which it reads as BGP-4's, as
-    :meth:`BGPv4._mimic_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._mimic_bgp_message>`
-    works it out (:issue:`3296`)."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
+    :func:`_mimic_bgp_message` works it out (:issue:`3296`)."""
+    # NOTE: Imported here, as the member imports this module. BGP-2 and BGP-3 have no BGP-4 reader
+    # to pass, so an uninitialised one stands in; no verdict reads its state.
     from pcapkit.protocols.application.bgpv4.protocol import \
         BGPv4  # pylint: disable=import-outside-toplevel
 
-    return BGPv4.__new__(BGPv4)._mimic_bgp_message(type_, length, data)  # pylint: disable=protected-access
+    return _mimic_bgp_message(BGPv4.__new__(BGPv4), type_, length, data)
 
 
 def _scapy_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':  # pylint: disable=unused-argument
     """What Scapy 2.8.0 does with a message of a Type BGP-2 and BGP-3 do not assign,
-    as :meth:`BGPv4._scapy_bgp_message <pcapkit.protocols.application.bgpv4.protocol.BGPv4._scapy_bgp_message>`
-    works it out."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
-    from pcapkit.protocols.application.bgpv4.protocol import \
-        BGPv4  # pylint: disable=import-outside-toplevel
+    as :func:`~pcapkit.protocols.application.bgpv4.mimic._scapy_bgp_message` works it out."""
+    # NOTE: Imported here, as the member imports this module.
+    from pcapkit.protocols.application.bgpv4.mimic import \
+        _scapy_bgp_message  # pylint: disable=import-outside-toplevel
 
-    return BGPv4.__new__(BGPv4)._scapy_bgp_message(type_, data)  # pylint: disable=protected-access
+    return _scapy_bgp_message(type_, data)
 
 
 def _wireshark_classful_update(data: 'bytes') -> 'Verdict':
     """What Wireshark does with a BGP-2 or BGP-3 UPDATE, which it reads as BGP-4's, as
-    :meth:`BGPv4._mimic_bgp_update <pcapkit.protocols.application.bgpv4.protocol.BGPv4._mimic_bgp_update>`
-    works it out (:issue:`4214`)."""
-    # NOTE: Imported here, as the member imports this module; uninitialised, as no verdict reads its state.
+    :func:`~pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_update` works it out
+    (:issue:`4214`)."""
+    # NOTE: Imported here, as the member imports this module. BGP-2 and BGP-3 have no BGP-4 reader
+    # to pass, so an uninitialised one stands in; the verdict reads only its absent context.
+    from pcapkit.protocols.application.bgpv4.mimic import \
+        _mimic_bgp_update  # pylint: disable=import-outside-toplevel
     from pcapkit.protocols.application.bgpv4.protocol import \
         BGPv4  # pylint: disable=import-outside-toplevel
 
-    return BGPv4.__new__(BGPv4)._mimic_bgp_update(data)  # pylint: disable=protected-access
+    return _mimic_bgp_update(BGPv4.__new__(BGPv4), data)
 
 
 #: What each engine does with a BGP-2 or BGP-3 message breaking a rule, keyed by

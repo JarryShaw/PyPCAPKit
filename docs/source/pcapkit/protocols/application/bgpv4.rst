@@ -123,9 +123,6 @@ header is:
    .. automethod:: _read_bgp_capabilities
    .. automethod:: _make_bgp_capabilities
    .. automethod:: _read_bgp_capability
-   .. automethod:: _mimic_bgp_capability
-   .. automethod:: _mimic_bgp_notification
-   .. automethod:: _mimic_bgp_items
    .. automethod:: _check_bgp_capability
    .. automethod:: _read_bgp_attributes
    .. automethod:: _make_bgp_attributes
@@ -134,7 +131,6 @@ header is:
    .. automethod:: _bgp_context_width
    .. automethod:: _check_bgp_flags
    .. automethod:: _read_bgp_attribute
-   .. automethod:: _mimic_bgp_attribute
    .. automethod:: _check_bgp_attribute
    .. automethod:: _check_bgp_attributes
    .. automethod:: _make_bgp_value
@@ -148,25 +144,10 @@ header is:
    .. automethod:: _check_bgp_size
    .. automethod:: _make_bgp_octets
    .. automethod:: _bgp_name
-   .. automethod:: _mimic_bgp_message
-   .. automethod:: _mimic_bgp_update
-   .. automethod:: _mimic_bgp_path
 
 A whole message after the first in a TCP segment is a further BGPv4 layer, as
 :ref:`bgp-messages-in-one-segment` has it: an UPDATE followed by a KEEPALIVE reads
 ``TCP:BGP-4:BGP-4``.
-
-Auxiliary Functions
--------------------
-
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_prefixes
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_as_width
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_as_path
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_mp_reach
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_mp_unreach
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._wireshark_orfs
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._scapy_capability
-.. autofunction:: pcapkit.protocols.application.bgpv4.protocol._scapy_attribute
 
 .. _mimic-mode-bgpv4:
 
@@ -769,7 +750,7 @@ the value breaks is judged as that engine reads it.
        :class:`~pcapkit.protocols.application.bgp.protocol.BGPContext` gives,
        as the ``bgp_asn_len`` preference sets them; without it, those
        ``heuristic_as2_or_4_from_as_path`` guesses for each AS_PATH, as
-       :func:`~pcapkit.protocols.application.bgpv4.protocol._wireshark_as_width`
+       :func:`~pcapkit.protocols.application.bgpv4.mimic._wireshark_as_width`
        works out, the AS_PATH being kept as raw octets where its segments at
        them do not end at its end, which Wireshark flags with
        ``ei_bgp_attr_as_path_as_len_err``, and an empty one's two, as unset;
@@ -1121,3 +1102,27 @@ fields of each BGP-4 message, are the family's, on :ref:`its page <bgp-constants
 
 .. autodata:: pcapkit.protocols.application.bgpv4.const.BGP_SCAPY_EXTENDED_COMMUNITY_FIXED
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.bgpv4.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.bgpv4.mimic.MIMIC_RULES
+   :no-value:
+
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_notification
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_capability
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_items
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_attribute
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_update
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._mimic_bgp_path
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._wireshark_prefixes
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._wireshark_as_width
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._wireshark_as_path
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._wireshark_mp_reach
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._wireshark_mp_unreach
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._scapy_capability
+.. autofunction:: pcapkit.protocols.application.bgpv4.mimic._scapy_attribute

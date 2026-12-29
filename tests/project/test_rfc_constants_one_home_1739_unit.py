@@ -500,8 +500,11 @@ UNRELATED = {
                                                    'and RFC 4271 section 4.3), and the 16 and 24 '
                                                    'bits of the network number of a class B and a '
                                                    'class C address (RFC 791 section 3.2)'),
-    'pcapkit/protocols/application/bgp/mimic.py': ((6,), 'the message Type 6, whose Length Wireshark '
-                                                   'flags'),
+    'pcapkit/protocols/application/bgp/mimic.py': ((6, 32), 'the message Type 6, whose Length '
+                                                   'Wireshark flags and which it reads as a '
+                                                   'dynamic capability message, the Action bits '
+                                                   'and Length octet of an Address Prefix ORF '
+                                                   'entry, and the 32 bits of an IPv4 prefix'),
     'pcapkit/protocols/application/bgp/protocol.py': ((65535,), 'the 16-bit AFI of an ADD-PATH family '
                                                       '(RFC 4760 section 3)'),
     'pcapkit/protocols/application/bgpv2/protocol.py': ((6,), 'the Authentication Data at octet 6 '
@@ -521,7 +524,13 @@ UNRELATED = {
                                                      'next hop of 16 or 32 (RFC 2545 section 3), and '
                                                      'the extended community subtypes 6 to 9 Scapy '
                                                      'reads by a class'),
-    'pcapkit/protocols/application/bgpv4/protocol.py': ((6, 9, 12, 16, 20, 32, 65535),
+    'pcapkit/protocols/application/bgpv4/mimic.py': ((6, 16, 20, 32), 'the Maximum Length octet at '
+                                                     'octet 6 of an Address Prefix ORF entry, an '
+                                                     'IPv6 next hop of 16 or 32 octets with its '
+                                                     'link-local half at octet 20 (RFC 2545 '
+                                                     'section 3), and the 32 bits of an IPv4 '
+                                                     'prefix'),
+    'pcapkit/protocols/application/bgpv4/protocol.py': ((6, 9, 12, 16, 32, 65535),
                                                         'the message Type 6 Wireshark reads as a '
                                                         'dynamic capability message, the BGP '
                                                         'Identifier and Opt Parm Len at octets 5 to '
@@ -534,8 +543,7 @@ UNRELATED = {
                                                         'community (RFC 8092 section 3), the Action '
                                                         'bits and the Maximum Length and Length '
                                                         'octets of an Address Prefix ORF entry, an '
-                                                        'IPv6 next hop of 16 or 32 octets with its '
-                                                        'link-local half at octet 20 (RFC 2545 '
+                                                        'IPv6 next hop of 16 or 32 octets (RFC 2545 '
                                                         'section 3), the 32 bits of an IPv4 prefix, '
                                                         'the IP versions of an address family and '
                                                         'the two-octet attribute length the '
@@ -694,6 +702,10 @@ UNRELATED = {
                                                     '4.4.1), and the octets past each field '
                                                     'Wireshark reads of a subobject or of an '
                                                     'Integrated Services parameter'),
+    'pcapkit/protocols/application/rsvp/mimic.py': ((6, 12, 16), 'the octets past each field '
+                                                    'Wireshark reads of an object, the 16 octets of '
+                                                    'an IPv6 address among them (RFC 2205 appendix '
+                                                    'A)'),
     'pcapkit/protocols/application/rsvp/protocol.py': ((6, 12, 16, 20, 24),
                                                        'the IP version of the IPv6 address a C-Type 2 '
                                                        'object holds, and its 16 octets (RFC 2205 '

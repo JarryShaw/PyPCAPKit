@@ -145,7 +145,6 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _make_obj_hello
    .. automethod:: _make_obj_challenge
    .. automethod:: _make_obj_session_attribute
-   .. automethod:: _mimic_rsvp_contents
    .. automethod:: _read_rsvp_object
    .. automethod:: _make_rsvp_object
    .. automethod:: _read_rsvp_subobject
@@ -158,7 +157,6 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _intserv_formatted
    .. automethod:: _read_intserv_float
    .. automethod:: _make_intserv_float
-   .. automethod:: _mimic_intserv_reads
    .. automethod:: _read_rsvp_c_type
    .. automethod:: _rsvp_fits
    .. automethod:: _read_rsvp_address
@@ -355,6 +353,19 @@ Constants
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_OBJECT_HEADER_LENGTH
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_MAX_PRIORITY
 .. autodata:: pcapkit.protocols.application.rsvp.const.RSVP_INTSERV_VERSION
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.rsvp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.rsvp.mimic.MIMIC_RULES
+   :no-value:
+
+.. autofunction:: pcapkit.protocols.application.rsvp.mimic._mimic_rsvp_contents
+.. autofunction:: pcapkit.protocols.application.rsvp.mimic._mimic_intserv_reads
 
 .. _mimic-mode-rsvp:
 
