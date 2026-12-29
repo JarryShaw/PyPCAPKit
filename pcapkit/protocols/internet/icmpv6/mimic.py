@@ -18,7 +18,8 @@ from pcapkit.corekit.schema.der import der_size
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
-from pcapkit.utilities.contextvars import (scapy_nd_cut_list, scapy_nd_list_end, scapy_nd_to_length,
+from pcapkit.utilities.contextvars import (scapy_nd_cut_list, scapy_nd_list_end,
+                                           scapy_nd_option_reader, scapy_nd_to_length,
                                            scapy_reads_captured)
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from typing import Any, Callable, Literal, Optional, Type
 
     from pcapkit.corekit.fields.collections import LengthMismatch
+    from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
     from pcapkit.protocols.internet.icmpv6.schema import \
         AddressRegistrationOption as Schema_AddressRegistrationOption
@@ -34,6 +36,12 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.icmpv6.schema import NDOption, NDOptionField
 
 __all__ = ['MIMIC_RULES', 'nd_option_length_mimic']
+
+
+#: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
+#: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,
+#: and the compression pointers it follows in one name before taking them as looping.
+_WIRESHARK_MAX_DNAME_LEN = 255
 
 
 def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
@@ -95,7 +103,9 @@ def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthM
         :class:`~pcapkit.protocols.internet.icmpv6.schema.UnknownOption` that
         ``NDOptionField._read_by_length`` reads it as (:issue:`3545`).
 
-    .. versionadded:: 1.13.0
+    .. versionadded:: 1.10.0
+
+    .. versionchanged:: 1.13.0
 
        Moved here from :mod:`pcapkit.protocols.internet.icmpv6.schema` (:issue:`4338`).
 
@@ -377,6 +387,68 @@ def _scapy_list_past(option: 'NDOption', left: 'int') -> 'bool':
     return (option.type in (Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
                             Enum_NDOption.Target_Address_List)
             and option.length * 8 > left)
+
+
+def _scapy_carries_cut(packet: 'dict[str, Any]', listed: 'bool', refusals: 'Optional[dict[int, bool]]') -> 'bool':
+    """Whether an ND option of a message a frame holds reads as cut where the data ends, as Scapy 2.8.0 reads it.
+
+    Args:
+        packet: Option unpacked so far.
+        listed: Whether it is an RDNSS or Address List option.
+        refusals: What ``_scapy_refusals`` records.
+
+    Returns:
+        Whether it is read through
+        :func:`~pcapkit.corekit.schema.short_read.carry_cut`, for
+        :meth:`NDOption.pre_unpack
+        <pcapkit.protocols.internet.icmpv6.schema.NDOption.pre_unpack>`: in a
+        message the capture cuts read as the octets captured (:issue:`3450`),
+        past the whole addresses of an address list while a trial reads them
+        (:issue:`3498`), or as an address list read again to its Length
+        (:issue:`3527`).
+
+    """
+    held = scapy_nd_option_reader.get() is not None and refusals is not None
+    again = not scapy_reads_captured.get() and _capture_cut(packet) and listed
+    return bool(scapy_nd_cut_list.get() or held or again)
+
+
+def _unpack_like_scapy(layer: 'ICMPv6', unpack: 'Callable[..., Data_ICMPv6]', length: 'Optional[int]',
+                       whole: 'bool', **kwargs: 'Any') -> 'Data_ICMPv6':
+    """Parse an ND message as Scapy 2.8.0 does, for :meth:`ICMPv6.unpack
+    <pcapkit.protocols.internet.icmpv6.protocol.ICMPv6.unpack>`.
+
+    A trial parse reads the options as Scapy does where the octets are whole. A trial
+    kept hands its warnings on, as ``unpack`` does, so a rebuild reports them once
+    (:issue:`2711`). A trial refused drops them, and the message is parsed again from its
+    first octet, reading only the octets captured where they fall short of ``length``.
+
+    Args:
+        layer: The ICMPv6 layer parsing.
+        unpack: Its parent class's ``unpack``, bound to it.
+        length: Length of packet data.
+        whole: Whether the octets captured hold ``length`` of them.
+        **kwargs: As ``unpack`` takes them.
+
+    Returns:
+        Parsed packet data.
+
+    """
+    header = layer.__header__
+    with hold_warnings(hand_on=True) as trial:
+        with scoped_set(scapy_nd_option_reader,
+                        (lambda option: layer._read_nd_options([option])) if whole else None):  # pylint: disable=protected-access
+            try:
+                with CaughtByCaller(ProtocolError):
+                    return unpack(length, **dict(kwargs, __packet__=dict(kwargs.get('__packet__') or {})))
+            except ProtocolError:
+                trial.discard = True
+    layer.__header__ = header
+    layer._file.seek(0)  # pylint: disable=protected-access
+    if whole:
+        return unpack(length, **kwargs)
+    with scoped_set(scapy_reads_captured, False):
+        return unpack(length, **kwargs)
 
 
 #: contextvars.ContextVar[list[int] | None]: The stream positions the options

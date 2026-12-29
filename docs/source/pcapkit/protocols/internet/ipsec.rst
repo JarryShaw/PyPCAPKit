@@ -17,6 +17,16 @@ Security (IPsec) protocol family [*]_, e.g.
 
    .. automethod:: id
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.ipsec.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.ipsec.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPsec

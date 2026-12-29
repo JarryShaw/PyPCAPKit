@@ -614,6 +614,16 @@ Data Models
    :members:
    :show-inheritance:
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.internet.esp.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.internet.esp.mimic.MIMIC_RULES
+   :no-value:
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPsec

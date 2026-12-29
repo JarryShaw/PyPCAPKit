@@ -248,7 +248,6 @@ from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
@@ -7054,7 +7053,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             # NOTE: Wireshark's ``dissect_hip_tlv`` lists every ID a Length holds, and counts none.
             nonconforming(f'HIPv{version}: [ParamNo {code}] invalid format: {len(ids)} {name}s, '
                           f'more than {ID_LIST_LIMIT}', mimic=engine_verdict(MIMIC_RULES.id_list))
-        if not drop or config.MIMIC == 'wireshark':
+        if not drop or engine_verdict(MIMIC_RULES.id_list_kept) == 'whole':
             return tuple(ids), b''
         return (tuple(ids[:ID_LIST_LIMIT]),
                 b''.join(int(item).to_bytes(2, 'big') for item in ids[ID_LIST_LIMIT:]))

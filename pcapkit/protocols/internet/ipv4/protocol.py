@@ -93,7 +93,7 @@ from pcapkit.protocols.internet.ipv4.data import ToSField as Data_ToSField
 from pcapkit.protocols.internet.ipv4.data import TROption as Data_TROption
 from pcapkit.protocols.internet.ipv4.data import TSOption as Data_TSOption
 from pcapkit.protocols.internet.ipv4.data import UnassignedOption as Data_UnassignedOption
-from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES
+from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES, _scapy_ah_options
 from pcapkit.protocols.internet.ipv4.schema import EOOLOption as Schema_EOOLOption
 from pcapkit.protocols.internet.ipv4.schema import ESECOption as Schema_ESECOption
 from pcapkit.protocols.internet.ipv4.schema import IPv4 as Schema_IPv4
@@ -600,7 +600,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         # NOTE: Wireshark flags a Total Length, which counts the header (RFC 791 s3.1), past the octets on the wire,
         # counted as for IPv6's Payload Length, and bounds those of the layers inside by them (#3531, #3537).
-        framing = framing_length(self, len(self), length) if config.MIMIC == 'wireshark' else None
+        framing = framing_length(self, len(self), length) if engine_verdict(MIMIC_RULES.framing) == 'framed' else None
         if framing is not None and ipv4.len > framing:
             nonconforming(f'{self.alias}: Total Length {ipv4.len} exceeds the framing length of {framing} octets')
 
@@ -2859,7 +2859,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         """
         info = self._info
-        scapy = config.MIMIC == 'scapy'
+        scapy = engine_verdict(MIMIC_RULES.ah_input) == 'zero_mutable_fields'
         if (info.offset or info.flags.mf) and not scapy:
             raise ProtocolError(f'{self.alias}: fragment; the ICV covers the reassembled '
                                 f'datagram (RFC 4302 s3.4.1)', quiet=True)
@@ -2874,7 +2874,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
                      Enum_OptionNumber.E_SEC, Enum_OptionNumber.CIPSO, Enum_OptionNumber.RTRALT,
                      Enum_OptionNumber.SDB)
         if scapy:
-            self._ah_scapy_options(header, {kind & 0b11111 for kind in immutable})
+            _scapy_ah_options(header, {kind & 0b11111 for kind in immutable})
         else:
             offset = IPV4_HEADER_LEN
             for kind, option in info.get('options', OrderedMultiDict()).items(multi=True):
@@ -2895,26 +2895,3 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
         data = self._data
         rest = (data[hdr_len:] if scapy else data[hdr_len:total]) if len(data) >= total else None
         return bytes(header), rest, cast('IPv4Address', ipaddress.ip_address(dst))
-
-    @staticmethod
-    def _ah_scapy_options(header: 'bytearray', immutable: 'set[int]') -> 'None':
-        """Zero the options as Scapy reads them, for :meth:`_ah_input` under ``'scapy'``.
-
-        ``IPOption.dispatch_hook`` in Scapy's :file:`scapy/layers/inet.py`
-        reads an option by its number, and the options field through to the
-        header's end, so ``zero_mutable_fields`` zeroes each by its number.
-
-        Args:
-            header: The header, zeroed in place.
-            immutable: Numbers of the options kept.
-
-        """
-        offset, end = IPV4_HEADER_LEN, len(header)
-        single = (Enum_OptionNumber.EOOL, Enum_OptionNumber.NOP)
-        while offset < end:
-            number = header[offset] & 0b11111
-            size = max(header[offset + 1], 2) if number not in single and offset + 1 < end else 1
-            size = min(size, end - offset)
-            if number not in immutable:
-                header[offset:offset + size] = bytes(size)
-            offset += size

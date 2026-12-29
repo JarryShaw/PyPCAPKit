@@ -266,7 +266,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``IPOption_LSRR`` and ``IPOption_SSRR`` extend, and of
        ``IPOption_Timestamp`` is a plain ``ByteField`` (:file:`scapy/layers/inet.py`)
    * - IPv4, an option's Length,
-       :func:`~pcapkit.protocols.internet.ipv4.schema.option_length_mimic`
+       :func:`~pcapkit.protocols.internet.ipv4.mimic.option_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`791#section-3.1`)
    * -
@@ -295,6 +295,13 @@ Header Schemas
 --------------
 
 .. module:: pcapkit.protocols.internet.ipv4.schema
+
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.internet.ipv4.schema.option_length_mimic``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.internet.ipv4.mimic.option_length_mimic`
+   (:issue:`4338`).
 
 .. versionremoved:: 1.6.0
 
@@ -421,8 +428,6 @@ Auxiliary Functions
 ~~~~~~~~~~~~~~~~~~~
 
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length
-.. autofunction:: pcapkit.protocols.internet.ipv4.schema.option_length_mimic
-
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.takes_rest
 
 .. autofunction:: pcapkit.protocols.internet.ipv4.schema.quick_start_option_length
@@ -575,6 +580,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.ipv4.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.ipv4.mimic.option_length_mimic
 
 .. rubric:: Footnotes
 

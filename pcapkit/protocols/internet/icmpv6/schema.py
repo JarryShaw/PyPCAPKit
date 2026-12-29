@@ -25,9 +25,10 @@ from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_O
                                                      SEND_OPTIONS_OFFSET)
 from pcapkit.protocols.internet.icmpv6.mimic import (MIMIC_RULES, _capture_cut,
                                                      _scapy_address_length, _scapy_capture_cut,
-                                                     _scapy_list_past, _scapy_octets_held,
-                                                     _scapy_octets_left, _scapy_read_by_length,
-                                                     _scapy_read_to_length, nd_option_length_mimic)
+                                                     _scapy_carries_cut, _scapy_list_past,
+                                                     _scapy_octets_held, _scapy_octets_left,
+                                                     _scapy_read_by_length, _scapy_read_to_length,
+                                                     nd_option_length_mimic)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict
@@ -1261,10 +1262,8 @@ class NDOption(EnumSchema[Enum_NDOption]):
         its frame declares (:issue:`3527`).
 
         """
-        held = scapy_nd_option_reader.get() is not None and _scapy_refusals.get() is not None
-        again = (not scapy_reads_captured.get() and _capture_cut(packet)
-                 and issubclass(cls, (AddressListOption, RDNSSOption)))
-        if not frame_depth.get() or scapy_nd_cut_list.get() or held or again:
+        if not frame_depth.get() or _scapy_carries_cut(packet, issubclass(cls, (AddressListOption, RDNSSOption)),
+                                                         _scapy_refusals.get()):
             carry_cut(packet)
 
 

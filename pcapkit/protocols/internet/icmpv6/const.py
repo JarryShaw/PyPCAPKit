@@ -339,9 +339,3 @@ SPARE_BITS = {
     'RDNSSOption': {'reserved': None},
     'DNSSLOption': {'reserved': None},
 }
-
-
-#: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
-#: (:file:`epan/dissectors/packet-dns.c`) writes a name into, its NUL included,
-#: and the compression pointers it follows in one name before taking them as looping.
-_WIRESHARK_MAX_DNAME_LEN = 255

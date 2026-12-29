@@ -15,9 +15,9 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import carry_cut
-from pcapkit.protocols.internet.ipv6_route.mimic import MIMIC_RULES
+from pcapkit.protocols.internet.ipv6_route.mimic import (MIMIC_RULES, ipv6_route_scapy_tail,
+                                                         srh_tlv_length_mimic)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import anomalous, engine_verdict
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -120,40 +120,6 @@ def ipv6_route_header_length(hdr_ext_len: 'int') -> 'int':
     return ext_len_to_octets(hdr_ext_len)
 
 
-def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, held: 'Optional[int]' = None) -> 'int':
-    """Octets of an IPv6-Route header that Scapy 2.8.0 hands to the next layer.
-
-    Scapy 2.8.0's :file:`scapy/layers/inet6.py` reads every routing type but a
-    Segment Routing Header as ``IPv6ExtHdrRouting``, whose
-    ``IP6ListField.getfield`` reads ``8 * Hdr Ext Len`` octets as whole 16-octet
-    addresses and leaves a remainder short of one to the payload. So under
-    :data:`~pcapkit.utilities.config.MIMIC` set to ``'scapy'`` an odd
-    ``Hdr Ext Len`` leaves the next layer the header's last eight octets
-    (:issue:`3380`, :issue:`3405`), and where the octets end before them, those
-    past the whole addresses they hold (:issue:`3398`).
-    ``IPv6ExtHdrSegmentRouting`` reads a Segment Routing Header by its own
-    fields.
-
-    Args:
-        hdr_ext_len: raw ``Hdr Ext Len`` field value, as read off the wire.
-        type: Routing type.
-        held: Octets of the header, and of what follows it, that the data
-            holds; :obj:`None` for the whole header.
-
-    Returns:
-        For such a header, the octets ``Hdr Ext Len`` declares past those Scapy
-        reads, ``8`` where ``held`` reaches the last eight or is short of the
-        eight fixed octets, which Scapy cannot read. ``0`` otherwise.
-
-    """
-    if config.MIMIC != 'scapy' or not hdr_ext_len % 2 or type == Enum_Routing.Segment_Routing_Header:
-        return 0
-    total = ipv6_route_header_length(hdr_ext_len)
-    if held is None or held < 8:
-        return 8
-    return total - 8 - (min(held, total) - 8) // 16 * 16
-
-
 def srh_tlv_length(tlv: 'Schema') -> 'int':
     """Return the octets a Segment Routing Header TLV takes, as its ``Length`` declares them.
 
@@ -172,27 +138,6 @@ def srh_tlv_length(tlv: 'Schema') -> 'int':
     return cast('int', tlv['len']) + 2
 
 
-def srh_tlv_length_mimic(engine: 'str', tlv: 'Schema',  # pylint: disable=unused-argument
-                         mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
-                         ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with a TLV whose ``Length`` disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        tlv: TLV unpacked schema, by its fields.
-        mismatch: How its ``Length`` disagrees with them.
-
-    Returns:
-        As :ref:`mimic-mode-ipv6-route` lists for an HMAC TLV, the one whose
-        fields a ``Length`` can disagree with: Wireshark flags it, and DPKT and
-        Scapy read it silently.
-
-    .. versionadded:: 1.13.0
-
-    """
-    return None if engine == 'wireshark' else 'accept'
-
-
 def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     """Selector function for :attr:`IPv6_Route.data` field.
 
@@ -203,7 +148,7 @@ def ipv6_route_data_selector(pkt: 'dict[str, Any]') -> 'Field':
         A :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
         :class:`~pcapkit.protocols.internet.ipv6_route.schema.RoutingType`
         instance based on :attr:`IPv6_Route.type <pcapkit.protocols.internet.ipv6_route.schema.IPv6_Route.type>`,
-        short of the octets :func:`ipv6_route_scapy_tail` leaves the next
+        short of the octets :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail` leaves the next
         layer.
 
     """
@@ -345,7 +290,7 @@ class RPL(RoutingType, code=Enum_Routing.RPL_Source_Route_Header):
         length=lambda pkt: pkt['__length__'] - max(pkt['pad']['pad_len'] - pkt['__rpl_tail__'], 0),
     )
     #: Padding, short of the octets
-    #: :func:`~pcapkit.protocols.internet.ipv6_route.schema.ipv6_route_scapy_tail`
+    #: :func:`~pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail`
     #: leaves the next layer.
     padding: 'bytes' = PaddingField(length=lambda pkt: max(pkt['pad']['pad_len'] - pkt['__rpl_tail__'], 0))
 

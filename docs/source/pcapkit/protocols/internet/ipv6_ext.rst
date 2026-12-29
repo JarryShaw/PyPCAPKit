@@ -267,6 +267,13 @@ Header Schemas
 
 .. module:: pcapkit.protocols.internet.ipv6_ext.schema
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.internet.ipv6_ext.schema.option_length_mimic``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.internet.ipv6_ext.mimic.option_length_mimic`
+   (:issue:`4338`).
+
 .. versionremoved:: 1.6.0
 
    ``pcapkit.protocols.schema.internet.ipv6_ext`` and
@@ -312,6 +319,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.ipv6_ext.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.ipv6_ext.mimic.option_length_mimic
 
 .. rubric:: Footnotes
 

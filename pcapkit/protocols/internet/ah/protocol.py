@@ -57,10 +57,11 @@ from pcapkit.corekit.ipsec import IntegritySuite, extend_sequence, split_sequenc
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.protocols.internet.ah.data import AH as Data_AH
 from pcapkit.protocols.internet.ah.schema import AH as Schema_AH
+from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
@@ -288,7 +289,7 @@ class AHAssociation:
             raise ProtocolError(f'AH: invalid sequence number: {seq!r} does not fit in 32 bits')
         if not self.esn:
             return seq
-        if config.MIMIC == 'scapy':
+        if engine_verdict(MIMIC_RULES.esn) == 'as_is':
             return (self.seqh << 32) | seq
         return extend_sequence(seq, top=self.__seq__, window=self.window)
 

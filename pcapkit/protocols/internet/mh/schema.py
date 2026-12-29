@@ -62,6 +62,7 @@ from pcapkit.corekit.schema.entries import item_list_length
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
+from pcapkit.protocols.internet.mh.mimic import ani_suboption_length_mimic, option_length_mimic
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -615,77 +616,6 @@ def option_length(option: 'Schema') -> 'int':
     if code in (Enum_Option.Multicast_Mobility_Option, Enum_Option.Multicast_Acknowledgement_Option):
         return length * 4 + 4
     return length + 2
-
-
-def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with a mobility option whose ``Option Length`` disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its ``Option Length`` disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode-mh` lists for each engine: Wireshark
-        flags a long one and refuses a short one, but for a few types, and
-        Scapy frames an option its classes fix the fields of by them
-        (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    code = option['type']
-    if engine == 'wireshark':
-        # NOTE: ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for these types; the
-        # others are marked as not dissected, as unset.
-        if not (Enum_Option.PadN <= code <= Enum_Option.Local_Mobility_Anchor_Address_Option
-                or Enum_Option.Redirect_Capability_Mobility_Option <= code <= Enum_Option.Access_Network_Identifier
-                or code == Enum_Option.Delegated_Mobile_Network_Prefix):
-            return None
-        if mismatch.declared > mismatch.fields:
-            return 'accept' if code in (Enum_Option.MN_ID_OPTION_TYPE, Enum_Option.GRE_Key_Option,
-                                        Enum_Option.Redirect_Mobility_Option) else None
-        if code == Enum_Option.MN_ID_OPTION_TYPE:
-            return 'accept'
-        return None if code in (Enum_Option.Care_of_Test, Enum_Option.Delegated_Mobile_Network_Prefix) else 'refuse'
-    # NOTE: ``moboptcls`` maps these types to classes of fixed fields, the others to ones sized by
-    # ``olen`` or to ``MIP6OptUnknown``.
-    if engine == 'scapy':
-        return 'fields' if mismatch.fields <= mismatch.left and code in (
-            Enum_Option.Binding_Refresh_Advice, Enum_Option.Alternate_Care_of_Address, Enum_Option.Nonce_Indices,
-            Enum_Option.Authorization_Data, Enum_Option.Mobile_Network_Prefix_Option,
-            Enum_Option.Mobility_Header_Link_Layer_Address_option, Enum_Option.MESG_ID_OPTION_TYPE,
-            Enum_Option.CGA_Parameters_Request, Enum_Option.Care_of_Test_Init,
-        ) else 'accept'
-    return None
-
-
-def ani_suboption_length_mimic(engine: 'str', suboption: 'Schema',
-                               mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
-                               ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an ANI sub-option whose length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        suboption: Sub-option unpacked schema, by its fields.
-        mismatch: How its length disagrees with them.
-
-    Returns:
-        ``'fields'`` for a Network-Identifier or Geo-Location sub-option under
-        Wireshark, as ``dissect_pmip6_opt_acc_net_id`` reads them by their
-        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode-mh` lists
-        (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    if engine == 'wireshark' and suboption['type'] in (Enum_ANISuboption.Network_Identifier,
-                                                       Enum_ANISuboption.Geo_Location):
-        return 'fields'
-    return None
 
 
 def fid_suboption_length(suboption: 'Schema') -> 'int':
