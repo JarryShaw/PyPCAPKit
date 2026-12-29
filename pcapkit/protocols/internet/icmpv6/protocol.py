@@ -176,7 +176,7 @@ from pcapkit.protocols.internet.icmpv6.data import TrustAnchorOption as Data_Tru
 from pcapkit.protocols.internet.icmpv6.data import Unknown as Data_Unknown
 from pcapkit.protocols.internet.icmpv6.data import UnknownOption as Data_UnknownOption
 from pcapkit.protocols.internet.icmpv6.data import UsePrefixPart as Data_UsePrefixPart
-from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES
+from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES, _wireshark_additional_data
 from pcapkit.protocols.internet.icmpv6.schema import AddressListOption as Schema_AddressListOption
 from pcapkit.protocols.internet.icmpv6.schema import \
     AddressRegistrationOption as Schema_AddressRegistrationOption
@@ -271,9 +271,7 @@ from pcapkit.protocols.internet.icmpv6.schema import TimestampOption as Schema_T
 from pcapkit.protocols.internet.icmpv6.schema import TrustAnchorOption as Schema_TrustAnchorOption
 from pcapkit.protocols.internet.icmpv6.schema import Unknown as Schema_Unknown
 from pcapkit.protocols.internet.icmpv6.schema import UnknownOption as Schema_UnknownOption
-from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun,
-                                                      _wireshark_additional_data,
-                                                      duplicate_address_edar,
+from pcapkit.protocols.internet.icmpv6.schema import (_mldv2_record_overrun, duplicate_address_edar,
                                                       fmipv6_message_present, nd_option_octets)
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes

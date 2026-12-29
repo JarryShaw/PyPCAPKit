@@ -23,9 +23,10 @@ from pcapkit.protocols.internet.icmpv6.const import (DUPLICATE_ADDRESS_OPTIONS_O
                                                      FMIPV6_OPTIONS_OFFSET, MIPV6_FIXED_LENGTH,
                                                      MLD_FIXED_LENGTH, ND_OPTIONS_OFFSET,
                                                      SEND_OPTIONS_OFFSET)
+from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES, nd_option_length_mimic
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.contextvars import frame_depth, scapy_nd_option_reader, scapy_reads_captured
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
@@ -374,7 +375,7 @@ def icmpv6_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     cut = not frame_depth.get() or fixed is not None and length < fixed - 4
     # NOTE: So does, under scapy, a Node Information message they declare short of its Nonce's end, as Scapy 2.8.0
     # reads a short Nonce (#3753).
-    cut = cut or (config.MIMIC == 'scapy' and length < 12
+    cut = cut or (engine_verdict(MIMIC_RULES.nonce_declared) == 'cut' and length < 12
                   and type in (Enum_Type.ICMP_Node_Information_Query, Enum_Type.ICMP_Node_Information_Response))
     packet = carry_cut({}) if cut else {}
     return SchemaField(length=length, schema=schema, packet=packet)
@@ -409,7 +410,7 @@ def mldv2_query_present(pkt: 'dict[str, Any]') -> 'bool':
     """
     if 'ext' in pkt:
         return pkt['ext'] is not None
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.mld_query_version) == 'captured':
         outer = cast('dict[str, Any]', pkt.get('__packet__') or {})
         return _scapy_octets_held(outer, 'data', cast('int', pkt['__length__'])) >= 4
     return pkt['__length__'] >= 4
@@ -473,7 +474,7 @@ def mldv2_source_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.mld_sources) == 'whole':
         return min(length, _scapy_octets_left(pkt, 'ext') // 16 * 16)
     if _message_held(pkt):
         return min(length, max(cast('int', pkt['__length__']), 0) // 16 * 16)
@@ -507,7 +508,7 @@ def mldv2_record_source_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = cast('int', pkt['num_sources']) * 16
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.mld_sources) == 'whole':
         return min(length, _scapy_octets_left(pkt, 'records') // 16 * 16)
     # NOTE: A record whose fields ahead of the sources overrun the message is no count past it (#3433).
     if _message_held(pkt) and cut_at(pkt) is None:
@@ -552,7 +553,7 @@ def mldv2_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
     .. versionadded:: 1.10.0
 
     """
-    scapy = config.MIMIC == 'scapy'
+    scapy = engine_verdict(MIMIC_RULES.mld_aux_data) == 'octets'
     # NOTE: Scapy 2.8.0 counts the Aux Data Len in octets (#3435).
     length = cast('int', pkt['aux_data_len']) * (1 if scapy else 4)
     short = len(pkt['sources']) < cast('int', pkt['num_sources'])
@@ -660,37 +661,7 @@ def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
         (:issue:`3450`).
 
     """
-    return config.MIMIC == 'scapy' and _capture_cut(pkt) and scapy_reads_captured.get()
-
-
-def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
-    """Octets of an MLDv2 Report's Additional Data that Wireshark reads a record past the end of.
-
-    Args:
-        data: Octets of a Report the data holds whole, past the 8 ahead of
-            its records: the records and the Additional Data
-            (:rfc:`9777#section-5.2.12`).
-        count: Number of Records.
-
-    Returns:
-        The octets past the ``count`` records ``dissect_mldrv2`` reads, as it
-        reads records on to the end of the message whatever Number of Records
-        counts, where a field of one past them runs past ``data``, ending the
-        frame "Malformed Packet"; otherwise ``-1`` (:issue:`3434`).
-
-    """
-    offset, length, index, start = 0, len(data), 0, -1
-    while offset < length:
-        if index == count:
-            start = offset
-        # NOTE: The 20 octets ahead of a record's sources (RFC 9777 section 5.2).
-        end = offset + 20
-        if end <= length:
-            end += 16 * int.from_bytes(data[offset + 2:offset + 4], 'big') + 4 * data[offset + 1]
-        if end > length:
-            return length - start if index >= count else -1
-        offset, index = end, index + 1
-    return -1
+    return engine_verdict(MIMIC_RULES.nd_captured) == 'captured' and _capture_cut(pkt) and scapy_reads_captured.get()
 
 
 def _mldv2_record_overrun(data: 'bytes', count: 'int') -> 'tuple[str, int, int]':
@@ -765,63 +736,6 @@ def nd_option_octets(option: 'NDOption') -> 'int':
     return cast('int', option.length) * 8
 
 
-def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
-                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an ND option whose Length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
-        lists for each engine: Wireshark flags octets a long one leaves, but
-        reads an even Length's RDNSS (:issue:`3417`) or Source or Target
-        Address List option (:issue:`3416`) on to the end of the address it
-        ends inside, and an RSA Signature or Proxy Signature option's Reserved
-        and Key Hash whatever its Length (:issue:`3545`), each refused past
-        the message; and Scapy frames an option its classes fix
-        the fields of by them (:issue:`3296`), a Source or Target Link-Layer
-        Address option's among them, as :func:`link_layer_address_length` reads
-        it (:issue:`3415`), whether or not they run past the message
-        (:issue:`3517`), and an RDNSS option (:issue:`3407`) or an Address List
-        option (:issue:`3416`) of an even Length by its whole addresses, where
-        the area holds them, any other by its Length, silently. An RSA
-        Signature or Proxy Signature option of a Length short of its fields
-        reaches it as the :class:`UnknownOption` that
-        :meth:`NDOptionField._read_by_length` reads it as (:issue:`3545`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    listed = mismatch.declared > mismatch.fields and option.type in (
-        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
-        Enum_NDOption.Target_Address_List,
-    )
-    if engine == 'wireshark':
-        if mismatch.past:
-            return 'refuse'
-        if listed:
-            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
-            return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
-        if mismatch.fields > mismatch.declared:
-            return 'accept'
-        return None
-    if engine == 'scapy':
-        fixed = option.type in (
-            Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
-            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
-            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
-        )
-        # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407);
-        # its classes' fixed fields are read whatever follows, so octets declared past a capture decide nothing (#3517).
-        return 'fields' if fixed or listed and mismatch.fields <= mismatch.left else 'accept'
-    return None
-
-
 def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
     """Length of :attr:`LinkLayerAddressOption.link_layer_address`.
 
@@ -834,13 +748,14 @@ def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, six whatever the
         Length, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
         ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
-        them read as the next option, as :func:`nd_option_length_mimic` has it
-        (:issue:`3415`).
+        them read as the next option, as
+        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+        has it (:issue:`3415`).
 
     .. versionadded:: 1.10.0
 
     """
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.link_layer_address) == 'fixed':
         return 6
     return nd_option_length(pkt, 2)
 
@@ -856,7 +771,8 @@ def address_list_length(pkt: 'dict[str, Any]') -> 'int':
         (:rfc:`3122#section-3.1`). An even Length leaves the octets of half an
         address, which the option list reports, or reads as the next option
         under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
-        :func:`nd_option_length_mimic` has it. Under ``'scapy'``, at most
+        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+        has it. Under ``'scapy'``, at most
         those of the whole addresses the message holds, as Scapy 2.8.0's
         ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
         ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too
@@ -870,7 +786,7 @@ def address_list_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.nd_address_list) == 'whole':
         return _scapy_address_length(pkt, length)
     return length
 
@@ -886,8 +802,9 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
         (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an
         address, which the option list reports (:issue:`3258`), or reads as
         the next option under :data:`~pcapkit.utilities.config.MIMIC`
-        ``'scapy'``, as :func:`nd_option_length_mimic` has it
-        (:issue:`3407`), and a Length of 1 is one
+        ``'scapy'``, as
+        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+        has it (:issue:`3407`), and a Length of 1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
         warns of (:rfc:`8106#section-5.3.1`) but under ``'wireshark'`` and
         ``'scapy'``. Under ``'scapy'``, at most those of the whole addresses
@@ -903,7 +820,7 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = max(cast('int', pkt['length']) - 1, 0) // 2 * 16
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.nd_address_list) == 'whole':
         return _scapy_address_length(pkt, length)
     return length
 
@@ -952,7 +869,7 @@ def haad_address_length(pkt: 'dict[str, Any]') -> 'int':
     .. versionadded:: 1.13.0
 
     """
-    if config.MIMIC == 'scapy':
+    if engine_verdict(MIMIC_RULES.haad_address_list) == 'captured':
         return _scapy_octets_left(pkt, 'data') // 16 * 16
     return max(cast('int', pkt['__length__']), 0) // 16 * 16
 
@@ -978,7 +895,8 @@ def duplicate_address_edar(pkt: 'dict[str, Any]') -> 'Optional[bool]':
     suffix = cast('int', pkt.get('code', 0)) & 0x0F
     if suffix not in DUPLICATE_ADDRESS_ROVR_LENGTH:
         return None
-    return suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request and config.MIMIC != 'wireshark'
+    return (suffix > 0 and pkt.get('type') == Enum_Type.Duplicate_Address_Request
+            and engine_verdict(MIMIC_RULES.edar) != 'status')
 
 
 def fmipv6_message_present(pkt: 'dict[str, Any]') -> 'bool':
@@ -1271,7 +1189,7 @@ class MLDv2RecordField(ListField[Schema]):
         ``Raw``, so records counted past the data are no cut (:issue:`3434`).
 
         """
-        return 0 if config.MIMIC == 'scapy' else super().shortfall
+        return 0 if engine_verdict(MIMIC_RULES.mld_records) == 'raw' else super().shortfall
 
     def _reads_on(self, items: 'list[Schema]', left: 'int',
                   packet: 'dict[str, Any]') -> 'bool':
@@ -1298,10 +1216,11 @@ class MLDv2RecordField(ListField[Schema]):
             message (:issue:`3471`).
 
         """
-        if config.MIMIC == 'scapy':
+        raw = engine_verdict(MIMIC_RULES.mld_records) == 'raw'
+        if raw:
             left = _scapy_octets_held(packet, 'records', left)
         # NOTE: Record Type, Aux Data Len, Number of Sources and Multicast Address take 20 octets.
-        held = left >= 20 or not (frame_depth.get() or config.MIMIC == 'scapy')
+        held = left >= 20 or not (frame_depth.get() or raw)
         return len(items) < cast('int', packet['num_records']) and held
 
 
@@ -1370,7 +1289,7 @@ class MLDv2Report(ICMPv6Type, code=Enum_Type.Version_2_Multicast_Listener_Report
         if records:
             last = records[-1]
             aux = last.__buffer__.get('aux_data', b'')
-            if config.MIMIC == 'scapy' and unpacking:
+            if engine_verdict(MIMIC_RULES.mld_aux_data) == 'octets' and unpacking:
                 # NOTE: Scapy 2.8.0 leaves the octets of a source a record's list ends inside to the next
                 # layer (#3414), past the Aux Data Len's octets; it builds the Auxiliary Data given (#3435).
                 kept = last.aux_data_len
@@ -1822,7 +1741,7 @@ class DNSSLOption(NDOption, code=Enum_NDOption.DNS_Search_List_Option):
 
         """
         super().pre_unpack(packet)
-        if config.MIMIC == 'wireshark':
+        if engine_verdict(MIMIC_RULES.dnssl_names) == 'cut':
             carry_cut(packet)
 
     if TYPE_CHECKING:
@@ -2192,7 +2111,7 @@ class NDOptionField(OptionField[NDOption]):
         .. versionadded:: 1.10.0
 
         """
-        if (config.MIMIC == 'scapy' and 0 < option.length < 3
+        if (engine_verdict(MIMIC_RULES.nd_signature_short) == 'unknown' and 0 < option.length < 3
                 and option.type in (Enum_NDOption.RSA_Signature_option, Enum_NDOption.Proxy_Signature)):
             # NOTE: Scapy 2.8.0 reads neither as anything but unknown, so one short of its fields reads by its Length,
             # as an option its classes do not name does, and builds as captured (#3545).
@@ -2347,7 +2266,9 @@ class NDOptionField(OptionField[NDOption]):
             ``'accept'`` for an RDNSS or Address List option of an even Length
             that :meth:`_read_by_length` reads to its Length, silently, the
             eight octets past its whole addresses kept in it (:issue:`3498`);
-            otherwise as :func:`nd_option_length_mimic` has it.
+            otherwise as
+            :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+            has it.
 
         .. versionadded:: 1.10.0
 
@@ -2386,7 +2307,8 @@ class NDOptionField(OptionField[NDOption]):
         if not frame_depth.get() or _scapy_cut_list.get():
             return True
         record = cut_at(option)
-        if config.MIMIC != 'wireshark' or not isinstance(option, DNSSLOption) or not record or record[0] != 'names':
+        if (engine_verdict(MIMIC_RULES.dnssl_names) != 'cut' or not isinstance(option, DNSSLOption) or not record
+                or record[0] != 'names'):
             return False
         option.__dict__['__message_end__'] = record[1]
         return True
@@ -2669,7 +2591,7 @@ class MobilePrefixSolicitation(ICMPv6Type, code=Enum_Type.Mobile_Prefix_Solicita
     reserved: 'bytes' = BytesField(length=2)
     #: Options, none under ``wireshark`` and ``scapy``, as neither engine reads them.
     options: 'Optional[list[NDOption]]' = ConditionalField(
-        nd_options(), lambda pkt: config.MIMIC not in ('wireshark', 'scapy'))
+        nd_options(), lambda pkt: engine_verdict(MIMIC_RULES.mps_options) != 'absent')
     #: Octets past the Reserved under ``wireshark`` and ``scapy``.
     data: 'bytes' = PayloadField()
 
@@ -2904,7 +2826,9 @@ class DuplicateAddress(ICMPv6Type, code=[Enum_Type.Duplicate_Address_Request,
     )
     #: Options, none under ``wireshark``, as ``dissect_icmpv6`` reads none.
     options: 'Optional[list[NDOption]]' = ConditionalField(
-        nd_options(), lambda pkt: duplicate_address_edar(pkt) is not None and config.MIMIC != 'wireshark')
+        nd_options(),
+        lambda pkt: duplicate_address_edar(pkt) is not None and engine_verdict(MIMIC_RULES.duplicate_address_options) != 'absent',
+    )
     #: Body of a Code Suffix sizing no ROVR, as captured, or the octets past the Registered Address.
     data: 'bytes' = PayloadField()
 

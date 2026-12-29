@@ -675,7 +675,7 @@ Data there.
      - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
        of its fields (:file:`scapy/layers/inet6.py`)
    * - ICMPv6, a Neighbor Discovery option's Length,
-       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+       :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`4861#section-4.6`)
    * -
@@ -778,7 +778,7 @@ Data there.
        included, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
        ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
        them read as the next option, as
-       :func:`~pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic`
+       :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
        has it, and rebuilt with the Length read. Eight zero octets among
        them, a longer address's padding, read as an option of Length 0, which
        :mod:`pcapkit` refuses where Scapy reads ``ICMPv6NDOptUnknown``, as
@@ -1977,6 +1977,13 @@ Header Schemas
 
 .. module:: pcapkit.protocols.internet.icmpv6.schema
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic``, no
+   longer defined or exported there; import
+   :func:`pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+   (:issue:`4338`).
+
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ICMPv6
    :members:
    :show-inheritance:
@@ -2251,7 +2258,6 @@ Auxiliary Functions
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.mldv2_aux_data_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_octets
-.. autofunction:: pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.address_list_length
 .. autofunction:: pcapkit.protocols.internet.icmpv6.schema.rdnss_address_length
@@ -2677,6 +2683,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic
 
 .. rubric:: Footnotes
 
