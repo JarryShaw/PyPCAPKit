@@ -473,8 +473,8 @@ class CutListTests(CaptureCutTestCase):
                     with self.subTest(prefix=prefix.hex(), pair=pair, before=value):
                         reading(value, frame)
                         self.assertEqual(reading('scapy', frame), first_reading)
-                        from pcapkit.protocols.internet.icmpv6.schema import _scapy_cut_list
-                        self.assertIs(_scapy_cut_list.get(), False)
+                        from pcapkit.utilities.contextvars import scapy_nd_cut_list
+                        self.assertIs(scapy_nd_cut_list.get(), False)
 
     def test_the_others_keep_the_short_read(self) -> None:
         for kind in LISTS:

@@ -10,7 +10,7 @@ refuse, outside a ``mimic`` module:
   imported from :mod:`pcapkit.utilities.config`, as a site of its import;
 * an engine :envvar:`PCAPKIT_MIMIC` names, as a string constant other than a
   docstring;
-* a function named ``_mimic_*``, ``_wireshark_*`` or ``*_length_mimic``;
+* a function named ``_mimic_*``, ``_wireshark_*``, ``_scapy_*`` or ``*_length_mimic``;
 
 and inside one, a ``schema`` module imported outside ``if TYPE_CHECKING:``, and a
 call to ``report``, as the reader reports (#4338, Q5 and Q7).
@@ -19,6 +19,9 @@ call to ``report``, as the reader reports (#4338, Q5 and Q7).
 modules whose engine names are not Mimic Mode's. Each is keyed by module, scope and
 form with its count, so a site not listed fails, and so does one listed that is
 gone: the allowlist only shrinks.
+
+Each ``MIMIC_RULES`` also keeps the ``#:`` doc comment directly above it, which
+``autodata`` renders.
 
 This module is unit-tier and reads no capture.
 
@@ -123,7 +126,11 @@ ALLOWLIST = {
     ('pcapkit/protocols/application/ssl/protocol.py', 'SSL._read_hnd_compressed_certificate', 'engine name'): 1,
     ('pcapkit/protocols/application/ssl/protocol.py', 'SSL._read_tls_content', 'engine name'): 1,
     ('pcapkit/protocols/application/ssl/protocol.py', 'SSL._read_tls_handshake_messages', 'engine name'): 1,
+    ('pcapkit/protocols/application/ssl/protocol.py', 'SSL._scapy_reads_raw', 'def'): 1,
     ('pcapkit/protocols/application/ssl/protocol.py', 'SSL._scapy_reads_raw', 'engine name'): 1,
+    ('pcapkit/protocols/application/ssl/protocol.py', '_scapy_rejoin', 'def'): 1,
+    ('pcapkit/protocols/application/ssl/protocol.py', '_scapy_split', 'def'): 1,
+    ('pcapkit/protocols/application/ssl/protocol.py', '_scapy_unread', 'def'): 1,
     ('pcapkit/protocols/application/ssl/protocol.py', '_extension_rules', 'engine name'): 1,
     ('pcapkit/protocols/application/ssl/protocol.py', '_short_rules', 'engine name'): 2,
     ('pcapkit/protocols/application/ssl/schema.py', '_Structures.empty', 'MIMIC read'): 1,
@@ -150,52 +157,6 @@ ALLOWLIST = {
     ('pcapkit/protocols/internet/hip/protocol.py', 'HIP._read_id_list', 'engine name'): 1,
     ('pcapkit/protocols/internet/hip/schema.py', 'parameter_length_mimic', 'def'): 1,
     ('pcapkit/protocols/internet/hip/schema.py', 'parameter_length_mimic', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_address_record', 'MIMIC read'): 4,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_address_record', 'engine name'): 4,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_duplicate_address', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_duplicate_address', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_mldv2_report', 'MIMIC read'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_mldv2_report', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_mp_solicitation', 'MIMIC read'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_data_type_mp_solicitation', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_nd_options', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_nd_options', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_address_registration', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_address_registration', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_dnssl', 'MIMIC read'): 4,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_dnssl', 'engine name'): 4,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_link_layer_address', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_link_layer_address', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_rdnss', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_opt_rdnss', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_prefix_control_operation', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._make_prefix_control_operation', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_duplicate_address', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_duplicate_address', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mldv2_report', 'MIMIC read'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mldv2_report', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mp_solicitation', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mp_solicitation', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mpl_control_message', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_mpl_control_message', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_node_information_query', 'MIMIC read'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_node_information_query', 'engine name'): 2,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_node_information_response', 'MIMIC read'): 3,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_node_information_response', 'engine name'): 3,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_router_renumbering', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_data_type_router_renumbering', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_node_name', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_node_name', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_address_registration', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_address_registration', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_certificate', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_certificate', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_cga', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_cga', 'engine name'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_dnssl', 'MIMIC read'): 3,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6._read_opt_dnssl', 'engine name'): 3,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6.unpack', 'MIMIC read'): 1,
-    ('pcapkit/protocols/internet/icmpv6/protocol.py', 'ICMPv6.unpack', 'engine name'): 1,
     ('pcapkit/protocols/internet/icmpv6/schema.py', 'NDOptionField._mimic_length', 'def'): 1,
     ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4._ah_input', 'MIMIC read'): 1,
     ('pcapkit/protocols/internet/ipv4/protocol.py', 'IPv4._ah_input', 'engine name'): 1,
@@ -230,6 +191,7 @@ ALLOWLIST = {
     ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic', 'def'): 1,
     ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic.mimic', 'engine name'): 2,
     ('pcapkit/protocols/transport/sctp/schema.py', 'NestedOptionField._mimic_length', 'def'): 1,
+    ('pcapkit/protocols/transport/sctp/schema.py', '_scapy_parameter', 'def'): 1,
     ('pcapkit/protocols/transport/sctp/schema.py', '_scapy_parameter', 'engine name'): 1,
     ('pcapkit/protocols/transport/sctp/schema.py', 'cause_length_mimic', 'def'): 1,
     ('pcapkit/protocols/transport/sctp/schema.py', 'cause_length_mimic', 'engine name'): 1,
@@ -317,7 +279,7 @@ def findings(tree: 'ast.Module', path: 'str', *, mimic: 'bool') -> 'Counter[Key]
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 inner = scope_of(scope, child.name)
                 if not mimic and not isinstance(child, ast.ClassDef) and (
-                        child.name.startswith(('_mimic_', '_wireshark_')) or child.name.endswith('_length_mimic')):
+                        child.name.startswith(('_mimic_', '_wireshark_', '_scapy_')) or child.name.endswith('_length_mimic')):
                     found[path, inner, 'def'] += 1
             if mimic:
                 if imports_schema(child) and not checking:
@@ -376,6 +338,8 @@ class TestFixture(unittest.TestCase):
                 return config.MIMIC == 'scapy'
             def _mimic_read(self): ...
             def _wireshark_read(self): ...
+            def _scapy_read(self): ...
+        def _scapy_octets(): ...
         def nd_option_length_mimic(): ...
         def peek():
             from pcapkit.utilities.config import CHECKSUM_VERIFY
@@ -401,6 +365,8 @@ class TestFixture(unittest.TestCase):
             ('p.py', 'Reader.read', 'engine name'): 1,
             ('p.py', 'Reader._mimic_read', 'def'): 1,
             ('p.py', 'Reader._wireshark_read', 'def'): 1,
+            ('p.py', 'Reader._scapy_read', 'def'): 1,
+            ('p.py', '_scapy_octets', 'def'): 1,
             ('p.py', 'nd_option_length_mimic', 'def'): 1,
             ('p.py', 'peek', 'MIMIC read'): 1,
         })
@@ -434,3 +400,15 @@ class TestPlacement(unittest.TestCase):
             found.update(findings(tree, path, mimic=mimic))
         self.maxDiff = None
         self.assertEqual(compare(found, {**EXEMPT, **ALLOWLIST}), [])
+
+
+class TestRulesDocumented(unittest.TestCase):
+    """Each ``MIMIC_RULES`` has its ``#:`` doc comment on the line above."""
+
+    def test_rules_documented(self) -> 'None':
+        bare = []
+        for path in sorted((ROOT / 'pcapkit').rglob('mimic.py')):
+            lines = path.read_text(encoding='utf-8').splitlines()
+            bare.extend(str(path.relative_to(ROOT)) for index, line in enumerate(lines)
+                        if line.startswith('MIMIC_RULES') and not lines[index - 1].startswith('#:'))
+        self.assertEqual(bare, [])

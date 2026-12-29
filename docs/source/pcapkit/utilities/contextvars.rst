@@ -32,7 +32,16 @@ a module at any layer may import it; see :ref:`utilities-or-corekit`.
 .. autodata:: pcapkit.utilities.contextvars.replayed_missing
    :no-value:
 
+.. autodata:: pcapkit.utilities.contextvars.scapy_nd_cut_list
+   :no-value:
+
+.. autodata:: pcapkit.utilities.contextvars.scapy_nd_list_end
+   :no-value:
+
 .. autodata:: pcapkit.utilities.contextvars.scapy_nd_option_reader
+   :no-value:
+
+.. autodata:: pcapkit.utilities.contextvars.scapy_nd_to_length
    :no-value:
 
 .. autodata:: pcapkit.utilities.contextvars.scapy_reads_captured
