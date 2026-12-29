@@ -9,8 +9,8 @@ that defect, and #745 is the ticket for stopping the third instance.
 
 These read :file:`pyproject.toml`, the workflows, the test modules and modules
 written to temporary files, none of which differs by interpreter, and nothing at
-collection asks :mod:`tests._dependency_gates`. So they run once per push, in a
-project pin, rather than on every leg with :file:`tests/test_tier_guard.py`
+collection asks :mod:`tests._dependency_gates`. So they run on ``latest`` alone,
+in a project pin, rather than on every leg with :file:`tests/test_tier_guard.py`
 (#3547).
 
 """
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from typing import Optional
 
 #: Test tier (#1958): reads the repository's text, the same on every interpreter,
-#: once per push (#3547).
+#: on ``latest`` alone (#3547).
 __tier__ = 'LATEST'
 
 

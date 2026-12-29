@@ -9,7 +9,7 @@ These fail silently if they drift, so they are pinned here:
   step is executed below against every combination that matters, rather than
   read, because the one way it goes wrong -- a skip accepted on a code change --
   is a green gate over untested code. It needs ``project-tests`` on every diff,
-  as the project pins' one run (#1954).
+  as it runs the project pins each leg leaves out (#1954).
 * The ``changes`` classifier must call anything outside ``docs/`` and ``*.md``
   not docs, and a Markdown file under a code directory not docs either. A diff of
   ``tests/`` and docs alone is test-only, and any other file makes it code (#2243).
@@ -128,7 +128,8 @@ class TestRequiredChecksSkips(unittest.TestCase):
                               capture_output=True, text=True).returncode
 
     def test_needs_every_leg_and_the_docs_only_helpers(self) -> None:
-        """The gate reads every leg plus ``changes`` and ``project-tests``, the pins' one run (#1954)."""
+        """The gate reads every leg plus ``changes`` and ``project-tests``, which runs the project pins
+        each leg leaves out (#1954)."""
         self.assertEqual(required_needs(), set(LEGS) | {'changes', 'project-tests'})
 
     def test_code_change_requires_every_leg_to_succeed(self) -> None:
@@ -139,7 +140,7 @@ class TestRequiredChecksSkips(unittest.TestCase):
                 self.assertNotEqual(self.gate('true', result, 'success'), 0)
 
     def test_code_change_still_needs_project_tests(self) -> None:
-        """#1954: ``project-tests`` is the one run of the project pins, so a code change needs it too."""
+        """#1954: ``project-tests`` runs the project pins each leg leaves out, so a code change needs it too."""
         for result in ('skipped', 'failure', 'cancelled'):
             with self.subTest(result=result):
                 self.assertNotEqual(self.gate('true', 'success', result), 0)

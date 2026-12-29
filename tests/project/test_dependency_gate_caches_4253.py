@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from typing import Any, Optional
 
 #: Test tier (#1958): reads the repository's text and drives a conftest hook,
-#: the same on every interpreter, once per push (#3547).
+#: the same on every interpreter, on ``latest`` alone (#3547).
 __tier__ = 'LATEST'
 
 #: The decorators that give a function a cache, and the ``maxsize`` each gives by default.

@@ -7,7 +7,7 @@ then leave out of a directory, and checks the tier the harnesses' users fall in.
 
 It is a module of its own because its child pytest imports :mod:`pcapkit` while it
 collects, which makes a module no project pin (#1954). The module it left runs
-nothing that imports the package, so it is a pin and runs once per push.
+nothing that imports the package, so it is a pin and runs on ``latest`` alone.
 
 """
 

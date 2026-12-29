@@ -1752,13 +1752,13 @@ jobs:
           OWN_PR: ${{ github.event_name == 'pull_request' && github.workflow == 'Unit Tests' }}
         run: python3 util/classify_changes.py
 
-  # #1954, the owner's option 3: the project pins, once per push. They are the
-  # tests/project modules whose run does not vary by interpreter, by
-  # tests/_tiers.py's is_project_pin(), so one run on `latest` is every leg's
-  # answer, and `test` and experimental.yml leave them out. `required-checks`
-  # needs this job; under `gate-only`, `gate`'s full suite runs them instead.
-  # tests/_dependency_gates.py reads its pytest step as the `project-pins`
-  # selection.
+  # #1954, the owner's option 3: the project pins, on `latest` alone, here
+  # rather than on each leg. They are the tests/project modules whose run does
+  # not vary by interpreter, by tests/_tiers.py's is_project_pin(), so one run
+  # on `latest` is every leg's answer, and `test` and experimental.yml leave
+  # them out. `required-checks` needs this job; under `gate-only`, `gate`'s
+  # full suite runs them instead. tests/_dependency_gates.py reads its pytest
+  # step as the `project-pins` selection.
   #
   # On a docs-only diff it replaces `test` for every test that reads docs/ or a
   # Markdown file: util/run_unittest_leg.py's `project` leg, which takes in the
@@ -1959,14 +1959,14 @@ jobs:
   # so depending on it would skip this job on every ordinary PR. `changelog`
   # is left out too: it is a drift check, and folding it in would widen what
   # merging requires, which is the maintainer's call. `project-tests` gates
-  # every diff, as the one run of the project pins (#1954). `test-latest-tier`
-  # and `coverage` gate as `test`'s `latest` leg did when it ran the `LATEST`
-  # tier and reported coverage itself (#2751). `engine-tests`'s
-  # `unsupported` and `not-installable` cells exit 0 when they decline as
-  # expected, and its KTLO cells are non-blocking through step-level
-  # `continue-on-error`; the KTLO legs of the matrix jobs are jobs of their
-  # own (#1738), which this one does not need, and the experimental legs are
-  # experimental.yml's (#1732).
+  # every diff, as it runs the project pins each leg leaves out (#1954).
+  # `test-latest-tier` and `coverage` gate as `test`'s `latest` leg did when
+  # it ran the `LATEST` tier and reported coverage itself (#2751).
+  # `engine-tests`'s `unsupported` and `not-installable` cells exit 0 when
+  # they decline as expected, and its KTLO cells are non-blocking through
+  # step-level `continue-on-error`; the KTLO legs of the matrix jobs are jobs
+  # of their own (#1738), which this one does not need, and the experimental
+  # legs are experimental.yml's (#1732).
   #
   # The docs-only path. On a pull request whose diff touches nothing but
   # `docs/**` and `*.md` files outside the code directories, `test`,

@@ -116,24 +116,38 @@ class TestEveryPinStillRunsWhereTheMatrixDoesNot(unittest.TestCase):
 
 
 class TestTheDocsSayIt(unittest.TestCase):
+    """The workflows page's *Project Pins* section, phrase by phrase."""
+
+    def setUp(self) -> None:
+        text = DOC.read_text(encoding='utf-8')
+        self.section = ' '.join(text.split('\nProject Pins\n------------\n', 1)[1].split('\n----', 1)[0]
+                                .replace('`', '').split())
+
+    def assert_says(self, phrase: 'str') -> None:
+        """Fail naming ``phrase`` unless the section says it, both flattened and with backticks dropped."""
+        if ' '.join(phrase.replace('`', '').split()) not in self.section:
+            self.fail(f'the Project Pins section does not say {phrase!r}')
 
     def test_the_workflows_page_has_the_rule_and_the_job(self) -> None:
-        text = DOC.read_text(encoding='utf-8')
-        section = text.split('\nProject Pins\n------------\n', 1)[1].split('\n----', 1)[0]
-        for phrase in ('``is_project_pin()``', '``project_pin_paths()``', '``project-tests``', '#1954',
-                       '``--ignore``', '``gate``', '``unittest-ordering``'):
+        """#4349: where the pins run, what decides, and which jobs run them."""
+        for phrase in ('The *project pins* run on ``latest`` alone, in ``project-tests`` rather than on each leg',
+                       '#1954', '``is_project_pin()`` in :file:`tests/_tiers.py` decides',
+                       "``project-tests`` runs the pins under pytest, with ``test``'s flags, on ``latest``",
+                       '``required-checks`` needs it',
+                       'Every ``test``, ``test-ktlo`` and ``experimental`` leg passes each pin as an ``--ignore``',
+                       'what ``project_pin_paths()`` prints',
+                       "Under ``gate-only``, ``gate``'s full suite runs the pins with everything else",
+                       "``unittest-ordering``'s ``project`` cells keep them"):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, section)
+                self.assert_says(phrase)
 
     def test_the_workflows_page_says_which_computed_targets_import(self) -> None:
         """As ``_COMPUTED_IMPORTS`` in :file:`tests/_tiers.py` holds (#4340)."""
-        text = DOC.read_text(encoding='utf-8')
-        section = ' '.join(text.split('\nProject Pins\n------------\n', 1)[1].split('\n----', 1)[0].split())
         self.assertEqual(_tiers._COMPUTED_IMPORTS, frozenset({'import_module', '__import__'}))
         for phrase in ('A computed ``importlib.import_module`` or ``__import__`` argument',
                        'a computed ``patch`` or ``find_spec`` target does not'):
             with self.subTest(phrase=phrase):
-                self.assertIn(phrase, section)
+                self.assert_says(phrase)
 
 
 if __name__ == '__main__':

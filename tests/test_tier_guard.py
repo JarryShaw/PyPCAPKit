@@ -22,7 +22,7 @@ These are worth pinning, as the ways this could rot:
   without git degrades instead of failing (:class:`DegradationTests`).
 
 The invariant next door, that each job installs what the ``HAS_*`` gates it
-reaches ask for, is checked once per push by
+reaches ask for, is checked on ``latest`` alone by
 :mod:`tests.project.test_dependency_gates_745`, as nothing at collection asks
 :mod:`tests._dependency_gates` (#3547).
 
