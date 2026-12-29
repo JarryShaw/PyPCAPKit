@@ -123,8 +123,9 @@ rather than remembered:
    a ``getattr`` or ``setattr`` a repository module binds for the test module
    to import, and a patcher a repository module binds, unless the test module
    hands it itself; a module another repository module runs by
-   ``pkgutil.resolve_name`` or ``runpy.run_module``, which is not followed as an
-   import is; a ``sys.modules`` entry another module sets, reached other than as
+   ``pkgutil.resolve_name``, or by ``runpy.run_module`` but in the test module
+   itself (#4342), which is not followed as an import is; a ``sys.modules``
+   entry another module sets, reached other than as
    a string target or an imported module, or set by a module imported
    relatively, by a name not spelt, as an f-string, a concatenation or a
    variable is, by ``spec.loader.exec_module``, ``runpy.run_path``,
@@ -1008,7 +1009,8 @@ def provided_by(requirements: 'tuple[Requirement, ...]', provider: 'str') -> 'bo
 
 
 def _strip_comment(line: 'str') -> 'str':
-    """``line`` up to its first ``#`` that is not inside a double-quoted string."""
+    """``line`` up to its first ``#`` that an even number of double quotes precedes, since no backslash escapes
+    one."""
     quoted = False
     for index, char in enumerate(line):
         if char == '"':
@@ -1019,7 +1021,7 @@ def _strip_comment(line: 'str') -> 'str':
 
 
 def _toml_array(text: 'str', name: 'str') -> 'Optional[tuple[Requirement, ...]]':
-    """The ``name = [ ... ]`` array of double-quoted strings in ``text``.
+    """The ``name = [ ... ]`` array in ``text`` of double-quoted strings, none holding an escaped quote.
 
     A targeted scan rather than :mod:`tomllib`, which is 3.11+ while the oldest
     leg to run the suite is 3.8 (``test-ktlo``'s, #1633, #1738) -- and a guard that skips on
@@ -3269,6 +3271,8 @@ def _read_only(node: 'ast.AST', parents: 'dict[int, ast.AST]') -> 'bool':
 
 #: The functions importing a module by its name, which ``import_module(__name__)`` asks of the module itself.
 _IMPORTERS = frozenset({'import_module', '__import__'})
+#: What runs a module given its name: :data:`_IMPORTERS` and ``runpy.run_module`` (#4342).
+_MODULE_RUNNERS = _IMPORTERS | {'run_module'}
 #: The keywords of :func:`unittest.mock.patch.multiple` that name no attribute it patches.
 _PATCH_OPTIONS = frozenset({'target', 'spec', 'create', 'spec_set', 'autospec', 'new_callable'})
 
@@ -3686,10 +3690,12 @@ def _set_on(path: 'pathlib.Path', own: 'str') -> 'frozenset[str]':
 def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     """The names of the module ``tree`` is, ``own`` the last part of its name, that another module of this
     repository it runs may set on it (:func:`_set_on`), ``*`` standing for any, as JarryShaw/DictDumper@ef0b736
-    reads them (#4319): one an absolute import or a string naming a module of this repository runs, and one those
-    import in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
+    reads them (#4319): one an absolute import or a string naming a module of this repository runs, a target of
+    ``patch``, ``patch.multiple`` or ``patch.dict`` and what :data:`_IMPORTERS` or ``runpy.run_module`` is given
+    :func:`spelt in place <_spelt>` too, as JarryShaw/DictDumper@34a23e8 reads them (#4342), and one those import
+    in turn (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one
     spelling it where a relative import, whose package is not known here, or an import as the module is imported by
-    a name the scan cannot spell runs. Any where :func:`_blind` holds and an import or a string
+    a name the scan cannot spell or a relative one runs. Any where :func:`_blind` holds and an import or a string
     (:func:`_string_imports`) reaches this repository, where a module an import runs cannot be read, or, where a
     module spells ``own``, where one on the way cannot (#4325); so one only a string names, unread, sets nothing
     where none spells it. An import on the way by a name the scan cannot spell is not followed."""
@@ -3708,9 +3714,20 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     if not spelt:
         return frozenset()  # most modules no other module names
     roots, unread = set(), False  # type: set[pathlib.Path], bool
-    bound, importers = _bindings_of(tree), _call_aliases(tree, _IMPORTERS)
-    unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers) and _spelt(
-        _constant_of(_argument(node, 0, 'name'), bound), own) is None for node in _import_walk(tree))
+    bound, runners = _bindings_of(tree), _call_aliases(tree, _MODULE_RUNNERS)
+    patchers = _call_aliases(tree, frozenset({'patch'}))
+    for node in _walked(tree):  # a target spelt in place, as JarryShaw/DictDumper@34a23e8 reads it (#4342)
+        if isinstance(node, ast.Call) and _tiers.referenced(node.func, _MODULE_RUNNERS, runners):
+            named = _spelt(_constant_of(_argument(node, 0, 'name') or _argument(node, 0, 'mod_name'), bound), own)
+        elif isinstance(node, ast.Call) and _patch_method(node, patchers) in ('', 'multiple', 'dict'):
+            named = _spelt(_argument(node, 0, 'in_dict' if _patch_method(node, patchers) == 'dict' else 'target'), own)
+        else:
+            continue
+        if named is not None and re.fullmatch(r'\w+(?:[.:]\w+)*', named):
+            roots |= _module_files(tuple(named.replace(':', '.').split('.')))
+    unread = any(isinstance(node, ast.Call) and _tiers.referenced(node.func, _MODULE_RUNNERS, runners) and (_spelt(
+        _constant_of(_argument(node, 0, 'name') or _argument(node, 0, 'mod_name'), bound), own) or '.').startswith(
+            '.') for node in _import_walk(tree))  # one unspelt or relative (#4342)
     for node in _walked(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -7498,7 +7515,9 @@ def _gate_scope(module: '_Module',
 
 def _parse(path: 'pathlib.Path') -> 'Optional[tuple[str, ast.Module]]':
     """The source of the module at ``path``, decoded by its encoding cookie as Python decodes it, and its tree;
-    :data:`None` where it is gone, does not decode or does not parse, as JarryShaw/DictDumper@ef0b736 reads it."""
+    :data:`None` where it is gone, does not decode or does not parse, as JarryShaw/DictDumper@ef0b736 reads it,
+    parentheses nested past the parser's limit among them; a source nested too deep otherwise may raise, as a
+    :exc:`RecursionError` or :exc:`MemoryError`."""
     try:
         with tokenize.open(path) as stream:
             source = stream.read()
@@ -7623,8 +7642,9 @@ def module_flag_alternatives(path: 'pathlib.Path') -> 'dict[str, tuple[frozenset
 
 
 def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
-    """``HAS_*`` flags this module imports by name at module level, and the module path each came from, where that
-    import is the flag's one binding there and nothing rebinds it."""
+    """``HAS_*`` flags this module imports by name at module level, and the path of the module file the import
+    names, dots as slashes, where that import is the flag's one binding there and nothing rebinds it; so one imported
+    relatively, or by name from a package, names no file read."""
     parsed = _parse(path)
     if parsed is None:
         return {}
@@ -7724,7 +7744,8 @@ def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
     A module that gates on a flag it imports resolves through the import, so
     ``tests/integration/test_cli_subprocess.py`` gets ``HAS_EMOJI``'s
     requirements from :file:`tests/integration/_helpers.py` where it is defined,
-    and ``edge.HAS_RUNTIME`` its own from the module bound to ``edge``. An
+    and ``edge.HAS_RUNTIME`` its own from the module bound to ``edge``; one
+    imported relatively, or by name from a package, does not resolve. An
     inline gate's requirements are its own condition's. An ``or`` of probes
     lists every side's modules here; :func:`flag_alternatives` says which suffice.
 

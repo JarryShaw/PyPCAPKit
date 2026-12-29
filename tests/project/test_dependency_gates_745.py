@@ -2334,6 +2334,47 @@ class DependencyGateScanTests(unittest.TestCase):
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
 
+    def test_a_module_a_target_spelt_in_place_names_is_followed(self) -> None:
+        """A module of this repository a ``patch``, ``patch.multiple`` or ``patch.dict`` target, or what
+        ``importlib.import_module`` or ``runpy.run_module`` is given, names, built in place too, is followed as an
+        import is, and one storing on the test module refuses; an importer or ``run_module`` given a name the scan
+        cannot spell or a relative one counts every module that spells the test module's name; one storing on
+        another entry reads, as do the stores of the probe it calls and through ``getattr(sys, 'modules')`` of
+        another, as JarryShaw/DictDumper@34a23e8 reads them (#4342)."""
+        stored = "import sys\nD = {{}}\nsys.modules['{}'].N = 'yaml'\n"
+        cases = {
+            'a joined string target': "mock.patch('.'.join(['tests', 'o', 'X']), 1, create=True).start()",
+            'patch.multiple of a joined target': (
+                "mock.patch.multiple(target='.'.join(['tests', 'o']), X=1, create=True).start()"),
+            'patch.dict of a joined target': "mock.patch.dict(in_dict='.'.join(['tests', 'o', 'D']), k=1).start()",
+            'an import by a joined name': "import importlib\nimportlib.import_module('.'.join(['tests', 'o']))",
+            'a run_module of a joined name': "import runpy\nrunpy.run_module(mod_name='.'.join(['tests', 'o']))",
+            'a run_module of its name': "import runpy\nrunpy.run_module('tests.o')",
+            'a joined target naming an attribute after a colon': "mock.patch('tests' + '.o:X', 1, create=True).start()",
+            'a run_module imported under another name, of a joined name': (
+                "from runpy import run_module as r\nr('.'.join(['tests', 'o']))"),
+        }
+        unread = {
+            'an import by a joined relative name': (
+                "import importlib\nimportlib.import_module('.'.join(['', 'o']), 'tests')"),
+            'an import by a name it cannot spell': "import importlib\nimportlib.import_module('tests.' + chr(111))",
+            'a run_module of a name it cannot spell': "import runpy\nrunpy.run_module('tests.' + chr(111))",
+            'a run_module of a relative name': "import runpy\nrunpy.run_module('.o')",
+        }
+        for label, body in {**cases, **unread}.items():
+            for key in ('tests.test_read_unit', 'tests.test_other_unit'):
+                with self.subTest(case=f'{label}, storing on {key}'):
+                    reading = frozenset({'dpkt'}) if key == 'tests.test_other_unit' else frozenset()
+                    self.assertEqual(self.suite_reading({'o.py': stored.format(key)}, body), reading)
+        controls = {
+            'a store of the probe it calls': "import {} as t\nt.find_spec = lambda name: None\n",
+            'a store through getattr of sys.modules': "import sys\ngetattr(sys, 'modules')['{}'].N = 'yaml'\n",
+        }
+        for label, text in controls.items():
+            for key, reading in (('tests.test_read_unit', frozenset()), ('tests.test_other_unit', frozenset({'dpkt'}))):
+                with self.subTest(case=f'{label}, {key}'):
+                    self.assertEqual(self.suite_reading({'third.py': text.format(key)}, 'import tests.third'), reading)
+
     def test_the_remaining_spellings_of_sys_modules_another_module_run_on_import_reads_refuse(self) -> None:
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
         ``copy()`` of ``vars(sys)``, ``builtins.vars``, a lookup ``getattr`` gets or a name holds, ``'modules'`` in
