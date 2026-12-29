@@ -858,6 +858,8 @@ class TCP(AppType):
          - [TCP] Application specific synchronization protocol
        * - ``vhusb``
          - [TCP] USB over IP Sharing System
+       * - ``vidiview``
+         - [TCP] VidiView Enterprise Imaging API
        * - ``voalte2``
          - [TCP] Server location via DNS-SD
        * - ``voalte3``
