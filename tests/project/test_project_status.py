@@ -632,6 +632,13 @@ class TestWorkflowSafety(unittest.TestCase):
         self.assertEqual(sorted(types), sorted(['opened', 'reopened', 'labeled', 'unlabeled', 'closed',
                                                 'milestoned', 'demilestoned', 'status_changed']))
 
+    def test_the_pull_request_events(self) -> None:
+        # A draft marked ready changes the status of the issues it closes, and a close or merge moves the
+        # pull request to *Done*.
+        types = [value for path, value in self.pairs if path == ('on', 'pull_request_target', 'types')]
+        self.assertEqual(sorted(types), sorted(['opened', 'reopened', 'labeled', 'unlabeled', 'closed',
+                                                'ready_for_review']))
+
 
 class TestConcurrency(unittest.TestCase):
     """Runs serialize per item, or per reconcile, and none is cancelled (#1066)."""
@@ -969,6 +976,11 @@ class FakeGraphQL:
             raise RuntimeError(f'gh api graphql failed (1): {name} refused')
 
     def __call__(self, query, variables):
+        # GitHub refuses a variable the query does not declare, and a declared non-null one not sent.
+        header = re.search(r'^(?:query|mutation)\((.*)\) \{$', query, re.MULTILINE)
+        declared = dict(re.findall(r'\$(\w+): (\w+!?)(?=,|$)', header[1] if header else ''))
+        required = {name for name, kind in declared.items() if kind.endswith('!')}
+        assert required <= variables.keys() <= declared.keys(), (sorted(variables), declared)
         if 'user(login' in query:
             return {'user': {'projectV2': {'id': self.project_id}}}
         if 'node(id: $project)' in query:
@@ -1162,6 +1174,13 @@ class TestBoardSync(unittest.TestCase):
         self.assertEqual([mutation for mutation in fake.mutations if mutation[0] == 'set'],
                          [('set', f'PVTI_{number}', OPTIONS['WIP']) for number in range(1, 6)])
 
+    def test_a_search_returning_all_it_matched_at_the_cap_is_whole(self) -> None:
+        fake = FakeGraphQL([item(1, 'wip', on_board='Pending')])
+        with mock.patch.object(project_status, 'SEARCH_LIMIT', 1):
+            code, out = self.run_main(['--reconcile'], fake)
+        self.assertEqual(code, 0)
+        self.assertNotIn('::warning', out)
+
     def test_a_truncated_reconcile_warns(self) -> None:
         # Search returns at most 1000 results; issueCount still says how many matched.
         for count in (1001, 5):
@@ -1326,6 +1345,8 @@ class TestIssueStatusSync(unittest.TestCase):
             (('NOT_PLANNED', None), ('close', 'node-3', 'NOT_PLANNED', None), 'NOT_PLANNED'),
             (('DUPLICATE', 'node-9'), ('close', 'node-3', 'DUPLICATE', 'node-9'), 'DUPLICATE'),
             ((None, None), ('close', 'node-3', None, None), 'no reason'),
+            # A reason closeIssue does not take is left out.
+            (('REOPENED', None), ('close', 'node-3', None, None), 'no reason'),
         ]
         for closed, close, reason in cases:
             with self.subTest(closed=closed):
@@ -1334,6 +1355,20 @@ class TestIssueStatusSync(unittest.TestCase):
                 self.assertEqual(fake.issue_writes, [('status', 'node-3', STATUS_IDS['In progress']), close])
                 self.assertIn('::warning title=Project Status::#3 closed while its status was being set, which '
                               f'reopened it; closed it again ({reason}).', out)
+
+    def test_a_write_that_left_an_issue_closed_closes_nothing(self) -> None:
+        fake = FakeGraphQL([item(3, 'wip', on_board='WIP')], closed_meanwhile={3: ('COMPLETED', None)})
+        reopened = fake.set_status
+
+        def set_status(issue, status):
+            answer = reopened(issue, status)
+            answer['setIssueStatus']['issue']['state'] = 'CLOSED'
+            return answer
+
+        fake.set_status = set_status
+        _, out = self.run_main(['--item', '3'], fake)
+        self.assertEqual(fake.issue_writes, [('status', 'node-3', STATUS_IDS['In progress'])])
+        self.assertNotIn('closed it again', out)
 
     def test_a_pull_request_syncs_the_issues_it_closes(self) -> None:
         fake = FakeGraphQL([item(10, kind='PullRequest', on_board='In review', closes=(11,)),

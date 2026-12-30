@@ -815,6 +815,17 @@ class TestTheDownload(unittest.TestCase):
             self.assertEqual(run.call_args[0][0][-2:], ['--dir', str(root)])
             self.assertEqual(check_suite_report.download('o/r', '1; rm', root), ([], "the run id '1; rm' is not a number"))
 
+    def test_a_summary_and_a_name_not_in_utf_8_are_still_read(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = pathlib.Path(tmp) / 'job-summary-a-0'
+            folder.mkdir()
+            (folder / 'job-summary.md').write_bytes(b'caf\xe9')
+            (folder / 'job-summary.name').write_bytes(b'Cov\xe9')
+            done = subprocess.CompletedProcess([], 0, '', '')
+            with unittest.mock.patch.object(check_suite_report.subprocess, 'run', return_value=done):
+                found = check_suite_report.download('o/r', RUN_ID, pathlib.Path(tmp))
+        self.assertEqual(found, ([('Cov\ufffd', 'caf\ufffd')], ''))
+
     def test_gh_that_cannot_run_is_the_reason(self) -> None:
         with tempfile.TemporaryDirectory() as directory, unittest.mock.patch.object(
                 check_suite_report.subprocess, 'run', side_effect=OSError('no gh on PATH')):
@@ -847,11 +858,24 @@ class TestTheFit(unittest.TestCase):
 
     def test_the_limits_agree(self) -> None:
         self.assertEqual(check_suite_report.LIMIT, discussion_report.LIMIT)
+        # FOOTER holds what the post adds: the provenance line of a run of this repository, and the marker.
+        env = {'GITHUB_SERVER_URL': 'https://github.com', 'GITHUB_REPOSITORY': 'JarryShaw/PyPCAPKit',
+               'GITHUB_RUN_ID': '9' * 20, 'GITHUB_WORKFLOW': 'Experimental Tests', 'GITHUB_SHA': '0' * 40}
+        status = max(discussion_report.STATUSES, key=len)
+        footer = discussion_report.compose('', discussion_report.provenance(env, status), status)
+        self.assertLessEqual(len(footer), check_suite_report.FOOTER)
 
     def test_all_fit_whole(self) -> None:
         blocks = check_suite_report.fit([('a', 'one'), ('b', 'two')], 1000, self.URL)
         self.assertEqual(blocks, ['<details><summary><code>a</code></summary>\n\none\n\n</details>',
                                   '<details><summary><code>b</code></summary>\n\ntwo\n\n</details>'])
+
+    def test_a_summary_that_just_fits_is_whole_and_one_over_is_cut(self) -> None:
+        opening, closing = '<details><summary><code>Job</code></summary>\n\n', '\n\n</details>'
+        room = len(opening) + 3000 + len(closing) + len(check_suite_report.JOIN)
+        self.assertEqual(check_suite_report.fit([('Job', 'x' * 3000)], room, self.URL), [opening + 'x' * 3000 + closing])
+        [block] = check_suite_report.fit([('Job', 'x' * 3000)], room - 1, self.URL)
+        self.assertLessEqual(len(block) + len(check_suite_report.JOIN), room - 1)
 
     def test_a_short_one_stays_whole_beside_long_ones(self) -> None:
         texts = [('long', 'x\n' * 5000), ('short', 'y'), ('longer', 'z\n' * 8000)]
@@ -881,6 +905,8 @@ class TestTheFit(unittest.TestCase):
     def test_a_cut_ends_at_a_line_only_where_one_is_near(self) -> None:
         # The only line break is far from the room's end, so the cut keeps the text past it.
         self.assertEqual(check_suite_report.cut('a\n' + 'x' * 100, 60), 'a\n' + 'x' * 54)
+        # Nor where it is exactly half-way.
+        self.assertEqual(check_suite_report.cut('aaaa\n' + 'b' * 11, 12), 'aaaa\nbbb')
 
     def test_no_room_leaves_a_summary_out_and_says_so(self) -> None:
         self.assertEqual(check_suite_report.fit([('job', 'x' * 1000)], 50, self.URL), [])

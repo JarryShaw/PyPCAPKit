@@ -169,6 +169,13 @@ class TestTheCheck(unittest.TestCase):
         self.assertEqual((status, urls), (1, ['https://test.pypi.org/simple/pypcapkit/'] * index_listed.ATTEMPTS))
         self.assertIn(f'::error title={WHEEL} unchecked on test.pypi.org::https://test.pypi.org/simple/pypcapkit/ '
                       f'answered HTTP nothing to the last of {index_listed.ATTEMPTS} reads', printed)
+        self.assertIn('https://test.pypi.org/simple/pypcapkit/: HTTP unread, 1 of 1 files not listed '
+                      f'(read 1 of {index_listed.ATTEMPTS})', printed)
+        # A status read, if not a 200, is the one named.
+        status, printed, _, _ = self.check(*[(503, None)] * index_listed.ATTEMPTS, files='dist/*.whl')
+        self.assertEqual(status, 1)
+        self.assertIn(f'::error title={WHEEL} unchecked on pypi.org::{URL} answered HTTP 503 to the last of '
+                      f'{index_listed.ATTEMPTS} reads', printed)
 
     def test_a_re_run_passes_on_the_files_already_there(self) -> None:
         # The rebuild's bytes are not the earlier upload's, which skip-existing kept.

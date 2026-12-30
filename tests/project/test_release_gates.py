@@ -3462,7 +3462,8 @@ class TestTheExpressionEvaluator(unittest.TestCase):
     def test_null_true_and_an_array_compare_as_actions_does(self) -> None:
         """``null`` compares as ``0`` either side and reads as ``''``, ``true`` compares as ``1``, an array as no
         number, ``startsWith`` reads only the start, ``case`` can return ``''``, and ``${{true}}`` needs no spaces."""
-        for condition, expected in (("${{ contains(null, 'l') }}", False), ('${{ 0 == a.d }}', True),
+        for condition, expected in (("${{ contains(null, 'l') }}", False), ("${{ contains('', null) }}", True),
+                                    ('${{ 0 == a.d }}', True),
                                     ('${{ true == true }}', True), ('${{ true == 1 }}', True),
                                     ('${{ 1 == true }}', True), ("${{ fromJSON('[1]') == 1 }}", False),
                                     ("${{ startsWith('a-v1', 'v') }}", False), ('${{true}}', True),

@@ -275,6 +275,17 @@ class TestTheScript(unittest.TestCase):
             for name in (*BRANCHES, 'v1.2.0', 'v1.10.0rc1', 'v1.10.0', 'v1.10.1')])
         self.assertEqual((self.build / '404.html').read_text(encoding='utf-8'), load_script().page())
 
+    def test_with_no_remote_it_reads_origin(self) -> None:
+        """``Write the version redirects`` names no ``--remote``, so the script reads the checkout's ``origin``."""
+        self.git('tag', 'v1.0.0')
+        clone = self.root / 'clone'
+        self.git('clone', '-q', str(self.repo), str(clone), cwd=self.root)
+        disable_git_maintenance(clone)
+        result = subprocess.run([sys.executable, '-B', str(SCRIPT), str(self.build)], cwd=clone,  # nosec: B603
+                                capture_output=True, text=True, check=False, env=self.env, timeout=scale_timeout(60))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('v1.0.0', json.loads((self.build / 'versions.json').read_text(encoding='utf-8')))
+
     def test_it_refuses_to_overwrite_either_file(self) -> None:
         self.git('tag', 'v1.0.0')
         for name in ('versions.json', '404.html'):
@@ -428,6 +439,8 @@ class TestTheWorkflow(unittest.TestCase):
                                                   'cancel-in-progress': False})
         self.assertNotIn('env', publish)
         self.assertEqual(self.deploy['with']['commit-message'], 'Publish the documentation of ${{ github.sha }}')
+        self.assertEqual(self.deploy['if'], "steps.fresh.outputs.publish == 'true'")
+        self.assertEqual(self.build['Upload the built site']['if'], "${{ github.event_name != 'pull_request' }}")
 
     def test_the_publish_cleans_the_whole_site(self) -> None:
         """The redirects are in the folder published, so ``clean`` keeps them."""

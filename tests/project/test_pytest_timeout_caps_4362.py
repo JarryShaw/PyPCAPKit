@@ -3,10 +3,20 @@
 
 A cap that fires first kills a hung test with no dump naming it, so a step capped
 under twice :file:`pyproject.toml`'s ``timeout`` passes pytest a smaller
-``--timeout``. A cap is a job's or a step's ``timeout-minutes``, or a GNU
-``timeout`` deadline over the run, each read on a KTLO leg and on a supported one.
-A step runs pytest when its script does, or when it runs a script an earlier step
-of its job wrote with a here-document that does.
+``--timeout``. A cap is a job's ``timeout-minutes``, which each such job sets, a
+step's, each a whole number of minutes, or a GNU ``timeout`` deadline over the run,
+each read on a KTLO leg and on a supported one. The per-test timeout is the largest
+over the step's pytest runs, and must be a number above zero. Each run takes its own
+``--timeout``, else a ``PYTEST_TIMEOUT`` its own prefix or the innermost ``env``
+sets, else its own ``-o timeout=``, else :file:`pyproject.toml`'s, the order
+pytest-timeout reads them in. What may not reach a run only raises its timeout: a
+``PYTEST_TIMEOUT`` set anywhere in the script but a pytest run's prefix, and, for a
+run passing ``"$@"``, what the script's ``set --`` commands pass. A pytest run is a
+command, other than a comment or an ``echo``, that holds ``-m pytest`` or whose first
+word past any ``NAME=value`` prefixes is ``pytest``: ``exec pytest``, ``timeout 600
+pytest``, a path to pytest and ``py.test`` are not read. A step runs pytest when its
+script holds one, or when it runs a script an earlier step of its job wrote with a
+here-document that does.
 
 """
 
@@ -32,10 +42,23 @@ __tier__ = 'LATEST'
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
-#: A line that runs pytest, rather than naming it in a comment or a message.
-PYTEST = re.compile(r'^(?!\s*(?:#|echo\b)).*-m pytest\b', re.MULTILINE)
-#: A ``--timeout`` passed to pytest, in seconds.
-TIMEOUT = re.compile(r'--timeout[= ](\d+)\b')
+#: A line or a command naming pytest rather than running it: a comment, or a message.
+NAMED = re.compile(r'\s*(?:#|echo\b)')
+#: What separates the commands of a line: ``&&``, ``||``, ``;`` or a pipe.
+SEPARATOR = re.compile(r'&&|\|\|?|;')
+#: A pytest run: a command holding ``-m pytest``, or whose first word past any
+#: ``NAME=value`` prefixes is ``pytest``.
+PYTEST = re.compile(r'-m pytest\b|^\s*(?:\w+=\S*\s+)*pytest(?=\s|$)')
+#: A ``set --``, which sets what a later ``"$@"`` passes, anywhere in a command.
+SET = re.compile(r'(?<![\w-])set --(?=\s|$)')
+#: A ``--timeout`` passed to pytest, and its value.
+CLI = re.compile(r'(?<![\w-])--timeout(?:=|\s+)([^\s;&|)]+)')
+#: A ``PYTEST_TIMEOUT`` a script sets, and its value.
+ENV = re.compile(r'(?<![\w$])PYTEST_TIMEOUT=([^\s;&|)]+)')
+#: An ``-o timeout=`` or ``--override-ini timeout=``, and its value.
+INI = re.compile(r'''(?:(?<![\w-])-o|(?<![\w-])--override-ini)(?:=|\s*)['"]?timeout=([^\s;&|)'"]+)''')
+#: A timeout as a script or an ``env`` writes it, a number of seconds, quoted or not.
+SECONDS = re.compile(r'''(['"]?)(\d+(?:\.\d+)?)\1''')
 #: A GNU ``timeout`` deadline: a literal duration, or the variable holding one.
 DEADLINE = re.compile(r'--kill-after=\S+\s+(?:"?\$\{?(\w+)\}?"?|(\d+[smh]?))(?=[\s)]|$)')
 #: A here-document writing a script: its path, its delimiter, then its body.
@@ -43,15 +66,25 @@ HEREDOC = re.compile(r'cat > (\S+) <<\'?(\w+)\'?\n(.*?)\n\s*\2$', re.DOTALL | re
 #: The only expression a cap may be: one value on a KTLO leg, another elsewhere.
 KTLO = re.compile(r"^\$\{\{ matrix\.ktlo && ('[^']*'|\d+) \|\| ('[^']*'|\d+) \}\}$")
 
-#: The steps this reads, by workflow, job and name, so a reader that stops finding
-#: one fails here rather than passing on nothing.
+#: The steps running pytest, by workflow, job and name, so a reader that stops finding
+#: one, or a step that starts running pytest, fails here rather than passing on what it
+#: was not shown.
 KNOWN = {
-    ('unit-tests.yml', 'project-tests', 'Run the project pins'),
-    ('unit-tests.yml', 'integration', 'Run full test suite'),
-    ('unit-tests.yml', 'pypcap-parity', 'Run full test suite'),
-    ('unit-tests.yml', 'test', 'Run unit tests'),
+    ('cron-vendor.yml', 'vendor-update', 'Test the regenerated tree'),
+    ('experimental.yml', 'experimental', 'Run unit tests'),
+    ('experimental.yml', 'macos', 'Run unit tests'),
+    ('experimental.yml', 'windows', 'Run unit tests'),
     ('unit-tests.yml', 'engine-tests', 'Run the KTLO cells (non-blocking)'),
     ('unit-tests.yml', 'engine-tests', 'Run the supported cells'),
+    ('unit-tests.yml', 'gate', 'Run full test suite'),
+    ('unit-tests.yml', 'integration', 'Run full test suite'),
+    ('unit-tests.yml', 'integration-ktlo', 'Run full test suite'),
+    ('unit-tests.yml', 'project-tests', 'Run the project pins'),
+    ('unit-tests.yml', 'pypcap-parity', 'Run full test suite'),
+    ('unit-tests.yml', 'pypcap-parity-ktlo', 'Run full test suite'),
+    ('unit-tests.yml', 'test', 'Run unit tests'),
+    ('unit-tests.yml', 'test-ktlo', 'Run unit tests'),
+    ('unit-tests.yml', 'test-latest-tier', 'Run unit tests'),
 }
 
 
@@ -78,6 +111,21 @@ def seconds(duration: 'str') -> 'int':
     return int(duration.rstrip('smh')) * unit
 
 
+def timeout_seconds(value: 'Any') -> 'float':
+    """``value``, a timeout as a script or an ``env`` gives it, in seconds; anything else raises."""
+    match = SECONDS.fullmatch(str(value))
+    if isinstance(value, bool) or match is None:
+        raise ValueError(f'cannot read the timeout {value!r}')
+    return float(match.group(2))
+
+
+def commands(script: 'str') -> 'list[str]':
+    """Each command of ``script``, past its comment lines, its continued lines joined, past :data:`NAMED`'s."""
+    kept = '\n'.join(line for line in script.splitlines() if not line.lstrip().startswith('#'))
+    lines = kept.replace('\\\n', ' ').splitlines()
+    return [command for line in lines for command in SEPARATOR.split(line) if not NAMED.match(command)]
+
+
 def pytest_steps(workflow: 'dict[str, Any]') -> 'Iterator[tuple[str, dict[str, Any], dict[str, Any], str]]':
     """``(job id, job, step, script)`` for each step running pytest, ``script`` what it runs."""
     for job_id, job in (workflow.get('jobs') or {}).items():
@@ -88,14 +136,23 @@ def pytest_steps(workflow: 'dict[str, Any]') -> 'Iterator[tuple[str, dict[str, A
                 written[path] = body
             own = HEREDOC.sub('', run)
             script = own + ''.join(f'\n{body}' for path, body in written.items() if path in own)
-            if PYTEST.search(script):
+            if any(PYTEST.search(command) for command in commands(script)):
                 yield job_id, job, step, script
 
 
 def caps(job: 'dict[str, Any]', step: 'dict[str, Any]', script: 'str', ktlo: 'bool') -> 'list[int]':
-    """Every cap in seconds over ``step``'s pytest run on a KTLO leg or a supported one."""
-    found = [int(variant(owner['timeout-minutes'], ktlo)) * 60 for owner in (job, step)
-             if 'timeout-minutes' in owner]
+    """Every cap in seconds over ``step``'s pytest run on a KTLO leg or a supported one.
+
+    A ``timeout-minutes`` that is not a whole number of minutes raises :exc:`ValueError`.
+
+    """
+    found = []
+    for owner in (job, step):
+        if 'timeout-minutes' in owner:
+            minutes = variant(owner['timeout-minutes'], ktlo)
+            if isinstance(minutes, bool) or not isinstance(minutes, int):
+                raise ValueError(f'the cap {minutes!r} is not a whole number of minutes')
+            found.append(minutes * 60)
     env = step.get('env') or {}
     for name, literal in DEADLINE.findall(script):
         duration = literal or variant(env.get(name, ''), ktlo)
@@ -104,22 +161,57 @@ def caps(job: 'dict[str, Any]', step: 'dict[str, Any]', script: 'str', ktlo: 'bo
     return found
 
 
-def per_test(script: 'str', default: 'int') -> 'int':
-    """The longest per-test timeout any pytest line of ``script`` runs under."""
-    lines = [line for line in script.splitlines() if PYTEST.match(line)]
-    return max(int(match.group(1)) if (match := TIMEOUT.search(line)) else default for line in lines)
+def per_test(workflow: 'dict[str, Any]', job: 'dict[str, Any]', step: 'dict[str, Any]', script: 'str',
+             default: 'float', ktlo: 'bool') -> 'float':
+    """The per-test timeout ``step``'s ``script`` runs pytest under, in seconds: the largest over its runs.
+
+    A run that gives one more than once takes the largest. A ``PYTEST_TIMEOUT`` set
+    anywhere in the script but a pytest run's prefix, and the ``set --`` options a
+    ``"$@"`` may pass, only raise a run's timeout: each run takes the largest of its
+    readings with and without them. A value it cannot read raises :exc:`ValueError`.
+
+    """
+    found = commands(script)
+    runs = [command for command in found if PYTEST.search(command)]
+    sets = [command for command in found if SET.search(command)]
+    exported = [value for command in found if not PYTEST.search(command) for value in ENV.findall(command)]
+    env = [variant(owner['env']['PYTEST_TIMEOUT'], ktlo) for owner in (step, job, workflow)
+           if isinstance(owner.get('env'), dict) and 'PYTEST_TIMEOUT' in owner['env']][:1]
+
+    def reading(run: 'str', script_env: 'bool', set_options: 'bool') -> 'float':
+        cli, ini = CLI.findall(run), INI.findall(run)
+        if set_options:
+            cli += [value for command in sets for value in CLI.findall(command)]
+            ini += [value for command in sets for value in INI.findall(command)]
+        for values in (cli, ENV.findall(run) or (exported if script_env else []) or env, ini):
+            if values:
+                return max(timeout_seconds(value) for value in values)
+        return default
+
+    return max(reading(run, script_env, set_options) for run in runs
+               for script_env in (False, True) for set_options in {False, '$@' in run})
 
 
-def short_caps(workflow: 'dict[str, Any]', name: 'str', default: 'int') -> 'list[str]':
-    """What :meth:`TestTheCaps.test_every_cap_is_twice_its_timeout` refuses in ``workflow``."""
+def short_caps(workflow: 'dict[str, Any]', name: 'str', default: 'float') -> 'list[str]':
+    """Each cap over a pytest step of ``workflow`` that is under twice its timeout, or that it cannot read."""
     found = []
     for job_id, job, step, script in pytest_steps(workflow):
-        timeout = per_test(script, default)
-        legs = {'KTLO': caps(job, step, script, True), 'supported': caps(job, step, script, False)}
-        if legs['KTLO'] == legs['supported']:
+        where = f'{name} {job_id} {step.get("name")!r}'
+        if 'timeout-minutes' not in job:
+            found.append(f'{where}: the job sets no timeout-minutes, so its cap is six hours')
+        legs = {}
+        for leg, ktlo in (('KTLO', True), ('supported', False)):
+            try:
+                legs[leg] = (per_test(workflow, job, step, script, default, ktlo), caps(job, step, script, ktlo))
+            except ValueError as error:
+                found.append(f'{where}, {leg} leg: {error}')
+        if legs.get('KTLO') == legs.get('supported') and 'KTLO' in legs:
             legs = {'every': legs['KTLO']}
-        found.extend(f'{name} {job_id} {step.get("name")!r}, {leg} leg: {cap}s cap, {timeout}s per test'
-                     for leg, found_caps in legs.items() for cap in found_caps if cap < 2 * timeout)
+        for leg, (timeout, found_caps) in legs.items():
+            if timeout <= 0:
+                found.append(f'{where}, {leg} leg: a timeout of {timeout:g}s bounds nothing')
+            found.extend(f'{where}, {leg} leg: {cap}s cap, {timeout:g}s per test'
+                         for cap in found_caps if cap < 2 * timeout)
     return found
 
 
@@ -137,7 +229,7 @@ class TestTheCaps(unittest.TestCase):
         found = {(path.name, job_id, step.get('name'))
                  for path in sorted(_workflows.WORKFLOWS.glob('*.yml'))
                  for job_id, _, step, _ in pytest_steps(_workflows.load(path.name))}
-        self.assertLessEqual(KNOWN, found)
+        self.assertEqual(found, KNOWN, 'a step running pytest is new or gone, or the reader stops finding one')
 
     def test_a_short_cap_is_refused(self) -> None:
         def workflow(job_cap: 'Any', step_cap: 'Any', run: 'str', env: 'Optional[dict[str, str]]' = None) -> 'Any':
@@ -158,6 +250,77 @@ class TestTheCaps(unittest.TestCase):
             ('a written script', {'jobs': {'job': {'timeout-minutes': 45, 'steps': [
                 {'run': "cat > \"$R/cell.sh\" <<'CELL'\npython -m pytest\nCELL"},
                 {'timeout-minutes': 10, 'run': 'bash "$R/cell.sh"'}]}}}, True),
+            ('a bare pytest', workflow(45, 10, 'pytest tests'), True),
+            ('pytest under coverage run', workflow(45, 10, 'python -m coverage run -m pytest'), True),
+            ('--timeout=901 on its own set -- line',
+             workflow(45, 30, 'set -- tests --timeout=901\npython -m pytest "$@"'), True),
+            ('-o timeout=901', workflow(45, 30, 'python -m pytest -o timeout=901'), True),
+            ('--override-ini=timeout=901', workflow(45, 30, 'python -m pytest --override-ini=timeout=901'), True),
+            ('PYTEST_TIMEOUT=901 in the script', workflow(45, 30, 'PYTEST_TIMEOUT=901 python -m pytest'), True),
+            ('PYTEST_TIMEOUT 901 in the step env', workflow(45, 30, 'python -m pytest', {'PYTEST_TIMEOUT': '901'}),
+             True),
+            ('PYTEST_TIMEOUT 901 in the job env', {'jobs': {'job': {
+                'timeout-minutes': 30, 'env': {'PYTEST_TIMEOUT': 901}, 'steps': [{'run': 'python -m pytest'}]}}}, True),
+            ('PYTEST_TIMEOUT 901 in the workflow env', {'env': {'PYTEST_TIMEOUT': 901}, 'jobs': {'job': {
+                'timeout-minutes': 30, 'steps': [{'run': 'python -m pytest'}]}}}, True),
+            ('a --timeout over a longer PYTEST_TIMEOUT',
+             workflow(45, 10, 'python -m pytest --timeout 300', {'PYTEST_TIMEOUT': '901'}), False),
+            ('a PYTEST_TIMEOUT over a longer -o timeout=',
+             workflow(45, 10, 'python -m pytest -o timeout=901', {'PYTEST_TIMEOUT': '300'}), False),
+            ('the longer of two --timeout runs',
+             workflow(45, 10, 'python -m pytest --timeout 150 || python -m pytest --timeout 301'), True),
+            ('a step PYTEST_TIMEOUT over a shorter job one', {'jobs': {'job': {
+                'timeout-minutes': 30, 'env': {'PYTEST_TIMEOUT': 300},
+                'steps': [{'run': 'python -m pytest', 'env': {'PYTEST_TIMEOUT': 901}}]}}}, True),
+            ('a --timeout read whole, not its leading digits',
+             workflow(45, 45, 'python -m pytest --timeout 9e2'), True),
+            ('a --timeout in a comment or an echo', workflow(
+                45, 30, '# a; python -m pytest --timeout 901\necho "python -m pytest --timeout 901"; python -m pytest'),
+             False),
+            ('another variable ending in PYTEST_TIMEOUT', workflow(45, 30, 'MY_PYTEST_TIMEOUT=901 python -m pytest'),
+             False),
+            ('a fractional --timeout', workflow(45, 10, 'python -m pytest --timeout 1.5'), False),
+            ('two runs, one bare', workflow(45, 10, 'python -m pytest --timeout 150\npython -m pytest'), True),
+            ('two runs on one line, one bare', workflow(45, 10, 'python -m pytest --timeout 150 || python -m pytest'),
+             True),
+            ('PYTEST_TIMEOUT exported for every run', workflow(45, 30, 'export PYTEST_TIMEOUT=901\npython -m pytest'),
+             True),
+            ('a --timeout in only one branch', workflow(
+                45, 10, 'if [ -n "$X" ]; then\n  python -m pytest --timeout 150\nelse\n  python -m pytest\nfi'), True),
+            ('a PYTEST_TIMEOUT prefix on one run only',
+             workflow(45, 10, 'PYTEST_TIMEOUT=300 python -m pytest tests/a\npython -m pytest tests/b'), True),
+            ('a set -- --timeout on only one path', workflow(
+                45, 10, 'if [ -n "$X" ]; then set -- --timeout 150; else set -- -q; fi\npython -m pytest "$@"'), True),
+            ('a set -- --timeout on every path', workflow(
+                45, 10, 'if [ -n "$X" ]; then set -- --timeout 150; else set -- --timeout 300; fi\n'
+                'python -m pytest "$@"'), True),
+            ('a set -- --timeout in an if with no else',
+             workflow(45, 10, 'if [ -n "$X" ]; then set -- --timeout 150; fi\npython -m pytest "$@"'), True),
+            ('a conditional set -- "$@" append', workflow(
+                45, 10, 'set -- -q\nif [ -n "$X" ]; then set -- "$@" --timeout 150; fi\npython -m pytest "$@"'), True),
+            ('an && set -- "$@" append',
+             workflow(45, 10, 'set -- -q\n[ -n "$X" ] && set -- "$@" --timeout 150\npython -m pytest "$@"'), True),
+            ('a set -- in a case arm',
+             workflow(45, 10, 'set -- --timeout 150\ncase "$X" in a) set -- -q ;; esac\npython -m pytest "$@"'), True),
+            ('a conditional export',
+             workflow(45, 10, 'if [ -n "$X" ]; then export PYTEST_TIMEOUT=150; fi\npython -m pytest'), True),
+            ('a PYTEST_TIMEOUT prefix on another command',
+             workflow(45, 10, 'PYTEST_TIMEOUT=150 python util/a.py\npython -m pytest'), True),
+            ('a longer PYTEST_TIMEOUT prefix on another command',
+             workflow(45, 30, 'PYTEST_TIMEOUT=901 python util/a.py\npython -m pytest'), True),
+            *((f'a longer PYTEST_TIMEOUT in {form!r}', workflow(45, 30, f'{form}\npython -m pytest'), True)
+              for form in ('export PYTEST_TIMEOUT=901  # long', 'export A="b c" PYTEST_TIMEOUT=901',
+                           '{ export PYTEST_TIMEOUT=901; }', 'declare -x PYTEST_TIMEOUT=901',
+                           'PYTEST_TIMEOUT=901 "$@"')),
+            ('a PYTEST_TIMEOUT prefix on a run reaches no other run', workflow(
+                45, 10, 'PYTEST_TIMEOUT=901 python -m pytest --timeout 300 a\npython -m pytest -o timeout=300 b'),
+             False),
+            ('a comment ending in a backslash',
+             workflow(45, 10, '# note \\\npython -m pytest\npython -m pytest --timeout 150'), True),
+            ('no job cap', {'jobs': {'job': {'steps': [{'timeout-minutes': 30, 'run': 'python -m pytest'}]}}}, True),
+            ('a cap that is not a whole number', workflow(45, '30', 'python -m pytest'), True),
+            ('a --timeout of 0', workflow(45, 45, 'python -m pytest --timeout 0'), True),
+            ('a --timeout of a variable', workflow(45, 45, 'python -m pytest --timeout "$T"'), True),
         )
         for label, document, refused in rows:
             with self.subTest(label):

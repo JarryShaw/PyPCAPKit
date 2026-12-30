@@ -265,8 +265,8 @@ class TestTheReport(unittest.TestCase):
     def test_no_alert_is_a_success(self) -> None:
         done, report, output = self.run_report([])
         self.assertEqual(output, 'status=success\n')
-        self.assertIn('- Open code-scanning alerts: 0', report)
-        self.assertIn('No code-scanning alert is open.', report)
+        self.assertEqual(report, '### CodeQL\n\n- Analysis: `success`\n- Open code-scanning alerts: 0\n\n'
+                                 'No code-scanning alert is open.\n')
         self.assertNotIn('::warning', done.stdout)
 
     def test_an_open_alert_makes_a_success_a_warning(self) -> None:
@@ -309,6 +309,14 @@ class TestTheReport(unittest.TestCase):
         _, report, _ = self.run_report([alert(1, 'py/a', 'error'), alert(2, 'py/b', 'note')])
         self.assertIn('- Open code-scanning alerts: 2', report)
 
+    def test_an_alert_missing_its_fields_is_still_listed(self) -> None:
+        """No rule, severity, location or link: filed under ``none``, by number alone."""
+        _, report, output = self.run_report([{'number': 2}, {'number': 1, 'rule': {'severity': 'bogus'}}])
+        self.assertEqual(output, 'status=warning\n')
+        self.assertEqual(report, '### CodeQL\n\n- Analysis: `success`\n- Open code-scanning alerts: 2\n\n'
+                                 '| Severity | Open alerts |\n| --- | ---: |\n| none | 2 |\n\n'
+                                 '- #1 `unknown rule` (none)\n- #2 `unknown rule` (none)\n')
+
     def test_a_failed_read_warns_and_leaves_analyzes_result(self) -> None:
         """Nothing shows that no alert is open, so a failed read fabricates no ``success``."""
         for kind, kwargs in (('forbidden', {}), ('not json', {'raw': '<html>'}),
@@ -321,8 +329,9 @@ class TestTheReport(unittest.TestCase):
                     self.assertEqual(len(warnings), 1, done.stdout)
                     self.assertTrue(warnings[0].startswith('::warning title=CodeQL alerts not read::'), warnings[0])
                     self.assertEqual(output, f'status={result}\n')
-                    self.assertIn('- Open code-scanning alerts: unavailable', report)
-                    self.assertIn('could not be read', report)
+                    self.assertTrue(report.startswith(
+                        f'### CodeQL\n\n- Analysis: `{result}`\n- Open code-scanning alerts: unavailable\n\n'
+                        'The open code-scanning alerts could not be read: '), report)
 
 
 @unittest.skipIf(not BASH or os.name == 'nt', 'needs bash and a POSIX shell')

@@ -59,15 +59,20 @@ STATUSES = ('success', 'warning', 'failure', 'cancelled', 'skipped')
 #: The stand-in ``gh``: ``gh api graphql --input -`` only, answered from
 #: ``$FAKE_GH_STATE`` and logged, one JSON line a call, to ``$FAKE_GH_LOG``. A
 #: ``partial`` fail answers the data beside its errors, as GraphQL may; a ``data``
-#: fail answers its own ``data`` in place of the call's.
+#: fail answers its own ``data`` in place of the call's. Variables the operation does
+#: not declare, or a required one left out, fail the call, as GitHub fails it.
 FAKE_GH = textwrap.dedent('''\
-    import json, os, sys
+    import json, os, re, sys
 
     state_path, log_path = os.environ['FAKE_GH_STATE'], os.environ['FAKE_GH_LOG']
     if sys.argv[1:] != ['api', 'graphql', '--input', '-']:
         sys.exit('unexpected arguments: %r' % (sys.argv[1:],))
     request = json.load(sys.stdin)
     query, variables = request['query'], request['variables']
+    header = re.search(r'^(?:query|mutation)\\((.*)\\) \\{$', query, re.MULTILINE)
+    declared = dict(re.findall(r'\\$(\\w+): (\\w+!?)(?=,|$)', header[1] if header else ''))
+    if not {name for name, kind in declared.items() if kind.endswith('!')} <= variables.keys() <= declared.keys():
+        sys.exit('variables %r do not match %r' % (sorted(variables), declared))
     for op in ('createDiscussion', 'addDiscussionComment', 'discussionCategories', 'discussions(', 'node(id'):
         if op in query:
             break
@@ -300,6 +305,22 @@ class TestDiscussionReport(_FakeGitHub):
         self.assertEqual(len(comment), 65536)
         self.assertIn('cut short', comment)
         self.assertTrue(comment.endswith('\n<!-- report-status: failure -->'), comment[-200:])
+
+    def test_a_report_that_just_fits_is_posted_whole(self) -> None:
+        self.report.write_text('x', encoding='utf-8')
+        self.script(status='failure')
+        footer = len(self.thread()['comments'][-1]) - 1
+        self.report.write_text('x' * (65536 - footer), encoding='utf-8')
+        self.script(status='failure')
+        comment = self.thread()['comments'][-1]
+        self.assertEqual(len(comment), 65536)
+        self.assertNotIn('cut short', comment)
+
+    def test_a_report_not_in_utf_8_is_still_posted(self) -> None:
+        self.report.write_bytes(b'caf\xe9\n')
+        self.assertEqual(self.script().returncode, 0)
+        [comment] = self.thread()['comments']
+        self.assertTrue(comment.startswith('caf\ufffd\n'), comment[:20])
 
 
 class TestTheModes(_FakeGitHub):
