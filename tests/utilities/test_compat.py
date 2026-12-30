@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """What :mod:`pcapkit.utilities.compat` still holds, and when it loads.
 
-At the 3.11 floor (#3699) only ``scoped_set`` differs by interpreter version
-(#4277), which :file:`tests/utilities/test_scoped_set_4277_unit.py` checks on
-both sides of its gate, so the module is executed once here, as the running
+At the 3.11 floor (#3699) only ``scoped_set`` (#4277) and
+``THREAD_INHERIT_CONTEXT`` (#4402) differ by interpreter version, which
+:file:`tests/utilities/test_scoped_set_4277_unit.py` and
+:file:`tests/corekit/test_fields_zero_pad_ledger_threads_4402_unit.py` check on
+both sides of their gates, so the module is executed once here, as the running
 interpreter has it, with no :data:`sys.version_info` faked.
 
 """
@@ -27,9 +29,10 @@ class CompatTests(unittest.TestCase):
     def test_no_pre_3_8_re_export_remains(self) -> None:
         """GitHub issue #4254: every supported interpreter has these, so compat exports none of them.
 
-        What it exports is #4277's ``scoped_set``, which differs by interpreter version.
+        What it exports is #4277's ``scoped_set`` and #4402's ``THREAD_INHERIT_CONTEXT``,
+        which differ by interpreter version.
         """
-        self.assertEqual(self.compat.__all__, ['scoped_set'])
+        self.assertEqual(self.compat.__all__, ['scoped_set', 'THREAD_INHERIT_CONTEXT'])
         for name in ('ModuleNotFoundError', 'Collection', 'cached_property', 'pathlib'):
             with self.subTest(name=name):
                 self.assertNotIn(name, vars(self.compat))
@@ -52,12 +55,12 @@ class CompatTests(unittest.TestCase):
         self.assertIn('pcapkit.utilities.compat', started)
         self.assertLess(started.index('pcapkit.utilities.compat'), started.index('aenum'))
 
-    def test_only_the_scoped_set_gate_remains(self) -> None:
-        """GitHub issue #3699: the floor is 3.11, so the one ``sys.version_info`` comparison is #4277's, at 3.14."""
+    def test_only_the_3_14_gates_remain(self) -> None:
+        """GitHub issue #3699: at the 3.11 floor, the ``sys.version_info`` gates are #4277's and #4402's, at 3.14."""
         text = (pathlib.Path(__file__).resolve().parents[2] / 'pcapkit' / 'utilities' / 'compat.py').read_text(
             encoding='utf-8')
-        self.assertEqual(text.count('version_info'), 1)
-        self.assertIn('if sys.version_info >= (3, 14):', text)
+        self.assertEqual(text.count('version_info'), 2)
+        self.assertEqual(text.count('if sys.version_info >= (3, 14):'), 2)
 
 
 if __name__ == '__main__':
