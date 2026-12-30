@@ -171,7 +171,7 @@ from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _DTLSV
                                                      _RECORD_MAX_LENGTH, _TLS13_RECORD_MAX_LENGTH,
                                                      _WIRE_CONTENT_TYPES, DTLS13_VERSION)
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
-from pcapkit.protocols.application.ssl.mimic import _WIRESHARK
+from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -1159,7 +1159,7 @@ class DTLS(SSL[Data_DTLS, Schema_DTLS], schema=Schema_DTLS, data=Data_DTLS):
                                 'the end of the buffer')
         if schema.length > _RECORD_MAX_LENGTH:
             self._conform(f'invalid record length {schema.length}: exceeds {_RECORD_MAX_LENGTH} (record_overflow)',
-                          flagged_by=_WIRESHARK)
+                          MIMIC_RULES.record_overflow, schema.length)
 
         dtls = Data_DTLSCIDCiphertext(
             content_type=schema.content_type,

@@ -328,13 +328,14 @@ class RuleTests(unittest.TestCase):
         """``00 05 aa`` holds a zero octet, which is no empty ``ResponderID``."""
         from pcapkit.const.tls.extension_type import ExtensionType
         from pcapkit.protocols.application.ssl import data as D
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
         from pcapkit.protocols.application.ssl.protocol import _extension_rules
 
         _, octets, extensions = LISTS[2]
         empty = D.CertificateStatusRequest(status_type=1, request=D.OCSPStatusRequest(
             responder_id_list=(b'',), request_extensions=b''))
         for name, data, rules in (('the octets', model(5, 1, octets, extensions), []),
-                                  ('an empty item', empty, [('invalid ResponderID: empty', (), ())])):
+                                  ('an empty item', empty, [('invalid ResponderID: empty', MIMIC_RULES.conform)])):
             with self.subTest(case=name):
                 self.assertEqual(list(_extension_rules(ExtensionType.status_request, data)), rules)
 

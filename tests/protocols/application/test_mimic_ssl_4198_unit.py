@@ -2,18 +2,18 @@
 """GitHub issue #4198: TLS's and DTLS's Mimic Mode verdicts read through ``engine_verdict``.
 
 ``SSL._conform`` reports each site through
-:func:`pcapkit.utilities.conformance.report`, with the verdict ``SSL._mimic``
-reads from the module's ``MIMIC_RULES`` table: ``'refuse'`` under an engine the
-site's ``refused_by`` names, ``'flag'`` under one its ``flagged_by`` names,
-``'accept'`` under another, and none unset or under DPKT or Scapy for a DTLS
-record. A value the RFC allows but Wireshark flags -- a DTLS cookie past 32 octets
-outside DTLS 1.0, a ``CompressedCertificate`` of ``uncompressed_length`` 0, an
-empty ``ACK`` -- is reported with ``refused=None``, so it reads silently but under
-Wireshark, which warns of it and builds it. A parsed ``TrustedAuthority`` of an
-``IdentifierType`` RFC 6066 does not define is refused structurally, keeping its
-extension's octets, but under Wireshark, which accepts it; a construction of one reads
-the same entry, and a rebuild of parsed data builds it. The tests set
-:data:`pcapkit.utilities.contextvars.constructing` for each way a layer is built.
+:func:`pcapkit.utilities.conformance.report`, with the verdict ``SSL._mimic`` reads
+from the site of the module's ``MIMIC_RULES`` it is given (``conform`` where none
+is): ``'refuse'``, ``'flag'`` or ``'accept'`` under an engine, and none unset or
+under DPKT or Scapy for a DTLS record. A value the RFC allows but Wireshark flags --
+a DTLS cookie past 32 octets outside DTLS 1.0, a ``CompressedCertificate`` of
+``uncompressed_length`` 0, an empty ``ACK`` -- is reported with ``refused=None``, so
+it reads silently but under Wireshark, which warns of it and builds it. A parsed
+``TrustedAuthority`` of an ``IdentifierType`` RFC 6066 does not define is refused
+structurally, keeping its extension's octets, but under Wireshark, which accepts it;
+a construction of one reads the same entry, and a rebuild of parsed data builds it.
+The tests set :data:`pcapkit.utilities.contextvars.constructing` for each way a
+layer is built.
 
 """
 
@@ -83,7 +83,7 @@ def records():  # type: ignore[no-untyped-def]
 
 
 class TableTests(unittest.TestCase):
-    """``MIMIC_RULES`` gives each engine's verdict from the site's engines and the record."""
+    """``MIMIC_RULES`` gives each engine's verdict from the site and the record."""
 
     def test_each_engine(self) -> None:
         from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
@@ -92,45 +92,47 @@ class TableTests(unittest.TestCase):
         for engine in ENGINES:
             for dtls in (False, True):
                 read = engine is not None and not (dtls and engine in ('dpkt', 'scapy'))
-                cases = {
-                    ((), ()): 'accept' if read else None,
-                    ((engine,), ()): 'refuse' if read else None,
-                    ((), (engine,)): 'flag' if read else None,
-                    (('other',), ('other',)): 'accept' if read else None,
-                }
-                for (refused_by, flagged_by), expected in cases.items():
-                    with self.subTest(engine=engine, dtls=dtls, refused_by=refused_by, flagged_by=flagged_by), \
-                            mimic(engine):
-                        self.assertEqual(engine_verdict(MIMIC_RULES.ssl, dtls, refused_by, flagged_by), expected)
+                with self.subTest(engine=engine, dtls=dtls), mimic(engine):
+                    self.assertEqual(engine_verdict(MIMIC_RULES.conform, dtls), 'accept' if read else None)
+                    flag = 'flag' if engine == 'wireshark' else 'accept'
+                    self.assertEqual(engine_verdict(MIMIC_RULES.ticket_empty, dtls), flag if read else None)
 
     def test_mimic_reads_the_table(self) -> None:
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
+
         tls, dtls = records()
         for engine in ENGINES:
             for proto in (tls, dtls):
                 read = engine is not None and not (proto is dtls and engine in ('dpkt', 'scapy'))
                 with self.subTest(engine=engine, proto=proto.alias), mimic(engine):
-                    self.assertEqual(proto._mimic((), (engine,)), 'flag' if read else None)
-                    self.assertEqual(proto._mimic((engine,)) == 'refuse', read)
+                    flag = 'flag' if engine == 'wireshark' else 'accept'
+                    self.assertEqual(proto._mimic(MIMIC_RULES.ticket_empty), flag if read else None)
+                    refused = read and engine in ('dpkt', 'scapy')
+                    self.assertEqual(proto._mimic(MIMIC_RULES.cipher_suites_odd) == 'refuse', refused)
 
 
 class ConformTests(unittest.TestCase):
     """``_conform`` reports through ``report`` as ``refused`` and the verdict say."""
 
     def test_refused(self) -> None:
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
+
         tls, _ = records()
         expected = {
-            # (engine, refused_by, flagged_by): parse, rebuild, construction.
-            (None, (), ()): ('warned', 'warned', 'raised'),
-            ('wireshark', (), ()): ('silent', 'silent', 'silent'),
-            ('wireshark', ('wireshark',), ()): ('raised', 'warned', 'raised'),
-            ('wireshark', (), ('wireshark',)): ('warned', 'warned', 'raised'),
+            # (engine, site and facts): parse, rebuild, construction.
+            (None, ()): ('warned', 'warned', 'raised'),
+            ('wireshark', ()): ('silent', 'silent', 'silent'),
+            ('wireshark', (MIMIC_RULES.record_empty, False)): ('raised', 'warned', 'raised'),
+            ('wireshark', (MIMIC_RULES.ticket_empty,)): ('warned', 'warned', 'raised'),
         }
-        for (engine, refused_by, flagged_by), hows in expected.items():
-            with self.subTest(engine=engine, refused_by=refused_by, flagged_by=flagged_by), mimic(engine):
-                call = functools.partial(tls._conform, 'probe', refused_by=refused_by, flagged_by=flagged_by)
+        for (engine, site), hows in expected.items():
+            with self.subTest(engine=engine, site=site), mimic(engine):
+                call = functools.partial(tls._conform, 'probe', *site)
                 self.assertEqual(tuple(outcome(call, how) for how in HOWS), hows)
 
     def test_odd_and_allowed(self) -> None:
+        from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES
+
         tls, _ = records()
         expected = {
             # (engine, refused): parse, rebuild, construction, flagged by Wireshark.
@@ -142,7 +144,7 @@ class ConformTests(unittest.TestCase):
         }
         for (engine, refused), hows in expected.items():
             with self.subTest(engine=engine, refused=refused), mimic(engine):
-                call = functools.partial(tls._conform, 'probe', flagged_by=('wireshark',), refused=refused)
+                call = functools.partial(tls._conform, 'probe', MIMIC_RULES.ticket_empty, refused=refused)
                 self.assertEqual(tuple(outcome(call, how) for how in HOWS), hows)
 
     def test_peeking_reports_nothing(self) -> None:

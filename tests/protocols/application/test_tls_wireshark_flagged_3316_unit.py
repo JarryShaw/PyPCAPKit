@@ -296,8 +296,9 @@ class RuleTests(unittest.TestCase):
     def test_the_rules_name_wireshark_or_none(self) -> None:
         from pcapkit.protocols.application.ssl.protocol import _NONEMPTY
 
-        self.assertEqual({flagged_by for (_, _, flagged_by) in _NONEMPTY}, {(), ('wireshark',)})
-        self.assertEqual([field for (_, field, flagged_by) in _NONEMPTY if not flagged_by], ['ec_point_format_list'])
+        flags = {field: site.verdict('wireshark', False) for (_, field, site) in _NONEMPTY}
+        self.assertEqual(set(flags.values()), {'accept', 'flag'})
+        self.assertEqual([field for field, verdict in flags.items() if verdict != 'flag'], ['ec_point_format_list'])
 
 
 if __name__ == '__main__':
