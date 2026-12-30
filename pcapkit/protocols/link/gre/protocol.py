@@ -54,7 +54,10 @@ with no pseudo-header (:rfc:`2784#section-2.5`);
 (:issue:`2618`). RFC 2637's Enhanced GRE (version 1, used by PPTP) has an
 incompatible layout -- a Key field split into Payload Length and Call ID, and
 an optional Acknowledgment Number -- so :meth:`read` refuses any nonzero
-version rather than misreading it as RFC 2784/2890 GRE.
+version rather than misreading it as RFC 2784/2890 GRE. It refuses Routing
+Present (bit 1, :rfc:`1701`) and Acknowledgment Present (bit 8, :rfc:`2637`) set
+for the same reason, whatever :envvar:`PCAPKIT_MIMIC` names
+(:ref:`mimic-mode-gre`).
 
 .. versionadded:: 1.6.0
 
@@ -69,11 +72,13 @@ from pcapkit.corekit.checksum.spec import (MESSAGE, Algorithm, Checksum, Context
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import field_cut
+from pcapkit.corekit.schema.value_rules import check_rules
 from pcapkit.protocols.link.gre.data import GRE as Data_GRE
+from pcapkit.protocols.link.gre.mimic import MIMIC_RULES
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -246,8 +251,24 @@ class GRE(Link[Data_GRE, Schema_GRE],
             Parsed packet data.
 
         Raises:
-            ProtocolError: If the Version Number is not ``0`` -- see the
-                module docstring's *Scope* section.
+            ProtocolError: If the Version Number is not ``0``, or Routing
+                Present (bit 1) or Acknowledgment Present (bit 8) is set, as
+                each adds fields :rfc:`2784` does not define -- see the module
+                docstring's *Scope* section. On a construction, if another
+                Reserved0 bit, but for ``K`` and ``S``, or a Reserved1 bit is set
+                (:rfc:`2784#section-2.3`, :rfc:`2784#section-2.6`), unless the
+                engine :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-gre`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, such a Reserved0 or
+                Reserved1 bit is set, unless that engine accepts it.
+
+        .. versionchanged:: 1.13.0
+
+           Routing Present or Acknowledgment Present set is refused, and another
+           Reserved0 or Reserved1 bit set is warned of, and refused on a
+           construction (:issue:`4323`).
 
         """
         if length is None:
@@ -257,6 +278,12 @@ class GRE(Link[Data_GRE, Schema_GRE],
         flags = schema.flags
         if flags['version']:
             raise ProtocolError(f'{self.alias}: invalid version: {flags["version"]}')
+        # Bits 1 and 8, in their on-wire positions, refused under every engine (#4323).
+        layout = flags['reserved_1'] << 14 | (flags['reserved_2'] >> 4 & 1) << 7
+        if layout:
+            report(f'{self.alias}: invalid flags: bits {layout:#06x} add fields RFC 2784 does not define',
+                   structural=True)
+        check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved))
 
         _hdr_len = 4
         _checksum = None  # type: Optional[int]
@@ -319,9 +346,10 @@ class GRE(Link[Data_GRE, Schema_GRE],
                 (:rfc:`2784#section-2.5`) when
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, zero
                 when it is off.
-            reserved1: Reserved1; only meaningful, and only accepted, when
-                ``C`` is set. Defaults to ``0`` when ``C`` is set and this is
-                not.
+            reserved1: Reserved1, which a sender zeroes
+                (:rfc:`2784#section-2.6`); only meaningful, and only accepted,
+                when ``C`` is set. Defaults to ``0`` when ``C`` is set and this
+                is not.
             checksum_present: Whether ``C`` is set, and the Checksum and
                 Reserved1 fields present. When :data:`None`, ``C`` is set if
                 ``checksum`` is given.
@@ -329,7 +357,8 @@ class GRE(Link[Data_GRE, Schema_GRE],
             sequence_number: Sequence Number, :rfc:`2890`; setting this also
                 sets ``S``.
             reserved: Reserved bits of the flags word, in their on-wire
-                positions (bit 1 and bits 4-12, i.e. within ``0x4FF8``).
+                positions (bit 1 and bits 4-12, i.e. within ``0x4FF8``), which a
+                sender zeroes (:rfc:`2784#section-2.3`).
             version: Version Number; :rfc:`2784` fixes this at ``0``.
             protocol_type: Protocol Type: the EtherType of the encapsulated
                 payload.
@@ -341,7 +370,11 @@ class GRE(Link[Data_GRE, Schema_GRE],
 
         Raises:
             ProtocolError: If ``checksum`` or ``reserved1`` is given with ``C``
-                clear; if ``reserved`` sets a bit outside ``0x4FF8``; if ``version``
+                clear; if ``reserved`` sets a bit outside ``0x4FF8``; as
+                :meth:`read` refuses the construction, if it sets bit 1 or bit 8
+                (``0x4080``), or another bit or a nonzero ``reserved1`` unless the
+                engine :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-gre`, :issue:`4323`); if ``version``
                 does not fit in 3 bits; if ``protocol_type`` is a name, a
                 :obj:`bool`, or a member or code its field cannot carry; or if
                 ``checksum``, ``key`` or ``sequence_number`` is given but does
