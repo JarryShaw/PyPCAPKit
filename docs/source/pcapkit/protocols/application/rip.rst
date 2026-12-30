@@ -75,8 +75,7 @@ discard.
    .. automethod:: _make_extension
    .. automethod:: _check_update_version
    .. automethod:: _check_entries
-   .. automethod:: _flag_wireshark
-   .. automethod:: _wireshark_throws
+   .. automethod:: _flag_engine
    .. automethod:: _make_mapping
    .. automethod:: _make_items
    .. automethod:: _make_address
@@ -325,8 +324,8 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
      - as unset, departing from Scapy 2.8.0's ``RIP``, which reads every entry
        of ``0xFFFF`` as a ``RIPAuth``, wherever it is and whatever the Version
        (:file:`scapy/layers/rip.py`), for the same reason
-   * - RIP, an entry of a family Wireshark flags, :meth:`RIP._flag_wireshark
-       <pcapkit.protocols.application.rip.protocol.RIP._flag_wireshark>`
+   * - RIP, an entry of a family Wireshark flags, :func:`_wireshark_flags
+       <pcapkit.protocols.application.rip.mimic._wireshark_flags>`
      - unset
      - it is read silently, kept as its Address Family Identifier and the 18
        octets after it, as :rfc:`1058#section-3.1` has an entry of a family the
@@ -346,8 +345,8 @@ octets, dispatching no port to its ``RIP`` (:file:`dpkt/udp.py`).
      - as unset, as Scapy 2.8.0's ``RIPEntry`` reads an entry of any family
        silently, laid out as an IP entry's (:file:`scapy/layers/rip.py`), which
        :mod:`pcapkit` does not follow, as no RFC lays another family's out so
-   * - RIP, a message Wireshark marks malformed, :meth:`RIP._flag_wireshark
-       <pcapkit.protocols.application.rip.protocol.RIP._flag_wireshark>`
+   * - RIP, a message Wireshark marks malformed, :func:`_wireshark_flags
+       <pcapkit.protocols.application.rip.mimic._wireshark_flags>`
      - unset
      - it is read as the rows above have it, and nothing more is warned of
    * -
@@ -475,6 +474,9 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.application.rip.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.application.rip.mimic._wireshark_flags
+.. autofunction:: pcapkit.protocols.application.rip.mimic._wireshark_throws
 
 .. rubric:: Footnotes
 

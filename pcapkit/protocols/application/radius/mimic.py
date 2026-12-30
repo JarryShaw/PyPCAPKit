@@ -3,23 +3,49 @@
 ==================================
 
 :envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
-tables for RADIUS, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+tables for RADIUS, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads,
+and the engine facts their records read.
 
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.protocols.application.radius.const import (RADIUS_WIRESHARK_CODES,
-                                                        RADIUS_WIRESHARK_MINIMUM)
 from pcapkit.utilities.conformance import Rule, RuleSet
 
-__all__ = ['MIMIC_RULES']
+__all__ = ['MIMIC_RULES', 'RADIUS_WIRESHARK_MINIMUM', 'RADIUS_WIRESHARK_CODES']
+
+#: The fewest octets of a value of each data type below which Wireshark's
+#: ``dissect_attribute_value_pairs`` flags it with ``ei_radius_invalid_length``,
+#: those it reads ahead of the data (:file:`dissectors/packet-radius.c`).
+#:
+#: .. versionadded:: 1.12.0
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    Moved here from :mod:`pcapkit.protocols.application.radius.const` (:issue:`4338`).
+RADIUS_WIRESHARK_MINIMUM = {
+    'vsa': 4,
+    'extended': 1,
+    'long_extended': 2,
+    'evs': 4,
+}
+
+#: The Codes Wireshark's ``radius_pkt_type_codes`` lists, a packet of any other
+#: of which its ``is_radius`` takes for no RADIUS packet; ``129`` to ``132`` are
+#: Alcatel-Lucent's, which IANA does not assign (:file:`dissectors/packet-radius.c`).
+#:
+#: .. versionadded:: 1.12.0
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    Moved here from :mod:`pcapkit.protocols.application.radius.const` (:issue:`4338`).
+RADIUS_WIRESHARK_CODES = frozenset((*range(1, 14), *range(21, 28), *range(29, 35), *range(40, 46), 50, 51,
+                                    *range(129, 133)))
 
 
 def _wireshark_code(code: 'int') -> 'bool':
     """Whether Wireshark reads a packet of ``code``: where
-    :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES`
-    lists it, and it refuses one otherwise, as ``is_radius`` takes it for no
-    RADIUS packet."""
+    :data:`RADIUS_WIRESHARK_CODES` lists it, and it refuses one otherwise, as
+    ``is_radius`` takes it for no RADIUS packet."""
     return code in RADIUS_WIRESHARK_CODES
 
 
@@ -34,7 +60,7 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
     Returns:
         :data:`False` where ``dissect_attribute_value_pairs`` or ``radius_tlv``
         flags it with ``ei_radius_invalid_length``: a value short of the octets
-        :data:`~pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM`
+        :data:`RADIUS_WIRESHARK_MINIMUM`
         gives its data type, or a TLV short of its TLV-Type and TLV-Length, or
         whose TLV-Length is below 2 or runs past the value; :data:`True`
         otherwise, as Wireshark only names the value wrong in its item.
@@ -59,6 +85,9 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
 #: (:ref:`mimic-mode-radius`).
 MIMIC_RULES = RuleSet(
     Rule('wire', 'scapy', 'accept'),
+    # A Length past the octets there are, which Scapy reads as a cut there, reading the attributes
+    # from those octets, so the fields past it do not warn of an overrun.
+    Rule('cut', 'scapy', 'accept'),
     Rule('length', 'wireshark', 'refuse'),
     Rule('length', 'scapy', 'accept'),
     Rule('code', 'scapy', 'accept'),

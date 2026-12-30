@@ -16,8 +16,9 @@ from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LENGTH,
                                                         RADIUS_HEADER_LENGTH)
+from pcapkit.protocols.application.radius.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 
 __all__ = ['RADIUS']
 
@@ -73,14 +74,14 @@ class RADIUS(Schema):
         Args:
             packet: Packet data.
 
-        Under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` the packet is
-        read as ending with the data, through
-        :func:`~pcapkit.corekit.schema.short_read.carry_cut`, as Scapy 2.8.0 reads
-        the attributes from the octets there are: a Length past its datagram is a
-        cut there, and the fields past it do not warn of an overrun.
+        Where the ``'cut'`` site of
+        :data:`~pcapkit.protocols.application.radius.mimic.MIMIC_RULES` accepts,
+        the packet is read as ending with the data, through
+        :func:`~pcapkit.corekit.schema.short_read.carry_cut`: a Length past its
+        datagram is a cut there, and the fields past it do not warn of an overrun.
 
         """
-        if config.MIMIC == 'scapy':
+        if engine_verdict(MIMIC_RULES.cut) == 'accept':
             carry_cut(packet)
 
     if TYPE_CHECKING:

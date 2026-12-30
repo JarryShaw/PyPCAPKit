@@ -258,7 +258,7 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             report(f'RIPv2: {payload} octet(s) past a command {int(command)} message',
                    verdict=engine_verdict(MIMIC_RULES.payload))
 
-        self._flag_wireshark(length)
+        self._flag_engine(MIMIC_RULES.replay, length)
 
         self._length = offset
         return self._decode_next_layer(rip, -1, payload)

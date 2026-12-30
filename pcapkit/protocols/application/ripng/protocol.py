@@ -46,7 +46,6 @@ from pcapkit.protocols.application.ripng.data import RIPng as Data_RIPng
 from pcapkit.protocols.application.ripng.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ripng.schema import RTE as Schema_RTE
 from pcapkit.protocols.application.ripng.schema import RIPng as Schema_RIPng
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -194,7 +193,7 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             report(f'RIPng: must-be-zero field: {schema.reserved:#06x}',
                    verdict=engine_verdict(MIMIC_RULES.reserved))
 
-        self._flag_wireshark(length)
+        self._flag_engine(MIMIC_RULES.replay, length)
 
         self._length = RIP_HEADER_LENGTH + RIP_ENTRY_LENGTH * len(entries)
         return self._decode_next_layer(ripng, -1, len(self._get_payload()))
@@ -341,34 +340,6 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             prefix_len=self._make_uint(given['prefix_len'], bits=8, name=f'{name} prefix length'),
             metric=self._make_uint(given['metric'], bits=8, name=f'{name} metric'),
         )
-
-    def _flag_wireshark(self, length: 'Optional[int]') -> 'None':
-        """Warn where Wireshark marks the message malformed, where :data:`~pcapkit.utilities.config.MIMIC` is it.
-
-        Wireshark's ``dissect_ripng`` checks no value. Where it builds a protocol
-        tree, as tshark does for ``-V`` or a field, it reads a 20-octet route table
-        entry every 20 octets from octet 4, whatever the command, while octets are
-        left, and marks the message malformed where one runs past it. The mimic
-        replays those reads, and owes that mark as a warning, never a refusal
-        (:pr:`3359`).
-
-        Args:
-            length: Length of packet data, the octets of the message on the wire
-                inside a frame.
-
-        Warns:
-            ProtocolWarning: Where Wireshark marks the message malformed, under the
-                Wireshark mimic.
-
-        """
-        if config.MIMIC != 'wireshark':
-            return
-        total = len(self._data) if length is None else length
-        if self._wireshark_throws(0, 2, total) or self._wireshark_throws(2, RIP_HEADER_LENGTH, total):
-            return
-        for offset in range(RIP_HEADER_LENGTH, total, RIP_ENTRY_LENGTH):
-            if self._wireshark_throws(offset, offset + RIP_ENTRY_LENGTH, total):
-                return
 
     def _make_version(self, version: 'Any') -> 'int':
         """Check that ``version`` is RIPng's, for :meth:`make` to write.

@@ -8,7 +8,6 @@
 __all__ = [
     'RADIUS_HEADER_LENGTH', 'RADIUS_MAX_LENGTH', 'RADIUS_AUTHENTICATOR_LENGTH',
     'RADIUS_FIXED', 'RADIUS_MINIMUM', 'RADIUS_RESERVED_EXTENDED_TYPES', 'RADIUS_FRAGMENT_LENGTH',
-    'RADIUS_WIRESHARK_MINIMUM', 'RADIUS_WIRESHARK_CODES',
 ]
 
 #: The octets of the Code, Identifier, Length and Authenticator fields, the
@@ -55,19 +54,3 @@ RADIUS_RESERVED_EXTENDED_TYPES = range(241, 256)
 #: The Length of a Long Extended Type attribute with its M flag set, which
 #: fills it (:rfc:`6929#section-2.2`).
 RADIUS_FRAGMENT_LENGTH = 255
-
-#: The fewest octets of a value of each data type below which Wireshark's
-#: ``dissect_attribute_value_pairs`` flags it with ``ei_radius_invalid_length``,
-#: those it reads ahead of the data (:file:`dissectors/packet-radius.c`).
-RADIUS_WIRESHARK_MINIMUM = {
-    'vsa': 4,
-    'extended': 1,
-    'long_extended': 2,
-    'evs': 4,
-}
-
-#: The Codes Wireshark's ``radius_pkt_type_codes`` lists, a packet of any other
-#: of which its ``is_radius`` takes for no RADIUS packet; ``129`` to ``132`` are
-#: Alcatel-Lucent's, which IANA does not assign (:file:`dissectors/packet-radius.c`).
-RADIUS_WIRESHARK_CODES = frozenset((*range(1, 14), *range(21, 28), *range(29, 35), *range(40, 46), 50, 51,
-                                    *range(129, 133)))
