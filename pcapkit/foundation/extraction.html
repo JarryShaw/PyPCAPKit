@@ -870,7 +870,7 @@ flowchart TD
         Flowchart: in the built-in engines, each frame engine.read_frame() gives is
         parsed under layer= and protocol=, counted, then passed to the verbose
         callback. Under dump it is written, a file per frame under dump.files, else
-        to the one output, under reassembly the engine's toolkit adapters feed each
+        to the one output, under reassembly the engine's ToolKit adapters feed each
         enabled reassembler, under traceflow each enabled flow tracer, and under
         store it is kept in .frame, then read on under auto, or else returned to the
         caller.
@@ -886,9 +886,9 @@ flowchart TD
         F3{&quot;dump?&quot;}
         F3W[&quot;write it: a file per frame&lt;br/&gt;under dump.files,&lt;br/&gt;else the one output&quot;]
         F4{&quot;reassembly?&quot;}
-        F4R[&quot;the engine's toolkit&lt;br/&gt;adapters feed each&lt;br/&gt;enabled reassembler&quot;]
+        F4R[&quot;the engine's ToolKit&lt;br/&gt;adapters feed each&lt;br/&gt;enabled reassembler&quot;]
         F5{&quot;traceflow?&quot;}
-        F5T[&quot;the engine's toolkit&lt;br/&gt;adapters feed each&lt;br/&gt;enabled flow tracer&quot;]
+        F5T[&quot;the engine's ToolKit&lt;br/&gt;adapters feed each&lt;br/&gt;enabled flow tracer&quot;]
         F6{&quot;store?&quot;}
         F6S[&quot;kept in .frame&quot;]
         F1 --&gt; F2 --&gt; F3

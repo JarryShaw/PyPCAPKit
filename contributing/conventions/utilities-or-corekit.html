@@ -922,7 +922,7 @@ since <a class="reference internal" href="const-vendor-pairing.html#const-vendor
 enumerations generated from the vendor registries.</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="../../pcapkit/corekit/const/capture.html#module-pcapkit.corekit.const.capture" title="pcapkit.corekit.const.capture"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.const.capture</span></code></a> – the PCAP and PCAP-NG values the
-engines, the dumpers and the toolkit read: magic numbers, timestamp
+engines, the dumpers and the ToolKit read: magic numbers, timestamp
 resolutions, the record header length, the Byte-Order Magic and the block
 minimums.</p></li>
 <li><p><a class="reference internal" href="../../pcapkit/corekit/const/ip_header.html#module-pcapkit.corekit.const.ip_header" title="pcapkit.corekit.const.ip_header"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit.corekit.const.ip_header</span></code></a> – the IPv4, IPv6 and IP
@@ -933,7 +933,7 @@ and the octet holding its Data Offset.</p></li>
 </ul>
 <p>What counts as a reference was ruled in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/2895">#2895</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2883">#2883</a>) too. Any
 module counts – another protocol, the engines, the dumpers, IP reassembly and the
-toolkit alike – but a protocol’s own <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, <code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code> and
+ToolKit alike – but a protocol’s own <code class="docutils literal notranslate"><span class="pre">protocol</span></code>, <code class="docutils literal notranslate"><span class="pre">schema</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code> and
 <code class="docutils literal notranslate"><span class="pre">const</span></code> modules are one place, and so is a family. So a family base’s constant
 that its members reference stays with the family, as the IPv6 option helpers do
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2674">#2674</a>): TLS and DTLS read SSL’s record content types, and HTTP/1 and
