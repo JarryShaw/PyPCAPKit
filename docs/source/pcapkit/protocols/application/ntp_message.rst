@@ -60,3 +60,23 @@ Data Models
 .. autoclass:: pcapkit.protocols.application.ntp_message.data.ExtensionField
    :members:
    :show-inheritance:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ntp_message.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ntp_message.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.ntp_message.mimic.NTP_WIRESHARK_MAC_MIN
+
+.. autodata:: pcapkit.protocols.application.ntp_message.mimic.NTP_SCAPY_DIGESTS
+
+.. autodata:: pcapkit.protocols.application.ntp_message.mimic.NTP_SCAPY_MAC
+
+.. autofunction:: pcapkit.protocols.application.ntp_message.mimic._split_wireshark
+.. autofunction:: pcapkit.protocols.application.ntp_message.mimic._scapy_reads_mac
+.. autofunction:: pcapkit.protocols.application.ntp_message.mimic._split_scapy

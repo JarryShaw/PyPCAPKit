@@ -7,15 +7,10 @@ read.
 .. versionadded:: 1.12.0
 
 """
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
-
 __all__ = [
     'SNMP_INT32_MIN', 'SNMP_INT32_MAX', 'SNMP_UINT32_MAX', 'SNMP_UINT64_MAX', 'SNMP_MAX_BINDINGS',
     'SNMP_STRING_MAX', 'SNMP_ADDRESS_LENGTH', 'SNMP_OID_ARCS', 'SNMP_SIMPLE_SYNTAX', 'SNMP_NULL_SYNTAX',
-    'SNMP_VALUE_TYPES', 'SNMP_PDU_FIELDS', 'SNMP_BULK_FIELDS', 'SNMP_MIMIC', 'SNMP_MIMIC_INT64',
+    'SNMP_VALUE_TYPES', 'SNMP_PDU_FIELDS', 'SNMP_BULK_FIELDS',
 ]
 
 #: The bounds of an Integer32, and so of a request-id, ``-2147483648..2147483647``
@@ -66,26 +61,3 @@ SNMP_VALUE_TYPES = {
 SNMP_PDU_FIELDS = frozenset({'request_id', 'error_status', 'error_index'})
 #: The keywords they take for a GetBulkRequest-PDU, after the fields of ``BulkPDU``.
 SNMP_BULK_FIELDS = frozenset({'request_id', 'non_repeaters', 'max_repetitions'})
-
-#: What each engine :data:`~pcapkit.utilities.config.MIMIC` names does with a PDU
-#: breaking the rule a site names; an engine left out is as unset there, as the
-#: SNMPv2c page's Mimic Mode table says. SNMPv3 drops Scapy's, which has no SNMPv3
-#: dissector.
-SNMP_MIMIC = {
-    'definite': {'scapy': 'refuse'},
-    'primitive': {'scapy': 'refuse'},
-    'integer': {'wireshark': 'accept', 'scapy': 'accept'},
-    'integer_long': {'scapy': 'accept'},
-    'bound': {'scapy': 'accept'},
-    'integer32': {'scapy': 'accept'},
-    'range': {'wireshark': 'accept', 'scapy': 'accept'},
-    'range_long': {'scapy': 'accept'},
-    'string': {'wireshark': 'accept', 'scapy': 'accept'},
-    'address': {'wireshark': 'accept', 'scapy': 'refuse'},
-    'oid': {'wireshark': 'accept', 'scapy': 'accept'},
-    'oid_name': {'scapy': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
-#: The octets of a 64-bit integer, which Wireshark reads an INTEGER into, an
-#: unsigned one with a ninth, leading zero; the ``_long`` sites of
-#: :data:`SNMP_MIMIC` are those past it.
-SNMP_MIMIC_INT64 = 8

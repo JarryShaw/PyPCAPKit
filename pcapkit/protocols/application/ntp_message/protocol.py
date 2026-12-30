@@ -59,14 +59,13 @@ from pcapkit.const.ntp.reference_id import ReferenceID as Enum_ReferenceID
 from pcapkit.corekit.ntp_timestamp import NTPTimestamp
 from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_MODE, NTP_EXTENSION_MIN,
                                                      NTP_HEADER_LENGTH, NTP_MAC_MAX,
-                                                     NTP_PRIVATE_MODE, NTP_SCAPY_DIGESTS,
-                                                     NTP_SCAPY_MAC, NTP_WIRESHARK_MAC_MIN)
+                                                     NTP_PRIVATE_MODE)
 from pcapkit.protocols.application.ntp.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ntp.protocol import NTP
 from pcapkit.protocols.application.ntp_message.data import ExtensionField as Data_ExtensionField
 from pcapkit.protocols.application.ntp_message.data import NTPMessage as Data_NTPMessage
+from pcapkit.protocols.application.ntp_message.mimic import MIMIC_RULES as MESSAGE_RULES
 from pcapkit.protocols.application.ntp_message.schema import NTPMessage as Schema_NTPMessage
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -337,7 +336,8 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             'vn': version_,
             'mode': self._make_mode(mode),
         }  # type: Schema_Flags
-        if extension_fields is not None and version_ != 4 and config.MIMIC not in ('wireshark', 'scapy'):
+        if extension_fields is not None and version_ != 4 \
+                and engine_verdict(MESSAGE_RULES.extension_version) != 'accept':
             raise ProtocolError(f'{self.alias}: extension_fields given, but only an NTPv4 message carries them')
         extensions = self._make_extension_fields(extension_fields or ())
         mac = self._make_mac(key_id, digest)
@@ -539,11 +539,11 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
     def _split_trailer(self, version: 'int', trailer: 'bytes') -> 'Split':
         """Split the octets after the header into its extension fields and its MAC.
 
-        :data:`~pcapkit.utilities.config.MIMIC` at ``wireshark`` splits them as
-        :meth:`_split_wireshark` does, and at ``scapy`` as :meth:`_split_scapy`
-        does where Scapy reads a MAC. Otherwise an NTPv4 message holds extension
-        fields while more than 24 octets remain (:rfc:`7822#section-3`), and an
-        NTPv2 or NTPv3 message an authenticator alone.
+        An engine splits them as the ``'trailer'`` site of
+        :data:`~pcapkit.protocols.application.ntp_message.mimic.MIMIC_RULES` gives,
+        where it reads a MAC. Otherwise an NTPv4 message holds extension fields
+        while more than 24 octets remain (:rfc:`7822#section-3`), and an NTPv2 or
+        NTPv3 message an authenticator alone.
 
         Args:
             version: Version Number of the message.
@@ -554,12 +554,9 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             field runs short of its Field Type and Length or past the message.
 
         """
-        if config.MIMIC == 'wireshark':
-            return self._split_wireshark(trailer)
-        if config.MIMIC == 'scapy':
-            split = self._split_scapy(trailer)
-            if split is not None:
-                return split
+        split = engine_verdict(MESSAGE_RULES.trailer, self.alias, trailer)  # type: Split | None
+        if split is not None:
+            return split
         if version != 4:
             return [], trailer
         spans = []  # type: list[bytes]
@@ -622,68 +619,3 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
                                    name='extension field length', alias=self.alias)
             made.append(int(code).to_bytes(2, 'big') + size.to_bytes(2, 'big') + value)
         return made
-
-    @staticmethod
-    def _split_wireshark(trailer: 'bytes') -> 'Split':
-        """Split the octets after the header as ``dissect_ntp_std`` does, in any version.
-
-        Extension fields run while a Length of 16 octets or more fits what remains;
-        the rest is the MAC, but where it is shorter than 20 octets and no
-        crypto-NAK, the last extension field is taken back into it.
-
-        Args:
-            trailer: The octets after the header.
-
-        Returns:
-            The octets of each extension field and of the MAC.
-
-        """
-        sizes = []  # type: list[int]
-        end = 0
-        while len(trailer) - end >= NTP_EXTENSION_MIN:
-            size = int.from_bytes(trailer[end + 2:end + 4], 'big')
-            if size < NTP_EXTENSION_MIN or len(trailer) - end < size:
-                break
-            sizes.append(size)
-            end += size
-        rest = trailer[end:]
-        if sizes and rest and rest != bytes(4) and len(rest) < NTP_WIRESHARK_MAC_MIN:
-            end -= sizes.pop()
-        spans = []  # type: list[bytes]
-        pos = 0
-        for size in sizes:
-            spans.append(trailer[pos:pos + size])
-            pos += size
-        return spans, trailer[end:]
-
-    def _split_scapy(self, trailer: 'bytes') -> 'Optional[Split]':
-        """Split the octets after the header as ``NTPHeader.guess_payload_class`` does, in any version.
-
-        They are a MAC alone where its digest is 16, 20, 32, 48 or 64 octets; else,
-        past 20 octets, extension fields before a 20-octet MAC, each to its Length
-        or the end of the fields where it runs past them, or to that end for a
-        Length of zero, and a last one where under 16 octets remain.
-
-        Args:
-            trailer: The octets after the header.
-
-        Returns:
-            The octets of each extension field and of the MAC, or why one is
-            shorter than its Field Type and Length; :obj:`None` for 20 octets or
-            fewer, which Scapy keeps as a raw payload.
-
-        """
-        if len(trailer) - 4 in NTP_SCAPY_DIGESTS:
-            return [], trailer
-        if len(trailer) <= NTP_SCAPY_MAC:
-            return None
-        area, spans = trailer[:-NTP_SCAPY_MAC], []  # type: bytes, list[bytes]
-        while area:
-            size = min(int.from_bytes(area[2:4], 'big'), len(area)) or len(area)
-            if len(area) < NTP_EXTENSION_MIN:
-                size = len(area)
-            if size < 4:
-                return f'{self.alias}: invalid extension field: {size} octet(s), short of its Field Type and Length'
-            spans.append(area[:size])
-            area = area[size:]
-        return spans, trailer[-NTP_SCAPY_MAC:]

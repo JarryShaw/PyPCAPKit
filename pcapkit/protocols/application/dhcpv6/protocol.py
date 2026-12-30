@@ -81,13 +81,12 @@ from pcapkit.protocols.application.dhcp.data import UserClass as Data_UserClass
 from pcapkit.protocols.application.dhcp.data import VendorOption as Data_VendorOption
 from pcapkit.protocols.application.dhcp.protocol import DHCP
 from pcapkit.protocols.application.dhcpv6.const import (CLIENT_SERVER_LENGTH, DHCPV4_TYPES,
-                                                        DHCPV6_MIMIC_FLAG, DNR_HINTS,
-                                                        DOMTLS_TRANSPORT, FAILOVER_LENGTH,
-                                                        GEOLOC_DATUMS, GEOLOC_LENGTH,
-                                                        GEOLOC_VERSION, KRB_KDC_LENGTH,
-                                                        KRB_TRANSPORT_RESERVED, LQ_QUERY_LENGTH,
-                                                        MIN_DOMAIN_PMTU, MPL_PARAMETERS,
-                                                        OPTION_HEADER_LENGTH,
+                                                        DNR_HINTS, DOMTLS_TRANSPORT,
+                                                        FAILOVER_LENGTH, GEOLOC_DATUMS,
+                                                        GEOLOC_LENGTH, GEOLOC_VERSION,
+                                                        KRB_KDC_LENGTH, KRB_TRANSPORT_RESERVED,
+                                                        LQ_QUERY_LENGTH, MIN_DOMAIN_PMTU,
+                                                        MPL_PARAMETERS, OPTION_HEADER_LENGTH,
                                                         PREFIX64_MULTICAST_LENGTHS,
                                                         PREFIX64_UNICAST_LENGTHS, RECONFIGURE_TYPES,
                                                         RELAY_LENGTH, RELAY_TYPES, RKAP_ALGORITHM,
@@ -198,7 +197,7 @@ from pcapkit.protocols.application.dhcpv6.data import VendorClass as Data_Vendor
 from pcapkit.protocols.application.dhcpv6.data import VendorOptions as Data_VendorOptions
 from pcapkit.protocols.application.dhcpv6.data import \
     VirtualSubnetSelection as Data_VirtualSubnetSelection
-from pcapkit.protocols.application.dhcpv6.mimic import MIMIC_RULES
+from pcapkit.protocols.application.dhcpv6.mimic import DHCPV6_MIMIC_FLAG, MIMIC_RULES
 from pcapkit.protocols.application.dhcpv6.schema import DHCPv6 as Schema_DHCPv6
 from pcapkit.protocols.application.dhcpv6.schema import dhcpv6_failover
 from pcapkit.protocols.data import Data
@@ -1143,9 +1142,9 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
         Args:
             message: What is wrong, led by the protocol's alias.
             site: The rule broken, as
-                :data:`~pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT`
+                :data:`~pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_ACCEPT`
                 keys it, or the value flagged, as
-                :data:`~pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_FLAG`
+                :data:`~pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_FLAG`
                 does.
 
         """

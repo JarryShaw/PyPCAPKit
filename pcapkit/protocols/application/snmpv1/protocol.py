@@ -49,16 +49,16 @@ from pcapkit.const.snmpv1.generic_trap import GenericTrap as Enum_GenericTrap
 from pcapkit.const.snmpv1.pdu_type import PDUType as Enum_PDUType
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.protocols.application.snmp.protocol import SNMP, _unbounded, load_pycrate
-from pcapkit.protocols.application.snmpv1.const import (SNMPV1_ADDRESS_LENGTH, SNMPV1_MIMIC_INT64,
-                                                        SNMPV1_PDU_FIELDS, SNMPV1_SIMPLE_SYNTAX,
-                                                        SNMPV1_SYNTAX_TYPES, SNMPV1_TRAP_FIELDS,
-                                                        SNMPV1_UINT32_MAX, SNMPV1_VERSION)
+from pcapkit.protocols.application.snmpv1.const import (SNMPV1_ADDRESS_LENGTH, SNMPV1_PDU_FIELDS,
+                                                        SNMPV1_SIMPLE_SYNTAX, SNMPV1_SYNTAX_TYPES,
+                                                        SNMPV1_TRAP_FIELDS, SNMPV1_UINT32_MAX,
+                                                        SNMPV1_VERSION)
 from pcapkit.protocols.application.snmpv1.data import PDU as Data_PDU
 from pcapkit.protocols.application.snmpv1.data import SNMPv1 as Data_SNMPv1
 from pcapkit.protocols.application.snmpv1.data import Trap as Data_Trap
 from pcapkit.protocols.application.snmpv1.data import Value as Data_Value
 from pcapkit.protocols.application.snmpv1.data import VarBind as Data_VarBind
-from pcapkit.protocols.application.snmpv1.mimic import MIMIC_RULES
+from pcapkit.protocols.application.snmpv1.mimic import MIMIC_RULES, _range_site
 from pcapkit.protocols.application.snmpv1.schema import SNMPv1 as Schema_SNMPv1
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
@@ -542,7 +542,8 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         first = len(contents) - 2 * len(pdu.variable_bindings)
         if isinstance(pdu, Data_Trap):
             self._check_address(pdu.agent_addr, 'agent-addr')
-            self._check_uint32(pdu.time_stamp, 'time-stamp', self._range_site(contents[first - 1]))
+            self._check_uint32(pdu.time_stamp, 'time-stamp',
+                               _range_site(self._mimic, contents[first - 1], timestamp=True))
         elif pdu.type in (Enum_PDUType.GetRequest_PDU, Enum_PDUType.GetNextRequest_PDU,
                           Enum_PDUType.SetRequest_PDU):
             for name, number in (('error-status', pdu.error_status), ('error-index', pdu.error_index)):
@@ -556,7 +557,7 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
                                     SNMPV1_SYNTAX_TYPES[value.syntax])
             elif value.syntax in (Syntax.COUNTER, Syntax.GAUGE, Syntax.TICKS):
                 self._check_uint32(cast('int', value.value), SNMPV1_SYNTAX_TYPES[value.syntax],
-                                   self._range_site(octets, value.syntax))
+                                   _range_site(self._mimic, octets, gauge=value.syntax == Syntax.GAUGE))
 
     def _read_varbinds(self, items: 'list[dict[str, Any]]') -> 'tuple[Data_VarBind, ...]':
         """Read variable-bindings.
@@ -677,34 +678,10 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         Args:
             value: The value.
             name: Its field, for the message.
-            site: Its mimic site, as :meth:`_range_site` gives it.
+            site: Its mimic site, as
+                :func:`~pcapkit.protocols.application.snmpv1.mimic._range_site` gives it.
 
         """
         if not 0 <= value <= SNMPV1_UINT32_MAX:
             report(f'SNMPv1: invalid {name}: {value}, past 0 to {SNMPV1_UINT32_MAX}',
                    verdict=engine_verdict(site))
-
-    def _range_site(self, octets: 'bytes', syntax: 'Optional[Syntax]' = None) -> 'Site':  # type: ignore[override]  # pylint: disable=arguments-differ
-        """The mimic site of a Counter, Gauge or TimeTicks, by the octets Wireshark reads.
-
-        Args:
-            octets: Its content octets.
-            syntax: Its syntax in a variable binding, or :obj:`None` for the
-                Trap-PDU's time-stamp.
-
-        Returns:
-            For a variable binding's value, ``'range'`` where Wireshark decodes it,
-            in up to :data:`~pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC_INT64`
-            octets, or one more, a leading zero, for a Counter or TimeTicks, which it
-            reads unsigned; ``'range_long'`` otherwise. For the time-stamp,
-            ``'range_ts_sign'`` where Wireshark reads its octets as a negative 64-bit
-            integer, and ``'range_ts'`` otherwise.
-
-        """
-        fits = len(octets) <= SNMPV1_MIMIC_INT64 or (len(octets) == SNMPV1_MIMIC_INT64 + 1 and octets[0] == 0)
-        if syntax is None:
-            negative = fits and int.from_bytes(octets, 'big') >> (8 * SNMPV1_MIMIC_INT64 - 1) == 1
-            return self._mimic.range_ts_sign if negative else self._mimic.range_ts
-        if len(octets) <= SNMPV1_MIMIC_INT64 or (fits and syntax != Syntax.GAUGE):
-            return self._mimic.range
-        return self._mimic.range_long

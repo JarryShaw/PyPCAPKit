@@ -233,6 +233,37 @@ class SNMPTests(SNMPMixin, unittest.TestCase):
                 with self.assertRaisesRegex(ProtocolError, error):
                     SNMP(version=0, **fields)
 
+    def test_make_refuses_another_members_version(self) -> None:
+        """A member's own make refuses a version naming another, as construction does."""
+        from pcapkit.protocols.application.snmpv1.protocol import SNMPv1
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        message = SNMPv1(version=0, type=0)
+        for version in (1, 3):
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(ProtocolError, f'^SNMPv1: version={version} names another member$'):
+                    message.make(version=version, type=0)
+
+    def test_a_load_that_loses_the_race_keeps_the_first(self) -> None:
+        """A load that finds the modules loaded once it holds the lock returns them, loading none again."""
+        import pcapkit.protocols.application.snmp.protocol as module
+
+        loaded = module.load_pycrate('decoding')
+
+        class Racing:
+            """A lock whose holder finds another thread loaded the modules while it waited."""
+
+            def __enter__(self) -> None:
+                module._PYCRATE = loaded  # pylint: disable=protected-access
+
+            def __exit__(self, *args: object) -> None:
+                pass
+
+        with mock.patch.object(module, '_PYCRATE', NotImplemented), \
+                mock.patch.object(module, '_PYCRATE_LOCK', Racing()), \
+                mock.patch.dict(sys.modules, {'pycrate_asn1dir.SNMP': None}):
+            self.assertIs(module.load_pycrate('decoding'), loaded)
+
     def test_what_is_no_snmpv1_message_is_refused(self) -> None:
         from pcapkit.protocols.application.snmp.protocol import SNMP
         from pcapkit.utilities.exceptions import ProtocolError

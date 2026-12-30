@@ -65,15 +65,16 @@ from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.application.snmp.const import (SNMP_ADDRESS_LENGTH, SNMP_BULK_FIELDS,
                                                       SNMP_INT32_MAX, SNMP_INT32_MIN,
-                                                      SNMP_MAX_BINDINGS, SNMP_MIMIC_INT64,
-                                                      SNMP_NULL_SYNTAX, SNMP_OID_ARCS,
-                                                      SNMP_PDU_FIELDS, SNMP_SIMPLE_SYNTAX,
-                                                      SNMP_STRING_MAX, SNMP_UINT32_MAX,
-                                                      SNMP_UINT64_MAX, SNMP_VALUE_TYPES)
+                                                      SNMP_MAX_BINDINGS, SNMP_NULL_SYNTAX,
+                                                      SNMP_OID_ARCS, SNMP_PDU_FIELDS,
+                                                      SNMP_SIMPLE_SYNTAX, SNMP_STRING_MAX,
+                                                      SNMP_UINT32_MAX, SNMP_UINT64_MAX,
+                                                      SNMP_VALUE_TYPES)
 from pcapkit.protocols.application.snmp.data import PDU as Data_PDU
 from pcapkit.protocols.application.snmp.data import BulkPDU as Data_BulkPDU
 from pcapkit.protocols.application.snmp.data import Value as Data_Value
 from pcapkit.protocols.application.snmp.data import VarBind as Data_VarBind
+from pcapkit.protocols.application.snmp.mimic import _integer_site, _range_site
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.utilities.conformance import RuleSet, engine_verdict, report
@@ -749,9 +750,9 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             self._check_range(pdu.max_repetitions, 'max-repetitions', 0, SNMP_MAX_BINDINGS, self._mimic.bound)
         else:
             self._check_range(pdu.request_id, 'request-id', SNMP_INT32_MIN, SNMP_INT32_MAX,
-                              self._integer_site(contents[0]))
+                              _integer_site(self._mimic, contents[0]))
             self._check_range(pdu.error_index, 'error-index', 0, SNMP_MAX_BINDINGS,
-                              self._integer_site(contents[2]))
+                              _integer_site(self._mimic, contents[2]))
         for binding, octets in zip(pdu.variable_bindings, contents[4::2]):
             self._check_oid(binding.name, 'ObjectName', named=True)
             self._check_value(binding.value, octets)
@@ -771,10 +772,10 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
             self._check_range(cast('int', content), kind, SNMP_INT32_MIN, SNMP_INT32_MAX, self._mimic.integer32)
         elif syntax in (ValueType.COUNTER, ValueType.TICKS, ValueType.UNSIGNED):
             self._check_range(cast('int', content), kind, 0, SNMP_UINT32_MAX,
-                              self._range_site(octets, signed=syntax == ValueType.UNSIGNED))
+                              _range_site(self._mimic, octets, signed=syntax == ValueType.UNSIGNED))
         elif syntax == ValueType.BIG_COUNTER:
             self._check_range(cast('int', content), kind, 0, SNMP_UINT64_MAX,
-                              self._range_site(octets, signed=False))
+                              _range_site(self._mimic, octets, signed=False))
         elif syntax == ValueType.STRING and len(cast('bytes', content)) > SNMP_STRING_MAX:
             report(f'{type(self).__name__}: invalid {kind}: {len(cast("bytes", content))} '
                    f'octets, past {SNMP_STRING_MAX}', verdict=engine_verdict(self._mimic.string))
@@ -817,35 +818,6 @@ class SNMP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         elif len(arcs) > SNMP_OID_ARCS:
             report(f'{type(self).__name__}: invalid {name}: {len(arcs)} sub-identifiers, past '
                    f'{SNMP_OID_ARCS}', verdict=engine_verdict(self._mimic.oid))
-
-    def _integer_site(self, octets: 'bytes') -> 'Site':
-        """The mimic site of a PDU's request-id or error-index, by the octets
-        Wireshark reads: ``'integer'`` where it reads them, up to
-        :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64`, or one
-        more, a leading zero; ``'integer_long'`` past that, which it flags."""
-        fits = len(octets) <= SNMP_MIMIC_INT64 or (len(octets) == SNMP_MIMIC_INT64 + 1 and octets[0] == 0)
-        return self._mimic.integer if fits else self._mimic.integer_long
-
-    def _range_site(self, octets: 'bytes', *, signed: 'bool') -> 'Site':
-        """The mimic site of a Counter32, TimeTicks, Counter64 or Unsigned32, by the
-        octets Wireshark reads.
-
-        Args:
-            octets: Its content octets.
-            signed: Whether Wireshark reads it into a signed 64-bit field, as it
-                does an Unsigned32, the tag of Gauge32.
-
-        Returns:
-            ``'range'`` where Wireshark decodes it, in up to
-            :data:`~pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64`
-            octets, or one more, a leading zero, unsigned; ``'range_long'``
-            otherwise.
-
-        """
-        if len(octets) <= SNMP_MIMIC_INT64 or (not signed and len(octets) == SNMP_MIMIC_INT64 + 1
-                                               and octets[0] == 0):
-            return self._mimic.range
-        return self._mimic.range_long
 
     def _read_value(self, choice: 'tuple[str, Any]') -> 'Data_Value':
         """Read a variable binding's value.

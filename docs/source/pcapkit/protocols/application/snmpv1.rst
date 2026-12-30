@@ -251,6 +251,15 @@ Constants
 
 .. module:: pcapkit.protocols.application.snmpv1.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC`` and
+   ``pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC_INT64``, no longer defined
+   or exported there; import
+   :data:`pcapkit.protocols.application.snmpv1.mimic.SNMPV1_MIMIC` and
+   :data:`pcapkit.protocols.application.snmpv1.mimic.SNMPV1_WIRESHARK_INT64`
+   (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_VERSION
 
 .. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_UINT32_MAX
@@ -269,11 +278,6 @@ Constants
 .. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_TRAP_FIELDS
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC
-   :no-value:
-
-.. autodata:: pcapkit.protocols.application.snmpv1.const.SNMPV1_MIMIC_INT64
-
 Mimic Mode Tables
 -----------------
 
@@ -283,4 +287,11 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.application.snmpv1.mimic.MIMIC_RULES
    :no-value:
+
+.. autodata:: pcapkit.protocols.application.snmpv1.mimic.SNMPV1_MIMIC
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.snmpv1.mimic.SNMPV1_WIRESHARK_INT64
+
+.. autofunction:: pcapkit.protocols.application.snmpv1.mimic._range_site
 

@@ -1390,7 +1390,7 @@ class RuleTests(DHCPv6TestCase):
     )
 
     def test_each_rule_warns_rebuilds_and_refuses(self) -> None:
-        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT
+        from pcapkit.protocols.application.dhcpv6.mimic import DHCPV6_MIMIC_ACCEPT
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
         from pcapkit.utilities import config
         from pcapkit.utilities.exceptions import ProtocolError
@@ -1472,7 +1472,7 @@ class RuleTests(DHCPv6TestCase):
         # a QUAD option of no pair, and RFC 9463, section 4.1 an Encrypted DNS option
         # of no service parameter, but Wireshark flags each, so under it each warns
         # and is built (#3359)
-        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
+        from pcapkit.protocols.application.dhcpv6.mimic import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
 
         self.assertEqual(DHCPV6_MIMIC_FLAG, {'interface_id': frozenset({'wireshark'}),
                                              's46_psid_len': frozenset({'wireshark'}),

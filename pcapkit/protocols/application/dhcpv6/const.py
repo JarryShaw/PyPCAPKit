@@ -20,8 +20,7 @@ __all__ = ['CLIENT_SERVER_LENGTH', 'RELAY_LENGTH', 'FAILOVER_LENGTH', 'OPTION_HE
            'RKAP_KEY', 'RKAP_HMAC_MD5', 'RECONFIGURE_TYPES', 'LQ_QUERY_LENGTH', 'TIME_SOURCES',
            'SOFTWIRE_CONTAINERS', 'MIN_DOMAIN_PMTU', 'GEOLOC_LENGTH', 'GEOLOC_VERSION', 'GEOLOC_DATUMS',
            'VSS_NVT_ASCII', 'VSS_VPN_ID', 'VSS_GLOBAL', 'VPN_ID_LENGTH', 'KRB_KDC_LENGTH', 'KRB_TRANSPORT_RESERVED',
-           'MPL_PARAMETERS', 'PREFIX64_MULTICAST_LENGTHS', 'PREFIX64_UNICAST_LENGTHS', 'DNR_HINTS', 'DOMTLS_TRANSPORT',
-           'DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG']
+           'MPL_PARAMETERS', 'PREFIX64_MULTICAST_LENGTHS', 'PREFIX64_UNICAST_LENGTHS', 'DNR_HINTS', 'DOMTLS_TRANSPORT']
 
 #: Length of a client/server message's header, its msg-type and
 #: transaction-id (:rfc:`9915#section-8`).
@@ -141,80 +140,3 @@ DNR_HINTS = {4: 'ipv4hint', 6: 'ipv6hint'}  # type: dict[int, str]
 #: The DomTLS bit of a distribution manager option's Supported Transport, which
 #: it must set (:rfc:`9527#section-4.4`).
 DOMTLS_TRANSPORT = 0x0001
-
-#: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
-#: value silently, by the site of DHCPv6 breaking a rule; any other engine is as
-#: unset there, as the DHCPv6 page's Mimic Mode table says.
-DHCPV6_MIMIC_ACCEPT = {
-    'prefix_length': frozenset({'wireshark', 'scapy'}),
-    'status_message': frozenset({'wireshark', 'scapy'}),
-    'rapid_commit': frozenset({'wireshark', 'scapy'}),
-    'reconf_accept': frozenset({'scapy'}),
-    'user_class': frozenset({'wireshark', 'scapy'}),
-    'subscriber_id': frozenset({'scapy'}),
-    'url': frozenset({'wireshark', 'scapy'}),
-    'mud_scheme': frozenset({'wireshark', 'scapy'}),
-    'arch_types': frozenset({'scapy'}),
-    'reconf_msg': frozenset({'wireshark', 'scapy'}),
-    'fqdn_mbz': frozenset({'wireshark', 'scapy'}),
-    'fqdn_no_update': frozenset({'scapy'}),
-    'query_flags': frozenset({'wireshark'}),
-    'response_flags': frozenset({'wireshark'}),
-    'dhcpv4_msg': frozenset({'wireshark'}),
-    'ntp_server_none': frozenset({'scapy'}),
-    'ntp_server_many': frozenset({'wireshark', 'scapy'}),
-    'addr_reg_enable': frozenset({'wireshark', 'scapy'}),
-    'connect_flags': frozenset({'wireshark'}),
-    'dns_flags': frozenset({'wireshark'}),
-    'relationship_name': frozenset({'wireshark'}),
-    'relationship_nul': frozenset({'wireshark'}),
-    'server_flags': frozenset({'wireshark'}),
-    's46_ea_len': frozenset({'wireshark'}),
-    's46_prefix4_len': frozenset(),
-    's46_ipv4_prefix': frozenset({'wireshark'}),
-    's46_psid_offset': frozenset(),
-    's46_container': frozenset({'wireshark'}),
-    '4rd_container': frozenset(),
-    '4rd_reserved': frozenset(),
-    '4rd_pmtu': frozenset(),
-    's46_priority': frozenset({'wireshark'}),
-    'civic_country': frozenset(),
-    'civic_value': frozenset(),
-    'bootfile_param': frozenset({'wireshark'}),
-    'geoloc_coordinates': frozenset(),
-    'rsoo_options': frozenset({'wireshark', 'scapy'}),
-    'pd_exclude_len': frozenset({'wireshark'}),
-    'vss_ascii': frozenset({'wireshark', 'scapy'}),
-    'vss_nul': frozenset({'wireshark', 'scapy'}),
-    'vss_global': frozenset({'scapy'}),
-    'rdnss_reserved': frozenset(),
-    'rdnss_prf': frozenset(),
-    'rdnss_names': frozenset(),
-    'krb_transport': frozenset(),
-    'radius_attributes': frozenset(),
-    'addrsel_reserved': frozenset(),
-    'mpl_reserved': frozenset(),
-    'mpl_value': frozenset(),
-    'prefix64_length': frozenset(),
-    'sztp_uri': frozenset(),
-    'slap_quadrant': frozenset({'wireshark'}),
-    'dnr_addresses': frozenset({'wireshark'}),
-    'dnr_key_order': frozenset(),
-    'dnr_hint': frozenset({'wireshark'}),
-    'ani_att': frozenset(),
-    'ani_name': frozenset(),
-    'dist_manager': frozenset({'wireshark'}),
-    'ialocator_reserved': frozenset(),
-    'ialocator_locator': frozenset(),
-}  # type: dict[str, frozenset[str]]
-
-#: The engines :data:`~pcapkit.utilities.config.MIMIC` names that flag a value
-#: its specification allows, by the site of DHCPv6 reading one; under one, the
-#: value is warned of and still built, as the Mimic Mode table says.
-DHCPV6_MIMIC_FLAG = {
-    'interface_id': frozenset({'wireshark'}),
-    's46_psid_len': frozenset({'wireshark'}),
-    'slap_quad_empty': frozenset({'wireshark'}),
-    'dnr_svc_params': frozenset({'wireshark'}),
-}  # type: dict[str, frozenset[str]]
-

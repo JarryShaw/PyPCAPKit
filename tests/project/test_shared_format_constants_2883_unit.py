@@ -144,12 +144,12 @@ FAMILIES = {
     'pcapkit.protocols.application.rip.mimic': ('application.ripv1', 'application.ripv2'),
     # ASAP and ENRP subclass RSerPool, whose mimic table they share (#4198).
     'pcapkit.protocols.application.rserpool.mimic': ('application.asap', 'application.enrp'),
-    # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader they share; the
-    # last two its mimic table, Integer32 bound and unbounded copies too (#3688).
-    'pcapkit.protocols.application.snmp.const': ('application.snmpv2c', 'application.snmpv3'),
+    # SNMPv1, SNMPv2c and SNMPv3 subclass SNMP, whose pycrate loader and unbounded
+    # copies they share; the last its Integer32 bound too (#3688).
+    'pcapkit.protocols.application.snmp.const': ('application.snmpv3',),
     'pcapkit.protocols.application.snmp.protocol': ('application.snmpv1', 'application.snmpv2c',
                                                     'application.snmpv3'),
-    # Each builds its mimic table through SNMP's (#4327).
+    # Each builds its mimic table through SNMP's, and the last two from its verdicts (#4327, #4338).
     'pcapkit.protocols.application.snmp.mimic': ('application.snmpv1', 'application.snmpv2c',
                                                  'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.

@@ -294,6 +294,12 @@ Constants
 
 .. module:: pcapkit.protocols.application.snmpv3.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC``, no longer defined or
+   exported there; import
+   :data:`pcapkit.protocols.application.snmpv3.mimic.SNMPV3_MIMIC` (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.snmpv3.const.SNMPV3_VERSION
 
 .. autodata:: pcapkit.protocols.application.snmpv3.const.SNMPV3_MAX_SIZE_MIN
@@ -317,9 +323,6 @@ Constants
 .. autodata:: pcapkit.protocols.application.snmpv3.const.SNMPV3_CONFIRMED
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.snmpv3.const.SNMPV3_MIMIC
-   :no-value:
-
 Mimic Mode Tables
 -----------------
 
@@ -328,5 +331,8 @@ Mimic Mode Tables
 .. versionadded:: 1.13.0
 
 .. autodata:: pcapkit.protocols.application.snmpv3.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.snmpv3.mimic.SNMPV3_MIMIC
    :no-value:
 

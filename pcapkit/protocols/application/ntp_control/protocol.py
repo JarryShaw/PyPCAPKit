@@ -52,14 +52,12 @@ from pcapkit.corekit.schema.padding import check_padding
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ntp.const import (NTP_CONTROL_ALIGN, NTP_CONTROL_DATA_MAX,
                                                      NTP_CONTROL_HEADER_LENGTH, NTP_CONTROL_MODE,
-                                                     NTP_CONTROL_RESERVED_OPCODES,
-                                                     NTP_WIRESHARK_AUTH_OPCODES,
-                                                     NTP_WIRESHARK_CONTROL_ALIGN)
+                                                     NTP_CONTROL_RESERVED_OPCODES)
 from pcapkit.protocols.application.ntp.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ntp.protocol import NTP
 from pcapkit.protocols.application.ntp_control.data import NTPControl as Data_NTPControl
+from pcapkit.protocols.application.ntp_control.mimic import MIMIC_RULES as CONTROL_RULES
 from pcapkit.protocols.application.ntp_control.schema import NTPControl as Schema_NTPControl
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -366,14 +364,10 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
 
         Returns:
             The octets from the data's end to a four-octet boundary
-            (:rfc:`9327#section-2`); where
-            :data:`~pcapkit.utilities.config.MIMIC` is ``wireshark``, to an
-            eight-octet boundary from the first octet, as ``dissect_ntp_ctrl``
-            pads where it reads an authenticator: in a request, or in a response
-            of data to an Opcode of
-            :data:`~pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_AUTH_OPCODES`.
+            (:rfc:`9327#section-2`), or those the ``'padding'`` site of
+            :data:`~pcapkit.protocols.application.ntp_control.mimic.MIMIC_RULES`
+            gives.
 
         """
-        if config.MIMIC == 'wireshark' and (not response or (count and opcode in NTP_WIRESHARK_AUTH_OPCODES)):
-            return -(NTP_CONTROL_HEADER_LENGTH + count) % NTP_WIRESHARK_CONTROL_ALIGN
-        return -count % NTP_CONTROL_ALIGN
+        padding = engine_verdict(CONTROL_RULES.padding, count, response, opcode)  # type: int | None
+        return -count % NTP_CONTROL_ALIGN if padding is None else padding
