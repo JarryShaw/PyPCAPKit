@@ -6,17 +6,19 @@ under twice :file:`pyproject.toml`'s ``timeout`` passes pytest a smaller
 ``--timeout``. A cap is a job's ``timeout-minutes``, which each such job sets, a
 step's, each a whole number of minutes, or a GNU ``timeout`` deadline over the run,
 each read on a KTLO leg and on a supported one. The per-test timeout is the largest
-over the step's pytest runs, and must be a number above zero. Each run takes its own
+reading of the step's script, read whole as one run and per pytest run, and must be
+a number above zero; a reading of 0 from any is the timeout. Each run takes its own
 ``--timeout``, else a ``PYTEST_TIMEOUT`` its own prefix or the innermost ``env``
 sets, else its own ``-o timeout=``, else :file:`pyproject.toml`'s, the order
 pytest-timeout reads them in. What may not reach a run only raises its timeout: a
-``PYTEST_TIMEOUT`` set anywhere in the script but a pytest run's prefix, and, for a
-run passing ``"$@"``, what the script's ``set --`` commands pass. A pytest run is a
-command, other than a comment or an ``echo``, that holds ``-m pytest`` or whose first
-word past any ``NAME=value`` prefixes is ``pytest``: ``exec pytest``, ``timeout 600
-pytest``, a path to pytest and ``py.test`` are not read. A step runs pytest when its
-script holds one, or when it runs a script an earlier step of its job wrote with a
-here-document that does.
+``PYTEST_TIMEOUT`` set anywhere in the script but a pytest run's prefix, and the
+``--timeout`` and ``-o timeout=`` of every other command. A pytest run is a
+command, split at ``&&``, ``||``, ``;`` and ``|`` outside quotes and ``$( )``, other
+than a comment or an ``echo``, that holds ``-m pytest`` or whose first word past any
+``NAME=value`` prefixes is ``pytest``: ``exec pytest``, ``timeout 600 pytest``, a
+path to pytest and ``py.test`` are not read. A step runs pytest when its script
+holds one, or a line other than a comment or an ``echo`` that reads as one, or when
+it runs a script an earlier step of its job wrote with a here-document that does.
 
 """
 
@@ -44,13 +46,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: A line or a command naming pytest rather than running it: a comment, or a message.
 NAMED = re.compile(r'\s*(?:#|echo\b)')
-#: What separates the commands of a line: ``&&``, ``||``, ``;`` or a pipe.
-SEPARATOR = re.compile(r'&&|\|\|?|;')
+#: What separates the commands of a line outside quotes and ``$( )``: ``&&``, ``||``,
+#: ``;`` or a pipe. Its first group, an escaped character, a quoted string or a
+#: ``$( )`` holding one level of parentheses at most, is matched so that it stays whole.
+SEPARATOR = re.compile(r"""(\\.|\$'(?:\\.|[^'\\])*'|\$\((?:[^()]|\([^()]*\))*\)"""
+                       r"""|"(?:\\.|[^"\\])*"|'[^']*')|&&|\|\|?|;""")
 #: A pytest run: a command holding ``-m pytest``, or whose first word past any
 #: ``NAME=value`` prefixes is ``pytest``.
 PYTEST = re.compile(r'-m pytest\b|^\s*(?:\w+=\S*\s+)*pytest(?=\s|$)')
-#: A ``set --``, which sets what a later ``"$@"`` passes, anywhere in a command.
-SET = re.compile(r'(?<![\w-])set --(?=\s|$)')
 #: A ``--timeout`` passed to pytest, and its value.
 CLI = re.compile(r'(?<![\w-])--timeout(?:=|\s+)([^\s;&|)]+)')
 #: A ``PYTEST_TIMEOUT`` a script sets, and its value.
@@ -120,14 +123,31 @@ def timeout_seconds(value: 'Any') -> 'float':
 
 
 def commands(script: 'str') -> 'list[str]':
-    """Each command of ``script``, past its comment lines, its continued lines joined, past :data:`NAMED`'s."""
+    """Each command of ``script``, less :data:`NAMED`'s.
+
+    The comment lines go first, so a comment ending in a backslash continues
+    nothing, then each line ending in a backslash is joined to the next, then each
+    line is split at :data:`SEPARATOR` outside quotes and ``$( )``.
+
+    """
     kept = '\n'.join(line for line in script.splitlines() if not line.lstrip().startswith('#'))
     lines = kept.replace('\\\n', ' ').splitlines()
-    return [command for line in lines for command in SEPARATOR.split(line) if not NAMED.match(command)]
+    return [command for line in lines for command in SEPARATOR.sub(lambda match: match[1] or '\n', line).split('\n')
+            if not NAMED.match(command)]
+
+
+def unnamed(script: 'str') -> 'list[str]':
+    """Each line of ``script`` not matching :data:`NAMED`."""
+    return [line for line in script.splitlines() if not NAMED.match(line)]
 
 
 def pytest_steps(workflow: 'dict[str, Any]') -> 'Iterator[tuple[str, dict[str, Any], dict[str, Any], str]]':
-    """``(job id, job, step, script)`` for each step running pytest, ``script`` what it runs."""
+    """``(job id, job, step, script)`` for each step running pytest, ``script`` what it runs.
+
+    A step runs pytest where one of its script's :func:`commands`, or one of its
+    :func:`unnamed` lines, does.
+
+    """
     for job_id, job in (workflow.get('jobs') or {}).items():
         written: 'dict[str, str]' = {}
         for step in job.get('steps') or []:
@@ -136,7 +156,7 @@ def pytest_steps(workflow: 'dict[str, Any]') -> 'Iterator[tuple[str, dict[str, A
                 written[path] = body
             own = HEREDOC.sub('', run)
             script = own + ''.join(f'\n{body}' for path, body in written.items() if path in own)
-            if any(PYTEST.search(command) for command in commands(script)):
+            if any(PYTEST.search(command) for command in commands(script) + unnamed(script)):
                 yield job_id, job, step, script
 
 
@@ -163,33 +183,47 @@ def caps(job: 'dict[str, Any]', step: 'dict[str, Any]', script: 'str', ktlo: 'bo
 
 def per_test(workflow: 'dict[str, Any]', job: 'dict[str, Any]', step: 'dict[str, Any]', script: 'str',
              default: 'float', ktlo: 'bool') -> 'float':
-    """The per-test timeout ``step``'s ``script`` runs pytest under, in seconds: the largest over its runs.
+    """The per-test timeout ``step``'s ``script`` runs pytest under, in seconds.
 
-    A run that gives one more than once takes the largest. A ``PYTEST_TIMEOUT`` set
-    anywhere in the script but a pytest run's prefix, and the ``set --`` options a
-    ``"$@"`` may pass, only raise a run's timeout: each run takes the largest of its
-    readings with and without them. A value it cannot read raises :exc:`ValueError`.
+    That is the largest of the whole-script reading and each run's. Read whole, as
+    one run, its :func:`unnamed` lines give their largest ``--timeout``, else the
+    largest ``PYTEST_TIMEOUT`` they or the innermost ``env`` set, else the largest
+    ``-o timeout=``, else ``default``. A run, one of its :func:`commands` running
+    pytest, reads its own in the same order, a ``PYTEST_TIMEOUT`` its prefix sets
+    before the ``env``'s. What may not reach a run only raises its timeout, so it
+    takes the largest of its readings with and without them: a ``PYTEST_TIMEOUT``
+    another command sets, read in place of the ``env``'s, and the ``--timeout`` and
+    ``-o timeout=`` of every command not running pytest, which ``"$@"``, ``"${@}"``,
+    ``$*``, an array, a variable or ``PYTEST_ADDOPTS`` may pass. A reading of 0 or
+    less, which bounds nothing, from the whole script or any run, is the timeout
+    instead. A value it cannot read raises :exc:`ValueError`.
 
     """
     found = commands(script)
     runs = [command for command in found if PYTEST.search(command)]
-    sets = [command for command in found if SET.search(command)]
-    exported = [value for command in found if not PYTEST.search(command) for value in ENV.findall(command)]
+    others = [command for command in found if not PYTEST.search(command)]
+    exported = [value for command in others for value in ENV.findall(command)]
     env = [variant(owner['env']['PYTEST_TIMEOUT'], ktlo) for owner in (step, job, workflow)
            if isinstance(owner.get('env'), dict) and 'PYTEST_TIMEOUT' in owner['env']][:1]
 
-    def reading(run: 'str', script_env: 'bool', set_options: 'bool') -> 'float':
-        cli, ini = CLI.findall(run), INI.findall(run)
-        if set_options:
-            cli += [value for command in sets for value in CLI.findall(command)]
-            ini += [value for command in sets for value in INI.findall(command)]
-        for values in (cli, ENV.findall(run) or (exported if script_env else []) or env, ini):
+    def largest(*readings: 'list[Any]') -> 'float':
+        for values in readings:
             if values:
                 return max(timeout_seconds(value) for value in values)
         return default
 
-    return max(reading(run, script_env, set_options) for run in runs
-               for script_env in (False, True) for set_options in {False, '$@' in run})
+    def reading(run: 'str', script_env: 'bool', other_options: 'bool') -> 'float':
+        cli, ini = CLI.findall(run), INI.findall(run)
+        if other_options:
+            cli += [value for command in others for value in CLI.findall(command)]
+            ini += [value for command in others for value in INI.findall(command)]
+        return largest(cli, ENV.findall(run) or (exported if script_env else []) or env, ini)
+
+    whole = '\n'.join(unnamed(script))
+    timeouts = [largest(CLI.findall(whole), ENV.findall(whole) + env, INI.findall(whole)), *(
+        reading(run, script_env, other_options) for run in runs
+        for script_env in (False, True) for other_options in (False, True))]
+    return min(timeouts) if min(timeouts) <= 0 else max(timeouts)
 
 
 def short_caps(workflow: 'dict[str, Any]', name: 'str', default: 'float') -> 'list[str]':
@@ -317,6 +351,38 @@ class TestTheCaps(unittest.TestCase):
              False),
             ('a comment ending in a backslash',
              workflow(45, 10, '# note \\\npython -m pytest\npython -m pytest --timeout 150'), True),
+            ('a --timeout after a quoted ;', workflow(45, 30, 'python -m pytest -k "a;b" --timeout 901'), True),
+            ('a --timeout after a quoted ||', workflow(45, 30, 'python -m pytest -k "a || b" --timeout 901'), True),
+            ('a --timeout after a quoted |', workflow(45, 30, "python -m pytest -k 'a | b' --timeout 901"), True),
+            ('an escaped quote opening no string', workflow(45, 30, "echo it\\'s; pytest --timeout 901 -k 'a'"), True),
+            ('a --timeout after a || in a substitution',
+             workflow(45, 30, 'pytest $(ls a || true) --timeout 901'), True),
+            ('a set -- --timeout for a "${@}" run',
+             workflow(45, 30, 'set -- --timeout 901\npython -m pytest "${@}"'), True),
+            ('a set -- --timeout for a $* run', workflow(45, 30, 'set -- --timeout 901\npython -m pytest $*'), True),
+            ('a --timeout in an array a run expands',
+             workflow(45, 30, 'args=(--timeout 901)\npython -m pytest "${args[@]}"'), True),
+            ('a --timeout in a variable a run expands',
+             workflow(45, 30, 'ARGS="--timeout 901"\npython -m pytest $ARGS'), True),
+            ('a --timeout in PYTEST_ADDOPTS',
+             workflow(45, 30, 'export PYTEST_ADDOPTS="--timeout=901"\npython -m pytest'), True),
+            ('a --timeout from an echo in a substitution, after python -m pytest',
+             workflow(45, 30, 'python -m pytest $(true; echo --timeout 901)'), True),
+            ('a --timeout from an echo in a substitution', workflow(45, 30, 'pytest $(true; echo --timeout 901)'),
+             True),
+            ('a --timeout an echo after && writes for a run',
+             workflow(45, 30, 'true && echo --timeout 901 >> f; python -m pytest $(cat f)'), True),
+            ('a run echoed from a substitution', workflow(45, 30, 'true; echo $(python -m pytest --timeout 901)'),
+             True),
+            ('a run after an echo ending in an escaped backslash',
+             workflow(45, 30, 'echo C:\\\\\npython -m pytest --timeout 901'), True),
+            ('a --timeout 0 on one run of two', workflow(45, 30, 'python -m pytest --timeout 0 a\npython -m pytest b'),
+             True),
+            ('PYTEST_TIMEOUT=0 exported for a bare run', workflow(45, 30, 'export PYTEST_TIMEOUT=0\npython -m pytest'),
+             True),
+            ('a PYTEST_TIMEOUT=0 prefix on one run beside a --timeout 60 on another',
+             workflow(45, 30, 'PYTEST_TIMEOUT=0 python -m pytest a\npython -m pytest --timeout 60 b'), True),
+            ('an echo quoting a ; and a run', workflow(45, 10, 'echo "next; python -m pytest"'), False),
             ('no job cap', {'jobs': {'job': {'steps': [{'timeout-minutes': 30, 'run': 'python -m pytest'}]}}}, True),
             ('a cap that is not a whole number', workflow(45, '30', 'python -m pytest'), True),
             ('a --timeout of 0', workflow(45, 45, 'python -m pytest --timeout 0'), True),
