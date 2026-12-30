@@ -1,13 +1,14 @@
 name: Sync Develop
 
-# #2942: main is the released line and develop carries the next minor, so a fix
-# merged to main reaches develop. While develop lags, `merge` merges main in
-# with a merge commit and pushes it through the maintenance deploy key, which
-# bypasses develop's ruleset (#3102). A conflict goes to `pr`, for a person: it
-# resets sync/main to main's head unless sync/main holds it (#3470), and opens
-# or updates the pull request from it, so "Update branch" never writes main
-# (#3075). Its release App token, unlike GITHUB_TOKEN, starts the pull
-# request's checks. util/sync_develop.py holds the rule.
+# #2942: main is the released line and develop carries the next minor or major
+# release, so a change merged to main reaches develop. While develop lags,
+# `merge` merges main in with a merge commit and pushes it through the
+# maintenance deploy key, which bypasses develop's ruleset (#3102). A conflict
+# goes to `pr`, for a person: it resets sync/main to main's head unless
+# sync/main holds it (#3470), and opens or updates the pull request from it, so
+# "Update branch" never writes main (#3075). Its release App token, unlike
+# GITHUB_TOKEN, starts the pull request's checks. util/sync_develop.py holds
+# the rule.
 on:
   push:
     branches: [main]

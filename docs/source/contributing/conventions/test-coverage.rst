@@ -128,8 +128,9 @@ absence, so it pins nothing. Before handing the change over, take the fix out, r
 new test, put the fix back, and say that you did: in the pull request, or, for
 :ref:`a direct change <maintenance-direct-changes>`, in the worker's report to the
 coordinator (:issue:`3860`). Diff the committed fix from the merge base, with three
-dots, against ``origin/<base>``: the branch the change targets, ``develop`` or, for a
-released-line fix, ``main``. A two-dot
+dots, against ``origin/<base>``, the branch the change targets (:ref:`process`):
+``develop``, or ``main`` for a fix to released behaviour or what ``main`` needs to keep
+CI and the release running. A two-dot
 ``git diff origin/<base>`` also carries the commits ``origin/<base>`` has and the branch
 lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
 diff in the worktree's own git directory rather than at a fixed path, where another

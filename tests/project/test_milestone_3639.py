@@ -8,8 +8,8 @@ so each class here that reads :data:`milestone.PATCH_PLANNED` runs with it on
 
 * :class:`TestLine` -- the milestone ``__version__`` names, open or closed.
 * :class:`TestShipsInReleasedLine` -- a pull request into ``main`` ships there,
-  except ``develop``'s own or one from a copy of it, a minor release's merge
-  (#3737).
+  except ``develop``'s own or one from a copy of it, a minor or major release's
+  merge (#3737).
 * :class:`TestReadPull` -- the GraphQL read of a pull request's branches.
 * :class:`TestOneItem` and :class:`TestBackfill` drive the script against the fake
   endpoint of :mod:`tests.project.test_milestone_2218`: the pull request and the

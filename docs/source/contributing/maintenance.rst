@@ -715,7 +715,8 @@ or any mix of the three, needs no issue and no pull request, unless it needs the
 owner's review, as a rule the owner has not ruled on does. A change counts as comments
 alone where only comment lines change and the file parses the same, with a workflow's
 ``run:`` script compared without its comment lines. It is pushed straight to the
-branch it targets: ``main`` for the released line, ``develop`` for the next minor. A
+branch it targets (:ref:`process`): ``main`` for a fix to released behaviour or what
+``main`` needs to keep CI and the release running, and ``develop`` for anything else. A
 direct change touches the changelog only to fix a nit in an existing entry -- the
 entry's wording, or a claim it gets wrong -- with ``python util/changelog_md.py``
 regenerating :file:`CHANGELOG.md` from the newest entry (:issue:`4188`). A pull

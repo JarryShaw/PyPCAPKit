@@ -19,7 +19,7 @@ RELEASING = CONTRIBUTING / 'releasing.rst'
 MAINTENANCE = CONTRIBUTING / 'maintenance.rst'
 #: The two release steps around the label, as each opens.
 SWEEP_STEP = '#. **A docs sweep** runs once they have closed and before the bump'
-AUDIT_STEP = '#. **At a minor release, a test-suite audit** runs beside the docs sweep'
+AUDIT_STEP = '#. **At a minor or major release, a test-suite audit** runs beside the docs sweep'
 LABEL = '.. _sweep-rounds:'
 
 
@@ -45,7 +45,8 @@ class TestTheReleasingPageSaysIt(unittest.TestCase):
         section = flat(self.step.split(LABEL, 1)[1])
         for phrase in ('It runs in rounds, each re-reading the whole repository rather than what changed '
                        '(:issue:`719`)',
-                       "on the tip once the previous round's fixes have landed",
+                       "on ``develop``'s tip, or ``main``'s for a patch release, once the previous round's fixes "
+                       'have landed',
                        'The rounds end at the first one that finds nothing, or once two rounds in a row '
                        'find only nits, which are fixed before the release goes on (:issue:`4343`)',
                        'A **nit** is a fix that changes no meaning',
