@@ -361,6 +361,12 @@ class ConversionRuleTests(ChangelogTreeMixin, unittest.TestCase):
             '.. [1] A note.\n\n     Indented five.\n': '[^1]: A note.\n\n    Indented five.\n',
             '.. [1] A note.\n\n   * a bullet\n\n     its later paragraph\n':
                 '[^1]: A note.\n\n    - a bullet\n\n      its later paragraph\n',
+            '.. [1] A note.\n\n   * a bullet\n\n     its later paragraph\n\n   Back in the note.\n':
+                '[^1]: A note.\n\n    - a bullet\n\n      its later paragraph\n\n    Back in the note.\n',
+            '.. [1] A note\n       wraps.\n\n.. [2] B\n   wraps.\n\n   Later.\n':
+                '[^1]: A note wraps.\n\n[^2]: B wraps.\n\n    Later.\n',
+            '.. [1] A note.\n\n   More of it.\n\n* a bullet\n\n  its later paragraph\n':
+                '[^1]: A note.\n\n    More of it.\n\n- a bullet\n\n  its later paragraph\n',
         }
         wrong = {entry: self.convert(entry) for entry in cases}
 
@@ -774,13 +780,17 @@ class ResidualMarkupTests(ChangelogTreeMixin, unittest.TestCase):
 
     def test_an_indented_block_is_fatal(self) -> None:
         # docutils reads a block indented other than to a bullet's text or a footnote's body as a block
-        # quote, which no rule converts.
+        # quote or a definition list, which no rule converts.
         cases = {
             'an indented paragraph': '\nA paragraph.\n\n  An indented one.\n',
             'an indented bullet under a paragraph': '\nA paragraph.\n\n  * An indented bullet.\n',
             "a paragraph deeper than a bullet's text": '\n* A bullet.\n\n    A deeper paragraph.\n',
             "a paragraph deeper than a footnote's body": '\n.. [2] A note\n   wraps.\n\n     A deeper paragraph.\n',
             'four columns under [^a]:, since only a digit label is a footnote': '\n[^a]: A note.\n\n    later\n',
+            "a paragraph shallower than a footnote's first indented line":
+                '\n.. [2] A note.\n\n       Later.\n\n   Shallower.\n',
+            "a footnote's wrapped line deeper than its later paragraph":
+                '\n.. [2] A note\n       wraps.\n\n   Later.\n',
         }
         for name, tail in cases.items():
             with self.subTest(name):
