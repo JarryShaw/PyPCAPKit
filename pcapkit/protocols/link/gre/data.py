@@ -26,10 +26,12 @@ class GRE(Protocol):
     #: Sequence Number Present bit (``S``), :rfc:`2890`.
     sequence_present: 'bool'
     #: Reserved bits of the flags word outside ``C``/``K``/``S``/``Ver``, in
-    #: their on-wire positions: bits 4-7 and 9-12 (within ``0x0F78``) once
-    #: parsed, as a parse refuses bits 1 and 8. :rfc:`2784` calls the whole
-    #: 12-bit span (before :rfc:`2890` carved ``K``/``S`` out of it)
-    #: ``Reserved0``; a bit set is warned of (:ref:`mimic-mode-gre`), and kept
+    #: their on-wire positions. :rfc:`2784` calls the whole 12-bit span (before
+    #: :rfc:`2890` carved ``K``/``S`` out of it) ``Reserved0``. A parse refuses
+    #: bit 1, and bits 4 and 5 or bit 8 as :ref:`mimic-mode-gre` says, so a
+    #: parsed value holds at most bits 6 to 12 (``0x03F8``) with
+    #: :envvar:`PCAPKIT_MIMIC` unset, and bits 4 to 12 (``0x0FF8``) under an
+    #: engine. Those it keeps warn unless an engine is mimicked, and are carried
     #: so a rebuild reproduces the word as it arrived.
     reserved: 'int'
     #: Version Number; :rfc:`2784` requires this to be ``0``.

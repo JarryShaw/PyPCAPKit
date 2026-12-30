@@ -135,21 +135,20 @@ class TestGRE(unittest.TestCase):
         self._assert_rebuilds(parsed)
 
     def test_reserved_bits_round_trip_even_when_non_zero(self) -> None:
-        """Bits 4-7 and 9-12 of the flags word -- :rfc:`2784`'s ``Reserved0``
-        less the ``K``/``S`` bits :rfc:`2890` carves out of it, and bits 1 and 8,
-        which are refused (#4323) -- are carried verbatim rather than silently
-        zeroed, with a warning.
+        """Bits 6-12 of the flags word -- :rfc:`2784`'s ``Reserved0`` a receiver
+        ignores, where bits 1, 4 and 5 are refused (#4323) -- are carried
+        verbatim rather than silently zeroed, with a warning.
         """
         from pcapkit.protocols.link.gre.protocol import GRE
         from tests._support import collect_protocol_warnings
 
-        raw = _gre(0x0800, IPV4, reserved=0x0F78)
+        raw = _gre(0x0800, IPV4, reserved=0x03F8)
         with collect_protocol_warnings() as messages:
             parsed = GRE(raw, len(raw))
             self._assert_rebuilds(parsed)
-        self.assertEqual(parsed.info.reserved, 0x0F78)
+        self.assertEqual(parsed.info.reserved, 0x03F8)
         self.assertEqual(parsed.data, raw)
-        self.assertEqual(set(messages), {'GRE: invalid flags: reserved bits 0xf78, not 0'})
+        self.assertEqual(set(messages), {'GRE: invalid flags: reserved bits 0x3f8, not 0'})
 
     def test_nonzero_version_is_refused(self) -> None:
         """:rfc:`2784` requires ``Ver`` to be ``0``; a nonzero version is a
