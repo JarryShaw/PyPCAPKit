@@ -151,6 +151,10 @@ class TestSameObjectsAsSafeLoader(LoaderTestCase):
 
 class TestSkipsWithoutPyYAML(unittest.TestCase):
 
+    def test_has_yaml_is_whether_pyyaml_imports(self) -> None:
+        """Not gated on :data:`~tests._workflows.HAS_YAML`, so a wrong one cannot skip every test it gates."""
+        self.assertIs(_workflows.HAS_YAML, _workflows.yaml is not None)
+
     def test_skips(self) -> None:
         with mock.patch.object(_workflows, 'yaml', None):
             for call in (lambda: _workflows.load(BIG), lambda: _workflows.loads(''),

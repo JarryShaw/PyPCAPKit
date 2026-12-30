@@ -286,6 +286,15 @@ class CoveragePartsTests(unittest.TestCase):
         self.assertEqual(report['run'], 'python util/coverage_report.py combine '
                          + ' '.join(f'coverage-data/{name}' for name in names))
 
+    def test_a_failing_run_still_hands_on_its_report(self) -> None:
+        """``!cancelled()``: the ``coverage`` job uploads its report after a failure."""
+        from tests import _workflows  # pylint: disable=import-outside-toplevel
+
+        steps = {step.get('name'): step.get('if') for step in _workflows.load(WORKFLOW)['jobs']['coverage']['steps']}
+        for name in ('Upload coverage HTML report', 'Upload coverage summary'):
+            with self.subTest(step=name):
+                self.assertEqual(steps[name], '${{ !cancelled() }}')
+
 
 class WorkerSessionFinishSaveTests(unittest.TestCase):
     """#1423: an xdist worker writes its data at session finish, not only at exit."""

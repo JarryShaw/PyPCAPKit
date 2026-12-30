@@ -48,7 +48,7 @@ from tests.project import (test_conda_publish_dispatch_2060, test_conda_publish_
                            test_release_reset_build_1967, test_release_tags_the_run_sha_1634,
                            test_sync_develop_2942, test_unit_tests_queue, test_vendor_comment_only_no_bump_1674,
                            test_vendor_commits_new_modules_1685, test_vendor_test_gate_1853,
-                           test_workflow_hardening_1968, test_workflow_run_verdict)
+                           test_workflow_hardening_1968, test_workflow_run_verdict, test_workflow_scripts_1967)
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -64,7 +64,8 @@ MODULES = (test_conda_publish_dispatch_2060, test_conda_publish_from_tag_2841, t
            test_pages_versions_3077, test_python_versions_update_1660, test_release_gates,
            test_release_reset_build_1967, test_release_tags_the_run_sha_1634, test_sync_develop_2942,
            test_unit_tests_queue, test_vendor_comment_only_no_bump_1674, test_vendor_commits_new_modules_1685,
-           test_vendor_test_gate_1853, test_workflow_hardening_1968, test_workflow_run_verdict)
+           test_vendor_test_gate_1853, test_workflow_hardening_1968, test_workflow_run_verdict,
+           test_workflow_scripts_1967)
 #: The test module that adds a worktree of this checkout.
 OWN_TREE = test_generators_import_their_own_tree
 
@@ -362,6 +363,9 @@ class TestTheFixtures(unittest.TestCase):
     def test_the_workflow_run_verdict_fixtures(self) -> None:
         self.assertEqual(self.check(test_workflow_run_verdict),
                          ({'repo/.git': False, 'clone/.git': False}, False))
+
+    def test_the_workflow_scripts_1967_fixtures(self) -> None:
+        self.assertEqual(self.check(test_workflow_scripts_1967), ({'repo/.git': False}, False))
 
     def test_the_own_tree_fixture(self) -> None:
         """Its worktree is this checkout's: each git command passes :data:`SETTINGS` with ``-c``."""

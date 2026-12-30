@@ -24,7 +24,7 @@ import sys
 import tempfile
 import unittest
 
-from tests._support import scale_timeout
+from tests._support import disable_git_maintenance, scale_timeout
 from tests._workflows import steps
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -56,6 +56,32 @@ class _Scratch(unittest.TestCase):
         self.tmp = pathlib.Path(tmp.name)
         self.page = self.tmp / 'summary.md'
         self.page.write_text('earlier\n', encoding='utf-8')
+
+
+class TestClassifyChangesOneCommit(_Scratch):
+    """``HEAD^1`` does not resolve, and git's stderr runs to several lines, escaped into one command."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        if shutil.which('git') is None:  # pragma: no cover
+            self.skipTest('git is not available')
+        self.repo = self.tmp / 'repo'
+        env = dict(os.environ, GIT_CONFIG_NOSYSTEM='1', HOME=str(self.tmp), GIT_AUTHOR_NAME='t',
+                   GIT_AUTHOR_EMAIL='t@example.com', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@example.com')
+        subprocess.run(['git', 'init', '-q', str(self.repo)], env=env, check=True, capture_output=True,  # nosec
+                       timeout=scale_timeout(30))
+        disable_git_maintenance(self.repo)
+        subprocess.run(['git', 'commit', '-q', '--allow-empty', '-m', 'root'], cwd=self.repo, env=env,  # nosec
+                       check=True, capture_output=True, timeout=scale_timeout(30))
+
+    def test_the_warning_is_one_escaped_command(self) -> None:
+        output = self.tmp / 'output'
+        result = run('classify_changes.py', env={'OWN_PR': 'true', 'GITHUB_OUTPUT': str(output)}, cwd=self.repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [warning] = [line for line in result.stdout.splitlines() if line.startswith('::warning')]
+        self.assertIn('%0A', warning)
+        self.assertTrue(warning.endswith('. Treating the diff as code.'), warning)
+        self.assertEqual(output.read_text(encoding='utf-8'), 'code=true\ntest-only=false\n')
 
 
 class TestLegSummary(_Scratch):
