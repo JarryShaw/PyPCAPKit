@@ -246,7 +246,7 @@ for each value, unset first:
        :ref:`SSL (TLS and DTLS) <mimic-mode-ssl>`, :ref:`TALI <mimic-mode-tali>`
    * - Misc
      - :ref:`PCAP-NG <mimic-mode-pcapng>`
-   * - Toolkit
+   * - ToolKit
      - :ref:`PCAP tools (SCTP reassembly and flow tracing) <mimic-mode-toolkit-pcap>`
 
 Whatever the value, IPv4 reassembly reports no whole datagram (:issue:`2961`), and

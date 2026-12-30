@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 __tier__ = 'ALL'
 
 #: ``(engine class, registered flow tracer)`` pairs with no adapter, and why. Any other
-#: pair has one, named ``<tracer>_traceflow`` in the engine's toolkit module.
+#: pair has one, named ``<tracer>_traceflow`` in the engine's ToolKit module.
 UNSUPPORTED = {
     ('PyPCAP', 'tcp'): 'PyPCAP dissects nothing, so there is no TCP layer to read',
     ('PyPCAP', 'udp'): 'PyPCAP dissects nothing, so there is no UDP layer to read',
@@ -162,7 +162,7 @@ class TraceflowAdapterTestCase(unittest.TestCase):
 
 
 class AdapterMapTests(TraceflowAdapterTestCase):
-    """Each engine maps every registered flow tracer to its toolkit adapter, or records why not."""
+    """Each engine maps every registered flow tracer to its ToolKit adapter, or records why not."""
 
     def test_every_engine_has_a_calling_convention(self) -> None:
         from pcapkit.foundation.extraction import Extractor

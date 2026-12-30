@@ -159,7 +159,7 @@ def with_data_offset(segment: bytes, words: int) -> bytes:
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class PyPCAPFileToolkitTests(unittest.TestCase):
+class PyPCAPFileToolKitTests(unittest.TestCase):
     ##########################################################################
     # Auxiliary functions.
     ##########################################################################
@@ -614,7 +614,7 @@ class PyPCAPFileToolkitTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 @unittest.skipUnless(HAS_PYPCAPFILE, 'pypcapfile not installed or not importable')
-class PyPCAPFileToolkitAgainstRealDecodersTests(unittest.TestCase):
+class PyPCAPFileToolKitAgainstRealDecodersTests(unittest.TestCase):
     """Tests that need :mod:`pcapfile`'s own decoders to be meaningful."""
 
     def test_ipv4_header_reconstruction_is_byte_exact(self) -> None:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Each toolkit adapter describes an IP fragment as its RFC does, and as the others do.
+"""Each ToolKit adapter describes an IP fragment as its RFC does, and as the others do.
 
 Each of :mod:`pcapkit.toolkit.pcap`, :mod:`pcapkit.toolkit.pcapng`,
 :mod:`pcapkit.toolkit.dpkt` and :mod:`pcapkit.toolkit.scapy` builds a
@@ -170,7 +170,7 @@ def pcapfile_packet(frame: 'bytes') -> 'Any':
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv6AdapterParityTests(EndToEndTestCase):
-    """Every available toolkit adapter, over the fragments of ``ipv6.pcap``."""
+    """Every available ToolKit adapter, over the fragments of ``ipv6.pcap``."""
 
     def adapter_packets(self) -> 'dict[str, list]':
         """Run each available adapter and collect its fragments in wire order.
@@ -338,7 +338,7 @@ class IPv6DatagramHeaderTests(EndToEndTestCase):
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
 class IPv4AdapterParityTests(EndToEndTestCase):
-    """Every available toolkit adapter and engine, over ``ipv4-frag.pcap``."""
+    """Every available ToolKit adapter and engine, over ``ipv4-frag.pcap``."""
 
     def adapter_packets(self) -> 'dict[str, list]':
         """Run each available adapter over every frame, as :class:`IPv6AdapterParityTests` does.

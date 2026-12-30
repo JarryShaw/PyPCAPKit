@@ -35,7 +35,7 @@ def port(value: int) -> types.SimpleNamespace:
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class PCAPToolkitTests(unittest.TestCase):
+class PCAPToolKitTests(unittest.TestCase):
     def _make_ipv4(self, *, df: bool = False, whole: bool = False):
         from pcapkit.const.reg.transtype import TransType
 

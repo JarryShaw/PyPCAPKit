@@ -2,7 +2,7 @@
 """DTLS reassembly takes the IP/TCP shape (#2531).
 
 ``reassembly-integration.rst`` listed the ways DTLS reassembly still differed from
-IP and TCP once #2528 routed it through the toolkit and the analysis:
+IP and TCP once #2528 routed it through the ToolKit and the analysis:
 
 * a reassembled message carried no ``packet``, where an IP or TCP datagram's is a
   :class:`~pcapkit.foundation.reassembly.data.Deferred` parse run on first

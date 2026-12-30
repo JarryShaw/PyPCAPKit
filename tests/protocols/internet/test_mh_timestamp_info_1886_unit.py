@@ -120,7 +120,7 @@ class MHTimestampInfoTests(unittest.TestCase):
         ):
             with self.subTest(field=name):
                 self.assertIsInstance(value, Info)
-                # NOTE: NTPTimestamp is a corekit Info since #2968, so not a Data.
+                # NOTE: NTPTimestamp is a CoreKit Info since #2968, so not a Data.
                 self.assertEqual(isinstance(value, Data), cls is PMIPv6Timestamp)
                 self.assertNotIsInstance(value, tuple)
                 self.assertIs(type(value), cls)

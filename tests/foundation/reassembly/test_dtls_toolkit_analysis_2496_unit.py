@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""DTLS reassembly is fed by the toolkit and parsed by the analysis (#2496).
+"""DTLS reassembly is fed by the ToolKit and parsed by the analysis (#2496).
 
 :class:`~pcapkit.protocols.application.dtls.protocol.DTLS` stays a parser: the default
 engine reads each frame's fragmented handshake messages with
@@ -55,7 +55,7 @@ def _ether(packet: bytes, ethertype: int = 0x0800) -> bytes:
     return b'\xbb' * 6 + b'\xaa' * 6 + ethertype.to_bytes(2, 'big') + packet
 
 
-class DTLSToolkitAdapterTests(unittest.TestCase):
+class DTLSToolKitAdapterTests(unittest.TestCase):
     """:func:`dtls_reassembly` reads a frame's fragmented messages, and only those."""
 
     def _adapt(self, frames: 'list[bytes]', **kwargs: 'Any') -> 'list[Any]':

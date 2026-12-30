@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Toolkit readers of the RFC-fixed constants behave at the constants' edges. C.f. #1739.
+"""ToolKit readers of the RFC-fixed constants behave at the constants' edges. C.f. #1739.
 
 The constants live in :mod:`pcapkit.corekit.const`; these pin the behaviour of
-the toolkit code that reads them, at exactly the value each one gives:
+the ToolKit code that reads them, at exactly the value each one gives:
 
 * :func:`pcapkit.toolkit.pypcapfile._walk_extension_headers` steps over an AH of
   exactly :data:`~pcapkit.corekit.const.ip_header.AH_HEADER_LEN` octets -- one

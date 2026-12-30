@@ -184,7 +184,7 @@ reads the header a TLS stream is cut into records by, and
 **Point 2 holds through the engines, not through one** :mod:`pcapkit.toolkit`
 **helper.** Each engine's :attr:`EngineBase.__reassembly__
 <pcapkit.foundation.engines.engine.EngineBase.__reassembly__>` maps every reassembler it
-supports to the adapter that feeds it: a toolkit one it ships, or one registered with
+supports to the adapter that feeds it: a ToolKit one it ships, or one registered with
 :meth:`EngineBase.register_reassembly
 <pcapkit.foundation.engines.engine.EngineBase.register_reassembly>`. So the maps together
 declare which engines support a reassembler, and registering an adapter on an engine
@@ -206,7 +206,7 @@ advanced to every frame's timestamp before the frame is fed, so a flow idle for 
 tracer's timeout is finalised (:issue:`2956`), and finished at the end of the capture.
 Each engine's :attr:`EngineBase.__traceflow__
 <pcapkit.foundation.engines.engine.EngineBase.__traceflow__>` maps every flow tracer it
-supports to its toolkit adapter, written by :meth:`EngineBase.register_traceflow
+supports to its ToolKit adapter, written by :meth:`EngineBase.register_traceflow
 <pcapkit.foundation.engines.engine.EngineBase.register_traceflow>`. An enabled tracer
 with no entry is dropped with an :class:`~pcapkit.utilities.warnings.AttributeWarning`,
 and an engine with no entries, as :mod:`pcapkit.foundation.engines.pypcap` and

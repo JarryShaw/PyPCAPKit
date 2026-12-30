@@ -118,7 +118,7 @@ class FakeDPKTPacket:
 
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_DPKT, 'runtime dependencies not installed')
-class DPKTToolkitTests(unittest.TestCase):
+class DPKTToolKitTests(unittest.TestCase):
     def _make_ipv4_tcp_packet(self, *, df: bool = False, fragmented: bool = False):
         import dpkt
 

@@ -3,7 +3,7 @@
 `pcap-ct`_ and upstream `pypcap`_ both install a top-level :mod:`pcap`, so
 :mod:`tests.foundation.engines.test_pcap_ct_engine` and
 :mod:`tests.foundation.engines.test_pypcap_engine` check the same routing
-decisions, as do their toolkit modules. The bodies live here once as plain classes
+decisions, as do their ToolKit modules. The bodies live here once as plain classes
 -- a :class:`unittest.TestCase` base would be collected on its own -- and each test
 module mixes them into a case that names its own engine, so a failure still says
 which of the two it concerns.
@@ -457,7 +457,7 @@ class LibpcapEngineMixin:
         self.assertIsNone(extractor._offmt)
 
 
-class LibpcapToolkitMixin:
+class LibpcapToolKitMixin:
     """Tests shared by the ``pcap_ct`` and ``pypcap`` toolkit cases.
 
     A case sets :attr:`MODULE`, :attr:`ENGINE` (the engine's ``__engine_name__``) and

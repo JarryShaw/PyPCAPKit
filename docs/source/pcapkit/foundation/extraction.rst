@@ -110,7 +110,7 @@ through these steps; a third-party engine implements its own:
            Flowchart: in the built-in engines, each frame engine.read_frame() gives is
            parsed under layer= and protocol=, counted, then passed to the verbose
            callback. Under dump it is written, a file per frame under dump.files, else
-           to the one output, under reassembly the engine's toolkit adapters feed each
+           to the one output, under reassembly the engine's ToolKit adapters feed each
            enabled reassembler, under traceflow each enabled flow tracer, and under
            store it is kept in .frame, then read on under auto, or else returned to the
            caller.
@@ -126,9 +126,9 @@ through these steps; a third-party engine implements its own:
            F3{"dump?"}
            F3W["write it: a file per frame<br/>under dump.files,<br/>else the one output"]
            F4{"reassembly?"}
-           F4R["the engine's toolkit<br/>adapters feed each<br/>enabled reassembler"]
+           F4R["the engine's ToolKit<br/>adapters feed each<br/>enabled reassembler"]
            F5{"traceflow?"}
-           F5T["the engine's toolkit<br/>adapters feed each<br/>enabled flow tracer"]
+           F5T["the engine's ToolKit<br/>adapters feed each<br/>enabled flow tracer"]
            F6{"store?"}
            F6S["kept in .frame"]
            F1 --> F2 --> F3

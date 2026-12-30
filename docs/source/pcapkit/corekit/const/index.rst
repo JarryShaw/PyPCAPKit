@@ -6,7 +6,7 @@ Shared Format Constants
 :mod:`pcapkit.corekit.const` holds the constants the formats and the RFCs fix
 that code beyond their own protocol references, one module per topic. It sits
 beside :mod:`pcapkit.corekit.schema` rather than in it, since most of its readers
--- the engines, the dumpers, IP reassembly and the toolkit -- are not schema code.
+-- the engines, the dumpers, IP reassembly and the ToolKit -- are not schema code.
 It is not :mod:`pcapkit.const`, which holds the enumerations generated from the
 vendor registries; see :ref:`utilities-or-corekit`.
 

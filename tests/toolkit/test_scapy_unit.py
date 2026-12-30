@@ -54,7 +54,7 @@ def extract(test: 'unittest.TestCase', frames: 'list[bytes]', linktype: 'int' = 
 
 
 @unittest.skipUnless(HAS_RUNTIME and HAS_SCAPY, 'runtime dependencies not installed')
-class ScapyToolkitTests(unittest.TestCase):
+class ScapyToolKitTests(unittest.TestCase):
     def _ether_kwargs(self) -> dict[str, str]:
         return {
             'src': 'aa:aa:aa:aa:aa:aa',

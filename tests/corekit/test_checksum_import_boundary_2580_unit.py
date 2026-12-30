@@ -60,7 +60,7 @@ class ChecksumImportBoundaryTests(unittest.TestCase):
         found = violations()
         self.assertEqual(found, [],
                          'these modules under pcapkit/corekit/checksum/ import pcapkit from '
-                         'outside corekit and utilities, which #2580 rules out; what needs '
+                         'outside CoreKit and utilities, which #2580 rules out; what needs '
                          'the protocols belongs beside IP_Pseudo in '
                          'pcapkit.protocols.misc.checksum:\n' + '\n'.join(found))
 

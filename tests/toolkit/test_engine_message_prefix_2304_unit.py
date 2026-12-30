@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Every toolkit adapter message leads with its engine's name. C.f. #2304.
+"""Every ToolKit adapter message leads with its engine's name. C.f. #2304.
 
 The adapters under :mod:`pcapkit.toolkit` put the engine name inside the
 sentence -- ``IPv4 reassembly is not supported by the pcap-ct engine: ...``,
@@ -50,7 +50,7 @@ def engine_name(module: 'str') -> 'str':
     """``__engine_name__`` of the engine class driving :mod:`pcapkit.toolkit.{module}`."""
     from pcapkit.foundation import engines
 
-    #: Engine class per toolkit module. Spelled out rather than guessed from the
+    #: Engine class per ToolKit module. Spelled out rather than guessed from the
     #: module name, since ``PCAP_CT`` is neither ``Pcap_Ct`` nor ``PCAP-CT``.
     classes = {
         'pcap_ct': engines.PCAP_CT, 'pypcap': engines.PyPCAP,

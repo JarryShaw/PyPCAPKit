@@ -10,7 +10,7 @@ that code beyond their own protocol references, one module per topic:
 :mod:`~pcapkit.corekit.const.ip_header` for the IPv4, IPv6 and AH headers, and
 :mod:`~pcapkit.corekit.const.tcp_header` for the TCP header. It sits beside
 :mod:`pcapkit.corekit.schema` rather than in it, since most of its readers -- the
-engines, the dumpers, IP reassembly and the toolkit -- are not schema code. It is
+engines, the dumpers, IP reassembly and the ToolKit -- are not schema code. It is
 not :mod:`pcapkit.const`, which holds the enumerations generated from the vendor
 registries; see :ref:`utilities-or-corekit`.
 

@@ -98,7 +98,7 @@ def plist_like_dumper() -> 'object':
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class DumpkitCommonTests(unittest.TestCase):
+class DumpKitCommonTests(unittest.TestCase):
     def test_dumper_subclass_registration_is_opt_in(self) -> None:
         """Registration happens if and only if ``fmt`` is given.
 
@@ -358,7 +358,7 @@ class DumpkitCommonTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class DumpkitIOTests(unittest.TestCase):
+class DumpKitIOTests(unittest.TestCase):
     def test_null_dumper_noops_and_pcap_dumper_writes_file(self) -> None:
         from pcapkit.const.reg.linktype import LinkType
         from pcapkit.dumpkit.null import NotImplementedIO

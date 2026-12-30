@@ -213,7 +213,7 @@ class IPv6(IP):
         the reassembled packet, and that the Next Header field of the last header
         of the unfragmentable part comes from the Fragment header's. Left alone,
         the reassembled datagram would advertise a Fragment header on a datagram
-        that is by definition no longer a fragment. The toolkit adapters
+        that is by definition no longer a fragment. The ToolKit adapters
         that build IPv6 reassembly data, :mod:`~pcapkit.toolkit.pcap`,
         :mod:`~pcapkit.toolkit.pcapng`, :mod:`~pcapkit.toolkit.dpkt` and
         :mod:`~pcapkit.toolkit.scapy`, leave the Fragment header's *octets* out
