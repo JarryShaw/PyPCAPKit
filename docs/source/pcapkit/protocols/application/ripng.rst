@@ -55,7 +55,6 @@ port 521 binds it, as the base's Version octet cannot give it (:doc:`rip`).
    .. automethod:: _make_data
    .. automethod:: _read_entry
    .. automethod:: _make_entry
-   .. automethod:: _flag_wireshark
    .. automethod:: _make_version
    .. automethod:: _check_version
 
@@ -152,8 +151,8 @@ imports it, does not load, so a datagram there stays ``Raw``; and DPKT has none,
    * -
      - ``scapy``
      - as unset, since ``scapy.all`` does not load Scapy 2.8.0's ``RIPng``
-   * - RIPng, a message Wireshark marks malformed, :meth:`RIPng._flag_wireshark
-       <pcapkit.protocols.application.ripng.protocol.RIPng._flag_wireshark>`
+   * - RIPng, a message Wireshark marks malformed, :func:`_wireshark_flags
+       <pcapkit.protocols.application.ripng.mimic._wireshark_flags>`
      - unset
      - it is read as the rows above have it, and nothing more is warned of
    * -
@@ -229,4 +228,6 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.application.ripng.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.application.ripng.mimic._wireshark_flags
 

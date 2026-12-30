@@ -3,7 +3,8 @@
 ===============================
 
 :envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`
-tables for CDP, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads.
+tables for CDP, which :func:`~pcapkit.utilities.conformance.engine_verdict` reads,
+and the padding their verdicts give.
 
 .. versionadded:: 1.13.0
 
@@ -31,3 +32,11 @@ MIMIC_PADDING = RuleSet(
     Rule('other', 'scapy', 0x81),
     Rule('ppp', 'wireshark', 0x80),
 )
+
+
+def _pad_odd(octets: 'bytes', high: 'int') -> 'bytes':
+    """``octets``, an odd count, with the last padded as an engine pads it: as
+    ``0xFF`` and the octet less one from ``high``, its verdict at
+    :data:`MIMIC_PADDING`, and as a zero and the octet below it."""
+    last = octets[-1]
+    return octets[:-1] + (bytes((0xFF, last - 1)) if last >= high else bytes((0x00, last)))

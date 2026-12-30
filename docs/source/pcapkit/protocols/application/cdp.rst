@@ -107,6 +107,8 @@ Mimic Mode Tables
 .. autodata:: pcapkit.protocols.application.cdp.mimic.MIMIC_PADDING
    :no-value:
 
+.. autofunction:: pcapkit.protocols.application.cdp.mimic._pad_odd
+
 .. _mimic-mode-cdp:
 
 Mimic Mode

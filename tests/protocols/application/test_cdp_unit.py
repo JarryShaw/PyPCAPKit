@@ -317,6 +317,32 @@ class TestCDP(unittest.TestCase):
         self.assertEqual(str(packet.protochain), 'PPP:CDP')
         self.assertEqual(int(CDP.index_member()), 0x0207)
 
+    def test_name(self) -> 'None':
+        """CDP is named the Cisco Discovery Protocol."""
+        from pcapkit.protocols.application.cdp.protocol import CDP
+
+        self.assertEqual(CDP.from_fields().name, 'Cisco Discovery Protocol')
+
+    def test_addresses_short_of_their_count(self) -> 'None':
+        """An Address field short of its count, its header or an entry reads to none."""
+        from pcapkit.protocols.application.cdp.protocol import CDP
+
+        one = (1).to_bytes(4, 'big')
+        entry = b'\x01\x01\xcc\x00\x04' + bytes(4)
+        for value in (b'\x00\x00\x01', one, one + b'\x01', one + b'\x01\x01\xcc\x00', one + entry[:-1]):
+            with self.subTest(value=value.hex()):
+                self.assertIsNone(CDP._read_addresses(value))  # pylint: disable=protected-access
+        self.assertEqual(len(CDP._read_addresses(one + entry) or ()), 1)  # pylint: disable=protected-access
+
+    def test_a_kind_taking_octets_refuses_a_value(self) -> 'None':
+        """A TLV of a kind taking octets refuses a value of any other type on a construction."""
+        from pcapkit.const.cdp.tlv_type import TLVType
+        from pcapkit.protocols.application.cdp.protocol import CDP
+        from pcapkit.utilities.exceptions import ProtocolError
+
+        with self.assertRaisesRegex(ProtocolError, 'takes the octets of its value'):
+            CDP.from_fields(tlvs=[(TLVType.Device_ID, 42)])
+
 
 if __name__ == '__main__':
     unittest.main()

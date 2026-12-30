@@ -208,6 +208,14 @@ Constants
 
 .. module:: pcapkit.protocols.application.radius.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM`` and
+   ``pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES``, no longer
+   defined or exported there; import
+   :data:`pcapkit.protocols.application.radius.mimic.RADIUS_WIRESHARK_MINIMUM` and
+   :data:`pcapkit.protocols.application.radius.mimic.RADIUS_WIRESHARK_CODES` (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_HEADER_LENGTH
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_MAX_LENGTH
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_AUTHENTICATOR_LENGTH
@@ -218,10 +226,6 @@ Constants
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_RESERVED_EXTENDED_TYPES
    :no-value:
 .. autodata:: pcapkit.protocols.application.radius.const.RADIUS_FRAGMENT_LENGTH
-.. autodata:: pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_MINIMUM
-   :no-value:
-.. autodata:: pcapkit.protocols.application.radius.const.RADIUS_WIRESHARK_CODES
-   :no-value:
 
 Mimic Mode Tables
 -----------------
@@ -231,6 +235,10 @@ Mimic Mode Tables
 .. versionadded:: 1.13.0
 
 .. autodata:: pcapkit.protocols.application.radius.mimic.MIMIC_RULES
+   :no-value:
+.. autodata:: pcapkit.protocols.application.radius.mimic.RADIUS_WIRESHARK_MINIMUM
+   :no-value:
+.. autodata:: pcapkit.protocols.application.radius.mimic.RADIUS_WIRESHARK_CODES
    :no-value:
 
 .. _mimic-mode-radius:

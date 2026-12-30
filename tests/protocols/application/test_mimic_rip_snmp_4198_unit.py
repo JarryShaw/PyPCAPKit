@@ -91,7 +91,10 @@ class TableTests(unittest.TestCase):
 
         for (module, name), sites in TABLES.items():
             table = load(module, name)
-            held = {rule.site for rule in table} if isinstance(table, RuleSet) else set(table)
+            # NOTE: a site whose record holds a decider, as each RIP replay does, is pinned by
+            # test_mimic_rip_radius_cdp_sites_4338_unit, which gives it its arguments (#4338).
+            held = {rule.site for rule in table if not callable(rule.verdict)} \
+                if isinstance(table, RuleSet) else set(table)
             self.assertEqual(sorted(held), sorted(site for site, verdicts in sites.items()
                                                   if verdicts or not isinstance(table, RuleSet)), name)
             # NOTE: a released SNMP table is a mapping, which its member reads as a RuleSet.

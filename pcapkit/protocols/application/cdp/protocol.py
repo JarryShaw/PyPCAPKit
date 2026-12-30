@@ -35,7 +35,7 @@ from pcapkit.protocols.application.cdp.data import CDP as Data_CDP
 from pcapkit.protocols.application.cdp.data import TLV as Data_TLV
 from pcapkit.protocols.application.cdp.data import Address as Data_Address
 from pcapkit.protocols.application.cdp.data import Prefix as Data_Prefix
-from pcapkit.protocols.application.cdp.mimic import MIMIC_PADDING, MIMIC_VERSION
+from pcapkit.protocols.application.cdp.mimic import MIMIC_PADDING, MIMIC_VERSION, _pad_odd
 from pcapkit.protocols.application.cdp.schema import CDP as Schema_CDP
 from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
@@ -59,16 +59,15 @@ def _cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Contex
 
     Returns:
         The octets of the layer, an odd count of which :rfc:`1071` pads with a
-        zero; under the ``wireshark`` and ``scapy`` mimics, with the last octet
-        padded as the engine pads it, by ``MIMIC_PADDING`` (:ref:`mimic-mode-cdp`).
+        zero; where ``MIMIC_PADDING`` gives the engine mimicked a verdict, with
+        the last octet padded as it pads it (:ref:`mimic-mode-cdp`).
 
     """
     carrier = MIMIC_PADDING.ppp if layer._ppp else MIMIC_PADDING.other  # pylint: disable=protected-access
     high = engine_verdict(carrier) if len(octets) % 2 else None
     if high is None:
         return Cover(octets)
-    last = octets[-1]
-    return Cover(octets[:-1] + (bytes((0xFF, last - 1)) if last >= high else bytes((0x00, last))))
+    return Cover(_pad_odd(octets, high))
 
 
 def _read_cover(layer: 'CDP', octets: 'bytes', schema: 'Schema_CDP', context: 'Context') -> 'Cover | ChecksumStatus':

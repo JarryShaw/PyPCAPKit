@@ -55,13 +55,11 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import cut_at, field_cut
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_ENTRY_COMMANDS,
-                                                     RIP_ENTRY_LENGTH, RIP_EXTENSION_LENGTH,
-                                                     RIP_HEADER_LENGTH, RIP_IP_FAMILIES,
-                                                     RIP_LATER_VERSIONS, RIP_MAX_ENTRIES,
-                                                     RIP_TRIGGER_COMMANDS, RIP_TRIGGERED_REQUEST,
-                                                     RIP_UPDATE_COMMANDS, RIP_UPDATE_REQUEST,
-                                                     RIP_UPDATE_VERSION)
+from pcapkit.protocols.application.rip.const import (RIP_ENTRY_COMMANDS, RIP_ENTRY_LENGTH,
+                                                     RIP_EXTENSION_LENGTH, RIP_LATER_VERSIONS,
+                                                     RIP_MAX_ENTRIES, RIP_TRIGGER_COMMANDS,
+                                                     RIP_TRIGGERED_REQUEST, RIP_UPDATE_COMMANDS,
+                                                     RIP_UPDATE_REQUEST, RIP_UPDATE_VERSION)
 from pcapkit.protocols.application.rip.data import Trigger as Data_Trigger
 from pcapkit.protocols.application.rip.data import Update as Data_Update
 from pcapkit.protocols.application.rip.data import UpdateRequest as Data_UpdateRequest
@@ -72,7 +70,6 @@ from pcapkit.protocols.application.rip.schema import UpdateRequest as Schema_Upd
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
@@ -86,6 +83,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.ripv1.schema import RIPv1 as Schema_RIPv1
     from pcapkit.protocols.application.ripv2.schema import RIPv2 as Schema_RIPv2
     from pcapkit.protocols.protocol import ProtocolBase
+    from pcapkit.utilities.conformance import Site
 
 __all__ = ['RIP']
 
@@ -526,98 +524,23 @@ class RIP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
         if command in RIP_ENTRY_COMMANDS and count > limit:
             report(f'{self.alias}: {count} entries, over {limit}', verdict=engine_verdict(MIMIC_RULES.entries))
 
-    def _flag_wireshark(self, length: 'Optional[int]') -> 'None':
-        """Warn of what Wireshark flags in the message, where :data:`~pcapkit.utilities.config.MIMIC` is it.
-
-        Wireshark's ``dissect_rip`` reads an entry every 20 octets from octet 4,
-        whatever the command, until no more than the trailer is left: one of the
-        family ``0`` or ``2`` as a route, one of ``0xFFFF`` at octet 4 as
-        authentication, whose Auth Data Len, of type ``3``, is the trailer's
-        octets, and, after it, one of ``0xFFFF`` with 20 octets left as the
-        trailer. It flags an entry of any other family, which
-        :rfc:`1058#section-3.1` has skipped and pcapkit reads silently, and marks
-        the message malformed where a read runs past it, as one does in every
-        message with a header of :rfc:`1582` or :rfc:`2091`, which it does not
-        know. The mimic replays those reads, and owes each flag as a warning,
-        never a refusal (:pr:`3359`).
+    def _flag_engine(self, site: 'Site', length: 'int | None') -> 'None':
+        """Warn of what the engine mimicked flags in the message, as its replay at ``site`` gives.
 
         Args:
+            site: The ``'replay'`` site of the member's table, as
+                :data:`~pcapkit.protocols.application.rip.mimic.MIMIC_RULES` holds.
             length: Length of packet data, the octets of the message on the wire
                 inside a frame.
 
         Warns:
-            ProtocolWarning: For each entry Wireshark flags, and where it marks the
-                message malformed, under the Wireshark mimic.
+            ProtocolWarning: For each flag, at the verdict of the site it gives.
 
         """
-        if config.MIMIC != 'wireshark':
-            return
-        data = self._data
-        total = len(data) if length is None else length
-        if self._wireshark_throws(0, 2, total):
-            return
-        offset, trailer, authenticated = RIP_HEADER_LENGTH, 0, False
-        while total - offset > trailer:
-            if self._wireshark_throws(offset, offset + 2, total):
-                return
-            family = int.from_bytes(data[offset:offset + 2], 'big')
-            if family == RIP_AUTHENTICATION and offset == RIP_HEADER_LENGTH:
-                if self._wireshark_throws(offset + 2, offset + 4, total):
-                    return
-                kind = int.from_bytes(data[offset + 2:offset + 4], 'big')
-                if kind == 2 and self._wireshark_throws(offset + 4, offset + RIP_ENTRY_LENGTH, total):
-                    return
-                if kind == 3:
-                    # NOTE: Field by field, as ``dissect_rip_authentication`` reads them, then 16
-                    # octets of data, 4 past the RIPv2 Packet Length.
-                    if any(self._wireshark_throws(offset + start, offset + end, total)
-                           for start, end in ((4, 6), (6, 7), (7, 8), (8, 12), (12, 20))):
-                        return
-                    digest = offset + int.from_bytes(data[offset + 4:offset + 6], 'big')
-                    if self._wireshark_throws(digest, digest + 16, total):
-                        return
-                    trailer = data[offset + 7]
-                authenticated = True
-            elif family in RIP_IP_FAMILIES:
-                if self._wireshark_throws(offset + 16, offset + RIP_ENTRY_LENGTH, total):
-                    return
-            elif not (family == RIP_AUTHENTICATION and authenticated and total - offset == RIP_ENTRY_LENGTH):
-                report(f'{self.alias}: octet {offset}: unknown address family {family}, which Wireshark flags',
-                       refused=None, verdict=engine_verdict(MIMIC_RULES.family))
-                if self._wireshark_throws(offset, offset + RIP_ENTRY_LENGTH, total):
-                    return
-            offset += RIP_ENTRY_LENGTH
-
-    def _wireshark_throws(self, start: 'int', end: 'int', total: 'int') -> 'bool':
-        """Whether Wireshark throws reading octets ``start`` to ``end``, and warn where it marks the message malformed.
-
-        A read past the octets captured throws, which ends the dissection.
-        Wireshark takes it for a capture cut where it ends inside the message,
-        and marks the message malformed where it runs past it; one starting past
-        the octets captured is judged by its start (``validate_offset``,
-        :file:`tvbuff.c`).
-
-        Args:
-            start: The read's first octet.
-            end: The octet after its last.
-            total: Octets of the message, on the wire inside a frame.
-
-        Returns:
-            Whether the read throws.
-
-        Warns:
-            ProtocolWarning: Where Wireshark marks the message malformed.
-
-        """
-        held = min(len(self._data), total)
-        bound = start if start > held else end
-        if bound <= held:
-            return False
-        if bound > total:
-            report(f'{self.alias}: a read of octets {start} to {end - 1} runs past the {total}-octet '
-                   'message, which Wireshark marks malformed', refused=None,
-                   verdict=engine_verdict(MIMIC_RULES.malformed))
-        return True
+        total = len(self._data) if length is None else length
+        flags = engine_verdict(site, self.alias, self._data, total)  # type: list[tuple[str, Site]] | None
+        for message, flagged in flags or ():
+            report(message, refused=None, verdict=engine_verdict(flagged))
 
     def _make_mapping(self, value: 'Any', name: 'str', defaults: 'dict[str, Any]') -> 'dict[str, Any]':
         """Read the fields of a header or an entry given to :meth:`make`.
