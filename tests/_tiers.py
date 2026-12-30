@@ -1058,7 +1058,8 @@ def _flowing_strings(expressions: 'list[ast.AST]', path: 'pathlib.Path',
 
     Followed through :func:`_bindings`, a parameter ``binding`` binds holding its
     literal alone, and through a name imported from another repository module to its
-    bindings there. An f-string of literals is no computed name.
+    bindings there. An f-string of literals is no computed name. A repository
+    module's attribute, ``helper.SCRIPT``, is not followed.
 
     """
     strings = set()  # type: set[str]

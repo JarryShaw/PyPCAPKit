@@ -2168,7 +2168,9 @@ class DependencyGateScanTests(unittest.TestCase):
         ``'modules'`` of a dict display, its ``copy()`` or ``dict()``, a name bound to a dict or ``builtins.vars()``
         given no argument, a name bound to ``get`` of another mapping or a dict display, an item of another namespace,
         got by ``get`` or by a name bound to its key too, a default bound to another mapping and ``operator.getitem``
-        of one, as JarryShaw/DictDumper@5af42a3 and JarryShaw/DictDumper@fb02de9 read them (#4348, #4350)."""
+        of one, as JarryShaw/DictDumper@5af42a3 and JarryShaw/DictDumper@fb02de9 read them (#4348, #4350); so do a
+        name bound to ``sys.modules.get`` or ``setdefault``, ``vars(sys).__getitem__`` or ``sys.__dict__.setdefault``,
+        ``builtins.dict(vars(sys))``, and a positional-only, ``lambda`` or ``async def`` default (#4376)."""
         own = "sys.modules['tests.test_read_unit']"
         refused = {
             'a store through sys.modules': {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
@@ -2244,6 +2246,25 @@ class DependencyGateScanTests(unittest.TestCase):
                 "import sys\nP = 'tests.test_read_'\nvars(sys)['modules'].setdefault(P + 'unit', None).N = 'yaml'\n")},
             'a store through sys.modules.setdefault by its name': {
                 'w.py': "import sys\nsys.modules.setdefault('tests.test_read_unit', None).N = 'yaml'\n"},
+            # #4376: as JarryShaw/DictDumper@3c6e2ac reads them.
+            'a store through a name bound to sys.modules.get': {
+                'w.py': "import sys\ng = sys.modules.get\ng('tests.test_read_unit').N = 'yaml'\n"},
+            'a store through a name bound to sys.modules.setdefault': {
+                'w.py': "import sys\ng = sys.modules.setdefault\ng('tests.test_read_unit').N = 'yaml'\n"},
+            'a store through a name bound to __getitem__ of vars of sys': {
+                'w.py': "import sys\ng = vars(sys).__getitem__\ng('modules')['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through a name bound to setdefault of the __dict__ of sys': {
+                'w.py': "import sys\ng = sys.__dict__.setdefault\ng('modules')['tests.test_read_unit'].N = 'yaml'\n"},
+            'a store through builtins.dict of vars of sys, its modules': {'w.py': (
+                "import builtins\nimport sys\n"
+                "builtins.dict(vars(sys))['modules']['tests.test_read_unit'].N = 'yaml'\n")},
+            'a store through a positional-only default bound to sys.modules': {'w.py': (
+                "import sys\n\n\ndef f(m=sys.modules, /):\n    m['tests.test_read_unit'].N = 'yaml'\n\n\nf()\n")},
+            "a store through a lambda's default bound to sys.modules": {'w.py': (
+                "import sys\n(lambda m=sys.modules: setattr(m['tests.test_read_unit'], 'N', 'yaml'))()\n")},
+            "a store through an async def's default bound to sys.modules": {'w.py': (
+                "import asyncio\nimport sys\n\n\nasync def f(m=sys.modules):\n"
+                "    m['tests.test_read_unit'].N = 'yaml'\n\n\nasyncio.run(f())\n")},
             # NOTE: refused as ``os.modules`` is: ``modules`` is read off any name, which may hold sys (#4334).
             'a store through vars of another module, its modules, by its name': {
                 'w.py': "import os\nvars(os)['modules']['tests.test_read_unit'].N = 'yaml'\n"},
@@ -2282,6 +2303,18 @@ class DependencyGateScanTests(unittest.TestCase):
         for label, files in refused.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, 'import tests.w'), frozenset())
+        behind = {'a_mid.py': 'import tests.abad\n', 'abad.py': 'def (:\n', 'spell.py': "X = 'tests.test_read_unit'\n"}
+        lazy = "import importlib, os\nimportlib.import_module(os.environ['M'])\n"
+        losing = {  # what the module importing it reads beside it, an import of no module it can name (#4376)
+            "__import__ given a fromlist of '*'": "__import__('tests', fromlist=['*'])\n",
+            '__import__ given a fromlist it cannot spell': (
+                "import os\n__import__('tests', fromlist=[os.environ['M']])\n"),
+            '__import__ given a level with other globals': "__import__('o', {}, None, [], 1)\n",
+            '__import__ given **': "__import__('tests', **{})\n",
+            'import_module given no name': 'import importlib\nimportlib.import_module()\n',
+            'import_module given a name it cannot spell': (
+                "import importlib, os\nimportlib.import_module(os.environ['M'])\n"),
+        }
         for label, (files, body) in {
             'a store by any module beside a relative import': (
                 {'z.py': f"import sys\n{own}.N = 'yaml'\n"}, 'from . import w'),
@@ -2290,6 +2323,21 @@ class DependencyGateScanTests(unittest.TestCase):
             'a store by any module beside an import by a name it cannot spell': (
                 {'w.py': f"import sys\n{own}.N = 'yaml'\n"},
                 "import importlib, os\nimportlib.import_module(os.environ['W'])"),
+            'a store by any module beside one outside any package importing by a name it cannot spell': (
+                {'w.py': f"import sys\n{own}.N = 'yaml'\n", '../lazy.py': lazy}, 'import lazy'),
+            # #4376: one on the way that does not parse is still reached past one importing what it cannot spell.
+            'a module that does not parse behind another, beside one importing by a name it cannot spell': (
+                {**behind, 'z_dyn.py': "import importlib, os\nimportlib.import_module(os.environ['M'])\n"},
+                'import tests.a_mid\nimport tests.z_dyn'),
+            "a module that does not parse behind another, beside one giving __import__ a fromlist of '*'": (
+                {**behind, 'z_dyn.py': "__import__('tests', fromlist=['*'])\n"},
+                'import tests.a_mid\nimport tests.z_dyn'),
+            **{f'a module that does not parse, imported beside {label}': (
+                {**behind, 'a_mid.py': 'import tests.abad\n' + text}, 'import tests.a_mid')
+               for label, text in losing.items()},
+            'a module that does not parse, named by __import__ given ** in one outside any package': (
+                {'spell.py': behind['spell.py'], '../a_mid.py': "__import__('abad', **{})\n", '../abad.py': 'def (:\n'},
+                'import a_mid'),
             'a store through getattr of sys.modules': (
                 {'w.py': "import sys\ngetattr(sys, 'modules')['tests.test_read_unit'].N = 'yaml'\n"}, 'import tests.w'),
         }.items():
@@ -2307,6 +2355,10 @@ class DependencyGateScanTests(unittest.TestCase):
                 {'../ns/sub/m.py': 'def go():\n    pass\n'}, 'import ns.sub.m\nns.sub.m.go()'),
             'a module a string names that does not parse': (
                 {'broken.py': 'def (:\n'}, "import importlib\nimportlib.import_module('tests.broken')"),
+            # #4376: one in a package it cannot read runs any module of that package, as pcapkit's lazy importers do.
+            'a store off the way, beside one in a package importing by a name it cannot spell': (
+                {'w.py': f"import sys\n{own}.N = 'yaml'\n", '../pkg/__init__.py': '', '../pkg/lazy.py': lazy},
+                'import pkg.lazy'),
             'a store through sys.modules by another name spelt in pieces': (
                 {'w.py': "import sys\nsys.modules['tests.test_other_' + 'unit'].N = 'yaml'\n"}, 'import tests.w'),
             'a store through a name bound to sys.modules by another name joined from a name': ({'w.py': (
@@ -2466,6 +2518,47 @@ class DependencyGateScanTests(unittest.TestCase):
         for label, body in others.items():
             with self.subTest(case=label):
                 self.assertEqual(self.suite_reading(files, body), frozenset({'dpkt'}))
+
+    def test_each_name_of_the_fromlist_a_module_on_the_way_gives_import_is_followed(self) -> None:
+        """A module on the way giving ``__import__`` a ``fromlist``, a name of a subpackage too, or a ``level`` with
+        ``globals()`` second, an empty name too, or the name by keyword, as ``import_module`` too, is followed under
+        its package, so one storing on the test module refuses; one giving it ``*``, ``**``, ``'*'``, a ``fromlist`` it
+        cannot spell or a ``level`` with ``globals()`` by keyword or other globals may run any module of its package;
+        one naming another module reads, given ``globals()`` by keyword and no level too, as
+        JarryShaw/DictDumper@3c6e2ac and JarryShaw/DictDumper@21fa1d9 read them (#4376)."""
+        stored = "import sys\nsys.modules['{}'].N = 'yaml'\n"
+        followed = {
+            'a fromlist': "__import__('tests', fromlist=['o'])\n",
+            'a fromlist naming a module of a subpackage': "__import__('tests', fromlist=['sub.o'])\n",
+            'a fromlist under a subpackage': "__import__('tests.sub', fromlist=['o'])\n",
+            'a level by position': "__import__('o', globals(), None, [], 1)\n",
+            'a level by keyword': "__import__('o', globals(), level=1)\n",
+            'an empty name with a level': "__import__('', globals(), None, ['o'], 1)\n",
+            'the name by keyword': "__import__(name='tests', fromlist=['o'])\n",
+            'import_module given the name by keyword': "import importlib\nimportlib.import_module(name='tests.o')\n",
+        }
+        unread = {
+            'a fromlist given by *': "__import__('tests', *[None, None, ['o']])\n",
+            'arguments given by **': "__import__('tests', **{'fromlist': ['o']})\n",
+            'a star fromlist': "__import__('tests', fromlist=['*'])\n",
+            'a fromlist it cannot spell': "import os\n__import__('tests', fromlist=[os.environ.get('M', 'o')])\n",
+            'a level with other globals': "__import__('o', {'__package__': 'tests'}, None, [], 1)\n",
+            'a level with globals() by keyword': "__import__('lib', globals=globals(), level=1)\n",
+        }
+        for label, text in {**followed, **unread}.items():
+            for key in ('tests.test_read_unit', 'tests.test_other_unit'):
+                with self.subTest(case=f'{label}, storing on {key}'):
+                    reading = frozenset({'dpkt'}) if key == 'tests.test_other_unit' else frozenset()
+                    files = {'third.py': text, 'o.py': stored.format(key), 'sub/__init__.py': '',
+                             'sub/o.py': stored.format(key)}
+                    self.assertEqual(self.suite_reading(files, 'import tests.third'), reading)
+        for label, (text, reading) in {
+            'a fromlist naming another': ("__import__('tests', fromlist=['lib'])\n", frozenset({'dpkt'})),
+            'globals() by keyword and no level': ("__import__('o', globals=globals())\n", frozenset({'dpkt'})),
+        }.items():
+            files = {'third.py': text, 'lib.py': 'X = 1\n', 'o.py': stored.format('tests.test_read_unit')}
+            with self.subTest(case=label):
+                self.assertEqual(self.suite_reading(files, 'import tests.third'), reading)
 
     def test_the_remaining_spellings_of_sys_modules_another_module_run_on_import_reads_refuse(self) -> None:
         """A store on the test module another module run on import makes through ``sys.modules`` as ``dict()`` or
@@ -2901,10 +2994,12 @@ class DependencyGateScanTests(unittest.TestCase):
 
     def test_a_repository_module_writes_where_one_it_imports_writes(self) -> None:
         """A module of this repository writes ``sys.modules`` where one it imports does, in turn and through a
-        cycle, an import by a name the scan cannot spell running any module of its package, beyond DictDumper; a
-        ``del`` of an entry or a loop over them writes none. A name a star import, a value reading another module's
-        name, or a ``def`` it calls may bind holds a patcher where they do (#4238). A ``patch.multiple`` of
-        ``'os.sys'`` given ``**`` writes, as it may set ``modules`` (#4315)."""
+        cycle, an import by a name the scan cannot spell running any module of its package, beyond DictDumper, and
+        one it reads beside such an import, a ``fromlist`` of ``'*'`` or an importer given no name running still,
+        as does the module ``__import__`` names given ``**`` (#4376); a ``del`` of an entry or a loop over them
+        writes none. A name a star import, a value reading another module's name, or a ``def`` it calls may bind
+        holds a patcher where they do (#4238). A ``patch.multiple`` of ``'os.sys'`` given ``**`` writes, as it may
+        set ``modules`` (#4315)."""
         files = {
             'chain/__init__.py': '', 'chain/sub.py': 'import chain.writer\n',
             'chain/writer.py': "import sys\nsys.modules['chain.other'] = sys\n",
@@ -2925,6 +3020,10 @@ class DependencyGateScanTests(unittest.TestCase):
             'cln/__init__.py': '', 'cln/a.py': 'import cln.b\n',
             'cln/b.py': "import sys\nfor key in sys.modules:\n    pass\ndel sys.modules['cln.gone']\n",
             'mul/__init__.py': '', 'mul/sub.py': 'import mul.writer\n',
+            'writer.py': "import sys\nsys.modules['pws.other'] = sys\n",
+            'pws/__init__.py': '', 'pws/a.py': "import writer\n__import__('pws', fromlist=['*'])\n",
+            'pwi/__init__.py': '', 'pwi/a.py': 'import importlib\nimport writer\nimportlib.import_module()\n',
+            'pwk/__init__.py': '', 'pwk/a.py': "__import__('writer', **{})\n",
             'mul/writer.py': ("from unittest import mock\nM = {'meta_path': []}\n"
                               "mock.patch.multiple('os.sys', **M).start()\n"),
         }
@@ -2941,7 +3040,8 @@ class DependencyGateScanTests(unittest.TestCase):
         root = unittest.mock.patch.object(_tiers, 'ROOT', self.tmp_path)
         root.start()
         self.addCleanup(root.stop)
-        cases = {'chain.sub': {'*'}, 'cyc.a': {'*'}, 'lazy.a': {'*'}, 'star.a': {'*'}, 'cln.a': set(), 'mul.sub': {'*'}}
+        cases = {'chain.sub': {'*'}, 'cyc.a': {'*'}, 'lazy.a': {'*'}, 'star.a': {'*'}, 'cln.a': set(), 'mul.sub': {'*'},
+                 'pws.a': {'*'}, 'pwi.a': {'*'}, 'pwk.a': {'*'}}
         for module, patched in cases.items():
             with self.subTest(module=module):
                 tree = ast.parse(f'import {module}\ngetattr({module}, name)\n')
