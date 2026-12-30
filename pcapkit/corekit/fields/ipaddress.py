@@ -71,6 +71,10 @@ class _IPAddressField(_IPField[_AT]):
 
     """
 
+    #: A value rule checks its value as an integer; an interface's holds a
+    #: network too, so a rule is refused on one (:issue:`4323`).
+    _checks_as = 'int'
+
     def pre_process(self, value: '_AT | bytes | int | str', packet: 'dict[str, Any]') -> 'bytes':
         """Process field value before packing.
 

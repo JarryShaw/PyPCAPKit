@@ -81,6 +81,9 @@ class BytesField(_TextField[bytes]):
 
     """
 
+    #: A value rule checks its value as octets (:issue:`4323`).
+    _checks_as = 'bytes'
+
     def pre_process(self, value: 'bytes', packet: 'dict[str, Any]') -> 'bytes':  # pylint: disable=unused-argument
         """Process field value before construction (packing).
 
@@ -275,6 +278,9 @@ class BitField(_TextField[dict[str, Any]]):
     zero, so a value built without it packs them as zeros.
 
     """
+
+    #: A value rule checks its subfields, or them packed (:issue:`4323`).
+    _checks_as = 'bits'
 
     #: Key of the unpacked value that carries the unnamed bits.
     UNNAMED = '__unnamed__'

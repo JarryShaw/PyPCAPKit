@@ -30,6 +30,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, PortEnumField, UInt8Field
                                             UInt32Field, UInt64Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, option_data_length
+from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.tcp.mimic import option_length_mimic
 from pcapkit.utilities.exceptions import ProtocolError
@@ -1299,8 +1300,9 @@ class TCP(Schema):
     seq: 'int' = UInt32Field()
     #: Acknowledgement number.
     ack: 'int' = UInt32Field()
-    #: Data offset.
-    offset: 'OffsetFlag' = BitField(length=1, namespace={
+    #: Data offset, and the Reserved bits a sender zeroes (:rfc:`9293#section-3.1`),
+    #: but for bit 7, which :rfc:`9768` assigns as AE (:rfc:`3540`'s NS, now Historic).
+    offset: 'OffsetFlag' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'offset': (0, 4),
         'reserved': (4, 3),
         'ns': (7, 1),

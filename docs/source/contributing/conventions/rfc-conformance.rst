@@ -44,6 +44,13 @@ scope and the warning settled on :issue:`3234`:
 *  **Padding its specification calls zero is a value rule**, ruled by the owner on
    :issue:`3945`: other octets warn on a parse and are refused on a fresh
    construction, through :func:`~pcapkit.corekit.schema.padding.check_padding`.
+*  **A reserved field is declared on the field**, ruled by the owner on
+   :issue:`4323`: ``rule=must_be_zero(...)``, through
+   :func:`~pcapkit.corekit.schema.value_rules.must_be_zero`, beside its cut
+   policy, scoped to the bits its specification reserves and, where it reserves
+   them only under a condition, to that condition. The reader reports each one
+   set through :func:`~pcapkit.corekit.schema.value_rules.check_rules`, passing in
+   its engine's verdict. A field a selection yields takes no rule yet.
 
 A reader applies them through :mod:`pcapkit.utilities.conformance`:
 :func:`~pcapkit.utilities.conformance.nonconforming` at a format or value rule, and

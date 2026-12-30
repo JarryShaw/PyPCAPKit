@@ -152,6 +152,11 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
     read rather than warn that its fields run past the length it was given. A
     subclass may end the list before its octets do, through :meth:`_reads_on`.
 
+    Raises:
+        TypeError: If ``item_type`` declares a value rule, which
+            :func:`~pcapkit.corekit.schema.value_rules.check_rules` would not
+            check (:issue:`4323`).
+
     .. versionchanged:: 1.6.0
 
        Takes ``count`` (:issue:`2711`), and reads a schema item it counts as
@@ -187,6 +192,9 @@ class ListField(FieldBase[bytes | list[_TL]], Generic[_TL]):
         if not hasattr(self, '_name'):
             self._name = f'<{type(self).__name__[:-5].lower()}>'
 
+        if item_type is not None and item_type.rule is not None:
+            raise TypeError(f'{type(self).__name__}: {type(item_type).__name__} declares a value rule, '
+                            'which no item holds')
         self._callback = callback
         self._item_type = item_type
 

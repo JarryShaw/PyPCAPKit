@@ -60,6 +60,7 @@ from pcapkit.corekit.schema.declared_length import check_declared, declared_octe
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
+from pcapkit.corekit.schema.value_rules import check_rules
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
@@ -719,7 +720,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             ProtocolError: If the Data Offset declares more header than the
                 data holds. Parsed on its own, the end of the data is a cut and
                 the short read's, whose rebuild cuts back to it (:issue:`2880`),
-                inside an option too (:issue:`3830`).
+                inside an option too (:issue:`3830`). On a construction, if a
+                Reserved bit is set (:rfc:`9293#section-3.1`), unless the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-tcp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a Reserved bit is
+                set, unless that engine accepts it.
 
         .. versionchanged:: 1.12.1
 
@@ -727,10 +735,16 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            short and rebuilds as captured, rather than being refused
            (:issue:`3830`).
 
+        .. versionchanged:: 1.13.0
+
+           A Reserved bit set is warned of, and refused on a construction
+           (:issue:`4323`).
+
         """
         if length is None:
             length = len(self)
         schema = self.__header__
+        check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved))
 
         tcp = Data_TCP(
             srcport=schema.srcport,
@@ -853,7 +867,10 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             ProtocolError: If ``srcport`` or ``dstport`` is a :obj:`bool`
                 (:issue:`2287`), a numeric field does not fit its width,
                 ``checksum`` is not two octets, or the options with their
-                padding run past the 40 octets a Data Offset leaves them.
+                padding run past the 40 octets a Data Offset leaves them; or if
+                ``reserved`` is nonzero, unless the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names accepts a
+                Reserved bit set (:ref:`mimic-mode-tcp`, :issue:`4323`).
 
         .. versionchanged:: 1.5.0
 

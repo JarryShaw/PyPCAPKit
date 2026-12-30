@@ -25,6 +25,8 @@ import re
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any, Callable
 
@@ -75,8 +77,9 @@ class TCPRangeTests(RangeTestCase):
     def test_header_field_takes_its_widest_value(self) -> 'None':
         from pcapkit.protocols.transport.tcp.protocol import TCP
 
-        raw = TCP.from_fields(seq_no=0xFFFF_FFFF, ack_no=0xFFFF_FFFF, reserved=0b111, window=0xFFFF,
-                              checksum=b'\x12\x34', urgent=0xFFFF).data
+        with mimic('wireshark'):  # an engine that reads the Reserved bits set builds them (#4323)
+            raw = TCP.from_fields(seq_no=0xFFFF_FFFF, ack_no=0xFFFF_FFFF, reserved=0b111, window=0xFFFF,
+                                  checksum=b'\x12\x34', urgent=0xFFFF).data
         self.assertEqual(raw[4:12], b'\xff' * 8)
         self.assertEqual(raw[12] & 0b1110, 0b1110)  # Data Offset, then the reserved bits, then NS
         self.assertEqual(raw[14:20], b'\xff\xff\x12\x34\xff\xff')

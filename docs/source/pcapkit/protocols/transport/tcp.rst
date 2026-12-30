@@ -181,6 +181,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
+   * - TCP, a Reserved bit set, :meth:`TCP.read
+       <pcapkit.protocols.transport.tcp.protocol.TCP.read>`
+     - unset
+     - it is read on and warned of, rebuilt as read, and refused on
+       construction, as a sender zeroes them (:rfc:`9293#section-3.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_tcp`` reads them as
+       ``tcp.flags.res`` with no expert info (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``TCP`` reads them as ``_rsv``
+       (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``TCP`` reads them as
+       ``reserved`` (:file:`scapy/layers/inet.py`)
    * - TCP, an option's Length,
        :func:`~pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
      - unset
