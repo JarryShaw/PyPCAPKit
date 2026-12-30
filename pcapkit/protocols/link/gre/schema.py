@@ -50,10 +50,10 @@ class GRE(Schema):
 
     """
 
-    #: Flags and version, whose Reserved0 bits a sender zeroes (:rfc:`2784#section-2.3`),
-    #: but for ``K`` and ``S`` (:rfc:`2890`) and bits 1 and 8, which
+    #: Flags and version, whose bits 6 to 12 a sender zeroes and a receiver ignores
+    #: (:rfc:`2784#section-2.3`); bits 1, 4 and 5 are as
     #: :meth:`GRE.read <pcapkit.protocols.link.gre.protocol.GRE.read>` refuses.
-    flags: 'FlagsType' = BitField(length=2, rule=must_be_zero(mask=0x0F78), namespace={
+    flags: 'FlagsType' = BitField(length=2, rule=must_be_zero(mask=0x03F8), namespace={
         'checksum_present': (0, 1),
         'reserved_1': (1, 1),
         'key_present': (2, 1),
