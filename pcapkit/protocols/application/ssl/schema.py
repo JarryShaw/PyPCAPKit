@@ -30,16 +30,17 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, UInt8Field, 
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.corekit.schema.short_read import carry_cut
 from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_CONFIRMATION_LENGTH,
-                                                     _OCSP_REQUEST_TYPES, _SCAPY_MESSAGES,
-                                                     _SHA1_HASH_LENGTH, _SHA1_HASH_TYPES,
-                                                     _TLMSP_ADDRESS_LENGTHS, _TLMSP_ADDRESS_PROBE,
-                                                     _TLMSP_ADDRESS_TYPES, _TLMSP_ALTERNATIVE,
-                                                     _TLMSP_FALSE, _TLMSP_FQDN, _TLMSP_ID_LENGTH,
-                                                     _TLMSP_PORT_LENGTH, _TLMSP_PORT_TYPES,
-                                                     _TLMSP_TRUE, _TLMSP_URI, _TLS13_MESSAGES,
-                                                     _WIRESHARK_MESSAGES, _X509_NAME)
+                                                     _OCSP_REQUEST_TYPES, _SHA1_HASH_LENGTH,
+                                                     _SHA1_HASH_TYPES, _TLMSP_ADDRESS_LENGTHS,
+                                                     _TLMSP_ADDRESS_PROBE, _TLMSP_ADDRESS_TYPES,
+                                                     _TLMSP_ALTERNATIVE, _TLMSP_FALSE, _TLMSP_FQDN,
+                                                     _TLMSP_ID_LENGTH, _TLMSP_PORT_LENGTH,
+                                                     _TLMSP_PORT_TYPES, _TLMSP_TRUE, _TLMSP_URI,
+                                                     _TLS13_MESSAGES, _X509_NAME)
+from pcapkit.protocols.application.ssl.mimic import (_SCAPY_MESSAGES, _WIRESHARK_MESSAGES,
+                                                     MIMIC_RULES)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
@@ -119,8 +120,9 @@ def _item(schema: 'Type[Schema]') -> 'SchemaField':
 
 def _wireshark(other: 'Optional[Type[Schema]]',
                **messages: 'Optional[Type[Schema]]') -> 'dict[int, Optional[Type[Schema]]]':
-    """The structure of an ``extension_data`` in each of :data:`_WIRESHARK_MESSAGES`,
-    as the ``case`` of ``ssl_dissect_hnd_extension`` for its type reads it.
+    """The structure of an ``extension_data`` in each of
+    :data:`~pcapkit.protocols.application.ssl.mimic._WIRESHARK_MESSAGES`, as the ``case`` of
+    ``ssl_dissect_hnd_extension`` for its type reads it.
 
     Args:
         other: Structure in the messages ``messages`` leaves out: the type's own
@@ -141,8 +143,9 @@ def _wireshark(other: 'Optional[Type[Schema]]',
 
 def _scapy(other: 'Optional[Type[Schema]]',
            **messages: 'Optional[Type[Schema]]') -> 'dict[int, Optional[Type[Schema]]]':
-    """The structure of an ``extension_data`` in each of :data:`_SCAPY_MESSAGES`, as the
-    class Scapy's ``_ExtensionsField.m2i`` picks for its type reads it.
+    """The structure of an ``extension_data`` in each of
+    :data:`~pcapkit.protocols.application.ssl.mimic._SCAPY_MESSAGES`, as the class Scapy's
+    ``_ExtensionsField.m2i`` picks for its type reads it.
 
     Args:
         other: Structure in the messages ``messages`` leaves out: that of the
@@ -212,10 +215,11 @@ class _Structures:
             The structure, or :data:`None` where the octets are kept.
 
         """
-        if config.MIMIC == 'wireshark':
+        structure = engine_verdict(MIMIC_RULES.extension_structure, dtls)
+        if structure == 'case':
             table = self.wireshark if not dtls or self.wireshark_dtls is None else self.wireshark_dtls
             return table.get(int(msg_type))
-        if config.MIMIC == 'scapy' and not dtls:
+        if structure == 'class':
             layout = self.scapy.get(int(msg_type))
             return layout if layout is None or length is None else self.scapy_lengths.get(length, layout)
         if self.dtls_only and not dtls or self.tls_only and dtls:
@@ -233,7 +237,7 @@ class _Structures:
             record TLS's, and the type's Scapy class reads such a body as empty.
 
         """
-        return self.scapy_empty and config.MIMIC == 'scapy' and not dtls
+        return self.scapy_empty and engine_verdict(MIMIC_RULES.extension_structure, dtls) == 'class'
 
     def omitted(self, msg_type: 'Enum_HandshakeType | int', *, dtls: 'bool') -> 'bool':
         """Whether a body of no octets is :class:`Empty` in ``msg_type``, its structure omitted.
@@ -247,7 +251,7 @@ class _Structures:
             ``rfc``, rather than an engine's table.
 
         """
-        if config.MIMIC == 'wireshark' or (config.MIMIC == 'scapy' and not dtls):
+        if engine_verdict(MIMIC_RULES.extension_structure, dtls) in ('case', 'class'):
             return False
         return int(msg_type) in self.omittable
 

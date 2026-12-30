@@ -500,7 +500,7 @@ class RuleTests(unittest.TestCase):
 
     def check(self, value: 'Optional[str]') -> None:
         """Each rule of :data:`RULES` under ``value``: as unset, or silent where the engine reads it on."""
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
         from pcapkit.protocols.application.ssl.data import ExtensionData
         from pcapkit.utilities.exceptions import ProtocolError
 

@@ -757,7 +757,11 @@ UNRELATED = {
     'pcapkit/protocols/application/ssh/protocol.py': ((6,), "the octets before a binary packet's "
                                                      'payload after its message number (RFC 4253 '
                                                      'section 6)'),
-    'pcapkit/protocols/application/ssl/const.py': ((6, 9, 12, 16, 20, 24, 28),
+    'pcapkit/protocols/application/ssl/const.py': ((6, 9, 12, 16, 20, 24),
+                                                   'cipher suite codes, and the lengths of a TLMSP '
+                                                   'address, a RecordNumber, a heartbeat padding, a '
+                                                   'SHA-1 hash and an external session ID'),
+    'pcapkit/protocols/application/ssl/mimic.py': ((6, 9, 12, 16, 20, 24, 28),
                                                    'NamedGroup codes of the curves Scapy imports a key on'),
     'pcapkit/protocols/application/stp/protocol.py': ((6, 16, 32), 'the Agreement flag bit, the MSTI '
                                                      'Configuration Message length and the Learning '

@@ -66,8 +66,7 @@ from pcapkit.corekit.protochain import ProtoChain
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared, replay_declared
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
 from pcapkit.protocols.application.application import Application
-from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_MIN,
-                                                     _BINDING_HASH_LENGTHS,
+from pcapkit.protocols.application.ssl.const import (_AUTHORITIES_MIN, _BINDING_HASH_LENGTHS,
                                                      _CACHED_INFO_HASH_LENGTH,
                                                      _CACHED_INFO_SHA256_TYPES,
                                                      _CLIENT_NAME_LABEL_MAX, _CLIENT_NAME_MAX,
@@ -86,15 +85,14 @@ from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_
                                                      _OCSP_REQUEST_TYPES, _PSK_KEY_EXCHANGES,
                                                      _RECORD_MAX_LENGTH, _RECORD_NUMBER_LENGTH,
                                                      _RECORD_SIZE_LIMIT_MIN, _RSA_KEY_EXCHANGES,
-                                                     _RSAE_SCHEMES, _SCAPY_BY_MESSAGE,
-                                                     _SCAPY_CURVES, _SCAPY_KEY_EXCHANGE_SUITES,
-                                                     _SESSION_ID_MAX_LENGTH, _SHA1_HASH_LENGTH,
-                                                     _SHA1_HASH_TYPES, _SIGNED_KEY_EXCHANGES,
-                                                     _SSL30_KEY_EXCHANGES, _STATIC_KEY_EXCHANGES,
-                                                     _STRICT_MESSAGES, _TICKET_LIFETIME_MAX,
-                                                     _TLMSP_ADDRESS_LENGTHS, _TLMSP_ADDRESS_TYPES,
-                                                     _TLMSP_CLIENT, _TLMSP_DELETE, _TLMSP_ENUMS,
-                                                     _TLMSP_FALSE, _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
+                                                     _RSAE_SCHEMES, _SESSION_ID_MAX_LENGTH,
+                                                     _SHA1_HASH_LENGTH, _SHA1_HASH_TYPES,
+                                                     _SIGNED_KEY_EXCHANGES, _SSL30_KEY_EXCHANGES,
+                                                     _STATIC_KEY_EXCHANGES, _STRICT_MESSAGES,
+                                                     _TICKET_LIFETIME_MAX, _TLMSP_ADDRESS_LENGTHS,
+                                                     _TLMSP_ADDRESS_TYPES, _TLMSP_CLIENT,
+                                                     _TLMSP_DELETE, _TLMSP_ENUMS, _TLMSP_FALSE,
+                                                     _TLMSP_FQDN, _TLMSP_FQDN_LENGTHS,
                                                      _TLMSP_ID_LENGTH, _TLMSP_PORT_LENGTH,
                                                      _TLMSP_PORT_TYPES, _TLMSP_RESERVED_ENTITY_IDS,
                                                      _TLMSP_TRUE, _TLMSP_URI, _TLMSP_URI_MIN,
@@ -103,8 +101,6 @@ from pcapkit.protocols.application.ssl.const import (_ARIA_SUITES, _AUTHORITIES_
                                                      _TLS_VERSION_MAJOR, _TLSV1_0_VERSION,
                                                      _TLSV1_2_VERSION, _TRUST_ANCHOR_ID_MAX,
                                                      _URL_AND_HASH_PADDING, _WIRE_CONTENT_TYPES,
-                                                     _WIRESHARK, _WIRESHARK_DEFAULT,
-                                                     _WIRESHARK_EMPTY_READ, _WIRESHARK_UNBOUNDED,
                                                      _X509_NAME)
 from pcapkit.protocols.application.ssl.const import TLS13_VERSION as _TLS13_VERSION
 from pcapkit.protocols.application.ssl.data import ACK as Data_ACK
@@ -272,7 +268,12 @@ from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_Trus
 from pcapkit.protocols.application.ssl.data import URLAndHash as Data_URLAndHash
 from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
 from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
-from pcapkit.protocols.application.ssl.mimic import MIMIC_RULES, _dtls, _scapy_imports
+from pcapkit.protocols.application.ssl.mimic import (_ARIA_SUITES, _SCAPY_BY_MESSAGE, _SCAPY_CURVES,
+                                                     _SCAPY_KEY_EXCHANGE_SUITES, _WIRESHARK,
+                                                     _WIRESHARK_DEFAULT, _WIRESHARK_EMPTY_READ,
+                                                     _WIRESHARK_UNBOUNDED, MIMIC_RULES, _dtls,
+                                                     _scapy_imports, _scapy_rejoin, _scapy_split,
+                                                     _scapy_unread)
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
 from pcapkit.protocols.application.ssl.schema import AuthzDataFormats as Schema_AuthzDataFormats
 from pcapkit.protocols.application.ssl.schema import \
@@ -2103,73 +2104,6 @@ def _ech_cipher_suites_lengths(data: 'bytes') -> 'Iterator[int]':
             yield int.from_bytes(contents[key_end:key_end + 2], 'big')
 
 
-def _scapy_unread(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'Any') -> 'Optional[str]':
-    """What Scapy 2.8.0's class for a TLS hello's ``server_name``, ``key_share`` or
-    ``pre_shared_key`` fails on, so that ``_TLSMsgListField.m2i`` keeps the hello
-    as ``Raw`` (:file:`scapy/layers/tls/record.py`).
-
-    ``Field.getfield`` reads a length or field past the body (:file:`scapy/fields.py`);
-    ``TLS_Ext_KeyShare_SH`` reads no ``server_share`` from no octets;
-    ``TLS_Ext_KeyShare_CH`` fails on the ``Raw`` item ``PacketListField.getfield``
-    keeps the rest of ``client_shares`` as, from an entry of under 4 octets or one
-    whose key :func:`_scapy_imports` refuses; and ``KeyShareEntry`` fails on such
-    a key (:file:`scapy/layers/tls/extensions.py`,
-    :file:`scapy/layers/tls/keyexchange_tls13.py`).
-
-    Args:
-        ext_type: Extension type.
-        msg_type: Handshake message carrying the extension.
-        data: The decoded ``extension_data``, or its octets.
-
-    Returns:
-        What is wrong, or :data:`None` where Scapy reads the body.
-
-    """
-    client = msg_type == Enum_HandshakeType.client_hello
-    retry = msg_type == Enum_HandshakeType.hello_retry_request
-    server = msg_type == Enum_HandshakeType.server_hello
-    if isinstance(data, (Data_KeyShareClientHello, Data_KeyShareServerHello)):
-        shares = data.client_shares if isinstance(data, Data_KeyShareClientHello) else (data.server_share,)
-        # NOTE: an empty key of a curve is _extension_rules' to report.
-        if any(share.key_exchange and not _scapy_imports(int(share.group), share.key_exchange) for share in shares):
-            return 'invalid key_exchange: not a public key of its group'
-        return None
-    if not isinstance(data, bytes):
-        return None
-    size = len(data)
-    if ext_type == Enum_ExtensionType.server_name:
-        return 'invalid server_name_list: one octet' if size == 1 and (client or retry) else None
-    if ext_type == Enum_ExtensionType.pre_shared_key:
-        if client and size < 2:
-            return 'invalid identities: length cut'
-        if client and size - 2 - min(int.from_bytes(data[:2], 'big'), size - 2) < 2:
-            return 'invalid binders: length cut'
-        return 'invalid selected_identity: shorter than 2 octets' if (server or retry) and size < 2 else None
-    if ext_type != Enum_ExtensionType.key_share:
-        return None
-    if retry:
-        return 'invalid selected_group: shorter than 2 octets' if size < 2 else None
-    if server and size < 4:
-        return 'invalid server_share: shorter than 4 octets' if size else 'invalid server_share: empty'
-    if server:
-        key = data[4:4 + int.from_bytes(data[2:4], 'big')]
-        return None if _scapy_imports(int.from_bytes(data[:2], 'big'), key) else \
-            'invalid key_exchange: not a public key of its group'
-    if not client:
-        return None
-    if size < 2:
-        return 'invalid client_shares: length cut'
-    rest = data[2:2 + int.from_bytes(data[:2], 'big')]
-    while rest:
-        if len(rest) < 4:
-            return 'invalid KeyShareEntry: shorter than 4 octets'
-        end = 4 + int.from_bytes(rest[2:4], 'big')
-        if not _scapy_imports(int.from_bytes(rest[:2], 'big'), rest[4:end]):
-            return 'invalid key_exchange: not a public key of its group'
-        rest = rest[end:]
-    return None
-
-
 def _read_extension(proto: 'SSL', ext_type: 'Enum_ExtensionType', ext_data: 'bytes', *,
                     msg_type: 'Enum_HandshakeType') -> 'Data_ExtensionData | bytes':
     """Read an ``extension_data`` by the schema and the parser registered for its type.
@@ -2279,81 +2213,6 @@ def _reread_status_request(proto: 'SSL', ext_type: 'Enum_ExtensionType', code: '
     """
     return cast('Data_CertificateStatusRequest', _reread_extension(
         proto, ext_type, Data_CertificateStatusRequest, bytes([code]) + request, msg_type=msg_type)).request
-
-
-def _server_share_index(hello: 'Any') -> 'Optional[int]':
-    """The index of the first ``key_share`` of ``hello``, where it is a TLS ``ServerHello``
-    that is no ``HelloRetryRequest``, for :func:`_scapy_split` and :func:`_scapy_rejoin`."""
-    if not isinstance(hello, Data_ServerHello) or _hello_type(hello.random) != Enum_HandshakeType.server_hello:
-        return None
-    return next((index for index, extension in enumerate(hello.extensions or ())
-                 if int(extension.type) == Enum_ExtensionType.key_share), None)
-
-
-def _with_extension(hello: 'Data_ServerHello', index: 'int', data: 'Data_ExtensionData | bytes') -> 'Data_ServerHello':
-    """``hello`` with the ``extension_data`` of its extension at ``index`` replaced by ``data``."""
-    extensions = cast('tuple[Data_Extension, ...]', hello.extensions)
-    extension = Data_Extension(type=extensions[index].type, data=data)
-    return Data_ServerHello(version=hello.version, random=hello.random, session_id=hello.session_id,
-                            cipher_suite=hello.cipher_suite, compression_method=hello.compression_method,
-                            extensions=(*extensions[:index], extension, *extensions[index + 1:]))
-
-
-def _scapy_split(hello: 'Any') -> 'Optional[tuple[Data_ServerHello, bytes]]':
-    """Scapy 2.8.0's reading of a TLS ``ServerHello`` whose first ``key_share`` holds octets
-    after its ``KeyShareEntry``.
-
-    ``TLS_Ext_KeyShare_SH`` reads its ``server_share`` from them all, and
-    ``KeyShareEntry.extract_padding`` hands back those after the entry as padding,
-    which ``_TLSMsgListField.getfield`` reads as the record's next message
-    (:file:`scapy/layers/tls/keyexchange_tls13.py`, :file:`scapy/layers/tls/record.py`).
-    The entry is read, and checked by :meth:`SSL._check_extension`, as under any
-    value (:func:`_read_server_share`).
-
-    Args:
-        hello: A decoded handshake message body.
-
-    Returns:
-        The hello with that ``key_share`` of its entry alone, and the octets
-        after the entry; or :data:`None` where Scapy reads no such octets.
-
-    """
-    index = _server_share_index(hello)
-    share = None if index is None else hello.extensions[index].data
-    declared = replay_declared(share)
-    if not isinstance(share, Data_KeyShareServerHello) or declared is None:
-        return None
-    entry = Data_KeyShareServerHello(server_share=share.server_share)
-    return _with_extension(hello, cast('int', index), entry), declared[4 + int.from_bytes(declared[2:4], 'big'):]
-
-
-def _scapy_rejoin(proto: 'SSL', messages: 'Iterable[Any]') -> 'list[Any]':
-    """Write each :class:`~pcapkit.protocols.application.ssl.data.ServerShareTail` right after
-    a TLS ``ServerHello`` whose first ``key_share`` is a ``KeyShareServerHello`` back after
-    that share's ``KeyShareEntry``, the inverse of :func:`_scapy_split`.
-
-    Args:
-        proto: Protocol making the messages.
-        messages: TLS handshake messages, or already-encoded :obj:`bytes` per message.
-
-    Returns:
-        ``messages``, each such tail after a ``ServerHello`` whose first ``key_share`` is a
-        ``KeyShareServerHello`` written into that ``key_share``. Any other item is kept.
-
-    """
-    joined = []  # type: list[Any]
-    for message in messages:
-        hello = getattr(joined[-1], 'body', None) if joined and isinstance(message, Data_ServerShareTail) else None
-        index = _server_share_index(hello)
-        if hello is None or index is None or not isinstance(hello.extensions[index].data, Data_KeyShareServerHello):
-            joined.append(message)
-            continue
-        msg_type = cast('Enum_HandshakeType', Enum_HandshakeType.server_hello)
-        entry = proto._make_tls_extensions(hello.extensions[index:index + 1],  # pylint: disable=protected-access
-                                           msg_type=msg_type)[4:]
-        joined[-1] = Data_Handshake(msg_type=joined[-1].msg_type, length=joined[-1].length,
-                                    body=_with_extension(hello, index, entry + message.data))
-    return joined
 
 
 class TLSContext(ProtocolContext):
@@ -5639,7 +5498,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if dtls or _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or self._scapy_reads_raw(version):
+        if (dtls or _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
+                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == 'octets'):
             return body
         if body:
             raise ProtocolError(f'{self.alias}: invalid format: end_of_early_data carries octets')
@@ -6257,7 +6117,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: client_key_exchange carries excess octets')
         if kind in _DH_KEY_EXCHANGES and dh_yc is None:
             report(f'{self.alias}: invalid format: client_key_exchange.dh_Yc is implicit', refused=None,
-                   verdict=self._mimic(_WIRESHARK), structural=True)
+                   verdict=engine_verdict(MIMIC_RULES.dh_yc_implicit, self._dtls), structural=True)
 
         if dh_yc == b'':
             self._conform('invalid client_key_exchange.dh_Yc: empty')
@@ -6303,7 +6163,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
-                or self._mimic(_WIRESHARK + ('scapy',)) == 'refuse'):
+                or engine_verdict(MIMIC_RULES.client_certificate_request, self._dtls) == 'octets'):
             return body
         what = 'client_certificate_request'
         context, pos = self._read_vector(body, size=1, what=f'{what}.certificate_request_context')
@@ -6393,7 +6253,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if not self._extension_negotiated(version, dtls=dtls) or (dtls and self._mimic(_WIRESHARK) == 'refuse'):
+        if (not self._extension_negotiated(version, dtls=dtls)
+                or dtls and engine_verdict(MIMIC_RULES.dtls_certificate_url) == 'octets'):
             return body
         chain_type = self._read_uint(body, size=1, what='certificate_url.type')
         items_raw, pos = self._read_vector(body, 1, size=2, what='certificate_url.url_and_hash_list')
@@ -6410,7 +6271,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         paddings = [item.padding for item in items if item.padding != _URL_AND_HASH_PADDING]
         if paddings:
             report(f'{self.alias}: invalid format: certificate_url.padding {paddings[0]}, '
-                   'which Scapy reads as a count of hashes', refused=None, verdict=self._mimic(('scapy',)),
+                   'which Scapy reads as a count of hashes', refused=None,
+                   verdict=engine_verdict(MIMIC_RULES.url_padding, self._dtls),
                    structural=True)
         if not items:
             self._conform('invalid certificate_url.url_and_hash_list: empty')
@@ -6476,7 +6338,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if not response:
                 self._conform('invalid certificate_status.response: empty', flagged_by=_WIRESHARK)
             return Data_CertificateStatus(status_type=status_type, response=response)
-        if status_type != Enum_CertificateStatusType.ocsp_multi_RESERVED or self._mimic(_WIRESHARK) != 'refuse':
+        if (status_type != Enum_CertificateStatusType.ocsp_multi_RESERVED
+                or engine_verdict(MIMIC_RULES.ocsp_multi_status) != 'list'):
             raise ProtocolError(f'{self.alias}: invalid format: certificate_status.status_type '
                                 f'{int(status_type)} has no response structure')
         what = 'certificate_status.ocsp_response_list'
@@ -6526,7 +6389,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if not self._extension_negotiated(version, dtls=dtls) or self._mimic(_WIRESHARK) == 'refuse':
+        if (not self._extension_negotiated(version, dtls=dtls)
+                or engine_verdict(MIMIC_RULES.supplemental_data) == 'octets'):
             return body
         entries_raw = self._read_whole_vector(body, size=3, what='supplemental_data.supp_data')
         entries = []  # type: list[Data_SupplementalDataEntry]
@@ -6578,7 +6442,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or self._scapy_reads_raw(version):
+        if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
+                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == 'octets'):
             return body
         request_update = self._read_uint(body, size=1, what='key_update.request_update')
         if len(body) != 1:
@@ -6627,8 +6492,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION or (dtls and self._mimic(_WIRESHARK) == 'refuse')
-                or self._mimic(('scapy',)) == 'refuse'):
+        if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
+                or dtls and engine_verdict(MIMIC_RULES.dtls_compressed_certificate) == 'octets'
+                or engine_verdict(MIMIC_RULES.compressed_certificate, self._dtls) == 'octets'):
             return body
         what = 'compressed_certificate'
         algorithm = self._read_uint(body, size=2, what=f'{what}.algorithm')
@@ -6682,7 +6548,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if not dtls or self._mimic(_WIRESHARK) == 'refuse':
+        if not dtls or engine_verdict(MIMIC_RULES.ekt_key) == 'octets':
             return body
         key, pos = self._read_vector(body, size=2, what='ekt_key.ekt_key_value')
         salt, pos = self._read_vector(body, pos, size=2, what='ekt_key.srtp_master_salt')
@@ -10023,8 +9889,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         (:rfc:`6101#section-5.6.3`), the others extend TLS from TLS 1.0 on,
         and TLS 1.3 and DTLS 1.3 reserve both types (:rfc:`9846#appendix-B.3`).
         With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'``, an ARIA
-        suite gives none (:data:`_ARIA_SUITES`), and at ``'scapy'``, in a TLS
-        record, a suite :data:`_SCAPY_KEY_EXCHANGE_SUITES` leaves out.
+        suite gives none (:data:`~pcapkit.protocols.application.ssl.mimic._ARIA_SUITES`),
+        and at ``'scapy'``, in a TLS record, a suite
+        :data:`~pcapkit.protocols.application.ssl.mimic._SCAPY_KEY_EXCHANGE_SUITES` leaves out.
 
         Args:
             version: The version the message is read or made under.
@@ -10045,9 +9912,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return None
         if tls_version < _TLSV1_0_VERSION and kind not in _SSL30_KEY_EXCHANGES:
             return None
-        if suite in _ARIA_SUITES and self._mimic(_WIRESHARK) == 'refuse':
+        if suite in _ARIA_SUITES and engine_verdict(MIMIC_RULES.aria_suite) == 'unlisted':
             return None
-        if suite not in _SCAPY_KEY_EXCHANGE_SUITES and self._mimic(('scapy',)) == 'refuse':
+        if (suite not in _SCAPY_KEY_EXCHANGE_SUITES
+                and engine_verdict(MIMIC_RULES.key_exchange_suite, self._dtls) == 'unlisted'):
             return None
         return kind
 
@@ -10129,25 +9997,6 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         public, pos = self._read_vector(body, pos + 3, size=1, what='server_key_exchange.point')
         return Data_ServerECDHParams(named_curve=named_curve, public=public), pos
 
-    def _scapy_reads_raw(self, version: 'int') -> 'bool':
-        """Whether Scapy 2.8.0 reads a TLS 1.3-only handshake message as octets.
-
-        ``_tls_handshake_cls`` reads a message under its session's TLS version
-        before TLS 1.3, and has no class for an ``EndOfEarlyData`` or a
-        ``KeyUpdate``, which ``_tls13_handshake_cls`` alone reads.
-
-        Args:
-            version: The version the message is read under.
-
-        Returns:
-            Whether :data:`~pcapkit.utilities.config.MIMIC` is ``'scapy'`` and
-            ``version`` is before TLS 1.3.
-
-        .. versionadded:: 1.11.0
-
-        """
-        return self._mimic(('scapy',)) == 'refuse' and version < _TLS13_VERSION
-
     def _dtls13_reads(self, version: 'int', *, dtls: 'bool') -> 'bool':
         """Whether a message DTLS 1.3 alone defines decodes.
 
@@ -10167,7 +10016,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return (dtls and _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION
-                and self._mimic(_WIRESHARK) != 'refuse')
+                and engine_verdict(MIMIC_RULES.dtls13_message) != 'octets')
 
     def _extension_negotiated(self, version: 'int', *, dtls: 'bool') -> 'bool':
         """Whether a message a hello extension negotiates before TLS 1.3 decodes.
@@ -10421,7 +10270,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_ChangeCipherSpec(msg=fragment[0])
         if content_type == Enum_ContentType.heartbeat:
             if (not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch)
-                    or self._mimic(('scapy',)) == 'refuse'):
+                    or engine_verdict(MIMIC_RULES.heartbeat, self._dtls) == 'octets'):
                 return fragment
             return self._read_tls_heartbeat(fragment)
         if content_type == Enum_ContentType.ack:
@@ -10546,7 +10395,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     fragment_length=fragment_length, is_fragmented=is_fragmented,
                 ))
                 continue
-            split = _scapy_split(body) if self._mimic(('scapy',)) == 'refuse' else None
+            split = _scapy_split(body) if engine_verdict(MIMIC_RULES.server_share_tail, self._dtls) == 'split' else None
             messages.append(Data_Handshake(msg_type=msg_type, length=length, body=body if split is None else split[0]))
             if split is not None:
                 # NOTE: Scapy 2.8.0 reads the octets after a ServerHello's KeyShareEntry as the
@@ -10786,7 +10635,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return fragment
         padding = fragment[end:]
         if len(padding) < _HEARTBEAT_PADDING_MIN:
-            if self._mimic(_WIRESHARK) == 'refuse':
+            if engine_verdict(MIMIC_RULES.heartbeat_padding) == 'octets':
                 return fragment
             self._conform(f'invalid heartbeat.padding: shorter than {_HEARTBEAT_PADDING_MIN} octets')
         return Data_HeartbeatMessage(type=fragment[0], payload=fragment[_HEARTBEAT_HEADER_LENGTH:end],
@@ -11213,7 +11062,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         extension's octets, and reported too; Wireshark's ``ssl_add_vector`` and
         ``ssl_end_vector`` flag each (:issue:`3316`), but the octets of a type its
         ``default`` case reads silently
-        (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_DEFAULT`). That last covers
+        (:data:`~pcapkit.protocols.application.ssl.mimic._WIRESHARK_DEFAULT`). That last covers
         ``signed_certificate_timestamp`` in a ``ClientHello``, which a client
         should send empty (:rfc:`6962#section-3.3.1`), or a
         ``CertificateRequest``, a request as a client's is;
@@ -11232,7 +11081,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         ``server_name`` or ``trusted_ca_keys`` of one octet is refused, as
         ``TLS_Ext_ServerName`` and ``TLS_Ext_TrustedCAInd`` read two for their
         list's length, and so is each TLS hello body
-        :func:`_scapy_unread` finds Scapy's class for the type fails on: a
+        :func:`~pcapkit.protocols.application.ssl.mimic._scapy_unread` finds Scapy's class for the type fails on: a
         ``ClientHello``'s or ``HelloRetryRequest``'s ``server_name`` of one
         octet (:issue:`3425`), and a ``key_share`` or ``pre_shared_key`` in a
         ``ClientHello``, ``ServerHello`` or ``HelloRetryRequest`` that ends
@@ -11255,7 +11104,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         the hello (:func:`_ech_past`); so is a
         length that disagrees with the body, but for an ``ec_point_formats`` or
         ``connection_id`` whose length Wireshark reads on past the extension
-        list (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_UNBOUNDED`),
+        list (:data:`~pcapkit.protocols.application.ssl.mimic._WIRESHARK_UNBOUNDED`),
         which is refused. An empty body its RFC defines empty where Wireshark
         reads a structure from it, as a server's ``trusted_ca_keys``
         (:rfc:`6066#section-6`), is a short one Wireshark flags, a construction
@@ -11290,7 +11139,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
                           refused_by=('scapy',) if lone else (),
                           flagged_by=() if ext_type in _WIRESHARK_DEFAULT else _WIRESHARK)
-        unread = _scapy_unread(ext_type, msg_type, data) if self._mimic(('scapy',)) == 'refuse' else None
+        unread = (_scapy_unread(ext_type, msg_type, data)
+                  if engine_verdict(MIMIC_RULES.extension_class, self._dtls) == 'checked' else None)
         if unread is not None:
             # NOTE: Scapy 2.8.0's class for the type fails on the body, so the hello is Raw;
             # other values keep the octets (#3408, #3425, #3442).
@@ -11326,7 +11176,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         so under ``'wireshark'`` the rule is accepted, but where the ``case`` for
         the type reads nothing in that message, whose octets ``ssl_end_vector``
         flags unless the ``default`` case reads them
-        (:data:`~pcapkit.protocols.application.ssl.const._WIRESHARK_DEFAULT`),
+        (:data:`~pcapkit.protocols.application.ssl.mimic._WIRESHARK_DEFAULT`),
         and for a ``connection_id``, whose length octet
         ``ssl_dissect_hnd_hello_ext_connection_id`` reads before it looks at the
         message, throwing past the list on an empty body ending it. Under

@@ -71,7 +71,7 @@ def cases() -> 'list[tuple[str, bytes, str, dict[Optional[str], str]]]':
     ``refuse`` refuses a construction, ``warn`` warns of it once and builds, and ``silent`` builds.
 
     """
-    from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+    from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
 
     unset = {None: 'refuse', 'wireshark': 'refuse', 'dpkt': 'refuse', 'scapy': 'refuse'}
     found = [

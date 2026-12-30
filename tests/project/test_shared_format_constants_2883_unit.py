@@ -154,6 +154,8 @@ FAMILIES = {
                                                  'application.snmpv3'),
     # TLS and DTLS subclass SSL, whose record content types and versions they share.
     'pcapkit.protocols.application.ssl.const': ('application.tls', 'application.dtls'),
+    # DTLS reads the SSL family's Mimic Mode engine facts (#4338).
+    'pcapkit.protocols.application.ssl.mimic': ('application.dtls',),
     # ICMPv4 subclasses ICMP, whose FMIPv4 codes it checks a type 41 message against (#3787).
     'pcapkit.protocols.internet.icmp.const': ('internet.icmpv4',),
     # HOPOPT and IPv6-Opts carry the IPv6 options [RFC 8200, section 4.2], whose
