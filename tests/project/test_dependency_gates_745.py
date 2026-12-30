@@ -2521,9 +2521,10 @@ class DependencyGateScanTests(unittest.TestCase):
         """A module on the way giving ``__import__`` a ``fromlist``, a name of a subpackage too, or a ``level`` with
         ``globals()`` second, an empty name too, or the name by keyword, as ``import_module`` too, is followed under
         its package, so one storing on the test module refuses; one giving it ``*``, ``**``, ``'*'``, a ``fromlist`` it
-        cannot spell or a ``level`` with ``globals()`` by keyword or other globals may run any module of its package;
-        one naming another module reads, given ``globals()`` by keyword and no level too, as
-        JarryShaw/DictDumper@3c6e2ac and JarryShaw/DictDumper@21fa1d9 read them (#4376)."""
+        cannot spell or a ``level`` with ``globals()`` by keyword or other globals, or ``import_module`` its name by
+        ``**``, may run any module of its package; one naming another module reads, given ``globals()`` by keyword and
+        no level too, as JarryShaw/DictDumper@3c6e2ac, JarryShaw/DictDumper@21fa1d9 and JarryShaw/DictDumper@7de26c5
+        read them (#4376, #4386)."""
         stored = "import sys\nsys.modules['{}'].N = 'yaml'\n"
         followed = {
             'a fromlist': "__import__('tests', fromlist=['o'])\n",
@@ -2542,6 +2543,7 @@ class DependencyGateScanTests(unittest.TestCase):
             'a fromlist it cannot spell': "import os\n__import__('tests', fromlist=[os.environ.get('M', 'o')])\n",
             'a level with other globals': "__import__('o', {'__package__': 'tests'}, None, [], 1)\n",
             'a level with globals() by keyword': "__import__('lib', globals=globals(), level=1)\n",
+            'import_module given its name by **': "import importlib\nimportlib.import_module(**{'name': 'tests.o'})\n",
         }
         for label, text in {**followed, **unread}.items():
             for key in ('tests.test_read_unit', 'tests.test_other_unit'):
