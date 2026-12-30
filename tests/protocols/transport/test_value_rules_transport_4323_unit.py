@@ -116,6 +116,15 @@ class DCCPTests(unittest.TestCase):
                     self.assertEqual(messages, [])
                     self.assertEqual(layer.data, octets)
 
+    def test_a_construction_keeps_the_value_given_to_a_field_the_packet_does_not_hold(self) -> 'None':
+        # The maker passes the value given, not None, and check_rules skips the field (#4392).
+        from pcapkit.protocols.transport.dccp.protocol import DCCP
+
+        for engine in ENGINES:
+            with self.subTest(engine=engine), mimic(engine):
+                layer = DCCP.from_fields(srcport=1, dstport=2, type=0, x=False, seq_reserved=9, ack_reserved=7)
+                self.assertEqual((layer.schema.seq_reserved, layer.schema.ack_reserved), (9, 7))
+
 
 class QuickStartTests(unittest.TestCase):
     """A TCP Quick-Start Response's ``Resv.`` and ``R`` bits, checked as a nested option."""
@@ -338,6 +347,33 @@ class SCTPTests(unittest.TestCase):
                     with collect_protocol_warnings() as messages:
                         SCTP.from_fields(chunks=[(code, fields)])
                     self.assertEqual(messages, [])
+
+    def test_a_construction_of_none_in_a_ruled_field(self) -> 'None':
+        # None packs as zeros, so it is not checked, in a chunk, an I-DATA and an error cause (#4392).
+        from pcapkit.const.sctp.cause_code import CauseCode
+        from pcapkit.const.sctp.chunk import Chunk
+        from pcapkit.protocols.transport.sctp.protocol import SCTP
+        from pcapkit.protocols.transport.sctp.schema import (ErrorChunk, IDATAChunk,
+                                                             InvalidStreamIdentifierCause, UnknownChunk)
+
+        cases = (
+            (lambda: UnknownChunk(type=15, flags=None, length=4, value=b''), '0f000004'),
+            (lambda: IDATAChunk(type=Chunk.Payload_Data_supporting_Interleaving,
+                                flags={'reserved': 0, 'I': 0, 'U': 0, 'B': 1, 'E': 1}, length=20, tsn=1,
+                                stream_id=2, reserved=None, mid=3, ppid=0, fsn=None, data=b''),
+             '4003001400000001000200000000000300000000'),
+            (lambda: ErrorChunk(type=Chunk.Operation_Error, flags=b'\x00', length=12, error=[
+                InvalidStreamIdentifierCause(code=CauseCode.Invalid_Stream_Identifier, length=8, stream_id=5,
+                                             reserved=None),
+            ]), '0900000c0001000800050000'),
+        )
+        for engine in ENGINES:
+            for make, octets in cases:
+                with self.subTest(engine=engine, octets=octets), mimic(engine):
+                    with collect_protocol_warnings() as messages:
+                        layer = SCTP.from_fields(srcport=1, dstport=2, vtag=0, chunks=[make()])
+                    self.assertEqual(messages, [])
+                    self.assertEqual(layer.data[12:].hex(), octets)
 
 
 if __name__ == '__main__':
