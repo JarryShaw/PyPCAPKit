@@ -404,7 +404,7 @@ class MPTCPSubflowResetTests(unittest.TestCase):
 
         for flags in (0x1, 0x2, 0x4, 0x7):
             option = bytes([30, 4, 0x80 | flags << 1, 0x00])
-            error = f'TCP: [OptNo 30] 8: invalid flags: U, V or W set ({flags:#05b})'
+            error = f'TCP: [OptNo 30] invalid reserved: reserved bits {flags:#x}, not 0'
             with self.subTest(flags=flags):
                 info, parsed, octets, rebuilt = read(ACK, option)
                 self.assertEqual((first(info).reserved, first(info).transient), (flags, False))

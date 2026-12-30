@@ -393,9 +393,11 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read on and warned of, rebuilt as read, and refused on
        construction, as a sender zeroes them: the flags of an INIT, INIT ACK,
        SACK, HEARTBEAT, HEARTBEAT ACK, SHUTDOWN, SHUTDOWN ACK, ERROR, COOKIE
-       ECHO, COOKIE ACK, FORWARD TSN, PAD or I-FORWARD-TSN, which defines none
-       (:rfc:`9260#section-3.2`, :rfc:`3758#section-3.2`, :rfc:`4820#section-3`,
-       :rfc:`8260#section-2.3.1`), an I-FORWARD-TSN entry's Reserved
+       ECHO, COOKIE ACK, FORWARD TSN, PAD, I-FORWARD-TSN, AUTH, RE-CONFIG,
+       ASCONF or ASCONF-ACK, which defines none (:rfc:`9260#section-3.2`,
+       :rfc:`3758#section-3.2`, :rfc:`4820#section-3`, :rfc:`8260#section-2.3.1`,
+       :rfc:`4895#section-5.1`, :rfc:`6525#section-3.1`), an I-FORWARD-TSN
+       entry's Reserved
        (:rfc:`8260#section-2.3.1`), a DATA's ``Res`` bits
        (:rfc:`9260#section-3.3.1`), an ABORT's and a SHUTDOWN COMPLETE's
        Reserved bits (:rfc:`9260#section-3.3.7`, :rfc:`9260#section-3.3.13`),
@@ -417,8 +419,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * -
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's chunks read them as
-       ``reserved``, ``reserved_16`` or ``flags``, and an ERROR's or ABORT's
-       causes as ``error_causes`` octets; it reads an I-FORWARD-TSN's entries
+       ``reserved``, ``reserved_16`` or ``flags``, an ERROR's or ABORT's causes
+       as ``error_causes`` octets, and an AUTH, ASCONF or ASCONF-ACK of a bare
+       header as ``Raw``; it reads an I-FORWARD-TSN's entries
        through ``ChunkParamField`` as parameters, whose type is the Stream
        Identifier, rather than as ``SCTPIForwardSkip`` (:file:`scapy/layers/sctp.py`)
 

@@ -668,7 +668,15 @@ class MPTCPCapableFlag(Data):
 
 @info_final
 class MPTCPCapable(MPTCP):
-    """Data model for TCP ``MP_CAPABLE`` option."""
+    """Data model for TCP ``MP_CAPABLE`` option.
+
+    .. versionchanged:: 1.13.0
+
+       :attr:`data` holds the octets after the flags of an option whose ``B``
+       flag is set, which :rfc:`8684#section-3.1` gives no layout for
+       (:issue:`4392`).
+
+    """
 
     #: Version.
     version: 'int'
@@ -682,9 +690,13 @@ class MPTCPCapable(MPTCP):
     dl_len: 'Optional[int]'
     #: Checksum.
     checksum: 'Optional[bytes]'
+    #: Octets after the flags, in place of the fields above, if ``B`` is set and
+    #: the engine mimicked does not read those fields (:ref:`mimic-mode-tcp`);
+    #: :data:`None` otherwise.
+    data: 'Optional[bytes]'
 
     if TYPE_CHECKING:
-        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', version: 'int', flags: 'MPTCPCapableFlag', skey: 'Optional[int]', rkey: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
+        def __init__(self, kind: 'OptionNumber', length: 'int', subtype: 'MPTCPOption', version: 'int', flags: 'MPTCPCapableFlag', skey: 'Optional[int]', rkey: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]', data: 'Optional[bytes]') -> 'None': ...  # pylint: disable=unused-argument,super-init-not-called,multiple-statements,line-too-long,redefined-builtin
 
 
 class MPTCPJoin(MPTCP):
