@@ -559,7 +559,6 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
 
         seq_reserved = self._make_uint(seq_reserved, bits=8, name='seq_reserved')
         ack_reserved = self._make_uint(ack_reserved, bits=(2 if x else 1) * 8, name='ack_reserved')
-        # NOTE: A field the packet does not hold is left out, so its value rule does not check it (#4323).
         schema = Schema_DCCP(
             srcport=self._make_port(srcport, Enum_TransportProtocol.dccp),
             dstport=self._make_port(dstport, Enum_TransportProtocol.dccp),
@@ -570,9 +569,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             },
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum'),
             type=type_field,
-            seq_reserved=seq_reserved if x else None,
+            seq_reserved=seq_reserved,
             seq=self._make_uint(seq, bits=seq_bits, name='sequence number'),
-            ack_reserved=ack_reserved if code in ACK_TYPES else None,
+            ack_reserved=ack_reserved,
             ack=self._make_uint(ack, bits=seq_bits, name='acknowledgement number'),
             service_code=self._make_uint(service_code, bits=32, name='service code'),
             reset_code=self._make_index(reset_code, Enum_ResetCode, bits=8, name='reset code'),

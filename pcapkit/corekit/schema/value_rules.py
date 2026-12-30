@@ -148,13 +148,35 @@ def must_be_zero(*keys: 'str', mask: 'Optional[int | bytes]' = None,
     return MustBeZero(keys, mask, where)
 
 
+def _holds(field: 'FieldBase', schema: 'Schema') -> 'bool':
+    """Whether the packet holds a field: each conditional field wrapping it holds on the schema's values.
+
+    Args:
+        field: The field, as the schema declares it.
+        schema: The schema read or made.
+
+    Returns:
+        :data:`False` if a condition fails, else :data:`True`.
+
+    """
+    while field._checks_as == 'wrap':  # pylint: disable=protected-access
+        if not field.test(schema):  # type: ignore[attr-defined]
+            return False
+        field = field.field  # type: ignore[attr-defined]
+    return True
+
+
 def check_rules(schema: 'Schema', *, alias: 'str', verdict: 'Optional[Verdict]' = None,
                 tag: 'str' = '') -> 'None':
     """Report the reserved bits a schema's fields hold set, as their rules declare them.
 
     Each field of the schema's own declaration given ``rule=``
-    :func:`must_be_zero` and present is checked, and each subfield or field
-    holding a reserved bit set reports once, through
+    :func:`must_be_zero` is checked where the packet holds it and its value is
+    not :data:`None`, which packs as the field's default or as zeros. The packet
+    does not hold one a :class:`~pcapkit.corekit.fields.misc.ConditionalField`
+    wraps whose condition fails, tested on the schema's values as ``where`` is
+    (:issue:`4392`). Each subfield or field holding a reserved bit set reports
+    once, through
     :func:`~pcapkit.utilities.conformance.report`: a parse and a rebuild warn,
     reading on, and a fresh construction refuses, unless ``verdict`` is the
     engine's ``'accept'``, as :meth:`ICMP._check_reserved
@@ -179,10 +201,10 @@ def check_rules(schema: 'Schema', *, alias: 'str', verdict: 'Optional[Verdict]' 
     """
     for name, field in type(schema).__fields__.items():
         rule = field.rule
-        if rule is None:
+        if rule is None or not _holds(field, schema) or rule.where is not None and not rule.where(schema):
             continue
         value = schema[name]
-        if value is None or rule.where is not None and not rule.where(schema):
+        if value is None:
             continue
         for key, bits in rule.found(value, field, schema).items():
             report(f'{alias}: {tag}invalid {key or name}: reserved bits {bits:#x}, not 0',
