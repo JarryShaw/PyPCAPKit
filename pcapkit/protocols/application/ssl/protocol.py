@@ -268,11 +268,7 @@ from pcapkit.protocols.application.ssl.data import TrustedAuthority as Data_Trus
 from pcapkit.protocols.application.ssl.data import URLAndHash as Data_URLAndHash
 from pcapkit.protocols.application.ssl.data import UserMappingTypeList as Data_UserMappingTypeList
 from pcapkit.protocols.application.ssl.data import UseSRTPData as Data_UseSRTPData
-from pcapkit.protocols.application.ssl.mimic import (_ARIA_SUITES, _SCAPY_BY_MESSAGE, _SCAPY_CURVES,
-                                                     _SCAPY_KEY_EXCHANGE_SUITES, _WIRESHARK,
-                                                     _WIRESHARK_DEFAULT, _WIRESHARK_EMPTY_READ,
-                                                     _WIRESHARK_UNBOUNDED, MIMIC_RULES, _dtls,
-                                                     _scapy_imports, _scapy_rejoin, _scapy_split,
+from pcapkit.protocols.application.ssl.mimic import (MIMIC_RULES, _scapy_rejoin, _scapy_split,
                                                      _scapy_unread)
 from pcapkit.protocols.application.ssl.schema import ALPNExtension as Schema_ALPNExtension
 from pcapkit.protocols.application.ssl.schema import AuthzDataFormats as Schema_AuthzDataFormats
@@ -554,7 +550,7 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
 
     from pcapkit.protocols.protocol import _ET
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import Site, Verdict
 
     #: Parser of an ``extension_data`` field registered as a callable.
     ExtensionParser = Callable[[Enum_ExtensionType, Schema_Extension, NamedArg(Enum_HandshakeType, 'msg_type')],
@@ -1604,23 +1600,23 @@ _RULED_TYPES = {
 }  # type: dict[Type[Any], frozenset[Enum_ExtensionType | int]]
 
 #: The ``extension_data`` vectors whose RFC bound only an empty one breaks, as
-#: ``(data model, field, flagged_by)``: :rfc:`9846#section-4.3.7`,
+#: ``(data model, field, site)``: :rfc:`9846#section-4.3.7`,
 #: :rfc:`8422#section-5.1.2`, :rfc:`9846#section-4.3.3`, :rfc:`8879#section-3`,
 #: :rfc:`9846#section-4.3.1`, :rfc:`9846#section-4.3.2` and :rfc:`9846#section-4.3.9`.
-#: ``flagged_by`` is as :func:`_extension_rules` yields it.
+#: ``site`` is as :func:`_extension_rules` yields it.
 _NONEMPTY = (
-    (Data_NamedGroupList, 'named_group_list', _WIRESHARK),
-    (Data_ECPointFormatList, 'ec_point_format_list', ()),
-    (Data_SignatureSchemeList, 'supported_signature_algorithms', _WIRESHARK),
-    (Data_CertificateCompressionAlgorithms, 'algorithms', _WIRESHARK),
-    (Data_SupportedVersionsClientHello, 'versions', _WIRESHARK),
-    (Data_Cookie, 'cookie', _WIRESHARK),
-    (Data_PskKeyExchangeModes, 'ke_modes', _WIRESHARK),
-)  # type: tuple[tuple[Type[Any], str, tuple[str, ...]], ...]
+    (Data_NamedGroupList, 'named_group_list', MIMIC_RULES.named_group_list_empty),
+    (Data_ECPointFormatList, 'ec_point_format_list', MIMIC_RULES.conform),
+    (Data_SignatureSchemeList, 'supported_signature_algorithms', MIMIC_RULES.signature_scheme_list_empty),
+    (Data_CertificateCompressionAlgorithms, 'algorithms', MIMIC_RULES.compression_algorithms_empty),
+    (Data_SupportedVersionsClientHello, 'versions', MIMIC_RULES.supported_versions_empty),
+    (Data_Cookie, 'cookie', MIMIC_RULES.cookie_empty),
+    (Data_PskKeyExchangeModes, 'ke_modes', MIMIC_RULES.ke_modes_empty),
+)  # type: tuple[tuple[Type[Any], str, Site], ...]
 
 
 def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *, ends_hello: 'bool' = False,
-                     msg_type: 'Optional[Enum_HandshakeType]' = None) -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':  # pylint: disable=line-too-long
+                     msg_type: 'Optional[Enum_HandshakeType]' = None) -> 'Iterator[tuple[Any, ...]]':
     """The vector bounds and value rules a decoded ``extension_data`` breaks.
 
     Each is a bound its RFC gives a vector, or a value rule, that the decoder
@@ -1637,10 +1633,9 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *, ends_hello:
             :data:`None` is a ``ClientHello``.
 
     Yields:
-        What is wrong, once per offending field; the engines of
-        :meth:`SSL._mimic` that refuse it; and those that read it on but flag
-        it, as Wireshark's dissector for the type does where it reads the
-        vector through ``ssl_add_vector`` with the RFC's bound (:issue:`3316`).
+        What is wrong, once per offending field; the site of
+        :data:`~pcapkit.protocols.application.ssl.mimic.MIMIC_RULES` giving its
+        verdict; and the facts that site reads, as :meth:`SSL._conform` takes them.
 
     """
     if ext_type not in _RULED_TYPES.get(type(data), ()):
@@ -1649,213 +1644,212 @@ def _extension_rules(ext_type: 'Enum_ExtensionType', data: 'Any', *, ends_hello:
     if isinstance(data, Data_ServerNameList):  # RFC 6066, section 3
         names = data.server_name_list
         if not names:
-            yield 'invalid server_name_list: empty', (), _WIRESHARK
+            yield 'invalid server_name_list: empty', MIMIC_RULES.server_name_list_empty
         if any(not name.name for name in names):
-            yield 'invalid HostName: empty', (), _WIRESHARK
+            yield 'invalid HostName: empty', MIMIC_RULES.host_name_empty
         if sum(name.name_type == _HOST_NAME for name in names) > 1:
-            yield 'invalid server_name_list: more than one host_name', (), ()
+            yield 'invalid server_name_list: more than one host_name', MIMIC_RULES.conform
     elif isinstance(data, Data_CertificateStatusRequest):  # RFC 6066, section 8
         responders = getattr(data.request, 'responder_id_list', ())
         # NOTE: a list kept as its octets holds no ResponderID to check (#3336).
         if not isinstance(responders, bytes) and any(not responder for responder in responders):
-            yield 'invalid ResponderID: empty', (), ()
+            yield 'invalid ResponderID: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_CertificateStatus):  # RFC 6066, section 8; RFC 6961, section 2.2
         if isinstance(data.response, bytes) and not data.response:
-            yield 'invalid OCSPResponse: empty', (), _WIRESHARK
+            yield 'invalid OCSPResponse: empty', MIMIC_RULES.ocsp_response_empty
         elif isinstance(data.response, Data_OCSPResponseList) and not data.response.ocsp_response_list:
-            yield 'invalid ocsp_response_list: empty', (), _WIRESHARK
+            yield 'invalid ocsp_response_list: empty', MIMIC_RULES.ocsp_response_list_empty
     elif isinstance(data, Data_ProtocolNameList):  # RFC 7301, section 3.1
         if any(not name for name in data.protocol_name_list):
-            # NOTE: ssl_dissect_hnd_hello_ext_alpn reads the first name's first octet for JA4, so an
-            # empty one ending a ClientHello is read past its end, which throws (#3316).
             alone = ends_hello and tuple(data.protocol_name_list) == (b'',)
-            yield 'invalid ProtocolName: empty', _WIRESHARK if alone else (), _WIRESHARK
+            yield 'invalid ProtocolName: empty', MIMIC_RULES.protocol_name_empty, alone
         if sum(1 + len(name) for name in data.protocol_name_list) < 2:
-            yield 'invalid protocol_name_list: shorter than 2 octets', (), _WIRESHARK
+            yield 'invalid protocol_name_list: shorter than 2 octets', MIMIC_RULES.protocol_name_list_short
     elif isinstance(data, Data_CertificateStatusRequestListV2):  # RFC 6961, section 2.2
         if not data.certificate_status_req_list:
-            yield 'invalid certificate_status_req_list: empty', (), _WIRESHARK
+            yield 'invalid certificate_status_req_list: empty', MIMIC_RULES.status_request_list_empty
     elif isinstance(data, Data_SignedCertificateTimestampList):  # RFC 6962, section 3.3
         if not data.sct_list:
-            yield 'invalid sct_list: empty', (), _WIRESHARK
+            yield 'invalid sct_list: empty', MIMIC_RULES.sct_list_empty
         if any(not sct for sct in data.sct_list):
-            yield 'invalid SerializedSCT: empty', (), _WIRESHARK
+            yield 'invalid SerializedSCT: empty', MIMIC_RULES.serialized_sct_empty
     elif isinstance(data, Data_Padding):  # RFC 7685, section 3
         if data.padding.strip(b'\x00'):
-            yield 'invalid padding: not all zeros', (), ()
+            yield 'invalid padding: not all zeros', MIMIC_RULES.conform
     elif isinstance(data, Data_RecordSizeLimit):  # RFC 8449, section 4
         if data.record_size_limit < _RECORD_SIZE_LIMIT_MIN:
-            yield f'invalid record_size_limit: {data.record_size_limit}, below {_RECORD_SIZE_LIMIT_MIN}', (), ()
+            yield (f'invalid record_size_limit: {data.record_size_limit}, below {_RECORD_SIZE_LIMIT_MIN}',
+                   MIMIC_RULES.conform)
     elif isinstance(data, Data_OfferedPsks):  # RFC 9846, section 4.3.11
         if sum(6 + len(item.identity) for item in data.identities) < 7:
-            yield 'invalid identities: shorter than 7 octets', (), _WIRESHARK
+            yield 'invalid identities: shorter than 7 octets', MIMIC_RULES.identities_short
         if any(not item.identity for item in data.identities):
-            yield 'invalid identity: empty', (), _WIRESHARK
+            yield 'invalid identity: empty', MIMIC_RULES.identity_empty
         if any(len(binder) < 32 for binder in data.binders):
-            yield 'invalid PskBinderEntry: shorter than 32 octets', (), _WIRESHARK
+            yield 'invalid PskBinderEntry: shorter than 32 octets', MIMIC_RULES.psk_binder_short
         if sum(1 + len(binder) for binder in data.binders) < 33:
-            yield 'invalid binders: shorter than 33 octets', (), _WIRESHARK
+            yield 'invalid binders: shorter than 33 octets', MIMIC_RULES.binders_short
     elif isinstance(data, (Data_KeyShareClientHello, Data_KeyShareServerHello)):  # RFC 9846, section 4.3.8
         shares = data.client_shares if isinstance(data, Data_KeyShareClientHello) else (data.server_share,)
         empty = {int(share.group) for share in shares if not share.key_exchange}
         if empty:
-            yield 'invalid key_exchange: empty', ('scapy',) if empty & _SCAPY_CURVES else (), _WIRESHARK
+            yield 'invalid key_exchange: empty', MIMIC_RULES.key_exchange_empty, empty
         declared = replay_declared(data) if isinstance(data, Data_KeyShareServerHello) else None
         if declared is not None:
             # NOTE: ssl_end_vector flags the octets after the entry with malformed_trailing_data,
             # and Scapy reads them on as the record's next message (#3443, #3474).
             size = len(declared) - 4 - len(shares[0].key_exchange)
             unit = 'octet' if size == 1 else 'octets'
-            yield f'invalid extension_data: {size} {unit} after server_share', (), _WIRESHARK
+            yield f'invalid extension_data: {size} {unit} after server_share', MIMIC_RULES.server_share_trailing
     elif isinstance(data, Data_ECHClientHelloOuter):  # RFC 9849, section 5
         if not data.payload:
-            yield 'invalid payload: empty', (), ()
+            yield 'invalid payload: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_ECHEncryptedExtensions):  # RFC 9849, section 4
         if not data.retry_configs:
-            yield 'invalid ECHConfigList: empty', (), _WIRESHARK
+            yield 'invalid ECHConfigList: empty', MIMIC_RULES.ech_config_list_empty
         contents = [item.contents for item in data.retry_configs if not isinstance(item.contents, bytes)]
         if any(not item.key_config.public_key for item in contents):
-            yield 'invalid HpkePublicKey: empty', (), ()
+            yield 'invalid HpkePublicKey: empty', MIMIC_RULES.conform
         if any(not item.key_config.cipher_suites for item in contents):
-            yield 'invalid cipher_suites: shorter than 4 octets', (), _WIRESHARK
+            yield 'invalid cipher_suites: shorter than 4 octets', MIMIC_RULES.ech_cipher_suites_short
         if any(not item.public_name for item in contents):
-            yield 'invalid public_name: empty', (), ()
+            yield 'invalid public_name: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_MaxFragmentLength):  # RFC 6066, section 4
         if data.max_fragment_length not in _MAX_FRAGMENT_LENGTHS:
-            yield f'invalid MaxFragmentLength: {data.max_fragment_length}', (), ()
+            yield f'invalid MaxFragmentLength: {data.max_fragment_length}', MIMIC_RULES.conform
     elif isinstance(data, Data_TrustedAuthorities):  # RFC 6066, section 6
         dns = [item.identifier for item in data.trusted_authorities_list if item.identifier_type == _X509_NAME]
         if any(not name for name in dns):
-            yield 'invalid DistinguishedName: empty', (), _WIRESHARK
+            yield 'invalid DistinguishedName: empty', MIMIC_RULES.trusted_authority_name_empty
     elif isinstance(data, Data_UserMappingTypeList):  # RFC 4681, section 2
         if not data.user_mapping_types:
-            yield 'invalid user_mapping_types: empty', (), ()
+            yield 'invalid user_mapping_types: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_AuthzDataFormats):  # RFC 5878, section 2.3
         if not data.authz_format_list:
-            yield 'invalid authz_format_list: empty', (), ()
+            yield 'invalid authz_format_list: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_CertificateTypeList):  # RFC 6091, section 3.1
         if not data.certificate_types:
-            yield 'invalid certificate_types: empty', (), ()
+            yield 'invalid certificate_types: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_ClientCertificateTypeList):  # RFC 7250, section 3
         if not data.client_certificate_types:
-            yield 'invalid client_certificate_types: empty', (), ()
+            yield 'invalid client_certificate_types: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_ServerCertificateTypeList):  # RFC 7250, section 3
         if not data.server_certificate_types:
-            yield 'invalid server_certificate_types: empty', (), ()
+            yield 'invalid server_certificate_types: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_SRPIdentity):  # RFC 5054, section 2.8.1
         if not data.identity:
-            yield 'invalid srp_I: empty', (), _WIRESHARK
+            yield 'invalid srp_I: empty', MIMIC_RULES.srp_identity_empty
     elif isinstance(data, Data_UseSRTPData):  # RFC 5764, section 4.1.1
-        # NOTE: dtls_dissect_hnd_hello_ext_use_srtp flags a server's list of other than one profile.
         if not data.protection_profiles:
-            yield 'invalid SRTPProtectionProfiles: empty', (), _WIRESHARK if server else ()
+            yield 'invalid SRTPProtectionProfiles: empty', MIMIC_RULES.srtp_profiles_empty, server
         elif server and len(data.protection_profiles) > 1:
-            yield 'invalid SRTPProtectionProfiles: more than one from a server', (), _WIRESHARK
+            yield 'invalid SRTPProtectionProfiles: more than one from a server', MIMIC_RULES.srtp_profiles_many
     elif isinstance(data, Data_HeartbeatMode):  # RFC 6520, section 2
         if data.mode not in _HEARTBEAT_MODES:
-            yield f'invalid HeartbeatMode: {data.mode}', (), ()
+            yield f'invalid HeartbeatMode: {data.mode}', MIMIC_RULES.conform
     elif isinstance(data, Data_TokenBindingParameters):  # RFC 8472, sections 2 and 3
         if not data.key_parameters_list:
-            yield 'invalid key_parameters_list: empty', (), _WIRESHARK
+            yield 'invalid key_parameters_list: empty', MIMIC_RULES.key_parameters_list_empty
         elif server and len(data.key_parameters_list) > 1:
-            yield 'invalid key_parameters_list: more than one from a server', (), ()
+            yield 'invalid key_parameters_list: more than one from a server', MIMIC_RULES.conform
     elif isinstance(data, (Data_CachedInformationClient, Data_CachedInformationServer)):  # RFC 7924, section 3
         if not data.cached_info:
-            yield 'invalid cached_info: empty', (), ()
+            yield 'invalid cached_info: empty', MIMIC_RULES.conform
         if isinstance(data, Data_CachedInformationClient):
             if any(not item.hash_value for item in data.cached_info):
-                yield 'invalid hash_value: empty', (), ()
+                yield 'invalid hash_value: empty', MIMIC_RULES.conform
             sizes = (len(item.hash_value) for item in data.cached_info
                      if item.type in _CACHED_INFO_SHA256_TYPES and item.hash_value)
             for size in dict.fromkeys(size for size in sizes if size != _CACHED_INFO_HASH_LENGTH):
-                yield f'invalid hash_value: {size} octets, not {_CACHED_INFO_HASH_LENGTH}', (), ()
+                yield f'invalid hash_value: {size} octets, not {_CACHED_INFO_HASH_LENGTH}', MIMIC_RULES.conform
     elif isinstance(data, Data_PwdName):  # RFC 8492, section 4.4.3
         if not data.pwd_name:
-            yield 'invalid pwd_name: empty', (), ()
+            yield 'invalid pwd_name: empty', MIMIC_RULES.conform
     elif isinstance(data, (Data_PinningTicketClient, Data_PinningTicketServer)):  # RFC 8672, section 3
         if len(data.ticket) > 1:
-            yield 'invalid ticket: more than one', (), ()
+            yield 'invalid ticket: more than one', MIMIC_RULES.conform
         if isinstance(data, Data_PinningTicketServer) and len(data.proof) > 1:
-            yield 'invalid proof: more than one', (), ()
+            yield 'invalid proof: more than one', MIMIC_RULES.conform
     elif isinstance(data, Data_DelegatedCredential):  # RFC 9345, section 4
         if int(data.cred.dc_cert_verify_algorithm) in _RSAE_SCHEMES:
             yield (f'invalid dc_cert_verify_algorithm: {int(data.cred.dc_cert_verify_algorithm):#06x}, '
-                   'an rsa_pss_rsae scheme'), (), ()
+                   'an rsa_pss_rsae scheme'), MIMIC_RULES.conform
         if not data.cred.asn1_subject_public_key_info:
-            yield 'invalid ASN1_subjectPublicKeyInfo: empty', (), _WIRESHARK
+            yield 'invalid ASN1_subjectPublicKeyInfo: empty', MIMIC_RULES.credential_key_empty
         if not data.signature:
-            yield 'invalid signature: empty', (), _WIRESHARK
+            yield 'invalid signature: empty', MIMIC_RULES.credential_signature_empty
     elif isinstance(data, Data_SupportedEKTCiphers):  # RFC 8870, section 5.2.1
         if not data.supported_ciphers:
-            yield 'invalid supported_ciphers: empty', (), ()
+            yield 'invalid supported_ciphers: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_CertificateAuthorities):  # RFC 9846, section 4.3.4
         if sum(2 + len(name) for name in data.authorities) < _AUTHORITIES_MIN:
-            yield f'invalid authorities: shorter than {_AUTHORITIES_MIN} octets', (), ()
+            yield f'invalid authorities: shorter than {_AUTHORITIES_MIN} octets', MIMIC_RULES.conform
         if any(not name for name in data.authorities):
-            yield 'invalid DistinguishedName: empty', (), _WIRESHARK
+            yield 'invalid DistinguishedName: empty', MIMIC_RULES.authority_name_empty
     elif isinstance(data, Data_OIDFilterExtension):  # RFC 9846, section 4.3.5
         oids = [item.certificate_extension_oid for item in data.filters]
         if any(not oid for oid in oids):
-            yield 'invalid certificate_extension_oid: empty', (), _WIRESHARK
+            yield 'invalid certificate_extension_oid: empty', MIMIC_RULES.extension_oid_empty
         if len(set(oids)) < len(oids):
-            yield 'invalid filters: an OID more than once', (), ()
+            yield 'invalid filters: an OID more than once', MIMIC_RULES.conform
     elif isinstance(data, Data_TransItemList):  # RFC 9162, sections 6.3 and 6.5
         # NOTE: a server may send an empty trans_item_list, so only an empty item breaks a bound.
         if any(not item for item in data.trans_item_list):
-            yield 'invalid SerializedTransItem: empty', (), ()
+            yield 'invalid SerializedTransItem: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_ExternalIdentityHash):  # RFC 8844, section 3.2
         if len(data.binding_hash) not in _BINDING_HASH_LENGTHS:
-            yield f'invalid binding_hash: {len(data.binding_hash)} octets, not 0 or 32', (), ()
+            yield f'invalid binding_hash: {len(data.binding_hash)} octets, not 0 or 32', MIMIC_RULES.conform
     elif isinstance(data, Data_ExternalSessionId):  # RFC 8844, section 4.3
         if len(data.session_id) < _EXTERNAL_SESSION_ID_MIN:
-            yield f'invalid session_id: shorter than {_EXTERNAL_SESSION_ID_MIN} octets', (), ()
+            yield f'invalid session_id: shorter than {_EXTERNAL_SESSION_ID_MIN} octets', MIMIC_RULES.conform
     elif isinstance(data, Data_DnssecChainServer):  # RFC 9102, section 2.3
         if not data.authentication_chain:
-            yield 'invalid AuthenticationChain: empty', (), ()
+            yield 'invalid AuthenticationChain: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_OuterExtensions):  # RFC 9849, section 5.1
         codes = [int(item) for item in data.outer_extensions]
         if not codes:
-            yield 'invalid OuterExtensions: empty', (), _WIRESHARK
+            yield 'invalid OuterExtensions: empty', MIMIC_RULES.outer_extensions_empty
         if len(set(codes)) < len(codes):
-            yield 'invalid OuterExtensions: an extension more than once', (), ()
+            yield 'invalid OuterExtensions: an extension more than once', MIMIC_RULES.conform
         if Enum_ExtensionType.encrypted_client_hello in codes:
-            yield 'invalid OuterExtensions: encrypted_client_hello', (), ()
+            yield 'invalid OuterExtensions: encrypted_client_hello', MIMIC_RULES.conform
     elif isinstance(data, (Data_TLMSPClient, Data_TLMSPServer)):  # ETSI TS 103 523-2 V1.2.1, clause 4.3.5
         for message in _tlmsp_rules(data):
-            yield message, (), ()
+            yield message, MIMIC_RULES.conform
     elif isinstance(data, Data_TLMSPDelegateToken):  # ETSI TS 103 523-2 V1.2.1, clause C.2.3.2
         if len(data.token_value) != _DELEGATE_TOKEN_LENGTH:
-            yield f'invalid token_value: {len(data.token_value)} octets, not {_DELEGATE_TOKEN_LENGTH}', (), ()
+            yield (f'invalid token_value: {len(data.token_value)} octets, not {_DELEGATE_TOKEN_LENGTH}',
+                   MIMIC_RULES.conform)
     elif isinstance(data, Data_SupportedSeqNumEncAlgs):
         # draft-pismenny-tls-dtls-plaintext-sequence-number-02, section 3
         if not data.supported_algs:
-            yield 'invalid supported_algs: empty', (), ()
+            yield 'invalid supported_algs: empty', MIMIC_RULES.conform
     elif isinstance(data, Data_FlagExtensions):  # draft-ietf-tls-tlsflags-18, sections 2 and 3
         if not data.flags:
-            yield 'invalid flags: empty', (), ()
+            yield 'invalid flags: empty', MIMIC_RULES.conform
         elif not data.flags.strip(b'\x00'):
-            yield 'invalid flags: all zeros', (), ()
+            yield 'invalid flags: all zeros', MIMIC_RULES.conform
         elif not data.flags[-1]:
-            yield 'invalid flags: trailing zero octet', (), ()
+            yield 'invalid flags: trailing zero octet', MIMIC_RULES.conform
     elif isinstance(data, Data_ClientName):  # draft-ietf-dance-client-auth-18, section 7
         if msg_type == Enum_HandshakeType.certificate_request and data.client_name:
-            yield 'invalid ClientName: not empty in a CertificateRequest', (), ()
+            yield 'invalid ClientName: not empty in a CertificateRequest', MIMIC_RULES.conform
         elif msg_type == Enum_HandshakeType.certificate and not data.client_name:
-            yield 'invalid ClientName: empty in a Certificate', (), ()
+            yield 'invalid ClientName: empty in a Certificate', MIMIC_RULES.conform
         if data.client_name and not _client_name(data.client_name):
-            yield 'invalid ClientName: not a name of letter, digit, hyphen and underscore labels', (), ()
+            yield 'invalid ClientName: not a name of letter, digit, hyphen and underscore labels', MIMIC_RULES.conform
     elif isinstance(data, (Data_RequestedTrustAnchorList, Data_AvailableTrustAnchorList)):
         # draft-ietf-tls-trust-anchor-ids-08, sections 4 and 5.1
         if isinstance(data, Data_AvailableTrustAnchorList) and not data.trust_anchors:
-            yield 'invalid AvailableTrustAnchorList: empty', (), ()
+            yield 'invalid AvailableTrustAnchorList: empty', MIMIC_RULES.conform
         if any(not item for item in data.trust_anchors):
-            yield 'invalid TrustAnchorID: empty', (), ()
+            yield 'invalid TrustAnchorID: empty', MIMIC_RULES.conform
         if any(len(item) > _TRUST_ANCHOR_ID_MAX for item in data.trust_anchors):
-            yield f'invalid TrustAnchorID: longer than {_TRUST_ANCHOR_ID_MAX} octets', (), ()
+            yield f'invalid TrustAnchorID: longer than {_TRUST_ANCHOR_ID_MAX} octets', MIMIC_RULES.conform
     else:
-        for (klass, field, flagged_by) in _NONEMPTY:
+        for (klass, field, site) in _NONEMPTY:
             if isinstance(data, klass) and not getattr(data, field):
-                yield f'invalid {field}: empty', (), flagged_by
+                yield f'invalid {field}: empty', site
 
 
 #: The ``extension_data`` structures holding a list of two-octet items, which an
@@ -1982,7 +1976,7 @@ def _ech_past(octets: 'bytes') -> 'bool':
 
 
 def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType', data: 'bytes', *,
-                 dtls: 'bool', after: 'bytes') -> 'Iterator[tuple[str, tuple[str, ...], tuple[str, ...]]]':
+                 dtls: 'bool', after: 'bytes') -> 'Iterator[tuple[Any, ...]]':
     """The rules an ``extension_data`` kept as its octets breaks by its length alone.
 
     Its structure is the one :data:`~pcapkit.utilities.config.MIMIC` reads it
@@ -2017,8 +2011,9 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
         after: The octets of the extension list after the extension.
 
     Yields:
-        What is wrong; the engines of :meth:`SSL._mimic` that refuse it; and
-        those that read it on but flag it.
+        What is wrong; the site of
+        :data:`~pcapkit.protocols.application.ssl.mimic.MIMIC_RULES` giving its
+        verdict; and the facts that site reads, as :meth:`SSL._conform` takes them.
 
     """
     structures = getattr(Schema_Extension.registry.get(ext_type), '__structure__', None)
@@ -2028,52 +2023,42 @@ def _short_rules(ext_type: 'Enum_ExtensionType', msg_type: 'Enum_HandshakeType',
         return
     name, size, vector = lead
     if len(data) < size and (vector is None or size == 2):
-        # NOTE: ssl_add_vector flags a cut length; a field read past the extension list, which Wireshark
-        # bounds, throws, as an ECHClientHello read past it does (#3447, #3509, #3518).
-        wireshark = () if not data and ext_type in _WIRESHARK_EMPTY_READ else _WIRESHARK
-        # NOTE: Scapy's class fails on a body that cuts a field, and its MayEnd length ends an empty one.
-        refused_by = ('scapy',) if data else ()
         if vector is None:
             past = _ech_past(after) if layout is Schema_ECHClientHello else len(data) + len(after) < size
             unit = 'octet' if size == 1 else 'octets'
-            yield f'invalid {name}: shorter than {size} {unit}', refused_by + (wireshark if past else ()), wireshark
+            yield f'invalid {name}: shorter than {size} {unit}', MIMIC_RULES.field_short, ext_type, data, past
         else:
-            yield f'invalid {vector}: length cut', refused_by, wireshark
+            yield f'invalid {vector}: length cut', MIMIC_RULES.vector_short, ext_type, data
         return
     width = _fixed_width(layout)
     if width is not None and len(data) > width:
-        # NOTE: ssl_end_vector flags the octets after a structure of fixed-width fields alone, and Scapy's
-        # class reads them as its payload (#3518, #3526).
         left, last = len(data) - width, list(layout.__fields__)[-1]
-        yield f'invalid extension_data: {left} {"octet" if left == 1 else "octets"} after {last}', (), _WIRESHARK
+        yield (f'invalid extension_data: {left} {"octet" if left == 1 else "octets"} after {last}',
+               MIMIC_RULES.fixed_trailing)
         return
     pos = 0
     for vector, gap, width, ends in _vectors(layout):
         offset = pos + gap
-        # NOTE: Wireshark reads such a type's length and vector on past the body, throwing past its list;
-        # ssl_add_vector and ssl_end_vector flag the others' (#3490).
         octets = data[offset:] + after
-        past = ext_type in _WIRESHARK_UNBOUNDED and (not octets or 1 + octets[0] > len(octets))
-        wireshark = _WIRESHARK if past else ()
         if len(data) < offset + width:
-            yield f'invalid {vector}: length cut', wireshark, _WIRESHARK
+            yield f'invalid {vector}: length cut', MIMIC_RULES.length_cut, ext_type, octets
             return
         length = int.from_bytes(data[offset:offset + width], 'big')
         left = len(data) - offset - width
         odd = _PAIRED.get(layout) == vector and min(length, left) % 2
-        # NOTE: Scapy's class reads as many of the length's octets as the body holds, failing on half an
-        # item (#3490); a type it has no class for it keeps raw.
-        scapy = ('scapy',) if odd and structures is not None and structures.scapy.get(int(msg_type)) is not None else ()
+        facts = (ext_type, octets, odd, structures, msg_type)
         if length > left:
             unit = 'octet' if left == 1 else 'octets'
-            yield f'invalid {vector}: length {length} runs past the {left} {unit} left', scapy + wireshark, _WIRESHARK
+            yield (f'invalid {vector}: length {length} runs past the {left} {unit} left',
+                   MIMIC_RULES.length_past, *facts)
             return
         if length < left and ends:
             unit = 'octet' if left - length == 1 else 'octets'
-            yield f'invalid extension_data: {left - length} {unit} after {vector}', scapy, _WIRESHARK
+            yield (f'invalid extension_data: {left - length} {unit} after {vector}',
+                   MIMIC_RULES.vector_trailing, *facts)
             return
         if odd:
-            yield f'invalid {vector}: an odd number of octets', scapy, _WIRESHARK
+            yield (f'invalid {vector}: an odd number of octets', MIMIC_RULES.odd_octets, *facts)
             return
         pos = offset + width + length
 
@@ -5242,19 +5227,18 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         what = 'client_hello.cipher_suites'
         cipher_suites_raw, pos = self._read_vector(body, pos, size=2, what=what)
         if not cipher_suites_raw:
-            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
+            self._conform(f'invalid {what}: empty', MIMIC_RULES.cipher_suites_empty)
         # NOTE: A ``CipherSuite`` is 2 octets (RFC 9846, section 4.2.2), so an odd vector is
         # kept as its octets, which rebuild it exactly.
         if len(cipher_suites_raw) % 2:
-            self._conform(f'invalid {what}: an odd number of octets', refused_by=('dpkt', 'scapy'),
-                          flagged_by=_WIRESHARK)
+            self._conform(f'invalid {what}: an odd number of octets', MIMIC_RULES.cipher_suites_odd)
             cipher_suites = cipher_suites_raw  # type: tuple[int, ...] | bytes
         else:
             cipher_suites = self._read_uints(cipher_suites_raw, size=2, what=what)
 
         compression_methods_raw, pos = self._read_vector(body, pos, size=1, what='client_hello.compression_methods')
         if not compression_methods_raw:
-            self._conform('invalid client_hello.compression_methods: empty', flagged_by=_WIRESHARK)
+            self._conform('invalid client_hello.compression_methods: empty', MIMIC_RULES.compression_methods_empty)
         compression_methods = tuple(compression_methods_raw)
 
         extensions = None  # type: Optional[tuple[Data_Extension, ...]]
@@ -5276,12 +5260,12 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             # NOTE: Wireshark reads a cookie of up to 32 octets silently, and flags a longer one, in a
             # hello of any version (#3365).
             self._conform('invalid client_hello.cookie: not empty in a hello offering DTLS 1.3 alone',
-                          flagged_by=_WIRESHARK if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH else ())
+                          MIMIC_RULES.dtls13_cookie, cookie)
         elif cookie and len(cookie) > _DTLS10_COOKIE_MAX_LENGTH:
             # NOTE: client_version picks the bound, as a later version's first ClientHello may carry
             # DTLS 1.0's record version (RFC 9147, section 4); Wireshark bounds every version (#3354).
             self._conform(f'invalid client_hello.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                          flagged_by=_WIRESHARK, refused=True if client_version == _DTLSV1_0_VERSION else None)
+                          MIMIC_RULES.client_cookie_long, refused=True if client_version == _DTLSV1_0_VERSION else None)
         # NOTE: Only TLS 1.3 and DTLS 1.3 bound the list (RFC 9846, section 4.2.2; RFC 9147, section 5.3).
         minimum = 8 if dtls else 7
         if self._version13 in _negotiated_versions(hello) and len(extensions_raw) < minimum:
@@ -5396,7 +5380,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: hello_verify_request carries excess octets')
         if len(cookie) > _DTLS10_COOKIE_MAX_LENGTH:
             self._conform(f'invalid hello_verify_request.cookie: longer than {_DTLS10_COOKIE_MAX_LENGTH} octets',
-                          flagged_by=_WIRESHARK, refused=None)
+                          MIMIC_RULES.verify_cookie_long, refused=None)
         return Data_HelloVerifyRequest(server_version=server_version, cookie=cookie)
 
     def _read_hnd_new_session_ticket(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,
@@ -5461,7 +5445,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             raise ProtocolError(f'{self.alias}: invalid format: new_session_ticket carries excess octets')
         extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
         if not ticket:
-            self._conform('invalid new_session_ticket.ticket: empty', flagged_by=_WIRESHARK)
+            self._conform('invalid new_session_ticket.ticket: empty', MIMIC_RULES.ticket_empty)
         if lifetime > _TICKET_LIFETIME_MAX:
             self._conform(f'invalid new_session_ticket.ticket_lifetime: {lifetime}, past {_TICKET_LIFETIME_MAX}')
         return Data_NewSessionTicket13(ticket_lifetime=lifetime, ticket_age_add=age_add, ticket_nonce=nonce,
@@ -5694,7 +5678,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if not certs and tls_version < _TLSV1_0_VERSION:
                 self._conform('invalid certificate.certificate_list: empty')
             if not all(certs):
-                self._conform('invalid certificate.certificate_list: an empty certificate', flagged_by=_WIRESHARK)
+                self._conform('invalid certificate.certificate_list: an empty certificate',
+                              MIMIC_RULES.certificate_empty)
             return Data_Certificate(certificate_list=certs)
 
         context, pos = self._read_vector(body, size=1, what='certificate.certificate_request_context')
@@ -5709,7 +5694,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             extensions = self._read_tls_extensions(extensions_raw, msg_type=msg_type)
             entries.append(Data_CertificateEntry(cert_data=cert_data, extensions=extensions))
         if not all(entry.cert_data for entry in entries):
-            self._conform('invalid certificate.cert_data: empty', flagged_by=_WIRESHARK)
+            self._conform('invalid certificate.cert_data: empty', MIMIC_RULES.cert_data_empty)
         return Data_Certificate13(certificate_request_context=context, certificate_list=tuple(entries))
 
     def _read_hnd_server_key_exchange(self, msg_type: 'Enum_HandshakeType', body: 'bytes', *,  # pylint: disable=unused-argument
@@ -5910,17 +5895,17 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                                              what='certificate_request.certificate_authorities')
 
         if not types_raw:
-            self._conform('invalid certificate_request.certificate_types: empty', flagged_by=_WIRESHARK)
+            self._conform('invalid certificate_request.certificate_types: empty', MIMIC_RULES.request_types_empty)
         if algorithms == ():
             self._conform('invalid certificate_request.supported_signature_algorithms: empty',
-                          flagged_by=_WIRESHARK)
+                          MIMIC_RULES.request_algorithms_empty)
         # NOTE: TLS 1.1 relaxed the bound to <0..2^16-1> (RFC 4346, section 7.4.4).
         if len(authorities_raw) < _AUTHORITIES_MIN and tls_version <= _TLSV1_0_VERSION:
             self._conform(f'invalid certificate_request.certificate_authorities: shorter than '
                           f'{_AUTHORITIES_MIN} octets')
         if not all(authorities):
             self._conform('invalid certificate_request.certificate_authorities: an empty name',
-                          flagged_by=_WIRESHARK)
+                          MIMIC_RULES.request_authority_empty)
         return Data_CertificateRequest(certificate_types=tuple(types_raw), supported_signature_algorithms=algorithms,
                                        certificate_authorities=authorities)
 
@@ -6336,7 +6321,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             if pos != len(body):
                 raise ProtocolError(f'{self.alias}: invalid format: certificate_status carries excess octets')
             if not response:
-                self._conform('invalid certificate_status.response: empty', flagged_by=_WIRESHARK)
+                self._conform('invalid certificate_status.response: empty', MIMIC_RULES.status_response_empty)
             return Data_CertificateStatus(status_type=status_type, response=response)
         if (status_type != Enum_CertificateStatusType.ocsp_multi_RESERVED
                 or engine_verdict(MIMIC_RULES.ocsp_multi_status) != 'list'):
@@ -6345,7 +6330,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         what = 'certificate_status.ocsp_response_list'
         responses = self._read_tls_vectors(self._read_whole_vector(body[1:], size=3, what=what), size=3, what=what)
         if not responses:
-            self._conform(f'invalid {what}: empty', flagged_by=_WIRESHARK)
+            self._conform(f'invalid {what}: empty', MIMIC_RULES.ocsp_responses_empty)
         return Data_CertificateStatus(status_type=status_type,
                                       response=Data_OCSPResponseList(ocsp_response_list=responses))
 
@@ -6503,9 +6488,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         if pos != len(body):
             raise ProtocolError(f'{self.alias}: invalid format: {what} carries excess octets')
         if not message:
-            self._conform(f'invalid {what}.compressed_certificate_message: empty', flagged_by=_WIRESHARK)
+            self._conform(f'invalid {what}.compressed_certificate_message: empty', MIMIC_RULES.compressed_message_empty)
         if not uncompressed_length:
-            self._conform(f'invalid {what}.uncompressed_length: 0', flagged_by=_WIRESHARK, refused=None)
+            self._conform(f'invalid {what}.uncompressed_length: 0', MIMIC_RULES.uncompressed_length_zero, refused=None)
         return Data_CompressedCertificate(algorithm=Enum_CertificateCompressionAlgorithm.get(algorithm),
                                           uncompressed_length=uncompressed_length,
                                           compressed_certificate_message=message)
@@ -9912,10 +9897,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return None
         if tls_version < _TLSV1_0_VERSION and kind not in _SSL30_KEY_EXCHANGES:
             return None
-        if suite in _ARIA_SUITES and engine_verdict(MIMIC_RULES.aria_suite) == 'unlisted':
+        if engine_verdict(MIMIC_RULES.aria_suite, suite) == 'unlisted':
             return None
-        if (suite not in _SCAPY_KEY_EXCHANGE_SUITES
-                and engine_verdict(MIMIC_RULES.key_exchange_suite, self._dtls) == 'unlisted'):
+        if engine_verdict(MIMIC_RULES.key_exchange_suite, self._dtls, suite) == 'unlisted':
             return None
         return kind
 
@@ -10683,7 +10667,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             for pos in range(2, len(fragment), _RECORD_NUMBER_LENGTH)
         )
         if not numbers:
-            self._conform('invalid ack.record_numbers: empty', flagged_by=_WIRESHARK, refused=None)
+            self._conform('invalid ack.record_numbers: empty', MIMIC_RULES.ack_numbers_empty, refused=None)
         return Data_ACK(record_numbers=numbers)
 
     def _read_tls_extensions(self, data: 'bytes', *, msg_type: 'Enum_HandshakeType') -> 'tuple[Data_Extension, ...]':
@@ -11013,12 +10997,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         limit = _TLS13_RECORD_MAX_LENGTH if tls13 else _RECORD_MAX_LENGTH
         if schema.length > limit:
             self._conform(f'invalid record length {schema.length}: exceeds {limit} (record_overflow)',
-                          flagged_by=_WIRESHARK if schema.length > _RECORD_MAX_LENGTH else ())
+                          MIMIC_RULES.record_overflow, schema.length)
         content_type = Enum_ContentType.get(int(schema.content_type))
         if not schema.length and content_type in (Enum_ContentType.handshake, Enum_ContentType.alert,
                                                   Enum_ContentType.change_cipher_spec):
-            self._conform(f'invalid {content_type.name} record: empty',
-                          refused_by=() if trailing else _WIRESHARK, flagged_by=_WIRESHARK)
+            self._conform(f'invalid {content_type.name} record: empty', MIMIC_RULES.record_empty, trailing)
 
     def _check_session_id(self, message: 'str', session_id: 'bytes') -> 'None':
         """Report a ``legacy_session_id`` past its 32 octets (:rfc:`9846#section-4.2.2`,
@@ -11119,39 +11102,32 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         ends_hello = not after and msg_type == Enum_HandshakeType.client_hello
-        for message, refused_by, flagged_by in _extension_rules(ext_type, data, ends_hello=ends_hello,
-                                                                msg_type=msg_type):
-            self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by)
+        for message, site, *facts in _extension_rules(ext_type, data, ends_hello=ends_hello, msg_type=msg_type):
+            self._conform(f'[Extension {ext_type}] {message}', site, *facts)
         if (isinstance(data, bytes) and ext_type == Enum_ExtensionType.encrypted_client_hello
                 and msg_type == Enum_HandshakeType.encrypted_extensions):
             for size in _ech_cipher_suites_lengths(data):
                 if size < 4:
                     self._conform(f'[Extension {ext_type}] invalid cipher_suites: shorter than 4 octets',
-                                  flagged_by=_WIRESHARK)
+                                  MIMIC_RULES.ech_cipher_suites_short)
                 elif size % 4:
                     self._conform(f'[Extension {ext_type}] invalid cipher_suites: {size} octets, '
-                                  'not a whole number of suites', flagged_by=_WIRESHARK)
+                                  'not a whole number of suites', MIMIC_RULES.ech_cipher_suites_partial)
         empty = isinstance(data, bytes) and _defined_empty(ext_type, msg_type, dtls=self._dtls)
         if empty and data:
-            # NOTE: Wireshark flags the octets but where its default case reads them; TLS_Ext_ServerName and
-            # TLS_Ext_TrustedCAInd read two for their list's length, failing on a lone one (#3395, #2966).
-            lone = ext_type in (Enum_ExtensionType.server_name, Enum_ExtensionType.trusted_ca_keys) and len(data) == 1
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
-                          refused_by=('scapy',) if lone else (),
-                          flagged_by=() if ext_type in _WIRESHARK_DEFAULT else _WIRESHARK)
+                          MIMIC_RULES.extension_not_empty, ext_type, data)
         unread = (_scapy_unread(ext_type, msg_type, data)
                   if engine_verdict(MIMIC_RULES.extension_class, self._dtls) == 'checked' else None)
         if unread is not None:
             # NOTE: Scapy 2.8.0's class for the type fails on the body, so the hello is Raw;
             # other values keep the octets (#3408, #3425, #3442).
-            self._conform(f'[Extension {ext_type}] {unread}', refused_by=('scapy',))
+            self._conform(f'[Extension {ext_type}] {unread}', MIMIC_RULES.scapy_unread)
         elif isinstance(data, bytes) and not (empty and data):
             # NOTE: such a body, empty, is short only for a structure the engine MIMIC names reads in that
             # message, as Wireshark's trusted_ca_keys case does in each one (#2966).
-            for message, refused_by, flagged_by in _short_rules(ext_type, msg_type, data,
-                                                                dtls=self._dtls, after=after):
-                self._conform(f'[Extension {ext_type}] {message}', refused_by=refused_by, flagged_by=flagged_by,
-                              refused=not empty)
+            for message, site, *facts in _short_rules(ext_type, msg_type, data, dtls=self._dtls, after=after):
+                self._conform(f'[Extension {ext_type}] {message}', site, *facts, refused=not empty)
 
     def _check_placement(self, extensions: 'list[Data_Extension]', afters: 'list[bytes]', *,
                          msg_type: 'Enum_HandshakeType') -> 'None':
@@ -11209,15 +11185,11 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             layout = structures.layout(msg_type, dtls=self._dtls)
             unread = layout is None or layout is Schema_Empty
             octets = extension.data if isinstance(extension.data, bytes) else None
-            flagged_by = _WIRESHARK if unread and octets and extension.type not in _WIRESHARK_DEFAULT else ()
-            past = unread and extension.type in _WIRESHARK_UNBOUNDED and octets == b'' and not after
-            entry = msg_type == Enum_HandshakeType.certificate and extension.type in _SCAPY_BY_MESSAGE
-            scapy = ('scapy',) if entry or extension.type == Enum_ExtensionType.key_share else ()
             self._conform(f'[Extension {extension.type}] invalid placement: not specified for {where}',
-                          refused_by=scapy + (_WIRESHARK if past else ()), flagged_by=flagged_by)
+                          MIMIC_RULES.placement, extension.type, msg_type, unread, octets, after)
 
-    def _conform(self, message: 'str', *, refused_by: 'tuple[str, ...]' = (),
-                 flagged_by: 'tuple[str, ...]' = (), refused: 'Optional[bool]' = True) -> 'None':
+    def _conform(self, message: 'str', site: 'Site | None' = None, *facts: 'Any',
+                 refused: 'Optional[bool]' = True) -> 'None':
         """Report a value at a site of the record, through
         :func:`~pcapkit.utilities.conformance.report` (:ref:`rfc-conformance`).
 
@@ -11226,10 +11198,10 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         Args:
             message: What is wrong, after the alias.
-            refused_by: The engines that refuse the value, where
-                :data:`~pcapkit.utilities.config.MIMIC` names one; see :meth:`_mimic`.
-            flagged_by: The engines that read the value on but flag it; see
-                :meth:`_mimic`.
+            site: The site of
+                :data:`~pcapkit.protocols.application.ssl.mimic.MIMIC_RULES` giving
+                the verdict; see :meth:`_mimic`. :data:`None` is its ``conform``.
+            *facts: What the site reads after the record's DTLS-ness.
             refused: :data:`True` where the RFC refuses the value. Where only
                 the engine :data:`~pcapkit.utilities.config.MIMIC` names breaks a
                 rule of its own, a construction warns of the value rather than
@@ -11245,23 +11217,21 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if not self._peeking:
-            report(f'{self.alias}: {message}', refused=refused, verdict=self._mimic(refused_by, flagged_by))
+            verdict = self._mimic(MIMIC_RULES.conform if site is None else site, *facts)
+            report(f'{self.alias}: {message}', refused=refused, verdict=verdict)
 
-    def _mimic(self, refused_by: 'tuple[str, ...]', flagged_by: 'tuple[str, ...]' = ()) -> 'Optional[Verdict]':
+    def _mimic(self, site: 'Site', *facts: 'Any') -> 'Optional[Verdict]':
         """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with a value
         :meth:`_conform` reports, as the module's ``MIMIC_RULES`` gives it.
 
         Args:
-            refused_by: The engines that refuse it.
-            flagged_by: The engines that read it on but flag it, as Wireshark's
-                expert info does at any severity.
+            site: The site giving the verdict.
+            *facts: What the site reads after the record's DTLS-ness.
 
         Returns:
-            :obj:`None` unset, and under ``'dpkt'`` or ``'scapy'`` for a DTLS
-            record, since neither dissects DTLS. Otherwise ``'refuse'`` under an
-            engine ``refused_by`` names; ``'flag'`` under one ``flagged_by``
-            names, reported as unset (:issue:`3316`); and ``'accept'`` under
-            another.
+            The site's verdict: :obj:`None` unset, and under ``'dpkt'`` or
+            ``'scapy'`` for a DTLS record, since neither dissects DTLS; a
+            ``'flag'`` is reported as unset (:issue:`3316`).
 
         """
-        return engine_verdict(MIMIC_RULES.ssl, self._dtls, refused_by, flagged_by)
+        return engine_verdict(site, self._dtls, *facts)

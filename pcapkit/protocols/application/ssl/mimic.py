@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.const.tls.extension_type import ExtensionType as Enum_ExtensionType
 from pcapkit.const.tls.handshake_type import HandshakeType as Enum_HandshakeType
 from pcapkit.corekit.schema.declared_length import replay_declared
-from pcapkit.protocols.application.ssl.const import _KEY_EXCHANGES
+from pcapkit.protocols.application.ssl.const import (_DTLS10_COOKIE_MAX_LENGTH, _KEY_EXCHANGES,
+                                                     _RECORD_MAX_LENGTH)
 from pcapkit.protocols.application.ssl.const import TLS13_VERSION as _TLS13_VERSION
 from pcapkit.protocols.application.ssl.data import Extension as Data_Extension
 from pcapkit.protocols.application.ssl.data import Handshake as Data_Handshake
@@ -49,9 +50,6 @@ _SCAPY_CURVE_NAMES = {
 #: The codes of :data:`_SCAPY_CURVE_NAMES`, so that an empty ``key_exchange`` of one
 #: fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
 _SCAPY_CURVES = frozenset(_SCAPY_CURVE_NAMES)
-#: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
-#: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
-_WIRESHARK = ('wireshark',)
 #: The extension types whose dissector in Wireshark's ``ssl_dissect_hnd_extension``
 #: returns on a body of no octets, reading it silently:
 #: ``ssl_dissect_hnd_hello_ext_server_name`` and ``ssl_dissect_hnd_hello_ext_key_share``
@@ -371,7 +369,7 @@ def _dtls(dtls: 'bool', *_: 'Any') -> 'bool':
 
 
 def _tls(dtls: 'bool', *_: 'Any') -> 'bool':
-    """Whether the record is TLS's, the only one Scapy dissects."""
+    """Whether the record is TLS's, the only one DPKT and Scapy dissect."""
     return not dtls
 
 
@@ -382,37 +380,110 @@ def _tls_before_tls13(dtls: 'bool', version: 'int') -> 'bool':
     return not dtls and version < _TLS13_VERSION
 
 
-def _wireshark_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether Wireshark refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'wireshark' in refused_by
+def _aria(suite: 'int') -> 'bool':
+    """Whether a cipher suite is one of :data:`_ARIA_SUITES`."""
+    return suite in _ARIA_SUITES
 
 
-def _dpkt_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether DPKT refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'dpkt' in refused_by
+def _scapy_unlisted(dtls: 'bool', suite: 'int') -> 'bool':
+    """Whether a TLS record's cipher suite is none of :data:`_SCAPY_KEY_EXCHANGE_SUITES`."""
+    return not dtls and suite not in _SCAPY_KEY_EXCHANGE_SUITES
 
 
-def _scapy_refuses(dtls: 'bool', refused_by: 'tuple[str, ...]', *_: 'Any') -> 'bool':  # pylint: disable=unused-argument
-    """Whether Scapy refuses a value :meth:`SSL._conform` reports: where ``refused_by`` names it."""
-    return 'scapy' in refused_by
+def _alone(dtls: 'bool', alone: 'bool') -> 'bool':  # pylint: disable=unused-argument
+    """Whether an empty ``ProtocolName`` is the lone one ending a ``ClientHello``."""
+    return alone
 
 
-def _wireshark_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                     flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether Wireshark flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'wireshark' in flagged_by
+def _scapy_curve_empty(dtls: 'bool', empty: 'set[int]') -> 'bool':
+    """Whether a TLS record's empty ``key_exchange`` is of a group in :data:`_SCAPY_CURVES`."""
+    return not dtls and bool(empty & _SCAPY_CURVES)
 
 
-def _dpkt_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether DPKT flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'dpkt' in flagged_by
+def _server(dtls: 'bool', server: 'bool') -> 'bool':  # pylint: disable=unused-argument
+    """Whether a server sends the extension."""
+    return server
 
 
-def _scapy_flags(dtls: 'bool', refused_by: 'tuple[str, ...]',  # pylint: disable=unused-argument
-                 flagged_by: 'tuple[str, ...]') -> 'bool':
-    """Whether Scapy flags a value :meth:`SSL._conform` reports: where ``flagged_by`` names it."""
-    return 'scapy' in flagged_by
+def _wireshark_reads(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                     data: 'bytes', *_: 'Any') -> 'bool':
+    """Whether Wireshark reads a structure from the body: but from an empty one of a type in
+    :data:`_WIRESHARK_EMPTY_READ`."""
+    return bool(data) or ext_type not in _WIRESHARK_EMPTY_READ
+
+
+def _wireshark_reads_past(dtls: 'bool', ext_type: 'Enum_ExtensionType', data: 'bytes', past: 'bool') -> 'bool':
+    """Whether Wireshark reads the field opening the body past the extension list."""
+    return past and _wireshark_reads(dtls, ext_type, data)
+
+
+def _scapy_cut(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+               data: 'bytes', *_: 'Any') -> 'bool':
+    """Whether a TLS record's body cuts the field Scapy's class reads, as an empty one does not."""
+    return not dtls and bool(data)
+
+
+def _wireshark_unbounded(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                         octets: 'bytes', *_: 'Any') -> 'bool':
+    """Whether Wireshark reads a vector's length and octets past the extension list, as for a
+    type in :data:`_WIRESHARK_UNBOUNDED`, given the list's octets from the length on."""
+    return ext_type in _WIRESHARK_UNBOUNDED and (not octets or 1 + octets[0] > len(octets))
+
+
+def _scapy_half_item(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                     octets: 'bytes', odd: 'int', structures: 'Any', msg_type: 'Enum_HandshakeType') -> 'bool':
+    """Whether Scapy's class for the type in the message, in a TLS record, reads half an item."""
+    return not dtls and bool(odd) and structures is not None and structures.scapy.get(int(msg_type)) is not None
+
+
+def _wireshark_long_cookie(dtls: 'bool', cookie: 'bytes') -> 'bool':  # pylint: disable=unused-argument
+    """Whether a ``cookie`` is past the 32 octets Wireshark bounds every version's by."""
+    return len(cookie) > _DTLS10_COOKIE_MAX_LENGTH
+
+
+def _wireshark_overflow(dtls: 'bool', length: 'int') -> 'bool':  # pylint: disable=unused-argument
+    """Whether a record's length is past the ``2 ** 14 + 2048`` ``ssl_check_record_length`` bounds."""
+    return length > _RECORD_MAX_LENGTH
+
+
+def _ends(dtls: 'bool', trailing: 'bool') -> 'bool':  # pylint: disable=unused-argument
+    """Whether a record ends the octets read."""
+    return not trailing
+
+
+def _wireshark_cased(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                     *_: 'Any') -> 'bool':
+    """Whether Wireshark reads the type by a ``case`` of its own, not in :data:`_WIRESHARK_DEFAULT`."""
+    return ext_type not in _WIRESHARK_DEFAULT
+
+
+def _scapy_lone(dtls: 'bool', ext_type: 'Enum_ExtensionType', data: 'bytes') -> 'bool':
+    """Whether a TLS record's body is a lone octet of a type whose Scapy class reads two."""
+    return not dtls and ext_type in (Enum_ExtensionType.server_name, Enum_ExtensionType.trusted_ca_keys) \
+        and len(data) == 1
+
+
+def _wireshark_placed_past(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                           msg_type: 'Enum_HandshakeType', unread: 'bool', octets: 'bytes | None',
+                           after: 'bytes') -> 'bool':
+    """Whether a misplaced extension Wireshark's ``case`` reads nothing of is an empty one of a
+    type in :data:`_WIRESHARK_UNBOUNDED` ending its list."""
+    return unread and ext_type in _WIRESHARK_UNBOUNDED and octets == b'' and not after
+
+
+def _wireshark_placed_flags(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                            msg_type: 'Enum_HandshakeType', unread: 'bool', octets: 'bytes | None',
+                            after: 'bytes') -> 'bool':
+    """Whether a misplaced extension Wireshark's ``case`` reads nothing of holds octets that
+    ``ssl_end_vector`` flags, as the ``default`` case reads none."""
+    return unread and bool(octets) and ext_type not in _WIRESHARK_DEFAULT
+
+
+def _scapy_placed(dtls: 'bool', ext_type: 'Enum_ExtensionType',  # pylint: disable=unused-argument
+                  msg_type: 'Enum_HandshakeType', *_: 'Any') -> 'bool':
+    """Whether Scapy's ``_ExtensionsField.m2i`` fails a misplaced extension in a TLS record."""
+    certificate = msg_type == Enum_HandshakeType.certificate and ext_type in _SCAPY_BY_MESSAGE
+    return not dtls and (certificate or ext_type == Enum_ExtensionType.key_share)
 
 
 def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
@@ -425,18 +496,192 @@ def _scapy_unloaded_params(dtls: 'bool',  # pylint: disable=unused-argument
 #: Each site's verdicts, as :class:`~pcapkit.utilities.conformance.Rule` records
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads (:ref:`mimic-mode-ssl`).
 MIMIC_RULES = RuleSet(
-    # A value SSL._conform reports, given the record's DTLS-ness and the site's refused_by
-    # and flagged_by. Wireshark's dissectors, in packet-tls.c, packet-dtls.c and
-    # packet-tls-utils.c, read every other value on silently, and so do DPKT's and Scapy's
-    # TLS ones; neither dissects DTLS.
-    Rule('ssl', ('dpkt', 'scapy'), None, when=_dtls),
-    Rule('ssl', 'wireshark', 'refuse', when=_wireshark_refuses),
-    Rule('ssl', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('ssl', 'scapy', 'refuse', when=_scapy_refuses),
-    Rule('ssl', 'wireshark', 'flag', when=_wireshark_flags),
-    Rule('ssl', 'dpkt', 'flag', when=_dpkt_flags),
-    Rule('ssl', 'scapy', 'flag', when=_scapy_flags),
-    Rule('ssl', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    # A value SSL._conform reports at no site of its own. Wireshark's dissectors, in packet-tls.c,
+    # packet-dtls.c and packet-tls-utils.c, read it on silently, and so do DPKT's and Scapy's TLS ones;
+    # neither dissects DTLS, which every site below leaves unset under them.
+    Rule('conform', 'wireshark', 'accept'),
+    Rule('conform', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # Octets after a structure of fixed-width fields alone, which ssl_end_vector flags and Scapy's class
+    # reads as its payload (#3518, #3526).
+    Rule('fixed_trailing', 'wireshark', 'flag'),
+    Rule('fixed_trailing', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A vector or value Wireshark's dissector for it bounds, through ssl_add_vector, ssl_end_vector or
+    # its own check, flagging it as expert info and reading it on, as DPKT and Scapy do (#3316).
+    Rule('server_name_list_empty', 'wireshark', 'flag'),
+    Rule('server_name_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('host_name_empty', 'wireshark', 'flag'),
+    Rule('host_name_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('cipher_suites_empty', 'wireshark', 'flag'),
+    Rule('cipher_suites_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('compression_methods_empty', 'wireshark', 'flag'),
+    Rule('compression_methods_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('verify_cookie_long', 'wireshark', 'flag'),
+    Rule('verify_cookie_long', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ticket_empty', 'wireshark', 'flag'),
+    Rule('ticket_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('cert_data_empty', 'wireshark', 'flag'),
+    Rule('cert_data_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('request_types_empty', 'wireshark', 'flag'),
+    Rule('request_types_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('request_algorithms_empty', 'wireshark', 'flag'),
+    Rule('request_algorithms_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('request_authority_empty', 'wireshark', 'flag'),
+    Rule('request_authority_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ocsp_responses_empty', 'wireshark', 'flag'),
+    Rule('ocsp_responses_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('compressed_message_empty', 'wireshark', 'flag'),
+    Rule('compressed_message_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('uncompressed_length_zero', 'wireshark', 'flag'),
+    Rule('uncompressed_length_zero', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ack_numbers_empty', 'wireshark', 'flag'),
+    Rule('ack_numbers_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('client_cookie_long', 'wireshark', 'flag'),
+    Rule('client_cookie_long', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('certificate_empty', 'wireshark', 'flag'),
+    Rule('certificate_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('status_response_empty', 'wireshark', 'flag'),
+    Rule('status_response_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ocsp_response_empty', 'wireshark', 'flag'),
+    Rule('ocsp_response_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ech_cipher_suites_short', 'wireshark', 'flag'),
+    Rule('ech_cipher_suites_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ocsp_response_list_empty', 'wireshark', 'flag'),
+    Rule('ocsp_response_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('protocol_name_list_short', 'wireshark', 'flag'),
+    Rule('protocol_name_list_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ech_cipher_suites_partial', 'wireshark', 'flag'),
+    Rule('ech_cipher_suites_partial', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('status_request_list_empty', 'wireshark', 'flag'),
+    Rule('status_request_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('sct_list_empty', 'wireshark', 'flag'),
+    Rule('sct_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('serialized_sct_empty', 'wireshark', 'flag'),
+    Rule('serialized_sct_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('identities_short', 'wireshark', 'flag'),
+    Rule('identities_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('identity_empty', 'wireshark', 'flag'),
+    Rule('identity_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('psk_binder_short', 'wireshark', 'flag'),
+    Rule('psk_binder_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('binders_short', 'wireshark', 'flag'),
+    Rule('binders_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('server_share_trailing', 'wireshark', 'flag'),
+    Rule('server_share_trailing', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ech_config_list_empty', 'wireshark', 'flag'),
+    Rule('ech_config_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('trusted_authority_name_empty', 'wireshark', 'flag'),
+    Rule('trusted_authority_name_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('srp_identity_empty', 'wireshark', 'flag'),
+    Rule('srp_identity_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('srtp_profiles_many', 'wireshark', 'flag'),
+    Rule('srtp_profiles_many', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('key_parameters_list_empty', 'wireshark', 'flag'),
+    Rule('key_parameters_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('credential_key_empty', 'wireshark', 'flag'),
+    Rule('credential_key_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('credential_signature_empty', 'wireshark', 'flag'),
+    Rule('credential_signature_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('authority_name_empty', 'wireshark', 'flag'),
+    Rule('authority_name_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('extension_oid_empty', 'wireshark', 'flag'),
+    Rule('extension_oid_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('outer_extensions_empty', 'wireshark', 'flag'),
+    Rule('outer_extensions_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('named_group_list_empty', 'wireshark', 'flag'),
+    Rule('named_group_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('signature_scheme_list_empty', 'wireshark', 'flag'),
+    Rule('signature_scheme_list_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('compression_algorithms_empty', 'wireshark', 'flag'),
+    Rule('compression_algorithms_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('supported_versions_empty', 'wireshark', 'flag'),
+    Rule('supported_versions_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('cookie_empty', 'wireshark', 'flag'),
+    Rule('cookie_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('ke_modes_empty', 'wireshark', 'flag'),
+    Rule('ke_modes_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A ClientHello's cipher_suites of an odd number of octets, which DPKT and Scapy refuse.
+    Rule('cipher_suites_odd', 'wireshark', 'flag'),
+    Rule('cipher_suites_odd', ('dpkt', 'scapy'), 'refuse', when=_tls),
+    # An extension_data Scapy 2.8.0's class for the type fails on, keeping the hello Raw (#3408).
+    Rule('scapy_unread', 'wireshark', 'accept'),
+    Rule('scapy_unread', 'dpkt', 'accept', when=_tls),
+    Rule('scapy_unread', 'scapy', 'refuse', when=_tls),
+    # An empty ProtocolName, refused where it ends a ClientHello alone: ssl_dissect_hnd_hello_ext_alpn
+    # reads the first name's first octet for JA4, past its end, which throws (#3316).
+    Rule('protocol_name_empty', 'wireshark', 'refuse', when=_alone),
+    Rule('protocol_name_empty', 'wireshark', 'flag'),
+    Rule('protocol_name_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # An empty key_exchange, given the groups holding one, which Scapy fails to import a curve point from.
+    Rule('key_exchange_empty', 'wireshark', 'flag'),
+    Rule('key_exchange_empty', 'scapy', 'refuse', when=_scapy_curve_empty),
+    Rule('key_exchange_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # An empty SRTPProtectionProfiles, given whether a server sends it: dtls_dissect_hnd_hello_ext_use_srtp
+    # flags a server's list of other than one profile.
+    Rule('srtp_profiles_empty', 'wireshark', 'flag', when=_server),
+    Rule('srtp_profiles_empty', 'wireshark', 'accept'),
+    Rule('srtp_profiles_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A body shorter than the field opening it, given its type, octets and whether the field runs past
+    # the list: ssl_add_vector flags it but where Wireshark reads none, and a field read past the list,
+    # which Wireshark bounds, throws (#3447, #3509, #3518); Scapy's class fails on a body that cuts a
+    # field, and its MayEnd length ends an empty one.
+    Rule('field_short', 'wireshark', 'refuse', when=_wireshark_reads_past),
+    Rule('field_short', 'wireshark', 'flag', when=_wireshark_reads),
+    Rule('field_short', 'wireshark', 'accept'),
+    Rule('field_short', 'scapy', 'refuse', when=_scapy_cut),
+    Rule('field_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A body cutting the length of the vector opening it, given its type and octets, as for field_short.
+    Rule('vector_short', 'wireshark', 'flag', when=_wireshark_reads),
+    Rule('vector_short', 'wireshark', 'accept'),
+    Rule('vector_short', 'scapy', 'refuse', when=_scapy_cut),
+    Rule('vector_short', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A body cutting a later vector's length, given its type and the list's octets from it on: Wireshark
+    # reads a type's length and vector on past the body, throwing past its list, where
+    # _wireshark_unbounded holds, and ssl_add_vector and ssl_end_vector flag the others' (#3490).
+    Rule('length_cut', 'wireshark', 'refuse', when=_wireshark_unbounded),
+    Rule('length_cut', 'wireshark', 'flag'),
+    Rule('length_cut', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A vector's length past the body, octets after a vector ending it, and a list of two-octet items
+    # with an odd number of octets, given the facts _short_rules passes: Scapy's class reads as many of
+    # the length's octets as the body holds, failing on half an item (#3490); a type it has no class
+    # for it keeps raw.
+    Rule('length_past', 'wireshark', 'refuse', when=_wireshark_unbounded),
+    Rule('length_past', 'wireshark', 'flag'),
+    Rule('length_past', 'scapy', 'refuse', when=_scapy_half_item),
+    Rule('length_past', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('vector_trailing', 'wireshark', 'flag'),
+    Rule('vector_trailing', 'scapy', 'refuse', when=_scapy_half_item),
+    Rule('vector_trailing', ('dpkt', 'scapy'), 'accept', when=_tls),
+    Rule('odd_octets', 'wireshark', 'flag'),
+    Rule('odd_octets', 'scapy', 'refuse', when=_scapy_half_item),
+    Rule('odd_octets', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A cookie in a ClientHello offering DTLS 1.3 alone, given the cookie.
+    Rule('dtls13_cookie', 'wireshark', 'flag', when=_wireshark_long_cookie),
+    Rule('dtls13_cookie', 'wireshark', 'accept'),
+    Rule('dtls13_cookie', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # A record past its bound, given its length.
+    Rule('record_overflow', 'wireshark', 'flag', when=_wireshark_overflow),
+    Rule('record_overflow', 'wireshark', 'accept'),
+    Rule('record_overflow', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # An empty handshake, alert or change_cipher_spec record, given whether octets follow it:
+    # ssl_check_record_length flags it, and dissect_ssl3_record and dissect_dtls_record read the octet
+    # after the header of one ending the octets read.
+    Rule('record_empty', 'wireshark', 'refuse', when=_ends),
+    Rule('record_empty', 'wireshark', 'flag'),
+    Rule('record_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # An extension_data its RFC defines empty holding octets, given its type and octets: Wireshark
+    # flags them but where its default case reads them; TLS_Ext_ServerName and TLS_Ext_TrustedCAInd
+    # read two for their list's length, failing on a lone one (#3395, #2966).
+    Rule('extension_not_empty', 'wireshark', 'flag', when=_wireshark_cased),
+    Rule('extension_not_empty', 'wireshark', 'accept'),
+    Rule('extension_not_empty', 'scapy', 'refuse', when=_scapy_lone),
+    Rule('extension_not_empty', ('dpkt', 'scapy'), 'accept', when=_tls),
+    # An extension a TLS 1.3 or DTLS 1.3 message does not carry, given its type, the message, whether
+    # the type's case reads nothing in it, its octets and the list's after it (SSL._check_placement).
+    Rule('placement', 'wireshark', 'refuse', when=_wireshark_placed_past),
+    Rule('placement', 'wireshark', 'flag', when=_wireshark_placed_flags),
+    Rule('placement', 'wireshark', 'accept'),
+    Rule('placement', 'scapy', 'refuse', when=_scapy_placed),
+    Rule('placement', ('dpkt', 'scapy'), 'accept', when=_tls),
     # A TrustedAuthority of an IdentifierType RFC 6066 does not define, for which
     # ssl_dissect_hnd_hello_ext_trusted_ca_keys reads no identifier.
     Rule('identifier_type', 'wireshark', 'accept'),
@@ -483,10 +728,11 @@ MIMIC_RULES = RuleSet(
     Rule('tls13_message', 'scapy', 'octets', when=_tls_before_tls13),
     # A message DTLS 1.3 alone defines, for which dissect_dtls_handshake has no case.
     Rule('dtls13_message', 'wireshark', 'octets'),
-    # An ARIA suite's key exchange, as Wireshark's cipher_suites lists no ARIA suite.
-    Rule('aria_suite', 'wireshark', 'unlisted'),
-    # A suite's key exchange in a TLS record, as Scapy reads only those _SCAPY_KEY_EXCHANGE_SUITES holds.
-    Rule('key_exchange_suite', 'scapy', 'unlisted', when=_tls),
+    # A suite's key exchange, given the suite: Wireshark's cipher_suites lists no ARIA suite.
+    Rule('aria_suite', 'wireshark', 'unlisted', when=_aria),
+    # A suite's key exchange in a TLS record, given the suite: Scapy reads only those
+    # _SCAPY_KEY_EXCHANGE_SUITES holds.
+    Rule('key_exchange_suite', 'scapy', 'unlisted', when=_scapy_unlisted),
     # A TLS heartbeat, for which Scapy 2.8.0 has no class, reading it as Raw.
     Rule('heartbeat', 'scapy', 'octets', when=_tls),
     # A DTLS heartbeat padding under 16 octets, which dissect_dtls_heartbeat reads as an encrypted message.
