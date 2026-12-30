@@ -898,8 +898,9 @@ absence, so it pins nothing. Before handing the change over, take the fix out, r
 new test, put the fix back, and say that you did: in the pull request, or, for
 <a class="reference internal" href="../maintenance.html#maintenance-direct-changes"><span class="std std-ref">a direct change</span></a>, in the worker’s report to the
 coordinator (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). Diff the committed fix from the merge base, with three
-dots, against <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code>: the branch the change targets, <code class="docutils literal notranslate"><span class="pre">develop</span></code> or, for a
-released-line fix, <code class="docutils literal notranslate"><span class="pre">main</span></code>. A two-dot
+dots, against <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code>, the branch the change targets (<a class="reference internal" href="process.html#process"><span class="std std-ref">Running the Repository</span></a>):
+<code class="docutils literal notranslate"><span class="pre">develop</span></code>, or <code class="docutils literal notranslate"><span class="pre">main</span></code> for a fix to released behaviour or what <code class="docutils literal notranslate"><span class="pre">main</span></code> needs to keep
+CI and the release running. A two-dot
 <code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">diff</span> <span class="pre">origin/&lt;base&gt;</span></code> also carries the commits <code class="docutils literal notranslate"><span class="pre">origin/&lt;base&gt;</span></code> has and the branch
 lacks, as reverse deltas, and reverse-applying it undoes that work in the tree. Keep the
 diff in the worktree’s own git directory rather than at a fixed path, where another

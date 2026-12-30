@@ -775,16 +775,16 @@
 by hand, what the workflow does unattended, and the precautions that follow.</p>
 <p><strong>A final release’s manual steps are the central changelog pull request, the docs
 sweep, the version bump, the Conda Dry Run dispatch and the</strong> <code class="docutils literal notranslate"><span class="pre">github-release</span></code>
-<strong>approval.</strong> A minor release adds the test-suite audit, the merge of <code class="docutils literal notranslate"><span class="pre">develop</span></code>
-into <code class="docutils literal notranslate"><span class="pre">main</span></code>, and its milestones: the next line’s opened before the release is
-published, and its own closed once it is (<a class="reference internal" href="#id1">Release Lines</a>). A patch release adds
-turning <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> off once it is published, unless another is planned. The
-bump moves <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>, with <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code> moved to match
-(<a class="reference internal" href="#the-version-bump">The Version Bump</a>), and Conda Dry Run, dispatched on <code class="docutils literal notranslate"><span class="pre">main</span></code> at the bump, must
-be green before the approval (<a class="reference internal" href="#id1">Release Lines</a>). Everything else – the <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag,
-the GitHub Release, the PyPI and Anaconda uploads, the <code class="docutils literal notranslate"><span class="pre">conda-*</span></code> tag and its
-commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> – is produced by <code class="docutils literal notranslate"><span class="pre">.github/workflows/create-release.yml</span></code> and is
-never hand-made.</p>
+<strong>approval.</strong> A minor or major release adds the test-suite audit, the merge of
+<code class="docutils literal notranslate"><span class="pre">develop</span></code> into <code class="docutils literal notranslate"><span class="pre">main</span></code>, and its milestones: the next line’s opened before the
+release is published, and its own closed once it is (<a class="reference internal" href="#id1">Release Lines</a>). A patch
+release adds turning <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> off once it is published, unless another is
+planned. The bump moves <a class="reference internal" href="../pcapkit/index.html#pcapkit.__version__" title="pcapkit.__version__"><code class="xref py py-data docutils literal notranslate"><span class="pre">pcapkit.__version__</span></code></a>, with <code class="file docutils literal notranslate"><span class="pre">CITATION.cff</span></code>
+moved to match (<a class="reference internal" href="#the-version-bump">The Version Bump</a>), and Conda Dry Run, dispatched on <code class="docutils literal notranslate"><span class="pre">main</span></code> at
+the bump, must be green before the approval (<a class="reference internal" href="#id1">Release Lines</a>). Everything else –
+the <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag, the GitHub Release, the PyPI and Anaconda uploads, the <code class="docutils literal notranslate"><span class="pre">conda-*</span></code>
+tag and its commit to <code class="docutils literal notranslate"><span class="pre">main</span></code> – is produced by
+<code class="docutils literal notranslate"><span class="pre">.github/workflows/create-release.yml</span></code> and is never hand-made.</p>
 </div>
 <section id="release-lines">
 <span id="id1"></span><h2>Release Lines<a class="headerlink" href="#release-lines" title="Link to this heading">¶</a></h2>
@@ -795,12 +795,14 @@ milestone, its scope issue and its <em>Release X.Y</em> view on the project boar
 <a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">a new line opens</span></a>. <strong>A line starts once every line below
 it has its</strong> <code class="docutils literal notranslate"><span class="pre">X.Y.0</span></code> <strong>tag</strong>, and its open issues then read <em>Todo</em> until work on them
 begins (<a class="reference internal" href="conventions/process.html#process-issue-status"><span class="std std-ref">the issue status</span></a>).</p>
-<p><code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>is the released line, and</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>carries the next minor’s work</strong>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A patch fix merges to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and Sync Develop then merges
-<code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> with a merge commit and pushes it, with no pull request
+<p><code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>is the released line, and</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>carries the next minor or major
+release</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A fix to released behaviour, or what <code class="docutils literal notranslate"><span class="pre">main</span></code> needs to keep
+CI and the release running, merges to <code class="docutils literal notranslate"><span class="pre">main</span></code> (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>), and Sync Develop then
+merges <code class="docutils literal notranslate"><span class="pre">main</span></code> into <code class="docutils literal notranslate"><span class="pre">develop</span></code> with a merge commit and pushes it, with no pull request
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3102">#3102</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). Only a merge that conflicts opens one, which a
 person resolves and merges with a merge commit rather than a squash, so <code class="docutils literal notranslate"><span class="pre">develop</span></code>
-keeps <code class="docutils literal notranslate"><span class="pre">main</span></code>’s history (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>).</p>
+keeps <code class="docutils literal notranslate"><span class="pre">main</span></code>’s history (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3390">#3390</a>). Everything else lands on <code class="docutils literal notranslate"><span class="pre">develop</span></code>, which
+merges into <code class="docutils literal notranslate"><span class="pre">main</span></code> only at a minor or major release.</p>
 <p><strong>A major release,</strong> <code class="docutils literal notranslate"><span class="pre">X.0.0</span></code>, <strong>isolates one change to the core model</strong> and carries
 nothing else. The roadmap work that can or should be done ships first, a batch per
 minor, so the major lands on a mostly closed-out roadmap. Ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>; which
@@ -821,29 +823,30 @@ entry (<a class="extlink-issue reference external" href="https://github.com/Jarr
 re-checked against the code and the rules on <a class="reference internal" href="conventions/documentation.html#documentation"><span class="std std-ref">Writing the Documentation</span></a>. It also brings
 <a class="reference internal" href="pep.html"><span class="doc">the roadmap</span></a> up to date, a page feature pull requests leave alone.</p>
 <p id="sweep-rounds">It runs in rounds, each re-reading the whole repository rather than what changed
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>), on the tip once the previous round’s fixes have landed. The rounds
-end at the first one that finds nothing, or once two rounds in a row find only
-nits, which are fixed before the release goes on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4343">#4343</a>). A <strong>nit</strong> is a
-fix that changes no meaning, such as a typo, markup or a sentence reworded; any
-other finding is substantive.</p>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/719">#719</a>), on <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s tip, or <code class="docutils literal notranslate"><span class="pre">main</span></code>’s for a patch release, once the
+previous round’s fixes have landed. The rounds end at the first one that finds
+nothing, or once two rounds in a row find only nits, which are fixed before the
+release goes on (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4343">#4343</a>). A <strong>nit</strong> is a fix that changes no meaning, such
+as a typo, markup or a sentence reworded; any other finding is substantive.</p>
 </li>
-<li><p><strong>At a minor release, a test-suite audit</strong> runs beside the docs sweep, on the
-owner’s ask in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3147">#3147</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>), with its rules on
+<li><p><strong>At a minor or major release, a test-suite audit</strong> runs beside the docs sweep, on
+the owner’s ask in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3147">#3147</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3146">#3146</a>), with its rules on
 <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3148">#3148</a>. It looks for slow, overlapping and mis-tiered tests and for copied
 setup. Its trims land in <code class="docutils literal notranslate"><span class="pre">develop</span></code> before <code class="docutils literal notranslate"><span class="pre">develop</span></code> merges into <code class="docutils literal notranslate"><span class="pre">main</span></code>:
 straight to it where <a class="reference internal" href="maintenance.html#maintenance-direct-changes"><span class="std std-ref">a direct change</span></a> is
 allowed, and otherwise as pull requests grouped by area. Each keeps the coverage
 of every <a class="reference internal" href="../pcapkit/index.html#module-pcapkit" title="pcapkit"><code class="xref py py-mod docutils literal notranslate"><span class="pre">pcapkit</span></code></a> module it touches, and drops a test only when a named
 mutation shows another still catches what it guarded.</p></li>
-<li><p><strong>At a minor release,</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>merges into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>) through
-a pull request from <code class="docutils literal notranslate"><span class="pre">merge/develop-X.Y.0</span></code>, a copy of <code class="docutils literal notranslate"><span class="pre">develop</span></code> kept at its tip
-until the merge; Milestone reads that name as <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).
-The repository deletes a merged pull request’s head branch (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3693">#3693</a>), which
-removes the copy and leaves <code class="docutils literal notranslate"><span class="pre">develop</span></code>, so nothing is deleted by hand
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>).</p></li>
-<li><p><strong>At a minor release, the next line’s milestone opens</strong> by hand before the release
-is published, unless it is open already, with the rest of <a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">the line’s setup</span></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). The reconcile the published release
-dispatches moves a line’s issues to <em>Todo</em> only once its milestone is open
+<li><p><strong>At a minor or major release,</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>merges into</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code>
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>) through a pull request from <code class="docutils literal notranslate"><span class="pre">merge/develop-X.Y.0</span></code>, a copy of
+<code class="docutils literal notranslate"><span class="pre">develop</span></code> kept at its tip until the merge; Milestone reads that name as
+<code class="docutils literal notranslate"><span class="pre">develop</span></code>’s own (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). The repository deletes a merged pull
+request’s head branch (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3693">#3693</a>), which removes the copy and leaves
+<code class="docutils literal notranslate"><span class="pre">develop</span></code>, so nothing is deleted by hand (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3737">#3737</a>).</p></li>
+<li><p><strong>At a minor or major release, the next line’s milestone opens</strong> by hand before
+the release is published, unless it is open already, with the rest of <a class="reference internal" href="conventions/process.html#process-release-scope"><span class="std std-ref">the
+line’s setup</span></a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3860">#3860</a>). The reconcile the published
+release dispatches moves a line’s issues to <em>Todo</em> only once its milestone is open
 (<code class="docutils literal notranslate"><span class="pre">started_milestones</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/project_status.py</span></code>), and Milestone creates
 no milestone: once this line’s closes, it gives new items the lowest open one above
 it (<code class="docutils literal notranslate"><span class="pre">target_milestone</span></code> in <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code>).</p></li>
@@ -856,9 +859,9 @@ commit, whose <code class="file docutils literal notranslate"><span class="pre">
 <strong>approval once its run is green</strong>: Create Release builds and install-tests the
 conda package only after the approval, once the release’s tags exist
 (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3917">#3917</a>, <a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
-<li><p><strong>At a minor release, the milestone closes once the release is published</strong>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>, <a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). The published release also dispatches the reconcile
-that moves the next line’s issues to <em>Todo</em> (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
+<li><p><strong>At a minor or major release, the milestone closes once the release is
+published</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3580">#3580</a>, <a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>). The published release also dispatches
+the reconcile that moves the next line’s issues to <em>Todo</em> (<a class="reference internal" href="workflows.html"><span class="doc">GitHub Actions Workflows</span></a>).</p></li>
 <li><p><strong>At a patch release,</strong> <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> <strong>in</strong> <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code> <strong>turns
 off once the release is published</strong>, by a one-line commit to <code class="docutils literal notranslate"><span class="pre">main</span></code>, unless
 another patch of the line is planned: <code class="docutils literal notranslate"><span class="pre">main</span></code>’s next pull requests then take the
@@ -927,7 +930,8 @@ every module the crawl wrote under <code class="docutils literal notranslate"><s
 <p><strong>A scheduled bump ships whatever</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>holds.</strong> A Vendor Update whose crawl
 changed code bumps the released line to its next <code class="docutils literal notranslate"><span class="pre">.postN</span></code>, which would publish
 unreleased work on <code class="docutils literal notranslate"><span class="pre">main</span></code> under the old line’s number (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>). So
-unreleased minor work stays on <code class="docutils literal notranslate"><span class="pre">develop</span></code> until its release (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>).</p>
+unreleased minor or major work stays on <code class="docutils literal notranslate"><span class="pre">develop</span></code> until its release
+(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>).</p>
 </div>
 <p><strong>A new minor or patch release is a hand edit.</strong> The script takes no target version: it
 advances a <code class="docutils literal notranslate"><span class="pre">devN</span></code>, pre-release or <code class="docutils literal notranslate"><span class="pre">postN</span></code> counter, and gives a final release

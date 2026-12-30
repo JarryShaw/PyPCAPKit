@@ -987,12 +987,12 @@ with one pairs it with a direct trigger – a Saturday <code class="docutils lit
 Update, Conda Update and GitHub Pages, a <code class="docutils literal notranslate"><span class="pre">v*</span></code> tag push for Create Release –
 for when no upstream run exists to chain from.</p>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>carries the next minor, and</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>stays the released line</strong>
-(<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>, <a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). The test workflows run on both branches, and
-the publishing ones on <code class="docutils literal notranslate"><span class="pre">main</span></code> alone: Vendor Update, Conda Update and GitHub Pages
-each skip a Unit Tests run whose <code class="docutils literal notranslate"><span class="pre">.head_branch</span></code> is not <code class="docutils literal notranslate"><span class="pre">main</span></code>, so the Create
-Release run that follows releases nothing, as for a pull request’s run. GitHub Pages
-builds the docs for a pull request to either branch and publishes none, as
+<p><code class="docutils literal notranslate"><span class="pre">develop</span></code> <strong>carries the next minor or major release, and</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>stays the
+released line</strong> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>, <a class="reference internal" href="releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a>). The test workflows run on both
+branches, and the publishing ones on <code class="docutils literal notranslate"><span class="pre">main</span></code> alone: Vendor Update, Conda Update and
+GitHub Pages each skip a Unit Tests run whose <code class="docutils literal notranslate"><span class="pre">.head_branch</span></code> is not <code class="docutils literal notranslate"><span class="pre">main</span></code>, so the
+Create Release run that follows releases nothing, as for a pull request’s run. GitHub
+Pages builds the docs for a pull request to either branch and publishes none, as
 <code class="docutils literal notranslate"><span class="pre">publish-pages</span></code> skips every <code class="docutils literal notranslate"><span class="pre">pull_request</span></code> run; <code class="docutils literal notranslate"><span class="pre">develop</span></code>’s build is on Read the
 Docs alone (<a class="reference internal" href="#documentation-hosting-3077">Documentation Hosting (#3077)</a>). Every schedule runs on <code class="docutils literal notranslate"><span class="pre">main</span></code>, the
 default branch.</p>
@@ -3726,9 +3726,9 @@ Mode rows, as <a class="reference internal" href="conventions/rfc-conformance.ht
 <li><p><code class="docutils literal notranslate"><span class="pre">github-actions</span></code> over <code class="docutils literal notranslate"><span class="pre">/</span></code>, per <a class="reference internal" href="#action-pins">Action Pins</a> above.</p></li>
 </ul>
 <p>Each entry’s <code class="docutils literal notranslate"><span class="pre">target-branch</span></code> is <code class="docutils literal notranslate"><span class="pre">develop</span></code>, so a version update lands with the next
-minor rather than on the released line (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A security update still targets
-<code class="docutils literal notranslate"><span class="pre">main</span></code>, and none of an entry’s options applies to it once <code class="docutils literal notranslate"><span class="pre">target-branch</span></code> is set
-(<a class="reference external" href="https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference">Dependabot options reference</a>,
+minor or major release rather than on the released line (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). A security
+update still targets <code class="docutils literal notranslate"><span class="pre">main</span></code>, and none of an entry’s options applies to it once
+<code class="docutils literal notranslate"><span class="pre">target-branch</span></code> is set (<a class="reference external" href="https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference">Dependabot options reference</a>,
 <code class="docutils literal notranslate"><span class="pre">target-branch</span></code>).</p>
 <p>Neither <code class="file docutils literal notranslate"><span class="pre">conda/requirements.txt</span></code> nor the benchmark’s image digests are
 watched: Conda Update’s <code class="docutils literal notranslate"><span class="pre">Setup</span> <span class="pre">Conda</span> <span class="pre">Distribution</span></code> step rewrites the former,
@@ -3828,8 +3828,8 @@ its open pull request, if any, and opens a new one.</p>
 <section id="sync-develop-2942">
 <h2>Sync Develop (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>)<a class="headerlink" href="#sync-develop-2942" title="Link to this heading">¶</a></h2>
 <p><strong>Sync Develop</strong> (<code class="file docutils literal notranslate"><span class="pre">sync-develop.yml</span></code>) keeps <code class="docutils literal notranslate"><span class="pre">develop</span></code> level with <code class="docutils literal notranslate"><span class="pre">main</span></code>, so a
-fix merged to the released line reaches the next minor, as the owner asked in review of
-<a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3056">#3056</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). On each push to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and
+change merged to the released line reaches the next minor or major release, as the
+owner asked in review of <a class="extlink-pr reference external" href="https://github.com/JarryShaw/PyPCAPKit/pull/3056">#3056</a> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). On each push to <code class="docutils literal notranslate"><span class="pre">main</span></code>, and
 on dispatch, its <code class="docutils literal notranslate"><span class="pre">check</span></code> job compares the two with a read-only token. Where
 <code class="docutils literal notranslate"><span class="pre">develop</span></code> lacks commits of <code class="docutils literal notranslate"><span class="pre">main</span></code> on a run from <code class="docutils literal notranslate"><span class="pre">main</span></code>, the only branch its
 <code class="docutils literal notranslate"><span class="pre">merge</span></code> and <code class="docutils literal notranslate"><span class="pre">pr</span></code> run on, <code class="docutils literal notranslate"><span class="pre">merge</span></code> merges <code class="docutils literal notranslate"><span class="pre">main</span></code> into a checkout of

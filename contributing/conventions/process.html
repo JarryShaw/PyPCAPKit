@@ -1168,9 +1168,13 @@ gh<span class="w"> </span>issue<span class="w"> </span>list<span class="w"> </sp
 <section id="branches">
 <h2>Branches<a class="headerlink" href="#branches" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">main</span></code> is the released line and the default branch, and <code class="docutils literal notranslate"><span class="pre">develop</span></code> carries the next
-minor’s work (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). <strong>A pull request targets</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code>,
-<strong>except a fix for the released line</strong>, which targets <code class="docutils literal notranslate"><span class="pre">main</span></code>. Dependabot’s version
-updates target <code class="docutils literal notranslate"><span class="pre">develop</span></code> too. <a class="reference internal" href="../releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a> has how the two branches merge.</p>
+minor or major release (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2805">#2805</a>, <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/2942">#2942</a>). <strong>A fix to released behaviour,
+and the docs, workflows, tooling and tests</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code> <strong>needs to keep CI and the release
+running, target</strong> <code class="docutils literal notranslate"><span class="pre">main</span></code>, by pull request or
+<a class="reference internal" href="../maintenance.html#maintenance-direct-changes"><span class="std std-ref">direct push</span></a>, as ruled on <a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/3841">#3841</a>.
+<strong>Everything else targets</strong> <code class="docutils literal notranslate"><span class="pre">develop</span></code>, which merges into <code class="docutils literal notranslate"><span class="pre">main</span></code> only at a minor or
+major release. Dependabot’s version updates target <code class="docutils literal notranslate"><span class="pre">develop</span></code> too.
+<a class="reference internal" href="../releasing.html#release-lines"><span class="std std-ref">Release Lines</span></a> has how the two branches merge.</p>
 </section>
 <section id="milestones-and-the-project-board">
 <h2>Milestones and the Project Board<a class="headerlink" href="#milestones-and-the-project-board" title="Link to this heading">¶</a></h2>
@@ -1188,9 +1192,9 @@ the milestone every other item takes</strong>, since their work ships in the nex
 through the sync into <code class="docutils literal notranslate"><span class="pre">develop</span></code> (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4265">#4265</a>). <code class="docutils literal notranslate"><span class="pre">PATCH_PLANNED</span></code> in
 <code class="file docutils literal notranslate"><span class="pre">util/milestone.py</span></code> records which: a one-line commit turns it on as the patch’s
 scope issue is filed, and <a class="reference internal" href="../releasing.html#release-lines"><span class="std std-ref">the release steps</span></a> turn it off once
-that patch is published, unless another is planned. A minor release’s merge into
-<code class="docutils literal notranslate"><span class="pre">main</span></code>, from a copy of <code class="docutils literal notranslate"><span class="pre">develop</span></code>, carries the next line’s work, so the rule leaves
-it out. Work closed without shipping – an unmerged
+that patch is published, unless another is planned. A minor or major release’s merge
+into <code class="docutils literal notranslate"><span class="pre">main</span></code>, from a copy of <code class="docutils literal notranslate"><span class="pre">develop</span></code>, carries the next line’s work, so the rule
+leaves it out. Work closed without shipping – an unmerged
 pull request, an issue closed as not planned – takes no milestone.
 <code class="file docutils literal notranslate"><span class="pre">.github/workflows/milestone.yml</span></code> gives an item the open milestone as it opens,
 and settles it as the item closes (<a class="reference internal" href="../workflows.html"><span class="doc">GitHub Actions Workflows</span></a>). A manual run is a dry run,

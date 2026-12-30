@@ -1459,7 +1459,8 @@ or any mix of the three, needs no issue and no pull request, unless it needs the
 owner’s review, as a rule the owner has not ruled on does. A change counts as comments
 alone where only comment lines change and the file parses the same, with a workflow’s
 <code class="docutils literal notranslate"><span class="pre">run:</span></code> script compared without its comment lines. It is pushed straight to the
-branch it targets: <code class="docutils literal notranslate"><span class="pre">main</span></code> for the released line, <code class="docutils literal notranslate"><span class="pre">develop</span></code> for the next minor. A
+branch it targets (<a class="reference internal" href="conventions/process.html#process"><span class="std std-ref">Running the Repository</span></a>): <code class="docutils literal notranslate"><span class="pre">main</span></code> for a fix to released behaviour or what
+<code class="docutils literal notranslate"><span class="pre">main</span></code> needs to keep CI and the release running, and <code class="docutils literal notranslate"><span class="pre">develop</span></code> for anything else. A
 direct change touches the changelog only to fix a nit in an existing entry – the
 entry’s wording, or a claim it gets wrong – with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">util/changelog_md.py</span></code>
 regenerating <code class="file docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code> from the newest entry (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4188">#4188</a>). A pull

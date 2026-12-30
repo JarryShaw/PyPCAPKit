@@ -413,9 +413,13 @@ Branches
 ~~~~~~~~
 
 ``main`` is the released line and the default branch, and ``develop`` carries the next
-minor's work (:issue:`2805`, :issue:`2942`). **A pull request targets** ``develop``,
-**except a fix for the released line**, which targets ``main``. Dependabot's version
-updates target ``develop`` too. :ref:`release-lines` has how the two branches merge.
+minor or major release (:issue:`2805`, :issue:`2942`). **A fix to released behaviour,
+and the docs, workflows, tooling and tests** ``main`` **needs to keep CI and the release
+running, target** ``main``, by pull request or
+:ref:`direct push <maintenance-direct-changes>`, as ruled on :issue:`3841`.
+**Everything else targets** ``develop``, which merges into ``main`` only at a minor or
+major release. Dependabot's version updates target ``develop`` too.
+:ref:`release-lines` has how the two branches merge.
 
 Milestones and the Project Board
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -434,9 +438,9 @@ the milestone every other item takes**, since their work ships in the next minor
 through the sync into ``develop`` (:issue:`4265`). ``PATCH_PLANNED`` in
 :file:`util/milestone.py` records which: a one-line commit turns it on as the patch's
 scope issue is filed, and :ref:`the release steps <release-lines>` turn it off once
-that patch is published, unless another is planned. A minor release's merge into
-``main``, from a copy of ``develop``, carries the next line's work, so the rule leaves
-it out. Work closed without shipping -- an unmerged
+that patch is published, unless another is planned. A minor or major release's merge
+into ``main``, from a copy of ``develop``, carries the next line's work, so the rule
+leaves it out. Work closed without shipping -- an unmerged
 pull request, an issue closed as not planned -- takes no milestone.
 :file:`.github/workflows/milestone.yml` gives an item the open milestone as it opens,
 and settles it as the item closes (:doc:`../workflows`). A manual run is a dry run,
