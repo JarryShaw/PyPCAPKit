@@ -32,7 +32,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, option_data_length
 from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.protocols.transport.tcp.mimic import option_length_mimic
+from pcapkit.protocols.transport.tcp.mimic import capable_keeps_octets, option_length_mimic
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -943,30 +943,60 @@ class MPTCPCapable(MPTCP, code=Enum_MPTCPOption.MP_CAPABLE):
         'hsa': (7, 1),
     })
     # NOTE: :rfc:`8684` section 3.1 figure 4 gives MP_CAPABLE the lengths 4, 12, 20, 22 and
-    # 24, so each field below is present from the length that first carries it.
+    # 24, so each field below is present from the length that first carries it, unless B is
+    # set, after which it leaves the layout to a later specification (#4392).
     #: Option sender's key (if option length > 4).
     skey: 'int' = ConditionalField(
         UInt64Field(),
-        lambda pkt: pkt['length'] > 4,
+        lambda pkt: pkt['length'] > 4 and not pkt['__capable_octets__'](pkt),
     )
     #: Option receiver's key (if option length > 12).
     rkey: 'int' = ConditionalField(
         UInt64Field(),
-        lambda pkt: pkt['length'] > 12,
+        lambda pkt: pkt['length'] > 12 and not pkt['__capable_octets__'](pkt),
     )
     #: Data-level length (if option length > 20).
     dl_len: 'int' = ConditionalField(
         UInt16Field(),
-        lambda pkt: pkt['length'] > 20,
+        lambda pkt: pkt['length'] > 20 and not pkt['__capable_octets__'](pkt),
     )
     #: Checksum (if option length > 22).
     checksum: 'bytes' = ConditionalField(
         BytesField(length=2),
-        lambda pkt: pkt['length'] > 22,
+        lambda pkt: pkt['length'] > 22 and not pkt['__capable_octets__'](pkt),
+    )
+    #: Octets after the flags, in place of the fields above, if ``B`` is set and
+    #: the engine mimicked does not read those fields.
+    data: 'bytes' = ConditionalField(
+        BytesField(length=lambda pkt: pkt['length'] - 4),
+        lambda pkt: pkt['length'] >= 4 and pkt['__capable_octets__'](pkt),
     )
 
+    @classmethod
+    def pre_unpack(cls, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for unpacking process.
+
+        Args:
+            packet: packet data
+
+        """
+        # NOTE: A parse keeps the octets after the flags as the flags and the engine mimicked say (#4392).
+        packet['__capable_octets__'] = lambda pkt: capable_keeps_octets(pkt['flags']['ext'])
+
+    def pre_pack(self, packet: 'dict[str, Any]') -> 'None':
+        """Prepare ``packet`` data for packing process.
+
+        Args:
+            packet: packet data
+
+        """
+        # NOTE: A pack writes ``data`` or the fields it takes the place of, as given; the maker takes
+        # whichever the engine mimicked reads back (#4392).
+        octets = self.__dict__.get('data') is not None
+        packet['__capable_octets__'] = lambda pkt: octets
+
     if TYPE_CHECKING:
-        def __init__(self, kind: 'Enum_Option', length: 'int', test: 'MPTCPSubtypeCapable', flags: 'MPTCPCapableFlags', skey: 'Optional[int]', rkey: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]') -> 'None': ...
+        def __init__(self, kind: 'Enum_Option', length: 'int', test: 'MPTCPSubtypeCapable', flags: 'MPTCPCapableFlags', skey: 'Optional[int]', rkey: 'Optional[int]', dl_len: 'Optional[int]', checksum: 'Optional[bytes]', data: 'Optional[bytes]') -> 'None': ...
 
 
 class MPTCPJoin(MPTCP, code=Enum_MPTCPOption.MP_JOIN):  # register as a placeholder
@@ -1120,8 +1150,8 @@ class MPTCPAddAddress(MPTCP, code=Enum_MPTCPOption.ADD_ADDR):
 class MPTCPRemoveAddress(MPTCP, code=Enum_MPTCPOption.REMOVE_ADDR):
     """Header schema for Multipath TCP remove address option."""
 
-    #: Subtype and reserved.
-    test: 'MPTCPSubtype' = BitField(length=1, namespace={
+    #: Subtype, and the Reserved bits :rfc:`8684#section-3.4.2` reserves.
+    test: 'MPTCPSubtype' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 4),
     })
@@ -1139,8 +1169,8 @@ class MPTCPRemoveAddress(MPTCP, code=Enum_MPTCPOption.REMOVE_ADDR):
 class MPTCPPriority(MPTCP, code=Enum_MPTCPOption.MP_PRIO):
     """Header schema for Multipath TCP priority option."""
 
-    #: Subtype.
-    test: 'MPTCPSubtypePriority' = BitField(length=1, namespace={
+    #: Subtype, backup flag, and the Reserved bits :rfc:`8684#section-3.3.8` reserves.
+    test: 'MPTCPSubtypePriority' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 3),
         'backup': (7, 1),
@@ -1159,12 +1189,12 @@ class MPTCPPriority(MPTCP, code=Enum_MPTCPOption.MP_PRIO):
 class MPTCPFallback(MPTCP, code=Enum_MPTCPOption.MP_FAIL):
     """Header schema for Multipath TCP fallback option."""
 
-    #: Subtype and reserved.
+    #: Subtype, and the Reserved bits :rfc:`8684#section-3.7` reserves.
     #:
     #: :rfc:`8684` section 3.7 figure 16 follows the subtype's 4 bits with
     #: **12** reserved bits, so the Data Sequence Number starts at the fifth
     #: octet of the 12-octet option.
-    test: 'MPTCPSubtype' = BitField(length=2, namespace={
+    test: 'MPTCPSubtype' = BitField(length=2, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 12),
     })
@@ -1179,13 +1209,13 @@ class MPTCPFallback(MPTCP, code=Enum_MPTCPOption.MP_FAIL):
 class MPTCPFastclose(MPTCP, code=Enum_MPTCPOption.MP_FASTCLOSE):
     """Header schema for Multipath TCP fastclose option."""
 
-    #: Subtype and reserved.
+    #: Subtype, and the Reserved bits :rfc:`8684#section-3.5` reserves.
     #:
     #: :rfc:`8684` section 3.5 figure 14 spends a whole 32-bit row on
     #: ``Kind``/``Length``/``Subtype``/``(reserved)``, i.e. the subtype's 4 bits
     #: are followed by **12** reserved bits, not 4 -- so the subtype-and-reserved
     #: part is 2 octets and the option is 12 octets in total.
-    test: 'MPTCPSubtype' = BitField(length=2, namespace={
+    test: 'MPTCPSubtype' = BitField(length=2, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 12),
     })
@@ -1204,8 +1234,9 @@ class MPTCPSubflowReset(MPTCP, code=Enum_MPTCPOption.MP_TCPRST):
 
     """
 
-    #: Subtype and flags.
-    test: 'MPTCPSubtypeReset' = BitField(length=1, namespace={
+    #: Subtype, the transient flag, and the ``U``, ``V`` and ``W`` flags a sender
+    #: zeroes (:rfc:`8684#section-3.6`).
+    test: 'MPTCPSubtypeReset' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 3),
         'transient': (7, 1),

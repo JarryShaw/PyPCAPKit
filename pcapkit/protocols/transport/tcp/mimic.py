@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 
 if TYPE_CHECKING:
     from typing import Literal, Optional
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['MIMIC_RULES', 'option_length_mimic']
+__all__ = ['MIMIC_RULES', 'option_length_mimic', 'capable_keeps_octets']
 
 
 def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
@@ -68,12 +68,33 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
     return 'refuse' if mismatch.declared < (4 if subtype == Enum_MPTCPOption.MP_CAPABLE else 3) else 'accept'
 
 
+def capable_keeps_octets(ext: 'bool | int') -> 'bool':
+    """Return whether an MP_CAPABLE option keeps the octets after its Flags as octets.
+
+    A parse reads them so, and a construction takes them so: as ``data``, or as
+    the keys and the fields after them, the other refused (:issue:`4392`).
+
+    Args:
+        ext: Its ``B`` flag.
+
+    Returns:
+        Whether ``B`` is set, after which :rfc:`8684#section-3.1` leaves the
+        layout to a later specification, unless the engine
+        :data:`~pcapkit.utilities.config.MIMIC` names reads it as one with
+        ``B`` clear, as Wireshark does (:ref:`mimic-mode-tcp`).
+
+    .. versionadded:: 1.13.0
+
+    """
+    return bool(ext) and engine_verdict(MIMIC_RULES.mptcp_capable_layout) != 'keys'
+
+
 #: What each engine does with an option breaking a rule, by site, as
 #: :ref:`mimic-mode-tcp` has them: DPKT's ``TCP.unpack`` and Scapy's
 #: ``TCPOptionsField.m2i`` keep each option as octets, and Wireshark reads SCPS
-#: Capabilities (``'scps'``), TCP-ENO (``'eno'``) and MP_TCPRST's flags
-#: (``'mptcp_tcprst'``) unflagged, flags an AccECN Length (``'accecn_length'``),
-#: and flags a SNACK bit-vector (``'snack_bitvector'``) and an experimental
+#: Capabilities (``'scps'``) and TCP-ENO (``'eno'``) unflagged, flags an AccECN
+#: Length (``'accecn_length'``), and flags a SNACK bit-vector
+#: (``'snack_bitvector'``) and an experimental
 #: option's Length (``'exp_length'``), which their specifications allow. It reads
 #: an ExID in 16 bits, so refuses to build one of 32 (``'exp_wide_exid'``), and
 #: builds a 16-bit one whose data would read back as a 32-bit one
@@ -90,7 +111,6 @@ MIMIC_RULES = RuleSet(
     Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('option_reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('eno', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('mptcp_tcprst', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('accecn_length', 'wireshark', 'flag'),
     Rule('accecn_length', ('dpkt', 'scapy'), 'accept'),
     Rule('snack_bitvector', 'wireshark', 'flag'),
@@ -103,4 +123,9 @@ MIMIC_RULES = RuleSet(
     # An experimental option's ExID, which ``dissect_tcpopt_exp`` reads in its first two octets, though
     # four hold a 32-bit one (#2987).
     Rule('exp_exid', 'wireshark', 'two_octets'),
+    # An MP_CAPABLE option with B set, which each reads silently: ``dissect_tcpopt_mptcp`` reads its keys
+    # by its Length, as with B clear, and DPKT's ``parse_opts`` and Scapy's ``TCPOptionsField`` keep it as
+    # octets (#4392).
+    Rule('mptcp_capable_ext', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('mptcp_capable_layout', 'wireshark', 'keys'),
 )

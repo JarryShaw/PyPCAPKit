@@ -204,17 +204,23 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read on and warned of, rebuilt as read, and refused on
        construction: a Quick-Start Response's ``Resv.`` and ``R`` bits, which
        :rfc:`4782#section-4.2` reserves and gives no sender rule for (the
-       zeroing of :rfc:`4782#section-3.1` is the IP option's), and an MP_JOIN's
-       (:rfc:`8684#section-3.2`) and a DSS's (:rfc:`8684#section-3.3`), which a
-       sender zeroes
+       zeroing of :rfc:`4782#section-3.1` is the IP option's), an MP_JOIN's
+       (:rfc:`8684#section-3.2`), a DSS's (:rfc:`8684#section-3.3`) and an
+       MP_TCPRST's ``U``, ``V`` and ``W`` flags (:rfc:`8684#section-3.6`), which
+       a sender zeroes, and a REMOVE_ADDR's (:rfc:`8684#section-3.4.2`), an
+       MP_PRIO's (:rfc:`8684#section-3.3.8`), an MP_FASTCLOSE's
+       (:rfc:`8684#section-3.5`) and an MP_FAIL's (:rfc:`8684#section-3.7`),
+       which their figures reserve and their text gives no sender rule for
    * -
      - ``wireshark``
      - it is read and built silently, with no expert info: ``dissect_tcpopt_qs``
        masks the ``Resv.`` bits off the rate and reads no nonce, and
-       ``dissect_tcpopt_mptcp`` shows an MP_JOIN's flags through
-       ``tcp_option_mptcp_join_flags``, which holds the backup flag alone, an
-       MP_JOIN ACK's Reserved as ``tcp.options.mptcp.reserved``, and masks a
-       DSS's flags with ``0x1F`` (:file:`dissectors/packet-tcp.c`)
+       ``dissect_tcpopt_mptcp`` shows an MP_JOIN's and an MP_PRIO's flags
+       through ``tcp_option_mptcp_join_flags``, which holds the backup flag
+       alone, an MP_TCPRST's through ``tcp_option_mptcp_tcprst_flags``, an
+       MP_JOIN ACK's, an MP_FASTCLOSE's and an MP_FAIL's Reserved as
+       ``tcp.options.mptcp.reserved``, and masks a DSS's flags with ``0x1F``
+       and a REMOVE_ADDR's subtype octet with ``0xF0`` (:file:`dissectors/packet-tcp.c`)
    * -
      - ``dpkt``
      - it is read and built silently, as ``parse_opts`` keeps either option as
@@ -223,6 +229,30 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``TCPOptionsField``
        keeps an option of kind 27 or 30 as octets (:file:`scapy/layers/inet.py`)
+   * - TCP, an MP_CAPABLE option's ``B`` flag set, :meth:`TCP._read_mptcp_capable
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mptcp_capable>`,
+       :func:`~pcapkit.protocols.transport.tcp.mimic.capable_keeps_octets`
+     - unset
+     - it is warned of on a parse and a rebuild, and refused on a construction,
+       and the octets after the flags are kept as ``data``: :rfc:`8684#section-3.1`
+       has a sender clear it, and leaves the layout it sets to a later specification
+   * -
+     - ``wireshark``
+     - it is read and built silently, as with ``B`` clear, and a construction
+       given ``data`` is refused, as ``dissect_tcpopt_mptcp`` shows it as
+       ``tcp.options.mptcp.extensibility.flag`` with no expert info and reads the
+       keys by the Length either way (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, the octets after the flags kept as
+       ``data``, and a construction given a key is refused, as ``parse_opts``
+       keeps the option as octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, the octets after the flags kept as
+       ``data``, and a construction given a key is refused, as Scapy 2.8.0's
+       ``TCPOptionsField`` keeps an option of kind 30 as octets
+       (:file:`scapy/layers/inet.py`)
    * - TCP, an option's Length,
        :func:`~pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
      - unset
@@ -280,25 +310,6 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``wireshark``
      - as unset, as ``dissect_tcpopt_acc_ecn`` flags it with
        ``ei_tcp_opt_len_invalid`` (:issue:`3316`, :file:`dissectors/packet-tcp.c`)
-   * -
-     - ``dpkt``
-     - it is read and built silently, as ``TCP.unpack`` keeps the options as
-       raw octets (:file:`dpkt/tcp.py`)
-   * -
-     - ``scapy``
-     - it is read and built silently, as ``TCPOptionsField.m2i`` keeps an option
-       ``TCPOptions`` does not name as octets (:file:`scapy/layers/inet.py`)
-   * - TCP, an MP_TCPRST option's ``U``, ``V`` and ``W`` flags,
-       :meth:`TCP._read_mptcp_tcprst
-       <pcapkit.protocols.transport.tcp.protocol.TCP._read_mptcp_tcprst>`
-     - unset
-     - one set warns on a parse and is refused on a construction
-       (:rfc:`8684#section-3.6`)
-   * -
-     - ``wireshark``
-     - it is read and built silently, as ``dissect_tcpopt_mptcp`` reads the
-       flags with ``tcp_option_mptcp_tcprst_flags`` and flags none
-       (:file:`dissectors/packet-tcp.c`)
    * -
      - ``dpkt``
      - it is read and built silently, as ``TCP.unpack`` keeps the options as
@@ -912,6 +923,8 @@ Mimic Mode Tables
    :no-value:
 
 .. autofunction:: pcapkit.protocols.transport.tcp.mimic.option_length_mimic
+
+.. autofunction:: pcapkit.protocols.transport.tcp.mimic.capable_keeps_octets
 
 .. rubric:: Footnotes
 

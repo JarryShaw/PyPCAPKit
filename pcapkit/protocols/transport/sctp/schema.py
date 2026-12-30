@@ -1334,13 +1334,15 @@ class Chunk(EnumSchema[Enum_Chunk]):
     type: 'Enum_Chunk' = EnumField(length=1, namespace=Enum_Chunk)
     #: Chunk flags, whose meaning depends on the chunk type; a sender zeroes those of
     #: each chunk type below, which defines none (:rfc:`9260#section-3.2`,
-    #: :rfc:`3758#section-3.2`, :rfc:`4820#section-3`, :rfc:`8260#section-2.3.1`).
+    #: :rfc:`3758#section-3.2`, :rfc:`4820#section-3`, :rfc:`8260#section-2.3.1`,
+    #: :rfc:`4895#section-5.1`, :rfc:`6525#section-3.1`).
     flags: 'bytes' = BytesField(length=1, rule=must_be_zero(where=lambda pkt: pkt['type'] in (
         Enum_Chunk.Initiation, Enum_Chunk.Initiation_Acknowledgement, Enum_Chunk.Selective_Acknowledgement,
         Enum_Chunk.Heartbeat_Request, Enum_Chunk.Heartbeat_Acknowledgement, Enum_Chunk.Shutdown,
         Enum_Chunk.Shutdown_Acknowledgement, Enum_Chunk.Operation_Error, Enum_Chunk.State_Cookie,
         Enum_Chunk.Cookie_Acknowledgement, Enum_Chunk.Forward_TSN, Enum_Chunk.Padding_Chunk,
-        Enum_Chunk.I_FORWARD_TSN,
+        Enum_Chunk.I_FORWARD_TSN, Enum_Chunk.Authentication_Chunk, Enum_Chunk.Re_configuration_Chunk,
+        Enum_Chunk.Address_Configuration_Change_Chunk, Enum_Chunk.Address_Configuration_Acknowledgment,
     )))
     #: Chunk length, excluding any trailing padding.
     length: 'int' = UInt16Field()

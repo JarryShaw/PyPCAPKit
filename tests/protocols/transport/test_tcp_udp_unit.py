@@ -592,6 +592,7 @@ class TCPUDPUnitTests(unittest.TestCase):
             rkey=2,
             dl_len=None,
             checksum=None,
+            data=None,
         )
         self.assertEqual(proto._make_mode_mp(Option.Multipath_TCP, capable).rkey, 2)
         self.assertEqual(proto._make_mptcp_unknown(
@@ -990,7 +991,7 @@ class TCPUDPUnitTests(unittest.TestCase):
 
         capable_with_receiver = mark(
             MPTCPCapable(test={'subtype': MPTCPOption.MP_CAPABLE.value, 'version': 0},
-                         flags={'req': 0, 'ext': 1, 'deny_join': 0, 'reserved': 0, 'hsa': 0}, skey=1, rkey=2),
+                         flags={'req': 0, 'ext': 0, 'deny_join': 0, 'reserved': 0, 'hsa': 0}, skey=1, rkey=2),
             20,
             MPTCPOption.MP_CAPABLE,
         )

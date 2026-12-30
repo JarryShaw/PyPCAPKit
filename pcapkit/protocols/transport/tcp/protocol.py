@@ -61,6 +61,7 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
 from pcapkit.corekit.schema.value_rules import check_rules
+from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import _forwards_keywords
 from pcapkit.protocols.schema import Schema
@@ -120,7 +121,7 @@ from pcapkit.protocols.transport.tcp.data import Timestamps as Data_Timestamps
 from pcapkit.protocols.transport.tcp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.tcp.data import UserTimeout as Data_UserTimeout
 from pcapkit.protocols.transport.tcp.data import WindowScale as Data_WindowScale
-from pcapkit.protocols.transport.tcp.mimic import MIMIC_RULES
+from pcapkit.protocols.transport.tcp.mimic import MIMIC_RULES, capable_keeps_octets
 from pcapkit.protocols.transport.tcp.schema import CC as Schema_CC
 from pcapkit.protocols.transport.tcp.schema import MPTCPDSS as Schema_MPTCPDSS
 from pcapkit.protocols.transport.tcp.schema import SACK as Schema_SACK
@@ -173,6 +174,7 @@ from pcapkit.protocols.transport.tcp.schema import WindowScale as Schema_WindowS
 from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -186,6 +188,7 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
 
     from pcapkit.corekit.enum import EnumRegistry
+    from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.transport.tcp.data import ENOSuboption as Data_ENOSuboption
@@ -506,6 +509,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
          where each was read as octets (:issue:`2987`).
        * The experimental options, kinds 253 and 254, split off their ExID
          (:rfc:`6994`), where each was read as octets (:issue:`2987`).
+       * An MP_CAPABLE option with ``B`` set keeps the octets after its flags
+         as ``data``, where its keys were read, except under ``wireshark``
+         (:ref:`mimic-mode-tcp`, :issue:`4392`).
 
     """
 
@@ -2196,19 +2202,37 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         Raises:
             ProtocolError: If length is above ``24``, the longest of the
-                lengths :rfc:`8684#section-3.1` defines; one below it is the
-                option list's to report (:issue:`3258`). Parsed on its own, a
-                subtype the cut left as zero, this one's, bounds no length.
+                lengths :rfc:`8684#section-3.1` defines, unless the octets after
+                the flags are kept as ``data``; one below it is the option list's
+                to report (:issue:`3258`).
+                Parsed on its own, a subtype the cut left as zero, this one's,
+                bounds no length.
+
+        Warns:
+            ProtocolWarning: If ``B``, which a sender clears, is set, on a parse
+                or a rebuild; refused on a construction (see
+                :func:`~pcapkit.utilities.conformance.nonconforming`).
 
         .. versionchanged:: 1.12.1
 
            A subtype the cut left as zero bounds no length (:issue:`3830`).
 
+        .. versionchanged:: 1.13.0
+
+           ``B`` set is warned of, and refused on a construction, and the octets
+           after the flags, whose layout :rfc:`8684#section-3.1` leaves to a later
+           specification, are kept as ``data`` (:issue:`4392`).
+
         """
         # NOTE: :rfc:`8684` section 3.1 defines the lengths 4, 12, 20, 22 and 24, and the schema's
-        # field conditions follow from them, so the option list reports one between them (#3258).
-        if schema.length > 24 and not cut_on_its_own(schema, 'test'):
+        # field conditions follow from them, so the option list reports one between them (#3258);
+        # with B set, it defines no layout after the flags, which the schema then keeps as octets (#4392).
+        octets = capable_keeps_octets(schema.flags['ext'])
+        if schema.length > 24 and not octets and not cut_on_its_own(schema, 'test'):
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
+        if schema.flags['ext']:
+            report(f'{self.alias}: [OptNo {schema.kind}] {schema.subtype}: invalid flags: B set',
+                   verdict=engine_verdict(MIMIC_RULES.mptcp_capable_ext))
 
         data = Data_MPTCPCapable(
             kind=Enum_Option.Multipath_TCP,  # type: ignore[arg-type]
@@ -2222,10 +2246,11 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 reserved=schema.flags['reserved'],
                 hsa=bool(schema.flags['hsa']),
             ),
-            skey=schema.skey if schema.length > 4 else None,
-            rkey=schema.rkey if schema.length > 12 else None,
-            dl_len=schema.dl_len if schema.length > 20 else None,
-            checksum=schema.checksum if schema.length > 22 else None,
+            skey=schema.skey if schema.length > 4 and not octets else None,
+            rkey=schema.rkey if schema.length > 12 and not octets else None,
+            dl_len=schema.dl_len if schema.length > 20 and not octets else None,
+            checksum=schema.checksum if schema.length > 22 and not octets else None,
+            data=schema.data if octets else None,
         )
         return data
 
@@ -2603,28 +2628,17 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             ProtocolError: If the length is above 4;
                 one below it is the option list's to report (:issue:`3258`).
 
-        Warns:
-            ProtocolWarning: If the ``U``, ``V`` or ``W`` flag, which a sender
-                must clear, is set, on a parse or a rebuild; refused on a
-                construction (see :func:`~pcapkit.utilities.conformance.nonconforming`).
-
         .. versionadded:: 1.13.0
 
         """
         if schema.length > 4:
             raise ProtocolError(f'{self.alias}: [OptNo {schema.kind}] invalid format')
 
-        reserved = schema.test['reserved']
-        if reserved:
-            # NOTE: ``dissect_tcpopt_mptcp`` reads the flags unflagged, and dpkt and Scapy keep the option as octets.
-            report(f'{self.alias}: [OptNo {schema.kind}] {schema.subtype}: invalid flags: U, V or W set '
-                   f'({reserved:#05b})', verdict=engine_verdict(MIMIC_RULES.mptcp_tcprst))
-
         data = Data_MPTCPSubflowReset(
             kind=Enum_Option.Multipath_TCP,  # type: ignore[arg-type]
             length=schema.length,
             subtype=schema.subtype,
-            reserved=reserved,
+            reserved=schema.test['reserved'],
             transient=bool(schema.test['transient']),
             reason=schema.reason,
         )
@@ -3839,16 +3853,20 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                             flag_deny_join: 'bool' = False,
                             flag_reserved: 'int' = 0,
                             flag_hsa: 'bool' = False,
-                            skey: 'Optional[int]' = 0,
-                            rkey: 'Optional[int]' = 0,
+                            skey: 'Optional[int] | NoValueType' = NO_VALUE,
+                            rkey: 'Optional[int] | NoValueType' = NO_VALUE,
                             dl_len: 'Optional[int]' = None,
                             checksum: 'Optional[bytes]' = None,
+                            data: 'Optional[bytes]' = None,
                             **kwargs: 'Any') -> 'Schema_MPTCPCapable':
         """Make multipath TCP capable option.
 
         Each field is present only if every field before it is, which selects
         one of the five :rfc:`8684` section 3.1 lengths: 4 (``skey=None``), 12
         (``rkey=None``), 20 (``dl_len=None``), 22 (``checksum=None``) or 24.
+        With ``B`` set, where the reader keeps the octets after the flags as
+        ``data`` (:func:`~pcapkit.protocols.transport.tcp.mimic.capable_keeps_octets`),
+        ``data`` takes their place instead, so the option reads back as built.
 
         Args:
             subtype: MPTCP subtype
@@ -3861,18 +3879,24 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             flag_reserved: reserved flags (``D`` to ``G``)
             flag_hsa: use of HMAC-SHA1 (version 0) or HMAC-SHA256
                 (version 1) flag
-            skey: option sender's key
-            rkey: option receiver's key
+            skey: option sender's key, ``0`` if not given, unless ``data``
+                takes its place
+            rkey: option receiver's key, as ``skey``
             dl_len: data-level length
             checksum: checksum
+            data: octets after the flags, in place of the fields above, with
+                ``flag_ext`` set; ``b''`` if not given there
             **kwargs: arbitrary keyword arguments
 
         Returns:
             Constructed option schema.
 
         Raises:
-            ProtocolError: If a field is given without the field before it, or
-                does not fit its width.
+            ProtocolError: If ``flag_ext`` is set and no engine mimicked reads
+                it (see :func:`~pcapkit.utilities.conformance.nonconforming`); if
+                a field is given without the field before it, or does not fit
+                its width; or if ``data`` is given where the reader reads the
+                fields above, or one of them where it keeps ``data``.
 
         .. versionchanged:: 1.10.1
 
@@ -3881,6 +3905,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            nests them without the ``flag_`` prefix, so a rebuild from its fields keeps
            them; a value given under both names raises
            :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`3602`).
+
+        .. versionchanged:: 1.13.0
+
+           Takes ``data``, in place of the keys, where the reader keeps it with
+           ``B`` set, and refuses a key there; ``data`` is refused where the
+           reader reads the keys (:issue:`4392`).
 
         """
         if opt is not None:
@@ -3894,9 +3924,35 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             rkey = opt.rkey
             dl_len = opt.dl_len
             checksum = opt.checksum
+            # NOTE: Empty octets are as no ``data``: with none after the flags there is no layout to keep,
+            # so a Length 4 option with B set replays under every engine, whichever read it; any other
+            # value is checked as given (#4392).
+            data = None if opt.data == b'' else opt.data
+
+        # NOTE: A construction is refused B set first where no engine reads it, rather than the layout it
+        # would take; a rebuild's is the reader's to warn of (#4392).
+        if flag_ext and constructing.get() == 'fields':
+            report(f'{self.alias}: [OptNo {Enum_Option.Multipath_TCP}] {int(subtype)}: invalid flags: B set',
+                   verdict=engine_verdict(MIMIC_RULES.mptcp_capable_ext))
 
         names = ('skey', 'rkey', 'dl_len', 'checksum')
-        fields = (skey, rkey, dl_len, checksum)
+        # NOTE: A construction takes what the reader reads back: ``data`` with B set, unless the engine
+        # mimicked reads the keys there, as with B clear (#4392).
+        if not capable_keeps_octets(flag_ext):
+            if data is not None:
+                why = 'the engine mimicked reads the keys after the flags' if flag_ext else 'flag_ext is False'
+                raise ProtocolError(f'{self.alias}: [OptNo {Enum_Option.Multipath_TCP}] invalid data: '
+                                    f'must be None when {why}, not {data!r}')
+            fields = (0 if skey is NO_VALUE else cast('Optional[int]', skey),
+                      0 if rkey is NO_VALUE else cast('Optional[int]', rkey), dl_len, checksum)
+        else:
+            for name, value in zip(names, (skey, rkey, dl_len, checksum)):
+                if value is not NO_VALUE and value is not None:
+                    raise ProtocolError(f'{self.alias}: [OptNo {Enum_Option.Multipath_TCP}] invalid {name}: '
+                                        f'must be None when data takes its place, not {value!r}')
+            fields = (None, None, None, None)
+            data = b'' if data is None else data
+        skey, rkey, dl_len, checksum = fields
         present = fields.index(None) if None in fields else len(fields)
         for index in range(present, len(fields)):
             if fields[index] is not None:
@@ -3908,8 +3964,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         return Schema_MPTCPCapable(
             kind=cast('Enum_Option', Enum_Option.Multipath_TCP),
             # NOTE: :rfc:`8684` section 3.1 gives MP_CAPABLE as 4, 12, 20, 22
-            # or 24 octets, by how many of the fields above are present.
-            length=(4, 12, 20, 22, 24)[present],
+            # or 24 octets, by how many of the fields above are present, and
+            # no layout after the flags with B set, which ``data`` then holds.
+            length=(4, 12, 20, 22, 24)[present] if data is None else 4 + len(data),
             test={
                 'subtype': subtype.value,
                 'version': self._make_uint(version, bits=4, name=f'{where} version'),
@@ -3925,6 +3982,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             rkey=None if rkey is None else self._make_uint(rkey, bits=64, name=f'{where} rkey'),
             dl_len=None if dl_len is None else self._make_uint(dl_len, bits=16, name=f'{where} dl_len'),
             checksum=None if checksum is None else self._make_octets(checksum, size=2, name=f'{where} checksum'),
+            data=data,
         )
 
     @_forwards_keywords
