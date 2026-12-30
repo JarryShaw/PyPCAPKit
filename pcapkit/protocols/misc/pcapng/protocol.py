@@ -218,7 +218,6 @@ from pcapkit.protocols.misc.pcapng.schema import ZigBeeNWKKey as Schema_ZigBeeNW
 from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_held
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
@@ -1454,7 +1453,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
         if declared % 4:
             report(f'PCAP-NG: [Block {schema.type}] block length {declared} is not a multiple of 4',
                    verdict=engine_verdict(MIMIC_RULES.block_length))
-            if config.MIMIC in ('wireshark', 'scapy'):
+            if engine_verdict(MIMIC_RULES.unaligned_padding) is not None:
                 extent += pad_length(declared, 4)
         self._type = schema.type
 
@@ -6648,7 +6647,8 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
             return None
 
         padded = declared + pad_length(declared, 4)
-        rounded = config.MIMIC in ('wireshark', 'scapy')
+        layout = engine_verdict(MIMIC_RULES.unaligned_padding)
+        rounded = layout is not None
         kind = int.from_bytes(head[:4], order)
         if not rounded and (kind in self.SHORT_PACKET_TYPES and declared < BLOCK_MINIMUM[kind]
                             or declared < self.SHORT_HEADER_TYPES.get(kind, 0)):
@@ -6662,7 +6662,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         # NOTE: The trailing copy grows as a C ``uint32_t`` does, so it cannot outgrow its field.
         trailer = int.from_bytes(octets[-4:], order)
-        if config.MIMIC == 'wireshark':
+        if layout == 'read':
             body, trailer = octets[8:-4], trailer + pad_length(trailer, 4)
         else:
             body, trailer = octets[8:declared - 4] + bytes(padded - declared), trailer + padded - declared

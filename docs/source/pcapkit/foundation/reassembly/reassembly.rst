@@ -136,3 +136,15 @@ Type Variables
    :type: pcapkit.corekit.infoclass.Info
 
    Buffer data structure.
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.foundation.reassembly.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.foundation.reassembly.mimic.MIMIC_RULES
+   :no-value:
+
+.. autofunction:: pcapkit.foundation.reassembly.mimic._line_up

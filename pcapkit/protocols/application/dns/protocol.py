@@ -1634,7 +1634,8 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
            (:issue:`3379`).
 
         """
-        name, end = read_compressed_name(message, pos, Data_Name, alias=self.alias)
+        name, end = read_compressed_name(message, pos, Data_Name, alias=self.alias,
+                                         verdict=engine_verdict(MIMIC_RULES.name_text))
         if limit is not None and end > limit:
             raise ProtocolError(f'{self.alias}: invalid format: domain name runs past the record data')
         return name, end

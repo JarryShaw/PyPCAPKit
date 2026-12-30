@@ -61,6 +61,8 @@ MIMIC_RULES = RuleSet(
     Rule(Enum_Option.Client_NDI, 'wireshark', 'accept'),
     Rule(Enum_Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection),
     Rule('domain_name', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    # A Domain Search name, as Wireshark's ``expand_dns_name`` reads it.
+    Rule('domain_name_text', 'wireshark', 'expand'),
 )
 
 

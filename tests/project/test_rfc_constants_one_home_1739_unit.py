@@ -137,6 +137,7 @@ READERS = (
     ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'pcapkit.corekit.const.ip_header', 'IPV6_HEADER_LEN'),
     ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'pcapkit.corekit.const.ip_header',
      'IPV6_NEXT_HEADER_OFFSET'),
+    ('pcapkit/foundation/reassembly/mimic.py', 'pcapkit.corekit.const.ip_header', 'IPV6_HEADER_LEN'),
     ('pcapkit/protocols/internet/ipv6/protocol.py', 'pcapkit.corekit.const.ip_header', 'IP_MAX_LENGTH'),
     ('pcapkit/dumpkit/pcap.py', 'pcapkit.corekit.const.capture', 'RESOLUTION'),
     ('pcapkit/protocols/misc/pcap/header/protocol.py', 'pcapkit.corekit.const.capture',
@@ -265,7 +266,7 @@ NOT_A_COPY = {
         'an if_tsoffset option: 4 octets of header and 8 of value',
     ('pcapkit/foundation/engines/scapy.py', 'options[4:12]'):
         'the 8-octet value of an if_tsoffset option',
-    ('pcapkit/foundation/reassembly/ipv6/reassembly.py', 'info.header[4:6]'):
+    ('pcapkit/foundation/reassembly/mimic.py', 'info.header[4:6]'):
         "the fixed IPv6 header's Payload Length field, octets 4 to 6 (:rfc:`8200#section-3`), "
         'not the Next Header offset',
     ('pcapkit/foundation/registry/protocols/link.py', '0 <= code <= 65535'):

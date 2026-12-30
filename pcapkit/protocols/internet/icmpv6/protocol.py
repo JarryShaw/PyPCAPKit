@@ -323,7 +323,7 @@ def _read_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
         where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if no_ipv6_pseudo(context):
+    if no_ipv6_pseudo(context, verdict=engine_verdict(MIMIC_RULES.ipv4_pseudo)):
         return ChecksumStatus.NO_PSEUDO_HEADER
     return Cover(octets)
 
@@ -343,7 +343,7 @@ def _make_cover(layer: 'ICMPv6', octets: 'bytes', schema: 'Schema_ICMPv6',  # py
         :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if no_ipv6_pseudo(context):
+    if no_ipv6_pseudo(context, verdict=engine_verdict(MIMIC_RULES.ipv4_pseudo)):
         return None
     return Cover(octets)
 

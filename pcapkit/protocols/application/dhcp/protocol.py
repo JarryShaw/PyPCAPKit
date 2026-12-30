@@ -990,7 +990,8 @@ class DHCP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  
         names = []  # type: list[Data_DomainName]
         pos = 0
         while pos < len(data):
-            name, pos = read_compressed_name(data, pos, Data_DomainName, alias=self.alias)
+            name, pos = read_compressed_name(data, pos, Data_DomainName, alias=self.alias,
+                                             verdict=engine_verdict(MIMIC_RULES.domain_name_text))
             names.append(name)
         return Data_DomainSearch(names=tuple(names))
 

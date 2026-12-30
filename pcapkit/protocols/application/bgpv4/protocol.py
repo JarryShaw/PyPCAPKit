@@ -134,7 +134,6 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.mimic import MIMIC_RULES, _as_read, _wireshark_as_width
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -1168,9 +1167,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             # two, as AS numbers are of four only where both speakers advertise it (RFC 6793 s4).
             width = 2
         elif width is None:
-            # NOTE: ``dissect_bgp_path_attr`` has ``heuristic_as2_or_4_from_as_path`` guess for
-            # each AS_PATH, not once for an UPDATE.
-            width = _wireshark_as_width(data) if config.MIMIC == 'wireshark' else None
+            width = _wireshark_as_width(data) if engine_verdict(MIMIC_RULES.as_path_width) == 'guess' else None
             if width is None or _as_path_segments(data, width) is None:
                 if _lays_out(data, 2) or _lays_out(data, 4):
                     return data
@@ -1269,15 +1266,13 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
                 (:rfc:`7606#section-7.7`, :rfc:`6793#section-6`).
 
         """
+        layout = engine_verdict(MIMIC_RULES.aggregator_width)
         if code == Enum_PathAttribute.AS4_AGGREGATOR:
             width = 4  # type: Optional[int]
-        elif config.MIMIC == 'scapy':
-            # NOTE: ``BGPPAAggregator`` reads a ``ShortField``, whatever ``use_2_bytes_asn`` is.
+        elif layout == 'short':
             width = 2
         else:
-            # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR by its own length, whatever
-            # the ``bgp_asn_len`` preference or the AS_PATH.
-            width = None if config.MIMIC == 'wireshark' else self._asn_length
+            width = None if layout == 'own' else self._asn_length
         # NOTE: A width left unsettled is the one its Length gives, of a two- or four-octet AS number.
         self._check_bgp_size(self._bgp_name('Attribute', code), data,
                              ((6, 8), True) if width is None else (width + 4, True))
@@ -1799,10 +1794,9 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             if width != 4 or isinstance(width, bool):
                 raise ProtocolError(f'{self.alias}: {name} invalid AS number length: {width!r}, not 4')
         else:
-            # NOTE: Where no preference sets it, Wireshark guesses the width of each AS_PATH, so
-            # each is built at its own, as ``_read_attr_as_path`` reads it.
+            guess = engine_verdict(MIMIC_RULES.as_path_width) == 'guess'
             width = self._make_bgp_width(data.get('asn_length'), name,
-                                         record=config.MIMIC != 'wireshark' or self._bgp_context_width() is not None)
+                                         record=not guess or self._bgp_context_width() is not None)
 
         out = bytearray()
         for segment in self._bgp_sequence(data.get('segments', ()), f'{name} segments', entries=True):
@@ -1896,10 +1890,8 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             if width != 4 or isinstance(width, bool):
                 raise ProtocolError(f'{self.alias}: {name} invalid AS number length: {width!r}, not 4')
         else:
-            # NOTE: Wireshark and Scapy read an AGGREGATOR at a width of its own, not the
-            # message's, as ``_read_attr_aggregator`` does under them.
             width = self._make_bgp_width(data.get('asn_length'), name,
-                                         record=config.MIMIC not in ('wireshark', 'scapy'))
+                                         record=engine_verdict(MIMIC_RULES.aggregator_width) is None)
         asn = self._make_uint(data.get('asn', 0), bits=8 * width, name=f'{name} AS number')
         address = parse_ip_address(data.get('address', 0), f'{self.alias}: {name} address', version=4)
         return asn.to_bytes(width, 'big') + address.packed
@@ -2479,9 +2471,9 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         if self._asn_length is not None:
             return self._asn_length
         width = self._bgp_context_width()
-        if width is not None or config.MIMIC == 'wireshark':
+        if width is not None or engine_verdict(MIMIC_RULES.as_path_width) == 'guess':
             return width
-        if config.MIMIC == 'scapy':
+        if engine_verdict(MIMIC_RULES.asn_width) == 'short':
             return 2
 
         widths = [2, 4]

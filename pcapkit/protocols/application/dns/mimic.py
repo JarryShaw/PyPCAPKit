@@ -40,4 +40,7 @@ MIMIC_RULES = RuleSet(
     Rule('name_length', ('wireshark', 'scapy'), 'accept'),
     Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
     Rule('name_length', 'dpkt', 'refuse'),
+    # A name ``expand_dns_name`` reads, which takes a pointer to 4 octets past its own first octet
+    # as looping, and shows no text for that name nor for one over 255 octets.
+    Rule('name_text', 'wireshark', 'expand'),
 )

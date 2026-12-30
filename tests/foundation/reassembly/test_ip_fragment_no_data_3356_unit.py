@@ -124,6 +124,7 @@ class TestAnEmptyFragment(unittest.TestCase):
         from pcapkit.foundation.reassembly.ip.data import Packet
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _carries_no_data
 
         base = cut(v6=False, num=1, fo=8, mf=True, payload=b'', declared=0)
         # NOTE: ``(ihl, tl, held)``; a Total Length below the header's is ``_below_header``'s.
@@ -132,25 +133,26 @@ class TestAnEmptyFragment(unittest.TestCase):
                                        (20, 0, 0): True, (20, 0, 1): False}.items():
             with self.subTest(v6=False, ihl=ihl, tl=tl, held=held):
                 info = Packet(base.bufid, 1, 8, ihl, True, tl, bytes(ihl), bytearray(held), base.timestamp)
-                self.assertIs(IPv4()._carries_no_data(info), empty)  # pylint: disable=protected-access
+                self.assertIs(_carries_no_data(IPv4(), info), empty)
         extension = b'\x11\x00' + bytes(6)  # an 8-octet extension header, Hdr Ext Len 0
         for (declared, held, ext), empty in {(0, 0, b''): True, (1, 1, b''): False, (8, 8, b''): False,
                                              (0, 4, b''): True, (0, 0, extension): True,
                                              (1, 1, extension): False}.items():
             with self.subTest(v6=True, declared=declared, held=held, extension=bool(ext)):
                 info = cut(v6=True, num=1, fo=8, mf=True, payload=bytes(held), declared=declared, extension=ext)
-                self.assertIs(IPv6()._carries_no_data(info), empty)  # pylint: disable=protected-access
+                self.assertIs(_carries_no_data(IPv6(), info), empty)
 
     def test_a_header_too_short_to_read(self) -> None:
         from pcapkit.foundation.reassembly.ip.data import Packet
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _carries_no_data
 
         whole_ = cut(v6=True, num=1, fo=8, mf=True, payload=b'', declared=0)
         for held, empty in ((0, True), (8, False)):
             with self.subTest(held=held):
                 info = Packet(whole_.bufid, 1, 8, 4, True, 4 + held, whole_.header[:4], bytearray(held),
                               whole_.timestamp)
-                self.assertIs(IPv6()._carries_no_data(info), empty)  # pylint: disable=protected-access
+                self.assertIs(_carries_no_data(IPv6(), info), empty)
 
     def test_leaving_one_out_is_logged(self) -> None:
         with self.assertLogs('pcapkit.foundation.reassembly.ip.reassembly', level='DEBUG') as logs:

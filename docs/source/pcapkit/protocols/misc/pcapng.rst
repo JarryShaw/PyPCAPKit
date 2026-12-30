@@ -426,7 +426,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - it is read silently and built, as ``RawPcapNgReader._read_block_shb``
        skips the field (:file:`scapy/utils.py`)
    * - PCAP-NG, an option's or NRB record's Length,
-       :func:`~pcapkit.protocols.misc.pcapng.schema.area_length_mimic`
+       :func:`~pcapkit.protocols.misc.pcapng.mimic.area_length_mimic`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>`, the Length padded to 4 octets, in every block's area
        (draft-ietf-opsawg-pcapng-06 section 3.5)
@@ -512,6 +512,13 @@ Header Schemas
    :data:`pcapkit.corekit.const.capture.GENERIC_BLOCK_MINIMUM`,
    :data:`pcapkit.corekit.const.capture.BLOCK_MINIMUM` and
    :data:`pcapkit.corekit.const.capture.DEFAULT_RESOLUTION` (:issue:`2883`).
+
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.misc.pcapng.schema.area_length_mimic``, no longer
+   defined or documented there; import
+   :func:`pcapkit.protocols.misc.pcapng.mimic.area_length_mimic`
+   (:issue:`4338`).
 
 .. autoclass:: pcapkit.protocols.misc.pcapng.schema.PCAPNG
    :members:
@@ -837,7 +844,6 @@ shared with the PCAP frame header and documented in
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.held_body
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_option
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.option_length
-.. autofunction:: pcapkit.protocols.misc.pcapng.schema.area_length_mimic
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.value_length
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.declared_option
 .. autofunction:: pcapkit.protocols.misc.pcapng.schema.bounded_area
@@ -1131,6 +1137,8 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.misc.pcapng.mimic.MIMIC_RULES
    :no-value:
+
+.. autofunction:: pcapkit.protocols.misc.pcapng.mimic.area_length_mimic
 
 .. rubric:: Footnotes
 

@@ -33,7 +33,6 @@ origin, using the :rfc:`791` procedure described in :doc:`index`.
    .. automethod:: _detect_conflicts
    .. automethod:: _find_overlap
    .. automethod:: _find_dropped
-   .. automethod:: _line_up
 
 Data Models
 -----------

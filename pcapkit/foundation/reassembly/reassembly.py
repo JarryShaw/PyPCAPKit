@@ -16,10 +16,11 @@ import abc
 import math
 from typing import TYPE_CHECKING, Generic, Type, TypeVar, cast
 
+from pcapkit.foundation.reassembly.mimic import MIMIC_RULES
 from pcapkit.protocols.misc.raw.protocol import Raw
 from pcapkit.protocols.protocol import ProtocolBase
-from pcapkit.utilities import config
 from pcapkit.utilities.callbacks import run_callbacks
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import FieldValueError, UnsupportedCall
 from pcapkit.utilities.logging import get_logger
 from pcapkit.utilities.pickle import ReduceAsProtocol2
@@ -560,9 +561,7 @@ class ReassemblyBase(ReduceAsProtocol2, Generic[_PT, _DT, _IT, _BT], metaclass=R
         self._flag_c = False
 
         if timeout is None:
-            # NOTE: Wireshark's reassembly tables (#3224) and Scapy's defragmenters
-            # (#3257) abandon no buffer by time.
-            timeout = math.inf if config.MIMIC in ('wireshark', 'scapy') else self.__timeout__
+            timeout = math.inf if engine_verdict(MIMIC_RULES.expiry) == 'never' else self.__timeout__
         elif timeout < 0:
             raise FieldValueError(f'{type(self).__name__}: reassembly timeout must not be '
                                   f'negative, got {timeout!r}')

@@ -104,6 +104,7 @@ EXPECTED = {
         'haad_addresses': [((), {'wireshark': 'refuse', 'scapy': 'accept'})],
         'cp_code': [((), {'wireshark': 'accept', 'dpkt': 'accept'})],
         'cps_identifier': [((), {'wireshark': 'accept'})],
+        'ipv4_pseudo': [((), {'wireshark': 'accept'})],
         'mra_interval': [((), {'wireshark': 'accept', 'scapy': 'accept'})],
         'fmipv6_subtype': [((), {'wireshark': 'accept'})],
         'ilnp_locators': [((), {'wireshark': 'accept'})],

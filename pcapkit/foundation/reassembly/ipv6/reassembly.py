@@ -19,10 +19,7 @@ from pcapkit.foundation.reassembly.ip.reassembly import IP
 from pcapkit.protocols.internet.ipv6.protocol import IPv6 as IPv6_Protocol
 
 if TYPE_CHECKING:
-    from ipaddress import IPv6Address
-
     from pcapkit.const.reg.transtype import TransType
-    from pcapkit.foundation.reassembly.ip.data import Packet
 
 __all__ = ['IPv6']
 
@@ -255,53 +252,3 @@ class IPv6(IP):
 
         """
         return max(length - IPV6_HEADER_LEN, 0)
-
-    def _cut_short(self, info: 'Packet[IPv6Address]') -> 'bool':
-        """Tell whether the capture holds fewer of a fragment's octets than its header declares.
-
-        The adapters derive ``tl`` from the octets captured, so the fragment's
-        length is read from the Payload Length in ``header``: every octet after
-        the fixed header (:rfc:`8200#section-3`), less the unfragmentable part's
-        extension headers and the 8-octet Fragment header
-        (:rfc:`8200#section-4.5`). A Payload Length of 0 declares nothing, so
-        no cut shows there.
-
-        Args:
-            info: :term:`info` record of the fragment.
-
-        Returns:
-            Whether the capture cut the fragment short, which
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
-            out of reassembly, as Wireshark's ``ipv6_reassemble_do`` does
-            (:issue:`3288`).
-
-        """
-        if len(info.header) < IPV6_HEADER_LEN:
-            return False
-        declared = int.from_bytes(info.header[4:6], 'big') - self._header_overhead(info.ihl) - 8
-        return len(info.payload) < declared
-
-    def _carries_no_data(self, info: 'Packet[IPv6Address]') -> 'bool':
-        """Tell whether a fragment carries no octet of data.
-
-        As for :meth:`_cut_short`, the length is read from the Payload Length
-        in ``header``, so one that counts no octet past the unfragmentable
-        part's extension headers and the 8-octet Fragment header
-        (:rfc:`8200#section-4.5`) declares no data. That includes a Payload
-        Length of 0, which Wireshark takes as it stands, presuming no TSO for
-        IPv6 by default, so it reads no octet past the fixed header. A header
-        too short to read leaves the octets captured as the data.
-
-        Args:
-            info: :term:`info` record of the fragment.
-
-        Returns:
-            Whether the fragment carries no data, which
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
-            out of reassembly, as Wireshark's ``dissect_fraghdr`` reassembles
-            one only while ``frag_plen`` is above 0 (:issue:`3356`).
-
-        """
-        if len(info.header) < IPV6_HEADER_LEN:
-            return not info.payload
-        return int.from_bytes(info.header[4:6], 'big') <= self._header_overhead(info.ihl) + 8

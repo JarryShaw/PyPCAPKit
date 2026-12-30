@@ -810,4 +810,7 @@ MIMIC_RULES = RuleSet(
         'CGAOption', 'SignatureOption', 'TimestampOption', 'TrustAnchorOption', 'CertificateOption',
         'AddressRegistrationOption', 'SixLoWPANContextOption', 'CryptoIDParametersOption', 'NDPSignatureOption',
     }),
+    # A checksum over IPv4's pseudo-header, where IPv6's alone defines it, as Wireshark's
+    # dissectors sum the IPv4 addresses in its place (#4160, #4175).
+    Rule('ipv4_pseudo', 'wireshark', 'accept'),
 )
