@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
 """declared extent field class"""
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple, cast
 
 from aenum import StrEnum
 
 from pcapkit.corekit.enum import EnumLookup
-from pcapkit.corekit.fields.misc import PayloadField
+from pcapkit.corekit.fields.collections import OptionField
+from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
+                                         SwitchField)
 from pcapkit.utilities.exceptions import SchemaError
 
 if TYPE_CHECKING:
     from typing import Callable, Literal, Optional, Type
 
+    from pcapkit.corekit.fields.field import FieldBase
     from pcapkit.protocols.schema import Schema
 
 __all__ = ['Covers', 'Extent', 'TrailerBlock']
@@ -31,6 +34,9 @@ class Covers(EnumLookup, StrEnum):
     PACKET = 'packet'
     #: The fields after it, each sized by it.
     PAYLOAD = 'payload'
+    #: The rest of the packet after a fixed header, which leaves only the payload
+    #: sized by it.
+    REST = 'rest'
 
 
 class TrailerBlock(NamedTuple):
@@ -70,8 +76,10 @@ class Extent:
         field: Name of the Length field, which counts octets.
         covers: What the Length counts, a :class:`Covers` member or its value:
             :attr:`Covers.PACKET`, the header and its payload, which leaves
-            only the payload sized by it; or :attr:`Covers.PAYLOAD`, the fields
-            after it, each sized by it.
+            only the payload sized by it; :attr:`Covers.PAYLOAD`, the fields
+            after it, each sized by it; or :attr:`Covers.REST`, the rest of the
+            packet after a fixed header, which leaves only the payload sized by
+            it.
         minimum: Fewest octets the Length declares; the header for
             :attr:`Covers.PACKET`.
         trailing: The :class:`TrailerBlock` records a specification places
@@ -109,7 +117,7 @@ class Extent:
         #: before those it counts varies in length.
         origin: 'Optional[int]'
 
-    def __init__(self, field: 'str', covers: 'Covers | Literal["packet", "payload"]',
+    def __init__(self, field: 'str', covers: 'Covers | Literal["packet", "payload", "rest"]',
                  minimum: 'int', trailing: 'tuple[TrailerBlock, ...]' = ()) -> 'None':
         if not isinstance(field, str):
             raise TypeError(f'Extent: field must be a str, not {field!r}')
@@ -118,7 +126,7 @@ class Extent:
         try:
             member = Covers(covers)
         except ValueError:
-            raise ValueError(f'Extent: covers must be packet or payload, not {covers!r}') from None
+            raise ValueError(f'Extent: covers must be packet, payload or rest, not {covers!r}') from None
         if not isinstance(minimum, int) or isinstance(minimum, bool):
             raise TypeError(f'Extent: minimum must be an int, not {minimum!r}')
         if minimum < 0:
@@ -190,6 +198,30 @@ class Extent:
                 setattr(owner, key, field)
             field._sized_by = self.field  # pylint: disable=protected-access
         before = [] if self.covers is Covers.PACKET else [fields[key] for key in names[:names.index(sized[0])]]
-        fixed = all(getattr(field, '_length_callback', None) is None for field in before)
-        self.origin = sum(field.length for field in before) if fixed else None
+        widths = [_width(field) for field in before]
+        self.origin = None if None in widths else sum(cast('list[int]', widths))
         owner.__extent__ = self  # type: ignore[attr-defined]
+
+
+def _width(field: 'FieldBase') -> 'Optional[int]':
+    """Octets a field takes from the data whatever the packet, or :data:`None` where they vary.
+
+    No field class says whether its width is fixed: a wrapper hides its field's
+    length callback, and a text field sized by one reports a placeholder width.
+    So each wrapper is read as :meth:`~pcapkit.protocols.schema.Schema.unpack`
+    reads it.
+
+    Args:
+        field: A field of the schema, as declared.
+
+    """
+    # NOTE: A forward match peeks, and the read rewinds over it.
+    if isinstance(field, ForwardMatchField):
+        return 0
+    # NOTE: Present, chosen, or rewound to its end-of-list marker, per packet.
+    if isinstance(field, (ConditionalField, OptionField, SwitchField)):
+        return None
+    if getattr(field, '_length_callback', None) is not None:
+        return None
+    length = field.length
+    return length if length >= 0 else None

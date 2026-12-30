@@ -10,6 +10,11 @@ a block a specification places in the trailer. :class:`Extent` is no
 field itself: it puts the trailer's :class:`~pcapkit.corekit.fields.misc.PayloadField`
 in the schema.
 
+The trailer starts where the Length's extent ends, counted from the first octet it
+counts: the packet's start for :attr:`Covers.PACKET`, the end of the Length for
+:attr:`Covers.PAYLOAD`, and the end of a fixed header for :attr:`Covers.REST`, as an
+IPv6 Payload Length counts (:rfc:`8200#section-3`).
+
 .. versionadded:: 1.13.0
 
 .. autoclass:: pcapkit.corekit.fields.extent.Extent
