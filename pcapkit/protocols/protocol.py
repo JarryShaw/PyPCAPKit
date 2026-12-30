@@ -2630,7 +2630,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         gives only its octets, the header made is read instead. Each payload the
         rebuild parses again is read as cut where its ``__short_read__`` records
         it, as a cut no layer bounds was told only by the frame's lengths
-        (:issue:`4101`).
+        (:issue:`4101`). A trailer its parse read behind a link layer's pad, as
+        ``__padded_to__`` records, is read against that pad again (:issue:`4323`).
 
         Args:
             data: Protocol data.
@@ -2695,6 +2696,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         if extent is not None:
             keywords.setdefault(extent.name, data.get(extent.name, b''))
         _check_construction_keywords(klass, keywords, strict=False)
+        # NOTE: A trailer its parse read behind a link layer's pad is read so again, as no carrier hands it on (#4323).
+        padded_to = data.get('__padded_to__')
+        if padded_to is not None:
+            keywords['padded_to'] = padded_to
 
         self = klass.__new__(klass)
         # NOTE: For the call alone; ``pack`` cuts back by it (#2703). A cut header is read at

@@ -19,8 +19,8 @@ class Data(Info):
     """Base class for data models.
 
     The ``__next_name__``, ``__next_type__``, ``__short_read__``,
-    ``__short_width__``, ``__short_missing__``, ``__framing__`` and
-    ``__declared__`` keys are metadata, listed in
+    ``__short_width__``, ``__short_missing__``, ``__framing__``,
+    ``__declared__`` and ``__padded_to__`` keys are metadata, listed in
     :attr:`~pcapkit.corekit.infoclass.Info.__included__` and
     :attr:`~pcapkit.corekit.infoclass.Info.__excluded__`.
     :meth:`Protocol.from_data <pcapkit.protocols.protocol.Protocol.from_data>`
@@ -30,7 +30,9 @@ class Data(Info):
     against the octets the sixth records. An option's data
     holds the seventh where its Length disagrees with its fields, and another
     structure's where a length in it does; a rebuild writes those octets
-    (:mod:`pcapkit.corekit.schema.declared_length`).
+    (:mod:`pcapkit.corekit.schema.declared_length`). A layer rebuilt on its own
+    reads its trailer against the link-layer pad the eighth records, as its parse
+    inside the frame did (:func:`~pcapkit.corekit.schema.extent.keep_trailer`).
 
     :meth:`to_dict` carries them, so ``from_data(info.to_dict())`` rebuilds as
     ``from_data(info)`` does; the dumpers and ``repr`` leave them out. A capture
@@ -48,10 +50,10 @@ class Data(Info):
 
     #: Metadata keys that :meth:`to_dict` carries, for a rebuild to read.
     __included__ = ['__next_name__', '__next_type__', '__short_read__', '__short_width__', '__short_missing__',
-                    '__framing__', '__declared__']
+                    '__framing__', '__declared__', '__padded_to__']
     #: Metadata keys that ``repr``, ``str`` and the dumps leave out.
     __excluded__ = ['__next_name__', '__next_type__', '__short_read__', '__short_width__', '__short_missing__',
-                    '__framing__', '__declared__']
+                    '__framing__', '__declared__', '__padded_to__']
 
     if TYPE_CHECKING:
         #: Next field name, i.e., the name of the payload field.
@@ -82,6 +84,10 @@ class Data(Info):
         #: :envvar:`PCAPKIT_MIMIC` value; see
         #: :func:`~pcapkit.corekit.schema.declared_length.check_declared`.
         __declared__: 'bytes'
+        #: Octets, from the layer's start, a link layer padded its payload to, where
+        #: the layer kept a trailer behind it; present only then. A rebuild on its
+        #: own counts its trailer's zero octets within them as pad (:issue:`4323`).
+        __padded_to__: 'int'
 
 
 class Protocol(Data):

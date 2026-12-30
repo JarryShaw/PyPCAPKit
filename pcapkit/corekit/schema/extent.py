@@ -81,8 +81,10 @@ def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
     The trailer is kept only when it holds octets, so a key in the data says
     there were some. Its octets past those its blocks place, as :func:`placed`
     counts them, warn, unless they are zero and end within ``padded_to``. A
-    layer rebuilt on its own, as by ``EAPOL.from_data``, has no carrier to hand
-    it ``padded_to``, so its zero pad warns.
+    layer parsed on its own has no carrier to hand it ``padded_to``, so its zero
+    pad warns. One given it records it as ``__padded_to__`` beside the trailer,
+    which ``from_data`` hands its rebuild on its own, so that rebuild reads the
+    pad as its parse did.
 
     Args:
         schema: The schema just parsed.
@@ -112,6 +114,10 @@ def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
     data.__update__([
         (extent.name, octets),
     ])
+    if padded_to is not None:
+        data.__update__([
+            ('__padded_to__', padded_to),
+        ])
 
     rest = octets[placed(schema):]
     if rest and padded_to is not None:
