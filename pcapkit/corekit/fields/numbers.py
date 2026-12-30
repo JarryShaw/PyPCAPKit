@@ -176,6 +176,9 @@ class NumberField(Field[int], Generic[_T]):
 
     """
 
+    #: A value rule checks its value as an integer (:issue:`4323`).
+    _checks_as = 'int'
+
     __length__ = None  # type: Optional[int]
     __template__ = None  # type: Optional[str]
     __signed__ = None  # type: Optional[bool]

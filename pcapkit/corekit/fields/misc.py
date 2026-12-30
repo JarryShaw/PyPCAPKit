@@ -22,6 +22,7 @@ __all__ = [
 if TYPE_CHECKING:
     from typing import IO, Any, Callable, Literal, Optional, Self, Type
 
+    from pcapkit.corekit.schema.value_rules import MustBeZero
     from pcapkit.corekit.sentinels import NoValueType
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
@@ -32,13 +33,13 @@ _TP = TypeVar('_TP', bound='ProtocolBase')
 _TN = TypeVar('_TN', bound='NoValueType')
 _TF = TypeVar('_TF', bound='FieldBase')
 
-#: The attributes of the cut policy a field was given itself; see
+#: The attributes of the cut policy and the value rule a field was given itself; see
 #: :class:`~pcapkit.corekit.fields.field.FieldBase`.
-_POLICY = ('_on_cut', '_sized_by', '_refused')
+_POLICY = ('_on_cut', '_sized_by', '_refused', '_rule')
 
 
 def _hand_on(wrapper: 'FieldBase', field: '_TF') -> '_TF':
-    """Give the field a wrapper yields the cut policy the wrapper was given itself.
+    """Give the field a wrapper yields the cut policy and value rule the wrapper was given itself.
 
     Args:
         wrapper: The wrapping field, as declared.
@@ -115,6 +116,9 @@ class ConditionalField(FieldBase[_TC]):
 
     """
 
+    #: A value rule checks the field it wraps (:issue:`4323`).
+    _checks_as = 'wrap'
+
     @property
     def name(self) -> 'str':
         """Field name."""
@@ -169,6 +173,11 @@ class ConditionalField(FieldBase[_TC]):
     def refused(self) -> 'Optional[Callable[[Any, dict[str, Any]], bool]]':
         """Whether the layer refuses the value read; its own check, else its field's."""
         return vars(self).get('_refused', self._field.refused)
+
+    @property
+    def rule(self) -> 'Optional[MustBeZero]':
+        """The value rule the field holds to; its own, else its field's."""
+        return vars(self).get('_rule', self._field.rule)
 
     @property
     def field(self) -> 'FieldBase[_TC]':
@@ -448,6 +457,11 @@ class SwitchField(FieldBase[_TC]):
 
     """
 
+    #: A value rule is refused on it and on the fields it selects, as
+    #: :func:`~pcapkit.corekit.schema.value_rules.check_rules` checks no field a
+    #: selection yields (:issue:`4323`).
+    _checks_as = 'select'
+
     @property
     def name(self) -> 'str':
         """Field name."""
@@ -510,9 +524,18 @@ class SwitchField(FieldBase[_TC]):
         This method will return a new instance of :class:`SwitchField`
         instead of updating the current instance.
 
+        Raises:
+            TypeError: If the field selected declares a value rule, which
+                :func:`~pcapkit.corekit.schema.value_rules.check_rules` would not
+                check (:issue:`4323`).
+
         """
         new_self = self.__copy__()
-        new_self._field = _hand_on(self, new_self._selector(packet)(packet))
+        selected = new_self._selector(packet)(packet)
+        if selected.rule is not None:
+            raise TypeError(f'{type(self).__name__}: the {type(selected).__name__} it selects '
+                            'declares a value rule, which no selection holds')
+        new_self._field = _hand_on(self, selected)
         new_self._field.name = self.name
         return new_self
 
@@ -890,7 +913,17 @@ class ForwardMatchField(FieldBase[_TC]):
     Args:
         field: Field to forward match.
 
+    Raises:
+        TypeError: If ``field`` declares a value rule, which
+            :func:`~pcapkit.corekit.schema.value_rules.check_rules` would not
+            check (:issue:`4323`).
+
     """
+
+    #: A value rule is refused on it and on the field it matches, as
+    #: :func:`~pcapkit.corekit.schema.value_rules.check_rules` checks no field a
+    #: selection yields (:issue:`4323`).
+    _checks_as = 'select'
 
     @property
     def name(self) -> 'str':
@@ -939,6 +972,9 @@ class ForwardMatchField(FieldBase[_TC]):
 
     def __init__(self, field: 'FieldBase[_TC]') -> 'None':
         #self._name = '<forward_match>'
+        if field.rule is not None:
+            raise TypeError(f'{type(self).__name__}: {type(field).__name__} declares a value rule, '
+                            'which no selection holds')
         self._field = field
 
     def __call__(self, packet: 'dict[str, Any]') -> 'Self':

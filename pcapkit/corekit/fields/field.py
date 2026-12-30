@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from pcapkit.corekit.io import _read_stream
 from pcapkit.corekit.schema.short_read import cut_at
+from pcapkit.corekit.schema.value_rules import MustBeZero
 from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
@@ -253,10 +254,12 @@ class FieldMeta(abc.ABCMeta, Generic[_T]):
     :attr:`FieldBase.sized_by` and :attr:`FieldBase.refused` (:issue:`3890`). A
     class whose own ``__init__`` takes ``refused``, as
     :class:`~pcapkit.corekit.fields.misc.RefusableSchemaField`'s does, is given it.
+    They take a value rule as ``rule``, kept as :attr:`FieldBase.rule`
+    (:issue:`4323`).
 
     .. versionchanged:: 1.13.0
 
-       Fields take the keywords of a cut policy.
+       Fields take the keywords of a cut policy, and a value rule.
 
     """
 
@@ -266,9 +269,11 @@ class FieldMeta(abc.ABCMeta, Generic[_T]):
         cls._takes_refused = 'refused' in inspect.signature(cls.__init__).parameters
 
     def __call__(cls, *args: 'Any', on_cut: 'Optional[Literal["keep", "refuse"]]' = None,
-                 sized_by: 'Optional[str]' = None, **kwargs: 'Any') -> 'Any':
+                 sized_by: 'Optional[str]' = None, rule: 'Optional[MustBeZero]' = None, **kwargs: 'Any') -> 'Any':
         if on_cut not in (None, 'keep', 'refuse'):
             raise ValueError(f'on_cut must be keep or refuse, not {on_cut!r}')
+        if rule is not None and not isinstance(rule, MustBeZero):
+            raise TypeError(f'rule must be a must_be_zero() rule, not {type(rule).__name__}')
         refused = None if cls._takes_refused else kwargs.pop('refused', None)
         field = super().__call__(*args, **kwargs)
         # NOTE: Only what was given is kept on the field, so a wrapper given none reports its field's.
@@ -278,6 +283,9 @@ class FieldMeta(abc.ABCMeta, Generic[_T]):
             field._sized_by = sized_by
         if refused is not None:
             field._refused = refused
+        if rule is not None:
+            rule.bind(field)
+            field._rule = rule
         return field
 
 
@@ -307,6 +315,11 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
     _on_cut: 'Literal["keep", "refuse"]' = 'keep'
     _sized_by: 'Optional[str]' = None
     _refused: 'Optional[Callable[[Any, dict[str, Any]], bool]]' = None
+    _rule: 'Optional[MustBeZero]' = None
+    #: What a value rule checks the value as, by
+    #: :meth:`~pcapkit.corekit.schema.value_rules.MustBeZero.bind`: ``'wrap'`` by
+    #: the field wrapped, ``'select'`` never; :data:`None` where it cannot.
+    _checks_as: 'Optional[Literal["int", "bytes", "bits", "wrap", "select"]]' = None
 
     @property
     def on_cut(self) -> 'Literal["keep", "refuse"]':
@@ -347,6 +360,18 @@ class FieldBase(Generic[_T], metaclass=FieldMeta):
 
         """
         return self._refused
+
+    @property
+    def rule(self) -> 'Optional[MustBeZero]':
+        """The value rule the field holds to, or :data:`None` for none.
+
+        :func:`~pcapkit.corekit.schema.value_rules.check_rules` reports a value
+        that breaks it.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return self._rule
 
     @property
     def name(self) -> 'str':
