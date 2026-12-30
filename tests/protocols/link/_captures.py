@@ -49,8 +49,8 @@ class RebuildMixin(_Base):
 
         for data in (layer.info, layer.info.to_dict()):
             with self.subTest(layer=type(layer).__name__, data=type(data).__name__), warnings.catch_warnings():
-                # NOTE: A layer rebuilt on its own has no carrier to hand it ``padded_to``, so its
-                # zero pad warns where the parse was quiet; the parse's own warnings are the test's (#4323).
+                # NOTE: A trailer but the pad its parse recorded warns again on its rebuild; the parse's
+                # own warnings are the test's (#4323).
                 warnings.simplefilter('ignore', TrailerWarning)
                 rebuilt = type(layer).from_data(data)
                 self.assertEqual(rebuilt.data.hex(), layer.data.hex())

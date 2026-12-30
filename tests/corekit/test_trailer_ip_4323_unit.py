@@ -92,6 +92,26 @@ class TestIPv4Trailer(unittest.TestCase):
         _, messages = self.parse(Ethernet, eth(ipv4(trailer=b'\0' * 13 + b'\1')))
         self.assertEqual(messages, [self.warned(14)] * 2)
 
+    def test_rebuilt_alone_as_parsed(self) -> None:
+        from pcapkit.protocols.internet.ipv4 import IPv4
+        from pcapkit.protocols.link.ethernet import Ethernet
+        from pcapkit.utilities.warnings import TrailerWarning
+
+        # NOTE: Rebuilt alone, the pad its parse recorded stays quiet, and the rest warns again.
+        for trailer, count in ((b'\0' * 14, None), (b'\0' * 40, 26), (b'\0' * 13 + b'\1', 14)):
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore', TrailerWarning)
+                layer = Ethernet(eth(ipv4(trailer=trailer)))['IPv4']
+            for data in (layer.info, layer.info.to_dict()):
+                with self.subTest(trailer=trailer.hex(), data=type(data).__name__):
+                    with warnings.catch_warnings(record=True) as caught:
+                        warnings.simplefilter('always')
+                        rebuilt = IPv4.from_data(data)
+                    self.assertEqual((rebuilt.data, rebuilt.info), (ipv4(trailer=trailer), layer.info))
+                    self.assertEqual([str(item.message) for item in caught
+                                      if issubclass(item.category, TrailerWarning)],
+                                     [] if count is None else [self.warned(count)])
+
     def test_tso_leaves_no_trailer(self) -> None:
         from pcapkit.protocols.internet.ipv4 import IPv4
 
