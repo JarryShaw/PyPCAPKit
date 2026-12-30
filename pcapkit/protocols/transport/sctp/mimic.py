@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.sctp.parameter import Parameter as Enum_Parameter
 from pcapkit.corekit.schema.padding import pad_length
+from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
     from typing import Literal, Optional
@@ -22,7 +23,18 @@ if TYPE_CHECKING:
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['chunk_length_mimic', 'parameter_length_mimic', 'heartbeat_parameter_length_mimic', 'cause_length_mimic']
+__all__ = ['MIMIC_RULES',
+           'chunk_length_mimic', 'parameter_length_mimic', 'heartbeat_parameter_length_mimic', 'cause_length_mimic']
+
+#: The engines' rules for SCTP. Each reads a chunk's, chunk entry's or error cause's
+#: reserved bits set silently (``'reserved'``): Wireshark's ``dissect_sctp_chunk``,
+#: ``dissect_data_chunk``, ``dissect_i_forward_tsn_chunk`` and
+#: ``dissect_invalid_stream_identifier_cause`` show them with no expert info, DPKT's
+#: ``Chunk`` keeps them as octets, and Scapy 2.8.0's chunks read them as fields or
+#: causes and entries as octets or parameters (:issue:`4323`).
+MIMIC_RULES = RuleSet(
+    Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+)
 
 
 def _overruns(item: 'Schema', mismatch: 'LengthMismatch', bound: 'int') -> 'bool':

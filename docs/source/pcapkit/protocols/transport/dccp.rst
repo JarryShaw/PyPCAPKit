@@ -153,6 +153,24 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        payload of protocol 33 as ``Raw``, through
        ``Packet.default_payload_class`` and ``ipv6nhcls``
        (:file:`scapy/packet.py`, :file:`scapy/layers/inet6.py`)
+   * - DCCP, a Reserved field set, :meth:`DCCP.read
+       <pcapkit.protocols.transport.dccp.protocol.DCCP.read>`
+     - unset
+     - it is read on and warned of, rebuilt as read, and refused on
+       construction: the ``Res`` bits, the octet ahead of a 48-bit Sequence
+       Number and the Acknowledgement Number Subheader's, each where the packet
+       holds it, as a sender zeroes them (:rfc:`4340#section-5.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_dccp`` reads them as the
+       hidden ``dccp.res1``, ``dccp.res2`` and ``dccp.ack_res``, with no expert
+       info (:file:`dissectors/packet-dccp.c`)
+   * -
+     - ``dpkt``
+     - as unset, since DPKT reads no DCCP (:file:`dpkt/ip.py`)
+   * -
+     - ``scapy``
+     - as unset, since Scapy has no DCCP layer (:file:`scapy/packet.py`)
 
 Header Schemas
 --------------

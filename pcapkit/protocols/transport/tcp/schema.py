@@ -783,15 +783,15 @@ class CorruptionExperienced(Option, code=Enum_Option.Corruption_experienced):
 class QuickStartResponse(Option, code=Enum_Option.Quick_Start_Response):
     """Header schema for TCP quick start response option."""
 
-    #: Flags.
-    flags: 'QuickStartFlags' = BitField(length=1, namespace={
+    #: Flags, and the ``Resv.`` bits :rfc:`4782#section-4.2` reserves.
+    flags: 'QuickStartFlags' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'reserved': (0, 4),
         'rate': (4, 4),
     })
     #: TTL difference.
     diff: 'int' = UInt8Field()
-    #: QS nonce.
-    nonce: 'QuickStartNonce' = BitField(length=4, namespace={
+    #: QS nonce, and the ``R`` bits :rfc:`4782#section-4.2` reserves, reported as the nonce's.
+    nonce: 'QuickStartNonce' = BitField(length=4, rule=must_be_zero(mask=0x3), namespace={
         'nonce': (0, 30),
         'reserved': (30, 2),
     })
@@ -977,8 +977,8 @@ class MPTCPJoin(MPTCP, code=Enum_MPTCPOption.MP_JOIN):  # register as a placehol
 class MPTCPJoinSYN(MPTCPJoin):
     """Header schema for Multipath TCP join option for ``SYN`` connection."""
 
-    #: Subtype and flags.
-    test: 'MPTCPSubtypeJoin' = BitField(length=1, namespace={
+    #: Subtype and flags, the Reserved bits a sender zeroes (:rfc:`8684#section-3.2`).
+    test: 'MPTCPSubtypeJoin' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 3),
         'backup': (7, 1),
@@ -998,8 +998,8 @@ class MPTCPJoinSYN(MPTCPJoin):
 class MPTCPJoinSYNACK(MPTCPJoin):
     """Header schema for Multipath TCP join option for ``SYN/ACK`` connection."""
 
-    #: Subtype and flags.
-    test: 'MPTCPSubtypeJoin' = BitField(length=1, namespace={
+    #: Subtype and flags, the Reserved bits a sender zeroes (:rfc:`8684#section-3.2`).
+    test: 'MPTCPSubtypeJoin' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 3),
         'backup': (7, 1),
@@ -1019,8 +1019,8 @@ class MPTCPJoinSYNACK(MPTCPJoin):
 class MPTCPJoinACK(MPTCPJoin):
     """Header schema for Multipath TCP join option for ``ACK`` connection."""
 
-    #: Subtype and reserved.
-    test: 'MPTCPSubtype' = BitField(length=2, namespace={
+    #: Subtype, and the Reserved bits a sender zeroes (:rfc:`8684#section-3.2`).
+    test: 'MPTCPSubtype' = BitField(length=2, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 12),
     })
@@ -1035,13 +1035,13 @@ class MPTCPJoinACK(MPTCPJoin):
 class MPTCPDSS(MPTCP, code=Enum_MPTCPOption.DSS):
     """Header schema for Multipath TCP DSS option."""
 
-    #: Subtype and reserved.
-    test: 'MPTCPSubtype' = BitField(length=1, namespace={
+    #: Subtype, and Reserved bits a sender zeroes (:rfc:`8684#section-3.3`).
+    test: 'MPTCPSubtype' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'subtype': (0, 4),
         'reserved': (4, 4),
     })
-    #: Flags.
-    flags: 'MPTCPDSSFlags' = BitField(length=1, namespace={
+    #: Flags, and the rest of those Reserved bits, reported as the flags'.
+    flags: 'MPTCPDSSFlags' = BitField(length=1, rule=must_be_zero(mask=0xE0), namespace={
         'reserved': (0, 3),
         'F': (3, 1),
         'm': (4, 1),

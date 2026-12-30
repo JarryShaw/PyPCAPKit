@@ -80,11 +80,15 @@ def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismat
 #: (``'exp_wide_data'``), which DPKT, Scapy and unset refuse. Each reads a
 #: Reserved bit of the header set silently (``'reserved'``): ``dissect_tcp`` as
 #: ``tcp.flags.res``, with no expert info, DPKT's ``TCP`` as ``_rsv`` and Scapy
-#: 2.8.0's as ``reserved`` (:issue:`4323`). The rest choose a layout, as their
-#: comments say.
+#: 2.8.0's as ``reserved`` (:issue:`4323`), and an option's set silently
+#: (``'option_reserved'``): ``dissect_tcpopt_qs`` masks a Quick-Start Response's
+#: off, ``dissect_tcpopt_mptcp`` a Multipath TCP option's or shows them with no
+#: expert info, and DPKT's ``parse_opts`` and Scapy's ``TCPOptionsField`` keep
+#: either option as octets. The rest choose a layout, as their comments say.
 MIMIC_RULES = RuleSet(
     Rule('scps', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('option_reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('eno', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('mptcp_tcprst', ('wireshark', 'dpkt', 'scapy'), 'accept'),
     Rule('accecn_length', 'wireshark', 'flag'),

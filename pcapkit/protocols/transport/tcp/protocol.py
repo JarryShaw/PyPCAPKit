@@ -721,13 +721,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 data holds. Parsed on its own, the end of the data is a cut and
                 the short read's, whose rebuild cuts back to it (:issue:`2880`),
                 inside an option too (:issue:`3830`). On a construction, if a
-                Reserved bit is set (:rfc:`9293#section-3.1`), unless the engine
+                Reserved bit is set (:rfc:`9293#section-3.1`), or an option's
+                (:meth:`_read_tcp_options`), unless the engine
                 :data:`~pcapkit.utilities.config.MIMIC` names accepts it
                 (:ref:`mimic-mode-tcp`).
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, a Reserved bit is
-                set, unless that engine accepts it.
+                set, the header's or an option's, unless that engine accepts it.
 
         .. versionchanged:: 1.12.1
 
@@ -737,8 +738,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         .. versionchanged:: 1.13.0
 
-           A Reserved bit set is warned of, and refused on a construction
-           (:issue:`4323`).
+           A Reserved bit set, the header's or an option's, is warned of, and
+           refused on a construction (:issue:`4323`).
 
         """
         if length is None:
@@ -868,8 +869,8 @@ class TCP(Transport[Data_TCP, Schema_TCP],
                 (:issue:`2287`), a numeric field does not fit its width,
                 ``checksum`` is not two octets, or the options with their
                 padding run past the 40 octets a Data Offset leaves them; or if
-                ``reserved`` is nonzero, unless the engine
-                :data:`~pcapkit.utilities.config.MIMIC` names accepts a
+                ``reserved`` or an option's Reserved bit is nonzero, unless the
+                engine :data:`~pcapkit.utilities.config.MIMIC` names accepts a
                 Reserved bit set (:ref:`mimic-mode-tcp`, :issue:`4323`).
 
         .. versionchanged:: 1.5.0
@@ -1079,7 +1080,14 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         Raises:
             ProtocolError: If the options run past ``size``, the Length of the
-                one the data ends inside counted if read whole.
+                one the data ends inside counted if read whole. On a
+                construction, if an option's Reserved bit is set, unless the
+                engine :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-tcp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, an option's Reserved
+                bit is set, unless that engine accepts it.
 
         .. versionchanged:: 1.10.0
 
@@ -1094,6 +1102,12 @@ class TCP(Transport[Data_TCP, Schema_TCP],
            The data of the option the data ends inside keeps the octets captured
            for the rebuild to write, one cut before its Length included, which
            was refused (:issue:`3830`).
+
+        .. versionchanged:: 1.13.0
+
+           An option's Reserved bit set, a Quick-Start Response's
+           (:rfc:`4782#section-4.2`) or a Multipath TCP option's (:rfc:`8684`),
+           is warned of, and refused on a construction (:issue:`4323`).
 
         """
         counter = 0                   # length of read option list
@@ -1110,6 +1124,9 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             else:
                 meth = name[0]
 
+            # NOTE: An option is a nested schema, so its reserved bits are checked here (#4323).
+            check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.option_reserved),
+                        tag=f'[OptNo {kind}] ')
             data = meth(schema, options=options)
 
             # NOTE: The option the data ends inside rebuilds as the octets captured, not as its maker writes the zeros

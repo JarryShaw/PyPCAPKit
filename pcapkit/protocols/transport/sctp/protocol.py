@@ -51,6 +51,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, declared_octets, keep_declared
 from pcapkit.corekit.schema.short_read import record_cut, record_frame_cut
+from pcapkit.corekit.schema.value_rules import check_rules
 from pcapkit.protocols.data import Data
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
@@ -125,6 +126,7 @@ from pcapkit.protocols.transport.sctp.data import \
     UnresolvableAddressCause as Data_UnresolvableAddressCause
 from pcapkit.protocols.transport.sctp.data import \
     UserInitiatedAbortCause as Data_UserInitiatedAbortCause
+from pcapkit.protocols.transport.sctp.mimic import MIMIC_RULES
 from pcapkit.protocols.transport.sctp.schema import SCTP as Schema_SCTP
 from pcapkit.protocols.transport.sctp.schema import AbortChunk as Schema_AbortChunk
 from pcapkit.protocols.transport.sctp.schema import CookieACKChunk as Schema_CookieACKChunk
@@ -197,6 +199,7 @@ from pcapkit.protocols.transport.sctp.schema import \
     UserInitiatedAbortCause as Schema_UserInitiatedAbortCause
 from pcapkit.protocols.transport.sctp.schema import keep_raw, padded_length, reported_octets
 from pcapkit.protocols.transport.transport import Transport
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
@@ -975,7 +978,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
                 (:issue:`2287`), ``vtag`` does not fit 32 bits, ``chksum`` is
                 not four octets, a chunk's type is a name, a :obj:`bool`, or a
                 code the 8-bit type field cannot carry (:issue:`2594`), or a
-                chunk maker rejects its chunk.
+                chunk maker rejects its chunk; or if a chunk's reserved bit is
+                set, unless the engine :data:`~pcapkit.utilities.config.MIMIC`
+                names accepts it (:ref:`mimic-mode-sctp`, :issue:`4323`).
 
         Note:
             There is no ``payload`` argument: SCTP carries its user data in the
@@ -1246,7 +1251,14 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Raises:
             ProtocolError: If a raw chunk given to :meth:`make` is not a whole
                 chunk. Parsed, its octets would fall to the trailer rather than
-                to the chunk list, so it is rejected (:issue:`1468`).
+                to the chunk list, so it is rejected (:issue:`1468`). On a
+                construction, if a chunk's reserved bit is set, unless the engine
+                :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-sctp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a chunk's reserved bit
+                is set, unless that engine accepts it.
 
         .. versionchanged:: 1.10.0
 
@@ -1254,6 +1266,13 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            warns of, is read from its fields rather than refused, and its data
            keeps the octets the Length declares for the rebuild to write, through
            :func:`_keep_read` (:issue:`3258`).
+
+        .. versionchanged:: 1.13.0
+
+           A chunk's reserved bit set, in its flags (:rfc:`9260#section-3.2`), an
+           I-DATA's Reserved (:rfc:`8260#section-2.1`) or an I-FORWARD-TSN entry's
+           (:rfc:`8260#section-2.3.1`), is warned of, and refused on a
+           construction (:issue:`4323`).
 
         """
         chunks = OrderedMultiDict()  # type: Chunks
@@ -1265,6 +1284,9 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
 
             code = schema.type
             name = self._lookup_registry(self.__chunk__, code)
+            # NOTE: A chunk is a nested schema, so its reserved bits are checked here (#4323).
+            check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved),
+                        tag=f'[Chunk {code}] ')
 
             if isinstance(name, str):
                 meth_name = f'_read_chunk_{name}'
@@ -2105,7 +2127,25 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Parsed chunk data.
 
+        Raises:
+            ProtocolError: On a construction, if an entry's Reserved bit is set,
+                unless the engine :data:`~pcapkit.utilities.config.MIMIC` names
+                accepts it (:ref:`mimic-mode-sctp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, an entry's Reserved bit
+                is set, unless that engine accepts it.
+
+        .. versionchanged:: 1.13.0
+
+           An entry's Reserved set (:rfc:`8260#section-2.3.1`) is warned of, and
+           refused on a construction (:issue:`4323`).
+
         """
+        # NOTE: An entry is a schema nested in its chunk, so its reserved bits are checked here (#4323).
+        for entry in schema.streams:
+            check_rules(entry, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved),
+                        tag=f'[Chunk {schema.type}] ')
         return Data_IForwardTSNChunk(
             type=schema.type,
             length=schema.length,
@@ -4884,6 +4924,15 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
         Returns:
             Extracted SCTP error causes.
 
+        Raises:
+            ProtocolError: On a construction, if a cause's reserved bit is set,
+                unless the engine :data:`~pcapkit.utilities.config.MIMIC` names
+                accepts it (:ref:`mimic-mode-sctp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a cause's reserved bit
+                is set, unless that engine accepts it.
+
         .. versionchanged:: 1.10.0
 
            An item whose Length disagrees with its fields, which the list warns
@@ -4891,12 +4940,21 @@ class SCTP(Transport[Data_SCTP, Schema_SCTP],
            than refused, and its data keeps the octets the Length declares for
            the rebuild to write, through :func:`_keep_read` (:issue:`3259`).
 
+        .. versionchanged:: 1.13.0
+
+           An Invalid Stream Identifier cause's Reserved set
+           (:rfc:`9260#section-3.3.10.1`) is warned of, and refused on a
+           construction (:issue:`4323`).
+
         """
         causes = OrderedMultiDict()  # type: Causes
 
         for schema in schemas:
             code = schema.code
             name = self._lookup_registry(self.__cause__, code)
+            # NOTE: A cause is a schema nested in its chunk, so its reserved bits are checked here (#4323).
+            check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved),
+                        tag=f'[Cause {code}] ')
 
             if isinstance(name, str):
                 meth_name = f'_read_cause_{name}'

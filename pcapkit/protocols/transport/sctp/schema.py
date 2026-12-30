@@ -21,6 +21,7 @@ from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
+from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.sctp.mimic import (cause_length_mimic, chunk_length_mimic,
                                                     heartbeat_parameter_length_mimic,
@@ -909,8 +910,8 @@ class InvalidStreamIdentifierCause(ErrorCause, code=Enum_CauseCode.Invalid_Strea
 
     #: Stream identifier of the offending DATA chunk.
     stream_id: 'int' = UInt16Field()
-    #: Reserved.
-    reserved: 'bytes' = BytesField(length=2)
+    #: Reserved, which a sender zeroes (:rfc:`9260#section-3.3.10.1`).
+    reserved: 'bytes' = BytesField(length=2, rule=must_be_zero())
     #: Padding.
     padding: 'bytes' = PaddingField(length=padding_length)
 
@@ -1311,8 +1312,8 @@ class IForwardTSNStream(Schema):
 
     #: Stream identifier of the skipped stream.
     stream_id: 'int' = UInt16Field()
-    #: Entry flags.
-    flags: 'IForwardTSNStreamFlags' = BitField(length=2, namespace={
+    #: Entry flags, and the Reserved bits a sender zeroes (:rfc:`8260#section-2.3.1`).
+    flags: 'IForwardTSNStreamFlags' = BitField(length=2, rule=must_be_zero('reserved'), namespace={
         'reserved': (0, 15),
         'U': (15, 1),
     })
@@ -1331,8 +1332,16 @@ class Chunk(EnumSchema[Enum_Chunk]):
 
     #: Chunk type.
     type: 'Enum_Chunk' = EnumField(length=1, namespace=Enum_Chunk)
-    #: Chunk flags, whose meaning depends on the chunk type.
-    flags: 'bytes' = BytesField(length=1)
+    #: Chunk flags, whose meaning depends on the chunk type; a sender zeroes those of
+    #: each chunk type below, which defines none (:rfc:`9260#section-3.2`,
+    #: :rfc:`3758#section-3.2`, :rfc:`4820#section-3`, :rfc:`8260#section-2.3.1`).
+    flags: 'bytes' = BytesField(length=1, rule=must_be_zero(where=lambda pkt: pkt['type'] in (
+        Enum_Chunk.Initiation, Enum_Chunk.Initiation_Acknowledgement, Enum_Chunk.Selective_Acknowledgement,
+        Enum_Chunk.Heartbeat_Request, Enum_Chunk.Heartbeat_Acknowledgement, Enum_Chunk.Shutdown,
+        Enum_Chunk.Shutdown_Acknowledgement, Enum_Chunk.Operation_Error, Enum_Chunk.State_Cookie,
+        Enum_Chunk.Cookie_Acknowledgement, Enum_Chunk.Forward_TSN, Enum_Chunk.Padding_Chunk,
+        Enum_Chunk.I_FORWARD_TSN,
+    )))
     #: Chunk length, excluding any trailing padding.
     length: 'int' = UInt16Field()
 
@@ -1381,8 +1390,8 @@ class UnknownChunk(Chunk):
 class DATAChunk(Chunk, code=Enum_Chunk.Payload_Data):
     """Header schema for SCTP DATA chunks."""
 
-    #: Chunk flags.
-    flags: 'DATAChunkFlags' = BitField(length=1, namespace={
+    #: Chunk flags, and the ``Res`` bits a sender zeroes (:rfc:`9260#section-3.3.1`).
+    flags: 'DATAChunkFlags' = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
         'reserved': (0, 4),
         'I': (4, 1),
         'U': (5, 1),
@@ -1567,8 +1576,8 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
 class AbortChunk(Chunk, code=Enum_Chunk.Abort):
     """Header schema for SCTP ABORT chunks."""
 
-    #: Chunk flags.
-    flags: 'TBitFlags' = BitField(length=1, namespace={
+    #: Chunk flags, and the Reserved bits a sender zeroes (:rfc:`9260#section-3.3.7`).
+    flags: 'TBitFlags' = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
         'reserved': (0, 7),
         'T': (7, 1),
     })
@@ -1668,8 +1677,8 @@ class CookieACKChunk(Chunk, code=Enum_Chunk.Cookie_Acknowledgement):
 class ShutdownCompleteChunk(Chunk, code=Enum_Chunk.Shutdown_Complete):
     """Header schema for SCTP SHUTDOWN COMPLETE chunks."""
 
-    #: Chunk flags.
-    flags: 'TBitFlags' = BitField(length=1, namespace={
+    #: Chunk flags, and the Reserved bits a sender zeroes (:rfc:`9260#section-3.3.13`).
+    flags: 'TBitFlags' = BitField(length=1, rule=must_be_zero(mask=0xFE), namespace={
         'reserved': (0, 7),
         'T': (7, 1),
     })
@@ -1688,8 +1697,8 @@ class IDATAChunk(Chunk, code=Enum_Chunk.Payload_Data_supporting_Interleaving):
 
     """
 
-    #: Chunk flags.
-    flags: 'DATAChunkFlags' = BitField(length=1, namespace={
+    #: Chunk flags, and the ``Res`` bits a sender zeroes (:rfc:`8260#section-2.1`).
+    flags: 'DATAChunkFlags' = BitField(length=1, rule=must_be_zero(mask=0xF0), namespace={
         'reserved': (0, 4),
         'I': (4, 1),
         'U': (5, 1),
@@ -1700,8 +1709,8 @@ class IDATAChunk(Chunk, code=Enum_Chunk.Payload_Data_supporting_Interleaving):
     tsn: 'int' = UInt32Field()
     #: Stream identifier.
     stream_id: 'int' = UInt16Field()
-    #: Reserved.
-    reserved: 'int' = UInt16Field()
+    #: Reserved, which a sender zeroes.
+    reserved: 'int' = UInt16Field(rule=must_be_zero())
     #: Message identifier.
     mid: 'int' = UInt32Field()
     #: Payload protocol identifier, which the field holds on the first

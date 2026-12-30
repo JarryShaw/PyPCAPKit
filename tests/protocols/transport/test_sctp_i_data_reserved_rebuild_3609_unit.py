@@ -15,6 +15,8 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -29,6 +31,10 @@ I_DATA = '40130017' + '00000001' + '0002abcd' + '00000003' + '0000003c' + '61626
 
 class IDATAReservedTests(unittest.TestCase):
     """Both reserved fields of an I-DATA chunk survive a rebuild under the model's names (#3609)."""
+
+    def setUp(self) -> None:
+        # An engine that reads the reserved bits set builds them (#4323).
+        self.enterContext(mimic('wireshark'))
 
     @staticmethod
     def build(chunks: 'list') -> 'str':

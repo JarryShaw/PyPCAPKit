@@ -46,7 +46,7 @@ MH_DISAGREES = ('Field options has an option whose Length disagrees with its fie
 #: refusal under each ``PCAPKIT_MIMIC`` value where the option warned first.
 REFUSED = (
     # NDP Count of Length 9, read on, then one of Length 2, which tshark refuses.
-    ('DCCP', '00500051070000002000000000000001250900000000000000250200', {
+    ('DCCP', '00500051070000000000000000000001250900000000000000250200', {
         'wireshark': 'ProtocolError: DCCP: [Opt 37] invalid length: 2, not 3 to 8',
     }),
     # SCTP_INIT, then a SACK whose Length is short of the Gap Ack Block it counts.
