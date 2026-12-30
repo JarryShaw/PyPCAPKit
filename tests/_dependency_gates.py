@@ -3720,10 +3720,11 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
     (:func:`_imported_files`), counted where its text spells ``own`` (:func:`_spellings`); every one spelling it
     where a relative import, whose package is not known here, ``__import__`` given a ``level`` or a ``fromlist``
     :func:`_fromlist` cannot read, or an import as the module is imported by a name the scan cannot spell or a
-    relative one runs. Any where :func:`_blind` holds and an import or a string
-    (:func:`_string_imports`) reaches this repository, where a module an import runs cannot be read, or, where a
-    module spells ``own``, where one on the way cannot (#4325); so one only a string names, unread, sets nothing
-    where none spells it. An import on the way by a name the scan cannot spell is not followed."""
+    relative one runs, or an import outside any package on the way that :func:`_imported_files` cannot read, one
+    inside a package running any module of it (:func:`_package_files`, #4376). Any where :func:`_blind` holds and an
+    import or a string (:func:`_string_imports`) reaches this repository, where a module an import runs cannot be
+    read, or, where a module spells ``own``, where one on the way cannot (#4325); so one only a string names, unread,
+    sets nothing where none spells it."""
     if own is None:
         return frozenset()
     spelling = _spellings(_tiers.ROOT)
@@ -3773,14 +3774,15 @@ def _others_set(tree: 'ast.Module', own: 'Optional[str]') -> 'frozenset[str]':
         elif (isinstance(node, ast.Constant) and isinstance(node.value, str)
               and re.fullmatch(r'\w+(?:[.:]\w+)*', node.value)):
             roots |= _module_files(tuple(node.value.replace(':', '.').split('.')))
-    todo, seen = sorted(roots), set(roots)
-    while todo and not unread:
+    todo, seen = ([] if unread else sorted(roots)), set(roots)
+    while todo:
         current = todo.pop()
-        found = _imported_files(current)
-        if found is None and not _readable(current):
+        found, complete = _imported_files(current)
+        if not complete and not _readable(current):
             return frozenset({'*'})  # it may set any (#4325)
-        if found is None:
-            continue
+        package = None if complete else _package_files(current)  # as _files_write reads it (#4376)
+        unread |= not complete and package is None
+        found |= package or frozenset()
         todo.extend(found - seen)
         seen |= found
     names = set()  # type: set[str]
@@ -5765,11 +5767,11 @@ def _files_write(paths: 'frozenset[pathlib.Path]') -> 'bool':
     todo, seen = sorted(paths - quiet), set(paths)
     while todo:
         current = todo.pop()
-        found = _imported_files(current)
-        if found is None:
-            found = _package_files(current)
-        if found is None or _own_writes(current):
+        found, complete = _imported_files(current)
+        package = None if complete else _package_files(current)
+        if not complete and package is None or _own_writes(current):
             return True
+        found |= package or frozenset()
         todo.extend(found - seen - quiet)
         seen |= found
     quiet.update(seen)
@@ -5778,9 +5780,9 @@ def _files_write(paths: 'frozenset[pathlib.Path]') -> 'bool':
 
 @functools.lru_cache(maxsize=None)
 def _package_files(path: 'pathlib.Path') -> 'Optional[frozenset[pathlib.Path]]':
-    """Every module of the top-level package of this repository holding ``path``, which an import of a name the scan
-    cannot spell there is read as running any of, beyond DictDumper, as :mod:`pcapkit`'s lazy importers are;
-    :data:`None` for a module outside any package."""
+    """Every module of the top-level package of this repository holding ``path``, which an import there
+    :func:`_imported_files` cannot read is read as running any of, beyond DictDumper, as :mod:`pcapkit`'s lazy
+    importers are; :data:`None` for a module outside any package."""
     try:
         parts = path.relative_to(_tiers.ROOT).parts
     except ValueError:
@@ -5842,20 +5844,34 @@ def _files_under(root: 'pathlib.Path', parts: 'tuple[str, ...]') -> 'frozenset[p
     return frozenset(found)
 
 
+class _Imports(NamedTuple):
+    """What :func:`_imported_files` reads of a module's imports."""
+
+    #: The files of this repository the imports it read run.
+    files: 'frozenset[pathlib.Path]'
+    #: Whether it read every import; an unread one may run any module.
+    complete: 'bool'
+
+
 @functools.lru_cache(maxsize=None)
-def _imported_files(path: 'pathlib.Path') -> 'Optional[frozenset[pathlib.Path]]':
+def _imported_files(path: 'pathlib.Path') -> '_Imports':
     """The files of this repository an import anywhere in the module at ``path`` may run: an ``import``, a
-    ``from`` import, a relative one against its package, and one of :data:`_IMPORTERS` given a string it spells;
-    :data:`None` where it cannot be read, or imports by a name it cannot spell, which may run any."""
+    ``from`` import, a relative one against its package, and one of :data:`_IMPORTERS` given a string it spells,
+    first or as ``name``, for ``__import__`` each name of a ``fromlist`` display under it too, against its package
+    where it is given a ``level`` and ``globals()`` second, as JarryShaw/DictDumper@3c6e2ac and
+    JarryShaw/DictDumper@21fa1d9 read them (#4376). It is not complete where the module cannot be read, imports by
+    a name, ``fromlist`` or ``level`` it cannot spell, or relatively given ``globals()`` by keyword or other
+    globals, gives ``__import__`` ``*`` or ``**``, or a ``fromlist`` holding ``'*'``, which may run any; the files
+    its other imports run, and the module such a call names, are still given."""
     parsed = _parse(path)
     if parsed is None:
-        return None
+        return _Imports(frozenset(), False)
     try:
         package = path.relative_to(_tiers.ROOT).with_suffix('').parts[:-1]
     except ValueError:
         package = ()
     importers = _call_aliases(parsed[1], _IMPORTERS, parsed[0])
-    found = set()  # type: set[pathlib.Path]
+    found, complete = set(), True  # type: set[pathlib.Path], bool
     for node in _walked(parsed[1]):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -5866,12 +5882,38 @@ def _imported_files(path: 'pathlib.Path') -> 'Optional[frozenset[pathlib.Path]]'
             found |= _module_files(base)
             for alias in node.names:
                 found |= _module_files((*base, alias.name))
-        elif isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers) and node.args:
-            named = _spelt(node.args[0], _RAISES)
+        elif isinstance(node, ast.Call) and _tiers.referenced(node.func, _IMPORTERS, importers):
+            named = _spelt(_argument(node, 0, 'name'), _RAISES)
             if named is None or _RAISES in named or named.startswith('.'):
-                return None
-            found |= _module_files(tuple(named.split('.')))
-    return frozenset(found - {path})
+                complete = False
+                continue
+            parts = tuple(part for part in named.split('.') if part)  # ``__import__('', ...)`` names its package
+            found |= _module_files(parts)  # the module it names, however the rest is given
+            if '__import__' not in _tiers.referenced(node.func, _IMPORTERS, importers):
+                continue
+            if any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+                    keyword.arg is None for keyword in node.keywords):
+                complete = False
+                continue
+            level, listed = _argument(node, 4, 'level'), _argument(node, 3, 'fromlist')
+            if level is not None and not (isinstance(level, ast.Constant) and level.value == 0):
+                if not (isinstance(level, ast.Constant) and type(level.value) is int and level.value > 0
+                        and len(node.args) > 1 and isinstance(node.args[1], ast.Call) and not node.args[1].args
+                        and isinstance(node.args[1].func, ast.Name) and node.args[1].func.id == 'globals'):
+                    complete = False
+                    continue
+                parts = (*package[:len(package) - level.value + 1], *parts)
+            found |= _module_files(parts)
+            if listed is None or isinstance(listed, ast.Constant) and not listed.value:
+                continue
+            names = [_spelt(element, _RAISES) for element in listed.elts] if isinstance(
+                listed, (ast.List, ast.Tuple)) else [None]
+            for name in names:
+                if name is None or _RAISES in name or name == '*':
+                    complete = False
+                    continue
+                found |= _module_files((*parts, *name.split('.')))
+    return _Imports(frozenset(found - {path}), complete)
 
 
 #: The modules a module of this repository imports nothing of where a ``getattr`` of it is read as no patcher.
@@ -6658,7 +6700,7 @@ def _others_write(tree: 'ast.Module', own: 'Optional[str]') -> 'bool':
         return False  # most modules run no module of this repository that may set an entry
     spelt = _spellings(_tiers.ROOT)
     for file in sorted(spelt.get(own, frozenset()) | spelt.get('*', frozenset())):
-        if ((_own_writes(file) or _imported_files(file) is None and _package_files(file) is None)
+        if ((_own_writes(file) or not _imported_files(file).complete and _package_files(file) is None)
                 and any(_reaches(path, file) for path in runs.values())):
             return True  # it sets one at import, perhaps the module's
     imports = _imported(tree)
@@ -6726,11 +6768,10 @@ def _reaches(path: 'pathlib.Path', target: 'pathlib.Path') -> 'bool':
         current = todo.pop()
         if current == target:
             return True
-        found = _imported_files(current)
-        if found is None:
-            found = _package_files(current)
-        todo.extend((found or frozenset()) - seen)
-        seen |= found or frozenset()
+        found, complete = _imported_files(current)
+        found |= frozenset() if complete else _package_files(current) or frozenset()
+        todo.extend(found - seen)
+        seen |= found
     return False
 
 
@@ -7673,9 +7714,9 @@ def module_flag_alternatives(path: 'pathlib.Path') -> 'dict[str, tuple[frozenset
 
 
 def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
-    """``HAS_*`` flags this module imports by name at module level, and the path of the module file the import
-    names, dots as slashes, where that import is the flag's one binding there and nothing rebinds it; so one imported
-    relatively, or by name from a package, names no file read."""
+    """``HAS_*`` flags this module imports by name, without ``as``, at module level, and the path of the module file
+    the import names, dots as slashes, where that import is the flag's one binding there and nothing rebinds it; so
+    one imported relatively, or by name from a package, names no file read."""
     parsed = _parse(path)
     if parsed is None:
         return {}
@@ -7692,8 +7733,9 @@ def _flag_imports(path: 'pathlib.Path') -> 'dict[str, str]':
 
 
 def _module_imports(path: 'pathlib.Path') -> 'dict[str, str]':
-    """Names this module binds at module level to another module of the tree, and that module's path, where that
-    import is the name's one binding there and nothing rebinds it."""
+    """Names this module binds at module level to another module of the tree by an absolute ``from`` import or an
+    ``import`` with ``as``, and that module's path, where that import is the name's one binding there and nothing
+    rebinds it."""
     parsed = _parse(path)
     if parsed is None:
         return {}
@@ -7776,9 +7818,11 @@ def flag_requirements() -> 'dict[tuple[str, str], frozenset[str]]':
     ``tests/integration/test_cli_subprocess.py`` gets ``HAS_EMOJI``'s
     requirements from :file:`tests/integration/_helpers.py` where it is defined,
     and ``edge.HAS_RUNTIME`` its own from the module bound to ``edge``; one
-    imported relatively, or by name from a package, does not resolve. An
-    inline gate's requirements are its own condition's. An ``or`` of probes
-    lists every side's modules here; :func:`flag_alternatives` says which suffice.
+    imported relatively, by name from a package or with ``as``, or read off a
+    name a plain ``import`` binds, as ``tests.HAS_X`` after ``import tests``,
+    does not resolve. An inline gate's requirements are its own condition's. An
+    ``or`` of probes lists every side's modules here; :func:`flag_alternatives`
+    says which suffice.
 
     """
     return _resolved('requires')

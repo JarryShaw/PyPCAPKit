@@ -312,6 +312,67 @@ class ProjectPinRuleTests(unittest.TestCase):
             self.classify_in(root)
             self.assertIs(_tiers.varies_by_interpreter(probe), False)
 
+    def test_a_relative_import_outside_the_repository_reads_nothing(self) -> None:
+        """A module written outside the repository resolves a relative import from no package, rather than
+        failing, as JarryShaw/DictDumper@3c6e2ac reads it (#4376)."""
+        self.assertIs(self.varies('from . import helper\n'), False)
+
+    def test_a_cls_attribute_a_classmethod_argument_and_either_binding_are_read(self) -> None:
+        """``cls.`` attributes are read as ``self.`` ones, a classmethod called through ``cls`` binds its arguments
+        past ``cls``, and ``-m`` with a name holding either of two modules varies where either is the package, as
+        JarryShaw/DictDumper@3c6e2ac reads them (#4376)."""
+        head = 'import subprocess, sys, unittest\nclass T(unittest.TestCase):\n    @classmethod\n'
+        cases = {
+            'a cls attribute': head + '    def setUpClass(cls):\n        cls.CODE = "import pcapkit"\n'
+                                      '    @classmethod\n    def tearDownClass(cls):\n'
+                                      '        subprocess.run([sys.executable, "-c", cls.CODE])\n',
+            'a classmethod argument': head + '    def run_code(cls, code):\n'
+                                             '        subprocess.run([sys.executable, "-c", code])\n'
+                                             '    @classmethod\n    def setUpClass(cls):\n'
+                                             '        cls.run_code("import pcapkit")\n',
+            '-m with one of two': 'import subprocess, sys\nMODULE = "json"\nif sys.argv:\n    MODULE = "pcapkit"\n'
+                                  'subprocess.run([sys.executable, "-m", MODULE])\n',
+        }
+        for label, source in cases.items():
+            with self.subTest(case=label):
+                self.assertIs(self.varies(source), True)
+
+    def test_a_util_script_a_block_a_package_and_a_computed_path_are_read(self) -> None:
+        """A script under :file:`util/` imported by its name, as a test with :file:`util/` on :data:`sys.path` does;
+        a name a helper binds in an ``if``, ``else`` or ``finally`` block, ``import os.path`` binding ``os``; a
+        package's ``__init__.py``; and a path built past a computed part, which names the file by what follows that
+        part, are each read, as JarryShaw/DictDumper@3c6e2ac reads them (#4376)."""
+        newer = 'import sys\nif sys.version_info >= (3, 13):\n'
+        cases = {
+            'a util script imported by name': ({'util/varying.py': 'import pcapkit\n'}, 'import varying\n'),
+            'a name an if binds': ({'tests/_block_if.py': newer + '    X = 1\n'}, 'from tests._block_if import X\n'),
+            'a name an else binds': ({'tests/_block_else.py': newer + '    pass\nelse:\n    X = 1\n'},
+                                     'from tests._block_else import X\n'),
+            'a name a finally binds': ({'tests/_block_finally.py': 'import sys\ntry:\n    pass\nfinally:\n'
+                                                                   '    X = sys.version_info >= (3, 13)\n'},
+                                       'from tests._block_finally import X\n'),
+            'import os.path in an if': ({'tests/_block_os.py': newer + '    import os.path\n'
+                                                                       'def X():\n    return os.path.sep\n'},
+                                        'from tests._block_os import X\n'),
+            "a package's __init__.py": ({'tests/_package/__init__.py': 'import pcapkit\n'}, 'import tests._package\n'),
+            'a path past a computed part': ({'tests/some/varying.py': 'import pcapkit\n'},
+                                            'import pathlib, runpy\nROOT = pathlib.Path(__file__).parents[2]\n'
+                                            'def run(sub):\n    runpy.run_path(ROOT / "tests" / sub / "varying.py")\n'),
+        }
+        with tempfile.TemporaryDirectory(prefix='pcapkit-pin-rule-') as temp:
+            root = pathlib.Path(temp).resolve()
+            (root / 'tests' / 'project').mkdir(parents=True)
+            probes = {}  # type: dict[str, pathlib.Path]
+            for number, (label, (files, source)) in enumerate(cases.items()):
+                for name, text in files.items():
+                    (root / name).parent.mkdir(parents=True, exist_ok=True)
+                    (root / name).write_text(text, encoding='utf-8')
+                probes[label] = root / 'tests' / 'project' / f'test_probe{number}.py'
+                probes[label].write_text(source, encoding='utf-8')
+            self.classify_in(root)
+            self.assertEqual({label: _tiers.varies_by_interpreter(probe) for label, probe in probes.items()},
+                             dict.fromkeys(cases, True))
+
     def test_helpers_that_import_each_other_are_each_read_once(self) -> None:
         """The walk reads each region once, so helpers importing each other end it, and it passes over one it has
         read rather than stopping there: helpers that each import such a pair are each read, whichever the walk
