@@ -192,12 +192,12 @@ At a Glance
    Update, Conda Update and GitHub Pages, a ``v*`` tag push for Create Release --
    for when no upstream run exists to chain from.
 
-``develop`` **carries the next minor, and** ``main`` **stays the released line**
-(:issue:`2942`, :ref:`release-lines`). The test workflows run on both branches, and
-the publishing ones on ``main`` alone: Vendor Update, Conda Update and GitHub Pages
-each skip a Unit Tests run whose ``.head_branch`` is not ``main``, so the Create
-Release run that follows releases nothing, as for a pull request's run. GitHub Pages
-builds the docs for a pull request to either branch and publishes none, as
+``develop`` **carries the next minor or major release, and** ``main`` **stays the
+released line** (:issue:`2942`, :ref:`release-lines`). The test workflows run on both
+branches, and the publishing ones on ``main`` alone: Vendor Update, Conda Update and
+GitHub Pages each skip a Unit Tests run whose ``.head_branch`` is not ``main``, so the
+Create Release run that follows releases nothing, as for a pull request's run. GitHub
+Pages builds the docs for a pull request to either branch and publishes none, as
 ``publish-pages`` skips every ``pull_request`` run; ``develop``'s build is on Read the
 Docs alone (`Documentation Hosting (#3077)`_). Every schedule runs on ``main``, the
 default branch.
@@ -3009,9 +3009,9 @@ Dependabot opens every dependency bump, weekly, from :file:`.github/dependabot.y
 * ``github-actions`` over ``/``, per `Action Pins`_ above.
 
 Each entry's ``target-branch`` is ``develop``, so a version update lands with the next
-minor rather than on the released line (:issue:`2942`). A security update still targets
-``main``, and none of an entry's options applies to it once ``target-branch`` is set
-(`Dependabot options reference
+minor or major release rather than on the released line (:issue:`2942`). A security
+update still targets ``main``, and none of an entry's options applies to it once
+``target-branch`` is set (`Dependabot options reference
 <https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference>`__,
 ``target-branch``).
 
@@ -3119,8 +3119,8 @@ Sync Develop (:issue:`2942`)
 -------------------------------------------------------------------------------
 
 **Sync Develop** (:file:`sync-develop.yml`) keeps ``develop`` level with ``main``, so a
-fix merged to the released line reaches the next minor, as the owner asked in review of
-:pr:`3056` (:issue:`2942`). On each push to ``main``, and
+change merged to the released line reaches the next minor or major release, as the
+owner asked in review of :pr:`3056` (:issue:`2942`). On each push to ``main``, and
 on dispatch, its ``check`` job compares the two with a read-only token. Where
 ``develop`` lacks commits of ``main`` on a run from ``main``, the only branch its
 ``merge`` and ``pr`` run on, ``merge`` merges ``main`` into a checkout of

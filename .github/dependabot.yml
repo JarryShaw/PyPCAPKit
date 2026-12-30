@@ -11,8 +11,8 @@
 # otherwise reads requirements files one directory down, conda/ included, and so
 # .github/constraints.txt, the Scapy pin of every CI install (#3404): dependabot-core's
 # SharedFileFetcher#req_files_for_dir reads each directory the root lists.
-# Every entry's `target-branch` is `develop`, which carries the next minor
-# (#2942); `main` is the released line.
+# Every entry's `target-branch` is `develop`, which carries the next minor or
+# major release (#2942); `main` is the released line.
 
 version: 2
 updates:

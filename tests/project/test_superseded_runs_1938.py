@@ -280,7 +280,7 @@ class TestCheck(unittest.TestCase):
         self.assertEqual(headers['Authorization'], 'Bearer token')
 
     def test_a_push_to_develop(self) -> None:
-        """#2942: ``develop`` carries the next minor, and its newest push supersedes an older one."""
+        """#2942: ``develop`` carries the next minor or major release; its newest push supersedes an older one."""
         develop = superseded.Context('push', 'refs/heads/develop', OURS, REPO)
         self.assertTrue(develop.watched)
         at = {f'repos/{REPO}/commits/develop': {'sha': NEWER}}

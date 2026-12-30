@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""#2942: ``develop`` carries the next minor, so CI runs there as on ``main``.
+"""#2942: ``develop`` carries the next minor or major release, so CI runs there as on ``main``.
 
 * :class:`TestCIRunsOnDevelop` pins the branch filters: Unit Tests, Experimental
   Tests, Python Compatibility and CodeQL run on ``develop``'s pushes and pull
@@ -12,6 +12,9 @@
   ``if:`` on a ``develop`` push, once the trigger lets that push run Unit Tests.
 * :class:`TestDependabotTargetsDevelop` checks every update entry of
   :file:`.github/dependabot.yml` sets ``target-branch: develop``.
+* :class:`TestThePagesSayWhereAChangeGoes` pins the branch roles in
+  :file:`process.rst`'s *Branches*, as ruled on #3841, and their mirrors in
+  *Release Lines*, the direct-change target and :file:`CONTRIBUTING.md` (#4399).
 
 """
 
@@ -25,6 +28,7 @@ from tests._tiers import ROOT
 from tests.project.test_release_gates import STATUS, job_blocks, job_runs
 
 if TYPE_CHECKING:
+    from pathlib import Path
     from typing import Any
 
 #: The branches CI runs on.
@@ -34,11 +38,20 @@ PUSH_AND_PULL_REQUEST = ('unit-tests.yml', 'experimental.yml', 'python-compatibi
 #: Lint has no ``push`` trigger: the pull request already linted the commit.
 PULL_REQUEST_ONLY = ('lint.yml',)
 DEPENDABOT = ROOT / '.github' / 'dependabot.yml'
+PAGES = ROOT / 'docs' / 'source' / 'contributing'
 
 
 def on(name: 'str') -> 'dict[str, Any]':
     """The ``on:`` block of workflow ``name``."""
     return _workflows.load(name)['on']
+
+
+def section(path: 'Path', start: 'str', end: 'str') -> 'str':
+    """The text of ``path`` from ``start`` to ``end``, each found once, its whitespace runs collapsed."""
+    text = path.read_text(encoding='utf-8')
+    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
+        raise AssertionError(f'{path.name} no longer holds {start!r} once, before {end!r}')
+    return ' '.join(text.split(start, 1)[1].split(end, 1)[0].split())
 
 
 class TestCIRunsOnDevelop(unittest.TestCase):
@@ -113,6 +126,45 @@ class TestDependabotTargetsDevelop(unittest.TestCase):
         for entry in updates:
             with self.subTest(ecosystem=entry['package-ecosystem']):
                 self.assertEqual(entry.get('target-branch'), 'develop')
+
+
+class TestThePagesSayWhereAChangeGoes(unittest.TestCase):
+    """``main`` takes a fix to released behaviour and what CI and the release need; the rest goes to ``develop``."""
+
+    def assertSays(self, text: 'str', *phrases: 'str') -> None:
+        for phrase in phrases:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_process_branches(self) -> None:
+        self.assertSays(section(PAGES / 'conventions' / 'process.rst', '\nBranches\n', '\nMilestones and'),
+                        '``develop`` carries the next minor or major release (:issue:`2805`, :issue:`2942`)',
+                        '**A fix to released behaviour, and the docs, workflows, tooling and tests** ``main`` '
+                        '**needs to keep CI and the release running, target** ``main``, by pull request or '
+                        ':ref:`direct push <maintenance-direct-changes>`, as ruled on :issue:`3841`',
+                        '**Everything else targets** ``develop``, which merges into ``main`` only at a minor or '
+                        'major release')
+
+    def test_releasing_release_lines(self) -> None:
+        self.assertSays(section(PAGES / 'releasing.rst', '\nRelease Lines\n', '\nThe Version Bump\n'),
+                        '``develop`` **carries the next minor or major release** (:issue:`2942`)',
+                        'A fix to released behaviour, or what ``main`` needs to keep CI and the release running, '
+                        'merges to ``main`` (:ref:`process`)',
+                        'Everything else lands on ``develop``, which merges into ``main`` only at a minor or major '
+                        'release')
+
+    def test_maintenance_direct_changes(self) -> None:
+        self.assertSays(section(PAGES / 'maintenance.rst', '.. _maintenance-direct-changes:',
+                                '**The release freeze.**'),
+                        'It is pushed straight to the branch it targets (:ref:`process`): ``main`` for a fix to '
+                        'released behaviour or what ``main`` needs to keep CI and the release running, and '
+                        '``develop`` for anything else')
+
+    def test_contributing_flow(self) -> None:
+        self.assertSays(section(ROOT / 'CONTRIBUTING.md', '## Contribution Flow', '## Running the Tests'),
+                        'Create a topic branch from `develop`, which carries the next minor or major release, or '
+                        'from `main`, the released line, for a fix to released behaviour or a change `main` needs '
+                        'to keep CI and the release running')
 
 
 if __name__ == '__main__':

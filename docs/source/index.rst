@@ -335,7 +335,7 @@ in ``stable`` on the other host.
      - `GitHub Pages <https://jarryshaw.github.io/PyPCAPKit/>`__ and
        `Read the Docs <https://pypcapkit.jarryshaw.me/en/stable/>`__
    * - ``latest``
-     - ``develop``, the next minor
+     - ``develop``, the next minor or major release
      - `Read the Docs <https://pypcapkit.jarryshaw.me/en/latest/>`__
    * - each release
      - its tag

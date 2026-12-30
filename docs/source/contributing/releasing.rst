@@ -8,16 +8,16 @@ Release Process
 
    **A final release's manual steps are the central changelog pull request, the docs
    sweep, the version bump, the Conda Dry Run dispatch and the** ``github-release``
-   **approval.** A minor release adds the test-suite audit, the merge of ``develop``
-   into ``main``, and its milestones: the next line's opened before the release is
-   published, and its own closed once it is (`Release Lines`_). A patch release adds
-   turning ``PATCH_PLANNED`` off once it is published, unless another is planned. The
-   bump moves :data:`pcapkit.__version__`, with :file:`CITATION.cff` moved to match
-   (`The Version Bump`_), and Conda Dry Run, dispatched on ``main`` at the bump, must
-   be green before the approval (`Release Lines`_). Everything else -- the ``v*`` tag,
-   the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*`` tag and its
-   commit to ``main`` -- is produced by ``.github/workflows/create-release.yml`` and is
-   never hand-made.
+   **approval.** A minor or major release adds the test-suite audit, the merge of
+   ``develop`` into ``main``, and its milestones: the next line's opened before the
+   release is published, and its own closed once it is (`Release Lines`_). A patch
+   release adds turning ``PATCH_PLANNED`` off once it is published, unless another is
+   planned. The bump moves :data:`pcapkit.__version__`, with :file:`CITATION.cff`
+   moved to match (`The Version Bump`_), and Conda Dry Run, dispatched on ``main`` at
+   the bump, must be green before the approval (`Release Lines`_). Everything else --
+   the ``v*`` tag, the GitHub Release, the PyPI and Anaconda uploads, the ``conda-*``
+   tag and its commit to ``main`` -- is produced by
+   ``.github/workflows/create-release.yml`` and is never hand-made.
 
 .. _release-lines:
 
@@ -32,12 +32,14 @@ milestone, its scope issue and its *Release X.Y* view on the project board, set 
 it has its** ``X.Y.0`` **tag**, and its open issues then read *Todo* until work on them
 begins (:ref:`the issue status <process-issue-status>`).
 
-``main`` **is the released line, and** ``develop`` **carries the next minor's work**
-(:issue:`2942`). A patch fix merges to ``main``, and Sync Develop then merges
-``main`` into ``develop`` with a merge commit and pushes it, with no pull request
+``main`` **is the released line, and** ``develop`` **carries the next minor or major
+release** (:issue:`2942`). A fix to released behaviour, or what ``main`` needs to keep
+CI and the release running, merges to ``main`` (:ref:`process`), and Sync Develop then
+merges ``main`` into ``develop`` with a merge commit and pushes it, with no pull request
 (:issue:`3102`, :doc:`workflows`). Only a merge that conflicts opens one, which a
 person resolves and merges with a merge commit rather than a squash, so ``develop``
-keeps ``main``'s history (:issue:`3390`).
+keeps ``main``'s history (:issue:`3390`). Everything else lands on ``develop``, which
+merges into ``main`` only at a minor or major release.
 
 **A major release,** ``X.0.0``, **isolates one change to the core model** and carries
 nothing else. The roadmap work that can or should be done ships first, a batch per
@@ -63,29 +65,29 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    .. _sweep-rounds:
 
    It runs in rounds, each re-reading the whole repository rather than what changed
-   (:issue:`719`), on the tip once the previous round's fixes have landed. The rounds
-   end at the first one that finds nothing, or once two rounds in a row find only
-   nits, which are fixed before the release goes on (:issue:`4343`). A **nit** is a
-   fix that changes no meaning, such as a typo, markup or a sentence reworded; any
-   other finding is substantive.
-#. **At a minor release, a test-suite audit** runs beside the docs sweep, on the
-   owner's ask in review of :pr:`3147` (:issue:`3146`), with its rules on
+   (:issue:`719`), on ``develop``'s tip, or ``main``'s for a patch release, once the
+   previous round's fixes have landed. The rounds end at the first one that finds
+   nothing, or once two rounds in a row find only nits, which are fixed before the
+   release goes on (:issue:`4343`). A **nit** is a fix that changes no meaning, such
+   as a typo, markup or a sentence reworded; any other finding is substantive.
+#. **At a minor or major release, a test-suite audit** runs beside the docs sweep, on
+   the owner's ask in review of :pr:`3147` (:issue:`3146`), with its rules on
    :issue:`3148`. It looks for slow, overlapping and mis-tiered tests and for copied
    setup. Its trims land in ``develop`` before ``develop`` merges into ``main``:
    straight to it where :ref:`a direct change <maintenance-direct-changes>` is
    allowed, and otherwise as pull requests grouped by area. Each keeps the coverage
    of every :mod:`pcapkit` module it touches, and drops a test only when a named
    mutation shows another still catches what it guarded.
-#. **At a minor release,** ``develop`` **merges into** ``main`` (:issue:`2942`) through
-   a pull request from ``merge/develop-X.Y.0``, a copy of ``develop`` kept at its tip
-   until the merge; Milestone reads that name as ``develop``'s own (:doc:`workflows`).
-   The repository deletes a merged pull request's head branch (:issue:`3693`), which
-   removes the copy and leaves ``develop``, so nothing is deleted by hand
-   (:issue:`3737`).
-#. **At a minor release, the next line's milestone opens** by hand before the release
-   is published, unless it is open already, with the rest of :ref:`the line's setup
-   <process-release-scope>` (:issue:`3860`). The reconcile the published release
-   dispatches moves a line's issues to *Todo* only once its milestone is open
+#. **At a minor or major release,** ``develop`` **merges into** ``main``
+   (:issue:`2942`) through a pull request from ``merge/develop-X.Y.0``, a copy of
+   ``develop`` kept at its tip until the merge; Milestone reads that name as
+   ``develop``'s own (:doc:`workflows`). The repository deletes a merged pull
+   request's head branch (:issue:`3693`), which removes the copy and leaves
+   ``develop``, so nothing is deleted by hand (:issue:`3737`).
+#. **At a minor or major release, the next line's milestone opens** by hand before
+   the release is published, unless it is open already, with the rest of :ref:`the
+   line's setup <process-release-scope>` (:issue:`3860`). The reconcile the published
+   release dispatches moves a line's issues to *Todo* only once its milestone is open
    (``started_milestones`` in :file:`util/project_status.py`), and Milestone creates
    no milestone: once this line's closes, it gives new items the lowest open one above
    it (``target_milestone`` in :file:`util/milestone.py`).
@@ -98,9 +100,9 @@ A final release, ``X.Y.0`` or ``X.Y.Z``, runs these steps in order, ruled on
    **approval once its run is green**: Create Release builds and install-tests the
    conda package only after the approval, once the release's tags exist
    (:issue:`3917`, :doc:`workflows`).
-#. **At a minor release, the milestone closes once the release is published**
-   (:issue:`3580`, :ref:`process`). The published release also dispatches the reconcile
-   that moves the next line's issues to *Todo* (:doc:`workflows`).
+#. **At a minor or major release, the milestone closes once the release is
+   published** (:issue:`3580`, :ref:`process`). The published release also dispatches
+   the reconcile that moves the next line's issues to *Todo* (:doc:`workflows`).
 #. **At a patch release,** ``PATCH_PLANNED`` **in** :file:`util/milestone.py` **turns
    off once the release is published**, by a one-line commit to ``main``, unless
    another patch of the line is planned: ``main``'s next pull requests then take the
@@ -173,7 +175,8 @@ The steps of a ``vendor-update`` run, from the crawl to the push:
    **A scheduled bump ships whatever** ``main`` **holds.** A Vendor Update whose crawl
    changed code bumps the released line to its next ``.postN``, which would publish
    unreleased work on ``main`` under the old line's number (:issue:`2805`). So
-   unreleased minor work stays on ``develop`` until its release (:issue:`2942`).
+   unreleased minor or major work stays on ``develop`` until its release
+   (:issue:`2942`).
 
 **A new minor or patch release is a hand edit.** The script takes no target version: it
 advances a ``devN``, pre-release or ``postN`` counter, and gives a final release

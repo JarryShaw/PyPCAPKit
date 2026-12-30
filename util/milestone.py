@@ -126,12 +126,12 @@ RELEASED = 'main'
 #: one-line commit turns it on as that patch's scope issue is filed, and off once the
 #: patch is published, unless another is planned.
 PATCH_PLANNED = False
-#: The next minor's branch; its own pull request into :data:`RELEASED`, or one from
-#: a copy of it (:data:`NEXT_COPY`), is a minor release's merge, which ships in the
-#: next line.
+#: The next minor or major release's branch; its own pull request into
+#: :data:`RELEASED`, or one from a copy of it (:data:`NEXT_COPY`), is that release's
+#: merge, which ships in the next line.
 NEXT = 'develop'
-#: The prefix of ``merge/develop-X.Y.0``, the copy of :data:`NEXT` a minor release's
-#: merge is opened from, so that merging deletes the copy, not :data:`NEXT` (#3737).
+#: The prefix of ``merge/develop-X.Y.0``, the copy of :data:`NEXT` a minor or major
+#: release's merge is opened from, so that merging deletes the copy, not :data:`NEXT` (#3737).
 NEXT_COPY = f'merge/{NEXT}-'
 #: A pull request's branches and the issues it closes, by :func:`read_pull`.
 PULL_QUERY = '''query($owner: String!, $name: String!, $number: Int!) {
