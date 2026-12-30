@@ -847,7 +847,7 @@ class RepositoryCitationTests(unittest.TestCase):
         assert cited is not None and released is not None
         entry = ROOT / 'docs' / 'source' / 'changelog' / f'{cited.group(1)}.rst'
         if not entry.is_file():
-            self.skipTest(f'{cited.group(1)} has no changelog page, as a pre- or post-release has none')
+            self.skipTest(f'{cited.group(1)} has no changelog page, so there is no entry to compare the date with')
         title = entry.read_text(encoding='utf-8').partition('\n')[0]
         self.assertEqual(title, f'{cited.group(1)} -- {released.group(1)}',
                          f'CITATION.cff dates {cited.group(1)} {released.group(1)}, and its changelog entry otherwise')

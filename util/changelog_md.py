@@ -668,10 +668,11 @@ def unwrap(lines: Sequence[str], origin: Sequence[int], *,
     indented under a paragraph's line, and before and after a heading rule 1
     wrote. A block keeps its first line's indent, so Markdown nests one at a
     bullet's text and :func:`residual` reports any other, a block quote or a
-    definition list no rule converts; in a footnote, the entry's body column moves
-    to four, where GitHub continues a footnote. The subset is indentation-sensitive
-    only at a block's first line, so joining a block's lines with a single space is
-    lossless.
+    definition list no rule converts; in a footnote, the column of its first
+    indented line in the entry moves to four, where GitHub continues a footnote, and
+    a later block shallower than that column keeps an indent :func:`residual`
+    reports. The subset is indentation-sensitive only at a block's first line, so
+    joining a block's lines with a single space is lossless.
 
     Joining is also what costs the output its line numbers, so each line's source
     is carried alongside it and comes back as the source map described in
@@ -734,9 +735,10 @@ def unwrap(lines: Sequence[str], origin: Sequence[int], *,
                 note, body = footnote, 0
             elif note:
                 # GitHub continues a footnote only through lines indented four
-                # columns, so its body moves there.
+                # columns, so its body moves there; a block shallower than the body
+                # keeps an indent, which residual() reports.
                 body = body or depth
-                pads[len(rows)] = depth - body + 4
+                pads[len(rows)] = max(depth - body + 4, 1)
             else:
                 pads[len(rows)] = depth
         current.append((line, source))
