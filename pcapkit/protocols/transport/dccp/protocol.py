@@ -52,6 +52,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.declared_length import check_declared, keep_declared
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own, fill_short_options
+from pcapkit.corekit.schema.value_rules import check_rules
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MAX_HEADER_LEN,
                                                     DCCP_MIN_HEADER_LEN,
@@ -92,7 +93,7 @@ from pcapkit.protocols.transport.dccp.schema import TimestampEcho as Schema_Time
 from pcapkit.protocols.transport.dccp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.protocols.transport.dccp.schema import header_length
 from pcapkit.protocols.transport.transport import Transport
-from pcapkit.utilities.conformance import check_length
+from pcapkit.utilities.conformance import check_length, engine_verdict
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import ProtocolError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
@@ -394,7 +395,14 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 packet type has, or declares more header than the data holds
                 (:rfc:`4340#section-5.1`). Parsed on its own, a Data Offset or
                 Type the cut left as zero and the end of the data inside the
-                header are the short read's (:issue:`2880`).
+                header are the short read's (:issue:`2880`). On a construction,
+                if a Reserved field is set (:rfc:`4340#section-5.1`), unless the
+                engine :data:`~pcapkit.utilities.config.MIMIC` names accepts it
+                (:ref:`mimic-mode-dccp`).
+
+        Warns:
+            ProtocolWarning: If, on a parse or a rebuild, a Reserved field is
+                set, unless that engine accepts it.
 
         .. versionchanged:: 1.12.1
 
@@ -403,10 +411,16 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
            (:issue:`3799`), between an option's type and length octets too
            (:issue:`3832`).
 
+        .. versionchanged:: 1.13.0
+
+           A Reserved field set is warned of, and refused on a construction
+           (:issue:`4323`).
+
         """
         if length is None:
             length = len(self)
         schema = self.__header__
+        check_rules(schema, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved))
 
         code = schema.type['type']
         dccp = Data_DCCP(
@@ -516,7 +530,11 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
                 the header with its options runs past the 1020 octets a Data
                 Offset can give, an option maker rejects its option, a numeric
                 field does not fit its width, ``checksum`` is not two octets,
-                or ``reset_data`` is not three.
+                or ``reset_data`` is not three; or if ``reserved``,
+                ``seq_reserved`` or ``ack_reserved`` is nonzero where the packet
+                holds it, unless the engine :data:`~pcapkit.utilities.config.MIMIC`
+                names accepts a Reserved field set (:ref:`mimic-mode-dccp`,
+                :issue:`4323`).
 
         """
         code = self._make_index(type, Enum_PacketType, bits=4, name='type')
@@ -539,6 +557,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             raise ProtocolError(f'{self.alias}: header length {hdr_len} exceeds '
                                 f'{DCCP_MAX_HEADER_LEN} octets')
 
+        seq_reserved = self._make_uint(seq_reserved, bits=8, name='seq_reserved')
+        ack_reserved = self._make_uint(ack_reserved, bits=(2 if x else 1) * 8, name='ack_reserved')
+        # NOTE: A field the packet does not hold is left out, so its value rule does not check it (#4323).
         schema = Schema_DCCP(
             srcport=self._make_port(srcport, Enum_TransportProtocol.dccp),
             dstport=self._make_port(dstport, Enum_TransportProtocol.dccp),
@@ -549,9 +570,9 @@ class DCCP(Transport[Data_DCCP, Schema_DCCP],
             },
             checksum=b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum'),
             type=type_field,
-            seq_reserved=self._make_uint(seq_reserved, bits=8, name='seq_reserved'),
+            seq_reserved=seq_reserved if x else None,
             seq=self._make_uint(seq, bits=seq_bits, name='sequence number'),
-            ack_reserved=self._make_uint(ack_reserved, bits=(2 if x else 1) * 8, name='ack_reserved'),
+            ack_reserved=ack_reserved if code in ACK_TYPES else None,
             ack=self._make_uint(ack, bits=seq_bits, name='acknowledgement number'),
             service_code=self._make_uint(service_code, bits=32, name='service code'),
             reset_code=self._make_index(reset_code, Enum_ResetCode, bits=8, name='reset code'),

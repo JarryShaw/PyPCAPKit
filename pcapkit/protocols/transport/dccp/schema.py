@@ -15,6 +15,7 @@ from pcapkit.corekit.fields.numbers import (EnumField, NumberField, PortEnumFiel
                                             UInt32Field)
 from pcapkit.corekit.fields.strings import BitField, BytesField
 from pcapkit.corekit.schema.short_read import option_data_length
+from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.dccp.const import (ACK_TYPES, DCCP_MIN_HEADER_LEN,
                                                     DCCP_SINGLE_OCTET_OPTION_MAX, RESET_TYPE,
@@ -297,22 +298,23 @@ class DCCP(Schema):
     })
     #: Checksum.
     checksum: 'bytes' = BytesField(length=2)
-    #: Reserved bits, packet type and extended sequence numbers flag.
-    type: 'TypeField' = BitField(length=1, namespace={
+    #: Reserved bits a sender zeroes (:rfc:`4340#section-5.1`), packet type and
+    #: extended sequence numbers flag.
+    type: 'TypeField' = BitField(length=1, rule=must_be_zero('reserved'), namespace={
         'reserved': (0, 3),
         'type': (3, 4),
         'x': (7, 1),
     })
-    #: Reserved octet ahead of a 48-bit sequence number.
+    #: Reserved octet ahead of a 48-bit sequence number, which a sender zeroes.
     seq_reserved: 'int' = ConditionalField(
-        UInt8Field(),
+        UInt8Field(rule=must_be_zero()),
         lambda pkt: pkt['type']['x'] == 1,
     )
     #: Sequence number, 48 or 24 bits.
     seq: 'int' = NumberField(length=lambda pkt: 6 if pkt['type']['x'] else 3, signed=False)
-    #: Reserved bits of the acknowledgement number subheader.
+    #: Reserved bits of the acknowledgement number subheader, which a sender zeroes.
     ack_reserved: 'int' = ConditionalField(
-        NumberField(length=lambda pkt: 2 if pkt['type']['x'] else 1, signed=False),
+        NumberField(length=lambda pkt: 2 if pkt['type']['x'] else 1, signed=False, rule=must_be_zero()),
         lambda pkt: pkt['type']['type'] in ACK_TYPES,
     )
     #: Acknowledgement number, 48 or 24 bits.

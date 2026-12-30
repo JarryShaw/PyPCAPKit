@@ -40,6 +40,8 @@ import unittest
 import warnings
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any, Callable
 
@@ -259,7 +261,8 @@ class RoundTripTests(unittest.TestCase):
 
         code = Option.Quick_Start_Response
         for n, rate in RATES.items():
-            with self.subTest(rate=rate):
+            # An engine that reads the reserved bits set builds them (#4323).
+            with self.subTest(rate=rate), mimic('wireshark'):
                 data = TCP.from_fields(srcport=1, dstport=2, options=[(code, dict(rate=rate, diff=3, nonce=NONCE, reserved=0xa,
                                                                                  nonce_reserved=RESERVED))]).data
                 # Section 4.2: Kind 27, Length 8, Resv. and Rate Request, TTL Diff, then the nonce word.

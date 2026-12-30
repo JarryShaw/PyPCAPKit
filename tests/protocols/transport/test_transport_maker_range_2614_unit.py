@@ -311,8 +311,10 @@ class DCCPRangeTests(RangeTestCase):
 
         # X clear: a 24-bit Sequence Number at octet 9, then a reserved octet and a
         # 24-bit Acknowledgement Number (RFC 4340 section 5.1).
-        raw = DCCP.from_fields(type=3, x=False, seq=0xFF_FFFF, ack_reserved=0xFF, ack=0xFF_FFFF, checksum=b'\x00\x00',
-                               options=[(Option.NDP_Count, {'count': 0xFFFF}), (Option.NDP_Count, {'count': 0})]).data
+        with mimic('wireshark'):  # an engine that reads a Reserved field set builds it (#4323)
+            raw = DCCP.from_fields(type=3, x=False, seq=0xFF_FFFF, ack_reserved=0xFF, ack=0xFF_FFFF,
+                                   checksum=b'\x00\x00', options=[(Option.NDP_Count, {'count': 0xFFFF}),
+                                                                 (Option.NDP_Count, {'count': 0})]).data
         self.assertEqual(raw[9:16], b'\xff' * 7)
         # The fewest octets that hold the count, and at least one (RFC 4340 section 7.7).
         self.assertEqual(raw[16:23], bytes([37, 4, 0xFF, 0xFF, 37, 3, 0]))

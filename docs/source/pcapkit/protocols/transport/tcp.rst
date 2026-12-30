@@ -198,6 +198,31 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - it is read and built silently, as Scapy 2.8.0's ``TCP`` reads them as
        ``reserved`` (:file:`scapy/layers/inet.py`)
+   * - TCP, an option's Reserved bit set, :meth:`TCP._read_tcp_options
+       <pcapkit.protocols.transport.tcp.protocol.TCP._read_tcp_options>`
+     - unset
+     - it is read on and warned of, rebuilt as read, and refused on
+       construction: a Quick-Start Response's ``Resv.`` and ``R`` bits, which
+       :rfc:`4782#section-4.2` reserves and gives no sender rule for (the
+       zeroing of :rfc:`4782#section-3.1` is the IP option's), and an MP_JOIN's
+       (:rfc:`8684#section-3.2`) and a DSS's (:rfc:`8684#section-3.3`), which a
+       sender zeroes
+   * -
+     - ``wireshark``
+     - it is read and built silently, with no expert info: ``dissect_tcpopt_qs``
+       masks the ``Resv.`` bits off the rate and reads no nonce, and
+       ``dissect_tcpopt_mptcp`` shows an MP_JOIN's flags through
+       ``tcp_option_mptcp_join_flags``, which holds the backup flag alone, an
+       MP_JOIN ACK's Reserved as ``tcp.options.mptcp.reserved``, and masks a
+       DSS's flags with ``0x1F`` (:file:`dissectors/packet-tcp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``parse_opts`` keeps either option as
+       octets (:file:`dpkt/tcp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``TCPOptionsField``
+       keeps an option of kind 27 or 30 as octets (:file:`scapy/layers/inet.py`)
    * - TCP, an option's Length,
        :func:`~pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
      - unset

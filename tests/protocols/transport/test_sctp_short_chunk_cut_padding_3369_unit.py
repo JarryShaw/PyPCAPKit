@@ -52,10 +52,17 @@ SHUTDOWN_ACK = bytes.fromhex('08000004')
 
 
 def chunk(code: int, length: int, kept: 'Optional[int]' = None) -> bytes:
-    """A chunk of type ``code`` and Length ``length``, its value non-zero, ``kept`` of its padding."""
+    """A chunk of type ``code`` and Length ``length``, its value non-zero, ``kept`` of its padding.
+
+    An I-DATA's Reserved field, which a sender zeroes (RFC 8260 Section 2.1), is left
+    zero, so it is not warned of (#4323).
+
+    """
     padding = -length % 4
-    return (struct.pack('!BBH', code, 0, length) + bytes(range(0xa0, 0xa0 + length - 4))
-            + bytes(padding if kept is None else kept))
+    value = bytearray(range(0xa0, 0xa0 + length - 4))
+    if code == 64:
+        value[6:8] = bytes(len(value[6:8]))
+    return struct.pack('!BBH', code, 0, length) + bytes(value) + bytes(padding if kept is None else kept)
 
 
 class ShortChunkCutMixin(_Case):

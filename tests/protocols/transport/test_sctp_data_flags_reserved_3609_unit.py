@@ -15,6 +15,8 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -28,6 +30,10 @@ DATA = '00570011' + '00000001' + '00020003' + '0000003c' + '61000000'
 
 class DATAFlagsReservedTests(unittest.TestCase):
     """The reserved bits of a DATA chunk's flags are ``flags_reserved`` (#3609)."""
+
+    def setUp(self) -> None:
+        # An engine that reads the reserved bits set builds them (#4323).
+        self.enterContext(mimic('wireshark'))
 
     @staticmethod
     def build(chunks: 'list') -> 'str':

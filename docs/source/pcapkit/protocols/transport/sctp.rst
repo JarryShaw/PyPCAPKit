@@ -382,6 +382,45 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        Lengths and keeps as octets only those past the last chunk the data
        holds (:class:`~pcapkit.protocols.transport.sctp.schema.ChunkListField`,
        :file:`scapy/layers/sctp.py`, :file:`scapy/packet.py`)
+   * - SCTP, a chunk's or error cause's reserved bit set,
+       :meth:`SCTP._read_sctp_chunks
+       <pcapkit.protocols.transport.sctp.protocol.SCTP._read_sctp_chunks>`,
+       :meth:`SCTP._read_sctp_causes
+       <pcapkit.protocols.transport.sctp.protocol.SCTP._read_sctp_causes>`,
+       :meth:`SCTP._read_chunk_i_forward_tsn
+       <pcapkit.protocols.transport.sctp.protocol.SCTP._read_chunk_i_forward_tsn>`
+     - unset
+     - it is read on and warned of, rebuilt as read, and refused on
+       construction, as a sender zeroes them: the flags of an INIT, INIT ACK,
+       SACK, HEARTBEAT, HEARTBEAT ACK, SHUTDOWN, SHUTDOWN ACK, ERROR, COOKIE
+       ECHO, COOKIE ACK, FORWARD TSN, PAD or I-FORWARD-TSN, which defines none
+       (:rfc:`9260#section-3.2`, :rfc:`3758#section-3.2`, :rfc:`4820#section-3`,
+       :rfc:`8260#section-2.3.1`), an I-FORWARD-TSN entry's Reserved
+       (:rfc:`8260#section-2.3.1`), a DATA's ``Res`` bits
+       (:rfc:`9260#section-3.3.1`), an ABORT's and a SHUTDOWN COMPLETE's
+       Reserved bits (:rfc:`9260#section-3.3.7`, :rfc:`9260#section-3.3.13`),
+       an Invalid Stream Identifier cause's Reserved
+       (:rfc:`9260#section-3.3.10.1`), and an I-DATA's ``Res`` bits and
+       Reserved (:rfc:`8260#section-2.1`)
+   * -
+     - ``wireshark``
+     - it is read and built silently, with no expert info: ``dissect_sctp_chunk``
+       shows the flags as ``sctp.chunk_flags``, ``dissect_data_chunk`` an
+       I-DATA's Reserved as ``sctp.data_reserved``,
+       ``dissect_i_forward_tsn_chunk`` an entry's as ``sctp.i_forward_tsn_res``,
+       and ``dissect_invalid_stream_identifier_cause`` the cause's as
+       ``sctp.cause_reserved`` (:file:`dissectors/packet-sctp.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``Chunk`` keeps the flags as an
+       octet and the rest of the chunk as octets (:file:`dpkt/sctp.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's chunks read them as
+       ``reserved``, ``reserved_16`` or ``flags``, and an ERROR's or ABORT's
+       causes as ``error_causes`` octets; it reads an I-FORWARD-TSN's entries
+       through ``ChunkParamField`` as parameters, whose type is the Stream
+       Identifier, rather than as ``SCTPIForwardSkip`` (:file:`scapy/layers/sctp.py`)
 
 Header Schemas
 --------------

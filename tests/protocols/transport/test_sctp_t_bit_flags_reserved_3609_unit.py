@@ -14,6 +14,8 @@ from __future__ import annotations
 import unittest
 from typing import TYPE_CHECKING
 
+from tests._support import mimic
+
 if TYPE_CHECKING:
     from typing import Any
 
@@ -30,6 +32,10 @@ CHUNKS = {
 
 class TBitFlagsReservedTests(unittest.TestCase):
     """The reserved bits of an ABORT's and a SHUTDOWN COMPLETE's flags are ``flags_reserved`` (#3609)."""
+
+    def setUp(self) -> None:
+        # An engine that reads the reserved bits set builds them (#4323).
+        self.enterContext(mimic('wireshark'))
 
     @staticmethod
     def build(chunks: 'list') -> 'str':
