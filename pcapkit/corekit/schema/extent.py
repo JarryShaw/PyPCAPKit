@@ -75,7 +75,7 @@ def placed(schema: 'Schema') -> 'int':
 
 
 def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
-                 padded_to: 'Optional[int]' = None) -> 'None':
+                 padded_to: 'Optional[int]' = None, declared: 'int | None' = None) -> 'None':
     """Keep on a layer's data the trailer its schema read past the declared extent.
 
     The trailer is kept only when it holds octets, so a key in the data says
@@ -95,6 +95,9 @@ def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
         padded_to: Octets, from the layer's start, a link layer pads its
             payload to, as Ethernet hands it ``padded_to``; :data:`None` where
             none does.
+        declared: Octets the extent declares where another field gives them
+            in place of the Length, as a jumbogram's Jumbo Payload Length does;
+            :data:`None` for the Length's own.
 
     Raises:
         TypeError: If the schema declares no :class:`~pcapkit.corekit.fields.extent.Extent`.
@@ -123,7 +126,7 @@ def keep_trailer(schema: 'Schema', data: 'Data', *, alias: 'str', length: 'str',
     if rest and padded_to is not None:
         # NOTE: A trailer is read only once the Length's extent is, so it starts there (#4323).
         if extent.origin is not None:
-            start = extent.origin + getattr(schema, extent.field)
+            start = extent.origin + (getattr(schema, extent.field) if declared is None else declared)
         else:
             start = len(schema) - len(octets)
         window = padded_to - (start + len(octets) - len(rest))

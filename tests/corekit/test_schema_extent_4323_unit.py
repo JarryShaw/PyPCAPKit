@@ -18,6 +18,7 @@ import pathlib
 import re
 import tempfile
 import unittest
+import warnings
 
 from pcapkit.utilities.exceptions import SchemaError
 from tests._support import trailer_warns
@@ -37,6 +38,9 @@ SITES = {
     'PPPoE': ('pcapkit.protocols.link.pppoe', 'length', 4, 'payload', 0, 6),
 }
 
+#: What :func:`~pcapkit.corekit.schema.extent.keep_trailer` warns of the octet past a ``_middles`` pad.
+PAST_THE_PAD = 'Test: 1 octet past the Length is kept as a trailer, though no specification places it there'
+
 
 def _declare(extent: 'object', *, sized_by: 'object' = None) -> type:
     """Return a schema class with a Length, a payload and ``extent`` as its trailer."""
@@ -52,6 +56,50 @@ def _declare(extent: 'object', *, sized_by: 'object' = None) -> type:
         trailer = extent
 
     return Sample
+
+
+def _varies(**middle: 'object') -> type:
+    """Return a schema class whose ``middle`` fields sit between its Length and its payload."""
+    import types
+
+    from pcapkit.corekit.fields.extent import Extent
+    from pcapkit.corekit.fields.misc import PayloadField
+    from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field
+    from pcapkit.protocols.schema import Schema
+
+    def body(namespace: 'dict[str, object]') -> None:
+        namespace.update(kind=UInt8Field(), length=UInt16Field(), **middle)
+        namespace.update(payload=PayloadField(length=lambda pkt: pkt['length']),
+                         trailer=Extent('length', 'rest', 0))
+
+    return types.new_class('Varies', (Schema,), exec_body=body)
+
+
+def _middles() -> 'dict[str, tuple[dict[str, object], bytes, object]]':
+    """Fields between the Length and the payload: the octets they read, and the origin they leave."""
+    from pcapkit.const.tcp.option import Option as Enum_Option
+    from pcapkit.corekit.fields.collections import OptionField
+    from pcapkit.corekit.fields.misc import ConditionalField, ForwardMatchField, SwitchField
+    from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field
+    from pcapkit.corekit.fields.strings import BytesField
+    from pcapkit.protocols.transport.tcp.schema import Option
+
+    return {
+        'conditional, absent': ({'extra': ConditionalField(UInt16Field(), lambda pkt: pkt['kind'] == 1)},
+                                b'', None),
+        'conditional over a callable width': (
+            {'extra': ConditionalField(BytesField(length=lambda pkt: pkt['kind']), lambda pkt: pkt['kind'] > 0)},
+            b'x', None),
+        'callable width': ({'extra': BytesField(length=lambda pkt: pkt['kind'])}, b'x', None),
+        'switch to a 2-octet field': ({'extra': SwitchField(lambda pkt: UInt16Field())}, b'\x00\x07', None),
+        # NOTE: The read gives back what the area holds past the end of the list.
+        'option area of 4 octets, ended at once': (
+            {'extra': OptionField(length=4, base_schema=Option, type_name='kind', registry=Option.registry,
+                                  eool=Enum_Option.End_of_Option_List)},
+            b'\x00', None),
+        'forward match, then a 1-octet field': ({'peek': ForwardMatchField(UInt16Field()), 'flags': UInt8Field()},
+                                                b'\x09', 4),
+    }
 
 
 class TestExtentArguments(unittest.TestCase):
@@ -80,10 +128,35 @@ class TestExtentArguments(unittest.TestCase):
         self.assertEqual({key: field.sized_by for key, field in schema.__fields__.items()},
                          {'kind': None, 'length': None, 'flags': 'length', 'payload': 'length', 'trailer': None})
 
+    def test_covers_rest_sizes_the_payload_alone(self) -> None:
+        from pcapkit.corekit.fields.extent import Extent
+
+        schema = _declare(Extent('length', 'rest', 0))
+        self.assertEqual({key: field.sized_by for key, field in schema.__fields__.items()},
+                         {'kind': None, 'length': None, 'flags': None, 'payload': 'length', 'trailer': None})
+
+    def test_origin_of_each_covers(self) -> None:
+        from pcapkit.corekit.fields.extent import Extent
+
+        # NOTE: The packet's start, the end of the Length, and the end of the fixed header.
+        for covers, origin in (('packet', 0), ('payload', 3), ('rest', 4)):
+            with self.subTest(covers=covers):
+                self.assertEqual(_declare(Extent('length', covers, 0)).__extent__.origin, origin)
+
+    def test_origin_where_a_field_before_varies(self) -> None:
+        from pcapkit.corekit.fields.collections import ListField
+
+        # NOTE: Only a field of one width whatever the packet fixes the origin; a forward match reads none.
+        rows = {label: (middle, origin) for label, (middle, _, origin) in _middles().items()}
+        rows['list taking what is left'] = ({'extra': ListField(length=-1)}, None)
+        for label, (middle, origin) in rows.items():
+            with self.subTest(middle=label):
+                self.assertEqual(_varies(**middle).__extent__.origin, origin)
+
     def test_covers_member_and_value_alike(self) -> None:
         from pcapkit.corekit.fields.extent import Covers, Extent
 
-        self.assertEqual([member.value for member in Covers], ['packet', 'payload'])
+        self.assertEqual([member.value for member in Covers], ['packet', 'payload', 'rest'])
         for member in Covers:
             with self.subTest(covers=member):
                 self.assertIs(Extent('length', member, 4).covers, member)
@@ -97,7 +170,7 @@ class TestExtentArguments(unittest.TestCase):
         from pcapkit.corekit.fields.extent import Extent
 
         for value in ('header', 'PACKET', ''):
-            with self.subTest(covers=value), self.assertRaisesRegex(ValueError, 'covers must be packet or payload'):
+            with self.subTest(covers=value), self.assertRaisesRegex(ValueError, 'covers must be packet, payload or rest'):
                 Extent('length', value, 4)  # type: ignore[arg-type]
         for value in (b'packet', 1, None):
             with self.subTest(covers=value), self.assertRaisesRegex(TypeError, 'covers must be a Covers or a str'):
@@ -325,6 +398,65 @@ class TestExtentHelpers(unittest.TestCase):
         for other in (None, VLAN, object()):
             with self.subTest(other=other):
                 self.assertIsNone(extent_of(other))
+
+    def test_keep_trailer_counts_the_pad_from_the_origin(self) -> None:
+        from pcapkit.corekit.fields.extent import Extent
+        from pcapkit.corekit.fields.misc import PayloadField
+        from pcapkit.corekit.fields.numbers import UInt8Field, UInt16Field
+        from pcapkit.corekit.schema.extent import keep_trailer
+        from pcapkit.protocols.link.eapol.data import EAPOL
+        from pcapkit.protocols.schema import Schema
+        # NOTE: Imported where matched, as a module purge stales an import-time class.
+        from pcapkit.utilities.warnings import TrailerWarning  # pylint: disable=redefined-outer-name,reimported
+
+        class Rest(Schema):
+            kind = UInt8Field()
+            length = UInt16Field()
+            flags = UInt8Field()
+            payload = PayloadField(length=lambda pkt: pkt['length'])
+            trailer = Extent('length', 'rest', 0)
+
+        # A 4-octet header and 2 octets of payload end at 6, so a pad to 8 places 2 zeros.
+        packet = b'\x01\x00\x02\x00ab' + bytes(4)
+        for padded_to, declared, count in ((8, None, 2), (6, None, 4), (None, None, 4), (8, 0, None), (12, None, None)):
+            with self.subTest(padded_to=padded_to, declared=declared):
+                data = EAPOL(version=1, type=1, length=0)
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always', TrailerWarning)
+                    keep_trailer(Rest.unpack(packet), data, alias='Test', length='Length', padded_to=padded_to,
+                                 declared=declared)
+                self.assertEqual(data.trailer, bytes(4))
+                self.assertEqual([str(item.message) for item in caught], [] if count is None else
+                                 [f'Test: {count} octets past the Length are kept as a trailer, '
+                                  'though no specification places them there'])
+
+    def _pad_warnings(self, label: str, declared: 'object') -> 'list[str]':
+        """Keep the trailer of a ``_middles`` row padded 2 octets past its payload, then 1 octet more."""
+        from pcapkit.corekit.schema.extent import keep_trailer
+        from pcapkit.protocols.link.eapol.data import EAPOL
+        # NOTE: Imported where matched, as a module purge stales an import-time class.
+        from pcapkit.utilities.warnings import TrailerWarning  # pylint: disable=redefined-outer-name,reimported
+
+        middle, octets, _ = _middles()[label]
+        head = (b'\x00' if label == 'conditional, absent' else b'\x01') + b'\x00\x02' + octets
+        data = EAPOL(version=1, type=1, length=0)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always', TrailerWarning)
+            keep_trailer(_varies(**middle).unpack(head + b'ab' + bytes(2) + b'\xee'), data, alias='Test',
+                         length='Length', padded_to=len(head) + 4, declared=declared)
+        self.assertEqual(data.trailer, b'\x00\x00\xee')
+        return [str(item.message) for item in caught]
+
+    def test_keep_trailer_finds_the_pad_past_a_varying_field(self) -> None:
+        for label in _middles():
+            with self.subTest(middle=label):
+                self.assertEqual(self._pad_warnings(label, None), [PAST_THE_PAD])
+
+    def test_keep_trailer_ignores_declared_without_an_origin(self) -> None:
+        for label, (_, _, origin) in _middles().items():
+            for declared in (0, 1000) if origin is None else ():
+                with self.subTest(middle=label, declared=declared):
+                    self.assertEqual(self._pad_warnings(label, declared), [PAST_THE_PAD])
 
     def test_keep_trailer(self) -> None:
         from pcapkit.corekit.fields.extent import Extent
