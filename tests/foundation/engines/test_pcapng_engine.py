@@ -104,7 +104,7 @@ class PCAPNGWriter:
 class PCAPNGEngineTests(unittest.TestCase):
     def setUp(self) -> None:
         # mock.patch('pcapkit.toolkit...') walks package attributes before Python 3.12, and
-        # those go stale on the shared import once tests/conftest.py drops the unpinned toolkit
+        # those go stale on the shared import once tests/conftest.py drops the unpinned ToolKit
         # modules.
         reimport_once_per_class(self, restore=True)
 

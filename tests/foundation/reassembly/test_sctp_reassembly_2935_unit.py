@@ -122,7 +122,7 @@ def _extract(test: 'unittest.TestCase', capture: bytes, **kwargs: 'Any') -> 'Any
 def _data(num: int, tsn: int, payload: bytes, *, B: bool = False, E: bool = False, U: bool = False,
           sid: int = 1, ssn: int = 7, ppid: int = 60, timestamp: float = 0.0,
           path: 'tuple[Any, Any]' = (FLOW[0], FLOW[2])) -> 'Any':
-    """A DATA fragment record, as the toolkit builds one."""
+    """A DATA fragment record, as the ToolKit builds one."""
     from pcapkit.const.sctp.chunk import Chunk
     from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
     from pcapkit.foundation.reassembly.sctp.data import Packet
@@ -136,7 +136,7 @@ def _data(num: int, tsn: int, payload: bytes, *, B: bool = False, E: bool = Fals
 def _idata(num: int, tsn: int, fsn: int, payload: bytes, *, B: bool = False, E: bool = False,
            U: bool = False, sid: int = 2, mid: int = 9, ppid: int = 60, timestamp: float = 0.0,
            path: 'tuple[Any, Any]' = (FLOW[0], FLOW[2])) -> 'Any':
-    """An I-DATA fragment record, as the toolkit builds one."""
+    """An I-DATA fragment record, as the ToolKit builds one."""
     from pcapkit.const.sctp.chunk import Chunk
     from pcapkit.const.sctp.payload_protocol_identifier import PayloadProtocolIdentifier
     from pcapkit.foundation.reassembly.sctp.data import Packet
@@ -437,7 +437,7 @@ class PacketParseTests(_EngineCase):
                 self.assertEqual(datagram.packet.info.message, 'NGSetupRequest')
 
 
-class SCTPToolkitAdapterTests(unittest.TestCase):
+class SCTPToolKitAdapterTests(unittest.TestCase):
     """:func:`sctp_reassembly` reads each fragmented DATA and I-DATA chunk off a frame."""
 
     def _adapt(self, frames: 'list[bytes]', **kwargs: 'Any') -> 'list[Any]':

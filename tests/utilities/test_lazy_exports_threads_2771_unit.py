@@ -305,7 +305,7 @@ class ConcurrentFirstImportTests(unittest.TestCase):
             self.assertEqual(out['kinds'], ['get', 'parse'])
 
     def test_member_and_helper_first_imports_hold_the_lock(self) -> 'None':
-        """Members, data models, port registries, checksum helpers and toolkit, each first resolved at once."""
+        """Members, data models, port registries, checksum helpers and ToolKit, each first resolved at once."""
         with tempfile.TemporaryDirectory() as directory:
             capture = os.path.join(directory, 'helpers.pcap')
             with open(capture, 'wb') as file:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Every corekit field packs and unpacks symmetrically. C.f. #1202.
+"""Every CoreKit field packs and unpacks symmetrically. C.f. #1202.
 
 For each concrete field class under :mod:`pcapkit.corekit.fields`, two
 directions are checked on representative and boundary inputs:
@@ -39,7 +39,7 @@ from tests.corekit._roundtrip import (OK, KnownFailureTable, Outcome, describe, 
 if TYPE_CHECKING:
     from typing import Any, Callable
 
-#: Test tier (#1958): a sweep over every corekit field class.
+#: Test tier (#1958): a sweep over every CoreKit field class.
 __tier__ = 'LATEST'
 
 

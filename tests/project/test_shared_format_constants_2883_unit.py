@@ -7,7 +7,7 @@ protocol's other constants go in its own ``const`` module (#2896); the rule is
 written down on
 :file:`docs/source/contributing/conventions/utilities-or-corekit.rst`. A constant
 that any module outside its own protocol references -- another protocol, a
-foundation module, a dumper or the toolkit -- lives in the module of
+foundation module, a dumper or the ToolKit -- lives in the module of
 :mod:`pcapkit.corekit.const` for its topic, and such a helper -- a function or
 class of a protocol's own modules other than its own structures -- in the module
 of :mod:`pcapkit.corekit` or :mod:`pcapkit.utilities` for its topic. A protocol's

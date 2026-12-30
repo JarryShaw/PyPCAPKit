@@ -3,7 +3,7 @@
 
 :attr:`TCP_Packet.last <pcapkit.foundation.reassembly.tcp.data.Packet.last>` is
 the *inclusive* sequence number of the segment's last payload octet, as every
-other toolkit adapter computes it. `pypcapfile`_ is not needed: its TCP decoder
+other ToolKit adapter computes it. `pypcapfile`_ is not needed: its TCP decoder
 is replaced by a stand-in carrying only the attributes the adapter reads.
 
 .. _pypcapfile: https://github.com/kisom/pypcapfile

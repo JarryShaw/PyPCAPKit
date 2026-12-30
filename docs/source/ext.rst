@@ -704,7 +704,7 @@ A sketch of a new engine on :mod:`scapy`, modelled on
        __engine_name__ = 'Scapy'  # friendly name of the engine
        __engine_module__ = 'scapy'  # module name that the engine is based on
 
-       # NOTE: The toolkit adapter for each reassembler this engine supports, keyed
+       # NOTE: The ToolKit adapter for each reassembler this engine supports, keyed
        # by the name the reassembler is registered under; any other is disabled.
        __reassembly__ = {
            'ipv4': ModuleDescriptor('pcapkit.toolkit.scapy', 'ipv4_reassembly'),

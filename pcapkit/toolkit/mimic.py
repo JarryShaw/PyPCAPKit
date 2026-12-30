@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Mimic Mode Tables for the Toolkit
+"""Mimic Mode Tables for the ToolKit
 =======================================
 
 :envvar:`PCAPKIT_MIMIC`'s :class:`~pcapkit.utilities.conformance.RuleSet`

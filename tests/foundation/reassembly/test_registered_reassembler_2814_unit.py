@@ -210,7 +210,7 @@ class DummyFedOnEveryEngineTests(RegisteredReassemblerTestCase):
     def test_each_engine_feeds_the_built_ins_it_maps(self) -> None:
         """One engine matrix over every shipped reassembler (#3148).
 
-        Each engine maps a built-in to the ``<name>_reassembly`` of its own toolkit
+        Each engine maps a built-in to the ``<name>_reassembly`` of its own ToolKit
         module where :data:`~tests.foundation.reassembly._reassemblers.ENGINES` lists
         it, and to nothing elsewhere; an extraction with every built-in enabled feeds
         that adapter each frame, and drops the others with a warning.

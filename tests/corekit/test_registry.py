@@ -71,7 +71,7 @@ class TestPublicSurface(_Base):
                 self.assertIs(getattr(traceflow, name), getattr(registry, name))
 
     def test_old_interface_path_is_gone(self) -> None:
-        """Moved to corekit on #2838 with no re-export, per utilities-or-corekit.rst."""
+        """Moved to CoreKit on #2838 with no re-export, per utilities-or-corekit.rst."""
         import pcapkit.interface
 
         with self.assertRaises(ImportError):

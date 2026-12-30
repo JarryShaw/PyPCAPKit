@@ -142,7 +142,7 @@ class FakePySharkPacket:
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class PySharkToolkitTests(unittest.TestCase):
+class PySharkToolKitTests(unittest.TestCase):
     def test_packet2dict_nests_frame_and_layers(self) -> None:
         from pcapkit.toolkit import pyshark as toolkit
 

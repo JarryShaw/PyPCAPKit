@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TCP, UDP and the toolkit's SCTP adapters read each engine's layout through their ``mimic`` modules. C.f. #4338.
+"""TCP, UDP and the ToolKit's SCTP adapters read each engine's layout through their ``mimic`` modules. C.f. #4338.
 
 None of them names an engine: each asks a site of its package's ``MIMIC_RULES``
 through :func:`~pcapkit.utilities.conformance.engine_verdict`. This pins every

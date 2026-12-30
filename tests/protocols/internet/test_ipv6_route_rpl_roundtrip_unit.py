@@ -13,7 +13,7 @@ IPv4 address or raised a builtins :exc:`ValueError`, and the rebuild wrote a
 smaller ``Hdr Ext Len``.
 
 A cut that leaves ``Pad`` octets unread still rebuilds with them zero-filled;
-that is the corekit short-read defect, #1458, so those cases only check that
+that is the CoreKit short-read defect, #1458, so those cases only check that
 the octets read come back first and ``Hdr Ext Len`` is kept.
 
 Every case builds its own octets in memory and reads no capture. Classes are

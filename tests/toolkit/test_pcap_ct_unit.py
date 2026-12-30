@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import unittest
 
-from tests.foundation.engines._libpcap_engine import HAS_RUNTIME, LibpcapToolkitMixin
+from tests.foundation.engines._libpcap_engine import HAS_RUNTIME, LibpcapToolKitMixin
 
 #: Test tier (#1958): drives a third-party engine whose installable releases vary by
 #: interpreter.
@@ -26,7 +26,7 @@ __tier__ = 'ALL'
 
 
 @unittest.skipUnless(HAS_RUNTIME, 'runtime dependencies not installed')
-class PCAP_CTToolkitTests(LibpcapToolkitMixin, unittest.TestCase):
+class PCAP_CTToolKitTests(LibpcapToolKitMixin, unittest.TestCase):
     MODULE = 'pcapkit.toolkit.pcap_ct'
     ENGINE = 'PCAP_CT'
     DIST = 'pcap-ct'

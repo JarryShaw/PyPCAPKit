@@ -223,7 +223,7 @@ since :ref:`const-vendor-pairing` gives each of its modules a crawler; it holds 
 enumerations generated from the vendor registries.
 
 *  :mod:`pcapkit.corekit.const.capture` -- the PCAP and PCAP-NG values the
-   engines, the dumpers and the toolkit read: magic numbers, timestamp
+   engines, the dumpers and the ToolKit read: magic numbers, timestamp
    resolutions, the record header length, the Byte-Order Magic and the block
    minimums.
 *  :mod:`pcapkit.corekit.const.ethernet_frame` -- the payload length Ethernet
@@ -236,7 +236,7 @@ enumerations generated from the vendor registries.
 
 What counts as a reference was ruled in review of :pr:`2895` (:issue:`2883`) too. Any
 module counts -- another protocol, the engines, the dumpers, IP reassembly and the
-toolkit alike -- but a protocol's own ``protocol``, ``schema``, ``data`` and
+ToolKit alike -- but a protocol's own ``protocol``, ``schema``, ``data`` and
 ``const`` modules are one place, and so is a family. So a family base's constant
 that its members reference stays with the family, as the IPv6 option helpers do
 (:issue:`2674`): TLS and DTLS read SSL's record content types, and HTTP/1 and

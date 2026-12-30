@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Shared known-failure tables for the corekit round-trip modules. C.f. #1202.
+"""Shared known-failure tables for the CoreKit round-trip modules. C.f. #1202.
 
 The owner's rule is that every round trip the library offers reproduces its
 input exactly. The ``test_*_roundtrip_unit`` modules beside this one enumerate
-the corekit round trips -- a field's ``pack``/``unpack``, a schema's
+the CoreKit round trips -- a field's ``pack``/``unpack``, a schema's
 ``pack``/``unpack`` and ``from_dict``/``to_dict``, an :class:`~pcapkit.corekit.
 infoclass.Info`'s ``from_dict``/``to_dict`` -- and report one :class:`Outcome`
 per case. A case that does not close is listed in its module's

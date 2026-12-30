@@ -70,7 +70,7 @@ class TestTheIgnoresAreTheLatestTier(unittest.TestCase):
             (ROOT / module).read_text(encoding='utf-8'), re.M)]
 
     def test_every_module_on_the_corekit_harness_is_latest(self) -> None:
-        """The corekit tables build a case for every class they enumerate, so their users are sweeps."""
+        """The CoreKit tables build a case for every class they enumerate, so their users are sweeps."""
         users = self.harness_users('tests/corekit/_roundtrip.py')
         self.assertTrue(users)
         self.assertEqual([module for module in users if _tiers.module_tier(module) != _tiers.TIER_LATEST], [])
