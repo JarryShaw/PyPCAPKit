@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import mimic
 from tests.foundation import _roundtrip as wire
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Any
@@ -100,6 +101,24 @@ RPLS = {
 }
 
 
+#: What IPv6 warns of the octets past the length sizing a case's payload, read on its own (#4323): all of
+#: them, where a Payload Length of 0 has no Jumbo Payload option beside it or one of 0 sizes it.
+KEPT = {
+    'Payload Length 0, a Hop-by-Hop Options header, no Jumbo Payload option': [trailer(28)],
+    'Jumbo Payload Length 0': [trailer(8, 'Jumbo Payload Length')],
+}
+
+#: What it warns of behind Ethernet, the frame's four octets past the packet among them.
+FRAMED = {
+    'Payload Length 0, a Hop-by-Hop Options header, no Jumbo Payload option': trailer(32),
+    'Payload Length 28, Jumbo Payload Length 70000': trailer(4),
+    'Jumbo Payload Length 28': trailer(4, 'Jumbo Payload Length'),
+    'Jumbo Payload Length 0': trailer(12, 'Jumbo Payload Length'),
+    'Fragment header': trailer(4, 'Jumbo Payload Length'),
+    'Payload Length 36, Jumbo Payload Length 36, a Fragment header': trailer(4),
+}
+
+
 def read(cls: 'Any', data: bytes) -> 'tuple[Any, list[str], bytes, list[str]]':
     """Parse ``data`` as ``cls`` and rebuild it, each with what it warned of."""
     with warnings.catch_warnings(record=True) as parsed:
@@ -120,7 +139,7 @@ class JumbogramTests(unittest.TestCase):
         for label, (data, errors) in JUMBOGRAMS.items():
             with self.subTest(case=label):
                 proto, parsed, octets, rebuilt = read(IPv6, data)
-                self.assertEqual(parsed, [f'IPv6: {error}' for error in errors])
+                self.assertEqual(parsed, KEPT.get(label, []) + [f'IPv6: {error}' for error in errors])
                 self.assertEqual(octets.hex(), data.hex())
                 self.assertEqual(rebuilt, parsed)
                 self.assertEqual(IPv6.from_data(proto.info).info, proto.info)
@@ -150,7 +169,8 @@ class JumbogramTests(unittest.TestCase):
             with self.subTest(case=label):
                 proto, parsed, octets, _ = read(Ethernet, frame)
                 self.assertIn('IPv6', proto)
-                self.assertEqual(len(parsed), len(errors))
+                self.assertEqual(parsed[0], FRAMED[label])
+                self.assertEqual(len(parsed), len(errors) + 1)
                 self.assertEqual(octets.hex(), frame.hex())
 
     def test_a_construction_is_refused(self) -> None:
@@ -177,7 +197,9 @@ class JumbogramTests(unittest.TestCase):
                         warnings.simplefilter('always')
                         made = IPv6.from_fields(next=data[6], payload=data[40:], payload_length=plen,
                                                 src=data[8:24], dst=data[24:40]).data
-                    self.assertEqual((parsed, rebuilt, [str(item.message) for item in built]), ([], [], []))
+                    # NOTE: Silent of the RFC 2675 errors, though not of the octets past the Payload Length (#4323).
+                    self.assertEqual((parsed, rebuilt, [str(item.message) for item in built]),
+                                     (KEPT.get(label, []), KEPT.get(label, []), []))
                     self.assertEqual((octets.hex(), made.hex()), (data.hex(), data.hex()))
 
     def test_wireshark_flags_a_fragment_header_beside_a_sized_jumbogram_alone(self) -> None:
@@ -189,7 +211,7 @@ class JumbogramTests(unittest.TestCase):
                 errors = errors[:-1]
             with self.subTest(case=label), mimic('wireshark'):
                 _, parsed, octets, _ = read(IPv6, data)
-                self.assertEqual(parsed, [f'IPv6: {error}' for error in errors])
+                self.assertEqual(parsed, KEPT.get(label, []) + [f'IPv6: {error}' for error in errors])
                 self.assertEqual(octets.hex(), data.hex())
                 with self.assertRaises(ProtocolError), warnings.catch_warnings():
                     warnings.simplefilter('ignore')

@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer as kept
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -286,7 +287,9 @@ class ConstructionTests(unittest.TestCase):
                     with mimic(value), reported() as messages:
                         made = self.make(payload_length=plen, next=17, payload=UDP, trailer=trailer)
                     self.assertEqual(made.data, ipv6(plen or 8, 17, UDP + trailer))
-                    self.assertEqual(messages, [])
+                    # NOTE: Built on its own, no carrier places the zero pad, so it warns as a trailer (#4323).
+                    self.assertEqual(messages, [f'{form}: {kept(len(trailer))}'
+                                                for form in ('logged', 'warned') if trailer])
 
 
 class TheInstalledEnginesTests(unittest.TestCase):

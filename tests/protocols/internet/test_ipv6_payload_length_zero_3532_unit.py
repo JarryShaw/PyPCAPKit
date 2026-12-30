@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -71,6 +72,12 @@ def pcap(frame: bytes, cut: int) -> bytes:
             + struct.pack('<IIII', 1, 0, len(frame), len(frame) + cut) + frame)
 
 
+def kept(value: 'Optional[str]') -> 'list[str]':
+    """What a parse, a rebuild or a construction of :data:`UDP` past the header under ``value`` warns of:
+    IPv6's of the octets past its Payload Length (#4323), then the zero Payload Length's."""
+    return [f'warned: {trailer(len(UDP))}', *expected(value)]
+
+
 def warned(messages: 'list[str]') -> 'list[str]':
     """The warnings of a zero Payload Length among ``messages``."""
     return [item for item in messages if item.startswith('warned:') and 'leaves no payload' in item]
@@ -96,7 +103,7 @@ class ReadTests(unittest.TestCase):
                     read = IPv6(PACKET)
                 with reported() as rebuilt:
                     again = IPv6.from_data(read.info)
-                self.assertEqual([item for item in parsed if item.startswith('warned:')], expected(value))
+                self.assertEqual([item for item in parsed if item.startswith('warned:')], kept(value))
                 self.assertEqual(rebuilt, parsed)
                 self.assertIsInstance(read.payload, NoPayload)
                 self.assertEqual(read.info.payload, 0)
@@ -114,7 +121,7 @@ class ReadTests(unittest.TestCase):
                     read = Ethernet(frame)
                 with reported() as rebuilt:
                     again = Ethernet.from_data(read.info)
-                self.assertEqual([item for item in parsed if item.startswith('warned:')], expected(value))
+                self.assertEqual([item for item in parsed if item.startswith('warned:')], kept(value))
                 self.assertEqual(rebuilt, parsed)
                 self.assertEqual(str(read.protochain), 'Ethernet:IPv6')
                 self.assertEqual(read['IPv6'].info.trailer, UDP)
@@ -186,7 +193,7 @@ class ConstructionTests(unittest.TestCase):
                             made = IPv6.from_fields(payload_length=plen, next=nxt, src=wire.IPV6_A,
                                                     dst=wire.IPV6_B, trailer=UDP)
                         self.assertEqual([item for item in messages if item.startswith('warned:')],
-                                         expected(value, flagged, nxt))
+                                         [f'warned: {trailer(len(UDP))}', *expected(value, flagged, nxt)])
                         self.assertEqual(made.data, ipv6(nxt, UDP))
 
 
