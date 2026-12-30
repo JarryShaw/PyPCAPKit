@@ -26,10 +26,11 @@ class GRE(Protocol):
     #: Sequence Number Present bit (``S``), :rfc:`2890`.
     sequence_present: 'bool'
     #: Reserved bits of the flags word outside ``C``/``K``/``S``/``Ver``, in
-    #: their on-wire positions (i.e. masked by ``0x4FF8``). :rfc:`2784` calls
-    #: the whole 12-bit span (before :rfc:`2890` carved ``K``/``S`` out of it)
-    #: ``Reserved0`` and requires it sent as zero; carried verbatim so a
-    #: rebuild reproduces the word as it arrived.
+    #: their on-wire positions: bits 4-7 and 9-12 (within ``0x0F78``) once
+    #: parsed, as a parse refuses bits 1 and 8. :rfc:`2784` calls the whole
+    #: 12-bit span (before :rfc:`2890` carved ``K``/``S`` out of it)
+    #: ``Reserved0``; a bit set is warned of (:ref:`mimic-mode-gre`), and kept
+    #: so a rebuild reproduces the word as it arrived.
     reserved: 'int'
     #: Version Number; :rfc:`2784` requires this to be ``0``.
     version: 'int'
@@ -38,7 +39,8 @@ class GRE(Protocol):
     #: Checksum, present only when :attr:`checksum_present` is set.
     checksum: 'Optional[int]'
     #: Reserved1, present only when :attr:`checksum_present` is set;
-    #: :rfc:`2784` requires it sent as zero, carried verbatim.
+    #: :rfc:`2784` requires it sent as zero, so a nonzero one is warned of
+    #: (:ref:`mimic-mode-gre`) and carried verbatim.
     reserved1: 'Optional[int]'
     #: Key, present only when :attr:`key_present` is set, :rfc:`2890`.
     key: 'Optional[int]'

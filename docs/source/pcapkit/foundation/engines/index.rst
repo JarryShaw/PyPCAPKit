@@ -217,7 +217,8 @@ for each value, unset first:
    * - Reassembly
      - :ref:`IP datagrams <mimic-mode-reassembly-ip>`
    * - Link
-     - :ref:`EAP <mimic-mode-eap>`, :ref:`L2TPv3 <mimic-mode-l2tpv3>`,
+     - :ref:`EAP <mimic-mode-eap>`, :ref:`GRE <mimic-mode-gre>`,
+       :ref:`L2TPv3 <mimic-mode-l2tpv3>`,
        :ref:`MPLS <mimic-mode-mpls>`, :ref:`PPP <mimic-mode-ppp>`,
        :ref:`SNAP <mimic-mode-snap>`
    * - Internet

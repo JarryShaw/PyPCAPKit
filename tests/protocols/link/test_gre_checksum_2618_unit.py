@@ -23,7 +23,7 @@ import unittest
 import warnings
 from unittest import mock
 
-from tests._support import HAS_SCAPY
+from tests._support import HAS_SCAPY, mimic
 from tests.foundation import _roundtrip as wire
 
 #: Test tier (#1958): hand-picked parse -> rebuild and make -> parse round trips.
@@ -166,8 +166,10 @@ class GREChecksumTests(unittest.TestCase):
         for kwargs in ({'checksum_present': False, 'checksum': 0}, {'checksum_present': False, 'reserved1': 0}):
             with self.subTest(**kwargs), self.assertRaises(ProtocolError):
                 self.GRE.from_fields(**kwargs)
-        # Reserved1 goes with C, whether or not the checksum is given.
-        self.assertEqual(self.GRE.from_fields(checksum_present=True, reserved1=5).data[6:8], b'\x00\x05')
+        # Reserved1 goes with C, whether or not the checksum is given; an
+        # engine that reads it silently lets it be built (#4323).
+        with mimic('dpkt'):
+            self.assertEqual(self.GRE.from_fields(checksum_present=True, reserved1=5).data[6:8], b'\x00\x05')
 
     @unittest.skipUnless(HAS_SCAPY, 'scapy not installed')
     def test_make_agrees_with_scapy(self) -> None:

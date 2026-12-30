@@ -46,6 +46,16 @@ Ethernet and VLAN; unlike :class:`~pcapkit.protocols.link.frad.protocol.FRAD`, G
 keeps no registry of its own. A nonzero Version Number (:rfc:`2637`'s Enhanced
 GRE, version 1) is a different protocol, so it raises
 :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather than being misread.
+So does Routing Present (bit 1, :rfc:`1701`) set, under every
+:envvar:`PCAPKIT_MIMIC` value, as it adds fields :rfc:`2784` does not define and
+:rfc:`2784#section-2.3` has a receiver discard it. So does Acknowledgment Present
+(bit 8, :rfc:`2637`), departing from that section, which has a receiver ignore
+it, as an engine may read an Acknowledgment Number there and shift the payload.
+Another Reserved0 bit, but for ``K`` and ``S``, or a Reserved1 bit set warns on
+a parse and is refused on a construction, as declared on the schema's fields.
+That departs from the section for bits 4 and 5, which it has a receiver discard
+too, as they move no field and every engine reads them silently
+(:issue:`4323`, :ref:`mimic-mode-gre`).
 
 Flow tracing and TCP reassembly follow the tunnel's inner flow, keyed by the
 IP header nearest the TCP segment as for any tunnel (:issue:`1581`), and IPv4
@@ -111,6 +121,85 @@ Data Models
 .. autoclass:: pcapkit.protocols.link.gre.data.GRE
    :members:
    :show-inheritance:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.gre.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.gre.mimic.MIMIC_RULES
+   :no-value:
+
+.. _mimic-mode-gre:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - GRE, Routing Present (bit 1) or Acknowledgment Present (bit 8) set,
+       :meth:`GRE.read <pcapkit.protocols.link.gre.protocol.GRE.read>`
+     - unset
+     - it is refused on a parse, a rebuild and a construction: bit 1 as it
+       adds :rfc:`1701`'s Routing, which :rfc:`2784` does not define, and
+       :rfc:`2784#section-2.3` has a receiver discard it; bit 8 departing from
+       that section, which has a receiver ignore it, as an engine may read
+       :rfc:`2637`'s Acknowledgment Number there and shift the payload
+   * -
+     - ``wireshark``
+     - as unset, departing from ``dissect_gre``, which with bit 1 reads a
+       Checksum, an Offset and Routing entries up to a null one, and with bit 8
+       at a 3GPP2 or CDMA2000 A10 UBS Protocol Type an Acknowledgment Number;
+       :mod:`pcapkit` does not follow it, as either shifts the payload past
+       fields :rfc:`2784` does not define (:file:`dissectors/packet-gre.c`)
+   * -
+     - ``dpkt``
+     - as unset, departing from DPKT's ``GRE``, which with bit 1 reads ``sum``,
+       ``off`` and ``sre`` entries, and with bit 8 an ``ack`` at any version,
+       for the reason it does not follow Wireshark (:file:`dpkt/gre.py`)
+   * -
+     - ``scapy``
+     - as unset, departing from Scapy 2.8.0's ``GRE``, which with bit 1 reads
+       ``chksum``, ``offset`` and ``GRErouting`` entries, and whose
+       ``GRE_PPTP``, at Protocol Type ``0x880B``, reads ``payload_len``,
+       ``call_id`` and ``GRErouting`` entries with bit 1 and an ``ack_number``
+       with bit 8, for the reason it does not follow Wireshark
+       (:file:`scapy/layers/l2.py`)
+   * - GRE, another Reserved0 bit but for ``K`` and ``S``, or a Reserved1 bit,
+       set, :meth:`GRE.read <pcapkit.protocols.link.gre.protocol.GRE.read>`
+     - unset
+     - it is read on and warned of, rebuilt as read, and refused on
+       construction, as a sender zeroes them (:rfc:`2784#section-2.3`,
+       :rfc:`2784#section-2.6`); bits 4 and 5 depart from that section, which
+       has a receiver discard them, as they move no field and every engine
+       reads them silently
+   * -
+     - ``wireshark``
+     - it is read and built silently, as ``dissect_gre`` reads them as
+       ``gre.flags.strict_source_route``, ``gre.flags.recursion_control``,
+       ``gre.flags.reserved`` and ``gre.offset``, with no expert info
+       (:file:`dissectors/packet-gre.c`)
+   * -
+     - ``dpkt``
+     - it is read and built silently, as ``GRE`` reads them within ``flags``
+       and as ``off`` (:file:`dpkt/gre.py`)
+   * -
+     - ``scapy``
+     - it is read and built silently, as Scapy 2.8.0's ``GRE`` reads them as
+       ``strict_route_source``, ``recursion_control``, ``flags`` and
+       ``offset``, and its ``GRE_PPTP``, at Protocol Type ``0x880B``, reads
+       Reserved1's octets as ``call_id`` (:file:`scapy/layers/l2.py`)
 
 .. rubric:: Footnotes
 

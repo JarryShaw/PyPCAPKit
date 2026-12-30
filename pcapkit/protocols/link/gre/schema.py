@@ -8,6 +8,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BitField
+from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import Schema, schema_final
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 
@@ -49,8 +50,10 @@ class GRE(Schema):
 
     """
 
-    #: Flags and version.
-    flags: 'FlagsType' = BitField(length=2, namespace={
+    #: Flags and version, whose Reserved0 bits a sender zeroes (:rfc:`2784#section-2.3`),
+    #: but for ``K`` and ``S`` (:rfc:`2890`) and bits 1 and 8, which
+    #: :meth:`GRE.read <pcapkit.protocols.link.gre.protocol.GRE.read>` refuses.
+    flags: 'FlagsType' = BitField(length=2, rule=must_be_zero(mask=0x0F78), namespace={
         'checksum_present': (0, 1),
         'reserved_1': (1, 1),
         'key_present': (2, 1),
@@ -65,9 +68,10 @@ class GRE(Schema):
         UInt16Field(),
         lambda packet: packet['flags']['checksum_present'],
     )
-    #: Reserved1, present only when ``flags.checksum_present`` is set.
+    #: Reserved1, present only when ``flags.checksum_present`` is set, which a
+    #: sender zeroes (:rfc:`2784#section-2.6`).
     reserved1: 'Optional[int]' = ConditionalField(
-        UInt16Field(),
+        UInt16Field(rule=must_be_zero()),
         lambda packet: packet['flags']['checksum_present'],
     )
     #: Key, present only when ``flags.key_present`` is set, :rfc:`2890`.
