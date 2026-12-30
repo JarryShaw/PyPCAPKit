@@ -30,7 +30,6 @@ import re
 import struct
 import unittest
 from typing import TYPE_CHECKING
-from unittest import mock
 
 from tests._support import HAS_DPKT, HAS_SCAPY, mimic
 from tests.protocols._rebuild import reported
@@ -231,7 +230,6 @@ class TestReadName(unittest.TestCase):
         from pcapkit.corekit.schema.domain_name import read_compressed_name
         from pcapkit.protocols.application.dhcp.data import DomainName
         from pcapkit.protocols.application.dns.data import Name
-        from pcapkit.utilities import config
 
         for model in (Name, DomainName):
             with self.subTest(model=model.__name__):
@@ -243,8 +241,9 @@ class TestReadName(unittest.TestCase):
                         ('wireshark', LOOPED_LABEL, (None, (b'b',), 1, 18, (14, 18), 16)),
                         ('wireshark', TWICE, ('q.r.s.', (b'q', b'r', b's'), 1, 20, (14, 20), 16)),
                 ):
-                    with mock.patch.object(config, 'MIMIC', value):
-                        name, end = read_compressed_name(data, 12, model)
+                    # NOTE: the shared read takes the verdict its caller asks of the name's site (#4338).
+                    verdict = 'expand' if value == 'wireshark' else None
+                    name, end = read_compressed_name(data, 12, model, verdict=verdict)
                     self.assertIsInstance(name, model)
                     self.assertEqual((name.name, name.labels, name.literal, name.pointer, name.get('__forward__'), end),
                                      expected)

@@ -47,6 +47,7 @@ from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, cut_pending
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
+from pcapkit.protocols.misc.pcapng.mimic import area_length_mimic
 from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
 from pcapkit.utilities.conformance import nonconforming
 from pcapkit.utilities.contextvars import constructing
@@ -453,61 +454,6 @@ def declared_option(option: 'Schema') -> 'Optional[bytes]':
     if declared is None and value_length(option) != option['length']:
         return bytes(option)
     return declared
-
-
-def area_length_mimic(block: 'Literal["shb", "idb", "epb", "pb", "records", "nrb", "isb", "dsb"]'
-                      ) -> 'Callable[[str, Schema, LengthMismatch], Optional[Literal["accept", "fields", "refuse"]]]':
-    """Return what an engine does with an option or a record of a block whose Length disagrees with its fields.
-
-    Args:
-        block: The block's area: its options, or the records of an NRB.
-
-    Returns:
-        The ``length_mimic`` of the :class:`OptionAreaField` of that area, as
-        :ref:`mimic-mode-pcapng` lists for each engine. Each reads the area by its
-        padded Lengths, so a Length one reads its options of reads silently but
-        where it refuses its value's size, as Wireshark refuses a packet block
-        option or a custom option and an NRB record short of its address, and
-        where Scapy warns of it (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    """
-    def mimic(engine: 'str', option: 'Schema',
-              mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
-              ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-        # NOTE: Codes compare by value whatever their block's namespace, so each is checked in its block.
-        code = option['type']
-        if engine == 'wireshark':
-            if block == 'records':
-                # NOTE: ``pcapng_read_name_resolution_block`` reads the options right after an end
-                # record's header, whatever its Length.
-                return 'fields' if code == Enum_RecordType.nrb_record_end else 'refuse'
-            if code in (Enum_OptionType.opt_custom_2988, Enum_OptionType.opt_custom_2989,
-                        Enum_OptionType.opt_custom_19372, Enum_OptionType.opt_custom_19373):
-                return 'refuse'
-            if block == 'idb' and code == Enum_OptionType.if_filter:
-                return 'refuse'
-            if block == 'epb' and code in (Enum_OptionType.epb_flags, Enum_OptionType.epb_hash,
-                                           Enum_OptionType.epb_dropcount, Enum_OptionType.epb_packetid,
-                                           Enum_OptionType.epb_queue, Enum_OptionType.epb_verdict):
-                return 'refuse'
-            if block == 'pb' and code in (Enum_OptionType.pack_flags, Enum_OptionType.pack_hash):
-                return 'refuse'
-            return 'accept'
-        if engine == 'dpkt':
-            if block not in ('shb', 'idb', 'epb', 'pb'):
-                return None
-            if block == 'idb' and code in (Enum_OptionType.if_tsresol, Enum_OptionType.if_tsoffset):
-                return 'refuse'
-            return 'accept'
-        if block not in ('shb', 'idb', 'epb') or code == Enum_OptionType.opt_endofopt:
-            return None
-        if block == 'idb' and code == Enum_OptionType.if_tsresol:
-            return None
-        # NOTE: ``_read_block_epb`` skips an empty ``epb_flags``, as its value is falsy.
-        return 'refuse' if block == 'epb' and code == Enum_OptionType.epb_flags and option['length'] else 'accept'
-    return mimic
 
 
 class OptionAreaField(OptionField):

@@ -24,9 +24,9 @@ from pcapkit.foundation.analysis.ip import _analyze_payload
 from pcapkit.foundation.reassembly.data import Completion
 from pcapkit.foundation.reassembly.ip.data import (_AT, Buffer, BufferID, Datagram, DatagramID,
                                                    Deferred, Packet)
+from pcapkit.foundation.reassembly.mimic import MIMIC_RULES, _line_up
 from pcapkit.foundation.reassembly.reassembly import ReassemblyBase
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous
+from pcapkit.utilities.conformance import anomalous, engine_verdict
 from pcapkit.utilities.logging import get_logger
 
 if TYPE_CHECKING:
@@ -221,7 +221,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # under their PCAPKIT_MIMIC it releases nothing (#3231).
         isolated = not FO and not MF
         if isolated and not self.__isolate_atomic__:
-            if BUFID in self._buffer and config.MIMIC not in ('wireshark', 'scapy'):
+            if BUFID in self._buffer and engine_verdict(MIMIC_RULES.whole_datagram) != 'keep':
                 logger.debug('%s: releasing buffer %s on frame %d, a whole datagram',
                              self.name, BUFID, info.num)
                 self._release(self._buffer.pop(BUFID), bufid=BUFID)
@@ -232,12 +232,12 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # PCAPKIT_MIMIC=wireshark ignores it as a whole IPv4 datagram (#3224), and
         # PCAPKIT_MIMIC=scapy has it join that buffer, as Scapy's ``defragment6``
         # groups fragments by Identification and never reads M (#3257).
-        if isolated and config.MIMIC == 'wireshark':
+        if isolated and engine_verdict(MIMIC_RULES.atomic_fragment) == 'ignore':
             return
         # ``dissect_ip_v4`` and ``ipv6_reassemble_do`` reassemble a fragment only if
         # the capture holds every octet its header declares, so PCAPKIT_MIMIC=wireshark
         # leaves one the capture cut short out of reassembly (#3288).
-        if config.MIMIC == 'wireshark' and self._cut_short(info):
+        if engine_verdict(MIMIC_RULES.cut_short, self, info) == 'leave':
             logger.debug('%s: leaving frame %d out, a fragment of buffer %s the capture cut short',
                          self.name, info.num, BUFID)
             return
@@ -245,7 +245,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # ``dissect_fraghdr`` an IPv6 one only if ``frag_plen > 0``, so PCAPKIT_MIMIC=wireshark
         # leaves one that carries no data out too, rather than let an empty tail end its
         # datagram (#3356).
-        if config.MIMIC == 'wireshark' and self._carries_no_data(info):
+        if engine_verdict(MIMIC_RULES.no_data, self, info) == 'leave':
             logger.debug('%s: leaving frame %d out, a fragment of buffer %s that carries no data',
                          self.name, info.num, BUFID)
             return
@@ -255,11 +255,11 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # it "Bogus IP length" and returns before ``fragment_add_check``; Scapy's
         # ``_defrag_ip_pkt`` lines it up by that length.
         below = self._below_header(info)
-        if below and config.MIMIC != 'scapy':
+        if below and engine_verdict(MIMIC_RULES.below_header) != 'line_up':
             anomalous(f'{self.name}: datagram {BUFID[2]} from {BUFID[0]} to {BUFID[1]} leaves out a fragment '
                       f'whose Total Length {TL} is below its header length {IHL} (frame {info.num})')
             return
-        joined = isolated and config.MIMIC == 'scapy'
+        joined = isolated and engine_verdict(MIMIC_RULES.atomic_fragment) == 'join'
         isolated = isolated and not joined
 
         # the header of the fragment at offset zero is the reassembled datagram's
@@ -350,17 +350,16 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # MF clear sets it (RFC 791, section 3.2), but PCAPKIT_MIMIC=wireshark
         # keeps the first one's, as ``fragment_add_work`` sets ``datalen`` once
         # and flags a later tail ``FD_MULTIPLETAILS`` (#3227).
-        wireshark = config.MIMIC == 'wireshark'
-        scapy = config.MIMIC == 'scapy'
+        lined_up = engine_verdict(MIMIC_RULES.join) == 'line_up'
         tdl = buf.TDL
-        if not MF and (tdl < 0 or not wireshark):
+        if not MF and (tdl < 0 or engine_verdict(MIMIC_RULES.tail) != 'first'):
             tdl = FO + length
         # ``defragment6`` never reads M, joining every fragment it is given, so
         # under PCAPKIT_MIMIC=scapy an IPv6 datagram ends at the furthest octet
         # received once one with M clear has come, and none ends before octets
         # received for it (#3306). A hole it pads with ``X`` after a warning,
         # which is as unset (#3316): the datagram waits for it.
-        if scapy and self.__discard_overlap__ and tdl >= 0:
+        if self.__discard_overlap__ and tdl >= 0 and engine_verdict(MIMIC_RULES.datagram_end) == 'furthest':
             tdl = max(tdl, buf.TDL, FO + max(length, 0), buf.extent[-1][1] if buf.extent else 0)
         # the octets ``_defrag_ip_pkt`` joins, once a fragment with MF clear lines them up
         chained = None  # type: Optional[bytes]
@@ -372,7 +371,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # holds. A fresh buffer has no extent to overlap, so the ``pop`` below
         # never reaches an isolated one. ``fragment_add_work`` abandons none.
         # ``defragment6`` warns of an overlap, so PCAPKIT_MIMIC=scapy keeps this.
-        if self.__discard_overlap__ and not wireshark:
+        if self.__discard_overlap__ and engine_verdict(MIMIC_RULES.overlap) != 'keep':
             span = (FO, FO + max(length, 0), MF)
             other = self._find_overlap(buf.extent, span[0], span[1])
             if other is not None:
@@ -401,7 +400,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
             # ``FD_TOOLONGFRAGMENT``. RFC 791 is silent on them, so they are
             # reported (#3275). The span is the octets the fragment holds.
             span = (FO, stop, MF)
-            if scapy:
+            if lined_up:
                 # ``_defrag_ip_pkt`` keeps every fragment, and at one with MF clear
                 # lines them up by offset and declared length, dropping the buffer
                 # on a gap or an overlap and otherwise joining the octets each holds,
@@ -409,7 +408,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
                 # Total Length below the header's, ``IP.extract_padding`` takes every
                 # octet after the header as the payload (#3353).
                 buf.fragment.append((FO, length, bytes(info.payload if below else payload)))
-                chained = None if MF else self._line_up(buf.fragment)
+                chained = None if MF else _line_up(buf.fragment)
                 if not MF and chained is None:
                     logger.debug('%s: abandoning buffer %s on frame %d, whose fragments leave '
                                  'a gap or an overlap', self.name, BUFID, info.num)
@@ -426,7 +425,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
             # copied before it: an arriving fragment leaves alone what one at or
             # below its offset holds, and overwrites the rest (#3227).
             lead = start
-            for (first, end, _) in buf.extent if wireshark else ():
+            for (first, end, _) in buf.extent if engine_verdict(MIMIC_RULES.overwrite) == 'earlier' else ():
                 if first > FO:
                     break
                 lead = min(max(lead, end), stop)
@@ -435,7 +434,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
 
         # put header into header buffer, once the fragment is known to be kept,
         # and under PCAPKIT_MIMIC=wireshark only if no offset-zero one came first
-        if not FO and not fresh and not (wireshark and buf.header):
+        if not FO and not fresh and not (buf.header and engine_verdict(MIMIC_RULES.header) == 'first'):
             buf.__update__(header=header)
 
         # :rfc:`791` is explicit that an overlapping fragment's data "will use
@@ -497,7 +496,7 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         # ``_defrag_ip_pkt`` completes a datagram only at a fragment with MF clear,
         # and with the octets it joined; one longer than its length field can
         # declare stays incomplete, as unset (#1585, #3306)
-        elif scapy and not self.__discard_overlap__:
+        elif lined_up and not self.__discard_overlap__:
             if chained is not None and len(chained) <= self._data_limit(buf):
                 buf.datagram[:] = chained
                 buf.__update__(TDL=len(chained))
@@ -716,51 +715,6 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         """
         return length
 
-    def _cut_short(self, info: 'Packet[_AT]') -> 'bool':
-        """Tell whether the capture holds fewer of a fragment's octets than its header declares.
-
-        The base implementation measures the payload against the Total Length
-        less the header, which is what IPv4 wants (:rfc:`791#section-3.1`). A
-        Total Length of 0 declares nothing (:issue:`1555`), so no cut shows
-        there. IPv6 overrides this, because its adapters derive ``tl`` from the
-        octets captured, leaving the Payload Length to declare the fragment's.
-
-        Args:
-            info: :term:`info` record of the fragment.
-
-        Returns:
-            Whether the capture cut the fragment short, which
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
-            out of reassembly, as Wireshark's ``dissect_ip_v4`` and
-            ``ipv6_reassemble_do`` do (:issue:`3288`).
-
-        """
-        return len(info.payload) < info.tl - info.ihl
-
-    def _carries_no_data(self, info: 'Packet[_AT]') -> 'bool':
-        """Tell whether a fragment carries no octet of data.
-
-        The base implementation finds a Total Length equal to the header length,
-        which is what IPv4 wants (:rfc:`791#section-3.1`). A Total Length of 0
-        declares nothing (:issue:`1555`), so there the data is the octets
-        captured. One below the header length is :meth:`_below_header`'s, as
-        ``dissect_ip_v4`` returns at it before this check. IPv6 overrides this,
-        as for :meth:`_cut_short`.
-
-        Args:
-            info: :term:`info` record of the fragment.
-
-        Returns:
-            Whether the fragment carries no data, which
-            :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` leaves
-            out of reassembly, as Wireshark's ``dissect_ip_v4`` and
-            ``dissect_fraghdr`` do (:issue:`3356`).
-
-        """
-        if info.tl:
-            return info.tl == info.ihl
-        return not info.payload
-
     def _below_header(self, info: 'Packet[_AT]') -> 'bool':
         """Tell whether a fragment's Total Length is less than its header length.
 
@@ -964,30 +918,3 @@ class IP(ReassemblyBase[Packet[_AT], Datagram[_AT], BufferID, Buffer[_AT]], Gene
         if not past:
             return None
         return min(first for (first, _) in past), max(stop for (_, stop) in past) - 1
-
-    @staticmethod
-    def _line_up(fragment: 'list[tuple[int, int, bytes]]') -> 'Optional[bytes]':
-        """Join a buffer's fragments as Scapy's ``_defrag_ip_pkt`` does.
-
-        Arguments:
-            fragment: this buffer's
-                :attr:`~pcapkit.foundation.reassembly.ip.data.Buffer.fragment`,
-                the arriving fragment included.
-
-        Returns:
-            The octets the fragments hold, joined in order of offset, the
-            earliest-arrived first among equal ones, or :data:`None` if one
-            does not start where the lengths declared before it end. On such a
-            gap or overlap, ``_defrag_iter_and_check_offsets``
-            (:file:`scapy/layers/inet.py`) raises ``BadFragments``
-            (:issue:`3306`).
-
-        """
-        offset = 0
-        joined = []  # type: list[bytes]
-        for (first, length, octets) in sorted(fragment, key=lambda item: item[0]):
-            if first != offset:
-                return None
-            offset += length
-            joined.append(octets)
-        return b''.join(joined)

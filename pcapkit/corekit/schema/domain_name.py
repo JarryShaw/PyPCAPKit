@@ -24,13 +24,12 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.const.domain_name import NAME_LIMIT, POINTER_LIMIT
-from pcapkit.utilities import config
 from pcapkit.utilities.exceptions import ProtocolError
 
 __all__ = ['read_name', 'read_compressed_name', 'make_name', 'name_to_text', 'text_to_labels', 'name_length']
 
 if TYPE_CHECKING:
-    from typing import Callable, Optional, Sequence, Type, TypeVar
+    from typing import Callable, Literal, Optional, Sequence, Type, TypeVar
 
     from pcapkit.corekit.infoclass import Info
 
@@ -109,17 +108,18 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
         cur += 1 + octet
 
 
-def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias: 'str' = 'DNS') -> 'tuple[_N, int]':
+def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias: 'str' = 'DNS',
+                         verdict: 'Literal["expand"] | None' = None) -> 'tuple[_N, int]':
     """Read the domain name at ``pos`` in ``data`` where compression may end it, as DNS and DHCP's
     Domain Search option (:rfc:`3397#section-2`) write it.
 
     Each compression pointer is followed, as :func:`read_name` follows it.
     The first that refers to no prior offset, as :rfc:`1035#section-4.1.4`
     has each refer to a prior occurrence, is recorded for the caller to
-    check. Under :data:`~pcapkit.utilities.config.MIMIC` ``'wireshark'``,
-    ``expand_dns_name`` takes a pointer to 4 octets past its own first octet
-    as looping and follows it no further, and shows no text for that name, nor
-    for one over the 255 octets of :rfc:`1035#section-2.3.4`
+    check. With ``verdict`` ``'expand'``, it is read as Wireshark's
+    ``expand_dns_name`` reads it, which takes a pointer to 4 octets past its own
+    first octet as looping and follows it no further, and shows no text for that
+    name, nor for one over the 255 octets of :rfc:`1035#section-2.3.4`
     (:file:`epan/dissectors/packet-dns.c`).
 
     Args:
@@ -130,6 +130,9 @@ def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias:
             :func:`name_to_text` renders them, the text :obj:`None` where
             Wireshark shows none.
         alias: Prefix of the error message.
+        verdict: How the engine mimicked reads the name, as
+            :func:`~pcapkit.utilities.conformance.engine_verdict` gives it for
+            the caller's site.
 
     Returns:
         The name, holding the first pointer that refers to no prior offset as
@@ -141,21 +144,26 @@ def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias:
 
     .. versionadded:: 1.10.0
 
+    .. versionchanged:: 1.13.0
+
+       Takes the engine's ``verdict`` rather than reading
+       :data:`~pcapkit.utilities.config.MIMIC` (:issue:`4338`).
+
     """
     forward = []  # type: list[tuple[int, int]]
-    wireshark = config.MIMIC == 'wireshark'
+    expand = verdict == 'expand'
 
     def follow(offset: 'int', target: 'int') -> 'bool':
         if target > offset:
             forward.append((offset, target))
         # NOTE: expand_dns_name takes a pointer to 4 octets past its own first octet as
         # looping, and reads no further.
-        return not wireshark or target != offset + 4
+        return not expand or target != offset + 4
 
     labels, literal, pointer, end = read_name(data, pos, follow=follow, alias=alias)
     # NOTE: expand_dns_name names a name too long once its text and NUL fill MAX_DNAME_LEN:
     # over 255 octets, the labels its pointers lead to counted.
-    if wireshark and (name_length(labels) > NAME_LIMIT or any(target == offset + 4 for offset, target in forward)):
+    if expand and (name_length(labels) > NAME_LIMIT or any(target == offset + 4 for offset, target in forward)):
         text = None  # type: Optional[str]
     else:
         text = name_to_text(labels)

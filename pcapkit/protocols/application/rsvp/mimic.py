@@ -197,6 +197,8 @@ MIMIC_RULES = RuleSet(
     Rule('length', 'wireshark', 'accept'),
     # Integrated Services contents of a version other than 0, which Wireshark makes as 0's.
     Rule('intserv_version', 'wireshark', 'accept'),
+    # NOTE: ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` check no version, reading another as 0's.
+    Rule('intserv_layout', 'wireshark', 'read'),
     # A message breaking a rule, which Wireshark flags none of, and Scapy checks none of.
     Rule('rsvp', ('wireshark', 'scapy'), 'accept'),
     # Contents breaking their format, where Wireshark reads silently, or throws at a field past

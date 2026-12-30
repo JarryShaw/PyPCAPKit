@@ -75,35 +75,9 @@ EXEMPT = {
 
 #: Sites still outside a ``mimic`` module, or breaking one, with their counts.
 ALLOWLIST = {
-    ('pcapkit/corekit/checksum/spec.py', 'no_ipv6_pseudo', 'MIMIC read'): 1,
-    ('pcapkit/corekit/checksum/spec.py', 'no_ipv6_pseudo', 'engine name'): 1,
     ('pcapkit/corekit/fields/collections.py', 'OptionField._mimic_length', 'MIMIC read'): 1,
     ('pcapkit/corekit/fields/collections.py', 'OptionField._mimic_length', 'def'): 1,
-    ('pcapkit/corekit/schema/domain_name.py', 'read_compressed_name', 'MIMIC read'): 1,
-    ('pcapkit/corekit/schema/domain_name.py', 'read_compressed_name', 'engine name'): 1,
-    ('pcapkit/foundation/reassembly/ip/reassembly.py', 'IP.reassembly', 'MIMIC read'): 8,
-    ('pcapkit/foundation/reassembly/ip/reassembly.py', 'IP.reassembly', 'engine name'): 9,
-    ('pcapkit/foundation/reassembly/reassembly.py', 'ReassemblyBase.__init__', 'MIMIC read'): 1,
-    ('pcapkit/foundation/reassembly/reassembly.py', 'ReassemblyBase.__init__', 'engine name'): 2,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._make_attr_aggregator', 'MIMIC read'): 1,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._make_attr_aggregator', 'engine name'): 2,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._make_attr_as_path', 'MIMIC read'): 1,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._make_attr_as_path', 'engine name'): 1,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_attr_aggregator', 'MIMIC read'): 2,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_attr_aggregator', 'engine name'): 2,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_attr_as_path', 'MIMIC read'): 1,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_attr_as_path', 'engine name'): 1,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_bgp_width', 'MIMIC read'): 2,
-    ('pcapkit/protocols/application/bgpv4/protocol.py', 'BGPv4._read_bgp_width', 'engine name'): 2,
-    ('pcapkit/protocols/application/rsvp/protocol.py', 'RSVP._read_obj_intserv', 'MIMIC read'): 1,
-    ('pcapkit/protocols/application/rsvp/protocol.py', 'RSVP._read_obj_intserv', 'engine name'): 1,
     ('pcapkit/protocols/internet/icmpv6/schema.py', 'NDOptionField._mimic_length', 'def'): 1,
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG._read_block_unaligned', 'MIMIC read'): 2,
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG._read_block_unaligned', 'engine name'): 3,
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG.read', 'MIMIC read'): 1,
-    ('pcapkit/protocols/misc/pcapng/protocol.py', 'PCAPNG.read', 'engine name'): 2,
-    ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic', 'def'): 1,
-    ('pcapkit/protocols/misc/pcapng/schema.py', 'area_length_mimic.mimic', 'engine name'): 2,
     ('pcapkit/protocols/transport/sctp/schema.py', 'NestedOptionField._mimic_length', 'def'): 1,
 }  # type: dict[Key, int]
 
@@ -302,6 +276,7 @@ MOVED = {
     'pcapkit/protocols/internet/ipv6_ext/schema.py': ('option_length_mimic',),
     'pcapkit/protocols/internet/ipv6_route/schema.py': ('ipv6_route_scapy_tail',),
     'pcapkit/protocols/internet/mh/schema.py': ('option_length_mimic', 'ani_suboption_length_mimic'),
+    'pcapkit/protocols/misc/pcapng/schema.py': ('area_length_mimic',),
     'pcapkit/protocols/transport/sctp/schema.py': (
         'chunk_length_mimic', 'parameter_length_mimic', 'heartbeat_parameter_length_mimic', 'cause_length_mimic'),
     'pcapkit/protocols/transport/tcp/schema.py': ('option_length_mimic',),

@@ -165,6 +165,7 @@ class TestACutFragment(unittest.TestCase):
     def test_one_octet_short_is_a_cut(self) -> None:
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _cut_short
 
         for v6 in (False, True):
             reasm = (IPv6 if v6 else IPv4)()
@@ -172,13 +173,14 @@ class TestACutFragment(unittest.TestCase):
                 with self.subTest(v6=v6, held=held):
                     # NOTE: 17 holds an octet past the declared length, a trailer, not a cut.
                     info = cut(v6=v6, num=1, fo=0, mf=True, payload=bytes(held), declared=16)
-                    self.assertIs(reasm._cut_short(info), short)  # pylint: disable=protected-access
+                    self.assertIs(_cut_short(reasm, info), short)
 
     def test_a_zero_length_declares_nothing(self) -> None:
         from pcapkit.foundation.reassembly.data import Completion
         from pcapkit.foundation.reassembly.ip.data import Packet
         from pcapkit.foundation.reassembly.ipv4.reassembly import IPv4
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _cut_short
 
         for v6 in (False, True):
             first = cut(v6=v6, num=1, fo=0, mf=True, payload=DATA[:16], declared=16)
@@ -189,7 +191,7 @@ class TestACutFragment(unittest.TestCase):
                 first = Packet(first.bufid, 1, 0, first.ihl, True, 0, first.header, first.payload, first.timestamp)
             with self.subTest(v6=v6), mimic('wireshark'):
                 reasm = (IPv6 if v6 else IPv4)()
-                self.assertFalse(reasm._cut_short(first))  # pylint: disable=protected-access
+                self.assertFalse(_cut_short(reasm, first))
                 reasm(first)
                 reasm(cut(v6=v6, num=2, fo=16, mf=False, payload=DATA[16:24], declared=8))
                 if v6:
@@ -200,6 +202,7 @@ class TestACutFragment(unittest.TestCase):
 
     def test_the_payload_length_counts_the_unfragmentable_part(self) -> None:
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _cut_short
 
         reasm = IPv6()
         extension = b'\x11\x00' + bytes(6)  # an 8-octet extension header, Hdr Ext Len 0
@@ -207,15 +210,16 @@ class TestACutFragment(unittest.TestCase):
             with self.subTest(held=held):
                 info = cut(v6=True, num=1, fo=0, mf=True, payload=bytes(held), declared=16, extension=extension)
                 self.assertEqual(int.from_bytes(info.header[4:6], 'big'), 8 + 8 + 16)
-                self.assertIs(reasm._cut_short(info), short)  # pylint: disable=protected-access
+                self.assertIs(_cut_short(reasm, info), short)
 
     def test_a_header_too_short_to_read(self) -> None:
         from pcapkit.foundation.reassembly.ip.data import Packet
         from pcapkit.foundation.reassembly.ipv6.reassembly import IPv6
+        from pcapkit.foundation.reassembly.mimic import _cut_short
 
         whole = cut(v6=True, num=1, fo=0, mf=True, payload=b'', declared=16)
         info = Packet(whole.bufid, 1, 0, 4, True, 4, whole.header[:4], bytearray(), whole.timestamp)
-        self.assertFalse(IPv6()._cut_short(info))  # pylint: disable=protected-access
+        self.assertFalse(_cut_short(IPv6(), info))
 
     def test_fragment_add_work_is_fed_what_tvb_bytes_exist_lets_through(self) -> None:
         # NOTE: seeded; offsets on the 8-octet grid, non-final fragments in whole blocks,

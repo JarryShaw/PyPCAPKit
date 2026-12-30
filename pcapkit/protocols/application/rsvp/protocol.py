@@ -101,7 +101,6 @@ from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_Tok
 from pcapkit.protocols.application.rsvp.mimic import MIMIC_RULES
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout, _replayed_cut
-from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -1059,8 +1058,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         name = self._rsvp_name('Class-Num', class_num)
         if len(data) < 4:
             raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
-        # NOTE: ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` check no version, reading another as 0's.
-        if data[0] >> 4 != RSVP_INTSERV_VERSION and config.MIMIC != 'wireshark':
+        if data[0] >> 4 != RSVP_INTSERV_VERSION and engine_verdict(MIMIC_RULES.intserv_layout) != 'read':
             return data
         length = int.from_bytes(data[2:4], 'big')
         if 4 + length * 4 != len(data):

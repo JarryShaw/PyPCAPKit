@@ -296,7 +296,12 @@ whose verdict may be any value; an engine's fact, such as the messages whose ext
 structure an engine reads, sits beside the records that read it; and a function reached
 only under an engine returns a value its reader reports. A ``schema`` module may import
 its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``. The
-adapters of :mod:`pcapkit.toolkit` keep theirs in :mod:`pcapkit.toolkit.mimic`.
+adapters of :mod:`pcapkit.toolkit` keep theirs in :mod:`pcapkit.toolkit.mimic`, and the
+reassemblers theirs in :mod:`pcapkit.foundation.reassembly.mimic`. :mod:`pcapkit.corekit`
+reads no engine but the one :meth:`OptionField._mimic_length
+<pcapkit.corekit.fields.collections.OptionField._mimic_length>` hands its ``length_mimic``
+hook (:issue:`4356`): a helper there takes the verdict its caller asks of the caller's own
+``mimic`` module, as :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` does.
 :file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
 an attribute, through ``getattr`` or imported from
 :mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*``,

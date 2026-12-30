@@ -44,7 +44,9 @@ from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_on_its_own
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv3.data import OSPFv3 as Data_OSPFv3
+from pcapkit.protocols.application.ospfv3.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ospfv3.schema import OSPFv3 as Schema_OSPFv3
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -75,7 +77,7 @@ def _read_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # py
         where :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if no_ipv6_pseudo(context):
+    if no_ipv6_pseudo(context, verdict=engine_verdict(MIMIC_RULES.ipv4_pseudo)):
         return ChecksumStatus.NO_PSEUDO_HEADER
     end = max(schema.length, 16)
     return Cover(octets, {'length': end, 'prefix': context.prefix(end)})
@@ -96,7 +98,7 @@ def _make_cover(layer: 'OSPFv3', octets: 'bytes', schema: 'Schema_OSPFv3',  # py
         :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` has it.
 
     """
-    if no_ipv6_pseudo(context):
+    if no_ipv6_pseudo(context, verdict=engine_verdict(MIMIC_RULES.ipv4_pseudo)):
         return None
     end = max(schema.length, 16)
     return Cover(octets[:end], {'prefix': context.prefix(end)})

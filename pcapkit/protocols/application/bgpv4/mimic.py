@@ -750,4 +750,17 @@ MIMIC_RULES = RuleSet(
     # The Withdrawn Routes or the NLRI of an UPDATE message.
     Rule('routes', 'scapy', 'accept'),
     Rule('routes', 'wireshark', _wireshark_routes),
+    # NOTE: ``dissect_bgp_path_attr`` has ``heuristic_as2_or_4_from_as_path`` guess for
+    # each AS_PATH, not once for an UPDATE. Where no preference sets it, Wireshark guesses the
+    # width of each AS_PATH, so each is built at its own, as ``_read_attr_as_path`` reads it.
+    Rule('as_path_width', 'wireshark', 'guess'),
+    # NOTE: ``BGPPAAggregator`` reads a ``ShortField``, whatever ``use_2_bytes_asn`` is.
+    Rule('aggregator_width', 'scapy', 'short'),
+    # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR by its own length, whatever
+    # the ``bgp_asn_len`` preference or the AS_PATH. Wireshark and Scapy read an AGGREGATOR at
+    # a width of its own, not the message's, as ``_read_attr_aggregator`` does under them.
+    Rule('aggregator_width', 'wireshark', 'own'),
+    # An UPDATE's AS numbers are of two octets, as ``bgp_module_conf.use_2_bytes_asn``, set by
+    # default, has Scapy read them.
+    Rule('asn_width', 'scapy', 'short'),
 )

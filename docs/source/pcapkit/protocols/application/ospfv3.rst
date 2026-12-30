@@ -153,3 +153,13 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.ospfv3.const.OSPFV3_AT_BIT
    :no-value:
+
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.application.ospfv3.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.application.ospfv3.mimic.MIMIC_RULES
+   :no-value:

@@ -88,7 +88,10 @@ class VerdictTests(unittest.TestCase):
             for rule in table:
                 with self.subTest(site=rule.site, engines=rule.engines):
                     self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
-                    self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
+                    # NOTE: a name's text layout is no report verdict, and is pinned by
+                    # test_mimic_pcapng_corekit_sites_4338_unit, which replays the old branch (#4338).
+                    if rule.site not in ('name_text', 'domain_name_text'):
+                        self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
         self.assertEqual([rule for rule in DNS_RULES if rule.site == 'name_length' and 'dpkt' in rule.engines],
                          [Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
                           Rule('name_length', 'dpkt', 'refuse')])

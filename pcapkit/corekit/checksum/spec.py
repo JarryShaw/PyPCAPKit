@@ -32,6 +32,8 @@ from pcapkit.utilities import config
 if TYPE_CHECKING:
     from typing import Any, Callable, Mapping, Optional, Union
 
+    from pcapkit.utilities.conformance import Verdict
+
 __all__ = [
     'Algorithm', 'INTERNET', 'MESSAGE',
     'Context', 'Cover', 'Offload', 'Checksum',
@@ -277,7 +279,7 @@ def compute_declared(layer: 'Any', schema: 'Any', checksum: 'Optional[bytes]',
         setattr(schema, spec.field, spec.algorithm.compute(cover.data, **options))
 
 
-def no_ipv6_pseudo(context: 'Context') -> 'bool':
+def no_ipv6_pseudo(context: 'Context', *, verdict: 'Verdict | None' = None) -> 'bool':
     """Whether ``context`` lacks the pseudo-header of a checksum defined over IPv6's alone.
 
     As ICMPv6's (:rfc:`4443#section-2.3`) and OSPFv3's
@@ -287,12 +289,15 @@ def no_ipv6_pseudo(context: 'Context') -> 'bool':
 
     Args:
         context: What the enclosing layer handed the layer.
+        verdict: What the engine mimicked does with IPv4's pseudo-header in
+            place of IPv6's, as
+            :func:`~pcapkit.utilities.conformance.engine_verdict` gives it for
+            the protocol's site.
 
     Returns:
-        Whether the pseudo-header is IPv4's, unless
-        :data:`~pcapkit.utilities.config.MIMIC` is ``'wireshark'``, whose
-        dissectors sum the IPv4 addresses in its place (:issue:`4160`,
-        :issue:`4175`).
+        Whether the pseudo-header is IPv4's, unless ``verdict`` is
+        ``'accept'``, as Wireshark's dissectors sum the IPv4 addresses in its
+        place (:issue:`4160`, :issue:`4175`).
 
     """
-    return context.pseudo.version != 6 and config.MIMIC != 'wireshark'
+    return context.pseudo.version != 6 and verdict != 'accept'

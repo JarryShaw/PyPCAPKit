@@ -72,6 +72,10 @@ laid out as a protocol's is (:ref:`protocol-family-grouping`). Ruled on :issue:`
 :file:`tests/foundation/test_foundation_packages_2882_unit.py` fails on a package out of
 this layout.
 
+**Reassembly's Mimic Mode, the bases' and IP's alike, is in**
+:mod:`pcapkit.foundation.reassembly.mimic`, as a protocol's is in its ``mimic`` module
+(:ref:`utilities-or-corekit`). Ruled on :issue:`4338`.
+
 Parse Ownership
 ~~~~~~~~~~~~~~~
 
