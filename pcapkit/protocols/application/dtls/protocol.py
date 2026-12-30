@@ -169,9 +169,9 @@ from pcapkit.protocols.application.dtls.schema import DTLSCIDCiphertext as Schem
 from pcapkit.protocols.application.dtls.schema import DTLSCiphertext as Schema_DTLSCiphertext
 from pcapkit.protocols.application.ssl.const import (_DTLS_VERSION_MAJOR, _DTLSV1_0_VERSION,
                                                      _RECORD_MAX_LENGTH, _TLS13_RECORD_MAX_LENGTH,
-                                                     _WIRE_CONTENT_TYPES, _WIRESHARK,
-                                                     DTLS13_VERSION)
+                                                     _WIRE_CONTENT_TYPES, DTLS13_VERSION)
 from pcapkit.protocols.application.ssl.data import ConnectionId as Data_ConnectionId
+from pcapkit.protocols.application.ssl.mimic import _WIRESHARK
 from pcapkit.protocols.application.ssl.protocol import SSL
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError

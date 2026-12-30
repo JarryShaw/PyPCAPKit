@@ -258,7 +258,6 @@ cipher suite a connection negotiated.
    .. automethod:: _key_exchange
    .. automethod:: _read_tls_dh_params
    .. automethod:: _read_tls_ecdh_params
-   .. automethod:: _scapy_reads_raw
    .. automethod:: _dtls13_reads
    .. automethod:: _extension_negotiated
    .. automethod:: _validate_tls_record

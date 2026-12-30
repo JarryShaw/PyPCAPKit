@@ -546,7 +546,7 @@ class ScapySourceTests(unittest.TestCase):
         from scapy.layers.tls import handshake
         from scapy.layers.tls.extensions import _ExtensionsField
 
-        from pcapkit.protocols.application.ssl.const import _SCAPY_MESSAGES
+        from pcapkit.protocols.application.ssl.mimic import _SCAPY_MESSAGES
 
         def reads(cls: 'Any') -> bool:
             return any(isinstance(field, _ExtensionsField) or reads(getattr(field, 'cls', None) or type(None))

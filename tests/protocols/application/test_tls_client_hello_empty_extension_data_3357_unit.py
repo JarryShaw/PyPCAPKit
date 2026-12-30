@@ -150,7 +150,7 @@ class TypeTests(unittest.TestCase):
         """Each type's ``case`` reads nothing in a ``ClientHello``, so ``ssl_end_vector`` flags any octet;
         the ``default`` case reads the octets of a type with none."""
         from pcapkit.const.tls.handshake_type import HandshakeType
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
         from pcapkit.protocols.application.ssl.schema import Empty, Extension
 
         for code in sorted(empty_types()):
@@ -212,7 +212,7 @@ class WiresharkTests(_Case):
     ``default`` case reads them."""
 
     def test_as_unset(self) -> None:
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
 
         for (dtls, code, body, wire) in self.cases(False, True):
             if code in _WIRESHARK_DEFAULT:
@@ -222,7 +222,7 @@ class WiresharkTests(_Case):
 
     def test_a_type_with_no_case_is_read_silently(self) -> None:
         """``ssl_dissect_hnd_extension``'s ``default`` reads the octets of a type it has no ``case`` for."""
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
 
         cases = [case for case in self.cases(False, True) if case[1] in _WIRESHARK_DEFAULT]
         self.assertTrue(cases)

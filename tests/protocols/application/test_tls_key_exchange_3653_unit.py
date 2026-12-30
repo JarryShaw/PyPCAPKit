@@ -437,8 +437,8 @@ class TheInstalledScapyTests(unittest.TestCase):
     def test_the_suites_scapy_reads(self) -> None:
         from scapy.layers.tls.crypto.suites import _tls_cipher_suites_cls
 
-        from pcapkit.protocols.application.ssl.const import (_KEY_EXCHANGES,
-                                                             _SCAPY_KEY_EXCHANGE_SUITES)
+        from pcapkit.protocols.application.ssl.const import _KEY_EXCHANGES
+        from pcapkit.protocols.application.ssl.mimic import _SCAPY_KEY_EXCHANGE_SUITES
 
         kinds = {'KX_DHE_RSA', 'KX_DHE_RSA_EXPORT', 'KX_DH_anon', 'KX_DH_anon_EXPORT', 'KX_ECDHE_ECDSA',
                  'KX_ECDHE_RSA', 'KX_ECDH_anon'}

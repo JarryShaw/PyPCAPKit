@@ -43,49 +43,6 @@ _GREASE_VERSIONS = frozenset({0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A, 0x4A4A, 0x5A5A, 0x
                               0x8A8A, 0x9A9A, 0xAAAA, 0xBABA, 0xCACA, 0xDADA, 0xEAEA, 0xFAFA})
 #: The smallest ``record_size_limit`` (:rfc:`8449#section-4`).
 _RECORD_SIZE_LIMIT_MIN = 64
-#: The ``NamedGroup`` codes whose ``key_exchange`` Scapy imports as a curve point,
-#: ``_tls_named_curves`` in :file:`scapy/layers/tls/crypto/groups.py`, by the name it
-#: gives each, by which ``_tls_named_groups_import`` looks up the curve |cryptography|_
-#: imports the key on.
-_SCAPY_CURVE_NAMES = {
-    1: 'sect163k1', 2: 'sect163r1', 3: 'sect163r2', 4: 'sect193r1', 5: 'sect193r2', 6: 'sect233k1',
-    7: 'sect233r1', 8: 'sect239k1', 9: 'sect283k1', 10: 'sect283r1', 11: 'sect409k1', 12: 'sect409r1',
-    13: 'sect571k1', 14: 'sect571r1', 15: 'secp160k1', 16: 'secp160r1', 17: 'secp160r2', 18: 'secp192k1',
-    19: 'secp192r1', 20: 'secp224k1', 21: 'secp224r1', 22: 'secp256k1', 23: 'secp256r1', 24: 'secp384r1',
-    25: 'secp521r1', 26: 'brainpoolP256r1', 27: 'brainpoolP384r1', 28: 'brainpoolP512r1', 29: 'x25519',
-    30: 'x448', 0xFF01: 'arbitrary_explicit_prime_curves', 0xFF02: 'arbitrary_explicit_char2_curves',
-}
-#: The codes of :data:`_SCAPY_CURVE_NAMES`, so that an empty ``key_exchange`` of one
-#: fails ``KeyShareEntry.post_dissection`` and Scapy keeps its hello as ``Raw``.
-_SCAPY_CURVES = frozenset(_SCAPY_CURVE_NAMES)
-#: Wireshark alone, as a rule's ``refused_by`` or ``flagged_by`` names it for
-#: :meth:`SSL._mimic <pcapkit.protocols.application.ssl.protocol.SSL._mimic>`.
-_WIRESHARK = ('wireshark',)
-#: The extension types whose dissector in Wireshark's ``ssl_dissect_hnd_extension``
-#: returns on a body of no octets, reading it silently:
-#: ``ssl_dissect_hnd_hello_ext_server_name`` and ``ssl_dissect_hnd_hello_ext_key_share``
-#: (:file:`epan/dissectors/packet-tls-utils.c`).
-_WIRESHARK_EMPTY_READ = frozenset({Enum_ExtensionType.server_name, Enum_ExtensionType.key_share})
-#: The extension types whose dissector in Wireshark's ``ssl_dissect_hnd_extension``
-#: reads a one-octet length and the vector after it unbounded by the body, on into
-#: the octets after it: ``ssl_dissect_hnd_hello_ext_ec_point_formats`` and
-#: ``ssl_dissect_hnd_hello_ext_connection_id`` (:file:`epan/dissectors/packet-tls-utils.c`).
-_WIRESHARK_UNBOUNDED = frozenset({Enum_ExtensionType.ec_point_formats, Enum_ExtensionType.connection_id})
-#: The extension types Wireshark's ``ssl_dissect_hnd_extension`` has no ``case`` for, whose
-#: ``default`` reads the body as its octets, silently in any message
-#: (:file:`epan/dissectors/packet-tls-utils.c`).
-_WIRESHARK_DEFAULT = frozenset({
-    Enum_ExtensionType.client_certificate_url, Enum_ExtensionType.truncated_hmac, Enum_ExtensionType.user_mapping,
-    Enum_ExtensionType.client_authz, Enum_ExtensionType.server_authz, Enum_ExtensionType.cached_info,
-    Enum_ExtensionType.tls_lts, Enum_ExtensionType.pwd_protect, Enum_ExtensionType.pwd_clear,
-    Enum_ExtensionType.password_salt, Enum_ExtensionType.ticket_pinning, Enum_ExtensionType.tls_cert_with_extern_psk,
-    Enum_ExtensionType.TLMSP, Enum_ExtensionType.TLMSP_proxying, Enum_ExtensionType.TLMSP_delegate,
-    Enum_ExtensionType.supported_ekt_ciphers, Enum_ExtensionType.transparency_info,
-    Enum_ExtensionType.external_id_hash, Enum_ExtensionType.external_session_id, Enum_ExtensionType.ticket_request,
-    Enum_ExtensionType.dnssec_chain, Enum_ExtensionType.sequence_number_encryption_algorithms, Enum_ExtensionType.rrc,
-    Enum_ExtensionType.tls_flags, Enum_ExtensionType.dane_clientid,
-    Enum_ExtensionType.trust_anchors_TEMPORARY_registered_2026_11_18_expires_2027_11_18,
-})
 
 #: The content types a genuine record may carry. An allowlist rather than
 #: every :class:`~pcapkit.const.tls.content_type.ContentType` member: 0 is
@@ -198,20 +155,6 @@ _KEY_EXCHANGE_SUITES = {
 }
 #: The key exchange of each cipher suite :data:`_KEY_EXCHANGE_SUITES` holds.
 _KEY_EXCHANGES = {suite: name for name, suites in _KEY_EXCHANGE_SUITES.items() for suite in suites}
-#: The ARIA suites of :data:`_KEY_EXCHANGES` (:rfc:`6209`), which neither Wireshark's
-#: ``cipher_suites`` (:file:`dissectors/packet-tls-utils.c`) nor Scapy's
-#: ``_tls_cipher_suites_cls`` (:file:`scapy/layers/tls/crypto/suites.py`) lists.
-_ARIA_SUITES = frozenset(suite for suite in _KEY_EXCHANGES if 0xC03C <= suite <= 0xC071)
-#: The suites of :data:`_KEY_EXCHANGES` whose ``ServerKeyExchange`` and
-#: ``ClientKeyExchange`` Scapy reads: those ``_tls_cipher_suites_cls`` makes usable
-#: with a ``KX_DHE_RSA``, ``KX_DH_anon``, ``KX_ECDHE_ECDSA``, ``KX_ECDHE_RSA`` or
-#: ``KX_ECDH_anon`` (:file:`scapy/layers/tls/crypto/kx_algs.py`), which leaves out the
-#: ARIA suites and the Camellia GCM ones of :rfc:`6367`.
-_SCAPY_KEY_EXCHANGE_SUITES = frozenset(
-    suite for suite, kind in _KEY_EXCHANGES.items()
-    if kind in ('dhe_rsa', 'dh_anon', 'ecdhe_ecdsa', 'ecdhe_rsa', 'ecdh_anon')
-    and suite not in _ARIA_SUITES and not 0xC07A <= suite <= 0xC093
-)
 #: The key exchanges SSL 3.0 defines (:rfc:`6101#section-5.6.3`); the others extend
 #: TLS from TLS 1.0 on (:rfc:`8422#section-1`, :rfc:`4279#section-1`,
 #: :rfc:`5489#section-1`).
@@ -350,13 +293,6 @@ _ECH_CONFIRMATION_LENGTH = 8
 #: is the ``encrypted_client_hello`` code point.
 _ECH_CONFIG_VERSION = int(Enum_ExtensionType.encrypted_client_hello)
 
-#: The handshake messages whose extension list Wireshark's ``ssl_dissect_hnd_extension``
-#: reads (:file:`epan/dissectors/packet-tls-utils.c`), as its callers pass ``hnd_type``.
-_WIRESHARK_MESSAGES = (
-    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
-    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
-    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
-)
 #: The messages the table of :rfc:`9846#section-4.3` names, by its notation, which the
 #: ``TLS 1.3`` column of the IANA ExtensionType registry lists for each type.
 _TLS13_MESSAGES = {
@@ -365,19 +301,3 @@ _TLS13_MESSAGES = {
     'CR': Enum_HandshakeType.certificate_request, 'NST': Enum_HandshakeType.new_session_ticket,
     'HRR': Enum_HandshakeType.hello_retry_request,
 }
-#: The extension types whose class Scapy's ``_ExtensionsField.m2i`` picks by the
-#: ``msgtype`` of the message carrying them, which a ``Certificate``'s entry lacks, and
-#: ``key_share``'s by its ``random_bytes`` too, which only a hello has
-#: (:file:`scapy/layers/tls/extensions.py`).
-_SCAPY_BY_MESSAGE = frozenset({Enum_ExtensionType.key_share, Enum_ExtensionType.pre_shared_key,
-                               Enum_ExtensionType.supported_versions, Enum_ExtensionType.early_data})
-#: The handshake messages whose Scapy class reads an extension list through
-#: ``_ExtensionsField`` (:file:`scapy/layers/tls/handshake.py`): ``TLSClientHello``,
-#: ``TLSServerHello``, ``TLS13HelloRetryRequest``, ``TLS13NewSessionTicket``,
-#: ``TLSEncryptedExtensions``, ``TLS13Certificate`` by certificate entry, and
-#: ``TLS13CertificateRequest``.
-_SCAPY_MESSAGES = (
-    Enum_HandshakeType.client_hello, Enum_HandshakeType.server_hello, Enum_HandshakeType.hello_retry_request,
-    Enum_HandshakeType.new_session_ticket, Enum_HandshakeType.encrypted_extensions,
-    Enum_HandshakeType.certificate, Enum_HandshakeType.certificate_request,
-)

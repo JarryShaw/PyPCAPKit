@@ -537,7 +537,7 @@ class MimicTests(_Case):
     def test_the_curves_scapy_imports(self) -> None:
         from scapy.layers.tls.crypto.groups import _tls_named_curves
 
-        from pcapkit.protocols.application.ssl.const import _SCAPY_CURVES
+        from pcapkit.protocols.application.ssl.mimic import _SCAPY_CURVES
 
         self.assertEqual(_SCAPY_CURVES, frozenset(_tls_named_curves))
 

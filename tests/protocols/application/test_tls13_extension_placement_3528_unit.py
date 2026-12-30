@@ -284,7 +284,7 @@ class RowTests(unittest.TestCase):
     def test_each_row(self) -> None:
         """Each but ``oid_filters``' and ``dane_clientid``'s names a ``ClientHello``, so one reports none
         of them, whatever it offers."""
-        from pcapkit.protocols.application.ssl.const import _WIRESHARK_DEFAULT
+        from pcapkit.protocols.application.ssl.mimic import _WIRESHARK_DEFAULT
         from pcapkit.protocols.application.ssl.schema import Extension
 
         rows = {int(code): schema.__structure__.tls13 for code, schema in Extension.registry.items()

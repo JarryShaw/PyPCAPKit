@@ -482,7 +482,7 @@ class ScapyTests(_Case):
         from cryptography.hazmat.primitives.asymmetric import ec
 
         from pcapkit.protocols.application.ssl import mimic as ssl_mimic
-        from pcapkit.protocols.application.ssl.const import _SCAPY_CURVE_NAMES
+        from pcapkit.protocols.application.ssl.mimic import _SCAPY_CURVE_NAMES
 
         table = getattr(ec, '_CURVE_TYPES', None)
         self.assertIsInstance(table, dict)
@@ -717,7 +717,7 @@ class TheInstalledScapyTests(unittest.TestCase):
     def test_the_curve_names_are_scapys(self) -> None:
         from scapy.layers.tls.crypto.groups import _tls_named_curves
 
-        from pcapkit.protocols.application.ssl.const import _SCAPY_CURVE_NAMES, _SCAPY_CURVES
+        from pcapkit.protocols.application.ssl.mimic import _SCAPY_CURVE_NAMES, _SCAPY_CURVES
 
         self.assertEqual(_SCAPY_CURVE_NAMES, _tls_named_curves)
         self.assertEqual(_SCAPY_CURVES, frozenset(_tls_named_curves))
