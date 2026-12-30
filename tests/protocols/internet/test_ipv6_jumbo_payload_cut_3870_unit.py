@@ -20,6 +20,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import collect_logs_and_warnings, mimic, time_limit
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Any
@@ -47,6 +48,15 @@ CUTS = ('', '3b', '3b00', '3b00c2', '3b00c204', '3b00c204000100', '3b01010400000
 WHOLE = ('3b00010400000000', '3b01010c' + '00' * 12)
 
 
+def kept(hbh: str, expected: 'list[str]') -> 'list[str]':
+    """``expected``, after IPv6's warning of the octets ``hbh`` past its Payload Length of 0, of each kind (#4323)."""
+    count = len(bytes.fromhex(hbh))
+    if not count:
+        return expected
+    return [f'WARNING: {trailer(count)}', *(m for m in expected if m.startswith('WARNING: ')),
+            f'warned: {trailer(count)}', *(m for m in expected if m.startswith('warned: '))]
+
+
 class JumboPayloadCutTests(unittest.TestCase):
     """Pin a Payload Length of 0 beside a Hop-by-Hop Options header the data ends inside."""
 
@@ -67,17 +77,18 @@ class JumboPayloadCutTests(unittest.TestCase):
     def test_a_cut_header_reads_quietly(self) -> None:
         for hbh in CUTS:
             with self.subTest(hbh=hbh):
-                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), ([], [[], []]))
+                # NOTE: Quiet of the RFC 2675 error, though not of its octets past the Payload Length (#4323).
+                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), (kept(hbh, []), [kept(hbh, [])] * 2))
 
     def test_a_whole_header_with_no_option_warns_as_before(self) -> None:
         for hbh in WHOLE:
             with self.subTest(hbh=hbh):
-                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), (WARNED, [WARNED, WARNED]))
+                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), (kept(hbh, WARNED), [kept(hbh, WARNED)] * 2))
 
     def test_wireshark_flags_a_cut_header(self) -> None:
         for hbh in CUTS:
             with self.subTest(hbh=hbh), mimic('wireshark'):
-                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), (WARNED, [WARNED, WARNED]))
+                self.assertEqual(self.read(HEADER + bytes.fromhex(hbh)), (kept(hbh, WARNED), [kept(hbh, WARNED)] * 2))
 
     def test_inside_a_frame_its_end_is_no_cut(self) -> None:
         # behind Ethernet the frame says where the packet ends, as ``cut_on_its_own`` has
@@ -92,7 +103,7 @@ class JumboPayloadCutTests(unittest.TestCase):
                     eth = Ethernet(frame)
                 with collect_logs_and_warnings() as again:
                     self.assertEqual(Ethernet.from_data(eth.info).data.hex(), frame.hex())
-                self.assertEqual((messages, again), (WARNED, WARNED))
+                self.assertEqual((messages, again), (kept(hbh, WARNED), kept(hbh, WARNED)))
 
     def test_a_construction_is_refused(self) -> None:
         # the octets a construction is given are whole, so a header they end inside

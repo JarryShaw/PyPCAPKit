@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 from tests._support import HAS_DPKT, HAS_SCAPY, VALUES, mimic, skip_unless_pinned
 from tests.foundation import _roundtrip as wire
 from tests.protocols._rebuild import reported
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -130,7 +131,8 @@ class RefusalTests(unittest.TestCase):
                 self.assertRefused(len(inner) - 2, 41, IPv6(inner), value)
                 with mimic(value), reported() as messages:
                     made = make(payload_length=len(inner), next=41, payload=IPv6(inner))
-                self.assertEqual(messages, [])
+                # the inner packet's two octets, warned of on its parse and again on the construction's (#4323)
+                self.assertEqual(messages, [f'logged: {trailer(2)}'] * 2 + [f'warned: {trailer(2)}'] * 2)
                 self.assertEqual(made.data.hex(), ipv6(len(inner), 41, inner).hex())
                 self.assertEqual(str(made.protochain), 'IPv6:IPv6:UDP')
 
@@ -296,7 +298,8 @@ class JumbogramTests(unittest.TestCase):
             with self.subTest(mimic=value):
                 with mimic(value), reported() as messages:
                     made = make(payload_length=0, next=0, payload=payload[:JUMBO], trailer=payload[JUMBO:])
-                self.assertEqual(messages, [])
+                kept = trailer(10, 'Jumbo Payload Length')
+                self.assertEqual(messages, [f'logged: {kept}', f'warned: {kept}'])
                 self.assertEqual(made.data, ipv6(0, 0, payload))
                 self.assertEqual(made.info.trailer, bytes(10))
 

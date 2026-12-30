@@ -17,6 +17,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 from tests._support import VALUES, collect_protocol_warnings, mimic
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional
@@ -164,7 +165,8 @@ class ICMPv6Tests(unittest.TestCase):
         frame = framed(SOLICITATION, 6)
         flagged = 'ICMPv6: [TypeNo 133] ICMP length 6 is short of the 8-octet fixed part'
         for value in VALUES:
-            expected = [flagged] if value == 'wireshark' else []
+            # the octets past the Payload Length are warned of under every value, after the message's (#4323)
+            expected = ([flagged] if value == 'wireshark' else []) + [trailer(len(SOLICITATION) - 6)]
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as messages:
                     packet = IPv6(io.BytesIO(frame), len(frame))

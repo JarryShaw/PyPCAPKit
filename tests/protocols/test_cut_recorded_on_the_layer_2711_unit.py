@@ -131,6 +131,13 @@ def checksums(messages: 'list[str]') -> 'list[str]':
     return [line for line in messages if 'checksum' in line]
 
 
+def ipv6_trailer(count: int) -> 'list[str]':
+    """What a parse of IPv6 reports of ``count`` octets past its Payload Length, if any (#4323)."""
+    text = (f'IPv6: {count} octets past the Payload Length are kept as a trailer, '
+            'though no specification places them there')
+    return [f'logged: {text}', f'warned: {text}'] if count else []
+
+
 class CutRecordedOnTheLayerTests(unittest.TestCase):
     """A message the capture cut short records it, and its rebuild reads as cut."""
 
@@ -450,7 +457,8 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
         # With #2694's capture-cut test on each header IPv6 walks: a padded frame cut at
         # the IP end or in the padding records nothing on IPv6, whose Payload Length
         # its octets cover, and a 16-octet Hop-by-Hop header under a Payload Length of 8
-        # runs past it, so it stays Raw, quietly, whether or not the frame was cut.
+        # runs past it, so it stays Raw whether or not the frame was cut. The packet passes
+        # Ethernet's pad, so the octets past it warn as a trailer (#4323).
         hop = bytes([59, 1, 0, 1, 4, 0, 0, 0, 1, 5, 0, 0, 0, 0, 0, 0])
         packet = wire.ethernet(b'\x60\x00\x00\x00\x00\x08\x00\x40' + wire.IPV6_A + wire.IPV6_B + hop[:8], 0x86DD)
         whole = packet + bytes(12)
@@ -462,10 +470,10 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
                 self.assertEqual(type(ipv6.payload).__name__, 'Raw')
                 self.assertNotIn('hopopt', ipv6.info)
                 self.assertIsNone(ipv6.info.get('__short_read__'))
-                self.assertEqual([line for line in messages if 'EOF' not in line], [])
+                self.assertEqual([line for line in messages if 'EOF' not in line], ipv6_trailer(keep - len(packet)))
                 with _reported() as rebuilt_messages:
                     rebuilt = type(ipv6).from_data(ipv6.info)
-                self.assertEqual((rebuilt.data, rebuilt_messages), (ipv6.data, []))
+                self.assertEqual((rebuilt.data, rebuilt_messages), (ipv6.data, ipv6_trailer(keep - len(packet))))
 
     def test_an_ip_layer_covered_to_its_length_records_no_cut(self) -> None:
         # The frame is padded past the packet, and cut at the packet's end or inside
@@ -491,10 +499,12 @@ class CutRecordedOnTheLayerTests(unittest.TestCase):
                                      [None] * len(headers))
                     self.assertEqual(frame['Ethernet'].info.get('__short_read__'), ('payload', keep - 14))
                     for name in names:
-                        # UDP rebuilt alone has no pseudo-header to verify against
+                        # UDP rebuilt alone has no pseudo-header to verify against; the IPv4 packet
+                        # ends inside Ethernet's pad, and no IPv6 packet does, so its trailer warns (#4323)
                         with self.subTest(layer=name), _reported() as messages:
                             rebuilt = type(frame[name]).from_data(frame[name].info)
-                        self.assertEqual((rebuilt.data, messages), (frame[name].data, []))
+                        self.assertEqual((rebuilt.data, messages),
+                                         (frame[name].data, ipv6_trailer(keep - len(packet)) if name == 'IPv6' else []))
 
 
 if __name__ == '__main__':

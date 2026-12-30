@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
+from pcapkit.corekit.fields.extent import Covers, Extent
 from pcapkit.corekit.fields.ipaddress import IPv6AddressField
 from pcapkit.corekit.fields.misc import PayloadField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field
@@ -89,7 +90,7 @@ class IPv6(Schema):
     #: Octets captured past the Payload Length (or a jumbogram's Jumbo Payload
     #: Length, see :meth:`post_process`), such as Ethernet minimum-frame
     #: padding, see :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
-    trailer: 'bytes' = PayloadField(default=b'')
+    trailer: 'bytes' = Extent('length', Covers.REST, 0)
 
     def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
         """Revise ``schema`` data after unpacking process.

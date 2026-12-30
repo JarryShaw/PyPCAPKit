@@ -51,15 +51,31 @@ def warning(kind: int, length: int) -> 'list[str]':
     return [f'logged: {message}', f'warned: {message}']
 
 
+def trailer(count: int, length: str = 'Payload Length') -> str:
+    """What IPv6 warns of ``count`` octets past its ``length``, a Payload Length or a Jumbo Payload Length (#4323)."""
+    noun, verb, pronoun = ('octet', 'is', 'it') if count == 1 else ('octets', 'are', 'them')
+    return (f'IPv6: {count} {noun} past the {length} {verb} kept as a trailer, '
+            f'though no specification places {pronoun} there')
+
+
+def past(count: int, expected: 'list[str]') -> 'list[str]':
+    """``expected``, the payload's, each kind then followed by IPv6's of ``count`` octets past its Payload Length."""
+    if not count:
+        return expected
+    return [*(m for m in expected if m.startswith('logged: ')), f'logged: {trailer(count)}',
+            *(m for m in expected if m.startswith('warned: ')), f'warned: {trailer(count)}']
+
+
 class DeclaredShortTestCase(CutTestCase):
     """Helpers: read each message behind IPv6 declaring it short of its fixed part."""
 
     def declared(self, whole: bytes, declared: int, value: 'Optional[str]',
                  expected: 'list[str]') -> 'Any':
-        """``whole`` behind IPv6 declaring ``declared`` octets, read reporting ``expected``, its
-        trailer the octets past them, its frame rebuilding byte-exactly reporting them again."""
+        """``whole`` behind IPv6 declaring ``declared`` octets, read reporting ``expected`` and IPv6's
+        warning of its trailer, the octets past them, its frame rebuilding byte-exactly reporting them again."""
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
 
+        expected = past(len(whole) - declared, expected)
         with mimic(value):
             packet, messages = self.framed(whole, declared)
             self.assertEqual(messages, expected)

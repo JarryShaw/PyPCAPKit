@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import collect_protocol_warnings, mimic, spki_key
 from tests.foundation import _roundtrip as wire
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
 
 if TYPE_CHECKING:
     from typing import Any, Optional
@@ -138,7 +139,8 @@ class SiteTests(unittest.TestCase):
         raw = bytes.fromhex('60000000') + b'\x00\x00' + bytes([17, 64]) + bytes(range(32)) + wire.udp(b'4198')
         warned = 'IPv6: Payload Length 0 leaves no payload for Next Header 17'
         for value in ENGINES:
-            expected = [warned] if value == 'wireshark' else []
+            # the datagram past a Payload Length of 0 is warned of under every value (#4323)
+            expected = [trailer(len(raw) - 40)] + ([warned] if value == 'wireshark' else [])
             with self.subTest(mimic=value), mimic(value):
                 with collect_protocol_warnings() as caught:
                     layer = IPv6(raw, len(raw))

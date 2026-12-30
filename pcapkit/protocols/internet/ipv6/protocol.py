@@ -47,6 +47,7 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.protochain import ProtoChain
+from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.jumbogram import jumbo_payload_length
 from pcapkit.corekit.schema.short_read import carry_framing, cut_on_its_own, framing_length
 from pcapkit.protocols.internet.ip.protocol import IP
@@ -328,18 +329,17 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             'dst': schema.dst,
         })  # type: Data_IPv6
 
-        # NOTE: Octets captured past the Payload Length are kept as captured,
-        # see :meth:`IPv4.read <pcapkit.protocols.internet.ipv4.protocol.IPv4.read>` (#1209).
-        if schema.trailer:
-            ipv6.__update__({
-                'trailer': schema.trailer,
-            })
-
         # NOTE: A jumbogram's extent is its Jumbo Payload Length, not the zero Payload Length, see
         # ``Schema_IPv6.post_process`` (#1434); a non-zero one wins over the option, as there.
         jumbo = jumbo_payload_length(schema.next, rest)
-        extent = jumbo if jumbo is not None and not schema.length else schema.length
-        sized = not schema.length and jumbo is not None and jumbo > IP_MAX_LENGTH
+        governed = jumbo is not None and not schema.length
+        extent = jumbo if jumbo is not None and governed else schema.length
+        sized = governed and jumbo is not None and jumbo > IP_MAX_LENGTH
+
+        # NOTE: Octets captured past the extent are kept as captured (#1209), counted as it is, and named
+        # by the option governing it, though its value be 0 as the Payload Length is.
+        keep_trailer(schema, ipv6, alias=self.alias, padded_to=kwargs.get('padded_to'), declared=extent,
+                     length='Jumbo Payload Length' if governed else 'Payload Length')
 
         # NOTE: Wireshark flags a length past the octets on the wire, a capture cut counted as the frame's or the outer
         # layer's lengths give it (#3531); a parse on its own ends at a cut (#2880), a construction at the packet's end.
@@ -665,8 +665,6 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             # so a truncated capture rebuilds with the length that was on the wire (#1155).
             'payload_length': data.payload,
             'payload': payload,
-            # NOTE: And the octets captured past the Payload Length (#1209).
-            'trailer': data.get('trailer', b''),
         }
 
     def _decode_next_layer(self, ipv6: 'Data_IPv6', proto: 'Optional[int]' = None,  # type: ignore[override] # pylint: disable=arguments-differ,arguments-renamed

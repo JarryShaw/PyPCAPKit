@@ -30,6 +30,8 @@ import struct
 import unittest
 import warnings
 
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import trailer
+
 #: Test tier (#1958): exercises integer, bytes and struct edge cases, whose limits
 #: differ by interpreter.
 __tier__ = 'ALL'
@@ -158,15 +160,24 @@ class TestRFC2675Errors(unittest.TestCase):
 
     def test_ipv6_warns_of_each_error(self) -> None:
         from pcapkit.protocols.internet.ipv6.protocol import IPv6
-        from pcapkit.utilities.warnings import ProtocolWarning
+        from pcapkit.utilities.warnings import ProtocolWarning, TrailerWarning
 
+        # the octets past the length sizing the payload, warned of first (#4323)
+        kept = {'Payload Length 0, Hop-by-Hop Options header, no Jumbo Payload option': trailer(28),
+                'Payload Length 4, Jumbo Payload option past it': trailer(24),
+                'Jumbo Payload Length 0': trailer(8, 'Jumbo Payload Length')}
         for label, (data, message) in ERRORS.items():
+            expected = [(TrailerWarning, kept[label])] if label in kept else []
+            expected.append((ProtocolWarning, f'IPv6: {message}'))
             with self.subTest(case=label):
-                with self.assertWarns(ProtocolWarning) as caught:
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
                     proto = IPv6(data)
-                self.assertEqual(str(caught.warning), f'IPv6: {message}')
-                with self.assertWarns(ProtocolWarning):
+                self.assertEqual([(item.category, str(item.message)) for item in caught], expected)
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
                     self.assertEqual(IPv6.from_data(proto.info).data, data)
+                self.assertEqual([(item.category, str(item.message)) for item in caught], expected)
 
     def test_behind_ethernet_the_frame_reads_on(self) -> None:
         # read on past IPv6, and rebuilt as captured

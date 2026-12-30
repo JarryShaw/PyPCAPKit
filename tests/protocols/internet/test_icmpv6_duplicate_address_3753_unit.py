@@ -21,6 +21,7 @@ import unittest
 from tests._support import VALUES, mimic
 from tests.protocols._rebuild import reported
 from tests.protocols.internet.test_icmpv6_mld_2812_unit import ipv6
+from tests.protocols.internet.test_icmpv6_nd_declared_short_3516_unit import past
 
 #: Test tier (#1958): each form under each value of one process variable, and a sweep of every cut.
 __tier__ = 'LATEST'
@@ -157,8 +158,9 @@ class ReadTests(DuplicateAddressTestCase):
         for octets, fixed in ((FORMS['dar'][0], 32), (FORMS['edar'][0], 40)):
             for declared, value in itertools.product((4, fixed - 1), VALUES):
                 frame = ipv6(octets, declared)
-                warned = both(f'ICMPv6: [TypeNo {octets[0]}] ICMP length {declared} is short of the '
-                              f'{fixed}-octet fixed part') if value == 'wireshark' else []
+                warned = past(len(octets) - declared, both(
+                    f'ICMPv6: [TypeNo {octets[0]}] ICMP length {declared} is short of the '
+                    f'{fixed}-octet fixed part') if value == 'wireshark' else [])
                 with self.subTest(type=octets[0], declared=declared, mimic=value), mimic(value):
                     with reported() as messages:
                         packet = IPv6(io.BytesIO(frame), len(frame))
