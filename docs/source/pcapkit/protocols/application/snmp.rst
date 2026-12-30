@@ -86,8 +86,6 @@ SNMPv2c and SNMPv3 are compiled by its ``pycrate_asn1c`` into
    .. automethod:: _check_value
    .. automethod:: _check_range
    .. automethod:: _check_oid
-   .. automethod:: _integer_site
-   .. automethod:: _range_site
    .. automethod:: _read_value
    .. automethod:: _make_varbinds
    .. automethod:: _make_value
@@ -164,6 +162,14 @@ Constants
 
 .. module:: pcapkit.protocols.application.snmp.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.snmp.const.SNMP_MIMIC`` and
+   ``pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64``, no longer defined or
+   exported there; import :data:`pcapkit.protocols.application.snmp.mimic.SNMP_MIMIC`
+   and :data:`pcapkit.protocols.application.snmp.mimic.SNMP_WIRESHARK_INT64`
+   (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.snmp.const.SNMP_INT32_MIN
 
 .. autodata:: pcapkit.protocols.application.snmp.const.SNMP_INT32_MAX
@@ -195,11 +201,6 @@ Constants
 .. autodata:: pcapkit.protocols.application.snmp.const.SNMP_BULK_FIELDS
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.snmp.const.SNMP_MIMIC
-   :no-value:
-
-.. autodata:: pcapkit.protocols.application.snmp.const.SNMP_MIMIC_INT64
-
 Mimic Mode Tables
 -----------------
 
@@ -207,8 +208,16 @@ Mimic Mode Tables
 
 .. versionadded:: 1.13.0
 
-It holds no table of its own, only the private helper with which the members'
-``mimic`` modules build theirs from their ``const`` modules' tables.
+It builds no ``MIMIC_RULES`` of its own: it holds the PDU's verdicts and the engine
+fact the members' ``mimic`` modules use to build and pick theirs.
+
+.. autodata:: pcapkit.protocols.application.snmp.mimic.SNMP_MIMIC
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.snmp.mimic.SNMP_WIRESHARK_INT64
+
+.. autofunction:: pcapkit.protocols.application.snmp.mimic._integer_site
+.. autofunction:: pcapkit.protocols.application.snmp.mimic._range_site
 
 Vendored ASN.1 Modules
 ----------------------

@@ -13,8 +13,9 @@ from pcapkit.corekit.fields.misc import ConditionalField
 from pcapkit.corekit.fields.numbers import NumberField, UInt8Field, UInt32Field
 from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.dhcpv6.const import DHCPV4_TYPES, FAILOVER_TYPES, RELAY_TYPES
+from pcapkit.protocols.application.dhcpv6.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities import config
+from pcapkit.utilities.conformance import engine_verdict
 
 __all__ = ['DHCPv6']
 
@@ -52,9 +53,9 @@ def dhcpv6_flagged(pkt: 'dict[str, Any]') -> 'bool':
 def dhcpv6_failover(msg_type: 'int') -> 'bool':
     """Whether a message type names the failover format (:rfc:`8156#section-5.2`).
 
-    With :data:`~pcapkit.utilities.config.MIMIC` at ``'wireshark'`` it names none,
-    as ``dissect_dhcpv6`` reads every message type but Relay-forward and
-    Relay-reply as the client/server format (:file:`dissectors/packet-dhcpv6.c`).
+    Under an engine reading it as the client/server format, at the ``'failover'``
+    site of :data:`~pcapkit.protocols.application.dhcpv6.mimic.MIMIC_RULES`, it names
+    none.
 
     Args:
         msg_type: Message type.
@@ -63,7 +64,7 @@ def dhcpv6_failover(msg_type: 'int') -> 'bool':
         Whether it is BNDUPD to CONTACT, its header carrying a sent-time.
 
     """
-    return msg_type in FAILOVER_TYPES and config.MIMIC != 'wireshark'
+    return msg_type in FAILOVER_TYPES and engine_verdict(MIMIC_RULES.failover) != 'client_server'
 
 
 @schema_final

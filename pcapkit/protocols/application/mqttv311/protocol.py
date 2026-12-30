@@ -943,5 +943,5 @@ class MQTTv311(MQTT[Data_MQTTv311, Schema_MQTT],
     #: Each site's verdicts, here and at the sites
     #: :class:`~pcapkit.protocols.application.mqtt.protocol.MQTT` shares, for
     #: :func:`~pcapkit.utilities.conformance.engine_verdict`: ``'accept'`` for the
-    #: engines of :data:`~pcapkit.protocols.application.mqttv311.const.MQTTV311_MIMIC_ACCEPT`.
+    #: engines of :data:`~pcapkit.protocols.application.mqttv311.mimic.MQTTV311_MIMIC_ACCEPT`.
     _mimic = MIMIC_RULES

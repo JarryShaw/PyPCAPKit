@@ -16,7 +16,6 @@ __all__ = [
     'MQTTV5_PROPERTIES_UNSUBSCRIBE', 'MQTTV5_PROPERTIES_DISCONNECT', 'MQTTV5_PROPERTIES_AUTH',
     'MQTTV5_REASONS_CONNACK', 'MQTTV5_REASONS_PUBACK', 'MQTTV5_REASONS_PUBREL', 'MQTTV5_REASONS_SUBACK',
     'MQTTV5_REASONS_UNSUBACK', 'MQTTV5_REASONS_DISCONNECT', 'MQTTV5_REASONS_AUTH',
-    'MQTTV5_MIMIC_ACCEPT',
 ]
 
 #: The Protocol Version of MQTT Version 5.0 (section 3.1.2.2).
@@ -140,15 +139,3 @@ MQTTV5_REASONS_DISCONNECT = frozenset({0x00, 0x04, 0x80, 0x81, 0x82, 0x83, 0x87,
                                        0x9D, 0x9E, 0x9F, 0xA0, 0xA1, 0xA2})
 #: The Reason Codes an AUTH packet takes.
 MQTTV5_REASONS_AUTH = frozenset({0x00, 0x18, 0x19})
-
-#: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
-#: value silently, by the site of MQTT 5.0 breaking a rule; any other engine is as
-#: unset there, as the MQTTv5 page's Mimic Mode table says.
-MQTTV5_MIMIC_ACCEPT = {
-    'value': frozenset({'wireshark'}),
-    'empty': frozenset(),
-    'publish_qos': frozenset({'wireshark'}),
-    'variable_integer': frozenset({'wireshark'}),
-    'property_identifier': frozenset(),
-}  # type: dict[str, frozenset[str]]
-

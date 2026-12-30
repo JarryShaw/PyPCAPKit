@@ -8,15 +8,29 @@ tables for MQTTv5, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.protocols.application.mqttv5.const import MQTTV5_MIMIC_ACCEPT
 from pcapkit.utilities.conformance import Rule, RuleSet
 
-__all__ = ['MIMIC_RULES']
+__all__ = ['MIMIC_RULES', 'MQTTV5_MIMIC_ACCEPT']
 
+#: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
+#: value silently, by the site of MQTT 5.0 breaking a rule; any other engine is as
+#: unset there, as the MQTTv5 page's Mimic Mode table says.
+#:
+#: .. versionadded:: 1.12.0
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    Moved here from :mod:`pcapkit.protocols.application.mqttv5.const` (:issue:`4338`).
+MQTTV5_MIMIC_ACCEPT = {
+    'value': frozenset({'wireshark'}),
+    'empty': frozenset(),
+    'publish_qos': frozenset({'wireshark'}),
+    'variable_integer': frozenset({'wireshark'}),
+    'property_identifier': frozenset(),
+}  # type: dict[str, frozenset[str]]
 
 #: Each site's verdicts, as :func:`~pcapkit.utilities.conformance.engine_verdict` reads them:
-#: ``'accept'`` for the engines of
-#: :data:`~pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT` (:issue:`4198`). A site
+#: ``'accept'`` for the engines of :data:`MQTTV5_MIMIC_ACCEPT` (:issue:`4198`). A site
 #: is ``'empty'``, an empty Topic Name or Topic Filter; ``'publish_qos'``, a PUBLISH packet of QoS
 #: 3; ``'property_identifier'``, a Property Identifier of more octets than its value takes;
 #: ``'variable_integer'``, another Variable Byte Integer of more; or ``'value'``, any other rule.

@@ -46,12 +46,18 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: The released ``{site: ...}`` mappings, by module, and the table each is read as.
 RELEASED = (
-    ('pcapkit.protocols.application.dhcpv6.const', ('DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG'), 'pcapkit.protocols.application.dhcpv6.mimic:MIMIC_RULES'),
-    ('pcapkit.protocols.application.mqttv5.const', ('MQTTV5_MIMIC_ACCEPT',), 'pcapkit.protocols.application.mqttv5.mimic:MIMIC_RULES'),
-    ('pcapkit.protocols.application.mqttv311.const', ('MQTTV311_MIMIC_ACCEPT',), 'pcapkit.protocols.application.mqttv311.mimic:MIMIC_RULES'),
-    ('pcapkit.protocols.application.ntp.const', ('NTP_MIMIC_ACCEPT',), 'pcapkit.protocols.application.ntp.mimic:MIMIC_RULES'),
-    ('pcapkit.protocols.application.snmpv1.const', ('SNMPV1_MIMIC',), 'pcapkit.protocols.application.snmpv1.protocol:SNMPv1'),
-    ('pcapkit.protocols.application.snmpv3.const', ('_SNMPV3_MIMIC',), 'pcapkit.protocols.application.snmpv3.protocol:SNMPv3'),
+    ('pcapkit.protocols.application.dhcpv6.mimic', ('DHCPV6_MIMIC_ACCEPT', 'DHCPV6_MIMIC_FLAG'),
+     'pcapkit.protocols.application.dhcpv6.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.mqttv5.mimic', ('MQTTV5_MIMIC_ACCEPT',),
+     'pcapkit.protocols.application.mqttv5.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.mqttv311.mimic', ('MQTTV311_MIMIC_ACCEPT',),
+     'pcapkit.protocols.application.mqttv311.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.ntp.mimic', ('NTP_MIMIC_ACCEPT',),
+     'pcapkit.protocols.application.ntp.mimic:MIMIC_RULES'),
+    ('pcapkit.protocols.application.snmpv1.mimic', ('SNMPV1_MIMIC',),
+     'pcapkit.protocols.application.snmpv1.protocol:SNMPv1'),
+    ('pcapkit.protocols.application.snmpv3.mimic', ('_SNMPV3_MIMIC',),
+     'pcapkit.protocols.application.snmpv3.protocol:SNMPv3'),
 )
 
 

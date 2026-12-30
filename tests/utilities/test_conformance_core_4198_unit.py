@@ -161,13 +161,14 @@ class DHCPv6Tests(unittest.TestCase):
     """DHCPv6 reads each site through ``engine_verdict`` and ``report`` as its tables say."""
 
     def test_its_verdict_table(self) -> None:
-        from pcapkit.protocols.application.dhcpv6.const import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
+        from pcapkit.protocols.application.dhcpv6.mimic import DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG
         from pcapkit.protocols.application.dhcpv6.mimic import MIMIC_RULES
         from pcapkit.utilities.conformance import engine_verdict
 
         sites = {rule.site for rule in MIMIC_RULES}
+        # the tables' sites, and the failover format's layout (#4338)
         self.assertEqual(sites, {site for table in (DHCPV6_MIMIC_ACCEPT, DHCPV6_MIMIC_FLAG)
-                                 for site, engines in table.items() if engines})
+                                 for site, engines in table.items() if engines} | {'failover'})
         for site in set(DHCPV6_MIMIC_ACCEPT) | set(DHCPV6_MIMIC_FLAG):
             for value in ENGINES:
                 with self.subTest(site=site, mimic=value), mimic(value):
@@ -178,7 +179,7 @@ class DHCPv6Tests(unittest.TestCase):
     def test_each_site_parses_rebuilds_and_constructs_as_its_tables_say(self) -> None:
         # a rule broken warns, rebuilds and is refused unless the engine accepts it;
         # an allowed value an engine flags warns and builds under that engine alone
-        from pcapkit.protocols.application.dhcpv6.const import (DHCPV6_MIMIC_ACCEPT,
+        from pcapkit.protocols.application.dhcpv6.mimic import (DHCPV6_MIMIC_ACCEPT,
                                                                 DHCPV6_MIMIC_FLAG)
         from pcapkit.protocols.application.dhcpv6.protocol import DHCPv6
         from pcapkit.utilities.exceptions import ProtocolError

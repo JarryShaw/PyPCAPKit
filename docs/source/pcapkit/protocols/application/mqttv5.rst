@@ -239,6 +239,13 @@ Constants
 
 .. module:: pcapkit.protocols.application.mqttv5.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT``, no longer defined
+   or exported there; import
+   :data:`pcapkit.protocols.application.mqttv5.mimic.MQTTV5_MIMIC_ACCEPT`
+   (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.mqttv5.const.MQTTV5_LEVEL
 
 .. autodata:: pcapkit.protocols.application.mqttv5.const.MQTTV5_PUBLISH_RESPONSES
@@ -322,9 +329,6 @@ Constants
 .. autodata:: pcapkit.protocols.application.mqttv5.const.MQTTV5_REASONS_AUTH
    :no-value:
 
-.. autodata:: pcapkit.protocols.application.mqttv5.const.MQTTV5_MIMIC_ACCEPT
-   :no-value:
-
 Mimic Mode Tables
 -----------------
 
@@ -333,5 +337,8 @@ Mimic Mode Tables
 .. versionadded:: 1.13.0
 
 .. autodata:: pcapkit.protocols.application.mqttv5.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.mqttv5.mimic.MQTTV5_MIMIC_ACCEPT
    :no-value:
 

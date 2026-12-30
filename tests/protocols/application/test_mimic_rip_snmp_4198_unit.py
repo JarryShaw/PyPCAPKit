@@ -59,16 +59,16 @@ TABLES = {
         'malformed': FLAG,
     },
     ('ripng.mimic', 'MIMIC_RULES'): dict.fromkeys(('reserved', 'prefix_len', 'metric', 'next_hop'), WIRESHARK),
-    ('snmp.const', 'SNMP_MIMIC'): {
+    ('snmp.mimic', 'SNMP_MIMIC'): {
         'definite': SCAPY_REFUSES, 'primitive': SCAPY_REFUSES, 'integer': BOTH, 'integer_long': SCAPY,
         'bound': SCAPY, 'integer32': SCAPY, 'range': BOTH, 'range_long': SCAPY, 'string': BOTH,
         'address': {'wireshark': 'accept', 'scapy': 'refuse'}, 'oid': BOTH, 'oid_name': SCAPY,
     },
-    ('snmpv1.const', 'SNMPV1_MIMIC'): {
+    ('snmpv1.mimic', 'SNMPV1_MIMIC'): {
         'definite': SCAPY_REFUSES, 'primitive': SCAPY_REFUSES, 'zero': BOTH, 'range': BOTH, 'range_long': SCAPY,
         'range_ts': BOTH, 'range_ts_sign': SCAPY, 'address': SCAPY_REFUSES,
     },
-    ('snmpv3.const', '_SNMPV3_MIMIC'): {
+    ('snmpv3.mimic', '_SNMPV3_MIMIC'): {
         'definite': {}, 'primitive': {}, 'integer': WIRESHARK, 'integer_long': {}, 'bound': {}, 'integer32': {},
         'range': WIRESHARK, 'range_long': {}, 'string': WIRESHARK, 'address': WIRESHARK, 'oid': WIRESHARK,
         'oid_name': {}, 'flags_size': {}, 'reserved': WIRESHARK, 'level': WIRESHARK, 'privacy': WIRESHARK,
@@ -105,9 +105,9 @@ class TableTests(unittest.TestCase):
         """The base's sites read the member's ``_mimic``, its table's verdicts as
         a RuleSet; the base holds none (#4320)."""
         self.assertFalse(hasattr(load('snmp.protocol', 'SNMP'), '_mimic'))
-        for member, (module, name) in (('snmpv1.protocol.SNMPv1', ('snmpv1.const', 'SNMPV1_MIMIC')),
-                                       ('snmpv2c.protocol.SNMPv2c', ('snmp.const', 'SNMP_MIMIC')),
-                                       ('snmpv3.protocol.SNMPv3', ('snmpv3.const', '_SNMPV3_MIMIC'))):
+        for member, (module, name) in (('snmpv1.protocol.SNMPv1', ('snmpv1.mimic', 'SNMPV1_MIMIC')),
+                                       ('snmpv2c.protocol.SNMPv2c', ('snmp.mimic', 'SNMP_MIMIC')),
+                                       ('snmpv3.protocol.SNMPv3', ('snmpv3.mimic', '_SNMPV3_MIMIC'))):
             path, cls = member.rsplit('.', 1)
             with self.subTest(member=cls):
                 self.assertEqual([(rule.site, rule.engines, rule.verdict, rule.when) for rule in load(path, cls)._mimic],

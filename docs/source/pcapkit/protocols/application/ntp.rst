@@ -234,6 +234,22 @@ Constants
 
 .. module:: pcapkit.protocols.application.ntp.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_MAC_MIN``,
+   ``pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_CONTROL_ALIGN``,
+   ``pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_AUTH_OPCODES``,
+   ``pcapkit.protocols.application.ntp.const.NTP_SCAPY_DIGESTS``,
+   ``pcapkit.protocols.application.ntp.const.NTP_SCAPY_MAC`` and
+   ``pcapkit.protocols.application.ntp.const.NTP_MIMIC_ACCEPT``, no longer defined or
+   exported there; import
+   :data:`pcapkit.protocols.application.ntp_message.mimic.NTP_WIRESHARK_MAC_MIN`,
+   :data:`pcapkit.protocols.application.ntp_control.mimic.NTP_WIRESHARK_CONTROL_ALIGN`,
+   :data:`pcapkit.protocols.application.ntp_control.mimic.NTP_WIRESHARK_AUTH_OPCODES`,
+   :data:`pcapkit.protocols.application.ntp_message.mimic.NTP_SCAPY_DIGESTS`,
+   :data:`pcapkit.protocols.application.ntp_message.mimic.NTP_SCAPY_MAC` and
+   :data:`pcapkit.protocols.application.ntp.mimic.NTP_MIMIC_ACCEPT` (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.ntp.const.NTP_VERSIONS
 
 .. autodata:: pcapkit.protocols.application.ntp.const.NTP_CONTROL_MODE
@@ -252,17 +268,6 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.ntp.const.NTP_CONTROL_ALIGN
 
-.. autodata:: pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_MAC_MIN
-
-.. autodata:: pcapkit.protocols.application.ntp.const.NTP_WIRESHARK_CONTROL_ALIGN
-
-.. autodata:: pcapkit.protocols.application.ntp.const.NTP_SCAPY_DIGESTS
-
-.. autodata:: pcapkit.protocols.application.ntp.const.NTP_SCAPY_MAC
-
-.. autodata:: pcapkit.protocols.application.ntp.const.NTP_MIMIC_ACCEPT
-   :no-value:
-
 Mimic Mode Tables
 -----------------
 
@@ -271,5 +276,8 @@ Mimic Mode Tables
 .. versionadded:: 1.13.0
 
 .. autodata:: pcapkit.protocols.application.ntp.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.ntp.mimic.NTP_MIMIC_ACCEPT
    :no-value:
 

@@ -8,7 +8,6 @@ from pcapkit.const.mqtt.packet_type import PacketType as Enum_PacketType
 
 __all__ = [
     'MQTTV311_LEVEL', 'MQTTV311_ACKNOWLEDGEMENTS', 'MQTTV311_EMPTY', 'MQTTV311_SUBACK_CODES',
-    'MQTTV311_MIMIC_ACCEPT',
 ]
 
 #: The Protocol Level of MQTT Version 3.1.1 (section 3.1.2.2).
@@ -22,14 +21,3 @@ MQTTV311_EMPTY = frozenset({Enum_PacketType.PINGREQ, Enum_PacketType.PINGRESP, E
 #: The Return Codes a SUBACK packet may carry; the others are reserved and must not
 #: be used (section 3.9.3).
 MQTTV311_SUBACK_CODES = frozenset({0x00, 0x01, 0x02, 0x80})
-
-#: The engines :data:`~pcapkit.utilities.config.MIMIC` names that read and build a
-#: value silently, by the site of MQTT 3.1.1 breaking a rule; any other engine is as
-#: unset there, as the MQTTv311 page's Mimic Mode table says.
-MQTTV311_MIMIC_ACCEPT = {
-    'value': frozenset({'wireshark', 'scapy'}),
-    'empty': frozenset({'scapy'}),
-    'publish_qos': frozenset({'wireshark'}),
-    'variable_integer': frozenset({'wireshark', 'scapy'}),
-}
-

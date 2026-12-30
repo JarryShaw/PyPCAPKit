@@ -1862,6 +1862,14 @@ Constants
 
 .. module:: pcapkit.protocols.application.dhcpv6.const
 
+.. versionremoved:: 1.13.0
+
+   ``pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT`` and
+   ``pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_FLAG``, no longer defined
+   or exported there; import
+   :data:`pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_ACCEPT` and
+   :data:`pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_FLAG` (:issue:`4338`).
+
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.CLIENT_SERVER_LENGTH
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.RELAY_LENGTH
@@ -1926,10 +1934,6 @@ Constants
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.const.DOMTLS_TRANSPORT
 
-.. autodata:: pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_ACCEPT
-
-.. autodata:: pcapkit.protocols.application.dhcpv6.const.DHCPV6_MIMIC_FLAG
-
 Mimic Mode Tables
 -----------------
 
@@ -1938,5 +1942,11 @@ Mimic Mode Tables
 .. versionadded:: 1.13.0
 
 .. autodata:: pcapkit.protocols.application.dhcpv6.mimic.MIMIC_RULES
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_ACCEPT
+   :no-value:
+
+.. autodata:: pcapkit.protocols.application.dhcpv6.mimic.DHCPV6_MIMIC_FLAG
    :no-value:
 
