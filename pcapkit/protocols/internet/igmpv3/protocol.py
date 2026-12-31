@@ -492,6 +492,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
             than requiring a particular input class.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         if data.type == Enum_Type.IGMPv3_Membership_Report:
             report = cast('Data_Report', data)
             return {

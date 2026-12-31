@@ -904,7 +904,8 @@ class ESPProtocolTests(unittest.TestCase):
 
         # from_data reproduces the packet byte for byte, without needing keys
         values = ESP._make_data(parsed.info)
-        self.assertEqual(values, {'spi': 9, 'seq': 3,
+        # An ``esn`` the packet lacks is given as parsed, None, make's default (#4407).
+        self.assertEqual(values, {'spi': 9, 'seq': 3, 'esn': None,
                                   'payload': b'opaque-ciphertextICV!'})
         self.assertEqual(bytes(ESP.from_data(parsed.info)), wire)
 

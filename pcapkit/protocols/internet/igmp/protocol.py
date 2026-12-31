@@ -283,6 +283,9 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[8]':
         """Return an estimated length for the object."""
         return 8
@@ -359,17 +362,17 @@ class IGMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``version``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default (:issue:`4407`).
 
         """
-        return {
-            'version': data.get('version'),
-            'type': data.type,
-            'max_resp_time': data.max_resp_time,
-            'checksum': data.checksum,
-            'group': data.group,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: ``version`` picks the member to build, a keyword ``make`` lacks, so no entry can name it (#4407).
+        return {**super()._make_data(data), 'version': data.get('version')}
 
     @classmethod
     def _classify(cls, type: 'Enum_Type | int', max_resp_time: 'int',

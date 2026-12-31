@@ -332,6 +332,12 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
                 header is not a multiple of 8 octets; or if a wrong checksum is
                 given, as :ref:`mimic-mode-shim6` has it.
 
+        .. versionchanged:: 1.13.0
+
+           A ``declared_next`` absent from the data model given to
+           :meth:`~pcapkit.protocols.protocol.Protocol.from_data` leaves ``next`` to its
+           default here (:issue:`4407`).
+
         """
         if data is None:
             if p:
@@ -400,6 +406,23 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: ``data`` keeps the octets after the Hdr Ext Len as they were read, so a rebuild is byte-exact,
+        # and stands for every field read from them, so none of those is given.
+        'checksum': None,
+        'context_tag': None,
+        'declared_next': 'next',
+        'fields': None,
+        'next': None,
+        'options': None,
+        'p': None,
+        'r': None,
+        's': None,
+        'specific': None,
+        'type': None,
+    }
+
     @overload  # type: ignore[override]
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
@@ -445,27 +468,6 @@ class Shim6(IPv6_Ext[Data_Shim6, Schema_Shim6],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_Shim6') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Writes the Hdr Ext Len and the octets after it as they were read, so a
-        rebuild is byte-exact.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'next': data.declared_next,
-            'len': data.get('len'),
-            'data': data.data,
-            'payload': cls._make_payload(data),
-        }
 
     def _read_body(self, body: 'bytes', complete: 'bool') -> 'dict[str, Any]':
         """Read the octets after the two fixed ones.

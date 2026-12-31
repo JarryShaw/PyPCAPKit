@@ -2276,6 +2276,18 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: The payload is the ciphertext as captured, which holds the trailer these fields were
+        # read from, so a rebuild neither encrypts nor gives them (#4407).
+        'encrypt': None,
+        'icv': None,
+        'iv': None,
+        'next': None,
+        'pad_len': None,
+        'payload': None,
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       version: 'Literal[4, 6]' = ..., extension: 'bool' = ...,
@@ -2331,24 +2343,24 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
 
         The payload is reproduced verbatim rather than re-encrypted, so that
         reconstruction is byte exact and does not need the keys. ``esn`` is
-        given where the packet had an Extended Sequence Number, so that it is
+        given as parsed, so that a packet with an Extended Sequence Number is
         processed under the same number again.
 
         Args:
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``payload``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``payload``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default (:issue:`4407`).
 
         """
-        values = {
-            'spi': data.spi,
-            'seq': data.seq,
-            'payload': data.payload_data + data.icv,
-        }  # type: dict[str, Any]
-        if data.esn is not None:
-            values['esn'] = data.esn
-        return values
+        # NOTE: The ciphertext and its ICV as captured, which no entry of the table can join (#4407).
+        return {**super()._make_data(data), 'payload': data.payload_data + data.icv}
 
     def _make_opaque(self, spi: 'int', seq: 'int', total: 'int', payload_data: 'bytes',
                      status: 'ESPStatus', error: 'str', *, icv: 'bytes' = b'',

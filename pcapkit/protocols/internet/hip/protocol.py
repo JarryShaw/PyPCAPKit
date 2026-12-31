@@ -1912,6 +1912,19 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'chksum': 'checksum',
+        'control': {
+            'anonymous': 'controls_anonymous',
+            'reserved': 'controls_reserved',
+        },
+        # NOTE: The octets ``__init__`` puts into every parsed info, not the Packet Type ``type`` gives.
+        'packet': None,
+        'reserved': 'version_reserved',
+        'type': 'packet',
+    }
+
     @overload
     def __post_init__(self, file: 'IO[bytes] | bytes', length: 'Optional[int]' = ..., *,  # pylint: disable=arguments-differ
                       version: 'int' = ..., extension: 'bool' = ..., **kwargs: 'Any') -> 'None': ...
@@ -1969,9 +1982,10 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction. Where ``data`` records a
-            short read, its parameters are filled out to its Header Length with
-            zeros past the cut, which the rebuild's cut back drops, as
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``parameters``. Where ``data``
+            records a short read, its parameters are filled out to its Header Length
+            with zeros past the cut, which the rebuild's cut back drops, as
             :meth:`make` writes the length of the parameters it is given.
 
         .. versionchanged:: 1.12.1
@@ -1984,6 +1998,12 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
            octets their makers write, so the rebuild gives the capture's
            octets back rather than raising :exc:`AttributeError`
            (:issue:`4078`).
+
+           Derived from :attr:`__rebuild_aliases__` but for ``parameters``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default. A ``pseudo`` a
+           hand-edited ``data`` adds takes effect, and a keyword beside the field an
+           entry gives it for, such as ``version_reserved`` beside ``reserved``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
         # ``read`` sets ``parameters`` only when the packet carries some.
@@ -2011,21 +2031,7 @@ class HIP(IPv6_Ext[Data_HIP, Schema_HIP], Internet[Data_HIP, Schema_HIP],
                     fill -= width(code, param) if getattr(param, 'length', None) is None else param.length
             filler = Data_UnassignedParameter(type=Enum_Parameter(0), critical=False, length=fill, contents=b'')
             parameters = OrderedMultiDict([*items, (filler.type, keep_declared(filler, bytes(fill)))])
-        return {
-            'next': data.next,
-            'packet': data.type,
-            'packet_fixed': data.packet_fixed,
-            'version': data.version,
-            'version_reserved': data.reserved,
-            'version_fixed': data.version_fixed,
-            'checksum': data.chksum,
-            'controls_anonymous': data.control.anonymous,
-            'controls_reserved': data.control.reserved,
-            'shit': data.shit,
-            'rhit': data.rhit,
-            'parameters': parameters,
-            'payload': cls._make_payload(data),
-        }
+        return {**super()._make_data(data), 'parameters': parameters}
 
     def _read_hip_param(self, length: 'int', *, version: 'int') -> 'Parameter':  # pylint: disable=line-too-long
         """Read HIP parameters.
