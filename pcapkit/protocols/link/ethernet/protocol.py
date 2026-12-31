@@ -34,6 +34,7 @@ from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.protocols.link.ethernet.data import Ethernet as Data_Ethernet
+from pcapkit.protocols.link.ethernet.mimic import MIMIC_RULES
 from pcapkit.protocols.link.ethernet.schema import Ethernet as Schema_Ethernet
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
@@ -73,6 +74,11 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
        it carries reads the zero octets of the pad past its own length as pad,
        with no :class:`~pcapkit.utilities.warnings.TrailerWarning`
        (:issue:`4358`).
+
+       Under the Wireshark and DPKT mimics, a payload a length bounds that
+       opens with ``0xFFFF`` is read as a Novell raw 802.3 frame's
+       :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet, as they
+       read it (:ref:`mimic-mode-ethernet`, :issue:`4432`).
 
     .. versionchanged:: 1.9.0
 
@@ -275,12 +281,15 @@ class Ethernet(Link[Data_Ethernet, Schema_Ethernet],
 
         Returns:
             Instance of next layer: :class:`~pcapkit.protocols.link.llc.protocol.LLC`
-            where ``proto`` is a length, and otherwise the one
+            where ``proto`` is a length, or the
+            :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet some
+            engines read there (:ref:`mimic-mode-ethernet`), and otherwise the one
             :meth:`Link._import_ethertype
             <pcapkit.protocols.link.link.Link._import_ethertype>` imports for it.
 
         """
         if proto <= LENGTH_MAX:
-            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)
+            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN,
+                                    site=MIMIC_RULES.client_data)
         return self._import_ethertype(proto, length, site=MIMIC_UNREGISTERED_ETHERTYPES.ethertype,
                                       packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)

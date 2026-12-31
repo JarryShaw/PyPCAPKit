@@ -171,9 +171,7 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, as ``dissect_vlan`` hands such a field to ``dissect_802_3``,
        which bounds the LLC PDU by it and adds the rest as a trailer
        (:file:`dissectors/packet-vlan.c`, :file:`dissectors/packet-ieee8023.c`),
-       though it reads a payload opening ``0xFFFF`` as raw IPX, which
-       :mod:`pcapkit` does not follow, as its Ethernet reads such a payload as
-       LLC too
+       but for a payload opening ``0xFFFF`` (below)
    * -
      - ``dpkt``
      - it is read as an EtherType, so the payload runs to the frame's end and is
@@ -185,6 +183,34 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - ``scapy``
      - as unset, as ``Dot1Q`` reads its payload as ``LLC`` where its type is up
        to 1500, and the octets past it as padding (:file:`scapy/layers/l2.py`)
+   * - VLAN, a payload a Length/Type field up to ``0x05DC`` bounds that opens
+       with ``0xFFFF``, as a Novell raw 802.3 frame's IPX Checksum does,
+       :meth:`VLAN._import_next_layer
+       <pcapkit.protocols.link.vlan.protocol.VLAN._import_next_layer>`
+     - unset
+     - it is read as :class:`~pcapkit.protocols.link.llc.protocol.LLC`, as
+       Ethernet's is (:ref:`mimic-mode-ethernet`)
+   * -
+     - ``wireshark``
+     - in a customer tag, it is read as
+       :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`, as ``dissect_vlan``
+       finds no 802.2 header where the two octets past the field are ``0xFFFF``
+       and hands the payload to ``dissect_802_3``, which reads it as IPX
+       (:file:`dissectors/packet-vlan.c`, :file:`dissectors/packet-ieee8023.c`);
+       in any other tag, as unset. In a service tag that departs from
+       Wireshark, as ``dissect_ieee8021ad`` reads the field as an EtherType
+       (:file:`dissectors/packet-ieee8021ah.c`); it is kept as :mod:`pcapkit`
+       reads a service tag's field as a length under this value whatever it
+       bounds (above), and reading it as an EtherType for a payload opening
+       ``0xFFFF`` alone would read one field two ways by the octets after it
+   * -
+     - ``dpkt``
+     - as the field's own row reads it: the payload runs to the frame's end and
+       is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`
+   * -
+     - ``scapy``
+     - as unset, as ``Dot1Q`` reads such a payload as ``LLC``
+       (:file:`scapy/layers/l2.py`)
 
 .. rubric:: Footnotes
 

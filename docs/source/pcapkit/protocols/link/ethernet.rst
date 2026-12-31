@@ -108,6 +108,65 @@ Constants
    :data:`pcapkit.corekit.const.ethernet_frame.LENGTH_MAX`, as VLAN reads it as
    well (:issue:`4424`).
 
+Mimic Mode Tables
+-----------------
+
+.. module:: pcapkit.protocols.link.ethernet.mimic
+
+.. versionadded:: 1.13.0
+
+.. autodata:: pcapkit.protocols.link.ethernet.mimic.MIMIC_RULES
+   :no-value:
+
+.. _mimic-mode-ethernet:
+
+Mimic Mode
+----------
+
+Under :envvar:`PCAPKIT_MIMIC`, each site below follows the engine it names,
+by the rules on :ref:`Engine Support <mimic-mode>`.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 14 60
+   :merge-leading:
+
+   * - Site
+     - Value
+     - Behaviour
+   * - Ethernet, a payload a Length/Type field up to ``0x05DC`` bounds that
+       opens with ``0xFFFF``, as a Novell raw 802.3 frame's IPX Checksum does,
+       :meth:`Ethernet._import_next_layer
+       <pcapkit.protocols.link.ethernet.protocol.Ethernet._import_next_layer>`
+     - unset
+     - it is read as :class:`~pcapkit.protocols.link.llc.protocol.LLC`, as any
+       payload a length bounds is, its DSAP and SSAP octets ``0xFF``
+   * -
+     - ``wireshark``
+     - it is read as :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`, as
+       ``check_is_802_2`` finds no 802.2 header where the two octets past the
+       field are ``0xFFFF`` (:file:`dissectors/packet-eth.c`), and
+       ``dissect_802_3`` hands the payload the field bounds to IPX and adds the
+       rest as a trailer (:file:`dissectors/packet-ieee8023.c`)
+   * -
+     - ``dpkt``
+     - as ``wireshark``, as ``Ethernet.unpack`` reads such a payload as IPX
+       (:file:`dpkt/ethernet.py`), though it drops the ``0xFFFF``, reads the IPX
+       header from the octets after it to the frame's end, and rebuilds the
+       frame with EtherType ``0x8137`` and no ``0xFFFF``, which :mod:`pcapkit`
+       does not follow: as the ``0xFFFF`` is the Checksum, each IPX field would
+       be read two octets late, and the rebuild would not give the frame back;
+       nor does it read the packet to the frame's end: the field counts the MAC
+       client data, so the octets past it are the frame's pad, not the
+       packet's, and are kept as its ``trailer``, as for LLC.
+       ``Ethernet.unpack`` also reads IPX at a Length of 0 or 1 where the octets
+       past the field open with ``0xFFFF``, which :mod:`pcapkit` does not
+       follow, as a payload of fewer than two octets holds no Checksum
+   * -
+     - ``scapy``
+     - as unset, as ``Dot3`` reads its payload as ``LLC`` alone
+       (:file:`scapy/layers/l2.py`)
+
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/Ethernet

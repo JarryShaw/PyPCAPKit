@@ -252,7 +252,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         return _prot
 
     def _import_llc(self, proto: 'Any', length: 'Optional[int]' = None, *,
-                    packet: 'Optional[dict[str, Any]]' = None, padded_to: 'int | None' = None) -> 'ProtocolBase':
+                    packet: 'Optional[dict[str, Any]]' = None, padded_to: 'int | None' = None,
+                    site: 'Site | None' = None, args: 'tuple[Any, ...]' = ()) -> 'ProtocolBase':
         """Import the next layer as :class:`~pcapkit.protocols.link.llc.protocol.LLC`.
 
         For a frame that carries an LLC PDU with no code naming it: an
@@ -272,6 +273,11 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
             padded_to: octets the link layer pads its payload to, handed on
                 as ``padded_to`` where given, as :meth:`_import_ethertype`
                 hands it
+            site: where the engine mimicked reads a Novell raw 802.3 frame's
+                payload as :class:`~pcapkit.protocols.internet.ipx.protocol.IPX`
+                instead, its ``when`` called with ``args`` and then the payload
+                (:issue:`4432`); :data:`None` for none
+            args: what ``site``'s ``when`` takes ahead of the payload
 
         Returns:
             Instance of next layer.
@@ -291,6 +297,8 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
+        elif engine_verdict(site, *args, file_) == 'ipx':
+            protocol = ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX').klass
         else:
             protocol = ModuleDescriptor('pcapkit.protocols.link.llc.protocol', 'LLC').klass
 

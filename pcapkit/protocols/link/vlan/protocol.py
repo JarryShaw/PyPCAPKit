@@ -132,6 +132,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        :meth:`make` takes the ``trailer``, and refuses a length that is not
        that of its ``payload`` (:issue:`4424`).
 
+       Under the Wireshark mimic, the payload such a length bounds in a
+       customer tag is read as a Novell raw 802.3 frame's
+       :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet where it
+       opens with ``0xFFFF``, as Wireshark reads it (:ref:`mimic-mode-vlan`,
+       :issue:`4432`).
+
     """
 
     ##########################################################################
@@ -319,8 +325,9 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         Returns:
             Instance of next layer: :class:`~pcapkit.protocols.link.llc.protocol.LLC`
-            where ``proto`` is a length but under the DPKT mimic
-            (:ref:`mimic-mode-vlan`), and otherwise the one
+            where ``proto`` is a length but under the DPKT mimic, or the
+            :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet
+            Wireshark reads there (:ref:`mimic-mode-vlan`), and otherwise the one
             :meth:`Link._import_ethertype
             <pcapkit.protocols.link.link.Link._import_ethertype>` imports for
             ``proto``.
@@ -337,7 +344,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         # NOTE: An LLC PDU is handed the pad as an EtherType's payload is, 46 octets, not 42 (#4323, #4424).
         if proto <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
-            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN)
+            return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN,
+                                    site=MIMIC_RULES.client_data, args=(self,))
 
         file_ = self._get_payload()
         if length is None:
