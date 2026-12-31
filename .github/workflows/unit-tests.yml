@@ -1502,7 +1502,7 @@ jobs:
   #
   # #2254: the project cell's run step ran near its step cap, so tests/project,
   # which has no subdirectories, is cut at module names: `--part 1` to
-  # `--part 5`, at the names SHARD_BOUNDARIES in util/run_unittest_leg.py holds
+  # `--part 8`, at the names SHARD_BOUNDARIES in util/run_unittest_leg.py holds
   # for it, where `project-tests`' docs-only cells cut it too (#2916), so every
   # module, a new one included, runs in exactly one part. The names are chosen
   # so the parts take about the same CI time; each part also runs the
@@ -1546,9 +1546,27 @@ jobs:
   # cut in five, the gates module alone in part 2. With their root-level
   # modules, on the logs of 2c9c7fca3 and of that develop run's first attempt,
   # the parts' tests take about 195 and 218, 560 and 485, 412 and 530, 490 and
-  # 532, and 439 and 425 s. Part 2 is one module, so it cannot be cut further,
-  # and it reaches the half-cap trigger on a slow runner: the gates module took
-  # 458 and 678 s on that run's two attempts. #4244 tracks its cost.
+  # 532, and 439 and 425 s. Part 2 was one module then, so it could not be cut
+  # further, and it reached the half-cap trigger on a slow runner: the gates
+  # module took 458 and 678 s on that run's two attempts. #4244 tracked its
+  # cost, and #4415 split it.
+  #
+  # #4415: part 2 reached its step cap on develop run 52884459380, and part 4
+  # passed the half-cap trigger. On the --verbose logs of runs 52817755229,
+  # 52833605964, 52833811949, 52845938144 and 52884459380's first attempt,
+  # part 2's tests took 723-1201 s, 642-1083 s of it the gates module, and part
+  # 4's 528-800 s. So the gates module is split in three: the coverage,
+  # degradation and falsifiability cases; the requirement and resolver cases
+  # and the scan's before
+  # test_one_flag_name_may_mean_two_things_and_is_resolved_per_module; and the
+  # rest. Each file's first reading of the whole suite is one the module
+  # already paid, 95-175 s each on those logs, so the split adds none to this
+  # leg. Under pytest, whose conftest empties the caches at each module
+  # boundary, it adds rescans, which #4418 tracks.
+  # tests/project/_dependency_gate_cases.py holds what they share. project is
+  # cut in eight, at the gates files and at test_r. On the same logs, the
+  # parts' tests take about 104-220, 317-527, 263-425, 289-475, 307-432,
+  # 289-448, 284-409 and 354-441 s.
   #
   # Every tests/ subdirectory is a leg except those below, and
   # tests/project/test_unittest_ordering_shards.py fails on a new one left out:
@@ -1620,7 +1638,7 @@ jobs:
             shard: --part 4
             label: protocols (rest, part 4)
           # tests/project, cut at the names SHARD_BOUNDARIES holds for it -- see the
-          # #2254 and #4245 notes above.
+          # #2254, #4245 and #4415 notes above.
           - leg: project
             shard: --part 1
             label: project (part 1)
@@ -1636,6 +1654,15 @@ jobs:
           - leg: project
             shard: --part 5
             label: project (part 5)
+          - leg: project
+            shard: --part 6
+            label: project (part 6)
+          - leg: project
+            shard: --part 7
+            label: project (part 7)
+          - leg: project
+            shard: --part 8
+            label: project (part 8)
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1795,7 +1822,7 @@ jobs:
     strategy:
       fail-fast: false
       # The leg's parts only where the leg runs, so a code diff starts its halves alone.
-      matrix: ${{ fromJSON(needs.changes.outputs.code == 'false' && '{"part":[1,2,3,4,5]}' || '{"half":[1,2]}') }}
+      matrix: ${{ fromJSON(needs.changes.outputs.code == 'false' && '{"part":[1,2,3,4,5,6,7,8]}' || '{"half":[1,2]}') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

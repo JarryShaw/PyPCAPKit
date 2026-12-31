@@ -17,7 +17,7 @@ measurements. The classes that shell out are gated on :data:`HAS_WIRESHARK`, a r
 scan in :file:`tests/_dependency_gates.py` sees the gate and its skips get reported. It
 is declared in :data:`~tests._dependency_gates.NON_DISTRIBUTION_FLAGS` beside
 ``HAS_PROC_FD``, and
-:meth:`tests.project.test_dependency_gates_745.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
+:meth:`tests.project.test_dependency_gates_745_a_coverage.DependencyGateCoverageTests.test_every_gated_flag_is_classified`
 fails without it.
 
 * :class:`RealSweepTests` asserts the sweep arithmetic ``EXPECTED_SWEEPS`` records for

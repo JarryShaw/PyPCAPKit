@@ -17,8 +17,9 @@ job stays green while covering less. The assertions are therefore over the
   so they too are disjoint and together equal the unsharded leg, a module added
   later included; ``project-tests``' docs-only cells run the same parts (#2916),
   and its code-diff cells halve the pins at :data:`tests._tiers.PROJECT_BOUNDARY`
-  (#2798). The rest of ``protocols``, everything but ``protocols/internet``, is cut
-  at its own entry there (#2913), every part leaving out the same subdirectory, and
+  (#2798), and no two of :data:`HEAVY_PROJECT_MODULES` share a part (#4415). The
+  rest of ``protocols``, everything but ``protocols/internet``, is cut at its own
+  entry there (#2913), every part leaving out the same subdirectory, and
   ``protocols/internet`` at another (#3464);
 * every other matrix cell is a bare direct child of ``tests/`` with no
   ``--exclude`` or boundary, i.e. runs that whole directory;
@@ -67,6 +68,20 @@ SHARDED = ('protocols', 'project')
 #: The legs cut at their :data:`run_unittest_leg.SHARD_BOUNDARIES` names, a ``--part`` per
 #: cell (#2254, #2913, #3464).
 CUT = ('protocols', 'protocols/internet', 'project')
+#: The slowest module of each ``project`` part but the first, on the ``--verbose`` logs
+#: the cuts were chosen from (#4245, #4415), so no two may share a part: a name dropped
+#: from :data:`run_unittest_leg.SHARD_BOUNDARIES`, or moved past one, puts two back in one
+#: cell, as #4415 found part 2 to be the one gates module these three were, and part 4
+#: to hold the pypy and sweeps modules together.
+HEAVY_PROJECT_MODULES = (
+    'tests.project.test_dependency_gates_745_a_coverage',
+    'tests.project.test_dependency_gates_745_b_scan',
+    'tests.project.test_dependency_gates_745_c_selection',
+    'tests.project.test_pypy_worker_memory_2005',
+    'tests.project.test_sweeps_on_latest_only_1732',
+    'tests.project.test_graalpy_shards_1963',
+    'tests.project.test_whole_suite_on_latest_1958',
+)
 
 
 def _test_directories() -> 'set[str]':
@@ -194,6 +209,21 @@ class TestShardedProtocolsLeg(unittest.TestCase):
                         hits = [b for b in boundaries
                                 if ('before' not in b or key < b['before']) and key >= b.get('start', '')]
                         self.assertEqual(len(hits), 1)
+
+    def test_the_heaviest_project_modules_run_in_different_parts(self):
+        """#4245, #4415: each :data:`HEAVY_PROJECT_MODULES` module runs in a ``project``
+        part none of the others runs in, so a cut that kept two apart cannot be lost."""
+        parts = {module: part for part in range(1, len(leg.SHARD_BOUNDARIES['project']) + 2)
+                 for module in leg.leg_modules('project', **leg.part_bounds('project', part))}
+        for module in HEAVY_PROJECT_MODULES:
+            with self.subTest(module=module):
+                self.assertTrue(module in parts, f'stale HEAVY_PROJECT_MODULES entry: {module}')
+        held: 'dict[int, list[str]]' = {}
+        for module in HEAVY_PROJECT_MODULES:
+            if module in parts:
+                held.setdefault(parts[module], []).append(module)
+        self.assertEqual({part: names for part, names in held.items() if len(names) > 1}, {},
+                         'two heavy tests/project modules share a part')
 
     def test_project_tests_cuts_the_leg_where_the_ordering_cells_do(self):
         """#2916: on a docs-only diff each ``project-tests`` cell runs a ``--part`` of the
