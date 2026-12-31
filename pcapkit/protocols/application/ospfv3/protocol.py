@@ -265,8 +265,9 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             ProtocolError: If ``version`` is not 3; if ``packet_length`` is not an
                 :obj:`int` in ``0..65535``; if ``checksum`` is not two octets; if
                 ``reserved`` is not one octet; or if ``type`` or ``instance_id``
-                is a name, a :obj:`bool`, or a member or code its 8 bits cannot
-                carry.
+                is anything but a member or an :obj:`int`, such as a name,
+                :data:`None` or a :obj:`float`, is a :obj:`bool`, or is a member or
+                code its 8 bits cannot carry.
 
         .. versionchanged:: 1.13.0
 

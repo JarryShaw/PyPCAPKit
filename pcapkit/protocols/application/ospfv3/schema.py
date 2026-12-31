@@ -70,7 +70,8 @@ class OSPFv3(Schema):
     .. versionchanged:: 1.13.0
 
        Reads the Instance ID as a
-       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member (:issue:`4450`).
+       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member, where it read an
+       :class:`int` (:issue:`4450`).
 
     """
 
