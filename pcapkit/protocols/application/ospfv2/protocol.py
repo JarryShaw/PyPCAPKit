@@ -7,29 +7,31 @@
 :mod:`pcapkit.protocols.application.ospfv2.protocol` holds
 :class:`~pcapkit.protocols.application.ospfv2.protocol.OSPFv2`, the extractor for
 Open Shortest Path First version 2 (OSPFv2) [:rfc:`2328`], whose header
-(:rfc:`2328#appendix-A.3.1`) is:
+(:rfc:`2328#appendix-A.3.1`), with the Instance ID of :rfc:`6549#section-2`, is:
 
 .. table::
 
-   ====== ===== ================== ===============================
-   Octets Bits  Name               Description
-   ====== ===== ================== ===============================
-   0          0 ``ospf.version``   Version Number
-   ------ ----- ------------------ -------------------------------
-   1          8 ``ospf.type``      Type
-   ------ ----- ------------------ -------------------------------
-   2         16 ``ospf.len``       Packet Length (header included)
-   ------ ----- ------------------ -------------------------------
-   4         32 ``ospf.router_id`` Router ID
-   ------ ----- ------------------ -------------------------------
-   8         64 ``ospf.area_id``   Area ID
-   ------ ----- ------------------ -------------------------------
-   12        96 ``ospf.chksum``    Checksum
-   ------ ----- ------------------ -------------------------------
-   14       112 ``ospf.autype``    Authentication Type
-   ------ ----- ------------------ -------------------------------
-   16       128 ``ospf.auth``      Authentication
-   ====== ===== ================== ===============================
+   ====== ===== ==================== ===============================
+   Octets Bits  Name                 Description
+   ====== ===== ==================== ===============================
+   0          0 ``ospf.version``     Version Number
+   ------ ----- -------------------- -------------------------------
+   1          8 ``ospf.type``        Type
+   ------ ----- -------------------- -------------------------------
+   2         16 ``ospf.len``         Packet Length (header included)
+   ------ ----- -------------------- -------------------------------
+   4         32 ``ospf.router_id``   Router ID
+   ------ ----- -------------------- -------------------------------
+   8         64 ``ospf.area_id``     Area ID
+   ------ ----- -------------------- -------------------------------
+   12        96 ``ospf.chksum``      Checksum
+   ------ ----- -------------------- -------------------------------
+   14       112 ``ospf.instance_id`` Instance ID
+   ------ ----- -------------------- -------------------------------
+   15       120 ``ospf.autype``      Authentication Type
+   ------ ----- -------------------- -------------------------------
+   16       128 ``ospf.auth``        Authentication
+   ====== ===== ==================== ===============================
 
 .. versionadded:: 1.8.1
 
@@ -110,7 +112,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
     def read(self, length: 'Optional[int]' = None, **kwargs: 'Any') -> 'Data_OSPFv2':
         """Read Open Shortest Path First version 2.
 
-        Structure of OSPFv2 header [:rfc:`2328`]:
+        Structure of OSPFv2 header [:rfc:`2328`][:rfc:`6549`]:
 
         .. code-block:: text
 
@@ -123,12 +125,16 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
            |                           Area ID                             |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-           |           Checksum            |             AuType            |
+           |           Checksum            |  Instance ID  |    AuType     |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
            |                       Authentication                          |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
            |                       Authentication                          |
            +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        :rfc:`6549#section-2` splits the 16-bit AuType of :rfc:`2328#appendix-A.3.1`
+        into the Instance ID and an 8-bit AuType, but :ref:`mimic-mode-ospfv2` reads
+        the 16-bit one where its engine does.
 
         Args:
             length: Length of packet data.
@@ -144,7 +150,8 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
 
            Reads the Authentication of AuType 3 (:rfc:`7474#section-3`) and places its
            digest (:issue:`4357`), and warns of reserved octets of AuType 2 or 3 that
-           are not zero (:issue:`4421`).
+           are not zero (:issue:`4421`). Reads the Instance ID and an 8-bit AuType
+           (:rfc:`6549#section-2`, :issue:`4430`).
 
         """
         schema = self.__header__
@@ -163,6 +170,10 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             chksum=schema.checksum,
             autype=schema.auth_type,
         )
+        if engine_verdict(MIMIC_RULES.instance_id) != 'autype':
+            ospf.__update__([
+                ('instance_id', schema.instance_id),
+            ])
         length = schema.length if schema.length else (length or len(self))
 
         if isinstance(schema.auth_data, Schema_CryptographicAuthentication):
@@ -201,6 +212,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
              router_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
              area_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
              checksum: 'Optional[bytes]' = None,
+             instance_id: 'int' = 0,
              auth_type: 'Enum_Authentication | int' = Enum_Authentication.No_Authentication,
              auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | '
                         'Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | '
@@ -225,7 +237,10 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 (:rfc:`2328#appendix-A.3.1`); zero otherwise, as cryptographic
                 authentication, AuType 2 or 3, leaves it (:rfc:`2328#appendix-D.4.3`),
                 but where :ref:`mimic-mode-ospfv2` computes it.
-            auth_type: Authentication type.
+            instance_id: Instance ID (:rfc:`6549#section-2`), which must be 0 where
+                :ref:`mimic-mode-ospfv2` reads a 16-bit AuType.
+            auth_type: Authentication type, 8 bits after the Instance ID, but 16 bits
+                where :ref:`mimic-mode-ospfv2` reads no Instance ID.
             auth_data: Authentication data: 8 octets, or, under cryptographic
                 authentication, AuType 2 or 3, also a schema, a data model, or the
                 :obj:`dict` form of a data model, but 8 octets alone where
@@ -248,9 +263,10 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 an AuType 3 ``len`` under 8, or carries a ``seq`` that is not the
                 first 8 octets of ``trailer``; if
                 ``packet_length`` is not an :obj:`int` in ``0..65535``; if
-                ``checksum`` is not two octets; or if ``type`` (8 bits) or
-                ``auth_type`` (16 bits) is a name, a :obj:`bool`, or a member or
-                code its field cannot carry.
+                ``checksum`` is not two octets; if ``instance_id`` is not an
+                :obj:`int` in ``0..255``, or is not 0 where :ref:`mimic-mode-ospfv2`
+                reads a 16-bit AuType; or if ``type`` or ``auth_type`` is a name, a
+                :obj:`bool`, or a member or code its field cannot carry.
 
         .. versionchanged:: 1.13.0
 
@@ -258,13 +274,24 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
            :obj:`dict` (:rfc:`7474#section-3`, :issue:`4357`), leaving its checksum
            uncalculated, as AuType 2's; refuses reserved octets of AuType 2 or 3 that
            are not zero (:issue:`4421`), and builds AuType 2 from 8 octets alone where
-           :ref:`mimic-mode-ospfv2` reads it as octets (:issue:`4422`).
+           :ref:`mimic-mode-ospfv2` reads it as octets (:issue:`4422`). Takes the
+           Instance ID, and ``auth_type`` in 8 bits, refusing a code of 256 or more,
+           but where :ref:`mimic-mode-ospfv2` reads a 16-bit AuType
+           (:rfc:`6549#section-2`, :issue:`4430`).
 
         """
         version = self._make_version(version)
         type_ = self._make_index(type, Enum_Packet, bits=8, name='type', alias='OSPF')
-        auth_type_ = self._make_index(auth_type, Enum_Authentication, bits=16,
-                                      name='authentication type', alias='OSPF')
+        instance_id_ = self._make_uint(instance_id, bits=8, name='instance ID', alias='OSPF')
+        if engine_verdict(MIMIC_RULES.instance_id) == 'autype':
+            if instance_id_:
+                raise ProtocolError(f'OSPF: instance ID {instance_id_} needs the 8-bit AuType of RFC 6549, '
+                                    'where Mimic Mode reads a 16-bit one')
+            auth_type_ = self._make_index(auth_type, Enum_Authentication, bits=16,
+                                          name='authentication type', alias='OSPF')
+        else:
+            auth_type_ = self._make_index(auth_type, Enum_Authentication, bits=8,
+                                          name='authentication type', alias='OSPF')
 
         data: 'bytes | Schema_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication'
         if auth_type_ == Enum_Authentication.Cryptographic_authentication \
@@ -293,6 +320,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             area_id=area_id,
             checksum=(b'\x00\x00' if checksum is None
                       else self._make_octets(checksum, size=2, name='checksum', alias='OSPF')),
+            instance_id=instance_id_,
             auth_type=auth_type_,
             auth_data=data,
             payload=payload,
@@ -342,6 +370,8 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             'router_id': data.router_id,
             'area_id': data.area_id,
             'checksum': data.chksum,
+            # NOTE: Absent where Mimic Mode reads a 16-bit AuType (#4430).
+            **({'instance_id': data.instance_id} if 'instance_id' in data else {}),
             'auth_type': data.autype,
             'auth_data': auth,
             'payload': cls._make_payload(data),

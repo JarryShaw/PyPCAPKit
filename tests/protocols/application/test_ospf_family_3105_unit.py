@@ -328,7 +328,7 @@ class OSPFv3HeaderTests(_OSPFTestCase):
 
     def test_make_refuses_a_field_the_header_lacks(self) -> None:
         for fields in ({'version': 3, 'auth_type': 1}, {'version': 3, 'auth_data': b'password'},
-                       {'version': 2, 'instance_id': 1}, {'version': 1, 'reserved': b'\xff'}):
+                       {'version': 1, 'instance_id': 1}, {'version': 1, 'reserved': b'\xff'}):
             with self.subTest(fields=fields), self.assertRaises(self.UnexpectedKeyword):
                 self.OSPF.from_fields(**fields)
         for fields, message in (({'version': 3, 'instance_id': 256}, 'OSPF: invalid instance ID: 256'),
@@ -415,8 +415,7 @@ class OSPFv2HeaderTests(_OSPFTestCase):
         info = ospf.info
         self.assertIsInstance(ospf, self.members()[1])
         self.assertEqual(ospf.length, 24)
-        self.assertEqual((info.version, info.autype, info.auth), (2, 0, bytes(8)))
-        self.assertNotIn('instance_id', info)
+        self.assertEqual((info.version, info.instance_id, info.autype, info.auth), (2, 0, 0, bytes(8)))
         self.assertEqual(ospf.payload.data, OSPFV2[24:])
         self.assertRebuilds(OSPFV2, 'OSPFv2')
         self.assertEqual(len(self.OSPF.from_fields(version=2, payload=b'xy').data), 26)
@@ -430,14 +429,15 @@ class OSPFv2HeaderTests(_OSPFTestCase):
             type(cut).from_data({**info, 'version': 3})
 
     def test_info_is_what_1_8_0_gave(self) -> None:
-        """The keys and values of 1.8.0's ``OSPF`` info for version 2; another version is refused."""
+        """The keys and values of 1.8.0's ``OSPF`` info for version 2, with the Instance ID (#4430);
+        another version is refused."""
         from pcapkit.corekit.checksum.internet import ChecksumStatus
 
         with mock.patch.object(self.config, 'CHECKSUM_VERIFY', True):
             info = self.OSPF(OSPFV2).info.to_dict()
             self.assertEqual([key for key in info if not key.startswith('__') and key != 'packet'],
-                             ['version', 'type', 'len', 'router_id', 'area_id', 'chksum', 'autype', 'auth',
-                              'checksum_status', 'raw'])
+                             ['version', 'type', 'len', 'router_id', 'area_id', 'chksum', 'autype', 'instance_id',
+                              'auth', 'checksum_status', 'raw'])
             self.assertEqual((info['version'], info['len'], info['chksum'], info['auth']),
                              (2, 48, b'\xb6\x94', bytes(8)))
             self.assertEqual(info['checksum_status'], ChecksumStatus.VALID)

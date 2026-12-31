@@ -162,7 +162,8 @@ FIELDS = (
           'Simple_password', lambda value: _make(OSPFV1, auth_type=value)),
     Field('OSPFv2.make', 'type', 'pcapkit.const.ospf.packet:Packet', 8, 'Link_State_Request',
           lambda value: _make(OSPFV2, type=value)),
-    Field('OSPFv2.make', 'auth_type', 'pcapkit.const.ospf.authentication:Authentication', 16,
+    # NOTE: RFC 6549 section 2 leaves the AuType 8 bits, after the Instance ID (#4430).
+    Field('OSPFv2.make', 'auth_type', 'pcapkit.const.ospf.authentication:Authentication', 8,
           'Simple_Password_Authentication', lambda value: _make(OSPFV2, auth_type=value)),
     Field('OSPFv3.make', 'type', 'pcapkit.const.ospf.packet:Packet', 8, 'Link_State_Request',
           lambda value: _make(OSPFV3, type=value)),

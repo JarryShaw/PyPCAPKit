@@ -18,6 +18,9 @@ __all__ = ['MIMIC_RULES']
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-ospfv2` lists.
 MIMIC_RULES = RuleSet(
+    # The Instance ID of RFC 6549, which DPKT's OSPF and Scapy's OSPF_Hdr read as the high
+    # octet of a 16-bit AuType, as RFC 2328 A.3.1 lays it out (#4430).
+    Rule('instance_id', ('dpkt', 'scapy'), 'autype'),
     # The Authentication of AuType 2, which DPKT's OSPF reads as 8 octets (#4422).
     Rule('authentication', 'dpkt', 'octets'),
     # The Authentication of AuType 3 (RFC 7474), which none of the engines reads: Wireshark's
