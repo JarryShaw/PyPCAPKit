@@ -2124,7 +2124,8 @@ extras cap <a class="reference external" href="https://cryptography.io"><code cl
 takes its sdist, and the <code class="docutils literal notranslate"><span class="pre">test</span></code> extra carries it on CPython only.
 <code class="docutils literal notranslate"><span class="pre">PYPY_EXCLUSIONS</span></code> in <code class="file docutils literal notranslate"><span class="pre">tests/_dependency_gates.py</span></code> records that gap, with the
 <code class="docutils literal notranslate"><span class="pre">ALL</span></code>-tier modules gated on it, whose gated tests skip on the PyPy legs;
-<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745.py</span></code> fails on a module it lacks.</p>
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745_a_coverage.py</span></code> fails on a module it
+lacks.</p>
 <p>On PyPy an xdist worker’s RSS grows with every test it runs, rather than in a few
 heavy modules, so a PyPy leg’s <code class="docutils literal notranslate"><span class="pre">Run</span> <span class="pre">unit</span> <span class="pre">tests</span></code> hands its pytest command to
 <code class="file docutils literal notranslate"><span class="pre">util/pytest_shards.py</span></code>, as GraalPy’s leg does (see below), which runs it once per
@@ -2725,8 +2726,8 @@ markers resolve to nothing on <code class="docutils literal notranslate"><span c
 <code class="file docutils literal notranslate"><span class="pre">tests/project/test_whole_suite_on_latest_1958.py</span></code> pins the set and the gates it
 closes.</p>
 <p>A gate the scan cannot read still gates, on nothing it can name, so
-<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745.py</span></code> refuses it rather than read it as
-requiring nothing:</p>
+<code class="file docutils literal notranslate"><span class="pre">tests/project/test_dependency_gates_745_a_coverage.py</span></code> refuses it rather than
+read it as requiring nothing:</p>
 <ul>
 <li><p>a probe of a module it cannot name, needed or asked to be absent, alone or beside
 probes it can;</p></li>
@@ -3792,9 +3793,14 @@ every renamed check run. It never pushes <code class="docutils literal notransla
 workflow file, which that token cannot
 push, so workflow comments name the tiers rather than restate them. While the
 branch’s pull request is open, it does not re-push tiers a commit on the branch
-already proposes, hand edits or merges of <code class="docutils literal notranslate"><span class="pre">main</span></code> on top or not, nor overwrite
-commits it did not make: where the rewrite changes something and the branch holds
-some and proposes other tiers, <code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. Where no
+already proposes by its trailer, amended, rebased, or with hand edits or merges of
+<code class="docutils literal notranslate"><span class="pre">main</span></code> on top or not, nor overwrite
+commits it did not make, a fix amended into its commit among them, since its own
+carry its trailer and the release App’s committer (<a class="extlink-issue reference external" href="https://github.com/JarryShaw/PyPCAPKit/issues/4417">#4417</a>): where the rewrite
+changes something and the branch holds
+some and proposes other tiers, <code class="docutils literal notranslate"><span class="pre">detect</span></code> fails, so <code class="docutils literal notranslate"><span class="pre">pr</span></code> does not run. That
+includes GitHub’s “Update with rebase” with no hand edit, which re-commits the
+proposal under another committer, so the branch is held once the tiers move. Where no
 pull request from the branch is
 open, as its last was merged or closed, <code class="docutils literal notranslate"><span class="pre">pr</span></code> restarts it from <code class="docutils literal notranslate"><span class="pre">main</span></code>, a closed
 proposal’s tiers included. Where moving the branch would change a workflow file
