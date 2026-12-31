@@ -232,7 +232,7 @@ __all__ = [
     'NTP_LeapIndicator', 'NTP_Mode', 'NTP_ReferenceID', 'NTP_KissCode',
     'NTP_ExtensionField', 'NTP_ControlOpcode',
     # OSPF
-    'OSPF_Authentication', 'OSPF_Packet',
+    'OSPF_Authentication', 'OSPF_InstanceID', 'OSPF_Packet',
     # OSPFv1
     'OSPFv1_Authentication', 'OSPFv1_Packet',
     # POP3

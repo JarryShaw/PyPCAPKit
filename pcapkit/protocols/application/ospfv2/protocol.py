@@ -44,6 +44,7 @@ import ipaddress
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.ospf.authentication import Authentication as Enum_Authentication
+from pcapkit.const.ospf.instance_id import InstanceID as Enum_InstanceID
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
 from pcapkit.corekit.checksum.spec import compute_declared, verify_declared
 from pcapkit.corekit.schema.extent import keep_trailer
@@ -212,7 +213,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
              router_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
              area_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
              checksum: 'Optional[bytes]' = None,
-             instance_id: 'int' = 0,
+             instance_id: 'Enum_InstanceID | int' = Enum_InstanceID.Base_IPv4_Unicast_Instance,
              auth_type: 'Enum_Authentication | int' = Enum_Authentication.No_Authentication,
              auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | '
                         'Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | '
@@ -263,10 +264,10 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 an AuType 3 ``len`` under 8, or carries a ``seq`` that is not the
                 first 8 octets of ``trailer``; if
                 ``packet_length`` is not an :obj:`int` in ``0..65535``; if
-                ``checksum`` is not two octets; if ``instance_id`` is not an
-                :obj:`int` in ``0..255``, or is not 0 where :ref:`mimic-mode-ospfv2`
-                reads a 16-bit AuType; or if ``type`` or ``auth_type`` is a name, a
-                :obj:`bool`, or a member or code its field cannot carry.
+                ``checksum`` is not two octets; if ``instance_id`` is not 0 where
+                :ref:`mimic-mode-ospfv2` reads a 16-bit AuType; or if ``type``,
+                ``instance_id`` or ``auth_type`` is a name, a :obj:`bool`, or a
+                member or code its field cannot carry.
 
         .. versionchanged:: 1.13.0
 
@@ -277,12 +278,14 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
            :ref:`mimic-mode-ospfv2` reads it as octets (:issue:`4422`). Takes the
            Instance ID, and ``auth_type`` in 8 bits, refusing a code of 256 or more,
            but where :ref:`mimic-mode-ospfv2` reads a 16-bit AuType
-           (:rfc:`6549#section-2`, :issue:`4430`).
+           (:rfc:`6549#section-2`, :issue:`4430`); the Instance ID as an
+           :class:`~pcapkit.const.ospf.instance_id.InstanceID` member or a code
+           (:issue:`4440`).
 
         """
         version = self._make_version(version)
         type_ = self._make_index(type, Enum_Packet, bits=8, name='type', alias='OSPF')
-        instance_id_ = self._make_uint(instance_id, bits=8, name='instance ID', alias='OSPF')
+        instance_id_ = self._make_index(instance_id, Enum_InstanceID, bits=8, name='instance ID', alias='OSPF')
         if engine_verdict(MIMIC_RULES.instance_id) == 'autype':
             if instance_id_:
                 raise ProtocolError(f'OSPF: instance ID {instance_id_} needs the 8-bit AuType of RFC 6549, '

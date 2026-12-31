@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address
 
     from pcapkit.const.ospf.authentication import Authentication
+    from pcapkit.const.ospf.instance_id import InstanceID
     from pcapkit.const.ospf.packet import Packet
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
@@ -88,7 +89,9 @@ class OSPFv2(Protocol):
     .. versionchanged:: 1.13.0
 
        Holds the Instance ID, and :attr:`autype` in 8 bits, but where
-       :ref:`mimic-mode-ospfv2` reads a 16-bit AuType (:issue:`4430`).
+       :ref:`mimic-mode-ospfv2` reads a 16-bit AuType (:issue:`4430`), the
+       Instance ID as an :class:`~pcapkit.const.ospf.instance_id.InstanceID`
+       member (:issue:`4440`).
 
     """
 
@@ -110,7 +113,7 @@ class OSPFv2(Protocol):
     if TYPE_CHECKING:
         #: Instance ID (:rfc:`6549#section-2`), absent where :ref:`mimic-mode-ospfv2`
         #: reads its octet as the high octet of a 16-bit :attr:`autype`.
-        instance_id: 'int'
+        instance_id: 'InstanceID'
         #: Authentication.
         auth: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication'
         #: Octets captured past the Packet Length, present only when there are
