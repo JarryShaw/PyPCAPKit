@@ -28,8 +28,10 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.udp.exid import ExID as Enum_ExID
 from pcapkit.const.udp.option import Option as Enum_Option
-from pcapkit.corekit.checksum.internet import compute_checksum, internet_checksum
+from pcapkit.corekit.checksum.crc import crc32c
+from pcapkit.corekit.checksum.internet import ChecksumStatus, compute_checksum, internet_checksum
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, Offload, compute_declared
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
@@ -42,23 +44,41 @@ from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.transport import Transport
 from pcapkit.protocols.transport.udp.const import (EXID_KINDS, EXTENDED_LENGTH, MUST_SUPPORT,
-                                                   OPTION_LENGTHS, UNSAFE_KIND_MIN)
+                                                   NOP_RUN_MAX, OPTION_LENGTHS, REPEATABLE,
+                                                   UNSAFE_KIND_MIN)
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
+from pcapkit.protocols.transport.udp.data import \
+    AdditionalPayloadChecksum as Data_AdditionalPayloadChecksum
+from pcapkit.protocols.transport.udp.data import Authentication as Data_Authentication
+from pcapkit.protocols.transport.udp.data import Echo as Data_Echo
 from pcapkit.protocols.transport.udp.data import EndOfOptionList as Data_EndOfOptionList
+from pcapkit.protocols.transport.udp.data import Experimental as Data_Experimental
 from pcapkit.protocols.transport.udp.data import MaximumDatagramSize as Data_MaximumDatagramSize
+from pcapkit.protocols.transport.udp.data import \
+    MaximumReassembledDatagramSize as Data_MaximumReassembledDatagramSize
 from pcapkit.protocols.transport.udp.data import NoOperation as Data_NoOperation
+from pcapkit.protocols.transport.udp.data import Timestamp as Data_Timestamp
 from pcapkit.protocols.transport.udp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.udp.mimic import MIMIC_RULES, _wireshark_port
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
+from pcapkit.protocols.transport.udp.schema import \
+    AdditionalPayloadChecksum as Schema_AdditionalPayloadChecksum
+from pcapkit.protocols.transport.udp.schema import Authentication as Schema_Authentication
+from pcapkit.protocols.transport.udp.schema import Echo as Schema_Echo
 from pcapkit.protocols.transport.udp.schema import EndOfOptionList as Schema_EndOfOptionList
+from pcapkit.protocols.transport.udp.schema import Experimental as Schema_Experimental
 from pcapkit.protocols.transport.udp.schema import MaximumDatagramSize as Schema_MaximumDatagramSize
+from pcapkit.protocols.transport.udp.schema import \
+    MaximumReassembledDatagramSize as Schema_MaximumReassembledDatagramSize
 from pcapkit.protocols.transport.udp.schema import NoOperation as Schema_NoOperation
 from pcapkit.protocols.transport.udp.schema import Option as Schema_Option
+from pcapkit.protocols.transport.udp.schema import Timestamp as Schema_Timestamp
 from pcapkit.protocols.transport.udp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
-from pcapkit.utilities.exceptions import ProtocolError, RegistryError
-from pcapkit.utilities.warnings import RegistryWarning, warn
+from pcapkit.utilities.contextvars import rebuilding
+from pcapkit.utilities.exceptions import ProtocolError, RegistryError, stacklevel
+from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
 
 if TYPE_CHECKING:
     from typing import Any, Callable, ClassVar, DefaultDict, Literal, Optional, Type
@@ -231,7 +251,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
          which :meth:`register_dstport` writes (:issue:`3742`, :issue:`3763`).
        * The surplus area past the Length reads as UDP options (:rfc:`9868`), by
          :attr:`__option__`, which :meth:`register_option` writes, and :meth:`make`
-         builds them (:issue:`4332`).
+         builds them (:issue:`4332`); APC, MRDS, REQ, RES, TIME, AUTH and EXP read
+         at their layouts, APC's CRC32c verified, and EXP's ExID by
+         :class:`~pcapkit.const.udp.exid.ExID` (:issue:`4437`).
 
     """
 
@@ -362,13 +384,24 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         {
             Enum_Option.End_of_Options_List: 'eol',                 # [RFC 9868] EOL
             Enum_Option.No_Operation: 'nop',                        # [RFC 9868] NOP
+            Enum_Option.Additional_Payload_Checksum: 'apc',         # [RFC 9868] APC
             Enum_Option.Maximum_Datagram_Size: 'mds',               # [RFC 9868] MDS
+            Enum_Option.Maximum_Reassembled_Datagram_Size: 'mrds',  # [RFC 9868] MRDS
+            Enum_Option.Request: 'echo',                            # [RFC 9868] REQ
+            Enum_Option.Response: 'echo',                           # [RFC 9868] RES
+            Enum_Option.Timestamp: 'time',                          # [RFC 9868] TIME
+            Enum_Option.RESERVED_for_Authentication: 'auth',        # [RFC 9868] AUTH
+            Enum_Option.RFC_3692_style_experiments: 'exp',          # [RFC 9868] EXP
         },
     )  # type: DefaultDict[int, str | tuple[OptionParser, OptionConstructor]]
 
     #: Whether :meth:`make` left the checksum for the enclosing IP layer to
     #: compute, see :mod:`pcapkit.protocols.misc.checksum.ip_pseudo.protocol`.
     _checksum_pending = False
+
+    #: The user data :meth:`make` writes, which an APC it computes covers
+    #: (:rfc:`9868#section-11.3`).
+    _user_data = b''
 
     ##########################################################################
     # Properties.
@@ -430,7 +463,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         The surplus area past the Length reads as UDP options where
         :rfc:`9868` has a receiver process them, through :meth:`_read_surplus`,
-        and is otherwise kept whole as the trailer, silently.
+        and is otherwise kept whole as the trailer, silently. Under
+        :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, an APC records
+        whether its CRC32c holds over the user data, a longer APC than its
+        layout failing (:rfc:`9868#section-11.3`).
 
         Args:
             length: Length of packet data.
@@ -454,7 +490,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
            * A Length below 8 warns, and is refused on construction
              (:issue:`3947`).
            * The surplus area reads as UDP options, and the trailer holds the
-             zeros after their EOL alone (:issue:`4332`).
+             zeros after their EOL alone (:issue:`4332`), at the layouts of
+             :rfc:`9868#section-11` (:issue:`4437`).
 
         """
         if length is None:
@@ -562,7 +599,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         .. versionchanged:: 1.13.0
 
-           Takes ``options`` and ``ocs`` (:issue:`4332`).
+           Takes ``options`` and ``ocs`` (:issue:`4332`), and computes an APC
+           given no ``checksum`` over the payload, with
+           :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` on (:issue:`4437`).
 
         """
         # NOTE: An explicit ``total_length`` is written as given, so a
@@ -575,6 +614,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             if total_length != 8 + len(payload):
                 raise ProtocolError(f'{self.alias}: Length {total_length} does not end at the payload, '
                                     'which the options must follow')
+            self._user_data = bytes(payload)
             trailer = self._make_surplus(options, ocs, trailer, total_length)
 
         schema = Schema_UDP(
@@ -730,8 +770,11 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         A SAFE option of a Length its kind is not given in
         :data:`~pcapkit.protocols.transport.udp.const.OPTION_LENGTHS` is
-        malformed, and read by :meth:`_read_opt_unassigned`
-        (:rfc:`9868#section-10`).
+        malformed, and read by :meth:`_read_opt_unassigned`, as is each instance
+        after the first of a kind not in
+        :data:`~pcapkit.protocols.transport.udp.const.REPEATABLE`, which a
+        receiver does not interpret (:rfc:`9868#section-10`). A malformed APC
+        fails all the same, as :meth:`_read_opt_apc` gives.
 
         Args:
             schema: The header just parsed.
@@ -776,8 +819,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         for octets in items:
             kind = Enum_Option.get(octets[0])
             allowed = OPTION_LENGTHS.get(kind)
-            if allowed is not None and octets[1] not in allowed:
+            malformed = allowed is not None and octets[1] not in allowed
+            # NOTE: Of a kind that does not repeat, a receiver interprets the first instance alone (#4437).
+            if malformed or (kind in options and kind not in REPEATABLE):
                 option = self._read_opt_unassigned(Schema_UnassignedOption.unpack(octets), options=options)
+                # NOTE: RFC 9868 has an APC of a Length it does not give treated as one whose CRC32c fails (#4437).
+                if malformed and kind == Enum_Option.Additional_Payload_Checksum and kind not in options:
+                    self._verify_apc(option, None)
             else:
                 name = self._lookup_registry(self.__option__, kind)
                 if isinstance(name, str):
@@ -927,6 +975,51 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
+    def _read_opt_apc(self, schema: 'Schema_AdditionalPayloadChecksum', *,
+                      options: 'Option') -> 'Data_AdditionalPayloadChecksum':  # pylint: disable=unused-argument
+        """Read UDP Additional Payload Checksum (APC) option.
+
+        Structure of UDP APC option [:rfc:`9868#section-11.3`]:
+
+        .. code-block:: text
+
+           +--------+--------+--------+--------+
+           | Kind=2 | Len=6  |    CRC32c...    |
+           +--------+--------+--------+--------+
+           |  CRC32c (cont.) |
+           +--------+--------+
+
+        An APC too short for this layout has a receiver discard the options
+        (:rfc:`9868#section-10`). A longer one is malformed and read as
+        unassigned, but :rfc:`9868#section-11.3` has it treated as one whose
+        CRC32c fails, so under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`
+        it holds ``checksum_status`` too, and warns.
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding ``checksum_status`` under
+            :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`: whether the
+            CRC32c holds over the user data, in network byte order.
+
+        Warns:
+            ChecksumWarning: If, under
+                :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`, the CRC32c
+                fails, unless a payload is being rebuilt.
+
+        .. versionadded:: 1.13.0
+
+        """
+        option = Data_AdditionalPayloadChecksum(
+            kind=schema.kind,
+            length=schema.length,
+            checksum=schema.checksum,
+        )
+        self._verify_apc(option, schema.checksum)
+        return option
+
     def _read_opt_mds(self, schema: 'Schema_MaximumDatagramSize', *,
                       options: 'Option') -> 'Data_MaximumDatagramSize':  # pylint: disable=unused-argument
         """Read UDP Maximum Datagram Size (MDS) option.
@@ -952,6 +1045,168 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=schema.length,
             size=schema.size,
         )
+
+    def _read_opt_mrds(self, schema: 'Schema_MaximumReassembledDatagramSize', *,
+                       options: 'Option') -> 'Data_MaximumReassembledDatagramSize':  # pylint: disable=unused-argument
+        """Read UDP Maximum Reassembled Datagram Size (MRDS) option.
+
+        Structure of UDP MRDS option [:rfc:`9868#section-11.6`]:
+
+        .. code-block:: text
+
+           +--------+--------+--------+--------+---------+
+           | Kind=5 | Len=5  |    MRDS size    |MRDS segs|
+           +--------+--------+--------+--------+---------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_MaximumReassembledDatagramSize(
+            kind=schema.kind,
+            length=schema.length,
+            size=schema.size,
+            segs=schema.segs,
+        )
+
+    def _read_opt_echo(self, schema: 'Schema_Echo', *,
+                       options: 'Option') -> 'Data_Echo':  # pylint: disable=unused-argument
+        """Read UDP Request (REQ) and Response (RES) options.
+
+        Structure of UDP REQ and RES options [:rfc:`9868#section-11.7`]:
+
+        .. code-block:: text
+
+           +--------+--------+-----------------+
+           |  Kind  | Len=6  |      token      |
+           +--------+--------+-----------------+
+             1 byte   1 byte       4 bytes
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_Echo(
+            kind=schema.kind,
+            length=schema.length,
+            token=schema.token,
+        )
+
+    def _read_opt_time(self, schema: 'Schema_Timestamp', *,
+                       options: 'Option') -> 'Data_Timestamp':  # pylint: disable=unused-argument
+        """Read UDP Timestamp (TIME) option.
+
+        Structure of UDP TIME option [:rfc:`9868#section-11.8`]:
+
+        .. code-block:: text
+
+           +--------+--------+------------------+------------------+
+           | Kind=8 | Len=10 |      TSval       |      TSecr       |
+           +--------+--------+------------------+------------------+
+             1 byte   1 byte       4 bytes            4 bytes
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        .. versionadded:: 1.13.0
+
+        """
+        return Data_Timestamp(
+            kind=schema.kind,
+            length=schema.length,
+            tsval=schema.tsval,
+            tsecr=schema.tsecr,
+        )
+
+    def _read_opt_auth(self, schema: 'Schema_Authentication', *,
+                       options: 'Option') -> 'Data_Authentication':  # pylint: disable=unused-argument
+        """Read UDP Authentication (AUTH) option.
+
+        :rfc:`9868#section-11.9` reserves the kind for every authentication
+        mechanism but defines no format, so its contents are kept as octets,
+        in the default or the extended format.
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding ``ext_length`` in the extended format.
+
+        .. versionadded:: 1.13.0
+
+        """
+        option = Data_Authentication(
+            kind=schema.kind,
+            length=schema.length,
+            data=schema.data,
+        )
+        if schema.length == EXTENDED_LENGTH:
+            option.__update__([
+                ('ext_length', schema.ext_length),
+            ])
+        return option
+
+    def _read_opt_exp(self, schema: 'Schema_Experimental', *,
+                      options: 'Option') -> 'Data_Experimental':  # pylint: disable=unused-argument
+        """Read UDP Experimental (EXP) option.
+
+        Structure of UDP EXP option [:rfc:`9868#section-11.10`], in the default
+        and the extended format:
+
+        .. code-block:: text
+
+           +----------+----------+----------+----------+
+           | Kind=127 |   Len    |      UDP ExID       |
+           +----------+----------+----------+----------+
+           |  (option contents, as defined)...         |
+           +----------+----------+----------+----------+
+
+           +----------+----------+----------+----------+
+           | Kind=127 |   255    |   Extended Length   |
+           +----------+----------+----------+----------+
+           |      UDP ExID       |(option contents...) |
+           +----------+----------+----------+----------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, its ExID a member of
+            :class:`~pcapkit.const.udp.exid.ExID` or the code where it records
+            none, holding ``ext_length`` in the extended format.
+
+        .. versionadded:: 1.13.0
+
+        """
+        option = Data_Experimental(
+            kind=schema.kind,
+            length=schema.length,
+            exid=Enum_ExID._value2member_map_.get(schema.exid, schema.exid),  # pylint: disable=protected-access
+            data=schema.data,
+        )
+        if schema.length == EXTENDED_LENGTH:
+            option.__update__([
+                ('ext_length', schema.ext_length),
+            ])
+        return option
 
     def _make_opt_unassigned(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
                              data: 'bytes' = b'',
@@ -1019,6 +1274,39 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             length=1,
         )
 
+    def _make_opt_apc(self, code: 'Enum_Option', opt: 'Optional[Data_AdditionalPayloadChecksum]' = None, *,
+                      checksum: 'Optional[bytes]' = None,
+                      **kwargs: 'Any') -> 'Schema_AdditionalPayloadChecksum':
+        """Make UDP Additional Payload Checksum (APC) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            checksum: CRC32c of the user data; if :data:`None` and
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on,
+                computed over the payload :meth:`make` writes, in network byte
+                order (:rfc:`9868#section-11.3`), and zero otherwise
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``checksum`` is not four octets.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            checksum = opt.checksum
+        if checksum is None:
+            checksum = crc32c(self._user_data).to_bytes(4, 'big') if config.CHECKSUM_COMPUTE else bytes(4)
+        return Schema_AdditionalPayloadChecksum(
+            kind=code,
+            length=6,
+            checksum=self._make_octets(checksum, size=4, name=f'[Opt {code}] checksum'),
+        )
+
     def _make_opt_mds(self, code: 'Enum_Option', opt: 'Optional[Data_MaximumDatagramSize]' = None, *,
                       size: 'int' = 0,
                       **kwargs: 'Any') -> 'Schema_MaximumDatagramSize':
@@ -1043,6 +1331,166 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             kind=code,
             length=4,
             size=self._make_uint(size, bits=16, name=f'[Opt {code}] size'),
+        )
+
+    def _make_opt_mrds(self, code: 'Enum_Option',
+                       opt: 'Optional[Data_MaximumReassembledDatagramSize]' = None, *,
+                       size: 'int' = 0,
+                       segs: 'int' = 0,
+                       **kwargs: 'Any') -> 'Schema_MaximumReassembledDatagramSize':
+        """Make UDP Maximum Reassembled Datagram Size (MRDS) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            size: MRDS size
+            segs: MRDS segs
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``size`` does not fit two octets, or ``segs`` one.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            size, segs = opt.size, opt.segs
+        return Schema_MaximumReassembledDatagramSize(
+            kind=code,
+            length=5,
+            size=self._make_uint(size, bits=16, name=f'[Opt {code}] size'),
+            segs=self._make_uint(segs, bits=8, name=f'[Opt {code}] segs'),
+        )
+
+    def _make_opt_echo(self, code: 'Enum_Option', opt: 'Optional[Data_Echo]' = None, *,
+                       token: 'bytes' = bytes(4),
+                       **kwargs: 'Any') -> 'Schema_Echo':
+        """Make UDP Request (REQ) and Response (RES) options.
+
+        Args:
+            code: option kind
+            opt: option data
+            token: token
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``token`` is not four octets.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            token = opt.token
+        return Schema_Echo(
+            kind=code,
+            length=6,
+            token=self._make_octets(token, size=4, name=f'[Opt {code}] token'),
+        )
+
+    def _make_opt_time(self, code: 'Enum_Option', opt: 'Optional[Data_Timestamp]' = None, *,
+                       tsval: 'int' = 0,
+                       tsecr: 'int' = 0,
+                       **kwargs: 'Any') -> 'Schema_Timestamp':
+        """Make UDP Timestamp (TIME) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            tsval: TS Value
+            tsecr: TS Echo Reply, zero where no TSval is echoed
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``tsval`` or ``tsecr`` does not fit four octets.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if opt is not None:
+            tsval, tsecr = opt.tsval, opt.tsecr
+        return Schema_Timestamp(
+            kind=code,
+            length=10,
+            tsval=self._make_uint(tsval, bits=32, name=f'[Opt {code}] tsval'),
+            tsecr=self._make_uint(tsecr, bits=32, name=f'[Opt {code}] tsecr'),
+        )
+
+    def _make_opt_auth(self, code: 'Enum_Option', opt: 'Optional[Data_Authentication]' = None, *,
+                       data: 'bytes' = b'',
+                       **kwargs: 'Any') -> 'Schema_Authentication':
+        """Make UDP Authentication (AUTH) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            data: option contents, of no defined format
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema, in the extended format where its length
+            passes 254, or ``opt`` was read in it.
+
+        Raises:
+            ProtocolError: As :meth:`_option_length` does.
+
+        .. versionadded:: 1.13.0
+
+        """
+        extended = False
+        if opt is not None:
+            data, extended = opt.data, opt.length == EXTENDED_LENGTH
+        length, ext_length = self._option_length(code, len(data) + 2, extended)
+        return Schema_Authentication(
+            kind=code,
+            length=length,
+            ext_length=ext_length,
+            data=data,
+        )
+
+    def _make_opt_exp(self, code: 'Enum_Option', opt: 'Optional[Data_Experimental]' = None, *,
+                      exid: 'Enum_ExID | int' = 0,
+                      data: 'bytes' = b'',
+                      **kwargs: 'Any') -> 'Schema_Experimental':
+        """Make UDP Experimental (EXP) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            exid: UDP ExID, a member of :class:`~pcapkit.const.udp.exid.ExID`
+                or a 16-bit code (:rfc:`9868#section-11.10`)
+            data: option contents, after the ExID
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema, in the extended format where its length
+            passes 254, or ``opt`` was read in it.
+
+        Raises:
+            ProtocolError: If ``exid`` is no 16-bit code, or as
+                :meth:`_option_length` does.
+
+        .. versionadded:: 1.13.0
+
+        """
+        extended = False
+        if opt is not None:
+            exid, data, extended = opt.exid, opt.data, opt.length == EXTENDED_LENGTH
+        length, ext_length = self._option_length(code, len(data) + 4, extended)
+        return Schema_Experimental(
+            kind=code,
+            length=length,
+            ext_length=ext_length,
+            exid=self._make_index(exid, Enum_ExID, bits=16, name=f'[Opt {code}] ExID'),
+            data=data,
         )
 
     @beholder  # type: ignore[arg-type]
@@ -1144,6 +1592,37 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             return checksum == bytes(2)
         return not internet_checksum((size & 0xFFFF).to_bytes(2, 'big') + area)
 
+    def _verify_apc(self, option: 'Data_AdditionalPayloadChecksum | Data_UnassignedOption',
+                    checksum: 'Optional[bytes]') -> 'None':
+        """Record whether an APC's CRC32c holds over the user data, if verifying checksums.
+
+        Only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
+
+        Args:
+            option: The APC read, which takes ``checksum_status``.
+            checksum: Its CRC32c, in network byte order; :data:`None` for an APC
+                longer than :rfc:`9868#section-11.3` gives, which fails.
+
+        Warns:
+            ChecksumWarning: If the CRC32c fails, unless a payload is being
+                rebuilt.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not config.CHECKSUM_VERIFY:
+            return
+        expected = crc32c(bytes(self.__header__.payload)).to_bytes(4, 'big')
+        status = ChecksumStatus.VALID if checksum == expected else ChecksumStatus.INVALID
+        if status is ChecksumStatus.INVALID and not rebuilding.get():
+            what = (f'APC {checksum.hex()} is wrong' if checksum is not None
+                    else f'APC of {option.get("ext_length", option.length)} octets is malformed, so fails')
+            warn(f'{self.alias}: [Opt {option.kind}] {what}; {expected.hex()} expected',
+                 ChecksumWarning, stacklevel=stacklevel())
+        option.__update__([
+            ('checksum_status', status),
+        ])
+
     def _split_options(self, body: 'bytes') -> 'tuple[list[bytes], bytes] | str':
         """Split the surplus area after the OCS into the octets of each option.
 
@@ -1207,13 +1686,31 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ProtocolWarning: On a parse or a rebuild, if an option in the
                 extended format is 254 octets or fewer (:rfc:`9868#section-10`),
                 or a must-support option follows another SAFE option
-                (:rfc:`9868#section-10`).
+                (:rfc:`9868#section-10`); and, with
+                :data:`~pcapkit.utilities.config.MIMIC` unset, on a construction
+                too, if a kind
+                not in :data:`~pcapkit.protocols.transport.udp.const.REPEATABLE`
+                or an EXP's ExID repeats (:rfc:`9868#section-10`), or more than
+                :data:`~pcapkit.protocols.transport.udp.const.NOP_RUN_MAX` NOPs
+                run on (:rfc:`9868#section-11.2`), once per run.
 
         .. versionadded:: 1.13.0
 
         """
         after = None
+        seen, run = set(), 0  # type: set[Enum_Option | tuple[Enum_Option, int]], int
         for kind, option in options.items(multi=True):
+            # NOTE: RFC 9868 has a sender write each kind once and an EXP's ExID once, and align with seven NOPs.
+            key = (kind, int(option.exid)) if isinstance(option, Data_Experimental) else kind
+            if key in seen and (isinstance(key, tuple) or kind not in REPEATABLE):
+                what = f'ExID {key[1]:#06x}' if isinstance(key, tuple) else 'kind'
+                report(f'{self.alias}: [Opt {kind}] {what} repeats, so a receiver interprets its first instance alone',
+                       refused=False)
+            seen.add(key)
+            run = run + 1 if kind == Enum_Option.No_Operation else 0
+            if run == NOP_RUN_MAX + 1:
+                report(f'{self.alias}: more than {NOP_RUN_MAX} consecutive NOPs, which a sender aligns with at most',
+                       refused=False)
             if option.get('ext_length', EXTENDED_LENGTH) < EXTENDED_LENGTH:
                 report(f'{self.alias}: [Opt {kind}] Extended Length {option.ext_length} is below 255, '
                        'which the default format carries')

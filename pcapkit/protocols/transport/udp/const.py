@@ -9,7 +9,7 @@ from pcapkit.const.udp.option import Option as Enum_Option
 
 __all__ = [
     'EXTENDED_LENGTH', 'UNSAFE_KIND_MIN', 'MUST_SUPPORT',
-    'OPTION_LENGTHS', 'EXID_KINDS',
+    'OPTION_LENGTHS', 'EXID_KINDS', 'REPEATABLE', 'NOP_RUN_MAX',
 ]
 
 #: The Length of an option in the extended format, whose Extended Length
@@ -41,3 +41,12 @@ OPTION_LENGTHS = {
 #: The kinds whose option holds a two-octet ExID after its Length, so is at
 #: least 4 octets (:rfc:`9868#section-11.10`, :rfc:`9868#section-12.3`).
 EXID_KINDS = frozenset({Enum_Option.RFC_3692_style_experiments, Enum_Option.RFC_3692_style_UNSAFE_experiments})
+
+#: The kinds that may occur more than once in a datagram; of any other, a
+#: receiver interprets the first instance alone (:rfc:`9868#section-10`).
+REPEATABLE = frozenset({Enum_Option.Fragmentation, Enum_Option.No_Operation,
+                        Enum_Option.RFC_3692_style_experiments, Enum_Option.RFC_3692_style_UNSAFE_experiments})
+
+#: The most consecutive NOPs a sender writes, to align an option to eight
+#: octets (:rfc:`9868#section-11.2`).
+NOP_RUN_MAX = 7

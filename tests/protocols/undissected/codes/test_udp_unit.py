@@ -28,19 +28,12 @@ class UDPCodesTests(_ledger.CodesLedger):
 
     UNDISSECTED = {
         'udp-option': (
-            'Additional_Payload_Checksum',
             'Fragmentation',
-            'Maximum_Reassembled_Datagram_Size',
-            'Request',
-            'Response',
-            'Timestamp',
-            'RFC_3692_style_experiments',
             'RFC_3692_style_UNSAFE_experiments',
         ),
     }
     FORMATLESS = {
         'udp-option': {
-            'RESERVED_for_Authentication': 'RFC 9868 section 11.9: reserved for the AUTH option',
             'Reserved_for_UNSAFE_Compression': 'RFC 9868 section 12.1: reserved for the UCMP option',
             'Reserved_for_UNSAFE_Encryption': 'RFC 9868 section 12.2: reserved for the UENC option',
             'Reserved_UNSAFE': 'IANA UDP Option Kind Numbers: Reserved',

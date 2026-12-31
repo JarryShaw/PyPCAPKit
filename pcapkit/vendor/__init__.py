@@ -390,7 +390,7 @@ __all__ = [
     'TLS_ECPointFormat', 'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
     'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
     # UDP
-    'UDP_Option',
+    'UDP_Option', 'UDP_ExID',
     # VLAN
     'VLAN_PriorityLevel',
     # X2AP

@@ -8,6 +8,7 @@ from pcapkit.protocols.data import Data, Protocol
 
 if TYPE_CHECKING:
     from pcapkit.const.reg.apptype import AppType
+    from pcapkit.const.udp.exid import ExID
     from pcapkit.const.udp.option import Option as OptionKind
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.infoclass import OrderedMultiInfo
@@ -16,7 +17,8 @@ __all__ = [
     'UDP',
 
     'Option',
-    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumDatagramSize',
+    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'AdditionalPayloadChecksum', 'MaximumDatagramSize',
+    'MaximumReassembledDatagramSize', 'Echo', 'Timestamp', 'Authentication', 'Experimental',
 ]
 
 
@@ -80,6 +82,10 @@ class UnassignedOption(Option):
         #: Extended Length, held only by an option in the extended format,
         #: whose ``length`` is 255.
         ext_length: 'int'
+        #: :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.INVALID`,
+        #: held only by an APC of a Length :rfc:`9868#section-11.3` does not
+        #: give, under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
+        checksum_status: 'ChecksumStatus'
 
         # pylint: disable-next=unused-argument,super-init-not-called
         def __init__(self, kind: 'OptionKind', length: 'int', data: 'bytes') -> 'None': ...
@@ -112,6 +118,26 @@ class NoOperation(Option):
 
 
 @info_final
+class AdditionalPayloadChecksum(Option):
+    """Data model for UDP Additional Payload Checksum (APC) option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: CRC32c of the UDP user data, in network byte order.
+    checksum: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Outcome of verifying :attr:`checksum` over the user data, present
+        #: only under :data:`~pcapkit.utilities.config.CHECKSUM_VERIFY`.
+        checksum_status: 'ChecksumStatus'
+
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', checksum: 'bytes') -> 'None': ...
+
+
+@info_final
 class MaximumDatagramSize(Option):
     """Data model for UDP Maximum Datagram Size (MDS) option.
 
@@ -126,3 +152,97 @@ class MaximumDatagramSize(Option):
         # pylint: disable-next=unused-argument,super-init-not-called
         def __init__(self, kind: 'OptionKind', length: 'int', size: 'int') -> 'None': ...
 
+
+@info_final
+class MaximumReassembledDatagramSize(Option):
+    """Data model for UDP Maximum Reassembled Datagram Size (MRDS) option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: MRDS size, of the largest reassembled datagram the sender takes.
+    size: 'int'
+    #: MRDS segs, the fragments it reassembles.
+    segs: 'int'
+
+    if TYPE_CHECKING:
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', size: 'int', segs: 'int') -> 'None': ...
+
+
+@info_final
+class Echo(Option):
+    """Data model for UDP Request (REQ) and Response (RES) options.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Token, of no internal structure.
+    token: 'bytes'
+
+    if TYPE_CHECKING:
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', token: 'bytes') -> 'None': ...
+
+
+@info_final
+class Timestamp(Option):
+    """Data model for UDP Timestamp (TIME) option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: TS Value (TSval).
+    tsval: 'int'
+    #: TS Echo Reply (TSecr).
+    tsecr: 'int'
+
+    if TYPE_CHECKING:
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', tsval: 'int', tsecr: 'int') -> 'None': ...
+
+
+@info_final
+class Authentication(Option):
+    """Data model for UDP Authentication (AUTH) option, reserved with no format yet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option contents.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Extended Length, held only by an option in the extended format,
+        #: whose ``length`` is 255.
+        ext_length: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', data: 'bytes') -> 'None': ...
+
+
+@info_final
+class Experimental(Option):
+    """Data model for UDP Experimental (EXP) option.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: UDP ExID, a member of :class:`~pcapkit.const.udp.exid.ExID`, or the
+    #: code where it records none.
+    exid: 'ExID | int'
+    #: Option contents, after the ExID.
+    data: 'bytes'
+
+    if TYPE_CHECKING:
+        #: Extended Length, held only by an option in the extended format,
+        #: whose ``length`` is 255.
+        ext_length: 'int'
+
+        # pylint: disable-next=unused-argument,super-init-not-called
+        def __init__(self, kind: 'OptionKind', length: 'int', exid: 'ExID | int', data: 'bytes') -> 'None': ...
