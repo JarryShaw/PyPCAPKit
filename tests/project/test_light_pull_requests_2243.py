@@ -111,7 +111,8 @@ def matrix_legs(name: 'str', job_id: 'str', outputs: 'dict[str, str]') -> 'list[
     return legs(found)
 
 
-#: ``project-tests``' steps that pick a diff, by name: the pins', the leg's and the other docs readers'.
+#: ``project-tests``' steps that pick a diff, by name: the prime's and the pins', the leg's and the other docs readers'.
+PRIME_STEP = 'Prime the dependency-gate scan'
 PINS_STEP = 'Run the project pins'
 LEG_STEP = 'Run tests/project and the root-level modules under plain unittest'
 READERS_STEP = 'Run the other tests that read docs/ or Markdown'
@@ -167,7 +168,7 @@ class TestUnitTests(unittest.TestCase):
 
     def test_project_tests_runs_the_leg_in_parts_on_a_docs_only_diff_alone(self) -> None:
         """#2916: a cell per ``unittest-ordering`` part of the leg on a docs-only diff, part 1
-        with the other docs readers; a cell per half of the pins on any other, and no more."""
+        with the other docs readers; a cell per half of the pins on any other, each priming the scan first (#4443)."""
         template = workflow(UNIT)['jobs']['project-tests']['name']
         parts = range(1, len(run_unittest_leg.SHARD_BOUNDARIES['project']) + 2)
         for kind, outputs in CLASSES.items():
@@ -175,7 +176,7 @@ class TestUnitTests(unittest.TestCase):
                 expected = [(f'Project tests (part {part})', [LEG_STEP] + [READERS_STEP] * (part == 1))
                             for part in parts]
             else:
-                expected = [(f'Project tests (half {half})', [PINS_STEP]) for half in _tiers.PROJECT_HALVES]
+                expected = [(f'Project tests (half {half})', [PRIME_STEP, PINS_STEP]) for half in _tiers.PROJECT_HALVES]
             with self.subTest(diff=kind):
                 found = [(interpolate(template, {'matrix': leg}), project_tests_steps(leg, outputs))
                          for leg in matrix_legs(UNIT, 'project-tests', outputs)]
