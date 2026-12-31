@@ -84,8 +84,9 @@ class PCAPNGVerdictTests(unittest.TestCase):
             with self.subTest(site=rule.site, engines=rule.engines):
                 self.assertLessEqual(set(rule.engines), set(ENGINES[1:]))
                 # NOTE: the unaligned block's padding layout is no report verdict, and is pinned by
-                # test_mimic_pcapng_corekit_sites_4338_unit, which replays the old branch (#4338).
-                if rule.site != 'unaligned_padding':
+                # test_mimic_pcapng_corekit_sites_4338_unit, which replays the old branch (#4338); nor
+                # is an area's framing, pinned by test_option_length_sites_4356_unit (#4356).
+                if rule.site != 'unaligned_padding' and not rule.site.endswith(('_option_length', '_record_length')):
                     self.assertIn(rule.verdict, ('accept', 'flag', 'refuse'))
         self.assertEqual([rule for rule in MIMIC_RULES if rule.site == 'minor_version' and 'wireshark' in rule.engines],
                          [Rule('minor_version', 'wireshark', 'accept', when=_wireshark_minor),

@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 __all__ = ['beholding', 'constructing', 'frame_depth', 'frame_length', 'in_fragment', 'rebuilding',
            'replayed_missing', 'scapy_nd_cut_list', 'scapy_nd_list_end', 'scapy_nd_option_reader',
-           'scapy_nd_to_length', 'scapy_reads_captured']
+           'scapy_reads_captured']
 
 #: contextvars.ContextVar[bool]: Whether a layer that raises is discarded by its
 #: caller, as :func:`~pcapkit.corekit.decorators.beholder` replaces it and
@@ -136,16 +136,6 @@ scapy_nd_list_end = contextvars.ContextVar(
 scapy_nd_option_reader = contextvars.ContextVar(
     'pcapkit.utilities.contextvars.scapy_nd_option_reader', default=None,
 )  # type: contextvars.ContextVar[Optional[Callable[[Any], object]]]
-
-#: contextvars.ContextVar[bool]: Whether the option
-#: :meth:`NDOptionField._read_by_length
-#: <pcapkit.protocols.internet.icmpv6.schema.NDOptionField._read_by_length>` reads
-#: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` is read to its Length
-#: (:issue:`3498`), its addresses those its Length declares where it runs past
-#: the message (:issue:`3499`).
-#:
-#: .. versionadded:: 1.13.0
-scapy_nd_to_length = contextvars.ContextVar('pcapkit.utilities.contextvars.scapy_nd_to_length', default=False)
 
 #: contextvars.ContextVar[bool]: Whether, under
 #: :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, the Neighbor Discovery

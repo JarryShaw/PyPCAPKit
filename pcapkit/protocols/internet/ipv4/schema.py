@@ -30,7 +30,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import option_data_length
-from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES, option_length_mimic
+from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
@@ -785,7 +785,7 @@ class IPv4(Schema):
         registry=Option.registry,
         eool=Enum_OptionNumber.EOOL,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
     #: Padding.
     padding: 'bytes' = PaddingField(length=lambda pkt: pkt.get('__option_padding__', 0))

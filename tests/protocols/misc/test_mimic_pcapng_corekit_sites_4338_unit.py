@@ -2,8 +2,8 @@
 """GitHub issue #4338: PCAP-NG's engine choices, and those corekit took, read the ``mimic`` modules.
 
 PCAP-NG's reading of a Block Total Length off a multiple of 4 is the
-``'unaligned_padding'`` site, and its ``area_length_mimic`` moves to its ``mimic``
-module. :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` and
+``'unaligned_padding'`` site, and its ``area_length_mimic``, which moved to its ``mimic``
+module, is a site per area there (#4356). :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` and
 :func:`~pcapkit.corekit.schema.domain_name.read_compressed_name` read no engine and
 take a verdict instead, which ICMPv6 and OSPFv3 ask of their ``'ipv4_pseudo'`` sites,
 DNS of its ``'name_text'`` site, and DHCP of its ``'domain_name_text'`` one. Each
@@ -176,12 +176,15 @@ class TestPCAPNG(unittest.TestCase):
         from pcapkit.protocols.misc.pcapng import mimic, schema
 
         self.assertNotIn('area_length_mimic', schema.__all__)
-        self.assertIs(schema.area_length_mimic, mimic.area_length_mimic)
-        hooks = {field._length_mimic.__qualname__ for field in vars(schema).values()
+        self.assertFalse(hasattr(mimic, 'area_length_mimic'))
+        sites = {field.length_site.key for field in vars(schema).values()
                  if isinstance(field, type) and issubclass(field, schema.Schema)
                  for field in vars(field).values()
-                 if isinstance(field, schema.OptionAreaField) and field._length_mimic is not None}
-        self.assertEqual(hooks, {'area_length_mimic.<locals>.mimic'})
+                 if isinstance(field, schema.OptionAreaField) and field.length_site is not None
+                 and mimic.MIMIC_RULES[field.length_site.key] is field.length_site}
+        self.assertEqual(sites, {f'{area}_length' for area in (
+            'shb_option', 'idb_option', 'epb_option', 'pb_option', 'nrb_record', 'nrb_option', 'isb_option',
+            'dsb_option')})
 
 
 class TestPseudoHeader(unittest.TestCase):

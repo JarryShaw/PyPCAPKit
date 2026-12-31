@@ -3,7 +3,7 @@
 
 Past the cut of a length ending with the data, ``Schema.unpack`` resets ``__length__`` so that a
 field there reads nothing (#2848, #2880), and keeps the octets it drops on the ``Cut`` record. So
-the ``LengthMismatch`` an ``OptionField`` hands its ``length_mimic`` counts every octet the fields
+the ``LengthMismatch`` an ``OptionField`` asks its ``length_site`` of counts every octet the fields
 take, and its ``past`` says the data ends before them, as where the data ends inside the last.
 
 """
@@ -46,13 +46,18 @@ def keyed() -> 'list[Type[Schema]]':
     return [Last, Followed, Fixed]
 
 
-def option_list(hook: 'Callable[[str, Any, Any], Any]') -> 'Type[Schema]':
-    """A list of options of that shape, a Type and a Length ahead of the Key, each ending with the data."""
+def option_list(hook: 'Callable[[Any, Any], Any]') -> 'Type[Schema]':
+    """A list of options of that shape, a Type and a Length ahead of the Key, each ending with the data.
+
+    Its ``length_site`` is Wireshark's alone, ``hook`` deciding there.
+
+    """
     from pcapkit.corekit.fields.collections import OptionField
     from pcapkit.corekit.fields.numbers import UInt8Field
     from pcapkit.corekit.fields.strings import BytesField
     from pcapkit.corekit.schema.short_read import carry_cut
     from pcapkit.protocols.schema import Schema, schema_final
+    from pcapkit.utilities.conformance import Rule, RuleSet
 
     @schema_final
     class Option(Schema):
@@ -71,7 +76,7 @@ def option_list(hook: 'Callable[[str, Any, Any], Any]') -> 'Type[Schema]':
         options: 'list[Option]' = OptionField(
             length=lambda pkt: pkt['__length__'], base_schema=Option, type_name='type',
             registry=collections.defaultdict(lambda: Option), option_length=lambda option: option.length * 8,
-            length_mimic=hook)
+            length_site=RuleSet(Rule('option_length', 'wireshark', hook)).option_length)
 
     return Options
 
@@ -96,7 +101,7 @@ class DroppedOctetsTests(unittest.TestCase):
 
 
 class MeasureTests(unittest.TestCase):
-    """An ``OptionField`` hands its ``length_mimic`` the fields' whole measure."""
+    """An ``OptionField`` asks its ``length_site`` of the fields' whole measure."""
 
     def test_a_field_past_the_one_the_data_ends_inside_is_measured(self) -> None:
         from pcapkit.corekit.fields.collections import LengthMismatch
@@ -104,7 +109,7 @@ class MeasureTests(unittest.TestCase):
 
         seen = []  # type: list[LengthMismatch]
 
-        def hook(engine: 'str', option: 'Any', mismatch: 'LengthMismatch') -> 'str':  # pylint: disable=unused-argument
+        def hook(option: 'Any', mismatch: 'LengthMismatch') -> 'str':  # pylint: disable=unused-argument
             seen.append(mismatch)
             return 'refuse'
 
@@ -119,24 +124,26 @@ class MeasureTests(unittest.TestCase):
                 self.assertEqual(seen, [LengthMismatch(16, 20, True, 0, len(octets))])
 
     def test_nd_options_on_their_own(self) -> None:
-        """The cases of #4068 through :func:`nd_option_length_mimic`, which refuses them for ``past``."""
+        """The cases of #4068 through ICMPv6's ``nd_option_length`` site, which refuses them for ``past``."""
         from pcapkit.corekit.fields.collections import LengthMismatch
-        from pcapkit.protocols.internet.icmpv6.mimic import nd_option_length_mimic
+        from pcapkit.protocols.internet.icmpv6.mimic import MIMIC_RULES
         from pcapkit.protocols.internet.icmpv6.schema import NDOption, NDOptionField, nd_option_octets
         from pcapkit.protocols.schema import Schema, schema_final
+        from pcapkit.utilities.conformance import Rule, RuleSet
         from pcapkit.utilities.exceptions import ProtocolError
 
         seen = []  # type: list[tuple[LengthMismatch, Any]]
 
-        def hook(engine: 'str', option: 'Any', mismatch: 'LengthMismatch') -> 'Any':
-            seen.append((mismatch, nd_option_length_mimic(engine, option, mismatch)))
+        def hook(option: 'Any', mismatch: 'LengthMismatch') -> 'Any':
+            seen.append((mismatch, MIMIC_RULES.nd_option_length.verdict('wireshark', option, mismatch)))
             return seen[-1][1]
 
         @schema_final
         class Options(Schema):
             options: 'list[NDOption]' = NDOptionField(
                 length=lambda pkt: pkt['__length__'], base_schema=NDOption, type_name='type',
-                registry=NDOption.registry, eool=None, option_length=nd_option_octets, length_mimic=hook)
+                registry=NDOption.registry, eool=None, option_length=nd_option_octets,
+                length_site=RuleSet(Rule('nd_option_length', 'wireshark', hook)).nd_option_length)
 
         rsa = bytes([12, 2, 0, 0]) + bytes(range(16, 28))
         cases = {

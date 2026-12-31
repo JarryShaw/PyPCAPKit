@@ -15,8 +15,7 @@ from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, U
 from pcapkit.corekit.fields.strings import BitField, BytesField, PaddingField
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import carry_cut
-from pcapkit.protocols.internet.ipv6_route.mimic import (MIMIC_RULES, ipv6_route_scapy_tail,
-                                                         srh_tlv_length_mimic)
+from pcapkit.protocols.internet.ipv6_route.mimic import MIMIC_RULES, ipv6_route_scapy_tail
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.conformance import anomalous, engine_verdict
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -535,7 +534,7 @@ class SRH(RoutingType, code=Enum_Routing.Segment_Routing_Header):
         type_name='type',
         registry=TLV.registry,
         option_length=srh_tlv_length,
-        length_mimic=srh_tlv_length_mimic,
+        length_site=MIMIC_RULES.srh_tlv_length,
     )
 
     if TYPE_CHECKING:

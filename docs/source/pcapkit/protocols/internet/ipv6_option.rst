@@ -109,8 +109,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        which ``HBHOptUnknown`` reads as octets, and behind IPv4 ``IP`` binds no
        Options header (:file:`scapy/layers/inet6.py`,
        :file:`scapy/layers/inet.py`)
-   * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``,
-       :func:`~pcapkit.protocols.internet.ipv6_ext.mimic.option_length_mimic`
+   * - HOPOPT and IPv6-Opts, an option's ``Opt Data Len``, the ``option_length``
+       site of :data:`~pcapkit.protocols.internet.ipv6_ext.mimic.MIMIC_RULES`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`8200#section-4.2`). Under each
        value, an option the capture cuts after its Length reads as the whole

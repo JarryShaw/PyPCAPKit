@@ -8,54 +8,15 @@ tables for IPv4, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
 from pcapkit.const.ipv4.option_number import OptionNumber as Enum_OptionNumber
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
 from pcapkit.utilities.conformance import Rule, RuleSet
 
-if TYPE_CHECKING:
-    from typing import Literal, Optional
+__all__ = ['MIMIC_RULES']
 
-    from pcapkit.corekit.fields.collections import LengthMismatch
-    from pcapkit.protocols.internet.ipv4.schema import Option
-
-__all__ = ['MIMIC_RULES', 'option_length_mimic']
-
-
-def option_length_mimic(engine: 'str', option: 'Option', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an IPv4 option whose Length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`IPv4's Mimic Mode table <mimic-mode-ipv4>` lists
-        for each engine: Wireshark flags a long one and refuses a short one, and
-        Scapy frames an option whose fields its classes fix as pcapkit's do by
-        them (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.13.0
-
-       Moved here from :mod:`pcapkit.protocols.internet.ipv4.schema` (:issue:`4338`).
-
-    """
-    if engine == 'wireshark':
-        return 'refuse' if mismatch.fields > mismatch.declared else None
-    # NOTE: ``IPOption.dispatch_hook`` picks these classes of fixed fields by the option number;
-    # fields running past the list leave Scapy the rest as ``Raw``.
-    if engine == 'scapy' and mismatch.fields <= mismatch.left and option.type in (
-            Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_OptionNumber.MTUR,
-            Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT):
-        return 'fields'
-    return 'accept'
+#: The options Scapy 2.8.0's ``IPOption.dispatch_hook`` picks a class of fixed fields for by number.
+_SCAPY_FIXED_OPTIONS = (Enum_OptionNumber.SID, Enum_OptionNumber.MTUP, Enum_OptionNumber.MTUR,
+                        Enum_OptionNumber.TR, Enum_OptionNumber.ADDEXT, Enum_OptionNumber.RTRALT)
 
 
 def _scapy_ah_options(header: 'bytearray', immutable: 'set[int]') -> 'None':
@@ -104,4 +65,11 @@ MIMIC_RULES = RuleSet(
     # The header an Authentication Header's ICV covers, as Scapy's ``zero_mutable_fields`` gives it on
     # receipt (:ref:`mimic-mode-ah`).
     Rule('ah_input', 'scapy', 'zero_mutable_fields'),
+    # An option whose Length disagrees with its fields, as ``OptionField`` asks of it: Wireshark flags a long
+    # one and refuses a short one, and Scapy frames one of fixed fields by them, but where they run past the
+    # list, which leaves it the rest as ``Raw`` (#3296).
+    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.fields > mismatch.declared),
+    Rule('option_length', 'scapy', 'fields',
+         when=lambda option, mismatch: mismatch.fields <= mismatch.left and option.type in _SCAPY_FIXED_OPTIONS),
+    Rule('option_length', ('dpkt', 'scapy'), 'accept'),
 )

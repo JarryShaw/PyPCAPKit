@@ -32,6 +32,15 @@ def aro(length: int, short: bool) -> 'tuple[Any, Any]':
     return types.SimpleNamespace(_aro_eui64_short=lambda schema: short), types.SimpleNamespace(length=length)
 
 
+def nd_option(declared: int, fields: int) -> 'tuple[Any, Any]':
+    """A Source Link-Layer Address option, its Length declaring ``declared`` octets, its fields ``fields`` (#4356)."""
+    from pcapkit.const.icmpv6.nd_option import NDOption
+    from pcapkit.corekit.fields.collections import LengthMismatch
+
+    return (types.SimpleNamespace(type=NDOption.Source_Link_layer_Address),
+            LengthMismatch(declared, fields, False, 0, 64))
+
+
 def report(records: bytes, data: bytes, count: int) -> 'Any':
     """An MLDv2 Report schema of ``count`` records, holding ``records`` and then ``data``."""
     return types.SimpleNamespace(__buffer__={'records': records}, data=data, num_records=count)
@@ -161,6 +170,8 @@ EXPECTED = {
         'capability_bits': [((1,), {'wireshark': 'accept'}), ((2,), {})],
         'capability_length': [((), {'wireshark': 'flag'})],
         'nd_trial_parse': [((), {'scapy': 'trial'})],
+        'nd_option_length': [(nd_option(8, 16), {'wireshark': 'accept', 'scapy': 'fields'}),
+                             (nd_option(16, 8), {'scapy': 'fields'})],
         'rr_layout': [((), {'wireshark': 'tshark'})],
         'rr_oplength': [((), {'wireshark': 'unchecked'})],
         'ni_data': [((), {'scapy': 'octets'})],

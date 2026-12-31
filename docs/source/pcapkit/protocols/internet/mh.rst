@@ -463,10 +463,9 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``MIP6OptLLAddr`` any ``ocode``. The others are as unset, since
        ``moboptcls`` has no class for their types, which ``MIP6OptUnknown``
        keeps as octets (:file:`scapy/layers/inet6.py`)
-   * - Mobility Header, an option's ``Option Length``,
-       :func:`~pcapkit.protocols.internet.mh.mimic.option_length_mimic`, and an
-       ANI sub-option's,
-       :func:`~pcapkit.protocols.internet.mh.mimic.ani_suboption_length_mimic`
+   * - Mobility Header, an option's ``Option Length``, and an ANI sub-option's,
+       the ``option_length`` and ``ani_suboption_length`` sites of
+       :data:`~pcapkit.protocols.internet.mh.mimic.MIMIC_RULES`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>`, in every option and sub-option list
        (:rfc:`6275#section-6.2.1`)
@@ -570,9 +569,10 @@ Header Schemas
 
 .. versionremoved:: 1.13.0
 
-   ``pcapkit.protocols.internet.mh.schema.option_length_mimic`` and ``pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic``, no
-   longer defined or exported there; import them from
-   :mod:`pcapkit.protocols.internet.mh.mimic` (:issue:`4338`).
+   ``pcapkit.protocols.internet.mh.schema.option_length_mimic`` and ``pcapkit.protocols.internet.mh.schema.ani_suboption_length_mimic``, with
+   no alias: the ``option_length`` and ``ani_suboption_length`` sites of
+   :data:`pcapkit.protocols.internet.mh.mimic.MIMIC_RULES` hold their verdicts
+   (:issue:`4338`, :issue:`4356`).
 
 .. versionremoved:: 1.6.0
 
@@ -1779,8 +1779,4 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.mh.mimic.MIMIC_RULES
    :no-value:
-
-.. autofunction:: pcapkit.protocols.internet.mh.mimic.option_length_mimic
-
-.. autofunction:: pcapkit.protocols.internet.mh.mimic.ani_suboption_length_mimic
 

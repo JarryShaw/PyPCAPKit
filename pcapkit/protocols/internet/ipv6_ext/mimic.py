@@ -15,75 +15,35 @@ from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
-    from typing import Literal, Optional
-
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['MIMIC_RULES', 'option_length_mimic']
+__all__ = ['MIMIC_RULES']
+
+#: The options Scapy 2.8.0 has a class of fixed fields for.
+_SCAPY_FIXED_OPTIONS = (Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
+                        Enum_Option.Home_Address)
 
 
-def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "fields-flagged", "refuse"]]':
-    """Return what an engine does with an option whose ``Opt Data Len`` disagrees with its fields.
+def _lio_short(option: 'Schema', mismatch: 'LengthMismatch') -> 'bool':
+    """Whether an option is a Line Identification option whose fields run past its Length.
 
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports an option of HOPOPT or IPv6-Opts, as :ref:`mimic-mode-ipv6-option`
-        lists for each engine: Wireshark flags it, framing a short one by its
-        fields within the header and refusing one whose fields it reads past
-        the data, and Scapy frames an option it has a class for by its fields
-        (:issue:`3296`, :issue:`3850`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.12.1
-
-       Under Wireshark, a short option is framed by its fields within the
-       header, as ``dissect_opts`` goes on where they end, and a Line
-       Identification option of no data is as unset where its fields would run
-       past the data, not refused (:issue:`3850`). A short MPL or SMF I-DPD
-       option is so framed silently, as is a CALIPSO option of an ``Opt Data
-       Len`` of at least 8, and an SMF H-DPD option of an ``Opt Data Len`` of
-       0 ends at it silently (:issue:`3911`).
-
-    .. versionchanged:: 1.13.0
-
-       Moved here from :mod:`pcapkit.protocols.internet.ipv6_ext.schema` (:issue:`4338`).
+    Wireshark's ``dissect_opt_lio`` clamps its Line ID to the Length silently,
+    but reads nothing of an ``Opt Data Len`` of 0, which it flags.
 
     """
-    if engine == 'wireshark':
-        # NOTE: ``dissect_opt_lio`` clamps the Line ID to the Length silently, and reads nothing of an
-        # Opt Data Len of 0, which it flags.
-        if option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared:
-            return 'accept' if mismatch.declared > 2 else None
-        if mismatch.past:
-            return 'refuse'
-        # NOTE: ``dissect_opt_smf_dpd`` reads an H-bit past an Opt Data Len of 0, and no HAV (#3911).
-        if option['type'] == Enum_Option.SMF_DPD and getattr(option, 'mode', None) == Enum_SMFDPDMode.H_DPD:
-            return 'accept'
-        # NOTE: Fields past the header would take octets of the next one, which reads them again,
-        # so the option ends at its Length there.
-        if not mismatch.declared < mismatch.fields <= mismatch.left:
-            return None
-        # NOTE: ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length, and
-        # ``dissect_opt_calipso`` flags one below 8 alone (#3911).
-        if option['type'] in (Enum_Option.MPL_Option, Enum_Option.SMF_DPD) or (
-                option['type'] == Enum_Option.CALIPSO and mismatch.declared >= 10):
-            return 'fields'
-        return 'fields-flagged'
-    # NOTE: Fields running past the list leave Scapy the rest of ``_OptionsField`` as ``Raw``.
-    if engine == 'scapy' and mismatch.fields <= mismatch.left and option['type'] in (
-            Enum_Option.Router_Alert, Enum_Option.RPL_Option_0x63, Enum_Option.Jumbo_Payload,
-            Enum_Option.Home_Address):
-        return 'fields'
-    return 'accept'
+    return option['type'] == Enum_Option.Line_Identification_Option and mismatch.fields > mismatch.declared
+
+
+def _wireshark_framed(option: 'Schema',  # pylint: disable=unused-argument
+                      mismatch: 'LengthMismatch') -> 'bool':
+    """Whether Wireshark frames an option shorter than its fields by them, within the header.
+
+    Fields past the header would take octets of the next one, which reads them
+    again, so the option ends at its Length there.
+
+    """
+    return mismatch.declared < mismatch.fields <= mismatch.left
 
 
 #: Each site's verdicts, by engine, for the IPv6 extension headers
@@ -102,5 +62,25 @@ MIMIC_RULES = RuleSet(
     # An IPv6 extension header read behind a version other than 6, as IPv4, which
     # Wireshark alone reads (#3968).
     Rule('ipv6_ext', 'wireshark', 'accept'),
+    # An option of HOPOPT or IPv6-Opts whose Opt Data Len disagrees with its fields, as ``OptionField`` asks
+    # of it: Wireshark flags it, framing a short one by its fields within the header and refusing one whose
+    # fields it reads past the data, and Scapy frames one it has a class for by its fields, but where they
+    # run past the list, which leaves it the rest of ``_OptionsField`` as ``Raw`` (#3296, #3850).
+    Rule('option_length', 'wireshark', 'accept',
+         when=lambda option, mismatch: _lio_short(option, mismatch) and mismatch.declared > 2),
+    Rule('option_length', 'wireshark', None, when=_lio_short),
+    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.past),
+    # ``dissect_opt_smf_dpd`` reads an H-bit past an Opt Data Len of 0, and no HAV (#3911).
+    Rule('option_length', 'wireshark', 'accept', when=lambda option, mismatch: (
+        option['type'] == Enum_Option.SMF_DPD and getattr(option, 'mode', None) == Enum_SMFDPDMode.H_DPD)),
+    # ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length, and ``dissect_opt_calipso`` flags one
+    # below 8 alone (#3911).
+    Rule('option_length', 'wireshark', 'fields', when=lambda option, mismatch: _wireshark_framed(option, mismatch) and (
+        option['type'] in (Enum_Option.MPL_Option, Enum_Option.SMF_DPD)
+        or option['type'] == Enum_Option.CALIPSO and mismatch.declared >= 10)),
+    Rule('option_length', 'wireshark', 'fields-flagged', when=_wireshark_framed),
+    Rule('option_length', 'scapy', 'fields',
+         when=lambda option, mismatch: mismatch.fields <= mismatch.left and option['type'] in _SCAPY_FIXED_OPTIONS),
+    Rule('option_length', ('dpkt', 'scapy'), 'accept'),
     empty=('fid',),
 )

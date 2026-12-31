@@ -32,7 +32,7 @@ from pcapkit.const.pcapng.secrets_type import SecretsType as Enum_SecretsType
 from pcapkit.const.pcapng.verdict_type import VerdictType as Enum_VerdictType
 from pcapkit.const.reg.linktype import LinkType as Enum_LinkType
 from pcapkit.corekit.const.capture import BLOCK_MINIMUM, BYTE_ORDER_MAGIC, GENERIC_BLOCK_MINIMUM
-from pcapkit.corekit.fields.collections import LengthMismatch, OptionField
+from pcapkit.corekit.fields.collections import OptionField
 from pcapkit.corekit.fields.ipaddress import (IPv4AddressField, IPv4InterfaceField,
                                               IPv6AddressField, IPv6InterfaceField)
 from pcapkit.corekit.fields.misc import (ConditionalField, ForwardMatchField, PayloadField,
@@ -47,9 +47,9 @@ from pcapkit.corekit.schema.declared_length import declared_octets
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, cut_pending
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
-from pcapkit.protocols.misc.pcapng.mimic import area_length_mimic
+from pcapkit.protocols.misc.pcapng.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError, stacklevel
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -557,7 +557,7 @@ class OptionAreaField(OptionField):
                 four-octet address, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, which the
                 engine :envvar:`PCAPKIT_MIMIC` names may accept or refuse, as
-                ``length_mimic`` tells (:issue:`3296`).
+                the verdict at ``length_site`` tells (:issue:`3296`).
 
         Warns:
             ProtocolWarning: As that method does; or, on a parse or a rebuild,
@@ -576,8 +576,8 @@ class OptionAreaField(OptionField):
         value = value_length(option)
         if value != option['length']:
             self._mismatched = True
-            mimic = self._mimic_length(option, LengthMismatch(4 + option['length'], 4 + value, False,
-                                                              self._length - length, length))
+            mimic = engine_verdict(self._length_site, option,
+                                   self._length_mismatch(4 + option['length'], 4 + value, False, length))
             nonconforming(f'Field {self.name} has an option whose Length disagrees with its fields: '
                           f'{where} declares {option["length"]} octet(s) of value, where its '
                           f'fields read {value}', mimic='accept' if mimic == 'fields' else mimic)
@@ -1443,7 +1443,7 @@ class SectionHeaderBlock(BlockType, code=Enum_BlockType.Section_Header_Block):
         type_name='type',
         registry=Option.registry['opt'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('shb'),
+        length_site=MIMIC_RULES.shb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -1786,7 +1786,7 @@ class InterfaceDescriptionBlock(BlockType, code=Enum_BlockType.Interface_Descrip
         type_name='type',
         registry=Option.registry['if'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('idb'),
+        length_site=MIMIC_RULES.idb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -1942,7 +1942,7 @@ class EnhancedPacketBlock(BlockType, code=Enum_BlockType.Enhanced_Packet_Block):
         type_name='type',
         registry=Option.registry['epb'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('epb'),
+        length_site=MIMIC_RULES.epb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(
@@ -2211,7 +2211,7 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         type_name='type',
         registry=NameResolutionRecord.registry,
         eool=Enum_RecordType.nrb_record_end,
-        length_mimic=area_length_mimic('records'),
+        length_site=MIMIC_RULES.nrb_record_length,
     )
     #: Options.
     options: 'list[Option]' = OptionAreaField(
@@ -2220,7 +2220,7 @@ class NameResolutionBlock(BlockType, code=Enum_BlockType.Name_Resolution_Block):
         type_name='type',
         registry=Option.registry['ns'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('nrb'),
+        length_site=MIMIC_RULES.nrb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -2373,7 +2373,7 @@ class InterfaceStatisticsBlock(BlockType, code=Enum_BlockType.Interface_Statisti
         type_name='type',
         registry=Option.registry['isb'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('isb'),
+        length_site=MIMIC_RULES.isb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding: 'bytes' = PaddingField(
@@ -2787,7 +2787,7 @@ class DecryptionSecretsBlock(BlockType, code=Enum_BlockType.Decryption_Secrets_B
         type_name='type',
         registry=Option.registry['dsb'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('dsb'),
+        length_site=MIMIC_RULES.dsb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(
@@ -2934,7 +2934,7 @@ class PacketBlock(BlockType, code=Enum_BlockType.Packet_Block):
         type_name='type',
         registry=Option.registry['pack'],
         eool=Enum_OptionType.opt_endofopt,
-        length_mimic=area_length_mimic('pb'),
+        length_site=MIMIC_RULES.pb_option_length,
     )
     #: Padding, sized from the ``__option_padding__`` key that OptionField generates.
     padding_opts: 'bytes' = PaddingField(

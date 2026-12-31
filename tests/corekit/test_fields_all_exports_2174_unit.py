@@ -53,8 +53,8 @@ __tier__ = 'LATEST'
 #: * ``DecodedString`` is the value type :class:`~pcapkit.corekit.fields.strings.StringField`
 #:   returns, not a field.
 #: * ``LengthMismatch`` is the record an
-#:   :class:`~pcapkit.corekit.fields.collections.OptionField` hands its ``length_mimic``,
-#:   not a field (#3296).
+#:   :class:`~pcapkit.corekit.fields.collections.OptionField` asks its ``length_site``'s
+#:   verdict of, not a field (#3296, #4356).
 FIELDS_DELIBERATE_NON_EXPORTS = {
     'pcapkit.corekit.fields.collections': ('LengthMismatch',),
     'pcapkit.corekit.fields.field': ('Field',),

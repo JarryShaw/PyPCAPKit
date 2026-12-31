@@ -13,8 +13,9 @@ refuse, outside a ``mimic`` module:
 * a function named ``_mimic_*``, ``_wireshark_*``, ``_scapy_*``, ``*_length_mimic`` or
   ``*_like_scapy``;
 
-and inside one, a ``schema`` module imported outside ``if TYPE_CHECKING:``, and a
-call to ``report``, as the reader reports (#4338, Q5 and Q7).
+and inside one, a ``schema`` module imported outside ``if TYPE_CHECKING:``, a
+call to ``report``, as the reader reports (#4338, Q5 and Q7), and a ``*_length_mimic``
+function, as an option list asks its site's verdict instead (#4356).
 
 :data:`ALLOWLIST` holds the sites the move has yet to reach, and :data:`EXEMPT` the
 modules whose engine names are not Mimic Mode's. Each is keyed by module, scope and
@@ -51,7 +52,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 #: The forms refused outside a ``mimic`` module, and inside one.
 OUTSIDE = ('MIMIC read', 'engine name', 'def')
-INSIDE = ('schema import', 'report call')
+INSIDE = ('schema import', 'report call', 'length_mimic def')
 
 #: Sites whose engine names are not :envvar:`PCAPKIT_MIMIC`'s, with their counts:
 #: the variable's own choices and reader, and the extraction engines and
@@ -74,12 +75,7 @@ EXEMPT = {
 }  # type: dict[Key, int]
 
 #: Sites still outside a ``mimic`` module, or breaking one, with their counts.
-ALLOWLIST = {
-    ('pcapkit/corekit/fields/collections.py', 'OptionField._mimic_length', 'MIMIC read'): 1,
-    ('pcapkit/corekit/fields/collections.py', 'OptionField._mimic_length', 'def'): 1,
-    ('pcapkit/protocols/internet/icmpv6/schema.py', 'NDOptionField._mimic_length', 'def'): 1,
-    ('pcapkit/protocols/transport/sctp/schema.py', 'NestedOptionField._mimic_length', 'def'): 1,
-}  # type: dict[Key, int]
+ALLOWLIST = {}  # type: dict[Key, int]
 
 
 def scope_of(scope: 'str', name: 'str') -> 'str':
@@ -146,6 +142,8 @@ def findings(tree: 'ast.Module', path: 'str', *, mimic: 'bool') -> 'Counter[Key]
                         child.name.startswith(('_mimic_', '_wireshark_', '_scapy_'))
                         or child.name.endswith(('_length_mimic', '_like_scapy'))):
                     found[path, inner, 'def'] += 1
+                if mimic and not isinstance(child, ast.ClassDef) and child.name.endswith('_length_mimic'):
+                    found[path, inner, 'length_mimic def'] += 1
             if mimic:
                 if imports_schema(child) and not checking:
                     found[path, scope, 'schema import'] += 1
@@ -221,6 +219,9 @@ class TestFixture(unittest.TestCase):
             config.MIMIC, 'scapy'
             def _mimic_x(): ...
             return report('x')
+        def option_length_mimic(engine, option, mismatch): ...
+        class Field:
+            def nd_option_length_mimic(self): ...
     ''')
 
     def test_forms_are_found(self) -> 'None':
@@ -240,6 +241,8 @@ class TestFixture(unittest.TestCase):
         self.assertEqual(findings(ast.parse(self.MIMIC), 'mimic.py', mimic=True), {
             ('mimic.py', '<module>', 'schema import'): 2,
             ('mimic.py', 'decide', 'report call'): 1,
+            ('mimic.py', 'option_length_mimic', 'length_mimic def'): 1,
+            ('mimic.py', 'Field.nd_option_length_mimic', 'length_mimic def'): 1,
         })
 
     def test_new_and_stale_sites_fail(self) -> 'None':

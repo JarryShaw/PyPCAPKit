@@ -300,16 +300,16 @@ only under an engine returns a value its reader reports. A ``schema`` module may
 its ``mimic`` module, which imports ``schema`` only under ``if TYPE_CHECKING:``. The
 adapters of :mod:`pcapkit.toolkit` keep theirs in :mod:`pcapkit.toolkit.mimic`, and the
 reassemblers theirs in :mod:`pcapkit.foundation.reassembly.mimic`. :mod:`pcapkit.corekit`
-reads no engine but the one :meth:`OptionField._mimic_length
-<pcapkit.corekit.fields.collections.OptionField._mimic_length>` hands its ``length_mimic``
-hook (:issue:`4356`): a helper there takes the verdict its caller asks of the caller's own
-``mimic`` module, as :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` does.
+reads no engine: a helper there takes the verdict its caller asks of the caller's own
+``mimic`` module, as :func:`~pcapkit.corekit.checksum.spec.no_ipv6_pseudo` does, and an
+:class:`~pcapkit.corekit.fields.collections.OptionField` asks ``engine_verdict`` at the
+``length_site`` its schema names from that module (:issue:`4356`).
 :file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
 an attribute, through ``getattr`` or imported from
 :mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*``,
-``_scapy_*``, ``*_length_mimic`` or ``*_like_scapy`` function outside a ``mimic`` module,
-and on a runtime ``schema`` import or a ``report`` call inside one, but at a site its
-allowlist holds, which only shrinks.
+``_scapy_*`` or ``*_like_scapy`` function outside a ``mimic`` module, on a runtime
+``schema`` import or a ``report`` call inside one, and on a ``*_length_mimic`` function
+in either, but at a site its allowlist holds, which only shrinks.
 
 Shared Helpers
 ~~~~~~~~~~~~~~

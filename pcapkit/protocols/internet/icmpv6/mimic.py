@@ -19,13 +19,12 @@ from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 from pcapkit.utilities.contextvars import (scapy_nd_cut_list, scapy_nd_list_end,
-                                           scapy_nd_option_reader, scapy_nd_to_length,
-                                           scapy_reads_captured)
+                                           scapy_nd_option_reader, scapy_reads_captured)
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Literal, Optional, Type
+    from typing import Any, Callable, Optional, Type
 
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.protocols.internet.icmpv6.data import ICMPv6 as Data_ICMPv6
@@ -35,7 +34,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.icmpv6.schema import MLDv2Report as Schema_MLDv2Report
     from pcapkit.protocols.internet.icmpv6.schema import NDOption, NDOptionField
 
-__all__ = ['MIMIC_RULES', 'nd_option_length_mimic']
+__all__ = ['MIMIC_RULES']
 
 
 #: Wireshark's ``MAX_DNAME_LEN``, the octets ``expand_dns_name``
@@ -72,67 +71,6 @@ def _wireshark_additional_data(data: 'bytes', count: 'int') -> 'int':
             return length - start if index >= count else -1
         offset, index = end, index + 1
     return -1
-
-
-def nd_option_length_mimic(engine: 'str', option: 'NDOption', mismatch: 'LengthMismatch',
-                           ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an ND option whose Length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its Length disagrees with them.
-
-    Returns:
-        How ``OptionField._mimic_length`` frames and reports it, as :ref:`ICMPv6's Mimic Mode table <mimic-mode-icmpv6>`
-        lists for each engine: Wireshark flags octets a long one leaves, but
-        reads an even Length's RDNSS (:issue:`3417`) or Source or Target
-        Address List option (:issue:`3416`) on to the end of the address it
-        ends inside, and an RSA Signature or Proxy Signature option's Reserved
-        and Key Hash whatever its Length (:issue:`3545`), each refused past
-        the message; and Scapy frames an option its classes fix
-        the fields of by them (:issue:`3296`), a Source or Target Link-Layer
-        Address option's among them, as
-        :func:`~pcapkit.protocols.internet.icmpv6.schema.link_layer_address_length`
-        reads it (:issue:`3415`), whether or not they run past the message
-        (:issue:`3517`), and an RDNSS option (:issue:`3407`) or an Address List
-        option (:issue:`3416`) of an even Length by its whole addresses, where
-        the area holds them, any other by its Length, silently. An RSA
-        Signature or Proxy Signature option of a Length short of its fields
-        reaches it as the
-        :class:`~pcapkit.protocols.internet.icmpv6.schema.UnknownOption` that
-        ``NDOptionField._read_by_length`` reads it as (:issue:`3545`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.13.0
-
-       Moved here from :mod:`pcapkit.protocols.internet.icmpv6.schema` (:issue:`4338`).
-
-    """
-    listed = mismatch.declared > mismatch.fields and option.type in (
-        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
-        Enum_NDOption.Target_Address_List,
-    )
-    if engine == 'wireshark':
-        if mismatch.past:
-            return 'refuse'
-        if listed:
-            # NOTE: dissect_icmpv6_nd_opt reads 16 octets from the last 8 an even Length holds (#3416, #3417).
-            return 'refuse' if mismatch.declared + 8 > mismatch.left else 'accept'
-        if mismatch.fields > mismatch.declared:
-            return 'accept'
-        return None
-    if engine == 'scapy':
-        fixed = option.type in (
-            Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
-            Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
-            Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
-        )
-        # NOTE: Scapy 2.8.0's IP6ListField reads whole addresses and leaves the rest to the next option (#3407);
-        # its classes' fixed fields are read whatever follows, so octets declared past a capture decide nothing (#3517).
-        return 'fields' if fixed or listed and mismatch.fields <= mismatch.left else 'accept'
-    return None
 
 
 def _wireshark_additional_data_short(schema: 'Schema_MLDv2Report') -> 'bool':
@@ -343,7 +281,7 @@ def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
         Length runs past the message to that Length (:issue:`3499`).
 
     """
-    if scapy_nd_to_length.get() or _capture_cut(pkt) and not scapy_reads_captured.get():
+    if _scapy_nd_to_length.get() or _capture_cut(pkt) and not scapy_reads_captured.get():
         return length
     return min(length, _scapy_octets_left(pkt, 'data') // 16 * 16)
 
@@ -451,6 +389,17 @@ def _unpack_like_scapy(layer: 'ICMPv6', unpack: 'Callable[..., Data_ICMPv6]', le
         return unpack(length, **kwargs)
 
 
+#: contextvars.ContextVar[bool]: Whether the option
+#: :meth:`NDOptionField._read_by_length
+#: <pcapkit.protocols.internet.icmpv6.schema.NDOptionField._read_by_length>` reads
+#: under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'`` is read to its Length
+#: (:issue:`3498`), its addresses those its Length declares where it runs past
+#: the message (:issue:`3499`). Only this module uses it, so it stays here
+#: (:issue:`2616`).
+_scapy_nd_to_length = ContextVar(
+    'pcapkit.protocols.internet.icmpv6.mimic._scapy_nd_to_length', default=False,
+)  # type: ContextVar[bool]
+
 #: contextvars.ContextVar[list[int] | None]: The stream positions the options
 #: ``_scapy_refused_past`` reads begin at, :data:`None` outside it
 #: (:issue:`3498`).
@@ -536,7 +485,7 @@ def _scapy_read_by_length(field: 'NDOptionField', file: 'Any', option: 'NDOption
     refused = not whole or _scapy_refused_past(field, file, packet, length - fields, refusals)
     if past and refused:
         return _scapy_read_to_length(field, file, schema, packet, offset, length, where)
-    with scoped_set(scapy_nd_to_length, refused):
+    with scoped_set(_scapy_nd_to_length, refused):
         option = OptionField._read_by_length(field, file, option, schema, packet, offset, length, where)
     if not refused:
         scapy_nd_cut_list.set(True)
@@ -625,9 +574,31 @@ def _scapy_read_to_length(field: 'NDOptionField', file: 'Any', schema: 'Type[NDO
     file.seek(offset)
     file.short = False
     scapy_nd_cut_list.set(True)
-    with scoped_set(scapy_nd_to_length, True):
+    with scoped_set(_scapy_nd_to_length, True):
         option = schema.unpack(file, length, packet)  # type: ignore[call-arg,misc,var-annotated]
         return OptionField._read_by_length(field, file, option, schema, packet, offset, length, where)
+
+
+#: The ND options Scapy 2.8.0's classes fix the fields of, a Source or Target Link-Layer Address
+#: option's among them, as ``link_layer_address_length`` reads it (:issue:`3415`).
+_SCAPY_FIXED_OPTIONS = (
+    Enum_NDOption.Source_Link_layer_Address, Enum_NDOption.Target_Link_layer_Address,
+    Enum_NDOption.Prefix_Information, Enum_NDOption.MTU, Enum_NDOption.Advertisement_Interval_Option,
+    Enum_NDOption.Home_Agent_Information_Option, Enum_NDOption.PREF64_option,
+)
+
+
+def _address_list_long(option: 'NDOption', mismatch: 'LengthMismatch') -> 'bool':
+    """Whether an ND option is an RDNSS or Address List option whose Length declares more than its fields.
+
+    An even Length's leaves eight octets past its whole addresses
+    (:issue:`3407`, :issue:`3416`, :issue:`3417`).
+
+    """
+    return mismatch.declared > mismatch.fields and option.type in (
+        Enum_NDOption.Recursive_DNS_Server_Option, Enum_NDOption.Source_Address_List,
+        Enum_NDOption.Target_Address_List,
+    )
 
 
 #: Each site's verdicts, as
@@ -813,4 +784,25 @@ MIMIC_RULES = RuleSet(
     # A checksum over IPv4's pseudo-header, where IPv6's alone defines it, as Wireshark's
     # dissectors sum the IPv4 addresses in its place (#4160, #4175).
     Rule('ipv4_pseudo', 'wireshark', 'accept'),
+    # An ND option whose Length disagrees with its fields, as ``OptionField`` asks of it (#3296). Scapy 2.8.0
+    # reads an RDNSS or Address List option of an even Length to its Length silently, the eight octets past
+    # its whole addresses kept in it, where ``NDOptionField._read_by_length`` reads it so (#3498).
+    Rule('nd_option_length', 'scapy', 'accept', when=lambda option, mismatch: _scapy_nd_to_length.get()),
+    # Wireshark flags octets a long one leaves, but reads an even Length's RDNSS (#3417) or Source or Target
+    # Address List option (#3416) on to the end of the address it ends inside, as ``dissect_icmpv6_nd_opt``
+    # reads 16 octets from the last 8 it holds, and an RSA Signature or Proxy Signature option's Reserved
+    # and Key Hash whatever its Length (#3545), each refused past the message.
+    Rule('nd_option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.past),
+    Rule('nd_option_length', 'wireshark', 'refuse', when=lambda option, mismatch: (
+        _address_list_long(option, mismatch) and mismatch.declared + 8 > mismatch.left)),
+    Rule('nd_option_length', 'wireshark', 'accept', when=_address_list_long),
+    Rule('nd_option_length', 'wireshark', 'accept', when=lambda option, mismatch: mismatch.fields > mismatch.declared),
+    # Scapy frames an option its classes fix the fields of by them, whether or not they run past the message
+    # (#3517), and an RDNSS (#3407) or Address List option (#3416) of an even Length by its whole addresses,
+    # as ``IP6ListField`` reads them and leaves the rest to the next option, where the area holds them; any
+    # other by its Length, silently. An RSA Signature or Proxy Signature option of a Length short of its
+    # fields reaches it as the ``UnknownOption`` that ``NDOptionField._read_by_length`` reads it as (#3545).
+    Rule('nd_option_length', 'scapy', 'fields', when=lambda option, mismatch: option.type in _SCAPY_FIXED_OPTIONS or (
+        _address_list_long(option, mismatch) and mismatch.fields <= mismatch.left)),
+    Rule('nd_option_length', 'scapy', 'accept'),
 )
