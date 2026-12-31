@@ -66,6 +66,29 @@ per engine, since two engines could then claim the same site, and it covers ever
 site where its engine departs from an RFC that :mod:`pcapkit` honours, reassembly or
 not (:issue:`3214`).
 
+*  **An engine and a verdict are enumeration members, not strings**, ruled by the
+   owner on :issue:`4368`: an engine is a
+   :class:`~pcapkit.utilities.config.MimicEngine` member, as
+   :data:`~pcapkit.utilities.config.MIMIC` holds it, and what an engine does at a
+   site a :class:`~pcapkit.utilities.conformance.Verdict` member, one enumeration
+   holding every value a record stores, layouts included. :mod:`pcapkit` writes
+   members, ``Rule(site, MimicEngine.WIRESHARK, Verdict.FLAG)``, and compares
+   against them; a :class:`str` a caller passes is read as the member it equals, as
+   a ``Rule`` converts one. Each is a plain :class:`enum.StrEnum`, so it equals and
+   hashes as its string. A verdict no member holds is refused as the ``Rule`` is
+   made, so a new one is added to ``Verdict`` in the change that stores it. A call
+   takes only the values it reads, by the owner's rule on :issue:`4368` that values
+   of different namespaces are different enumerations:
+   :func:`~pcapkit.utilities.conformance.report` takes a
+   :class:`~pcapkit.utilities.conformance.ReportVerdict`, and
+   :func:`~pcapkit.utilities.conformance.nonconforming` and
+   :func:`~pcapkit.utilities.conformance.anomalous` a
+   :class:`~pcapkit.utilities.conformance.MimicVerdict`, each reading a ``Verdict``
+   as the member it equals. The
+   engines ``Extractor(engine=...)`` takes are another enumeration,
+   :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`, which registering an
+   engine extends.
+
 *  **Unset, every site follows its RFC**, refusing as `Refusals`_ has it.
 *  **A value is a full mimic of its engine, on read and on build**, at each site
    on the pages :ref:`mimic-mode` indexes (:issue:`3234`). Where that engine

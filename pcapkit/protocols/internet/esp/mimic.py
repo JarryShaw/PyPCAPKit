@@ -10,7 +10,8 @@ those it shares with AH are :mod:`pcapkit.protocols.internet.ipsec.mimic`'s.
 
 """
 from pcapkit.const.esp.cipher import Cipher
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -45,13 +46,14 @@ def _wireshark_esn(high: 'int', first: 'int', seq: 'int') -> 'int':
 MIMIC_RULES = RuleSet(
     # The high-order bits of an Extended Sequence Number, moved by at most one subspace against the
     # first packet under the same SPI to authenticate (#3229).
-    Rule('esn_window', 'wireshark', 'fixed'),
+    Rule('esn_window', MimicEngine.WIRESHARK, Verdict.FIXED),
     # The first packet under an SPI to authenticate, which those bits move against (#3229).
-    Rule('first_valid', 'wireshark', 'recorded'),
+    Rule('first_valid', MimicEngine.WIRESHARK, Verdict.RECORDED),
     # An ``ENCR_AES_GCM_16_IIV`` suite, which Wireshark authenticates as ``NULL`` (#3262).
-    Rule('aead_integrity', 'wireshark', 'none', when=lambda encryption: encryption is Cipher.ENCR_AES_GCM_16_IIV),
+    Rule('aead_integrity', MimicEngine.WIRESHARK, Verdict.NONE,
+         when=lambda encryption: encryption is Cipher.ENCR_AES_GCM_16_IIV),
     # An implicit IV's nonce, whose octets 4 to 7 Wireshark zeroes ahead of the Sequence Number field,
     # whatever the SA's ``sn_upper`` (#3253).
-    Rule('iiv_nonce', 'wireshark', 'zeroed', when=lambda encryption: encryption in (
+    Rule('iiv_nonce', MimicEngine.WIRESHARK, Verdict.ZEROED, when=lambda encryption: encryption in (
         Cipher.ENCR_AES_GCM_16_IIV, Cipher.ENCR_CHACHA20_POLY1305_IIV)),
 )

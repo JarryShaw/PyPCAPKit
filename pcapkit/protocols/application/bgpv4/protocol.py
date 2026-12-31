@@ -134,7 +134,7 @@ from pcapkit.protocols.application.bgpv4.data import RouteRefresh as Data_RouteR
 from pcapkit.protocols.application.bgpv4.data import Update as Data_Update
 from pcapkit.protocols.application.bgpv4.mimic import MIMIC_RULES, _as_read, _wireshark_as_width
 from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
-from pcapkit.utilities.conformance import check_length, engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, check_length, engine_verdict, report
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
@@ -145,7 +145,7 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import LengthRule, Verdict
+    from pcapkit.utilities.conformance import LengthRule
 
     #: Parser of a message registered as a callable -- its Type and the octets past
     #: the header, to its data model or its octets.
@@ -1177,7 +1177,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             # two, as AS numbers are of four only where both speakers advertise it (RFC 6793 s4).
             width = 2
         elif width is None:
-            width = _wireshark_as_width(data) if engine_verdict(MIMIC_RULES.as_path_width) == 'guess' else None
+            width = _wireshark_as_width(data) if engine_verdict(MIMIC_RULES.as_path_width) == Verdict.GUESS else None
             if width is None or _as_path_segments(data, width) is None:
                 if _lays_out(data, 2) or _lays_out(data, 4):
                     return data
@@ -1279,10 +1279,10 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         layout = engine_verdict(MIMIC_RULES.aggregator_width)
         if code == Enum_PathAttribute.AS4_AGGREGATOR:
             width = 4  # type: Optional[int]
-        elif layout == 'short':
+        elif layout == Verdict.SHORT:
             width = 2
         else:
-            width = None if layout == 'own' else self._asn_length
+            width = None if layout == Verdict.OWN else self._asn_length
         # NOTE: A width left unsettled is the one its Length gives, of a two- or four-octet AS number.
         self._check_bgp_size(self._bgp_name('Attribute', code), data,
                              ((6, 8), True) if width is None else (width + 4, True))
@@ -1804,7 +1804,7 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
             if width != 4 or isinstance(width, bool):
                 raise ProtocolError(f'{self.alias}: {name} invalid AS number length: {width!r}, not 4')
         else:
-            guess = engine_verdict(MIMIC_RULES.as_path_width) == 'guess'
+            guess = engine_verdict(MIMIC_RULES.as_path_width) == Verdict.GUESS
             width = self._make_bgp_width(data.get('asn_length'), name,
                                          record=not guess or self._bgp_context_width() is not None)
 
@@ -2481,9 +2481,9 @@ class BGPv4(BGP[Data_BGPv4, Schema_BGPv4],
         if self._asn_length is not None:
             return self._asn_length
         width = self._bgp_context_width()
-        if width is not None or engine_verdict(MIMIC_RULES.as_path_width) == 'guess':
+        if width is not None or engine_verdict(MIMIC_RULES.as_path_width) == Verdict.GUESS:
             return width
-        if engine_verdict(MIMIC_RULES.asn_width) == 'short':
+        if engine_verdict(MIMIC_RULES.asn_width) == Verdict.SHORT:
             return 2
 
         widths = [2, 4]

@@ -8,7 +8,8 @@ tables for MQTTv5, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES', 'MQTTV5_MIMIC_ACCEPT']
 
@@ -22,12 +23,12 @@ __all__ = ['MIMIC_RULES', 'MQTTV5_MIMIC_ACCEPT']
 #:
 #:    Moved here from :mod:`pcapkit.protocols.application.mqttv5.const` (:issue:`4338`).
 MQTTV5_MIMIC_ACCEPT = {
-    'value': frozenset({'wireshark'}),
+    'value': frozenset({MimicEngine.WIRESHARK}),
     'empty': frozenset(),
-    'publish_qos': frozenset({'wireshark'}),
-    'variable_integer': frozenset({'wireshark'}),
+    'publish_qos': frozenset({MimicEngine.WIRESHARK}),
+    'variable_integer': frozenset({MimicEngine.WIRESHARK}),
     'property_identifier': frozenset(),
-}  # type: dict[str, frozenset[str]]
+}  # type: dict[str, frozenset[MimicEngine]]
 
 #: Each site's verdicts, as :func:`~pcapkit.utilities.conformance.engine_verdict` reads them:
 #: ``'accept'`` for the engines of :data:`MQTTV5_MIMIC_ACCEPT` (:issue:`4198`). A site
@@ -37,5 +38,6 @@ MQTTV5_MIMIC_ACCEPT = {
 #: Wireshark's ``dissect_mqtt`` (:file:`dissectors/packet-mqtt.c`) checks none but an empty topic,
 #: which ``ei_illegal_length`` flags, and reads a Property Identifier as one octet; Scapy reads MQTT
 #: 3.1.1's layouts alone, and DPKT has no MQTT layer.
-MIMIC_RULES = RuleSet(*(Rule(site, engines, 'accept') for site, engines in MQTTV5_MIMIC_ACCEPT.items() if engines),
+MIMIC_RULES = RuleSet(*(Rule(site, engines, Verdict.ACCEPT)
+                        for site, engines in MQTTV5_MIMIC_ACCEPT.items() if engines),
                           empty=(site for site, engines in MQTTV5_MIMIC_ACCEPT.items() if not engines))

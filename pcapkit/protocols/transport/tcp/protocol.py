@@ -174,7 +174,7 @@ from pcapkit.protocols.transport.tcp.schema import UserTimeout as Schema_UserTim
 from pcapkit.protocols.transport.tcp.schema import WindowScale as Schema_WindowScale
 from pcapkit.protocols.transport.tcp.schema import option_length
 from pcapkit.protocols.transport.transport import Transport
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
@@ -197,7 +197,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.transport.tcp.schema import Flags as Schema_Flags
     from pcapkit.protocols.transport.tcp.schema import MPTCPJoin as Schema_MPTCPJoin
     from pcapkit.protocols.transport.tcp.schema import Option as Schema_Option
-    from pcapkit.utilities.conformance import Verdict
 
     Option = OrderedMultiDict[Enum_Option, Data_Option]
     OptionParser = Callable[[Schema_Option, NamedArg(Option, 'options')], Data_Option]
@@ -1870,7 +1869,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
         # NOTE: ``dissect_tcpopt_scps`` flags none of these and reads no escape, and dpkt and Scapy keep the
         # option as octets.
         mimic = engine_verdict(MIMIC_RULES.scps)  # type: Optional[Verdict]
-        escapes = engine_verdict(MIMIC_RULES.scps_binding) != 'octet'
+        escapes = engine_verdict(MIMIC_RULES.scps_binding) != Verdict.OCTET
         where = f'{self.alias}: [OptNo {schema.kind}]'
         contents = schema.contents
         problems = []  # type: list[str]
@@ -2923,7 +2922,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
             first = int.from_bytes(contents[:4], 'big')
             wide = Enum_ExID._value2member_map_.get(first)  # pylint: disable=protected-access
             size = 4 if len(contents) >= 4 and wide is not None and wide > 0xFFFF \
-                and engine_verdict(MIMIC_RULES.exp_exid) != 'two_octets' else 2
+                and engine_verdict(MIMIC_RULES.exp_exid) != Verdict.TWO_OCTETS else 2
             value = int.from_bytes(contents[:size], 'big')
             exid = Enum_ExID._value2member_map_.get(value, value)  # pylint: disable=protected-access
 
@@ -3522,7 +3521,7 @@ class TCP(Transport[Data_TCP, Schema_TCP],
 
         if any((bets, sn1, sn2, com, nlts, reserved, connection_id)):
             raise ProtocolError(f'{self.alias}: invalid {where}: standard fields given with capabilities')
-        escapes = engine_verdict(MIMIC_RULES.scps_binding) != 'octet'
+        escapes = engine_verdict(MIMIC_RULES.scps_binding) != Verdict.OCTET
         items = tuple(capabilities)
         contents = bytearray()
         for number, capability in enumerate(items):

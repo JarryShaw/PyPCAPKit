@@ -8,6 +8,7 @@ tables for the Link Layer, which :func:`~pcapkit.utilities.conformance.engine_ve
 .. versionadded:: 1.13.0
 
 """
+from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['MIMIC_UNREGISTERED_ETHERTYPES']
@@ -23,6 +24,6 @@ __all__ = ['MIMIC_UNREGISTERED_ETHERTYPES']
 #: ``proto_reg_handoff_cdp`` binds ``gre.proto`` (:file:`dissectors/packet-cdp.c`)
 #: (:issue:`4035`).
 MIMIC_UNREGISTERED_ETHERTYPES = RuleSet(
-    Rule('ethertype', 'dpkt', frozenset({0x2000})),
-    Rule('gre', ('wireshark', 'dpkt'), frozenset({0x2000})),
+    Rule('ethertype', MimicEngine.DPKT, frozenset({0x2000})),
+    Rule('gre', (MimicEngine.WIRESHARK, MimicEngine.DPKT), frozenset({0x2000})),
 )

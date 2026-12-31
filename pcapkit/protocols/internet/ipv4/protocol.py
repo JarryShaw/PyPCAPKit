@@ -120,7 +120,7 @@ from pcapkit.protocols.internet.ipv4.schema import option_length, takes_rest
 from pcapkit.protocols.protocol import _layout
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming
+from pcapkit.utilities.conformance import Verdict, anomalous, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.functools import keyword_aliases
@@ -601,7 +601,8 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         # NOTE: Wireshark flags a Total Length, which counts the header (RFC 791 s3.1), past the octets on the wire,
         # counted as for IPv6's Payload Length, and bounds those of the layers inside by them (#3531, #3537).
-        framing = framing_length(self, len(self), length) if engine_verdict(MIMIC_RULES.framing) == 'framed' else None
+        framing = framing_length(self, len(self), length) if engine_verdict(MIMIC_RULES.framing) == Verdict.FRAMED \
+            else None
         if framing is not None and ipv4.len > framing:
             nonconforming(f'{self.alias}: Total Length {ipv4.len} exceeds the framing length of {framing} octets')
 
@@ -2878,7 +2879,7 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
 
         """
         info = self._info
-        scapy = engine_verdict(MIMIC_RULES.ah_input) == 'zero_mutable_fields'
+        scapy = engine_verdict(MIMIC_RULES.ah_input) == Verdict.ZERO_MUTABLE_FIELDS
         if (info.offset or info.flags.mf) and not scapy:
             raise ProtocolError(f'{self.alias}: fragment; the ICV covers the reassembled '
                                 f'datagram (RFC 4302 s3.4.1)', quiet=True)

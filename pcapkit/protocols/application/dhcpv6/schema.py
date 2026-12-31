@@ -15,7 +15,7 @@ from pcapkit.corekit.fields.strings import BytesField
 from pcapkit.protocols.application.dhcpv6.const import DHCPV4_TYPES, FAILOVER_TYPES, RELAY_TYPES
 from pcapkit.protocols.application.dhcpv6.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 
 __all__ = ['DHCPv6']
 
@@ -64,7 +64,7 @@ def dhcpv6_failover(msg_type: 'int') -> 'bool':
         Whether it is BNDUPD to CONTACT, its header carrying a sent-time.
 
     """
-    return msg_type in FAILOVER_TYPES and engine_verdict(MIMIC_RULES.failover) != 'client_server'
+    return msg_type in FAILOVER_TYPES and engine_verdict(MIMIC_RULES.failover) != Verdict.CLIENT_SERVER
 
 
 @schema_final

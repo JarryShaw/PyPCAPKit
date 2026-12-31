@@ -10,12 +10,13 @@ tables for SNMP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 """
 from typing import TYPE_CHECKING
 
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from typing import Iterable, Mapping
 
-    from pcapkit.utilities.conformance import Site, Verdict
+    from pcapkit.utilities.conformance import Site
 
 __all__ = ['SNMP_MIMIC', 'SNMP_WIRESHARK_INT64']
 
@@ -30,19 +31,19 @@ __all__ = ['SNMP_MIMIC', 'SNMP_WIRESHARK_INT64']
 #:
 #:    Moved here from :mod:`pcapkit.protocols.application.snmp.const` (:issue:`4338`).
 SNMP_MIMIC = {
-    'definite': {'scapy': 'refuse'},
-    'primitive': {'scapy': 'refuse'},
-    'integer': {'wireshark': 'accept', 'scapy': 'accept'},
-    'integer_long': {'scapy': 'accept'},
-    'bound': {'scapy': 'accept'},
-    'integer32': {'scapy': 'accept'},
-    'range': {'wireshark': 'accept', 'scapy': 'accept'},
-    'range_long': {'scapy': 'accept'},
-    'string': {'wireshark': 'accept', 'scapy': 'accept'},
-    'address': {'wireshark': 'accept', 'scapy': 'refuse'},
-    'oid': {'wireshark': 'accept', 'scapy': 'accept'},
-    'oid_name': {'scapy': 'accept'},
-}  # type: dict[str, dict[str, Verdict]]
+    'definite': {MimicEngine.SCAPY: Verdict.REFUSE},
+    'primitive': {MimicEngine.SCAPY: Verdict.REFUSE},
+    'integer': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'integer_long': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'bound': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'integer32': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range_long': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'string': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'address': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.REFUSE},
+    'oid': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'oid_name': {MimicEngine.SCAPY: Verdict.ACCEPT},
+}  # type: dict[str, dict[MimicEngine, Verdict]]
 #: The octets of a 64-bit integer, which Wireshark reads an INTEGER into, an
 #: unsigned one with a ninth, leading zero; the ``_long`` sites of
 #: :data:`SNMP_MIMIC` are those past it.
@@ -55,7 +56,7 @@ SNMP_MIMIC = {
 SNMP_WIRESHARK_INT64 = 8
 
 
-def _rules(table: 'Mapping[str, Mapping[str, Verdict]]', empty: 'Iterable[str]' = ()) -> 'RuleSet':
+def _rules(table: 'Mapping[str, Mapping[MimicEngine, Verdict]]', empty: 'Iterable[str]' = ()) -> 'RuleSet':
     """A member's verdicts, given as its ``{site: {engine: verdict}}`` table, as
     the :class:`~pcapkit.utilities.conformance.RuleSet` its
     ``_mimic`` holds for :func:`~pcapkit.utilities.conformance.engine_verdict`: a

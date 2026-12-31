@@ -8,7 +8,8 @@ tables for IPv6, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -21,18 +22,18 @@ __all__ = ['MIMIC_RULES']
 #: :rfc:`8200#section-3` allows and Wireshark flags; the rest choose a layout, as
 #: their comments say (:ref:`mimic-mode-ipv6`).
 MIMIC_RULES = RuleSet(
-    Rule('jumbogram', ('dpkt', 'scapy'), 'accept'),
-    Rule('empty', 'wireshark', 'flag'),
+    Rule('jumbogram', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('empty', MimicEngine.WIRESHARK, Verdict.FLAG),
     # A Payload Length or Jumbo Payload Length past the octets on the wire, which Wireshark flags
     # against the framing length (#3531).
-    Rule('framing', 'wireshark', 'framed'),
+    Rule('framing', MimicEngine.WIRESHARK, Verdict.FRAMED),
     # A capture cut inside a jumbogram's option on its own, which tshark 5.0.1 flags as lacking one
     # (#3870).
-    Rule('jumbo_cut', 'wireshark', 'missing'),
+    Rule('jumbo_cut', MimicEngine.WIRESHARK, Verdict.MISSING),
     # A Fragment header beside a jumbogram, which Wireshark's ``dissect_fraghdr`` flags only where the
     # Jumbo Payload Length alone sizes the packet.
-    Rule('jumbo_fragment', 'wireshark', 'sized'),
+    Rule('jumbo_fragment', MimicEngine.WIRESHARK, Verdict.SIZED),
     # The header an Authentication Header's ICV covers, as Scapy's ``zero_mutable_fields`` gives it on
     # receipt (:ref:`mimic-mode-ah`).
-    Rule('ah_input', 'scapy', 'zero_mutable_fields'),
+    Rule('ah_input', MimicEngine.SCAPY, Verdict.ZERO_MUTABLE_FIELDS),
 )

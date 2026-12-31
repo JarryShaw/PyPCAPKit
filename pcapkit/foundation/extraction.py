@@ -33,7 +33,7 @@ from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.registry import restore_shipped, restore_shipped_dumper, same_entry
 from pcapkit.dumpkit.common import make_dumper, writer_kwargs
 from pcapkit.foundation.engines import _pcap_backend
-from pcapkit.foundation.engines.engine import Engine, EngineBase
+from pcapkit.foundation.engines.engine import Engine, EngineBase, ExtractorEngine
 from pcapkit.foundation.engines.pcap import PCAP as PCAP_Engine
 from pcapkit.foundation.engines.pcapng import PCAPNG as PCAPNG_Engine
 from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOptions,
@@ -72,11 +72,6 @@ if TYPE_CHECKING:
     #: registries expose the same keys, so ``'cap'`` and the ``'txt'``/``'xml'``
     #: aliases are spellable for a type checker as they are accepted at runtime.
     Formats = Literal['pcap', 'cap', 'pcapng', 'json', 'tree', 'text', 'txt', 'plist', 'xml']
-    # NOTE: deliberately duplicated verbatim in ``pcapkit.interface.misc``; update
-    # both copies when a new engine lands.
-    Engines = Literal['default', 'pcapkit', 'dpkt', 'scapy', 'pyshark', 'pypcap', 'pcap_ct',
-                      'pypcapfile']
-
     # NOTE: the PyPCAP and PCAP_CT engines dissect nothing, so their packet is the
     # ``(timestamp, bytes)`` pair ``pcap.pcap`` yields; one member covers both.
     Packet = Union[Frame, PCAPNG, ScapyPacket, DPKTPacket, PySharkPacket,
@@ -103,7 +98,8 @@ _P = TypeVar('_P')
 #: :attr:`Extractor._ifnm <pcapkit.foundation.extraction.Extractor._ifnm>`, rather than reading
 #: :attr:`Extractor._ifile <pcapkit.foundation.extraction.Extractor._ifile>`, so they cannot take an
 #: unnamed stream.
-_PATH_ENGINES = frozenset({'scapy', 'pyshark', 'pypcap', 'pcap_ct'})
+_PATH_ENGINES = frozenset({ExtractorEngine.SCAPY, ExtractorEngine.PYSHARK, ExtractorEngine.PYPCAP,
+                           ExtractorEngine.PCAP_CT})
 
 
 def _release_input(ifile: 'IO[bytes]') -> 'None':
@@ -309,8 +305,8 @@ class Extractor(Generic[_P]):
         _exlyr: 'Optional[Layers]'
         #: Caller supplied parsing context, cf. :mod:`pcapkit.corekit.context`.
         _exctx: 'ContextRegistry'
-        #: Extraction engine name.
-        _exnam: 'Engines'
+        #: Extraction engine name, a member where one names it (:issue:`4368`).
+        _exnam: 'ExtractorEngine | str'
         #: Extraction engine instance.
         _exeng: 'EngineBase[_P]'
         #: The pcap backend probe, shared by engine selection and the engine's
@@ -368,21 +364,23 @@ class Extractor(Generic[_P]):
     )  # type: DefaultDict[str, tuple[ModuleDescriptor[Dumper] | Type[Dumper], str | None]]
 
     #: Engine mapping for extracting frames, keyed by lower-cased engine name, as
-    #: ``engine`` is looked up. The values should be a module descriptor or an
+    #: ``engine`` is looked up, an
+    #: :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member. The
+    #: values should be a module descriptor or an
     #: :class:`~pcapkit.foundation.engines.engine.EngineBase` subclass: every
     #: built-in derives from the base directly, and the public ``register_engine``
     #: additionally admits only :class:`~pcapkit.foundation.engines.engine.Engine`
     #: subclasses.
     __engine__ = {
-        'scapy': ModuleDescriptor('pcapkit.foundation.engines.scapy', 'Scapy'),
-        'dpkt': ModuleDescriptor('pcapkit.foundation.engines.dpkt', 'DPKT'),
-        'pyshark': ModuleDescriptor('pcapkit.foundation.engines.pyshark', 'PyShark'),
-        'pypcap': ModuleDescriptor('pcapkit.foundation.engines.pypcap', 'PyPCAP'),
+        ExtractorEngine.SCAPY: ModuleDescriptor('pcapkit.foundation.engines.scapy', 'Scapy'),
+        ExtractorEngine.DPKT: ModuleDescriptor('pcapkit.foundation.engines.dpkt', 'DPKT'),
+        ExtractorEngine.PYSHARK: ModuleDescriptor('pcapkit.foundation.engines.pyshark', 'PyShark'),
+        ExtractorEngine.PYPCAP: ModuleDescriptor('pcapkit.foundation.engines.pypcap', 'PyPCAP'),
         # NOTE: ``pcap-ct`` installs the same ``pcap`` module as ``pypcap`` but is an independent
         # project; ``PCAP_CT.__engine_module__`` explains how ``import_test`` tells them apart.
-        'pcap_ct': ModuleDescriptor('pcapkit.foundation.engines.pcap_ct', 'PCAP_CT'),
-        'pypcapfile': ModuleDescriptor('pcapkit.foundation.engines.pypcapfile', 'PyPCAPFile'),
-    }  # type: dict[str, ModuleDescriptor[EngineBase] | Type[EngineBase]]
+        ExtractorEngine.PCAP_CT: ModuleDescriptor('pcapkit.foundation.engines.pcap_ct', 'PCAP_CT'),
+        ExtractorEngine.PYPCAPFILE: ModuleDescriptor('pcapkit.foundation.engines.pypcapfile', 'PyPCAPFile'),
+    }  # type: dict[ExtractorEngine | str, ModuleDescriptor[EngineBase] | Type[EngineBase]]
 
     #: Reassembly support mapping for extracting frames, keyed by lower-cased protocol
     #: name, as every lookup reads it. The values should be a module descriptor or a
@@ -1159,7 +1157,7 @@ class Extractor(Generic[_P]):
 
     def __init__(self, fin: 'str | IO[bytes]', *,
                  dump: 'Optional[DumpOptions]' = None,
-                 engine: 'Engines' = 'default',
+                 engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
                  layer: 'Optional[Layers | Type[ProtocolBase]]' = None,
                  protocol: 'Optional[Protocols]' = None,
                  context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
@@ -1174,7 +1172,9 @@ class Extractor(Generic[_P]):
             fin: file name to be read, as named, or a binary IO object;
                 if file not exist, raise :exc:`~pcapkit.utilities.exceptions.FileNotFound`
             dump: output settings; :data:`None` writes no output
-            engine: extraction engine to be used
+            engine: extraction engine to be used, a
+                :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member,
+                or the :class:`str` it equals in any case
             layer: extract til which layer, by name or as a protocol class,
                 whose :attr:`~pcapkit.protocols.protocol.ProtocolBase.__layer__`
                 names it
@@ -1242,6 +1242,11 @@ class Extractor(Generic[_P]):
             EndianError: If ``traceflow`` names a byte order other than ``'big'``
                 and ``'little'``.
 
+        .. versionchanged:: 1.13.0
+
+           ``engine`` is an :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`
+           member, and a :class:`str` is read as the member it equals (:issue:`4368`).
+
         """
         dump_opts = self._options('dump', dump, DumpOptions)
         reasm_opts = self._options('reassembly', reassembly, ReassemblyOptions)
@@ -1281,13 +1286,14 @@ class Extractor(Generic[_P]):
 
         # NOTE: settled first, since the format and trace checks depend on which
         # engine *runs*: an unavailable one falls back to the default engine.
-        self._exnam = cast('Engines', engine.lower())  # extract using engine
+        self._exnam = ExtractorEngine.lookup(engine)  # extract using engine
         self._select_engine()
 
         # NOTE: these engines' adapters hand the writer a plain :obj:`dict` with no record
         # header, so the PCAP and PCAP-NG writers have nothing to write; the tracer gets the same fix below.
         if (dump_opts is not None
-                and self._exnam in ('dpkt', 'scapy', 'pyshark', 'pypcap', 'pcap_ct', 'pypcapfile')
+                and self._exnam in (ExtractorEngine.DPKT, ExtractorEngine.SCAPY, ExtractorEngine.PYSHARK,
+                                    ExtractorEngine.PYPCAP, ExtractorEngine.PCAP_CT, ExtractorEngine.PYPCAPFILE)
                 and dump_opts.format in ('pcap', 'cap', 'pcapng')):
             warn(f"'Extractor(engine={self._exnam})' does not support output format "
                  f"{dump_opts.format!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
@@ -1361,14 +1367,15 @@ class Extractor(Generic[_P]):
 
             # NOTE: these adapters report plain :obj:`dict` frames no PCAP or PCAP-NG dumper can serialise
             # (#406); DPKT and Scapy build frame records (#1507).
-            if self._exnam in ('pyshark', 'pypcapfile') and trace_format in ('pcap', 'cap', 'pcapng'):
+            if self._exnam in (ExtractorEngine.PYSHARK, ExtractorEngine.PYPCAPFILE) \
+                    and trace_format in ('pcap', 'cap', 'pcapng'):
                 warn(f"'Extractor(engine={self._exnam})' does not support flow tracing format "
                      f"{trace_format!r}; using 'json' instead", FormatWarning, stacklevel=stacklevel())
                 trace_format = 'json'
 
             # NOTE: PyShark hands the tracer fields, not octets, so there is no payload to
             # reassemble; refuse rather than return an empty answer that looks real.
-            if trace_analyze and self._exnam == 'pyshark':
+            if trace_analyze and self._exnam == ExtractorEngine.PYSHARK:
                 warn(f"'Extractor(engine={self._exnam})' does not expose packet payloads; "
                      'so TraceFlowOptions(analyze=True) will be ignored', AttributeWarning,
                      stacklevel=stacklevel())
@@ -1618,7 +1625,7 @@ class Extractor(Generic[_P]):
         incumbent = cls.__engine__.get(name)
         if incumbent is not None and incumbent is not engine:
             warn(f'engine {name} already registered, overwriting', RegistryWarning)
-        cls.__engine__[name] = engine
+        cls.__engine__[ExtractorEngine.extend(name)] = engine
 
     @classmethod
     def _register_internal_reassembly(cls, protocol: 'str', reassembly: 'ModuleDescriptor[ReassemblyBase] | Type[ReassemblyBase]') -> 'None':
@@ -1761,18 +1768,18 @@ class Extractor(Generic[_P]):
                 warn(f'engine {eng.name} is not supported on this interpreter '
                      f'({reason}); using default engine instead',
                      EngineWarning, stacklevel=stacklevel())
-                self._exnam = 'default'
+                self._exnam = ExtractorEngine.DEFAULT
             elif self.import_test(eng.module, name=eng.name) is not None:  # type: ignore[arg-type]
                 return eng
             else:
                 # ``import_test`` has already warned that the package is absent;
                 # warning again here would report one problem twice.
-                self._exnam = 'default'  # using default/pcapkit engine
+                self._exnam = ExtractorEngine.DEFAULT  # using default/pcapkit engine
 
-        if self._exnam not in ('default', 'pcapkit'):
-            warn(f'unsupported extraction engine: {self._exnam!r}; '
+        if self._exnam not in (ExtractorEngine.DEFAULT, ExtractorEngine.PCAPKIT):
+            warn(f'unsupported extraction engine: {str(self._exnam)!r}; '
                  'using default engine instead', EngineWarning, stacklevel=stacklevel())
-            self._exnam = 'default'  # using default/pcapkit engine
+            self._exnam = ExtractorEngine.DEFAULT  # using default/pcapkit engine
         return None
 
     def _open_output(self, **kwargs: 'Any') -> 'None':

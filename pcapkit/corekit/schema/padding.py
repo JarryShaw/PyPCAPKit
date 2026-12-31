@@ -25,7 +25,7 @@ from pcapkit.utilities.warnings import ProtocolWarning, warn
 if TYPE_CHECKING:
     from typing import Callable, Optional, TypeVar, Union
 
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import ReportVerdict, Verdict
 
     _T = TypeVar('_T')
 
@@ -136,7 +136,7 @@ def pad_option_length(code: '_T', length: 'Optional[int]', data: 'bytes', *, pad
     return length
 
 
-def check_padding(padding: 'bytes', *, name: 'str', verdict: 'Optional[Verdict]' = None,
+def check_padding(padding: 'bytes', *, name: 'str', verdict: 'Optional[ReportVerdict | Verdict]' = None,
                   message: 'Union[str, Callable[..., str]]' = '{name}: invalid padding: {padding!r}, not zeros',
                   ) -> 'None':
     """Report padding that is not zeros.

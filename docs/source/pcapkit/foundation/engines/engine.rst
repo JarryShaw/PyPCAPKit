@@ -16,6 +16,9 @@ every extraction engine.
 
    .. automethod:: __init_subclass__
 
+.. autoclass:: pcapkit.foundation.engines.engine.ExtractorEngine
+   :members: DEFAULT, PCAPKIT, DPKT, SCAPY, PYSHARK, PYPCAP, PCAP_CT, PYPCAPFILE, lookup, extend
+
 .. autoclass:: pcapkit.foundation.engines.engine.EngineBase
    :no-members:
    :show-inheritance:

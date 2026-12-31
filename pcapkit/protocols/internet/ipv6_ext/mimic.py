@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ipv6.option import Option as Enum_Option
 from pcapkit.const.ipv6.smf_dpd_mode import SMFDPDMode as Enum_SMFDPDMode
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.corekit.fields.collections import LengthMismatch
@@ -51,36 +52,37 @@ def _wireshark_framed(option: 'Schema',  # pylint: disable=unused-argument
 MIMIC_RULES = RuleSet(
     # A ``PadN`` whose padding is not zeros: HOPOPT's and IPv6-Opts' ``options``, MH's
     # ``mh``, and MH's Flow Identification sub-options, ``fid``, which no engine decodes.
-    Rule('options', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('mh', ('wireshark', 'scapy'), 'accept'),
+    Rule('options', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('mh', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # An option HOPOPT and IPv6-Opts read on: a TaggerID whose TidLen its type rules
     # out (``'tid_len'``), as Wireshark's ``dissect_opt_smf_dpd`` reads it as octets,
     # and an MPL seed of S 0 behind IPv4 (``'seed'``), whose comment Wireshark adds
     # over any carrier.
-    Rule('tid_len', 'wireshark', 'accept'),
-    Rule('seed', 'wireshark', 'accept'),
+    Rule('tid_len', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('seed', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An IPv6 extension header read behind a version other than 6, as IPv4, which
     # Wireshark alone reads (#3968).
-    Rule('ipv6_ext', 'wireshark', 'accept'),
+    Rule('ipv6_ext', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An option of HOPOPT or IPv6-Opts whose Opt Data Len disagrees with its fields, as ``OptionField`` asks
     # of it: Wireshark flags it, framing a short one by its fields within the header and refusing one whose
     # fields it reads past the data, and Scapy frames one it has a class for by its fields, but where they
     # run past the list, which leaves it the rest of ``_OptionsField`` as ``Raw`` (#3296, #3850).
-    Rule('option_length', 'wireshark', 'accept',
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT,
          when=lambda option, mismatch: _lio_short(option, mismatch) and mismatch.declared > 2),
-    Rule('option_length', 'wireshark', None, when=_lio_short),
-    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.past),
+    Rule('option_length', MimicEngine.WIRESHARK, None, when=_lio_short),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda option, mismatch: mismatch.past),
     # ``dissect_opt_smf_dpd`` reads an H-bit past an Opt Data Len of 0, and no HAV (#3911).
-    Rule('option_length', 'wireshark', 'accept', when=lambda option, mismatch: (
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=lambda option, mismatch: (
         option['type'] == Enum_Option.SMF_DPD and getattr(option, 'mode', None) == Enum_SMFDPDMode.H_DPD)),
     # ``dissect_opt_mpl`` and ``dissect_opt_smf_dpd`` check no Length, and ``dissect_opt_calipso`` flags one
     # below 8 alone (#3911).
-    Rule('option_length', 'wireshark', 'fields', when=lambda option, mismatch: _wireshark_framed(option, mismatch) and (
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.FIELDS,
+         when=lambda option, mismatch: _wireshark_framed(option, mismatch) and (
         option['type'] in (Enum_Option.MPL_Option, Enum_Option.SMF_DPD)
         or option['type'] == Enum_Option.CALIPSO and mismatch.declared >= 10)),
-    Rule('option_length', 'wireshark', 'fields-flagged', when=_wireshark_framed),
-    Rule('option_length', 'scapy', 'fields',
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.FIELDS_FLAGGED, when=_wireshark_framed),
+    Rule('option_length', MimicEngine.SCAPY, Verdict.FIELDS,
          when=lambda option, mismatch: mismatch.fields <= mismatch.left and option['type'] in _SCAPY_FIXED_OPTIONS),
-    Rule('option_length', ('dpkt', 'scapy'), 'accept'),
+    Rule('option_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     empty=('fid',),
 )

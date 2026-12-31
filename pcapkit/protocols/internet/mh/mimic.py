@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.mh.ani_suboption import ANISuboption as Enum_ANISuboption
 from pcapkit.const.mh.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.corekit.fields.collections import LengthMismatch
@@ -48,32 +49,34 @@ def _wireshark_undissected(option: 'Schema', mismatch: 'LengthMismatch') -> 'boo
 #: reads each silently, and Scapy's :file:`scapy/layers/inet6.py` the MH-LLA
 #: Option-Code and the CGA Parameters.
 MIMIC_RULES = RuleSet(
-    Rule('lla_code', ('wireshark', 'scapy'), 'accept'),
-    Rule('cga_collision_count', ('wireshark', 'scapy'), 'accept'),
-    Rule('cga_public_key', ('wireshark', 'scapy'), 'accept'),
-    Rule('ipv4_hoa_prefix_zero', 'wireshark', 'accept'),
-    Rule('ipv4_hoa_prefix_length', 'wireshark', 'accept'),
-    Rule('ipv6_ap_prefix_length', 'wireshark', 'accept'),
-    Rule('redirect_flags', 'wireshark', 'accept'),
-    Rule('closed', 'wireshark', 'accept'),
+    Rule('lla_code', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('cga_collision_count', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('cga_public_key', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('ipv4_hoa_prefix_zero', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('ipv4_hoa_prefix_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('ipv6_ap_prefix_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('redirect_flags', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('closed', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A mobility option whose Option Length disagrees with its fields, as ``OptionField`` asks of it:
     # Wireshark flags a long one and refuses a short one, but for a few types, and Scapy frames one its
     # classes fix the fields of by them, but where they run past the list (#3296).
-    Rule('option_length', 'wireshark', None, when=_wireshark_undissected),
-    Rule('option_length', 'wireshark', 'accept', when=lambda option, mismatch: (
+    Rule('option_length', MimicEngine.WIRESHARK, None, when=_wireshark_undissected),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=lambda option, mismatch: (
         mismatch.declared > mismatch.fields and option['type'] in (
             Enum_Option.MN_ID_OPTION_TYPE, Enum_Option.GRE_Key_Option, Enum_Option.Redirect_Mobility_Option))),
-    Rule('option_length', 'wireshark', None, when=lambda option, mismatch: mismatch.declared > mismatch.fields),
-    Rule('option_length', 'wireshark', 'accept',
+    Rule('option_length', MimicEngine.WIRESHARK, None,
+         when=lambda option, mismatch: mismatch.declared > mismatch.fields),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT,
          when=lambda option, mismatch: option['type'] == Enum_Option.MN_ID_OPTION_TYPE),
-    Rule('option_length', 'wireshark', None, when=lambda option, mismatch: option['type'] in (
+    Rule('option_length', MimicEngine.WIRESHARK, None, when=lambda option, mismatch: option['type'] in (
         Enum_Option.Care_of_Test, Enum_Option.Delegated_Mobile_Network_Prefix)),
-    Rule('option_length', 'wireshark', 'refuse'),
-    Rule('option_length', 'scapy', 'fields',
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('option_length', MimicEngine.SCAPY, Verdict.FIELDS,
          when=lambda option, mismatch: mismatch.fields <= mismatch.left and option['type'] in _SCAPY_FIXED_OPTIONS),
-    Rule('option_length', 'scapy', 'accept'),
+    Rule('option_length', MimicEngine.SCAPY, Verdict.ACCEPT),
     # An ANI sub-option whose length disagrees with its fields: ``dissect_pmip6_opt_acc_net_id`` reads a
     # Network-Identifier or Geo-Location one by its fields; any other is as unset (#3296).
-    Rule('ani_suboption_length', 'wireshark', 'fields', when=lambda suboption, mismatch: suboption['type'] in (
+    Rule('ani_suboption_length', MimicEngine.WIRESHARK, Verdict.FIELDS,
+         when=lambda suboption, mismatch: suboption['type'] in (
         Enum_ANISuboption.Network_Identifier, Enum_ANISuboption.Geo_Location)),
 )

@@ -9,7 +9,8 @@ tables for HTTP/2, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 
 """
 from pcapkit.const.http.frame import Frame as Enum_Frame
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -36,25 +37,25 @@ def _scapy_long(type: 'Enum_Frame') -> 'bool':
 #: :ref:`mimic-mode-httpv2` lists (:issue:`3273`).
 MIMIC_RULES = RuleSet(
     # A frame on a stream its type is not sent on (RFC 9113, section 6).
-    Rule('stream', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('stream', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A SETTINGS ACK with settings, or a SETTINGS Length no multiple of 6 (section 6.5).
-    Rule('ack', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('settings', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
+    Rule('ack', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('settings', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.REFUSE),
     # A frame of fixed size shorter or longer than its fields (sections 6.3, 6.4, 6.7, 6.9).
-    Rule('short', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
-    Rule('long', 'wireshark', 'accept'),
-    Rule('long', 'dpkt', 'refuse'),
-    Rule('long', 'scapy', 'accept', when=_scapy_long),
-    Rule('long', 'scapy', 'refuse'),
+    Rule('short', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.REFUSE),
+    Rule('long', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('long', MimicEngine.DPKT, Verdict.REFUSE),
+    Rule('long', MimicEngine.SCAPY, Verdict.ACCEPT, when=_scapy_long),
+    Rule('long', MimicEngine.SCAPY, Verdict.REFUSE),
     # A Pad Length past the frame (sections 6.1, 6.2, 6.6).
-    Rule('padding', ('wireshark', 'dpkt', 'scapy'), 'refuse'),
+    Rule('padding', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.REFUSE),
     # A setting out of its range (section 6.5.2), or a WINDOW_UPDATE increment of 0 (section 6.9).
-    Rule('enable_push', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('window_size', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('frame_size', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('increment', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('enable_push', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('window_size', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('frame_size', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('increment', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A promised stream no server opens (sections 5.1.1, 6.6).
-    Rule('promised', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('promised', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A stream depending on itself (RFC 7540, section 5.3.1).
-    Rule('dependency', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('dependency', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

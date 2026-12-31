@@ -8,12 +8,9 @@ tables for SNMPv3, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
-from typing import TYPE_CHECKING
-
 from pcapkit.protocols.application.snmp.mimic import SNMP_MIMIC, _rules
-
-if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import Verdict
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MIMIC_RULES', 'SNMPV3_MIMIC']
 
@@ -30,12 +27,12 @@ __all__ = ['MIMIC_RULES', 'SNMPV3_MIMIC']
 #:    Moved here from :mod:`pcapkit.protocols.application.snmpv3.const` (:issue:`4338`).
 SNMPV3_MIMIC = {
     'flags_size': {},
-    'reserved': {'wireshark': 'accept'},
-    'level': {'wireshark': 'accept'},
-    'privacy': {'wireshark': 'accept'},
-    'reportable': {'wireshark': 'accept'},
+    'reserved': {MimicEngine.WIRESHARK: Verdict.ACCEPT},
+    'level': {MimicEngine.WIRESHARK: Verdict.ACCEPT},
+    'privacy': {MimicEngine.WIRESHARK: Verdict.ACCEPT},
+    'reportable': {MimicEngine.WIRESHARK: Verdict.ACCEPT},
     'user_name': {},
-}  # type: dict[str, dict[str, Verdict]]
+}  # type: dict[str, dict[MimicEngine, Verdict]]
 
 #: Each site's verdicts, ``{site: {engine: verdict}}``, which
 #: :class:`~pcapkit.protocols.application.snmpv3.protocol.SNMPv3` reads as
@@ -45,11 +42,11 @@ SNMPV3_MIMIC = {
 #: with Wireshark flagging an empty msgUserName, which :rfc:`3414#section-2.4`
 #: allows (:issue:`4198`).
 _SNMPV3_MIMIC = {
-    **{site: {engine: verdict for engine, verdict in engines.items() if engine != 'scapy'}
+    **{site: {engine: verdict for engine, verdict in engines.items() if engine != MimicEngine.SCAPY}
        for site, engines in SNMP_MIMIC.items()},
     **SNMPV3_MIMIC,
-    'user_name_empty': {'wireshark': 'flag'},
-}  # type: dict[str, dict[str, Verdict]]
+    'user_name_empty': {MimicEngine.WIRESHARK: Verdict.FLAG},
+}  # type: dict[str, dict[MimicEngine, Verdict]]
 
 
 #: Each site's verdicts, those of :data:`SNMPV3_MIMIC` and the PDU's of

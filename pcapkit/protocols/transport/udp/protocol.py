@@ -81,7 +81,7 @@ from pcapkit.protocols.transport.udp.schema import Option as Schema_Option
 from pcapkit.protocols.transport.udp.schema import Timestamp as Schema_Timestamp
 from pcapkit.protocols.transport.udp.schema import UnassignedOption as Schema_UnassignedOption
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import rebuilding
 from pcapkit.utilities.exceptions import ProtocolError, RegistryError, stacklevel
 from pcapkit.utilities.warnings import ChecksumWarning, RegistryWarning, warn
@@ -805,7 +805,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         """
         surplus = schema.trailer
         if (not surplus or schema.len < 8 or cut_at(schema) is not None
-                or engine_verdict(MIMIC_RULES.options) == 'unread'):
+                or engine_verdict(MIMIC_RULES.options) == Verdict.UNREAD):
             return None
         # NOTE: The IP layers start the UDP header on an even offset, so the OCS aligns to the Length's parity.
         pad = schema.len % 2
@@ -1798,7 +1798,7 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             ``decode_udp_ports`` tries the lower port, then the higher.
 
         """
-        if engine_verdict(MIMIC_RULES.next_port) == 'lower':
+        if engine_verdict(MIMIC_RULES.next_port) == Verdict.LOWER:
             return _wireshark_port(ports, cls.__proto__.keys() | cls.__dstport__.keys())
         return ports[1] if ports[1] in cls.__dstport__ else super()._next_layer_port(ports)
 
@@ -1818,7 +1818,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             :attr:`__proto__`.
 
         """
-        if port in cls.__dstport__ and (engine_verdict(MIMIC_RULES.next_registry) == 'either' or port == ports[1]):
+        if port in cls.__dstport__ \
+            and (engine_verdict(MIMIC_RULES.next_registry) == Verdict.EITHER or port == ports[1]):
             return cls.__dstport__
         return cls.__proto__
 

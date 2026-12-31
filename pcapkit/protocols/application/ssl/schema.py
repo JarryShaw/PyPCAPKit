@@ -40,7 +40,7 @@ from pcapkit.protocols.application.ssl.const import (_ECH_CONFIG_VERSION, _ECH_C
 from pcapkit.protocols.application.ssl.mimic import (_SCAPY_MESSAGES, _WIRESHARK_MESSAGES,
                                                      MIMIC_RULES)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 
 __all__ = [
     'Extension', 'UnknownExtension', 'Empty', 'Opaque8', 'Opaque16', 'Opaque24',
@@ -216,10 +216,10 @@ class _Structures:
 
         """
         structure = engine_verdict(MIMIC_RULES.extension_structure, dtls)
-        if structure == 'case':
+        if structure == Verdict.CASE:
             table = self.wireshark if not dtls or self.wireshark_dtls is None else self.wireshark_dtls
             return table.get(int(msg_type))
-        if structure == 'class':
+        if structure == Verdict.CLASS:
             layout = self.scapy.get(int(msg_type))
             return layout if layout is None or length is None else self.scapy_lengths.get(length, layout)
         if self.dtls_only and not dtls or self.tls_only and dtls:
@@ -237,7 +237,7 @@ class _Structures:
             record TLS's, and the type's Scapy class reads such a body as empty.
 
         """
-        return self.scapy_empty and engine_verdict(MIMIC_RULES.extension_structure, dtls) == 'class'
+        return self.scapy_empty and engine_verdict(MIMIC_RULES.extension_structure, dtls) == Verdict.CLASS
 
     def omitted(self, msg_type: 'Enum_HandshakeType | int', *, dtls: 'bool') -> 'bool':
         """Whether a body of no octets is :class:`Empty` in ``msg_type``, its structure omitted.
@@ -251,7 +251,7 @@ class _Structures:
             ``rfc``, rather than an engine's table.
 
         """
-        if engine_verdict(MIMIC_RULES.extension_structure, dtls) in ('case', 'class'):
+        if engine_verdict(MIMIC_RULES.extension_structure, dtls) in (Verdict.CASE, Verdict.CLASS):
             return False
         return int(msg_type) in self.omittable
 

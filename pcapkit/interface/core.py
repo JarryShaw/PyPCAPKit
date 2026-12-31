@@ -11,6 +11,7 @@ macros, which wrap the classes of :mod:`pcapkit.foundation`.
 import sys
 from typing import TYPE_CHECKING, cast
 
+from pcapkit.foundation.engines.engine import ExtractorEngine
 from pcapkit.foundation.extraction import Extractor
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.utilities.exceptions import RegistryError
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     # NOTE: runtime names are imported apart from guard-only ones, since a failed
     # import strands every name after it in the documentation build (#4328).
-    from pcapkit.foundation.extraction import Engines, Protocols, VerboseHandler
+    from pcapkit.foundation.extraction import Protocols, VerboseHandler
     from pcapkit.foundation.extraction import Layers  # isort: skip
     from pcapkit.foundation.options import (DumpOptions, ReassemblyOptions, StreamOptions,
                                             TraceFlowOptions)
@@ -54,19 +55,20 @@ APP = 'application'
 # extraction engines
 #
 # NOTE: a third-party value is the engine's key in ``Extractor.__engine__``, not
-# its display name; an unknown key only warns and falls back to ``'default'``.
-DPKT = 'dpkt'
-Scapy = 'scapy'
-PCAPKit = 'default'
-PyShark = 'pyshark'
-PyPCAP = 'pypcap'
-PCAP_CT = 'pcap_ct'
-PyPCAPFile = 'pypcapfile'
+# its display name; an unknown key only warns and falls back to ``'default'``. Each
+# is an ``ExtractorEngine`` member (#4368).
+DPKT = ExtractorEngine.DPKT
+Scapy = ExtractorEngine.SCAPY
+PCAPKit = ExtractorEngine.DEFAULT
+PyShark = ExtractorEngine.PYSHARK
+PyPCAP = ExtractorEngine.PYPCAP
+PCAP_CT = ExtractorEngine.PCAP_CT
+PyPCAPFile = ExtractorEngine.PYPCAPFILE
 
 
 def extract(fin: 'str | IO[bytes]', *,
             dump: 'Optional[DumpOptions]' = None,
-            engine: 'Engines' = 'default',
+            engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
             layer: 'Optional[Layers | Type[ProtocolBase]]' = None,
             protocol: 'Optional[Protocols]' = None,
             context: 'Optional[ContextRegistry | ProtocolContext | Mapping[str, ProtocolContext] | Iterable[ProtocolContext]]' = None,  # pylint: disable=line-too-long
@@ -147,6 +149,14 @@ def extract(fin: 'str | IO[bytes]', *,
        Takes exactly the parameters of
        :class:`~pcapkit.foundation.extraction.Extractor`, whose 1.7.0 note
        lists what is grouped and what is removed (:issue:`2836`).
+
+    .. versionchanged:: 1.13.0
+
+       ``engine`` is typed as an
+       :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member and
+       defaults to :attr:`ExtractorEngine.DEFAULT
+       <pcapkit.foundation.engines.engine.ExtractorEngine.DEFAULT>`; a
+       :class:`str` is still taken and converted (:issue:`4368`).
 
     """
     return Extractor(fin, dump=dump, engine=engine, layer=layer, protocol=protocol, context=context,

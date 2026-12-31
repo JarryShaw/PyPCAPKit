@@ -10,7 +10,8 @@ tables for DCCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 """
 from pcapkit.const.dccp.option import Option as Enum_Option
 from pcapkit.protocols.transport.dccp.const import OPTION_LENGTHS
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -22,6 +23,6 @@ __all__ = ['MIMIC_RULES']
 #: Reserved field set silently (``'reserved'``), as the hidden ``dccp.res1``, ``dccp.res2`` and
 #: ``dccp.ack_res`` (:issue:`4323`).
 MIMIC_RULES = RuleSet(
-    Rule(Enum_Option.NDP_Count, 'wireshark', (OPTION_LENGTHS[Enum_Option.NDP_Count], True, (), (2,))),
-    Rule('reserved', 'wireshark', 'accept'),
+    Rule(Enum_Option.NDP_Count, MimicEngine.WIRESHARK, (OPTION_LENGTHS[Enum_Option.NDP_Count], True, (), (2,))),
+    Rule('reserved', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

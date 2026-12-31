@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.rip.const import RIP_ENTRY_LENGTH, RIP_HEADER_LENGTH
 from pcapkit.protocols.application.rip.mimic import _wireshark_throws
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.utilities.conformance import Site
@@ -58,11 +59,11 @@ def _wireshark_flags(alias: 'str', data: 'bytes', total: 'int') -> 'list[tuple[s
 #: :class:`~pcapkit.protocols.application.ripng.protocol.RIPng` checks. DPKT and
 #: Scapy, left out, are as unset, as its Mimic Mode table says.
 MIMIC_RULES = RuleSet(
-    Rule('reserved', 'wireshark', 'accept'),
-    Rule('prefix_len', 'wireshark', 'accept'),
-    Rule('metric', 'wireshark', 'accept'),
-    Rule('next_hop', 'wireshark', 'accept'),
+    Rule('reserved', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('prefix_len', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('metric', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('next_hop', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # Given a message's alias, its octets captured and its octets on the wire, what ``dissect_ripng``
     # flags reading it.
-    Rule('replay', 'wireshark', _wireshark_flags),
+    Rule('replay', MimicEngine.WIRESHARK, _wireshark_flags),
 )

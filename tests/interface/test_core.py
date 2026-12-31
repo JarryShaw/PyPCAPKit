@@ -94,6 +94,7 @@ class InterfaceCoreTests(unittest.TestCase):
         isolate_modules(self)
 
     def _load_module(self):
+        import enum
         import sys
         import types
 
@@ -137,6 +138,12 @@ class InterfaceCoreTests(unittest.TestCase):
 
         foundation_extraction.Extractor = Extractor
         sys.modules['pcapkit.foundation.extraction'] = foundation_extraction
+
+        # NOTE: the ``engine=`` names the macros are bound to (#4368).
+        foundation_engine = types.ModuleType('pcapkit.foundation.engines.engine')
+        foundation_engine.ExtractorEngine = enum.StrEnum('ExtractorEngine', [(name.upper(), name) for name in (
+            'default', 'pcapkit', 'dpkt', 'scapy', 'pyshark', 'pypcap', 'pcap_ct', 'pypcapfile')])
+        sys.modules['pcapkit.foundation.engines.engine'] = foundation_engine
 
         # NOTE: the options classes ``pcapkit.interface`` re-exports (#2836).
         foundation_options = types.ModuleType('pcapkit.foundation.options')

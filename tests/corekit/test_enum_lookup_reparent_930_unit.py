@@ -578,9 +578,14 @@ class ZeroRemainOutsideEnumLookupTests(unittest.TestCase):
     def test_zero_enumerations_remain_outside_the_hierarchy(self) -> None:
         from pcapkit.corekit.enum import EnumLookup
 
+        # #4368's carve-out, which the registry-protocol page lists by name: utilities may not
+        # import corekit (#1735), and none of the five needs the base.
+        carve_out = ['pcapkit.foundation.engines.engine.ExtractorEngine', 'pcapkit.utilities.config.MimicEngine',
+                     'pcapkit.utilities.conformance.MimicVerdict', 'pcapkit.utilities.conformance.ReportVerdict',
+                     'pcapkit.utilities.conformance.Verdict']
         outside = [name for cls, name in self._every_enum().items()
                   if not issubclass(cls, EnumLookup)]
-        self.assertEqual(outside, [], f'still outside EnumLookup: {sorted(outside)}')
+        self.assertEqual(sorted(outside), carve_out, f'still outside EnumLookup: {sorted(outside)}')
 
     @staticmethod
     def _every_enum() -> 'dict[type, str]':

@@ -9,7 +9,8 @@ tables for SSH, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 
 """
 from pcapkit.protocols.application.ssh.const import _WIRESHARK_PACKET_LENGTH_MAX
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -20,7 +21,8 @@ __all__ = ['MIMIC_RULES']
 #: ``SSH`` (:file:`scapy/layers/ssh.py`) read silently a layer breaking a rule,
 #: and Wireshark flags an overly large packet length. DPKT does not dissect SSH.
 MIMIC_RULES = RuleSet(
-    Rule('ssh', ('wireshark', 'scapy'), 'accept'),
+    Rule('ssh', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A length RFC 4253 allows and Wireshark flags, warned of and built (#3354).
-    Rule('packet_length', 'wireshark', 'flag', when=lambda length: length >= _WIRESHARK_PACKET_LENGTH_MAX),
+    Rule('packet_length', MimicEngine.WIRESHARK, Verdict.FLAG,
+         when=lambda length: length >= _WIRESHARK_PACKET_LENGTH_MAX),
 )

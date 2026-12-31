@@ -66,7 +66,7 @@ from pcapkit.protocols.internet.igmpv3.schema import IGMPv3 as Schema_IGMPv3
 from pcapkit.protocols.internet.igmpv3.schema import Query as Schema_Query
 from pcapkit.protocols.internet.igmpv3.schema import QueryExtension as Schema_QueryExtension
 from pcapkit.protocols.internet.igmpv3.schema import Report as Schema_Report
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -76,7 +76,6 @@ if TYPE_CHECKING:
 
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['IGMPv3']
 
@@ -397,7 +396,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         field = b'\x00\x00' if checksum is None else self._make_octets(checksum, size=2, name='checksum')
         # NOTE: A sender includes no octets past a Query's sources or a Report's last Group Record, which a receiver
         # ignores, so a parse and a rebuild keep them (RFC 3376 sections 4.1.10 and 4.2.11, #3452).
-        refused = constructing.get() == 'fields' and engine_verdict(MIMIC_RULES.additional_data) != 'accept'
+        refused = constructing.get() == 'fields' and engine_verdict(MIMIC_RULES.additional_data) != Verdict.ACCEPT
         if type_value == Enum_Type.IGMPv3_Membership_Report:
             record_list = []  # type: list[Schema_GroupRecord]
             for index, record in enumerate(() if records is None else records):
@@ -605,7 +604,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # NOTE: Past the 8 octets ahead of the records, as short of the message's end the capture cut it;
         # otherwise a Report the capture cut, or one on its own, stays a short read (#2880).
         verdict = engine_verdict(MIMIC_RULES.past, 8 + end > length)  # type: Optional[Verdict]
-        if verdict == 'refuse' or not cut:
+        if verdict == Verdict.REFUSE or not cut:
             report(message, verdict=verdict)
 
     def _make_group_record(self, record: 'Optional[Data_GroupRecord]' = None, *,  # pylint: disable=unused-argument
@@ -670,7 +669,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # NOTE: A sender includes no Auxiliary Data and a receiver ignores it, so a parse and a rebuild keep it as read
         # (RFC 3376 section 4.2.10, #3458, #3487); under Wireshark a construction builds the words counted, as made.
         layout = engine_verdict(MIMIC_RULES.aux_data)  # type: Optional[str]
-        fresh = constructing.get() == 'fields' and layout != 'absent'
+        fresh = constructing.get() == 'fields' and layout != Verdict.ABSENT
         if record is not None:
             record_type, aux_data_len, num_sources = record.record_type, record.aux_data_len, record.num_sources
             multicast_address, sources, aux_data = record.multicast_address, record.sources, record.aux_data
@@ -679,7 +678,7 @@ class IGMPv3(IGMPBase[Data_IGMPv3, Schema_IGMPv3],
         # NOTE: Its octet holds no more words, given or of ``aux_data``, which Scapy 2.8.0 refuses too.
         words = self._make_uint(len(aux_data) // 4 if aux_data_len is None else aux_data_len,
                                 bits=8, name='aux_data_len')
-        if fresh and layout != 'filled' and (words or aux_data):
+        if fresh and layout != Verdict.FILLED and (words or aux_data):
             raise ProtocolError(f'{self.alias}: auxiliary data: {words!r} word(s) counted and {len(aux_data)} '
                                 'octet(s) given in a group record')
         if fresh:

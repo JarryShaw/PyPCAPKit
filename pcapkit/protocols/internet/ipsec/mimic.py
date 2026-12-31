@@ -9,7 +9,8 @@ tables shared by the IPsec family, AH and ESP, which
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -20,5 +21,5 @@ MIMIC_RULES = RuleSet(
     # The high-order 32 bits of an Extended Sequence Number, which Scapy's ``AuthAlgo.verify`` and
     # ``SecurityAssociation._decrypt_esp`` and ``_encrypt_esp`` (scapy/layers/ipsec.py) take as their
     # SA's ``esn`` for every packet, a construction given none included (#3265).
-    Rule('esn', 'scapy', 'as_is'),
+    Rule('esn', MimicEngine.SCAPY, Verdict.AS_IS),
 )

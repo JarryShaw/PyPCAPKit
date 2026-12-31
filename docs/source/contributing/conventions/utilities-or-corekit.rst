@@ -306,7 +306,8 @@ reads no engine: a helper there takes the verdict its caller asks of the caller'
 ``length_site`` its schema names from that module (:issue:`4356`).
 :file:`tests/project/test_mimic_placement_4338_unit.py` fails on a read of ``MIMIC``, as
 an attribute, through ``getattr`` or imported from
-:mod:`pcapkit.utilities.config`, an engine name or a ``_mimic_*``, ``_wireshark_*``,
+:mod:`pcapkit.utilities.config`, an engine name, as a string or a
+:class:`~pcapkit.utilities.config.MimicEngine` member, or a ``_mimic_*``, ``_wireshark_*``,
 ``_scapy_*`` or ``*_like_scapy`` function outside a ``mimic`` module, on a runtime
 ``schema`` import or a ``report`` call inside one, and on a ``*_length_mimic`` function
 in either, but at a site its allowlist holds, which only shrinks.

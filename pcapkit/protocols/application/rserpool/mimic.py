@@ -8,7 +8,8 @@ tables for RSerPool, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -19,5 +20,5 @@ __all__ = ['MIMIC_RULES']
 #: none of the rules, and neither DPKT nor Scapy dissects ASAP or ENRP
 #: (:ref:`mimic-mode-rserpool`).
 MIMIC_RULES = RuleSet(
-    Rule('rserpool', 'wireshark', 'accept'),
+    Rule('rserpool', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

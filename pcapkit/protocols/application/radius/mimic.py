@@ -9,7 +9,8 @@ and the engine facts their records read.
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES', 'RADIUS_WIRESHARK_MINIMUM', 'RADIUS_WIRESHARK_CODES']
 
@@ -84,16 +85,16 @@ def _wireshark_value(name: 'object', data: 'bytes') -> 'bool':
 #: Length on the wire; DPKT's ``UDP`` dispatches no port to its ``RADIUS``
 #: (:ref:`mimic-mode-radius`).
 MIMIC_RULES = RuleSet(
-    Rule('wire', 'scapy', 'accept'),
+    Rule('wire', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A Length past the octets there are, which Scapy reads as a cut there, reading the attributes
     # from those octets, so the fields past it do not warn of an overrun.
-    Rule('cut', 'scapy', 'accept'),
-    Rule('length', 'wireshark', 'refuse'),
-    Rule('length', 'scapy', 'accept'),
-    Rule('code', 'scapy', 'accept'),
-    Rule('code', 'wireshark', 'accept', when=_wireshark_code),
-    Rule('code', 'wireshark', 'refuse'),
-    Rule('value', 'scapy', 'accept'),
-    Rule('value', 'wireshark', 'accept', when=_wireshark_value),
-    Rule('rule', ('wireshark', 'scapy'), 'accept'),
+    Rule('cut', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('length', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('code', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('code', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_code),
+    Rule('code', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('value', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('value', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_value),
+    Rule('rule', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

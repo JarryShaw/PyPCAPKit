@@ -61,7 +61,7 @@ from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
@@ -289,7 +289,7 @@ class AHAssociation:
             raise ProtocolError(f'AH: invalid sequence number: {seq!r} does not fit in 32 bits')
         if not self.esn:
             return seq
-        if engine_verdict(MIMIC_RULES.esn) == 'as_is':
+        if engine_verdict(MIMIC_RULES.esn) == Verdict.AS_IS:
             return (self.seqh << 32) | seq
         return extend_sequence(seq, top=self.__seq__, window=self.window)
 

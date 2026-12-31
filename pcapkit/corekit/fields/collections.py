@@ -12,7 +12,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.conditional import _present
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import Verdict, engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
 
@@ -24,7 +24,7 @@ __all__ = [
 if TYPE_CHECKING:
     from collections import defaultdict
     from enum import IntEnum as StdlibEnum
-    from typing import IO, Any, Callable, Literal, Optional, Self, Type
+    from typing import IO, Any, Callable, Optional, Self, Type
 
     from aenum import IntEnum as AenumEnum
 
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
     #: How an engine frames and reports an option whose Length disagrees with
     #: its fields, as the verdict at an :class:`OptionField`'s ``length_site``.
-    LengthMimic = Optional[Literal['accept', 'fields', 'fields-flagged', 'refuse']]
+    LengthMimic = Optional[Verdict]
 
 _TL = TypeVar('_TL', 'Schema', 'FieldBase', 'bytes')
 _TS = TypeVar('_TS', bound='Schema')
@@ -1053,14 +1053,14 @@ class OptionField(ListField, Generic[_TS]):
         # NOTE: An engine that frames the option by its fields reads the next one where they end, and a
         # rebuild writes the Length back through ``declared_octets`` (#3296).
         mimic = engine_verdict(self._length_site, option, mismatch)
-        if mimic == 'fields' or mimic == 'fields-flagged':  # pylint: disable=consider-using-in
+        if mimic == Verdict.FIELDS or mimic == Verdict.FIELDS_FLAGGED:  # pylint: disable=consider-using-in
             if past:
                 return option
             if read > length:
                 raise ProtocolError(f'Field {self.name} has an option whose fields run past its area: '
                                     f'{where} reads {read} octet(s), with {length} left')
             option.__dict__['__fields_framed__'] = True
-            if mimic == 'fields-flagged':
+            if mimic == Verdict.FIELDS_FLAGGED:
                 nonconforming(message)
             return option
 
@@ -1147,7 +1147,7 @@ class OptionField(ListField, Generic[_TS]):
 
         fields = self._fields_sized(schema, packet, zeros)
         message = None  # type: Optional[str]
-        mimic = None  # type: Optional[Literal['accept', 'refuse']]
+        mimic = None  # type: Optional[Verdict]
         if fields is not None:
             message = (f'Field {self.name} has an option whose Length disagrees with its fields: {where} declares '
                        f'{declared} octet(s), ' + (f'more than its fields take ({fields})' if declared > fields
@@ -1156,9 +1156,9 @@ class OptionField(ListField, Generic[_TS]):
             # area, which the whole packet holds; and one framing it by them writes back what they read (#3296).
             mismatch = self._length_mismatch(declared, fields, fields > length + self._data_after, length)
             engine = engine_verdict(self._length_site, option, mismatch)
-            if engine == 'fields' or engine == 'fields-flagged':  # pylint: disable=consider-using-in
+            if engine == Verdict.FIELDS or engine == Verdict.FIELDS_FLAGGED:  # pylint: disable=consider-using-in
                 option.__dict__['__fields_framed__'] = True
-                if engine == 'fields-flagged':
+                if engine == Verdict.FIELDS_FLAGGED:
                     nonconforming(message)
                 return option
             mimic = engine

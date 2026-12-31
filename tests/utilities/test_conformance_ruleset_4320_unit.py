@@ -157,11 +157,13 @@ class ReprTests(_Case):
         self.assertEqual(tuple(self.table), self.rules)
         extended = self.RuleSet(*self.table, self.Rule('other', 'dpkt', 'accept'))
         self.assertEqual(extended.other.verdict('dpkt'), 'accept')
-        self.assertIs(extended.tlv_type.verdict('scapy'), 'accept')
+        # NOTE: a record holds a ``Verdict`` member, which equals its string (#4368).
+        self.assertIs(extended.tlv_type.verdict('scapy'), self.table.tlv_type.verdict('scapy'))
 
     def test_repr(self) -> 'None':
         rule = self.Rule('a', 'wireshark', 'accept')
-        text = "Rule(site='a', engines=('wireshark',), verdict='accept', when=None)"
+        text = ("Rule(site='a', engines=(<MimicEngine.WIRESHARK: 'wireshark'>,), verdict=<Verdict.ACCEPT: 'accept'>, "
+                'when=None)')
         self.assertEqual(repr(self.RuleSet(rule, empty=('fid',))), f"RuleSet({text}, empty=('fid',))")
         self.assertEqual(repr(self.RuleSet(rule)), f'RuleSet({text})')
         self.assertEqual(repr(self.RuleSet(rule).a), f"Site('a', {text})")

@@ -87,7 +87,7 @@ from pcapkit.protocols.application.bgp.data import Update as Data_Update
 from pcapkit.protocols.application.bgp.mimic import MIMIC_RULES
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import Verdict, anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -105,7 +105,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.bgpv4.data import BGPv4 as Data_BGPv4
     from pcapkit.protocols.application.bgpv4.schema import BGPv4 as Schema_BGPv4
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.utilities.conformance import Site, Verdict
+    from pcapkit.utilities.conformance import Site
 
 __all__ = ['BGP', 'BGPContext']
 
@@ -766,7 +766,7 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
                                                                       what='[Type 2] path attributes'))
         # NOTE: Wireshark reads the UPDATE as BGP-4 lays it out, the path attributes as withdrawn routes (#4214).
         verdict = engine_verdict(MIMIC_RULES.update, data)  # type: Optional[Verdict]
-        how = 'flagged' if verdict == 'flag' else 'read past the message'
+        how = 'flagged' if verdict == Verdict.FLAG else 'read past the message'
         report(f"{self.alias}: [Type 2] {how}, as Wireshark reads the UPDATE as BGP-4's", refused=None, verdict=verdict)
 
         rest = data[2 + total:]

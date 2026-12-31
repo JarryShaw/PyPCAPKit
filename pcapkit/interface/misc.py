@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, cast
 
 from pcapkit.corekit.infoclass import Info, info_final
 from pcapkit.foundation.engines.dpkt import DPKT as DPKT_Engine
+from pcapkit.foundation.engines.engine import ExtractorEngine
 from pcapkit.foundation.engines.pcap import PCAP as PCAP_Engine
 from pcapkit.foundation.engines.pcapng import PCAPNG as PCAPNG_Engine
 from pcapkit.foundation.engines.pypcapfile import PyPCAPFile as PyPCAPFile_Engine
@@ -23,7 +24,7 @@ from pcapkit.utilities.exceptions import FormatError, stacklevel
 from pcapkit.utilities.warnings import EngineWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Literal, Optional
+    from typing import Any, Callable, Optional
 
     from pcapkit.foundation.extraction import Packet, VerboseHandler
     from pcapkit.foundation.reassembly.tcp.data import Packet as TCP_Data
@@ -33,10 +34,6 @@ if TYPE_CHECKING:
     #: open ``...`` parameter list, which lets both call shapes type-check.
     ReassemblyAdapter = Callable[..., 'Optional[TCP_Data]']
 
-    # NOTE: this alias duplicates the one in ``pcapkit.foundation.extraction``;
-    # each copy needs updating when a new engine lands.
-    Engines = Literal['default', 'pcapkit', 'dpkt', 'scapy', 'pyshark', 'pypcap', 'pcap_ct',
-                      'pypcapfile']
 
 __all__ = ['follow_tcp_stream']
 
@@ -61,7 +58,7 @@ class Stream(Info):
 
 
 def follow_tcp_stream(fin: 'str', *, verbose: 'bool | VerboseHandler' = False,  # Extractor options
-                      engine: 'Engines' = 'default',
+                      engine: 'ExtractorEngine' = ExtractorEngine.DEFAULT,
                       traceflow: 'Optional[TraceFlowOptions]' = None) -> 'tuple[Stream, ...]':  # TraceFlow options
     """Follow TCP streams.
 
@@ -103,6 +100,14 @@ def follow_tcp_stream(fin: 'str', *, verbose: 'bool | VerboseHandler' = False,  
        :class:`~pcapkit.foundation.extraction.Extractor`, so ``engine`` defaults
        to ``'default'``, where :data:`None` stood for it (:issue:`2837`).
 
+    .. versionchanged:: 1.13.0
+
+       ``engine`` is typed as an
+       :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` member and
+       defaults to :attr:`ExtractorEngine.DEFAULT
+       <pcapkit.foundation.engines.engine.ExtractorEngine.DEFAULT>`; a
+       :class:`str` is still taken and converted (:issue:`4368`).
+
     """
     if traceflow is None:
         traceflow = TraceFlowOptions(protocols=['tcp'])
@@ -111,10 +116,11 @@ def follow_tcp_stream(fin: 'str', *, verbose: 'bool | VerboseHandler' = False,  
 
     # NOTE: PyShark has no TCP reassembly adapter, and PyPCAP and PCAP_CT disable
     # TCP flow tracing, so none of them can follow a stream.
-    if isinstance(engine, str) and engine.lower() in ('pyshark', 'pypcap', 'pcap_ct'):
-        warn(f'unsupported extraction engine: {engine!r}; using default engine instead',
+    if isinstance(engine, str) and ExtractorEngine.lookup(engine) in (
+            ExtractorEngine.PYSHARK, ExtractorEngine.PYPCAP, ExtractorEngine.PCAP_CT):
+        warn(f'unsupported extraction engine: {str(engine)!r}; using default engine instead',
              EngineWarning, stacklevel=stacklevel())
-        engine = 'default'
+        engine = ExtractorEngine.DEFAULT
 
     extraction = Extractor(fin, verbose=verbose, engine=engine,
                            traceflow=traceflow)  # type: ignore[var-annotated]

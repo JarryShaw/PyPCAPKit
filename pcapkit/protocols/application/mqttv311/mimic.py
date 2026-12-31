@@ -8,7 +8,8 @@ tables for MQTTv311, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES', 'MQTTV311_MIMIC_ACCEPT']
 
@@ -22,10 +23,10 @@ __all__ = ['MIMIC_RULES', 'MQTTV311_MIMIC_ACCEPT']
 #:
 #:    Moved here from :mod:`pcapkit.protocols.application.mqttv311.const` (:issue:`4338`).
 MQTTV311_MIMIC_ACCEPT = {
-    'value': frozenset({'wireshark', 'scapy'}),
-    'empty': frozenset({'scapy'}),
-    'publish_qos': frozenset({'wireshark'}),
-    'variable_integer': frozenset({'wireshark', 'scapy'}),
+    'value': frozenset({MimicEngine.WIRESHARK, MimicEngine.SCAPY}),
+    'empty': frozenset({MimicEngine.SCAPY}),
+    'publish_qos': frozenset({MimicEngine.WIRESHARK}),
+    'variable_integer': frozenset({MimicEngine.WIRESHARK, MimicEngine.SCAPY}),
 }
 
 #: Each site's verdicts, as :func:`~pcapkit.utilities.conformance.engine_verdict` reads them:
@@ -36,5 +37,6 @@ MQTTV311_MIMIC_ACCEPT = {
 #: checks none but an empty topic, which ``ei_illegal_length`` flags; the ``MQTT`` layers of
 #: :file:`scapy/contrib/mqtt.py` check none and read a PUBLISH packet of QoS 3 with no Packet
 #: Identifier; and DPKT has no MQTT layer.
-MIMIC_RULES = RuleSet(*(Rule(site, engines, 'accept') for site, engines in MQTTV311_MIMIC_ACCEPT.items() if engines),
+MIMIC_RULES = RuleSet(*(Rule(site, engines, Verdict.ACCEPT)
+                        for site, engines in MQTTV311_MIMIC_ACCEPT.items() if engines),
                             empty=(site for site, engines in MQTTV311_MIMIC_ACCEPT.items() if not engines))

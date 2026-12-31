@@ -24,12 +24,13 @@ the header schema framework in :mod:`pcapkit.protocols.schema`; see
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.const.domain_name import NAME_LIMIT, POINTER_LIMIT
+from pcapkit.utilities.conformance import Verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
 __all__ = ['read_name', 'read_compressed_name', 'make_name', 'name_to_text', 'text_to_labels', 'name_length']
 
 if TYPE_CHECKING:
-    from typing import Callable, Literal, Optional, Sequence, Type, TypeVar
+    from typing import Callable, Optional, Sequence, Type, TypeVar
 
     from pcapkit.corekit.infoclass import Info
 
@@ -109,7 +110,7 @@ def read_name(data: 'bytes', pos: 'int', *, compression: 'bool' = True,
 
 
 def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias: 'str' = 'DNS',
-                         verdict: 'Literal["expand"] | None' = None) -> 'tuple[_N, int]':
+                         verdict: 'Verdict | None' = None) -> 'tuple[_N, int]':
     """Read the domain name at ``pos`` in ``data`` where compression may end it, as DNS and DHCP's
     Domain Search option (:rfc:`3397#section-2`) write it.
 
@@ -151,7 +152,7 @@ def read_compressed_name(data: 'bytes', pos: 'int', model: 'Type[_N]', *, alias:
 
     """
     forward = []  # type: list[tuple[int, int]]
-    expand = verdict == 'expand'
+    expand = verdict == Verdict.EXPAND
 
     def follow(offset: 'int', target: 'int') -> 'bool':
         if target > offset:

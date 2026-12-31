@@ -8,7 +8,8 @@ tables for L2TPv3, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -20,6 +21,6 @@ __all__ = ['MIMIC_RULES']
 #: (:file:`dissectors/packet-l2tp.c`), and DPKT and Scapy are as unset
 #: (:ref:`mimic-mode-l2tpv3`).
 MIMIC_RULES = RuleSet(
-    Rule('control_bits', 'wireshark', 'accept'),
-    Rule('session_id', 'wireshark', 'accept'),
+    Rule('control_bits', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('session_id', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

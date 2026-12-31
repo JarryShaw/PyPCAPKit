@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.bgpv2.message_type import MessageType as Enum_MessageType
 from pcapkit.protocols.application.bgp.const import BGP_MAX_LENGTH
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.protocols.application.bgpv4.protocol import BGPv4
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -52,7 +52,7 @@ def _wireshark_orfs(data: 'bytes') -> 'Verdict':
     offset = 0
     while offset < len(data):
         if offset + 4 > len(data):
-            return 'refuse'
+            return Verdict.REFUSE
         kind, size = data[offset + 1], int.from_bytes(data[offset + 2:offset + 4], 'big')
         offset += 4
         end = offset + size
@@ -60,7 +60,7 @@ def _wireshark_orfs(data: 'bytes') -> 'Verdict':
             flagged = True
         while kind in (0x40, 0x80) and offset < end:
             if offset >= len(data):
-                return 'refuse'
+                return Verdict.REFUSE
             action = data[offset] >> 6
             offset += 1
             if action == 2:
@@ -69,16 +69,16 @@ def _wireshark_orfs(data: 'bytes') -> 'Verdict':
                 flagged = True
                 continue
             if offset + 7 > len(data):
-                return 'refuse'
+                return Verdict.REFUSE
             length = data[offset + 6]
             if length > 32:
                 flagged = True
                 break
             offset += 7 + (length + 7) // 8
             if offset > len(data):
-                return 'refuse'
+                return Verdict.REFUSE
         offset = end
-    return 'flag' if flagged else 'accept'
+    return Verdict.FLAG if flagged else Verdict.ACCEPT
 
 
 def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
@@ -107,10 +107,10 @@ def _mimic_bgp_message(reader: 'BGPv4', type_: 'int', length: 'int', data: 'byte
         _mimic_bgp_items  # pylint: disable=import-outside-toplevel
 
     if type_ == 6:
-        return 'flag' if length > BGP_MAX_LENGTH else _mimic_bgp_items(reader, data, 3)
+        return Verdict.FLAG if length > BGP_MAX_LENGTH else _mimic_bgp_items(reader, data, 3)
     if type_ in (5, 128):
-        return 'refuse' if len(data) < 4 else _wireshark_orfs(data[4:])
-    return 'accept'
+        return Verdict.REFUSE if len(data) < 4 else _wireshark_orfs(data[4:])
+    return Verdict.ACCEPT
 
 
 def _wireshark_classful_message(type_: 'int', length: 'int', data: 'bytes') -> 'Verdict':
@@ -155,23 +155,23 @@ def _wireshark_classful_update(data: 'bytes') -> 'Verdict':
 #: and DPKT's ``TCP`` dispatches no port to its ``BGP`` (:ref:`mimic-mode-bgp`).
 MIMIC_RULES = RuleSet(
     # A Marker not all ones: an OPEN's (RFC 1163 and RFC 1267, section 4.1), and another's.
-    Rule('marker', 'scapy', 'refuse'),
-    Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),
-    Rule('marker', 'wireshark', 'refuse'),
-    Rule('classful_marker', 'scapy', 'refuse'),
-    Rule('classful_marker', 'wireshark', 'flag', when=_wireshark_marker),
-    Rule('classful_marker', 'wireshark', 'refuse'),
+    Rule('marker', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('marker', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_marker),
+    Rule('marker', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('classful_marker', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('classful_marker', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_marker),
+    Rule('classful_marker', MimicEngine.WIRESHARK, Verdict.REFUSE),
     # A Type the RFCs do not assign.
-    Rule('type', 'wireshark', _wireshark_classful_message),
-    Rule('type', 'scapy', _scapy_classful_message),
+    Rule('type', MimicEngine.WIRESHARK, _wireshark_classful_message),
+    Rule('type', MimicEngine.SCAPY, _scapy_classful_message),
     # A Length over 4096, a KEEPALIVE's other than 19, or an UPDATE's below 37 (section 6.1).
-    Rule('length', 'scapy', 'accept'),
-    Rule('length', 'wireshark', 'flag', when=_wireshark_classful_length),
-    Rule('length', 'wireshark', 'accept'),
+    Rule('length', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_classful_length),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A message short of BGP-4's layout, which both engines read it by and throw past.
-    Rule('short', ('wireshark', 'scapy'), 'refuse'),
+    Rule('short', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.REFUSE),
     # An UPDATE, which Wireshark reads by BGP-4's layout (RFC 1163 and RFC 1267, section 4.3).
-    Rule('update', 'wireshark', _wireshark_classful_update),
+    Rule('update', MimicEngine.WIRESHARK, _wireshark_classful_update),
     # Any other rule, which neither engine checks.
-    Rule('rule', ('wireshark', 'scapy'), 'accept'),
+    Rule('rule', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

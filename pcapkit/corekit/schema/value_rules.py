@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.fields.field import FieldBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
+    from pcapkit.utilities.conformance import ReportVerdict, Verdict
 
 __all__ = ['MustBeZero', 'must_be_zero', 'check_rules']
 
@@ -166,7 +166,7 @@ def _holds(field: 'FieldBase', schema: 'Schema') -> 'bool':
     return True
 
 
-def check_rules(schema: 'Schema', *, alias: 'str', verdict: 'Optional[Verdict]' = None,
+def check_rules(schema: 'Schema', *, alias: 'str', verdict: 'Optional[ReportVerdict | Verdict]' = None,
                 tag: 'str' = '') -> 'None':
     """Report the reserved bits a schema's fields hold set, as their rules declare them.
 

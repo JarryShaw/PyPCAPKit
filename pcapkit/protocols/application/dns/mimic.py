@@ -10,7 +10,8 @@ tables for DNS, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 """
 from pcapkit.corekit.const.domain_name import NAME_LIMIT
 from pcapkit.corekit.schema.domain_name import name_length
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -35,12 +36,12 @@ def _dpkt_name_length(size: 'int') -> 'bool':
 #: :func:`~pcapkit.utilities.conformance.engine_verdict` reads them, and
 #: :ref:`mimic-mode-dns` lists (:issue:`4198`).
 MIMIC_RULES = RuleSet(
-    Rule('name_pointer', ('wireshark', 'scapy'), 'accept'),
-    Rule('name_pointer', 'dpkt', 'refuse'),
-    Rule('name_length', ('wireshark', 'scapy'), 'accept'),
-    Rule('name_length', 'dpkt', 'accept', when=_dpkt_name_length),
-    Rule('name_length', 'dpkt', 'refuse'),
+    Rule('name_pointer', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('name_pointer', MimicEngine.DPKT, Verdict.REFUSE),
+    Rule('name_length', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('name_length', MimicEngine.DPKT, Verdict.ACCEPT, when=_dpkt_name_length),
+    Rule('name_length', MimicEngine.DPKT, Verdict.REFUSE),
     # A name ``expand_dns_name`` reads, which takes a pointer to 4 octets past its own first octet
     # as looping, and shows no text for that name nor for one over 255 octets.
-    Rule('name_text', 'wireshark', 'expand'),
+    Rule('name_text', MimicEngine.WIRESHARK, Verdict.EXPAND),
 )

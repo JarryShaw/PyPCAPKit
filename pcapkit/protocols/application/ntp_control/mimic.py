@@ -11,6 +11,7 @@ and the engine facts their records read.
 """
 from pcapkit.const.ntp.control_opcode import ControlOpcode as Enum_ControlOpcode
 from pcapkit.protocols.application.ntp.const import NTP_CONTROL_HEADER_LENGTH
+from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['MIMIC_RULES', 'NTP_WIRESHARK_CONTROL_ALIGN', 'NTP_WIRESHARK_AUTH_OPCODES']
@@ -55,5 +56,5 @@ def _wireshark_padding(count: 'int', response: 'bool', opcode: 'int') -> 'int': 
 #: Each site's verdicts, as :func:`~pcapkit.utilities.conformance.engine_verdict` reads them.
 MIMIC_RULES = RuleSet(
     # The octets of padding before an authenticator, given the message's Count, Response bit and Opcode.
-    Rule('padding', 'wireshark', _wireshark_padding, when=_wireshark_authenticated),
+    Rule('padding', MimicEngine.WIRESHARK, _wireshark_padding, when=_wireshark_authenticated),
 )

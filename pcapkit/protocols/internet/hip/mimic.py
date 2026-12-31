@@ -8,7 +8,8 @@ tables for HIP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -19,12 +20,12 @@ __all__ = ['MIMIC_RULES']
 #: Wireshark's ``dissect_hip_tlv`` (:file:`dissectors/packet-hip.c`) checks; ``'id_list_kept'`` lays such
 #: a list out (:ref:`mimic-mode-hip`).
 MIMIC_RULES = RuleSet(
-    Rule('cipher', 'wireshark', 'accept'),
-    Rule('id_list', 'wireshark', 'accept'),
+    Rule('cipher', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('id_list', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # The IDs of such a list past the limit, which ``dissect_hip_tlv`` lists among the rest.
-    Rule('id_list_kept', 'wireshark', 'whole'),
+    Rule('id_list_kept', MimicEngine.WIRESHARK, Verdict.WHOLE),
     # A parameter whose Length disagrees with its fields, as ``OptionField`` asks of it: read silently, as
     # ``dissect_hip_common`` steps over each parameter by its Length and ``dissect_hip_tlv`` checks that of
     # none the list reports (#3296).
-    Rule('parameter_length', 'wireshark', 'accept'),
+    Rule('parameter_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

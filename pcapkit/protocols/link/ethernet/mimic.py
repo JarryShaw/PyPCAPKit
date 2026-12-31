@@ -8,7 +8,8 @@ tables for Ethernet, which :func:`~pcapkit.utilities.conformance.engine_verdict`
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -21,5 +22,6 @@ __all__ = ['MIMIC_RULES']
 #: one as IPX (:file:`dpkt/ethernet.py`) (:ref:`mimic-mode-ethernet`,
 #: :issue:`4432`).
 MIMIC_RULES = RuleSet(
-    Rule('client_data', ('wireshark', 'dpkt'), 'ipx', when=lambda payload: payload[:2] == b'\xff\xff'),
+    Rule('client_data', (MimicEngine.WIRESHARK, MimicEngine.DPKT), Verdict.IPX,
+         when=lambda payload: payload[:2] == b'\xff\xff'),
 )

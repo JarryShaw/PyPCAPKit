@@ -10,7 +10,8 @@ tables for IPv4, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 """
 from pcapkit.const.ipv4.option_number import OptionNumber as Enum_OptionNumber
 from pcapkit.corekit.const.ip_header import IPV4_HEADER_LEN
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -50,26 +51,27 @@ def _scapy_ah_options(header: 'bytearray', immutable: 'set[int]') -> 'None':
 #: (``'ts_pointer'``), or inside an entry (``'ts_boundary'``); the rest choose a
 #: layout, as their comments say (:ref:`mimic-mode-ipv4`).
 MIMIC_RULES = RuleSet(
-    Rule('trailer', ('dpkt', 'scapy'), 'accept'),
-    Rule('tso', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('route_pointer', ('dpkt', 'scapy'), 'accept'),
-    Rule('route_boundary', ('dpkt', 'scapy'), 'accept'),
-    Rule('ts_pointer', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('ts_boundary', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('trailer', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('tso', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('route_pointer', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('route_boundary', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('ts_pointer', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('ts_boundary', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Total Length below the header but 0, whose payload Scapy 2.8.0's ``IP`` reads as the rest of
     # the data (#3361).
-    Rule('short_total_length', 'scapy', 'rest'),
+    Rule('short_total_length', MimicEngine.SCAPY, Verdict.REST),
     # A Total Length past the octets on the wire, which Wireshark flags against the framing length
     # (#3531, #3537).
-    Rule('framing', 'wireshark', 'framed'),
+    Rule('framing', MimicEngine.WIRESHARK, Verdict.FRAMED),
     # The header an Authentication Header's ICV covers, as Scapy's ``zero_mutable_fields`` gives it on
     # receipt (:ref:`mimic-mode-ah`).
-    Rule('ah_input', 'scapy', 'zero_mutable_fields'),
+    Rule('ah_input', MimicEngine.SCAPY, Verdict.ZERO_MUTABLE_FIELDS),
     # An option whose Length disagrees with its fields, as ``OptionField`` asks of it: Wireshark flags a long
     # one and refuses a short one, and Scapy frames one of fixed fields by them, but where they run past the
     # list, which leaves it the rest as ``Raw`` (#3296).
-    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.fields > mismatch.declared),
-    Rule('option_length', 'scapy', 'fields',
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
+         when=lambda option, mismatch: mismatch.fields > mismatch.declared),
+    Rule('option_length', MimicEngine.SCAPY, Verdict.FIELDS,
          when=lambda option, mismatch: mismatch.fields <= mismatch.left and option.type in _SCAPY_FIXED_OPTIONS),
-    Rule('option_length', ('dpkt', 'scapy'), 'accept'),
+    Rule('option_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

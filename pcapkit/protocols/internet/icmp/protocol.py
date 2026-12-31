@@ -137,7 +137,7 @@ from pcapkit.protocols.internet.icmp.schema import UnknownFMIPv4Option as Schema
 from pcapkit.protocols.internet.icmp.schema import UnknownObject as Schema_UnknownObject
 from pcapkit.protocols.internet.internet import Internet
 from pcapkit.protocols.protocol import _PT, _ST, _forwards_keywords
-from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -156,7 +156,7 @@ if TYPE_CHECKING:
     from pcapkit.protocols.internet.icmpv6.protocol import ICMPv6
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Site, Verdict
+    from pcapkit.utilities.conformance import Site
 
     ObjectParser = Callable[[Schema_ExtensionObject, NamedArg(int, 'message')], Optional[Data_ExtensionObject]]
     ObjectConstructor = Callable[[Enum_ExtensionClass, DefaultArg(Optional[Data_ExtensionObject]), KwArg(Any)],
@@ -2961,7 +2961,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
         if version != 2:
             report(f'{self.alias}: [TypeNo {message}] invalid extension version: {version}, not 2',
                    verdict=mimic)
-        undecoded = engine_verdict(MIMIC_RULES.extension_version, version) == 'undecoded'
+        undecoded = engine_verdict(MIMIC_RULES.extension_version, version) == Verdict.UNDECODED
         if reserved:
             report(f'{self.alias}: [TypeNo {message}] invalid extension reserved bits: {reserved:#05x}, not 0',
                    verdict=mimic)
@@ -3061,7 +3061,7 @@ class ICMP(VersionedBase[_PT, _ST], Internet[_PT, _ST], Generic[_PT, _ST]):  # p
             report(f'{self.alias}: [TypeNo {message}] invalid format: {len(excess)} trailing octet(s), short of an '
                    'extension object header', verdict=engine_verdict(MIMIC_RULES.extension_excess), structural=True)
         version = self._make_uint(version, bits=4, name='extension version')
-        undecoded = engine_verdict(MIMIC_RULES.extension_version, version) == 'undecoded'
+        undecoded = engine_verdict(MIMIC_RULES.extension_version, version) == Verdict.UNDECODED
         if not isinstance(data, (bytes, bytearray)):
             raise ProtocolError(f'{self.alias}: [TypeNo {message}] invalid extension data: {data!r}, not octets')
         if data and not undecoded:

@@ -24,7 +24,7 @@ from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.protocols.transport.sctp.mimic import MIMIC_RULES
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import Verdict, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -457,7 +457,7 @@ class PaddedOptionField(OptionField):
         fields = max(read, self._fields_length(option, packet, length))
         mismatch = self._length_mismatch(padded, fields, fields > read + self._data_after, length)
         mimic = engine_verdict(self._length_site, option, mismatch)
-        if mimic == 'fields':
+        if mimic == Verdict.FIELDS:
             option.__dict__['__fields_framed__'] = True
             return self._unpadded(file, option, schema, packet, offset, length)
 
@@ -623,7 +623,7 @@ class NestedOptionField(PaddedOptionField):
 
         # NOTE: An engine refusing the item keeps the list raw quietly, as its trial does, but on a construction.
         message, mimic = overrun
-        if mimic is None or (mimic == 'refuse' and constructing.get() == 'fields'):
+        if mimic is None or (mimic == Verdict.REFUSE and constructing.get() == 'fields'):
             nonconforming(message, mimic=mimic)
             return [_ReportedArea(data[:area])]
         return [data[:area]]

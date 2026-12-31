@@ -78,7 +78,8 @@ class RuleSetTests(unittest.TestCase):
         self.assertEqual(tuple(self.RuleSet(*rules)), rules)
         self.assertEqual(tuple(self.RuleSet(*self.RuleSet(*rules[:1]), rules[1])), rules)
         self.assertEqual(repr(self.RuleSet(rules[0])),
-                         "RuleSet(Rule(site='a', engines=('wireshark',), verdict='accept', when=None))")
+                         "RuleSet(Rule(site='a', engines=(<MimicEngine.WIRESHARK: 'wireshark'>,), "
+                         "verdict=<Verdict.ACCEPT: 'accept'>, when=None))")
 
     def test_no_engine_is_refused(self) -> 'None':
         for engines in ((), [], frozenset()):

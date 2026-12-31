@@ -219,7 +219,7 @@ from pcapkit.protocols.misc.pcapng.schema import declared_option, zigbee_key_hel
 from pcapkit.protocols.protocol import ProtocolBase
 from pcapkit.protocols.schema import Schema
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_length
 from pcapkit.utilities.datetime import fromtimestamp, totimestamp
 from pcapkit.utilities.exceptions import (BaseError, EnumValueError, FormatError, ProtocolError,
@@ -246,7 +246,6 @@ if TYPE_CHECKING:
     from pcapkit.foundation.engines.pcapng import Context
     from pcapkit.protocols.misc.pcapng.schema import Option as Schema_Option
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
 
     Packet = Union[Data_EnhancedPacketBlock, Data_SimplePacketBlock, Data_PacketBlock]
     Option = OrderedMultiDict[Enum_OptionType, Data_Option]
@@ -6668,7 +6667,7 @@ class PCAPNG(ProtocolBase[Data_PCAPNG, Schema_PCAPNG],
 
         # NOTE: The trailing copy grows as a C ``uint32_t`` does, so it cannot outgrow its field.
         trailer = int.from_bytes(octets[-4:], order)
-        if layout == 'read':
+        if layout == Verdict.READ:
             body, trailer = octets[8:-4], trailer + pad_length(trailer, 4)
         else:
             body, trailer = octets[8:declared - 4] + bytes(padded - declared), trailer + padded - declared

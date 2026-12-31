@@ -119,8 +119,21 @@ Easy to get wrong:
    Re-parenting every non-registry enumeration onto
    :class:`~pcapkit.corekit.enum.EnumLookup` was **phase 2** of
    :issue:`877`, and it is **complete**: the phase landed for every non-registry
-   enumeration. **No enumeration remains outside the hierarchy**, measured by a
-   runtime walk over both the :mod:`enum` and |aenum|_ flavours.
+   enumeration. **No enumeration remains outside the hierarchy** but the carve-out
+   below, measured by a runtime walk over both the :mod:`enum` and |aenum|_ flavours.
+
+   **The carve-out** is Mimic Mode's and extraction's engine names and verdicts
+   (:issue:`4368`): :class:`~pcapkit.utilities.config.MimicEngine`,
+   :class:`~pcapkit.utilities.conformance.Verdict`,
+   :class:`~pcapkit.utilities.conformance.ReportVerdict`,
+   :class:`~pcapkit.utilities.conformance.MimicVerdict` and
+   :class:`~pcapkit.foundation.engines.engine.ExtractorEngine` are plain
+   :class:`enum.StrEnum`. All but the last live in :mod:`pcapkit.utilities`, which may
+   not import :mod:`pcapkit.corekit` (:issue:`1735`), and none of them needs
+   :meth:`~pcapkit.corekit.enum.EnumLookup.get` or a quiet miss. Only the last folds
+   case, in a ``_missing_`` hook, and ``aenum.extend_enum`` adds it a member for a
+   newly registered engine; the other four are case-sensitive, as the audit below
+   records.
 
 Failed-Lookup Exceptions
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -617,6 +630,14 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.corekit.enum.EnumLookup` and :issue:`923` retired the exception
        conversion that was the override's only remaining job.
      - **case-sensitive** -- conforms
+   * - :class:`~pcapkit.foundation.engines.engine.ExtractorEngine`
+     - --
+     - Nothing to cite: pcapkit names the engines after the packages they wrap, and no
+       authority assigns those names. ``engine`` was lower-cased before it was a member,
+       as :attr:`Extractor.__engine__ <pcapkit.foundation.extraction.Extractor.__engine__>`
+       is keyed below (:issue:`2879`), and every value is lower case.
+     - **case-insensitive** -- ``_missing_`` and ``lookup`` fold, keeping ``engine``'s
+       fold (:issue:`4368`)
    * - :class:`~pcapkit.protocols.misc.pcapng.protocol.WireGuardKeyLabel`
      - ``draft-tuexen-opsawg-pcapng``
      - The draft names the labels outright (*"The key type is one of
@@ -634,7 +655,11 @@ That leaves the classes with something to decide:
        :class:`~pcapkit.protocols.internet.esp.protocol.ESPStatus`,
        :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketDirection`,
        :class:`~pcapkit.protocols.misc.pcapng.protocol.PacketReception`, and the httpv2
-       :class:`~pcapkit.protocols.application.httpv2.schema.FrameType.Flags`. So are
+       :class:`~pcapkit.protocols.application.httpv2.schema.FrameType.Flags`, and Mimic
+       Mode's :class:`~pcapkit.utilities.config.MimicEngine`,
+       :class:`~pcapkit.utilities.conformance.Verdict`,
+       :class:`~pcapkit.utilities.conformance.ReportVerdict` and
+       :class:`~pcapkit.utilities.conformance.MimicVerdict`. So are
        :class:`~pcapkit.protocols.link.llc.protocol.ControlFormat` and
        :class:`~pcapkit.protocols.link.ieee802_11.protocol.HTControlVariant`
        (:issue:`4455`): IEEE Std 802.2 and :ieee:`802.11-2020` name the bit patterns

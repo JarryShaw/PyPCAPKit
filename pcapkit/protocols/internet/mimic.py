@@ -8,7 +8,8 @@ tables for the Internet Layer, which :func:`~pcapkit.utilities.conformance.engin
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_EXTENSION_PLACEMENT']
 
@@ -23,7 +24,7 @@ __all__ = ['MIMIC_EXTENSION_PLACEMENT']
 #: another extension header, or named by IPv4, where neither DPKT nor Scapy reads
 #: one (:issue:`3975`).
 MIMIC_EXTENSION_PLACEMENT = RuleSet(
-    Rule('extension', 'wireshark', 'flag'),
-    Rule('extension', ('dpkt', 'scapy'), 'accept'),
-    Rule('carrier', 'wireshark', 'flag'),
+    Rule('extension', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('extension', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('carrier', MimicEngine.WIRESHARK, Verdict.FLAG),
 )

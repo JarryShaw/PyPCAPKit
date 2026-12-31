@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.rip.const import (RIP_AUTHENTICATION, RIP_ENTRY_LENGTH,
                                                      RIP_HEADER_LENGTH, RIP_IP_FAMILIES)
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.utilities.conformance import Site
@@ -122,20 +123,20 @@ def _wireshark_flags(alias: 'str', data: 'bytes', total: 'int') -> 'list[tuple[s
 #: flags an entry of a family it does not know, and a message it marks malformed,
 #: RIPng's among them. DPKT, left out, is as unset, as the Mimic Mode tables say.
 MIMIC_RULES = RuleSet(
-    Rule('update_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('flush', ('wireshark', 'scapy'), 'accept'),
-    Rule('entries', ('wireshark', 'scapy'), 'accept'),
-    Rule('reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('payload', ('wireshark', 'scapy'), 'accept'),
-    Rule('entry_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('metric', ('wireshark', 'scapy'), 'accept'),
-    Rule('next_hop', ('wireshark', 'scapy'), 'accept'),
-    Rule('auth_reserved', ('wireshark', 'scapy'), 'accept'),
-    Rule('trailer', ('wireshark', 'scapy'), 'accept'),
-    Rule('auth_data_len', ('wireshark', 'scapy'), 'accept'),
-    Rule('family', 'wireshark', 'flag'),
-    Rule('malformed', 'wireshark', 'flag'),
+    Rule('update_reserved', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('flush', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('entries', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('reserved', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('payload', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('entry_reserved', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('metric', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('next_hop', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('auth_reserved', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('trailer', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('auth_data_len', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('family', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('malformed', MimicEngine.WIRESHARK, Verdict.FLAG),
     # Given a RIPv1 or RIPv2 message's alias, its octets captured and its octets on the wire, what
     # ``dissect_rip`` flags reading it.
-    Rule('replay', 'wireshark', _wireshark_flags),
+    Rule('replay', MimicEngine.WIRESHARK, _wireshark_flags),
 )

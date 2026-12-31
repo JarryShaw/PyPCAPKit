@@ -8,7 +8,8 @@ tables for NNTP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -17,5 +18,5 @@ __all__ = ['MIMIC_RULES']
 #: Wireshark's ``dissect_nntp`` (:file:`dissectors/packet-nntp.c`) checks none of
 #: the rules, and neither DPKT nor Scapy dissects NNTP (:ref:`mimic-mode-nntp`).
 MIMIC_RULES = RuleSet(
-    Rule('nntp', 'wireshark', 'accept'),
+    Rule('nntp', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

@@ -16,7 +16,7 @@ from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.application.ospfv2.const import OSPFV2_LLS_BIT, OSPFV2_OPTIONS_OFFSET
 from pcapkit.protocols.application.ospfv2.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 
 __all__ = ['OSPFv2', 'CryptographicAuthentication', 'ExtendedCryptographicAuthentication']
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 def _ospfv2_instance_id(pkt: 'dict[str, Any]') -> 'bool':  # pylint: disable=unused-argument
     """Whether the octet before the AuType is the Instance ID (:rfc:`6549#section-2`),
     but where :ref:`mimic-mode-ospfv2` reads it as the high octet of a 16-bit AuType."""
-    return engine_verdict(MIMIC_RULES.instance_id) != 'autype'
+    return engine_verdict(MIMIC_RULES.instance_id) != Verdict.AUTYPE
 
 
 def _ospfv2_auth_type(pkt: 'dict[str, Any]') -> 'Field':
@@ -66,10 +66,10 @@ def ospf_auth_data_selector(pkt: 'dict[str, Any]') -> 'Field':
 
     """
     if pkt['auth_type'] == Enum_Authentication.Cryptographic_authentication \
-            and engine_verdict(MIMIC_RULES.authentication) != 'octets':
+            and engine_verdict(MIMIC_RULES.authentication) != Verdict.OCTETS:
         return SchemaField(length=8, schema=CryptographicAuthentication)
     if pkt['auth_type'] == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers \
-            and engine_verdict(MIMIC_RULES.extended_authentication) != 'octets':
+            and engine_verdict(MIMIC_RULES.extended_authentication) != Verdict.OCTETS:
         return SchemaField(length=8, schema=ExtendedCryptographicAuthentication)
     return BytesField(length=8)
 
@@ -139,7 +139,7 @@ def _ospfv2_digest(pkt: 'OSPFv2') -> 'bool':
     :ref:`mimic-mode-ospfv2` places none."""
     return pkt.auth_type in (Enum_Authentication.Cryptographic_authentication,
                              Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers) \
-        and engine_verdict(MIMIC_RULES.digest) != 'unplaced'
+        and engine_verdict(MIMIC_RULES.digest) != Verdict.UNPLACED
 
 
 def _ospfv2_lls(pkt: 'OSPFv2') -> 'bool':

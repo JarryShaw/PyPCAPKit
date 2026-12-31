@@ -8,7 +8,8 @@ tables for UDP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -35,16 +36,16 @@ def _wireshark_port(ports: 'tuple[int, int]', bound: 'set[int]') -> 'int':
 #: Wireshark flags as ``ei_udp_length_bad`` and DPKT and Scapy read silently;
 #: the rest choose a layout, as their comments say (:ref:`mimic-mode-udp`).
 MIMIC_RULES = RuleSet(
-    Rule('length', 'wireshark', 'flag'),
-    Rule('length', ('dpkt', 'scapy'), 'accept'),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # The surplus area, which no engine reads as options (#4332), FRAG and the UNSAFE ones included, nor
     # reassembles (#4438): Wireshark's ``decode_udp_ports`` hands on the octets the Length counts alone, DPKT's
     # ``UDP`` reads no Length, keeping them in its data, and Scapy's ``UDP.extract_padding`` keeps them as padding.
-    Rule('options', ('wireshark', 'dpkt', 'scapy'), 'unread'),
+    Rule('options', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.UNREAD),
     # The port a next layer is looked up by, which ``decode_udp_ports`` takes as the lower one first
     # (#3763).
-    Rule('next_port', 'wireshark', 'lower'),
+    Rule('next_port', MimicEngine.WIRESHARK, Verdict.LOWER),
     # The registry it is looked up in, which ``decode_udp_ports`` takes as the destination-port one for
     # either port (#3763).
-    Rule('next_registry', 'wireshark', 'either'),
+    Rule('next_registry', MimicEngine.WIRESHARK, Verdict.EITHER),
 )

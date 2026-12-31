@@ -11,7 +11,8 @@ tables for httpv1, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 import re
 
 from pcapkit.protocols.application.http.const import _RE_WIRESHARK_TOKEN
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -91,25 +92,25 @@ def _dpkt_refuses(line: 'bytes') -> 'bool':
 #: :ref:`mimic-mode-httpv1` lists (:issue:`3273`). Each predicate is given the line.
 MIMIC_RULES = RuleSet(
     # Whitespace between the start line and the first field (RFC 9112, section 2.2).
-    Rule('leading', 'scapy', 'accept'),
-    Rule('leading', 'wireshark', 'accept', when=_wireshark_leading),
-    Rule('leading', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('leading', 'dpkt', 'accept'),
+    Rule('leading', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('leading', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_leading),
+    Rule('leading', MimicEngine.DPKT, Verdict.REFUSE, when=_dpkt_refuses),
+    Rule('leading', MimicEngine.DPKT, Verdict.ACCEPT),
     # A field line with no colon (RFC 9112, section 5).
-    Rule('colon', ('wireshark', 'scapy'), 'accept'),
-    Rule('colon', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('colon', 'dpkt', 'accept'),
+    Rule('colon', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('colon', MimicEngine.DPKT, Verdict.REFUSE, when=_dpkt_refuses),
+    Rule('colon', MimicEngine.DPKT, Verdict.ACCEPT),
     # A field name that is no token (RFC 9110, section 5.1), as with whitespace
     # before the colon (RFC 9112, section 5.1).
-    Rule('name', 'scapy', 'accept'),
-    Rule('name', 'wireshark', 'accept', when=_wireshark_name),
-    Rule('name', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('name', 'dpkt', 'accept'),
+    Rule('name', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('name', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_name),
+    Rule('name', MimicEngine.DPKT, Verdict.REFUSE, when=_dpkt_refuses),
+    Rule('name', MimicEngine.DPKT, Verdict.ACCEPT),
     # A CR, LF or NUL in a field value (RFC 9110, section 5.5).
-    Rule('value', 'scapy', 'accept'),
-    Rule('value', 'wireshark', 'accept', when=_wireshark_value),
-    Rule('value', 'dpkt', 'refuse', when=_dpkt_refuses),
-    Rule('value', 'dpkt', 'accept'),
+    Rule('value', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('value', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_value),
+    Rule('value', MimicEngine.DPKT, Verdict.REFUSE, when=_dpkt_refuses),
+    Rule('value', MimicEngine.DPKT, Verdict.ACCEPT),
     # A status code outside 100 to 599 (RFC 9110, section 15).
-    Rule('status', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('status', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

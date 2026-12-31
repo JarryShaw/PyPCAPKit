@@ -56,7 +56,7 @@ from pcapkit.protocols.transport.sctp.protocol import SCTP
 from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.udp.protocol import UDP
 from pcapkit.toolkit.mimic import MIMIC_RULES
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address, IPv6Address
@@ -576,7 +576,7 @@ def _sctp_stops(kind: 'int') -> 'bool':
     """
     stops = engine_verdict(MIMIC_RULES.sctp_stops, kind)
     if stops is not None:
-        return stops == 'stop'
+        return stops == Verdict.STOP
     # NOTE: a type whose highest-order bit is set, 10 or 11, is skipped rather than stopping.
     if kind & 0x80 or kind in SCTP.__chunk__:
         return False
