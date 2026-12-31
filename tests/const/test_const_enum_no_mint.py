@@ -209,6 +209,7 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.mpls.extended_label', 'ExtendedLabel'),
     ('pcapkit.const.mpls.label', 'Label'),
     ('pcapkit.const.ospf.authentication', 'Authentication'),
+    ('pcapkit.const.ospf.instance_id', 'InstanceID'),
     ('pcapkit.const.ospf.packet', 'Packet'),
     ('pcapkit.const.ppp.ccp_option', 'CCPOption'),
     ('pcapkit.const.ppp.ecp_option', 'ECPOption'),

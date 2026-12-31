@@ -4,5 +4,6 @@
 #: Each registry, as ``module:QualName``, and its kind.
 REGISTRIES = {
     'pcapkit.const.ospf.authentication:Authentication': 'int',
+    'pcapkit.const.ospf.instance_id:InstanceID': 'int',
     'pcapkit.const.ospf.packet:Packet': 'int',
 }
