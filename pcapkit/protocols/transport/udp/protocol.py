@@ -23,32 +23,56 @@ Octets      Bits        Name                    Description
 """
 import collections
 from ipaddress import IPv6Address
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
 from pcapkit.const.reg.transtype import TransType as Enum_TransType
+from pcapkit.const.udp.option import Option as Enum_Option
+from pcapkit.corekit.checksum.internet import compute_checksum, internet_checksum
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, Offload, compute_declared
 from pcapkit.corekit.const.ip_header import IP_MAX_LENGTH
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
+from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.extent import keep_trailer
-from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.padding import check_padding
+from pcapkit.corekit.schema.short_read import cut_at, cut_on_its_own
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.protocols.schema import Schema
 from pcapkit.protocols.transport.transport import Transport
+from pcapkit.protocols.transport.udp.const import (EXID_KINDS, EXTENDED_LENGTH, MUST_SUPPORT,
+                                                   OPTION_LENGTHS, UNSAFE_KIND_MIN)
 from pcapkit.protocols.transport.udp.data import UDP as Data_UDP
+from pcapkit.protocols.transport.udp.data import EndOfOptionList as Data_EndOfOptionList
+from pcapkit.protocols.transport.udp.data import MaximumDatagramSize as Data_MaximumDatagramSize
+from pcapkit.protocols.transport.udp.data import NoOperation as Data_NoOperation
+from pcapkit.protocols.transport.udp.data import UnassignedOption as Data_UnassignedOption
 from pcapkit.protocols.transport.udp.mimic import MIMIC_RULES, _wireshark_port
 from pcapkit.protocols.transport.udp.schema import UDP as Schema_UDP
+from pcapkit.protocols.transport.udp.schema import EndOfOptionList as Schema_EndOfOptionList
+from pcapkit.protocols.transport.udp.schema import MaximumDatagramSize as Schema_MaximumDatagramSize
+from pcapkit.protocols.transport.udp.schema import NoOperation as Schema_NoOperation
+from pcapkit.protocols.transport.udp.schema import Option as Schema_Option
+from pcapkit.protocols.transport.udp.schema import UnassignedOption as Schema_UnassignedOption
+from pcapkit.utilities import config
 from pcapkit.utilities.conformance import engine_verdict, report
-from pcapkit.utilities.exceptions import RegistryError
+from pcapkit.utilities.exceptions import ProtocolError, RegistryError
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
-    from typing import Any, ClassVar, DefaultDict, Literal, Optional, Type
+    from typing import Any, Callable, ClassVar, DefaultDict, Literal, Optional, Type
+
+    from mypy_extensions import DefaultArg, KwArg, NamedArg
 
     from pcapkit.corekit.enum import EnumRegistry
     from pcapkit.protocols.misc.checksum.ip_pseudo.protocol import IP_Pseudo
-    from pcapkit.protocols.schema import Schema
+    from pcapkit.protocols.transport.udp.data import Option as Data_Option
+
+    Option = OrderedMultiDict[Enum_Option, Data_Option]
+    OptionParser = Callable[[Schema_Option, NamedArg(Option, 'options')], Data_Option]
+    OptionConstructor = Callable[[Enum_Option, DefaultArg(Optional[Data_Option]),
+                                  KwArg(Any)], Schema_Option]
 
 __all__ = ['UDP']
 
@@ -205,6 +229,9 @@ class UDP(Transport[Data_UDP, Schema_UDP],
        * Destination port 6635 binds
          :class:`~pcapkit.protocols.link.mpls.protocol.MPLS`, in :attr:`__dstport__`,
          which :meth:`register_dstport` writes (:issue:`3742`, :issue:`3763`).
+       * The surplus area past the Length reads as UDP options (:rfc:`9868`), by
+         :attr:`__option__`, which :meth:`register_option` writes, and :meth:`make`
+         builds them (:issue:`4332`).
 
     """
 
@@ -324,6 +351,21 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         },
     )  # type: DefaultDict[int, ModuleDescriptor[ProtocolBase] | Type[ProtocolBase]]
 
+    #: Option kind to method mapping, see :meth:`_read_surplus` and
+    #: :meth:`_make_surplus`. A :class:`str` value names the methods
+    #: ``_read_opt_${name}`` and ``_make_opt_${name}``, falling back to
+    #: :meth:`_read_opt_unassigned` and :meth:`_make_opt_unassigned` when the
+    #: class has no such method; any other value is a ``(parser, constructor)``
+    #: pair of callables.
+    __option__ = collections.defaultdict(
+        lambda: 'unassigned',
+        {
+            Enum_Option.End_of_Options_List: 'eol',                 # [RFC 9868] EOL
+            Enum_Option.No_Operation: 'nop',                        # [RFC 9868] NOP
+            Enum_Option.Maximum_Datagram_Size: 'mds',               # [RFC 9868] MDS
+        },
+    )  # type: DefaultDict[int, str | tuple[OptionParser, OptionConstructor]]
+
     #: Whether :meth:`make` left the checksum for the enclosing IP layer to
     #: compute, see :mod:`pcapkit.protocols.misc.checksum.ip_pseudo.protocol`.
     _checksum_pending = False
@@ -386,6 +428,10 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         construction. Its size is the ``length`` the IP layer declares rather
         than the octets captured.
 
+        The surplus area past the Length reads as UDP options where
+        :rfc:`9868` has a receiver process them, through :meth:`_read_surplus`,
+        and is otherwise kept whole as the trailer, silently.
+
         Args:
             length: Length of packet data.
             **kwargs: Arbitrary keyword arguments.
@@ -395,16 +441,20 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         Raises:
             ProtocolError: If, on a construction, the Length is below 8, unless
-                :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+                :data:`~pcapkit.utilities.config.MIMIC` reads it silently, or the
+                options break a rule :meth:`_read_surplus` reports.
 
         Warns:
             ProtocolWarning: If, on a parse or a rebuild, the Length is below 8,
-                unless :data:`~pcapkit.utilities.config.MIMIC` reads it silently.
+                unless :data:`~pcapkit.utilities.config.MIMIC` reads it silently,
+                or the options break a rule :meth:`_read_surplus` reports.
 
         .. versionchanged:: 1.13.0
 
-           A Length below 8 warns, and is refused on construction
-           (:issue:`3947`).
+           * A Length below 8 warns, and is refused on construction
+             (:issue:`3947`).
+           * The surplus area reads as UDP options, and the trailer holds the
+             zeros after their EOL alone (:issue:`4332`).
 
         """
         if length is None:
@@ -419,8 +469,21 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         )
 
         # NOTE: Octets captured past the Length field belong to this layer,
-        # which leaves them out of the payload; rebuilt as captured (#1461).
-        keep_trailer(schema, udp, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
+        # which leaves them out of the payload; rebuilt as captured (#1461),
+        # but where they read as UDP options, as the zeros after EOL (#4332).
+        surplus = self._read_surplus(schema)
+        if surplus is None:
+            keep_trailer(schema, udp, alias=self.alias, length='Length', padded_to=kwargs.get('padded_to'))
+        else:
+            ocs, options, rest = surplus
+            udp.__update__([
+                ('ocs', ocs),
+                ('options', options),
+            ])
+            if rest:
+                udp.__update__([
+                    ('trailer', rest),
+                ])
 
         # NOTE: A jumbogram is IPv6's, as tshark tests ``AT_IPv6``, sized as its IP layer declares (#3947); one in
         # no IP layer, whose ``src`` the packet info lacks, is sized alone, as ``make`` cannot know its carrier.
@@ -440,6 +503,8 @@ class UDP(Transport[Data_UDP, Schema_UDP],
              checksum: 'Optional[bytes]' = None,
              total_length: 'Optional[int]' = None,
              payload: 'bytes | Schema | ProtocolBase' = b'',
+             options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option | None' = None,
+             ocs: 'bytes | None' = None,
              trailer: 'bytes' = b'',
              pseudo: 'Optional[IP_Pseudo]' = None,
              **kwargs: 'Any') -> 'Schema_UDP':
@@ -456,8 +521,17 @@ class UDP(Transport[Data_UDP, Schema_UDP],
                 the header and the payload when omitted. A jumbogram's is
                 given as zero (:rfc:`2675#section-4`).
             payload: Payload data.
+            options: UDP options, written in the surplus area after the Length
+                and the Option Checksum aligned to two octets (:rfc:`9868#section-8`),
+                each an option schema, its octets, a ``(kind, keywords)`` pair or
+                a parsed collection's item; :data:`None` writes no options.
+            ocs: Option Checksum with ``options``; if :data:`None` and
+                :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, computed
+                over the surplus area and its length (:rfc:`9868#section-9`), and
+                zero, i.e. none, otherwise.
             trailer: Octets after the datagram, outside the Length field;
                 written as is and not counted in a computed ``total_length``.
+                With ``options``, the zeros after their EOL.
             pseudo: Pseudo-header of the enclosing IP layer; its length is
                 replaced by ``total_length``, as the Length field gives it.
             **kwargs: Arbitrary keyword arguments.
@@ -468,7 +542,15 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         Raises:
             ProtocolError: If ``srcport`` or ``dstport`` is a :obj:`bool`
                 (:issue:`2287`), ``total_length``, given or computed, does not
-                fit 16 bits, or ``checksum`` is not two octets.
+                fit 16 bits, or ``checksum`` is not two octets; with
+                ``options``, if ``total_length`` does not end at the payload, or
+                the OCS is zero beside a UDP checksum, given, computed, or left
+                to the IP layer, as a receiver then ignores them
+                (:rfc:`9868#section-14`), which ``checksum=b'\x00\x00'``
+                builds; or as :meth:`_make_surplus` raises. Each holds under
+                any :data:`~pcapkit.utilities.config.MIMIC`, but the sender
+                rules :meth:`_read_surplus` reports are refused only with it
+                unset, as an engine that leaves the area unread reads none back.
 
         .. versionchanged:: 1.5.0
 
@@ -478,12 +560,22 @@ class UDP(Transport[Data_UDP, Schema_UDP],
            caller passing ``payload`` positionally sets ``total_length``
            instead.
 
+        .. versionchanged:: 1.13.0
+
+           Takes ``options`` and ``ocs`` (:issue:`4332`).
+
         """
         # NOTE: An explicit ``total_length`` is written as given, so a
         # snaplen-truncated capture rebuilds with its declared length (#1155).
         if total_length is None:
             total_length = 8 + len(payload)
         total_length = self._make_uint(total_length, bits=16, name='length')
+        if options is not None:
+            # NOTE: The options follow the Length, so one that does not end at the payload misplaces them (#4332).
+            if total_length != 8 + len(payload):
+                raise ProtocolError(f'{self.alias}: Length {total_length} does not end at the payload, '
+                                    'which the options must follow')
+            trailer = self._make_surplus(options, ocs, trailer, total_length)
 
         schema = Schema_UDP(
             srcport=self._make_port(srcport, Enum_TransportProtocol.udp),
@@ -494,6 +586,12 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             trailer=trailer,
         )
         compute_declared(self, schema, checksum, Context(pseudo=pseudo))
+        # NOTE: A zero OCS beside a UDP checksum, written or left to the IP layer, has the options ignored (#4332).
+        if (options is not None and trailer[total_length % 2:total_length % 2 + 2] == bytes(2)
+                and (schema.checksum != bytes(2) or self._checksum_pending)):
+            where = 'given' if checksum is not None else 'computed or left to the IP layer'
+            raise ProtocolError(f'{self.alias}: a zero OCS beside a UDP checksum, {where}, has the options '
+                                "ignored; checksum=b'\\x00\\x00' builds it")
         return schema
 
     @classmethod
@@ -527,6 +625,36 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             warn(f'destination port {code} already registered, overwriting {incumbent!r} with {protocol!r}',
                  RegistryWarning)
         cls.__dstport__[code] = protocol
+
+    @classmethod
+    def register_option(cls, code: 'Enum_Option', meth: 'str | tuple[OptionParser, OptionConstructor]') -> 'None':
+        """Register an option parser.
+
+        Args:
+            code: UDP option kind.
+            meth: Method name, or a ``(parser, constructor)`` pair of
+                callables, to parse and construct the option; see
+                :attr:`__option__`.
+
+        Warns:
+            RegistryWarning: If a different entry is already registered for
+                ``code``; it is overwritten. Handing back the entry already
+                stored, or one equal to it, is a silent no-op.
+
+        Note:
+            An entry for FRAG reads and builds nothing: an area holding FRAG
+            is kept unread, and :meth:`make` refuses a FRAG option, as
+            :mod:`pcapkit` does not support FRAG yet (:rfc:`9868#section-11.4`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        incumbent = cls.__option__.get(code)
+        if incumbent is not None and incumbent == meth:
+            return
+        if incumbent is not None:
+            warn(f'option {code} already registered, overwriting', RegistryWarning)
+        cls.__option__[code] = meth
 
     @classmethod
     def index_member(cls) -> 'Enum_TransType':
@@ -564,11 +692,13 @@ class UDP(Transport[Data_UDP, Schema_UDP],
 
         .. versionchanged:: 1.13.0
 
-           A ``len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
+           * A ``len`` absent from ``data`` is left for :meth:`make` to compute
+             (:issue:`4084`).
+           * The options and their checksum are passed on, where ``data`` holds
+             them (:issue:`4332`).
 
         """
-        return {
+        made = {
             'srcport': data.srcport,
             'dstport': data.dstport,
             'checksum': data.checksum,
@@ -577,6 +707,343 @@ class UDP(Transport[Data_UDP, Schema_UDP],
             'total_length': data.get('len'),
             'payload': cls._make_payload(data),
         }
+        if 'options' in data:
+            made.update(options=data.options, ocs=data.ocs)
+        return made
+
+    def _read_surplus(self, schema: 'Schema_UDP') -> 'Optional[tuple[bytes, Option, bytes]]':
+        """Read the surplus area as UDP options, where :rfc:`9868` has a receiver process them.
+
+        The area is left unread, for the trailer to keep whole, where it holds
+        no octets, the data ends before it, the engine
+        :data:`~pcapkit.utilities.config.MIMIC` names reads none
+        (:ref:`UDP's Mimic Mode table <mimic-mode-udp>`), or :rfc:`9868` has
+        all options ignored: alignment octets not zero
+        (:rfc:`9868#section-8`), an OCS that fails, or a zero one on a
+        datagram with a UDP checksum (:rfc:`9868#section-14`), octets after
+        EOL not zero (:rfc:`9868#section-11.1`), a Length that under- or
+        overruns the area, or is below its kind's (:rfc:`9868#section-10`), an
+        UNSAFE kind :attr:`__option__` holds no entry for
+        (:rfc:`9868#section-12`), or a FRAG, which :mod:`pcapkit` does not
+        support yet, as its fragment data runs from its Frag. Start to the end
+        of the datagram (:rfc:`9868#section-11.4`).
+
+        A SAFE option of a Length its kind is not given in
+        :data:`~pcapkit.protocols.transport.udp.const.OPTION_LENGTHS` is
+        malformed, and read by :meth:`_read_opt_unassigned`
+        (:rfc:`9868#section-10`).
+
+        Args:
+            schema: The header just parsed.
+
+        Returns:
+            The OCS, the options and the zeros after their EOL; or
+            :data:`None` where the area is left unread.
+
+        Raises:
+            ProtocolError: On a construction, if the octets after EOL are not
+                zero, or as :meth:`_check_options` does.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if the octets after EOL
+                are not zero, which a sender must write (:rfc:`9868#section-11.1`),
+                or as :meth:`_check_options` does.
+
+        .. versionadded:: 1.13.0
+
+        """
+        surplus = schema.trailer
+        if (not surplus or schema.len < 8 or cut_at(schema) is not None
+                or engine_verdict(MIMIC_RULES.options) == 'unread'):
+            return None
+        # NOTE: The IP layers start the UDP header on an even offset, so the OCS aligns to the Length's parity.
+        pad = schema.len % 2
+        if len(surplus) < pad + 2 or any(surplus[:pad]):
+            return None
+        ocs = surplus[pad:pad + 2]
+        if not self._ocs_passes(ocs, surplus[pad:], len(surplus), schema.checksum):
+            return None
+        split = self._split_options(surplus[pad + 2:])
+        if isinstance(split, str):
+            return None
+        items, rest = split
+        # NOTE: RFC 9868 has a receiver that checks the octets after EOL discard the options where any is not zero.
+        if any(rest):
+            check_padding(rest, name=self.alias, message='{name}: octets after EOL are not zero: {padding!r}')
+            return None
+
+        options = OrderedMultiDict()  # type: Option
+        for octets in items:
+            kind = Enum_Option.get(octets[0])
+            allowed = OPTION_LENGTHS.get(kind)
+            if allowed is not None and octets[1] not in allowed:
+                option = self._read_opt_unassigned(Schema_UnassignedOption.unpack(octets), options=options)
+            else:
+                name = self._lookup_registry(self.__option__, kind)
+                if isinstance(name, str):
+                    meth = cast('OptionParser', getattr(self, f'_read_opt_{name}', self._read_opt_unassigned))
+                else:
+                    meth = name[0]
+                option = meth(Schema_Option.registry[kind].unpack(octets), options=options)
+            options.add(kind, option)
+
+        self._check_options(options)
+        return ocs, options, rest
+
+    def _make_surplus(self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',
+                      ocs: 'Optional[bytes]', trailer: 'bytes', total_length: 'int') -> 'bytes':
+        """Make the surplus area holding UDP options.
+
+        Args:
+            options: UDP options, as :meth:`make` takes them.
+            ocs: Option Checksum, computed where :data:`None`, see :meth:`make`.
+            trailer: Octets after the EOL the options end on.
+            total_length: Length of the datagram, which the alignment
+                octets before the OCS follow (:rfc:`9868#section-8`).
+
+        Returns:
+            The alignment octets, the OCS, the options and ``trailer``.
+
+        Raises:
+            ProtocolError: If ``trailer`` holds octets but the options do not
+                end on an EOL (:rfc:`9868#section-11.1`), an EOL is not the
+                last option, the options hold a Length, an UNSAFE kind or a FRAG
+                :meth:`_read_surplus` discards them for, ``ocs`` is not two
+                octets, or is nonzero and fails (:rfc:`9868#section-14`), or as
+                :meth:`_make_udp_options` raises; under any
+                :data:`~pcapkit.utilities.config.MIMIC`.
+
+        .. versionadded:: 1.13.0
+
+        """
+        items = [item if isinstance(item, bytes) else item.pack() for item in self._make_udp_options(options)]
+        eol = [index for index, item in enumerate(items) if item == b'\x00']
+        if eol and eol[0] != len(items) - 1:
+            raise ProtocolError(f'{self.alias}: an EOL ends the options, so it must be the last')
+        if trailer and not eol:
+            raise ProtocolError(f'{self.alias}: a trailer follows the EOL the options end on, and they end on none')
+        area = b''.join(items) + trailer
+        # NOTE: An area the reader discards rebuilds without the options it was given (#4332).
+        split = self._split_options(area)
+        if isinstance(split, str):
+            raise ProtocolError(f'{self.alias}: {split}')
+        pad = bytes(total_length % 2)
+        size = ((len(pad) + 2 + len(area)) & 0xFFFF).to_bytes(2, 'big')
+        if ocs is not None:
+            ocs = self._make_octets(ocs, size=2, name='ocs')
+            if ocs != bytes(2) and internet_checksum(size + ocs + area):
+                raise ProtocolError(f'{self.alias}: OCS {ocs!r} fails over the options, which RFC 9868 has ignored')
+        elif config.CHECKSUM_COMPUTE:
+            ocs = compute_checksum(bytes(2) + area, prefix=size, nonzero=True)
+        else:
+            ocs = bytes(2)
+        return pad + ocs + area
+
+    def _read_opt_unassigned(self, schema: 'Schema_UnassignedOption', *,
+                             options: 'Option') -> 'Data_UnassignedOption':  # pylint: disable=unused-argument
+        """Read UDP unassigned option, of a kind no layout reads or malformed.
+
+        Structure of UDP option [:rfc:`9868#section-10`], in the default and
+        the extended format:
+
+        .. code-block:: text
+
+           +--------+--------+-------------------
+           |  Kind  | Length | (remainder of option...)
+           +--------+--------+-------------------
+
+           +--------+--------+--------+--------+
+           |  Kind  |  255   | Extended Length |
+           +--------+--------+--------+--------+
+           | (remainder of option...)          |
+           +--------+--------+--------+--------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data, holding ``ext_length`` in the extended format.
+
+        """
+        option = Data_UnassignedOption(
+            kind=schema.kind,
+            length=schema.length,
+            data=schema.data,
+        )
+        if schema.length == EXTENDED_LENGTH:
+            option.__update__([
+                ('ext_length', schema.ext_length),
+            ])
+        return option
+
+    def _read_opt_eol(self, schema: 'Schema_EndOfOptionList', *,
+                      options: 'Option') -> 'Data_EndOfOptionList':  # pylint: disable=unused-argument
+        """Read UDP End of Options List (EOL) option.
+
+        Structure of UDP EOL option [:rfc:`9868#section-11.1`]:
+
+        .. code-block:: text
+
+           +--------+
+           |  Kind=0|
+           +--------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        """
+        return Data_EndOfOptionList(
+            kind=schema.kind,
+            length=1,
+        )
+
+    def _read_opt_nop(self, schema: 'Schema_NoOperation', *,
+                      options: 'Option') -> 'Data_NoOperation':  # pylint: disable=unused-argument
+        """Read UDP No Operation (NOP) option.
+
+        Structure of UDP NOP option [:rfc:`9868#section-11.2`]:
+
+        .. code-block:: text
+
+           +--------+
+           |  Kind=1|
+           +--------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        """
+        return Data_NoOperation(
+            kind=schema.kind,
+            length=1,
+        )
+
+    def _read_opt_mds(self, schema: 'Schema_MaximumDatagramSize', *,
+                      options: 'Option') -> 'Data_MaximumDatagramSize':  # pylint: disable=unused-argument
+        """Read UDP Maximum Datagram Size (MDS) option.
+
+        Structure of UDP MDS option [:rfc:`9868#section-11.5`]:
+
+        .. code-block:: text
+
+           +--------+--------+-----------------+
+           | Kind=4 | Len=4  |    MDS size     |
+           +--------+--------+-----------------+
+
+        Args:
+            schema: parsed option schema
+            options: extracted UDP options
+
+        Returns:
+            Parsed option data.
+
+        """
+        return Data_MaximumDatagramSize(
+            kind=schema.kind,
+            length=schema.length,
+            size=schema.size,
+        )
+
+    def _make_opt_unassigned(self, code: 'Enum_Option', opt: 'Optional[Data_UnassignedOption]' = None, *,
+                             data: 'bytes' = b'',
+                             **kwargs: 'Any') -> 'Schema_UnassignedOption':
+        """Make UDP unassigned option.
+
+        Args:
+            code: option kind
+            opt: option data
+            data: option data in :obj:`bytes`
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema, in the extended format where its length
+            passes 254, or ``opt`` was read in it.
+
+        Raises:
+            ProtocolError: As :meth:`_option_length` does.
+
+        """
+        extended = False
+        if opt is not None:
+            data, extended = opt.data, opt.length == EXTENDED_LENGTH
+        length, ext_length = self._option_length(code, len(data) + 2, extended)
+        return Schema_UnassignedOption(
+            kind=code,
+            length=length,
+            ext_length=ext_length,
+            data=data,
+        )
+
+    def _make_opt_eol(self, code: 'Enum_Option', opt: 'Optional[Data_EndOfOptionList]' = None,
+                      **kwargs: 'Any') -> 'Schema_EndOfOptionList':
+        """Make UDP End of Options List (EOL) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        """
+        return Schema_EndOfOptionList(
+            kind=code,
+            length=1,
+        )
+
+    def _make_opt_nop(self, code: 'Enum_Option', opt: 'Optional[Data_NoOperation]' = None,
+                      **kwargs: 'Any') -> 'Schema_NoOperation':
+        """Make UDP No Operation (NOP) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        """
+        return Schema_NoOperation(
+            kind=code,
+            length=1,
+        )
+
+    def _make_opt_mds(self, code: 'Enum_Option', opt: 'Optional[Data_MaximumDatagramSize]' = None, *,
+                      size: 'int' = 0,
+                      **kwargs: 'Any') -> 'Schema_MaximumDatagramSize':
+        """Make UDP Maximum Datagram Size (MDS) option.
+
+        Args:
+            code: option kind
+            opt: option data
+            size: MDS size
+            **kwargs: arbitrary keyword arguments
+
+        Returns:
+            Constructed option schema.
+
+        Raises:
+            ProtocolError: If ``size`` does not fit two octets.
+
+        """
+        if opt is not None:
+            size = opt.size
+        return Schema_MaximumDatagramSize(
+            kind=code,
+            length=4,
+            size=self._make_uint(size, bits=16, name=f'[Opt {code}] size'),
+        )
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]
@@ -655,3 +1122,198 @@ class UDP(Transport[Data_UDP, Schema_UDP],
         if port in cls.__dstport__ and (engine_verdict(MIMIC_RULES.next_registry) == 'either' or port == ports[1]):
             return cls.__dstport__
         return cls.__proto__
+
+    def _ocs_passes(self, ocs: 'bytes', area: 'bytes', size: 'int', checksum: 'bytes') -> 'bool':
+        """Whether :rfc:`9868#section-14` has the options processed, as the OCS and the UDP checksum give.
+
+        Args:
+            ocs: The Option Checksum read.
+            area: The surplus area from the OCS on.
+            size: Octets of the whole surplus area, alignment included.
+            checksum: The UDP checksum read.
+
+        Returns:
+            Whether a nonzero OCS passes over the area and its length
+            (:rfc:`9868#section-9`), or a zero one stands beside a zero UDP
+            checksum.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if ocs == bytes(2):
+            return checksum == bytes(2)
+        return not internet_checksum((size & 0xFFFF).to_bytes(2, 'big') + area)
+
+    def _split_options(self, body: 'bytes') -> 'tuple[list[bytes], bytes] | str':
+        """Split the surplus area after the OCS into the octets of each option.
+
+        Args:
+            body: The octets after the OCS.
+
+        Returns:
+            The octets of each option, up to and including an EOL, and the
+            octets after that EOL; or why a receiver discards the options: a
+            Length that under- or overruns the area, or is below its kind's
+            (:rfc:`9868#section-10`), an UNSAFE kind :attr:`__option__` holds
+            no entry for (:rfc:`9868#section-12`), or a FRAG, which
+            :mod:`pcapkit` does not support yet, as its fragment data runs from
+            its Frag. Start to the end of the datagram (:rfc:`9868#section-11.4`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        items = []  # type: list[bytes]
+        offset = 0
+        while offset < len(body):
+            kind = body[offset]
+            if kind <= Enum_Option.No_Operation:
+                items.append(body[offset:offset + 1])
+                offset += 1
+                if kind == Enum_Option.End_of_Options_List:
+                    return items, body[offset:]
+                continue
+            if kind == Enum_Option.Fragmentation:
+                return f'[Opt {kind}] FRAG is not yet supported'
+            if kind >= UNSAFE_KIND_MIN and kind not in self.__option__:
+                return f'[Opt {kind}] UNSAFE option is not supported, so a receiver discards the options'
+
+            head = 2
+            length = body[offset + 1] if offset + 1 < len(body) else 0
+            if length == EXTENDED_LENGTH:
+                head = 4
+                length = int.from_bytes(body[offset + 2:offset + 4], 'big') if offset + 4 <= len(body) else 0
+            if kind in OPTION_LENGTHS:
+                head += min(OPTION_LENGTHS[kind]) - 2
+            elif kind in EXID_KINDS:
+                head += 2
+            if length < head or offset + length > len(body):
+                return (f'[Opt {kind}] Length {length} is below its kind\'s or overruns the area, '
+                        'so a receiver discards the options')
+            items.append(body[offset:offset + length])
+            offset += length
+        return items, b''
+
+    def _check_options(self, options: 'Option') -> 'None':
+        """Report options their sender breaks :rfc:`9868` in writing.
+
+        Args:
+            options: The options read.
+
+        Raises:
+            ProtocolError: On a construction, as
+                :func:`~pcapkit.utilities.conformance.report` raises.
+
+        Warns:
+            ProtocolWarning: On a parse or a rebuild, if an option in the
+                extended format is 254 octets or fewer (:rfc:`9868#section-10`),
+                or a must-support option follows another SAFE option
+                (:rfc:`9868#section-10`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        after = None
+        for kind, option in options.items(multi=True):
+            if option.get('ext_length', EXTENDED_LENGTH) < EXTENDED_LENGTH:
+                report(f'{self.alias}: [Opt {kind}] Extended Length {option.ext_length} is below 255, '
+                       'which the default format carries')
+            if kind in MUST_SUPPORT and after is not None:
+                report(f'{self.alias}: [Opt {kind}] must-support option follows {after}, which it must precede')
+            elif kind not in MUST_SUPPORT and Enum_Option.No_Operation < kind < UNSAFE_KIND_MIN and after is None:
+                after = kind
+
+    def _make_udp_options(
+            self, options: 'list[Schema_Option | tuple[Enum_Option | int, dict[str, Any]] | bytes] | Option',
+    ) -> 'list[Schema_Option | bytes]':
+        """Make UDP options.
+
+        Args:
+            options: UDP options, as :meth:`make` takes them.
+
+        Returns:
+            The options, in the given order.
+
+        Raises:
+            ProtocolError: If the kind of an option is a name, a :obj:`bool` or
+                a code its octet cannot carry, or an option given as raw
+                octets is empty.
+            UnexpectedKeyword: If a keyword given for an option is none its
+                builder declares.
+            TypeError: If ``options`` is neither a :obj:`list` nor a
+                :class:`~pcapkit.corekit.multidict.MultiDict`.
+
+        Note:
+            A parsed option read by :meth:`_read_opt_unassigned` is built by
+            :meth:`_make_opt_unassigned`, whatever its kind, so a malformed one
+            rebuilds as read.
+
+        .. versionadded:: 1.13.0
+
+        """
+        self._check_collection(options, name='options')
+        items = []  # type: list[Schema_Option | bytes]
+        if isinstance(options, list):
+            for item in options:
+                if isinstance(item, bytes) and not item:
+                    raise ProtocolError(f'{self.alias}: invalid option: {item!r} holds no kind octet')
+                if isinstance(item, (bytes, Schema)):
+                    items.append(item)
+                    continue
+                kind, args = cast('tuple[Enum_Option | int, dict[str, Any]]', item)
+                code = self._make_index(kind, Enum_Option, bits=8, name='option kind')
+                maker = self._option_maker(code)
+                self._check_builder(maker, args, name=f'[Opt {code}]')
+                items.append(maker(code, **args))
+            return items
+
+        for key, option in options.items(multi=True):
+            code = self._make_index(key, Enum_Option, bits=8, name='option kind')
+            if isinstance(option, Data_UnassignedOption):
+                maker = cast('OptionConstructor', self._make_opt_unassigned)
+            else:
+                maker = self._option_maker(code)
+            self._check_builder(maker, option, name=f'[Opt {code}]', whole=True)
+            items.append(maker(code, self._fill_item(maker, option)))
+        return items
+
+    def _option_maker(self, code: 'Enum_Option') -> 'OptionConstructor':
+        """The constructor :attr:`__option__` holds for ``code``.
+
+        Args:
+            code: option kind
+
+        Returns:
+            The ``_make_opt_*`` method named, or the callable registered.
+
+        .. versionadded:: 1.13.0
+
+        """
+        name = self._lookup_registry(self.__option__, code)
+        if isinstance(name, str):
+            return cast('OptionConstructor', getattr(self, f'_make_opt_{name}', self._make_opt_unassigned))
+        return name[1]
+
+    def _option_length(self, code: 'Enum_Option', length: 'int', extended: 'bool') -> 'tuple[int, Optional[int]]':
+        """The Length and the Extended Length of an option.
+
+        Args:
+            code: option kind
+            length: the option's length in the default format
+            extended: whether to write the extended format all the same
+
+        Returns:
+            ``length`` and :data:`None`; or 255 and the extended format's
+            length, where ``extended`` or ``length`` passes 254
+            (:rfc:`9868#section-10`).
+
+        Raises:
+            ProtocolError: If the extended format's length does not fit 16 bits.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not extended and length < EXTENDED_LENGTH:
+            return length, None
+        if length + 2 > 0xFFFF:
+            raise ProtocolError(f'{self.alias}: [Opt {code}] option length {length + 2} exceeds 65535')
+        return EXTENDED_LENGTH, length + 2

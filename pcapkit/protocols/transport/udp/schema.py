@@ -6,20 +6,139 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.reg.apptype import AppType as Enum_AppType
 from pcapkit.const.reg.apptype import TransportProtocol as Enum_TransportProtocol
+from pcapkit.const.udp.option import Option as Enum_Option
 from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
-from pcapkit.corekit.fields.misc import PayloadField
-from pcapkit.corekit.fields.numbers import PortEnumField, UInt16Field
+from pcapkit.corekit.fields.misc import ConditionalField, PayloadField
+from pcapkit.corekit.fields.numbers import EnumField, PortEnumField, UInt8Field, UInt16Field
 from pcapkit.corekit.fields.strings import BytesField
-from pcapkit.protocols.schema import Schema, schema_final
+from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
+from pcapkit.protocols.transport.udp.const import EXTENDED_LENGTH
 
-__all__ = ['UDP']
+__all__ = [
+    'UDP',
+
+    'Option',
+    'UnassignedOption', 'EndOfOptionList', 'NoOperation', 'MaximumDatagramSize',
+]
 
 if TYPE_CHECKING:
+    from typing import Any, Optional
+
     from pcapkit.protocols.protocol import ProtocolBase
 
 
 #: The surplus area, all of the trailer, where UDP options go (:rfc:`9868#section-7`).
 OPTIONS = TrailerBlock('options', lambda pkt: True, lambda pkt, block: len(block))
+
+
+def _value_length(pkt: 'dict[str, Any]') -> 'int':
+    """Octets an option holds past its Kind and Length, or Extended Length.
+
+    Args:
+        pkt: The option unpacked so far.
+
+    Returns:
+        The Length less 2, or the Extended Length less 4 (:rfc:`9868#section-10`).
+
+    """
+    if pkt['length'] == EXTENDED_LENGTH:
+        return pkt['ext_length'] - 4
+    return pkt['length'] - 2
+
+
+class Option(EnumSchema[Enum_Option]):
+    """Header schema for UDP options (:rfc:`9868#section-10`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    __default__ = lambda: UnassignedOption
+
+    #: Option kind.
+    kind: 'Enum_Option' = EnumField(length=1, namespace=Enum_Option)
+    #: Option length, absent from EOL and NOP, and 255 in the extended format.
+    length: 'int' = ConditionalField(
+        UInt8Field(),
+        lambda pkt: pkt['kind'] > Enum_Option.No_Operation,
+    )
+    #: Extended Length, present only in the extended format.
+    ext_length: 'int' = ConditionalField(
+        UInt16Field(),
+        lambda pkt: pkt['kind'] > Enum_Option.No_Operation and pkt['length'] == EXTENDED_LENGTH,
+    )
+
+    def post_process(self, packet: 'dict[str, Any]') -> 'Schema':
+        """Revise ``schema`` data after unpacking process.
+
+        Args:
+            packet: Unpacked data.
+
+        Returns:
+            Revised schema.
+
+        """
+        if self.kind <= Enum_Option.No_Operation:
+            self.length = 1
+        return self
+
+
+@schema_final
+class UnassignedOption(Option):
+    """Header schema for UDP options read by no layout, unknown or malformed ones.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Option data, absent from EOL and NOP.
+    data: 'bytes' = ConditionalField(
+        BytesField(length=_value_length),
+        lambda pkt: pkt['kind'] > Enum_Option.No_Operation,
+    )
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', data: 'Optional[bytes]' = None,
+                     ext_length: 'Optional[int]' = None) -> 'None': ...
+
+
+@schema_final
+class EndOfOptionList(Option, code=Enum_Option.End_of_Options_List):
+    """Header schema for UDP End of Options List (EOL) option (:rfc:`9868#section-11.1`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
+
+
+@schema_final
+class NoOperation(Option, code=Enum_Option.No_Operation):
+    """Header schema for UDP No Operation (NOP) option (:rfc:`9868#section-11.2`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int') -> 'None': ...
+
+
+@schema_final
+class MaximumDatagramSize(Option, code=Enum_Option.Maximum_Datagram_Size):
+    """Header schema for UDP Maximum Datagram Size (MDS) option (:rfc:`9868#section-11.5`).
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: MDS size.
+    size: 'int' = UInt16Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, kind: 'Enum_Option', length: 'int', size: 'int') -> 'None': ...
 
 
 @schema_final

@@ -168,6 +168,7 @@ else:
     from pcapkit.vendor.stp import *
     from pcapkit.vendor.tcp import *
     from pcapkit.vendor.tls import *
+    from pcapkit.vendor.udp import *
     from pcapkit.vendor.vlan import *
     from pcapkit.vendor.x2ap import *
     from pcapkit.vendor.xnap import *
@@ -388,6 +389,8 @@ __all__ = [
     'TLS_ContentType', 'TLS_HandshakeType', 'TLS_ExtensionType',
     'TLS_ECPointFormat', 'TLS_CertificateStatusType', 'TLS_PskKeyExchangeMode', 'TLS_CertificateCompressionAlgorithm',
     'TLS_HpkeKemId', 'TLS_HpkeKdfId', 'TLS_HpkeAeadId', 'TLS_SupplementalDataType',
+    # UDP
+    'UDP_Option',
     # VLAN
     'VLAN_PriorityLevel',
     # X2AP

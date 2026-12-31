@@ -969,6 +969,10 @@ UNRELATED = {
                                            'and the 16-bit window and MSS defaults'),
     'pcapkit/protocols/transport/tcp/schema.py': ((6, 16, 28), 'TCP and MPTCP option sizes, and '
                                                  'the MP_ADD_ADDR lengths'),
+    'pcapkit/protocols/transport/udp/const.py': ((6, 12), 'the UDP option Lengths RFC 9868 section 11 '
+                                                 'fixes (#4332)'),
+    'pcapkit/protocols/transport/udp/protocol.py': ((65535,), 'the 16-bit Extended Length of a UDP option, and '
+                                                    'the surplus area length the OCS covers (#4332)'),
     'pcapkit/toolkit/dpkt.py': ((12,), 'the SCTP common header length (RFC 9260 section 3.1)'),
     'pcapkit/toolkit/mimic.py': ((6, 9), 'SCTP chunk types Scapy has a class for (#3230)'),
     'pcapkit/toolkit/pyshark.py': ((6, 9, 20, 24, 28), 'Wireshark encapsulation numbers mapped '

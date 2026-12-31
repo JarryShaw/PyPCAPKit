@@ -26,6 +26,7 @@ from pcapkit.const.sctp.payload_protocol_identifier import \
     PayloadProtocolIdentifier as Enum_PayloadProtocolIdentifier
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as TCP_MPTCPOption
 from pcapkit.const.tcp.option import Option as TCP_Option
+from pcapkit.const.udp.option import Option as UDP_Option
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.registry.protocols.protocol import (_check_code, _check_meth, _held_entries,
                                                             _register_name, _restoring)
@@ -40,6 +41,7 @@ from pcapkit.protocols.transport.tcp.protocol import TCP
 from pcapkit.protocols.transport.tcp.schema import MPTCP as Schema_TCP_MPTCP
 from pcapkit.protocols.transport.tcp.schema import Option as Schema_TCP_Option
 from pcapkit.protocols.transport.udp.protocol import UDP
+from pcapkit.protocols.transport.udp.schema import Option as Schema_UDP_Option
 from pcapkit.utilities.exceptions import RegistryError
 from pcapkit.utilities.logging import get_logger
 
@@ -64,12 +66,14 @@ if TYPE_CHECKING:
     from pcapkit.protocols.transport.tcp.protocol import MPOptionParser as TCP_MPOptionParser
     from pcapkit.protocols.transport.tcp.protocol import OptionConstructor as TCP_OptionConstructor
     from pcapkit.protocols.transport.tcp.protocol import OptionParser as TCP_OptionParser
+    from pcapkit.protocols.transport.udp.protocol import OptionConstructor as UDP_OptionConstructor
+    from pcapkit.protocols.transport.udp.protocol import OptionParser as UDP_OptionParser
 
 __all__ = [
     'register_apptype',
     'register_tcp', 'register_udp', 'register_sctp', 'register_dccp',
     'register_tcp_option', 'register_tcp_mp_option',
-    'register_udp_dstport', 'register_t2',
+    'register_udp_dstport', 'register_udp_option', 'register_t2',
     'register_sctp_chunk', 'register_sctp_parameter', 'register_sctp_cause',
     'register_dccp_option',
 ]
@@ -410,6 +414,46 @@ def register_udp_dstport(code: 'int | Enum_AppType',
 
     UDP.register_dstport(code, protocol)
     logger.debug('registered UDP destination port: %s', code)
+
+
+# NOTE: pcapkit.protocols.transport.udp.protocol.UDP.__option__
+def register_udp_option(code: 'UDP_Option', meth: 'str | tuple[UDP_OptionParser, UDP_OptionConstructor]', *,
+                        schema: 'Optional[Type[Schema_UDP_Option]]' = None) -> 'None':
+    """Register an option parser.
+
+    The function will register the given option parser to the
+    :data:`pcapkit.protocols.transport.udp.protocol.UDP.__option__` registry.
+
+    Args:
+        code: :class:`~pcapkit.protocols.transport.udp.protocol.UDP` option kind as in
+            :class:`~pcapkit.const.udp.option.Option`.
+        meth: Method name, or a ``(parser, constructor)`` pair of callables, to
+            parse and construct the option. A name names the
+            ``_read_opt_*`` and ``_make_opt_*`` methods, and has to name
+            an existing ``_read_opt_*`` one.
+        schema: :class:`~pcapkit.protocols.schema.Schema` class for the option.
+            It should be a subclass of :class:`pcapkit.protocols.transport.udp.schema.Option`.
+
+    Raises:
+        RegistryError: If ``code`` is not a :class:`~pcapkit.const.udp.option.Option`
+            member, e.g. a member of another enum, or ``meth``
+            is a name with no matching ``_read_opt_*`` method, or neither a name
+            nor a pair of two callables.
+
+    .. versionadded:: 1.13.0
+
+    """
+    _check_code(code, UDP_Option, UDP)
+    _check_meth(meth, UDP)
+    if isinstance(meth, str) and not hasattr(UDP, f'_read_opt_{meth}'):
+        raise RegistryError('method must be a valid UDP option parser function')
+
+    with _restoring() as held:
+        held.extend(_held_entries(UDP, code, '__option__'))
+        UDP.register_option(code, meth)
+        if schema is not None:
+            Schema_UDP_Option.register(code, schema)
+    logger.debug('registered UDP option parser: %s', code.name)
 
 
 # NOTE: pcapkit.protocols.transport.t2.protocol.T2.__proto__
