@@ -315,6 +315,9 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, a control message header's."""
         return NTP_CONTROL_HEADER_LENGTH
@@ -322,36 +325,6 @@ class NTPControl(NTP[Data_NTPControl, Schema_NTPControl],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_NTPControl') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'leap': data.leap,
-            'version': data.version,
-            'mode': data.mode,
-            'response': data.response,
-            'error': data.error,
-            'more': data.more,
-            'opcode': data.opcode,
-            'sequence': data.sequence,
-            'status': data.status,
-            'association_id': data.association_id,
-            'offset': data.offset,
-            'count': data.count,
-            'data': data.data,
-            'padding': data.padding,
-            'key_id': data.get('key_id'),
-            'digest': data.get('digest'),
-        }
 
     @staticmethod
     def _pad_length(count: 'int', *, response: 'bool', opcode: 'int') -> 'int':

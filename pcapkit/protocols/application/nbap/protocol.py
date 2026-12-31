@@ -244,30 +244,6 @@ class NBAP(AP[Data_NBAP, Schema_AP], schema=Schema_AP, data=Data_NBAP):
     # Utilities.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_NBAP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'kind': data.kind,
-            'procedure': data.procedure,
-            'ddmode': data.ddmode,
-            'criticality': data.criticality,
-            'discriminator': data.discriminator,
-            'transaction': data.transaction,
-            'long_transaction': data.long_transaction,
-            'message': data.message,
-            'value': data.value,
-            'data': None,
-        }
-
     def _make_ddmode(self, ddmode: 'Any') -> 'str':
         """Resolve the DD mode given to :meth:`make` to its ASN.1 spelling.
 

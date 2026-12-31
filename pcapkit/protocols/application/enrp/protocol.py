@@ -237,34 +237,10 @@ class ENRP(RSerPool[Data_ENRP, Schema_ENRP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[12]':
         """Return an estimated length for the object, the octets of the message
         header and the server IDs every message carries."""
         return 12
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_ENRP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'type': data.type,
-            'flags': data.flags,
-            'sender': data.sender,
-            'receiver': data.receiver,
-            'update_action': data.get('update_action'),
-            'reserved': data.get('reserved'),
-            'target': data.get('target'),
-            'parameters': data.parameters,
-            'padding': data.padding,
-        }

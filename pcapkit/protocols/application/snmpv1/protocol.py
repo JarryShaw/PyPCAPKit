@@ -348,6 +348,21 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
             MissingExtraWarning: If |pycrate|_ is not installed, the first time the
                 ``asn1`` extra is needed.
 
+        .. versionchanged:: 1.13.0
+
+           A ``pdu`` absent from the data model given to :meth:`from_data` leaves its
+           keywords to their defaults here, so unless that data model gives ``type``
+           or ``raw`` the message is refused with
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather than
+           :exc:`KeyError`. A keyword of this method added to that data model takes
+           effect, so a PDU field the PDU type lacks, such as ``enterprise`` beside a
+           GetRequest, is refused with
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`, and one also named by
+           ``pdu``, such as ``type``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`; a key of ``pdu`` no
+           PDU defines is dropped with no
+           :exc:`~pcapkit.utilities.warnings.UnknownFieldWarning` (:issue:`4407`).
+
         """
         version_ = self._make_version(version)
         if raw is not None:
@@ -379,30 +394,28 @@ class SNMPv1(SNMP[Data_SNMPv1, Schema_SNMPv1],
         return Schema_SNMPv1(data=encoded)
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_SNMPv1') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'pdu': {
+            'type': 'type',
+            'request_id': 'request_id',
+            'error_status': 'error_status',
+            'error_index': 'error_index',
+            'enterprise': 'enterprise',
+            'agent_addr': 'agent_addr',
+            'generic_trap': 'generic_trap',
+            'specific_trap': 'specific_trap',
+            'time_stamp': 'time_stamp',
+            'variable_bindings': 'variable_bindings',
+        },
+    }
 
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction: the message's fields, its
-            PDU's, and ``raw`` where the message holds it.
-
-        """
-        pdu = data['pdu']
-        fields = {
-            'version': data['version'],
-            'community': data['community'],
-            'raw': data.get('raw'),
-        }  # type: dict[str, Any]
-        for name in pdu:
-            fields[name] = pdu[name]
-        return fields
+    ##########################################################################
+    # Utilities.
+    ##########################################################################
 
     def _read_pdu(self, choice: 'tuple[str, dict[str, Any]]',  # type: ignore[override]
                   tag: 'int') -> 'Data_PDU | Data_Trap':

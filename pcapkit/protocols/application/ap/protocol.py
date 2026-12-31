@@ -154,7 +154,6 @@ from aenum import IntEnum
 
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.corekit.infoclass import Info
-from pcapkit.protocols.application.ap.data import AP as Data_AP
 from pcapkit.protocols.application.ap.data import IE as Data_IE
 from pcapkit.protocols.application.ap.data import BitString as Data_BitString
 from pcapkit.protocols.application.ap.data import Choice as Data_Choice
@@ -570,6 +569,12 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: A pre-encoded ``data`` would stand for every other field, so none is given.
+        'data': None,
+    }
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object.
 
@@ -586,26 +591,6 @@ class AP(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract-
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_AP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'kind': data.kind,
-            'procedure': data.procedure,
-            'criticality': data.criticality,
-            'message': data.message,
-            'value': data.value,
-            'data': None,
-        }
 
     @classmethod
     def _load_pdu(cls, action: 'str') -> 'Any':

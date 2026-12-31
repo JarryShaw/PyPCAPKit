@@ -155,7 +155,7 @@ class NBAPDecodingTests(unittest.TestCase):
         info = NBAP(LONG_TRANSACTION).info
         self.assertEqual(set(NBAP._make_data(info)),
                          {'kind', 'procedure', 'ddmode', 'criticality', 'discriminator', 'transaction',
-                          'long_transaction', 'message', 'value', 'data'})
+                          'long_transaction', 'message', 'value'})
 
 
 if __name__ == '__main__':

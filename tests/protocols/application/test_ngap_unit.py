@@ -423,10 +423,9 @@ class NGAPUnitTests(unittest.TestCase):
         kwargs = NGAP._make_data(info)
 
         self.assertEqual(set(kwargs),
-                         {'kind', 'procedure', 'criticality', 'message', 'value', 'data'})
+                         {'kind', 'procedure', 'criticality', 'message', 'value'})
         self.assertIs(kwargs['kind'], info.kind)
         self.assertIs(kwargs['procedure'], info.procedure)
-        self.assertIsNone(kwargs['data'])
 
     @unittest.skipUnless(HAS_PYCRATE, 'pycrate not installed')
     def test_make_accepts_plain_python_values(self) -> None:

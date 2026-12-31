@@ -287,6 +287,21 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
             MissingExtraWarning: If |pycrate|_ is not installed, the first time the
                 ``asn1`` extra is needed.
 
+        .. versionchanged:: 1.13.0
+
+           A ``pdu`` absent from the data model given to :meth:`from_data` leaves its
+           keywords to their defaults here, so unless that data model gives ``type``
+           or ``raw`` the message is refused with
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` rather than
+           :exc:`KeyError`. A keyword of this method added to that data model takes
+           effect, so a PDU field the PDU type lacks, such as ``max_repetitions``
+           beside a GetRequest, is refused with
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError`, and one also named by
+           ``pdu``, such as ``type``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`; a key of ``pdu`` no
+           PDU defines is dropped with no
+           :exc:`~pcapkit.utilities.warnings.UnknownFieldWarning` (:issue:`4407`).
+
         """
         version_ = self._make_version(version)
         if raw is not None:
@@ -311,26 +326,18 @@ class SNMPv2c(SNMP[Data_SNMPv2c, Schema_SNMPv2c],
         return Schema_SNMPv2c(data=encoded)
 
     ##########################################################################
-    # Utilities.
+    # Data models.
     ##########################################################################
 
-    @classmethod
-    def _make_data(cls, data: 'Data_SNMPv2c') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction: the message's fields, its
-            PDU's, and ``raw`` where the message holds it.
-
-        """
-        fields = {
-            'version': data['version'],
-            'community': data['community'],
-            'raw': data.get('raw'),
-        }  # type: dict[str, Any]
-        for name in data['pdu']:
-            fields[name] = data['pdu'][name]
-        return fields
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'pdu': {
+            'type': 'type',
+            'request_id': 'request_id',
+            'error_status': 'error_status',
+            'error_index': 'error_index',
+            'non_repeaters': 'non_repeaters',
+            'max_repetitions': 'max_repetitions',
+            'variable_bindings': 'variable_bindings',
+        },
+    }

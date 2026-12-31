@@ -666,6 +666,28 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'additional': ('additional', tuple),
+        'answer': ('answer', tuple),
+        'authority': ('authority', tuple),
+        'flags': {
+            'qr': 'qr',
+            'opcode': 'opcode',
+            'aa': 'aa',
+            'tc': 'tc',
+            'rd': 'rd',
+            'ra': 'ra',
+            'z': 'z',
+            'ad': 'ad',
+            'cd': 'cd',
+            'rcode': 'rcode',
+        },
+        # NOTE: As ``message_length``: ``length`` is ProtocolBase's parse length.
+        'length': 'message_length',
+        'question': ('question', tuple),
+    }
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object."""
         return HEADER_LENGTH
@@ -771,31 +793,21 @@ class DNS(Application[Data_DNS, Schema_DNS], schema=Schema_DNS, data=Data_DNS):
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``framed``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``framed``, so a ``flags``
+           absent from ``data`` leaves its keywords to :meth:`make`'s defaults. A key a
+           hand-edited ``data`` adds that names a keyword of :meth:`make`, such as
+           ``compress``, takes effect, and one also named by ``flags`` or ``length``, such
+           as ``qr`` or ``message_length``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
-        flags = data['flags']
-        return {
-            'id': data['id'],
-            'qr': flags['qr'],
-            'opcode': flags['opcode'],
-            'aa': flags['aa'],
-            'tc': flags['tc'],
-            'rd': flags['rd'],
-            'ra': flags['ra'],
-            'z': flags['z'],
-            'ad': flags['ad'],
-            'cd': flags['cd'],
-            'rcode': flags['rcode'],
-            'question': tuple(data['question']),
-            'answer': tuple(data['answer']),
-            'authority': tuple(data['authority']),
-            'additional': tuple(data['additional']),
-            'framed': 'length' in data,
-            'message_length': data.get('length'),
-            'trailer': data.get('trailer', b''),
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: ``framed`` is whether ``data`` holds the TCP length field, which no entry of the table can name (#4407).
+        return {**super()._make_data(data), 'framed': 'length' in data}
 
     def _read_dns_question(self, message: 'bytes', pos: 'int') -> 'tuple[Data_Question, int]':
         """Read a question section entry.

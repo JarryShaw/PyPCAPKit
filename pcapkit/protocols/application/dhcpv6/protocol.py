@@ -958,6 +958,7 @@ class DHCPv6(DHCP[Data_DHCPv6, Schema_DHCPv6], data=Data_DHCPv6, schema=Schema_D
             Key-value pairs for protocol construction.
 
         """
+        # NOTE: Hand-written rather than a table, as the keywords it gives depend on the message type (#4323).
         # NOTE: The message type names the layout, as for a parse: a short read's data model, or
         # one given as a dict, is of no layout's class.
         fields = {

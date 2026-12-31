@@ -267,6 +267,9 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the octets of the common header."""
         return FORCES_HEADER_LENGTH
@@ -274,28 +277,6 @@ class ForCES(Application[Data_ForCES, Schema_ForCES],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_ForCES') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'version': data.version,
-            'rsvd': data.rsvd,
-            'type': data.type,
-            'source': data.source,
-            'destination': data.destination,
-            'correlator': data.correlator,
-            'flags': data.flags,
-            'tlvs': data.tlvs,
-        }
 
     def _read_tlvs(self, data: 'bytes') -> 'list[tuple[int, int, bytes, bytes]]':
         """Split ``data`` into the TLVs it holds, each padded to a 32-bit word.
