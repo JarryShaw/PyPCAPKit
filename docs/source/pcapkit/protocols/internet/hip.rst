@@ -351,8 +351,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
    * - Site
      - Value
      - Behaviour
-   * - HIP, a parameter's ``Length``,
-       :func:`~pcapkit.protocols.internet.hip.mimic.parameter_length_mimic`
+   * - HIP, a parameter's ``Length``, the ``parameter_length`` site of
+       :data:`~pcapkit.protocols.internet.hip.mimic.MIMIC_RULES`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`7401#section-5.2.1`)
    * -
@@ -508,10 +508,10 @@ Header Schemas
 
 .. versionremoved:: 1.13.0
 
-   ``pcapkit.protocols.internet.hip.schema.parameter_length_mimic``, no
-   longer defined or exported there; import
-   :func:`pcapkit.protocols.internet.hip.mimic.parameter_length_mimic`
-   (:issue:`4338`).
+   ``pcapkit.protocols.internet.hip.schema.parameter_length_mimic``, with no
+   alias: the ``parameter_length`` site of
+   :data:`pcapkit.protocols.internet.hip.mimic.MIMIC_RULES` holds its verdicts
+   (:issue:`4338`, :issue:`4356`).
 
 .. versionremoved:: 1.6.0
 
@@ -1055,8 +1055,6 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.hip.mimic.MIMIC_RULES
    :no-value:
-
-.. autofunction:: pcapkit.protocols.internet.hip.mimic.parameter_length_mimic
 
 .. rubric:: Footnotes
 

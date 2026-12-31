@@ -674,8 +674,8 @@ Data there.
      - ``scapy``
      - as unset: Scapy 2.8.0 reads the option as ``ICMPv6NDOptUnknown``, none
        of its fields (:file:`scapy/layers/inet6.py`)
-   * - ICMPv6, a Neighbor Discovery option's Length,
-       :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
+   * - ICMPv6, a Neighbor Discovery option's Length, the ``nd_option_length``
+       site of :data:`~pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>` (:rfc:`4861#section-4.6`)
    * -
@@ -777,9 +777,8 @@ Data there.
      - it is read and built silently as six octets whatever the Length, 0
        included, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
        ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
-       them read as the next option, as
-       :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-       has it, and rebuilt with the Length read. Eight zero octets among
+       them read as the next option, as the ``nd_option_length`` site has it,
+       and rebuilt with the Length read. Eight zero octets among
        them, a longer address's padding, read as an option of Length 0, which
        :mod:`pcapkit` refuses where Scapy reads ``ICMPv6NDOptUnknown``, as
        :rfc:`4861#section-4.6` has a node discard such a message; that reason
@@ -1979,10 +1978,10 @@ Header Schemas
 
 .. versionremoved:: 1.13.0
 
-   ``pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic``, no
-   longer defined or exported there; import
-   :func:`pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-   (:issue:`4338`).
+   ``pcapkit.protocols.internet.icmpv6.schema.nd_option_length_mimic``, with no
+   alias: the ``nd_option_length`` site of
+   :data:`pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES` holds its verdicts
+   (:issue:`4338`, :issue:`4356`).
 
 .. autoclass:: pcapkit.protocols.internet.icmpv6.schema.ICMPv6
    :members:
@@ -2683,8 +2682,6 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES
    :no-value:
-
-.. autofunction:: pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic
 
 .. rubric:: Footnotes
 

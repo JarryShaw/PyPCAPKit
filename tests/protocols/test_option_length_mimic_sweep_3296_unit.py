@@ -5,9 +5,8 @@ The items are those the #3258 and #3259 sweeps build, each a Length off its fiel
 and followed by well-formed items, in every list that frames by ``option_length``:
 TCP, IPv4, HOPOPT, IPv6-Opts, ICMPv6 Neighbor Discovery, SCTP chunks, parameters and
 causes, Mobility Header options and HIP parameters. For each item the list reports
-unset, a parse under each engine is one of what
-:meth:`OptionField._mimic_length <pcapkit.corekit.fields.collections.OptionField._mimic_length>`
-returns:
+unset, a parse under each engine is one of the verdicts an
+:class:`~pcapkit.corekit.fields.collections.OptionField`'s ``length_site`` gives (#4356):
 
 * *as unset* -- it warns once, and a construction is refused;
 * *accepted* -- it warns nothing, and the item ends at its Length, those after it read

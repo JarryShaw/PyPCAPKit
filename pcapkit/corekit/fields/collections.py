@@ -12,8 +12,7 @@ from pcapkit.corekit.multidict import OrderedMultiDict
 from pcapkit.corekit.schema.conditional import _present
 from pcapkit.corekit.schema.octets import as_octets
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at
-from pcapkit.utilities import config
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import hold_warnings
 
@@ -30,9 +29,10 @@ if TYPE_CHECKING:
     from aenum import IntEnum as AenumEnum
 
     from pcapkit.protocols.schema import Schema
+    from pcapkit.utilities.conformance import Site
 
     #: How an engine frames and reports an option whose Length disagrees with
-    #: its fields, as :meth:`OptionField._mimic_length` returns it.
+    #: its fields, as the verdict at an :class:`OptionField`'s ``length_site``.
     LengthMimic = Optional[Literal['accept', 'fields', 'fields-flagged', 'refuse']]
 
 _TL = TypeVar('_TL', 'Schema', 'FieldBase', 'bytes')
@@ -42,7 +42,9 @@ _TS = TypeVar('_TS', bound='Schema')
 class LengthMismatch(NamedTuple):
     """An option whose Length disagrees with its fields, as :class:`OptionField` read it.
 
-    :meth:`OptionField._mimic_length` hands it to the field's ``length_mimic``.
+    :class:`OptionField` hands it, after the option, to
+    :func:`~pcapkit.utilities.conformance.engine_verdict` at the field's
+    ``length_site``.
 
     .. versionadded:: 1.10.0
 
@@ -533,10 +535,12 @@ class OptionField(ListField, Generic[_TS]):
         option_length: Octets an option takes as its Length declares them,
             given the option unpacked, or a negative value for one declaring
             none; :data:`None` takes the octets its fields read.
-        length_mimic: What the engine :data:`~pcapkit.utilities.config.MIMIC`
-            names does with an option whose Length, given ``option_length``,
-            disagrees with its fields, as :meth:`_mimic_length` describes it;
-            :data:`None` where every engine is as unset.
+        length_site: Site of its package's ``mimic`` module whose verdict, as
+            :func:`~pcapkit.utilities.conformance.engine_verdict` gives it for
+            the option and its :class:`LengthMismatch`, says what the engine
+            :envvar:`PCAPKIT_MIMIC` names does with an option whose Length, given
+            ``option_length``, disagrees with its fields; :data:`None` where
+            every engine is as unset.
         cut_by_length: Read an option the capture cuts after its Length within
             that Length, as a whole option is, rather than leave it as the
             zeros the cut leaves past the data (:issue:`3871`).
@@ -559,8 +563,19 @@ class OptionField(ListField, Generic[_TS]):
     :meth:`_accepts_length_mismatch` refuses such an option outright. Under
     ``cut_by_length``, an option the capture cuts after its Length is read
     within it too, a short read holding an empty ``__remainder__``
-    (:issue:`3871`). Under :envvar:`PCAPKIT_MIMIC`, ``length_mimic`` frames and
-    reports it as the engine named does (:issue:`3296`).
+    (:issue:`3871`). Under :envvar:`PCAPKIT_MIMIC`, the verdict at
+    ``length_site`` frames and reports it as the engine named does
+    (:issue:`3296`):
+
+    * :data:`None` -- the option ends at its Length, and is warned of on a
+      parse and a rebuild and refused on a construction, as unset or as an
+      engine that flags it is (:issue:`3316`);
+    * ``'accept'`` -- it ends at its Length, read and built silently;
+    * ``'fields'`` -- it ends where its fields do, the next option read from
+      there and the Length kept for a rebuild, read and built silently;
+    * ``'fields-flagged'`` -- it ends as for ``'fields'``, and is reported as
+      for :data:`None`, as an engine that flags it is (:issue:`3850`);
+    * ``'refuse'`` -- it is refused on a parse and on a construction.
 
     Note:
         :meth:`self.unpack <unpack>` selects an option's schema by reading the
@@ -592,6 +607,16 @@ class OptionField(ListField, Generic[_TS]):
     .. versionchanged:: 1.12.1
 
        Takes ``cut_by_length`` (:issue:`3871`).
+
+    .. versionchanged:: 1.13.0
+
+       Takes ``length_site`` in place of ``length_mimic``, a site of its
+       package's ``mimic`` module rather than a function (:issue:`4356`).
+
+    .. versionremoved:: 1.13.0
+
+       The ``length_mimic`` keyword and property, with no alias; use the
+       ``length_site`` keyword and :attr:`length_site` (:issue:`4356`).
 
     """
 
@@ -630,13 +655,13 @@ class OptionField(ListField, Generic[_TS]):
         return self._option_length
 
     @property
-    def length_mimic(self) -> 'Optional[Callable[[str, _TS, LengthMismatch], LengthMimic]]':
-        """What an engine does with an option whose Length disagrees with its fields, if given.
+    def length_site(self) -> 'Optional[Site]':
+        """Site whose verdict says what an engine does with an option whose Length disagrees with its fields, if given.
 
-        .. versionadded:: 1.10.0
+        .. versionadded:: 1.13.0
 
         """
-        return self._length_mimic
+        return self._length_site
 
     @property
     def cut_by_length(self) -> 'bool':
@@ -654,14 +679,14 @@ class OptionField(ListField, Generic[_TS]):
                  eool: 'Optional[int | StdlibEnum | AenumEnum]' = None,
                  callback: 'Callable[[Self, dict[str, Any]], None]' = lambda *_: None,
                  option_length: 'Optional[Callable[[_TS], int]]' = None,
-                 length_mimic: 'Optional[Callable[[str, _TS, LengthMismatch], LengthMimic]]' = None,
+                 length_site: 'Optional[Site]' = None,
                  cut_by_length: 'bool' = False) -> 'None':
         super().__init__(length, None, callback)
         #self._name = '<option>'
         self._eool = eool
         self._option_padding = 0
         self._option_length = option_length
-        self._length_mimic = length_mimic
+        self._length_site = length_site
         self._cut_by_length = cut_by_length
         #: int: Octets of data past the area, as the enclosing schema has them.
         self._data_after = 0
@@ -957,8 +982,8 @@ class OptionField(ListField, Generic[_TS]):
             the cut's, which :meth:`unpack` handles (:issue:`2727`,
             :issue:`3258`), but for one read whole past the end under
             ``cut_by_length``, which :meth:`_frame_cut` takes (:issue:`3871`).
-            Under an engine that frames it by its fields, as
-            :meth:`_mimic_length` tells, ``option`` as its fields read it, the
+            Under an engine that frames it by its fields, as the verdict at
+            ``length_site`` tells, ``option`` as its fields read it, the
             next item read where they end (:issue:`3296`), and reported where
             that engine flags it (:issue:`3850`).
 
@@ -971,12 +996,12 @@ class OptionField(ListField, Generic[_TS]):
                 :meth:`_accepts_length_mismatch` refuses the option and no engine
                 frames it by its fields, or, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, on a
-                construction or where :meth:`_mimic_length` refuses it.
+                construction or where the verdict at ``length_site`` refuses it.
 
         Warns:
             ProtocolWarning: If the Length disagrees with the fields, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, unless
-                :meth:`_mimic_length` accepts it. What the fields warned of, read
+                the verdict at ``length_site`` accepts it. What the fields warned of, read
                 past the area, is dropped with them once the option is read again
                 within its Length; a field running past the Length inside the
                 area warns still (:issue:`2749`).
@@ -1023,12 +1048,11 @@ class OptionField(ListField, Generic[_TS]):
                                                else 'fewer than its fields take'))
         # NOTE: Past the area, the fields may read on into the data after it, as an engine reading the packet does.
         fields = max(read, self._fields_length(option, packet, length)) if past else read
-        mismatch = LengthMismatch(declared, fields, past and fields > read + self._data_after,
-                                  self._length - length, length)
+        mismatch = self._length_mismatch(declared, fields, past and fields > read + self._data_after, length)
 
         # NOTE: An engine that frames the option by its fields reads the next one where they end, and a
         # rebuild writes the Length back through ``declared_octets`` (#3296).
-        mimic = self._mimic_length(option, mismatch)
+        mimic = engine_verdict(self._length_site, option, mismatch)
         if mimic == 'fields' or mimic == 'fields-flagged':  # pylint: disable=consider-using-in
             if past:
                 return option
@@ -1092,8 +1116,8 @@ class OptionField(ListField, Generic[_TS]):
             ``option`` as the cut leaves it (:issue:`2727`): where its fields
             take its Length as the zeros the cut left read them, or where
             :meth:`unpack` keeps no option the data ends inside. Under an engine
-            framing it by its fields, as :meth:`_mimic_length` tells, ``option``
-            as they read it, marked ``__fields_framed__`` and reported as a
+            framing it by its fields, as the verdict at ``length_site`` tells,
+            ``option`` as they read it, marked ``__fields_framed__`` and reported as a
             whole option is (:issue:`3296`, :issue:`3850`). Otherwise, as a
             whole option is, ``option`` read again within its Length as a short
             read, holding an empty ``__remainder__`` so that its data keeps the
@@ -1111,7 +1135,7 @@ class OptionField(ListField, Generic[_TS]):
             ProtocolWarning: If the octets read size its fields, which then
                 disagree with its Length, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, unless
-                :meth:`_mimic_length` accepts it; where a zero the cut left sizes
+                the verdict at ``length_site`` accepts it; where a zero the cut left sizes
                 one, nothing is known to disagree, and nothing is reported.
 
         .. versionadded:: 1.12.1
@@ -1130,9 +1154,8 @@ class OptionField(ListField, Generic[_TS]):
                                                    else 'fewer than its fields take'))
             # NOTE: As an engine reads the whole option, its fields run past the data where they run past the
             # area, which the whole packet holds; and one framing it by them writes back what they read (#3296).
-            mismatch = LengthMismatch(declared, fields, fields > length + self._data_after,
-                                      self._length - length, length)
-            engine = self._mimic_length(option, mismatch)
+            mismatch = self._length_mismatch(declared, fields, fields > length + self._data_after, length)
+            engine = engine_verdict(self._length_site, option, mismatch)
             if engine == 'fields' or engine == 'fields-flagged':  # pylint: disable=consider-using-in
                 option.__dict__['__fields_framed__'] = True
                 if engine == 'fields-flagged':
@@ -1235,42 +1258,25 @@ class OptionField(ListField, Generic[_TS]):
         if self._held is not None:
             self._held.clear()
 
-    def _mimic_length(self, option: '_TS', mismatch: 'LengthMismatch') -> 'LengthMimic':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.
+    def _length_mismatch(self, declared: 'int', fields: 'int', past: 'bool', length: 'int') -> 'LengthMismatch':
+        """How an option's Length disagrees with its fields, as ``length_site`` is asked of it.
 
         Args:
-            option: Option just unpacked, by its fields.
-            mismatch: How its Length disagrees with them.
+            declared: Octets its Length declares.
+            fields: Octets its fields take, read or not.
+            past: Whether the data ends before its fields do.
+            length: Octets of the area left where it begins.
 
         Returns:
-            What ``length_mimic`` returns for the engine, given its name, the
-            option and ``mismatch``; :data:`None`, as unset, where no engine is
-            named or no ``length_mimic`` is given (:issue:`3296`):
+            The :class:`LengthMismatch`, ``left`` being ``length``. A list whose
+            engines read its items within less of the area overrides this, as
+            :class:`~pcapkit.protocols.transport.sctp.schema.NestedOptionField`
+            does.
 
-            * :data:`None` -- the option ends at its Length, and is warned of on
-              a parse and a rebuild and refused on a construction, as an engine
-              that flags it is (:issue:`3316`);
-            * ``'accept'`` -- it ends at its Length, read and built silently;
-            * ``'fields'`` -- it ends where its fields do, the next option read
-              from there and the Length kept for a rebuild, read and built
-              silently;
-            * ``'fields-flagged'`` -- it ends as for ``'fields'``, and is
-              reported as for :data:`None`, as an engine that flags it is
-              (:issue:`3850`);
-            * ``'refuse'`` -- it is refused on a parse and on a construction.
-
-        .. versionadded:: 1.10.0
-
-        .. versionchanged:: 1.12.1
-
-           An engine may frame an option by its fields and flag it, as
-           ``'fields-flagged'`` (:issue:`3850`).
+        .. versionadded:: 1.13.0
 
         """
-        engine = config.MIMIC
-        if engine is None or self._length_mimic is None:
-            return None
-        return self._length_mimic(engine, option, mismatch)
+        return LengthMismatch(declared, fields, past, self._length - length, length)
 
     @staticmethod
     def _read_before(option: '_TS', names: 'set[str]', cut: 'str') -> 'bool':

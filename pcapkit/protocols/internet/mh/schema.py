@@ -62,7 +62,7 @@ from pcapkit.corekit.schema.entries import item_list_length
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.corekit.sentinels import NO_VALUE
-from pcapkit.protocols.internet.mh.mimic import ani_suboption_length_mimic, option_length_mimic
+from pcapkit.protocols.internet.mh.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.datetime import fromtimestamp
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -1937,7 +1937,7 @@ class AccessNetworkIdentifierOption(Option, code=Enum_Option.Access_Network_Iden
         registry=ANISuboption.registry,
         eool=None,
         option_length=suboption_length,
-        length_mimic=ani_suboption_length_mimic,
+        length_site=MIMIC_RULES.ani_suboption_length,
     )
 
     if TYPE_CHECKING:
@@ -2601,7 +2601,7 @@ class BindingRefreshRequestMessage(Packet, code=Enum_Packet.Binding_Refresh_Requ
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2624,7 +2624,7 @@ class HomeTestInitMessage(Packet, code=Enum_Packet.Home_Test_Init):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2647,7 +2647,7 @@ class CareofTestInitMessage(Packet, code=Enum_Packet.Care_of_Test_Init):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2672,7 +2672,7 @@ class HomeTestMessage(Packet, code=Enum_Packet.Home_Test):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2698,7 +2698,7 @@ class CareofTestMessage(Packet, code=Enum_Packet.Care_of_Test):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2740,7 +2740,7 @@ class BindingUpdateMessage(Packet, code=Enum_Packet.Binding_Update):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2777,7 +2777,7 @@ class BindingAcknowledgementMessage(Packet, code=Enum_Packet.Binding_Acknowledge
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2803,7 +2803,7 @@ class BindingErrorMessage(Packet, code=Enum_Packet.Binding_Error):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2835,7 +2835,7 @@ class FastBindingUpdateMessage(Packet, code=Enum_Packet.Fast_Binding_Update):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2880,7 +2880,7 @@ class FastBindingAcknowledgmentMessage(Packet, code=Enum_Packet.Fast_Binding_Ack
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2902,7 +2902,7 @@ class FastNeighborAdvertisementMessage(Packet, code=Enum_Packet.Fast_Neighbor_Ad
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2944,7 +2944,7 @@ class HandoverInitiateMessage(Packet, code=Enum_Packet.Handover_Initiate_Message
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -2975,7 +2975,7 @@ class HandoverAcknowledgeMessage(Packet, code=Enum_Packet.Handover_Acknowledge_M
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3003,7 +3003,7 @@ class HeartbeatMessage(Packet, code=Enum_Packet.Heartbeat_Message):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3032,7 +3032,7 @@ class HomeAgentSwitchMessage(Packet, code=Enum_Packet.Home_Agent_Switch_Message)
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3076,7 +3076,7 @@ class BindingRevocationMessage(Packet, code=Enum_Packet.Binding_Revocation_Messa
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3106,7 +3106,7 @@ class LocalizedRoutingInitiationMessage(Packet, code=Enum_Packet.Localized_Routi
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3151,7 +3151,7 @@ class LocalizedRoutingAcknowledgmentMessage(
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3183,7 +3183,7 @@ class UpdateNotificationMessage(Packet, code=Enum_Packet.Update_Notification):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3212,7 +3212,7 @@ class UpdateNotificationAcknowledgementMessage(
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3257,7 +3257,7 @@ class FlowBindingMessage(Packet, code=Enum_Packet.Flow_Binding_Message):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3289,7 +3289,7 @@ class SubscriptionQueryMessage(Packet, code=Enum_Packet.Subscription_Query):
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:
@@ -3315,7 +3315,7 @@ class SubscriptionResponseMessage(Packet, code=Enum_Packet.Subscription_Response
         registry=Option.registry,
         eool=None,
         option_length=option_length,
-        length_mimic=option_length_mimic,
+        length_site=MIMIC_RULES.option_length,
     )
 
     if TYPE_CHECKING:

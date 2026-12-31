@@ -27,14 +27,12 @@ from pcapkit.protocols.internet.icmpv6.mimic import (MIMIC_RULES, _capture_cut,
                                                      _scapy_address_length, _scapy_capture_cut,
                                                      _scapy_carries_cut, _scapy_list_past,
                                                      _scapy_octets_held, _scapy_octets_left,
-                                                     _scapy_read_by_length, _scapy_read_to_length,
-                                                     nd_option_length_mimic)
+                                                     _scapy_read_by_length, _scapy_read_to_length)
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.compat import scoped_set
 from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.contextvars import (frame_depth, scapy_nd_cut_list, scapy_nd_list_end,
-                                           scapy_nd_option_reader, scapy_nd_to_length,
-                                           scapy_reads_captured)
+                                           scapy_nd_option_reader, scapy_reads_captured)
 from pcapkit.utilities.exceptions import ProtocolError
 
 __all__ = [
@@ -65,10 +63,6 @@ if TYPE_CHECKING:
     from ipaddress import IPv6Address
     from typing import IO, Any, Literal, Optional, Type, TypedDict
 
-    # NOTE: runtime names are imported apart from guard-only ones, since a failed
-    # import strands every name after it in the documentation build (#4328).
-    from pcapkit.corekit.fields.collections import LengthMimic
-    from pcapkit.corekit.fields.collections import LengthMismatch  # isort: skip
     from pcapkit.corekit.fields.field import FieldBase as Field
 
     class MLDv2QueryFlags(TypedDict):
@@ -674,9 +668,9 @@ def link_layer_address_length(pkt: 'dict[str, Any]') -> 'int':
         :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, six whatever the
         Length, as Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
         ``ICMPv6NDOptDstLLAddr`` read a ``SourceMACField``, the octets past
-        them read as the next option, as
-        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-        has it (:issue:`3415`).
+        them read as the next option, as the ``nd_option_length`` site of
+        :data:`~pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES` has it
+        (:issue:`3415`).
 
     .. versionadded:: 1.10.0
 
@@ -696,9 +690,10 @@ def address_list_length(pkt: 'dict[str, Any]') -> 'int':
         16 octets for each of the ``(Length - 1) / 2`` addresses
         (:rfc:`3122#section-3.1`). An even Length leaves the octets of half an
         address, which the option list reports, or reads as the next option
-        under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as
-        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-        has it. Under ``'scapy'``, at most
+        under :data:`~pcapkit.utilities.config.MIMIC` ``'scapy'``, as the
+        ``nd_option_length`` site of
+        :data:`~pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES` has it.
+        Under ``'scapy'``, at most
         those of the whole addresses the message holds, as Scapy 2.8.0's
         ``IP6ListField.getfield`` reads ``ICMPv6NDOptSrcAddrList``'s and
         ``ICMPv6NDOptTgtAddrList``'s, the rest read as the next option too
@@ -728,9 +723,9 @@ def rdnss_address_length(pkt: 'dict[str, Any]') -> 'int':
         (:rfc:`8106#section-5.1`). An even Length leaves the octets of half an
         address, which the option list reports (:issue:`3258`), or reads as
         the next option under :data:`~pcapkit.utilities.config.MIMIC`
-        ``'scapy'``, as
-        :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-        has it (:issue:`3407`), and a Length of 1 is one
+        ``'scapy'``, as the ``nd_option_length`` site of
+        :data:`~pcapkit.protocols.internet.icmpv6.mimic.MIMIC_RULES` has it
+        (:issue:`3407`), and a Length of 1 is one
         :meth:`~pcapkit.protocols.internet.icmpv6.protocol.ICMPv6._read_opt_rdnss`
         warns of (:rfc:`8106#section-5.3.1`) but under ``'wireshark'`` and
         ``'scapy'``. Under ``'scapy'``, at most those of the whole addresses
@@ -1940,28 +1935,6 @@ class NDOptionField(OptionField[NDOption]):
         return _scapy_read_by_length(self, file, option, schema, packet, offset, length, where, reader, refusals)
 
 
-    def _mimic_length(self, option: 'NDOption', mismatch: 'LengthMismatch') -> 'LengthMimic':
-        """What the engine :data:`~pcapkit.utilities.config.MIMIC` names does with an option a Length disagrees with.
-
-        Args:
-            option: Option just unpacked, by its fields.
-            mismatch: How its Length disagrees with them.
-
-        Returns:
-            ``'accept'`` for an RDNSS or Address List option of an even Length
-            that :meth:`_read_by_length` reads to its Length, silently, the
-            eight octets past its whole addresses kept in it (:issue:`3498`);
-            otherwise as
-            :func:`~pcapkit.protocols.internet.icmpv6.mimic.nd_option_length_mimic`
-            has it.
-
-        .. versionadded:: 1.10.0
-
-        """
-        if scapy_nd_to_length.get():
-            return 'accept'
-        return super()._mimic_length(option, mismatch)
-
     def _accepts_short_read(self, option: 'NDOption') -> 'bool':
         """Whether an option that read past the end of the data may stand.
 
@@ -2015,7 +1988,7 @@ def nd_options() -> 'NDOptionField':
         registry=NDOption.registry,
         eool=None,
         option_length=nd_option_octets,
-        length_mimic=nd_option_length_mimic,
+        length_site=MIMIC_RULES.nd_option_length,
     )
 
 

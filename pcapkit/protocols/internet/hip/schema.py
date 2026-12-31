@@ -33,7 +33,7 @@ from pcapkit.corekit.schema.entries import whole_entries
 from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import cut_at, record_cut
 from pcapkit.protocols.internet.hip.const import ID_LIST_LIMIT, LOCATOR_SET_LEN
-from pcapkit.protocols.internet.hip.mimic import parameter_length_mimic
+from pcapkit.protocols.internet.hip.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
 from pcapkit.utilities.exceptions import ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -1865,7 +1865,7 @@ class HIP(Schema):
         type_name='type',
         registry=Parameter.registry,
         option_length=parameter_length,
-        length_mimic=parameter_length_mimic,
+        length_site=MIMIC_RULES.parameter_length,
     )
     #: Payload.
     payload: 'bytes' = PayloadField()

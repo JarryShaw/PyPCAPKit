@@ -253,8 +253,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        ``data``, and a construction given a key is refused, as Scapy 2.8.0's
        ``TCPOptionsField`` keeps an option of kind 30 as octets
        (:file:`scapy/layers/inet.py`)
-   * - TCP, an option's Length,
-       :func:`~pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
+   * - TCP, an option's Length, the ``option_length`` site of
+       :data:`~pcapkit.protocols.transport.tcp.mimic.MIMIC_RULES`
      - unset
      - one that disagrees with the fields its RFC fixes ends at its Length, its
        surplus kept or itself read short, and is warned of on a parse and
@@ -392,10 +392,10 @@ Header Schemas
 
 .. versionremoved:: 1.13.0
 
-   ``pcapkit.protocols.transport.tcp.schema.option_length_mimic``, no
-   longer defined or exported there; import
-   :func:`pcapkit.protocols.transport.tcp.mimic.option_length_mimic`
-   (:issue:`4338`).
+   ``pcapkit.protocols.transport.tcp.schema.option_length_mimic``, with no
+   alias: the ``option_length`` site of
+   :data:`pcapkit.protocols.transport.tcp.mimic.MIMIC_RULES` holds its verdicts
+   (:issue:`4338`, :issue:`4356`).
 
 .. versionremoved:: 1.6.0
 
@@ -921,8 +921,6 @@ Mimic Mode Tables
 
 .. autodata:: pcapkit.protocols.transport.tcp.mimic.MIMIC_RULES
    :no-value:
-
-.. autofunction:: pcapkit.protocols.transport.tcp.mimic.option_length_mimic
 
 .. autofunction:: pcapkit.protocols.transport.tcp.mimic.capable_keeps_octets
 

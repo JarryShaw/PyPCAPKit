@@ -6,7 +6,7 @@ GitHub issue #3415, after #3407. Scapy 2.8.0's ``ICMPv6NDOptSrcLLAddr`` and
 whatever the Length, and ``guess_payload_class`` hands the octets past it on as the next option.
 Under ``scapy``, a Source or Target Link-Layer Address option (RFC 4861 section 4.6.1) of any
 Length, 0 included, takes eight octets and the rest read as options, as
-``link_layer_address_length`` and ``nd_option_length_mimic`` have it; it reads and builds
+``link_layer_address_length`` and the ``nd_option_length`` site have it; it reads and builds
 silently and rebuilds byte-exactly, its Length kept. Zeros past the six octets read as an
 option of Length 0, refused as RFC 4861 section 4.6 has the message discarded, and a fresh
 construction of an address other than six octets is refused, as it would not read back.

@@ -223,8 +223,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
      - as unset, since Scapy verifies no SCTP checksum: ``SCTP.post_build``
        computes it, as :rfc:`9260` has it, only where the field is left out,
        and builds one given, zeros too, as given (:file:`scapy/layers/sctp.py`)
-   * - SCTP, a chunk's Length,
-       :func:`~pcapkit.protocols.transport.sctp.mimic.chunk_length_mimic`
+   * - SCTP, a chunk's Length, the ``chunk_length`` site of
+       :data:`~pcapkit.protocols.transport.sctp.mimic.MIMIC_RULES`
      - unset
      - as for :ref:`TCP <mimic-mode-tcp>`, the Length padded to 4 octets (:rfc:`9260#section-3.2`)
    * -
@@ -248,10 +248,8 @@ by the rules on :ref:`Engine Support <mimic-mode>`.
        data Scapy keeps as ``Raw``, as its dissector fails on them, which
        :mod:`pcapkit` does not follow, as it frames the chunks by their
        Lengths (:file:`scapy/layers/sctp.py`, :file:`scapy/packet.py`)
-   * - SCTP, a parameter's or error cause's Length,
-       :func:`~pcapkit.protocols.transport.sctp.mimic.parameter_length_mimic`,
-       :func:`~pcapkit.protocols.transport.sctp.mimic.heartbeat_parameter_length_mimic`
-       and :func:`~pcapkit.protocols.transport.sctp.mimic.cause_length_mimic`
+   * - SCTP, a parameter's or error cause's Length, the ``parameter_length``,
+       ``heartbeat_parameter_length`` and ``cause_length`` sites
      - unset
      - as for a chunk (:rfc:`9260#section-3.2.1`)
    * -
@@ -435,9 +433,11 @@ Header Schemas
    ``pcapkit.protocols.transport.sctp.schema.chunk_length_mimic``,
    ``pcapkit.protocols.transport.sctp.schema.parameter_length_mimic``,
    ``pcapkit.protocols.transport.sctp.schema.heartbeat_parameter_length_mimic`` and
-   ``pcapkit.protocols.transport.sctp.schema.cause_length_mimic``, no longer
-   defined or exported there; import them from
-   :mod:`pcapkit.protocols.transport.sctp.mimic` (:issue:`4338`).
+   ``pcapkit.protocols.transport.sctp.schema.cause_length_mimic``, with no
+   alias: the ``chunk_length``, ``parameter_length``,
+   ``heartbeat_parameter_length`` and ``cause_length`` sites of
+   :data:`pcapkit.protocols.transport.sctp.mimic.MIMIC_RULES` hold their
+   verdicts (:issue:`4338`, :issue:`4356`).
 
 .. versionremoved:: 1.6.0
 
@@ -918,13 +918,8 @@ Mimic Mode Tables
 
 .. versionadded:: 1.13.0
 
-.. autofunction:: pcapkit.protocols.transport.sctp.mimic.chunk_length_mimic
-
-.. autofunction:: pcapkit.protocols.transport.sctp.mimic.parameter_length_mimic
-
-.. autofunction:: pcapkit.protocols.transport.sctp.mimic.heartbeat_parameter_length_mimic
-
-.. autofunction:: pcapkit.protocols.transport.sctp.mimic.cause_length_mimic
+.. autodata:: pcapkit.protocols.transport.sctp.mimic.MIMIC_RULES
+   :no-value:
 
 .. rubric:: Footnotes
 

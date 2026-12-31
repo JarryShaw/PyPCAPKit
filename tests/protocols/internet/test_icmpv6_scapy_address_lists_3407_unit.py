@@ -6,7 +6,7 @@ GitHub issue #3407, after #3404. Scapy 2.8.0's ``IP6ListField.getfield`` in
 one to the next layer, where 2.7.0 raised (secdev/scapy#5149). Under ``scapy``:
 
 * an RDNSS option (RFC 8106 section 5.1) of an even Length reads its whole addresses, and
-  the eight octets past them as the next option, as ``nd_option_length_mimic`` has it; a
+  the eight octets past them as the next option, as the ``nd_option_length`` site has it; a
   next option of Length 0 is refused, as RFC 4861 section 4.6 has the message discarded,
   but in a frame holding the message whole, where the RDNSS option reads to its Length (#3498);
 * an MLDv2 Query (RFC 9777 section 5.1) whose Number of Sources runs past the message

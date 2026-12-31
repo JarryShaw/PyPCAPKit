@@ -15,91 +15,32 @@ from pcapkit.const.mh.option import Option as Enum_Option
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 if TYPE_CHECKING:
-    from typing import Literal, Optional
-
     from pcapkit.corekit.fields.collections import LengthMismatch
     from pcapkit.protocols.schema import Schema
 
-__all__ = ['MIMIC_RULES', 'ani_suboption_length_mimic', 'option_length_mimic']
+__all__ = ['MIMIC_RULES']
+
+#: The options ``moboptcls`` in Scapy 2.8.0 maps to classes of fixed fields, the others to ones sized by
+#: ``olen`` or to ``MIP6OptUnknown``.
+_SCAPY_FIXED_OPTIONS = (
+    Enum_Option.Binding_Refresh_Advice, Enum_Option.Alternate_Care_of_Address, Enum_Option.Nonce_Indices,
+    Enum_Option.Authorization_Data, Enum_Option.Mobile_Network_Prefix_Option,
+    Enum_Option.Mobility_Header_Link_Layer_Address_option, Enum_Option.MESG_ID_OPTION_TYPE,
+    Enum_Option.CGA_Parameters_Request, Enum_Option.Care_of_Test_Init,
+)
 
 
-def option_length_mimic(engine: 'str', option: 'Schema', mismatch: 'LengthMismatch',
-                        ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with a mobility option whose ``Option Length`` disagrees with its fields.
+def _wireshark_undissected(option: 'Schema', mismatch: 'LengthMismatch') -> 'bool':  # pylint: disable=unused-argument
+    """Whether Wireshark marks a mobility option as not dissected.
 
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        option: Option unpacked schema, by its fields.
-        mismatch: How its ``Option Length`` disagrees with them.
-
-    Returns:
-        How :meth:`OptionField._mimic_length
-        <pcapkit.corekit.fields.collections.OptionField._mimic_length>` frames
-        and reports it, as :ref:`mimic-mode-mh` lists for each engine: Wireshark
-        flags a long one and refuses a short one, but for a few types, and
-        Scapy frames an option its classes fix the fields of by them
-        (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.13.0
-
-       Moved here from :mod:`pcapkit.protocols.internet.mh.schema` (:issue:`4338`).
+    ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for the
+    types this leaves out alone.
 
     """
     code = option['type']
-    if engine == 'wireshark':
-        # NOTE: ``proto_reg_handoff_mip6`` registers a ``mip6.option`` dissector for these types; the
-        # others are marked as not dissected, as unset.
-        if not (Enum_Option.PadN <= code <= Enum_Option.Local_Mobility_Anchor_Address_Option
+    return not (Enum_Option.PadN <= code <= Enum_Option.Local_Mobility_Anchor_Address_Option
                 or Enum_Option.Redirect_Capability_Mobility_Option <= code <= Enum_Option.Access_Network_Identifier
-                or code == Enum_Option.Delegated_Mobile_Network_Prefix):
-            return None
-        if mismatch.declared > mismatch.fields:
-            return 'accept' if code in (Enum_Option.MN_ID_OPTION_TYPE, Enum_Option.GRE_Key_Option,
-                                        Enum_Option.Redirect_Mobility_Option) else None
-        if code == Enum_Option.MN_ID_OPTION_TYPE:
-            return 'accept'
-        return None if code in (Enum_Option.Care_of_Test, Enum_Option.Delegated_Mobile_Network_Prefix) else 'refuse'
-    # NOTE: ``moboptcls`` maps these types to classes of fixed fields, the others to ones sized by
-    # ``olen`` or to ``MIP6OptUnknown``.
-    if engine == 'scapy':
-        return 'fields' if mismatch.fields <= mismatch.left and code in (
-            Enum_Option.Binding_Refresh_Advice, Enum_Option.Alternate_Care_of_Address, Enum_Option.Nonce_Indices,
-            Enum_Option.Authorization_Data, Enum_Option.Mobile_Network_Prefix_Option,
-            Enum_Option.Mobility_Header_Link_Layer_Address_option, Enum_Option.MESG_ID_OPTION_TYPE,
-            Enum_Option.CGA_Parameters_Request, Enum_Option.Care_of_Test_Init,
-        ) else 'accept'
-    return None
-
-
-def ani_suboption_length_mimic(engine: 'str', suboption: 'Schema',
-                               mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
-                               ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with an ANI sub-option whose length disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        suboption: Sub-option unpacked schema, by its fields.
-        mismatch: How its length disagrees with them.
-
-    Returns:
-        ``'fields'`` for a Network-Identifier or Geo-Location sub-option under
-        Wireshark, as ``dissect_pmip6_opt_acc_net_id`` reads them by their
-        fields, otherwise :data:`None`, as unset, as :ref:`mimic-mode-mh` lists
-        (:issue:`3296`).
-
-    .. versionadded:: 1.10.0
-
-    .. versionchanged:: 1.13.0
-
-       Moved here from :mod:`pcapkit.protocols.internet.mh.schema` (:issue:`4338`).
-
-    """
-    if engine == 'wireshark' and suboption['type'] in (Enum_ANISuboption.Network_Identifier,
-                                                       Enum_ANISuboption.Geo_Location):
-        return 'fields'
-    return None
+                or code == Enum_Option.Delegated_Mobile_Network_Prefix)
 
 
 #: Each site's verdicts, by engine, on an option value or a code its RFC refuses
@@ -115,4 +56,24 @@ MIMIC_RULES = RuleSet(
     Rule('ipv6_ap_prefix_length', 'wireshark', 'accept'),
     Rule('redirect_flags', 'wireshark', 'accept'),
     Rule('closed', 'wireshark', 'accept'),
+    # A mobility option whose Option Length disagrees with its fields, as ``OptionField`` asks of it:
+    # Wireshark flags a long one and refuses a short one, but for a few types, and Scapy frames one its
+    # classes fix the fields of by them, but where they run past the list (#3296).
+    Rule('option_length', 'wireshark', None, when=_wireshark_undissected),
+    Rule('option_length', 'wireshark', 'accept', when=lambda option, mismatch: (
+        mismatch.declared > mismatch.fields and option['type'] in (
+            Enum_Option.MN_ID_OPTION_TYPE, Enum_Option.GRE_Key_Option, Enum_Option.Redirect_Mobility_Option))),
+    Rule('option_length', 'wireshark', None, when=lambda option, mismatch: mismatch.declared > mismatch.fields),
+    Rule('option_length', 'wireshark', 'accept',
+         when=lambda option, mismatch: option['type'] == Enum_Option.MN_ID_OPTION_TYPE),
+    Rule('option_length', 'wireshark', None, when=lambda option, mismatch: option['type'] in (
+        Enum_Option.Care_of_Test, Enum_Option.Delegated_Mobile_Network_Prefix)),
+    Rule('option_length', 'wireshark', 'refuse'),
+    Rule('option_length', 'scapy', 'fields',
+         when=lambda option, mismatch: mismatch.fields <= mismatch.left and option['type'] in _SCAPY_FIXED_OPTIONS),
+    Rule('option_length', 'scapy', 'accept'),
+    # An ANI sub-option whose length disagrees with its fields: ``dissect_pmip6_opt_acc_net_id`` reads a
+    # Network-Identifier or Geo-Location one by its fields; any other is as unset (#3296).
+    Rule('ani_suboption_length', 'wireshark', 'fields', when=lambda suboption, mismatch: suboption['type'] in (
+        Enum_ANISuboption.Network_Identifier, Enum_ANISuboption.Geo_Location)),
 )

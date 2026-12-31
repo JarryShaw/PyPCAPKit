@@ -998,8 +998,6 @@ Mimic Mode Tables
 
 .. autofunction:: pcapkit.protocols.internet.ipv6_route.mimic.ipv6_route_scapy_tail
 
-.. autofunction:: pcapkit.protocols.internet.ipv6_route.mimic.srh_tlv_length_mimic
-
 .. rubric:: Footnotes
 
 .. [*] https://en.wikipedia.org/wiki/IPv6_packet#Routing

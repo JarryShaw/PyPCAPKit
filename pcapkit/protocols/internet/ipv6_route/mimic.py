@@ -15,12 +15,9 @@ from pcapkit.corekit.schema.ext_len import ext_len_to_octets
 from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
 
 if TYPE_CHECKING:
-    from typing import Literal, Optional
+    from typing import Optional
 
-    from pcapkit.corekit.fields.collections import LengthMismatch
-    from pcapkit.protocols.schema import Schema
-
-__all__ = ['MIMIC_RULES', 'ipv6_route_scapy_tail', 'srh_tlv_length_mimic']
+__all__ = ['MIMIC_RULES', 'ipv6_route_scapy_tail']
 
 
 def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, held: 'Optional[int]' = None) -> 'int':
@@ -62,27 +59,6 @@ def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, hel
     if held is None or held < 8:
         return 8
     return total - 8 - (min(held, total) - 8) // 16 * 16
-
-
-def srh_tlv_length_mimic(engine: 'str', tlv: 'Schema',  # pylint: disable=unused-argument
-                         mismatch: 'LengthMismatch',  # pylint: disable=unused-argument
-                         ) -> 'Optional[Literal["accept", "fields", "refuse"]]':
-    """Return what an engine does with a TLV whose ``Length`` disagrees with its fields.
-
-    Args:
-        engine: The engine :data:`~pcapkit.utilities.config.MIMIC` names.
-        tlv: TLV unpacked schema, by its fields.
-        mismatch: How its ``Length`` disagrees with them.
-
-    Returns:
-        As :ref:`mimic-mode-ipv6-route` lists for an HMAC TLV, the one whose
-        fields a ``Length`` can disagree with: Wireshark flags it, and DPKT and
-        Scapy read it silently.
-
-    .. versionadded:: 1.13.0
-
-    """
-    return None if engine == 'wireshark' else 'accept'
 
 
 #: Each site's verdicts, by engine, on a header breaking a rule
@@ -138,4 +114,7 @@ MIMIC_RULES = RuleSet(
     # A parse whose addresses end inside the routing type's fields, whose rebuild writes the octets
     # held (#3398).
     Rule('held_rebuild', 'scapy', 'held'),
+    # An SRH TLV whose Length disagrees with its fields, as ``OptionField`` asks of it, an HMAC TLV being the
+    # one it can: Wireshark flags it, and DPKT and Scapy read it silently.
+    Rule('srh_tlv_length', ('dpkt', 'scapy'), 'accept'),
 )

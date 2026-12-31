@@ -3,7 +3,7 @@
 
 :class:`~pcapkit.corekit.fields.collections.OptionField` ends such an item at its Length
 and warns, as #3236, #3258 and #3259 have it unset. Under each engine, the list's
-``length_mimic`` frames and reports it as that engine's source does, the item:
+``length_site`` frames and reports it as that engine's source does, the item:
 
 * *as unset*, where the engine flags it: warned of on a parse, refused on a construction;
 * *accepted*, where it reads it by its Length silently: read and built silently;
@@ -639,35 +639,37 @@ class EngineMeasuredTests(MimicTestCase):
 
 
 class LengthMimicHookTests(unittest.TestCase):
-    """:meth:`OptionField._mimic_length` is as unset with no engine named, or no hook given."""
+    """A list's ``length_site`` is as unset with no engine named, or no site given."""
 
-    def test_no_engine_or_no_hook(self) -> None:
+    def test_no_engine_or_no_site(self) -> None:
         from pcapkit.corekit.fields.collections import LengthMismatch, OptionField
-        from pcapkit.protocols.transport.tcp.mimic import option_length_mimic
+        from pcapkit.protocols.transport.tcp.mimic import MIMIC_RULES
         from pcapkit.protocols.transport.tcp.schema import TCP, Option
+        from pcapkit.utilities.conformance import engine_verdict
 
         field = TCP.__fields__['options']
-        self.assertIs(field.length_mimic, option_length_mimic)
+        self.assertIs(field.length_site, MIMIC_RULES.option_length)
         option = Option.registry[2].unpack(io.BytesIO(bytes([2, 5, 5, 0xB4])), 4, {})
         mismatch = LengthMismatch(5, 4, False, 0, 8)
         for engine, mode in ((None, None), ('dpkt', 'accept'), ('wireshark', None)):
             with self.subTest(engine=engine), mimic(engine):
-                self.assertEqual(field._mimic_length(option, mismatch), mode)  # pylint: disable=protected-access
+                self.assertEqual(engine_verdict(field.length_site, option, mismatch), mode)
         bare = OptionField(base_schema=Option, type_name='kind', registry=Option.registry)
-        self.assertIsNone(bare.length_mimic)
+        self.assertIsNone(bare.length_site)
         with mimic('dpkt'):
-            self.assertIsNone(bare._mimic_length(option, mismatch))  # pylint: disable=protected-access
+            self.assertIsNone(engine_verdict(bare.length_site, option, mismatch))
 
-    def test_a_hook_framing_by_fields(self) -> None:
+    def test_a_site_framing_by_fields(self) -> None:
         from pcapkit.const.tcp.option import Option as Enum_Option
         from pcapkit.corekit.fields.collections import OptionField
         from pcapkit.protocols.transport.tcp.schema import Option, option_length
+        from pcapkit.utilities.conformance import Rule, RuleSet
         from pcapkit.utilities.exceptions import ProtocolError
 
         def field(length: int) -> 'OptionField':
             made = OptionField(length=length, base_schema=Option, type_name='kind', registry=Option.registry,
                                eool=Enum_Option.End_of_Option_List, option_length=option_length,
-                               length_mimic=lambda engine, option, mismatch: 'fields')
+                               length_site=RuleSet(Rule('option_length', 'dpkt', 'fields')).option_length)
             made.name = 'options'
             return made
 

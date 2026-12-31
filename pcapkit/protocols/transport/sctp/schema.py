@@ -23,10 +23,8 @@ from pcapkit.corekit.schema.padding import pad_length
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.protocols.transport.sctp.mimic import (cause_length_mimic, chunk_length_mimic,
-                                                    heartbeat_parameter_length_mimic,
-                                                    parameter_length_mimic)
-from pcapkit.utilities.conformance import nonconforming
+from pcapkit.protocols.transport.sctp.mimic import MIMIC_RULES
+from pcapkit.utilities.conformance import engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -441,12 +439,12 @@ class PaddedOptionField(OptionField):
         Raises:
             ProtocolError: Through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, on a
-                construction or where :meth:`_mimic_length` refuses the item.
+                construction or where the verdict at ``length_site`` refuses the item.
 
         Warns:
             ProtocolWarning: Through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, unless
-                :meth:`_mimic_length` accepts it.
+                the verdict at ``length_site`` accepts it.
 
         .. versionadded:: 1.10.0
 
@@ -457,9 +455,8 @@ class PaddedOptionField(OptionField):
         # NOTE: Fields read whole count off ``__length__`` no more than they read, so ``fields`` passes
         # ``read`` only where the data ends inside them, as in ``NestedOptionField._read_by_length`` (#3890).
         fields = max(read, self._fields_length(option, packet, length))
-        mismatch = LengthMismatch(padded, fields, fields > read + self._data_after,
-                                  self._length - length, length)
-        mimic = self._mimic_length(option, mismatch)
+        mismatch = self._length_mismatch(padded, fields, fields > read + self._data_after, length)
+        mimic = engine_verdict(self._length_site, option, mismatch)
         if mimic == 'fields':
             option.__dict__['__fields_framed__'] = True
             return self._unpadded(file, option, schema, packet, offset, length)
@@ -582,7 +579,7 @@ class NestedOptionField(PaddedOptionField):
                 ends inside, as :meth:`_read_by_length` measures it, once the
                 list is kept raw, through
                 :func:`~pcapkit.utilities.conformance.nonconforming`, unless
-                :meth:`_mimic_length` accepts or, but on a construction, refuses
+                the verdict at ``length_site`` accepts or, but on a construction, refuses
                 it (:issue:`3350`).
 
         .. versionchanged:: 1.12.1
@@ -685,8 +682,8 @@ class NestedOptionField(PaddedOptionField):
         # NOTE: The data holds the area, so it ends inside fields running past the Length, before the
         # padding ends; with the padding there, ``OptionField`` reads the item within its Length (#3350).
         fields = max(read, self._fields_length(option, packet, length))
-        mismatch = LengthMismatch(padded, fields, fields > read + self._data_after, start, length)
-        self._overrun = (self._disagrees(where, padded, fields), self._mimic_length(option, mismatch))
+        mismatch = self._length_mismatch(padded, fields, fields > read + self._data_after, length)
+        self._overrun = (self._disagrees(where, padded, fields), engine_verdict(self._length_site, option, mismatch))
         return option
 
     def _inside(self, end: 'int') -> 'bool':
@@ -705,25 +702,27 @@ class NestedOptionField(PaddedOptionField):
         """
         return end <= self._area
 
-    def _mimic_length(self, option: 'Schema', mismatch: 'LengthMismatch') -> 'LengthMimic':
-        """Ask ``length_mimic`` of an item, counting the octets left within the chunk's ``length``.
+    def _length_mismatch(self, declared: 'int', fields: 'int', past: 'bool', length: 'int') -> 'LengthMismatch':
+        """How an item's Length disagrees with its fields, counting the octets left within the chunk's ``length``.
 
         Args:
-            option: Item just unpacked.
-            mismatch: How its Length disagrees with its fields.
+            declared: Octets its Length declares.
+            fields: Octets its fields take, read or not.
+            past: Whether the data ends before its fields do.
+            length: Octets of the list left where it begins.
 
         Returns:
-            As :meth:`OptionField._mimic_length
-            <pcapkit.corekit.fields.collections.OptionField._mimic_length>`
-            returns, but that ``mismatch.left`` leaves out the chunk's padding,
-            as each engine reads the items within the chunk's ``length``:
-            Wireshark hands the last one what is left of it (:issue:`3296`).
+            As :meth:`OptionField._length_mismatch
+            <pcapkit.corekit.fields.collections.OptionField._length_mismatch>`
+            returns, but that ``left`` leaves out the chunk's padding, as each
+            engine reads the items within the chunk's ``length``: Wireshark
+            hands the last one what is left of it (:issue:`3296`).
 
-        .. versionadded:: 1.10.0
+        .. versionadded:: 1.13.0
 
         """
-        left = min(mismatch.left, max(self._area - mismatch.offset, 0))
-        return super()._mimic_length(option, mismatch._replace(left=left))
+        mismatch = super()._length_mismatch(declared, fields, past, length)
+        return mismatch._replace(left=min(mismatch.left, max(self._area - mismatch.offset, 0)))
 
     def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument
         """Whether an item whose Length disagrees with its fields is read on.
@@ -1444,7 +1443,7 @@ class INITChunk(Chunk, code=Enum_Chunk.Initiation):
         type_name='type',
         registry=Parameter.registry,
         option_length=padded_length,
-        length_mimic=parameter_length_mimic,
+        length_site=MIMIC_RULES.parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
@@ -1480,7 +1479,7 @@ class INITACKChunk(Chunk, code=Enum_Chunk.Initiation_Acknowledgement):
         type_name='type',
         registry=Parameter.registry,
         option_length=padded_length,
-        length_mimic=parameter_length_mimic,
+        length_site=MIMIC_RULES.parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=20))
@@ -1541,7 +1540,7 @@ class HeartbeatChunk(Chunk, code=Enum_Chunk.Heartbeat_Request):
         type_name='type',
         registry=Parameter.registry,
         option_length=padded_length,
-        length_mimic=heartbeat_parameter_length_mimic,
+        length_site=MIMIC_RULES.heartbeat_parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
@@ -1564,7 +1563,7 @@ class HeartbeatACKChunk(Chunk, code=Enum_Chunk.Heartbeat_Acknowledgement):
         type_name='type',
         registry=Parameter.registry,
         option_length=padded_length,
-        length_mimic=heartbeat_parameter_length_mimic,
+        length_site=MIMIC_RULES.heartbeat_parameter_length,
     )
     #: Padding, where :attr:`parameters` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('parameters', base=4))
@@ -1592,7 +1591,7 @@ class AbortChunk(Chunk, code=Enum_Chunk.Abort):
         type_name='code',
         registry=ErrorCause.registry,
         option_length=padded_length,
-        length_mimic=cause_length_mimic,
+        length_site=MIMIC_RULES.cause_length,
     )
     #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
@@ -1640,7 +1639,7 @@ class ErrorChunk(Chunk, code=Enum_Chunk.Operation_Error):
         type_name='code',
         registry=ErrorCause.registry,
         option_length=padded_length,
-        length_mimic=cause_length_mimic,
+        length_site=MIMIC_RULES.cause_length,
     )
     #: Padding, where :attr:`error` holds octets alone; see :func:`raw_padding_length`.
     padding: 'bytes' = PaddingField(length=raw_padding_length('error', base=4))
@@ -1901,7 +1900,7 @@ class SCTP(Schema):
         type_name='type',
         registry=Chunk.registry,
         option_length=padded_length,
-        length_mimic=chunk_length_mimic,
+        length_site=MIMIC_RULES.chunk_length,
     )
     # NOTE: Not an Extent: no Length bounds a packet, which ends after its last whole chunk (#4323).
     #: Octets captured after the last whole chunk, see :class:`ChunkListField`
