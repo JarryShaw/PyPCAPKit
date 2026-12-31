@@ -89,9 +89,11 @@ Parse Ownership
   :meth:`DTLS.analyze_handshake <pcapkit.protocols.application.dtls.protocol.DTLS.analyze_handshake>`
   for a DTLS handshake message,
   :meth:`SCTP.analyze <pcapkit.protocols.transport.sctp.protocol.SCTP.analyze>` for an
-  SCTP user message, and
+  SCTP user message,
   :meth:`TLS.analyze_record <pcapkit.protocols.application.tls.protocol.TLS.analyze_record>`
-  for a TLS record (:issue:`2938`).
+  for a TLS record (:issue:`2938`), and
+  :meth:`UDP.analyze_datagram <pcapkit.protocols.transport.udp.protocol.UDP.analyze_datagram>`
+  for a UDP datagram reassembled from its FRAG fragments (:issue:`4438`).
 * Each :mod:`pcapkit.foundation.analysis` function is a public wrapper that calls that
   method and holds no parsing of its own.
 * The reassembly :class:`~pcapkit.foundation.reassembly.data.Deferred` calls the
@@ -200,7 +202,7 @@ and on DPKT and Scapy, whose adapters read those engines' own SCTP chunks, best 
 (:issue:`3188`); |pcapfile|_ decodes no SCTP. TLS has
 entries on every engine with a TCP one: TLS reassembly reads TCP reassembly's record of each
 segment, which each engine's ``tls_reassembly`` keeps for a stream on a port TCP binds to TLS
-(:issue:`2938`).
+(:issue:`2938`). UDP FRAG has entries on the default engine alone (:issue:`4438`).
 
 **Flow tracing takes the same shape.** Every enabled flow tracer is made by the name it
 is registered under in :attr:`Extractor.__traceflow__

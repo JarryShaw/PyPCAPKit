@@ -153,6 +153,7 @@ class PCAPNG(EngineBase[P_PCAPNG]):
         'dtls': ModuleDescriptor('pcapkit.toolkit.pcapng', 'dtls_reassembly'),
         'sctp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'sctp_reassembly'),
         'tls': ModuleDescriptor('pcapkit.toolkit.pcapng', 'tls_reassembly'),
+        'udp': ModuleDescriptor('pcapkit.toolkit.pcapng', 'udp_reassembly'),
     }  # type: dict[str, ModuleDescriptor[Any] | Callable[..., Any]]
 
     #: Flow tracing adapters, each called as ``adapter(block, nanosecond=flag)`` on

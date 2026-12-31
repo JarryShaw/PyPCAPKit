@@ -132,7 +132,8 @@ def _carries_no_data(reassembler: 'IP[Any]', info: 'Packet[Any]') -> 'bool':
 #: reassembly timeout of
 #: :class:`~pcapkit.foundation.reassembly.reassembly.ReassemblyBase`, and how
 #: :meth:`IP.reassembly <pcapkit.foundation.reassembly.ip.reassembly.IP.reassembly>`
-#: takes a fragment, as :doc:`/pcapkit/foundation/reassembly/index` describes.
+#: and :meth:`UDP.reassembly <pcapkit.foundation.reassembly.udp.reassembly.UDP.reassembly>`
+#: take a fragment, as :doc:`/pcapkit/foundation/reassembly/index` describes.
 MIMIC_RULES = RuleSet(
     # NOTE: Wireshark's reassembly tables (#3224) and Scapy's defragmenters
     # (#3257) abandon no buffer by time.
@@ -163,4 +164,8 @@ MIMIC_RULES = RuleSet(
     Rule('overwrite', MimicEngine.WIRESHARK, Verdict.EARLIER),
     # ... and keeps the header of the first fragment at offset zero (#3227).
     Rule('header', MimicEngine.WIRESHARK, Verdict.FIRST),
+    # No engine reassembles a UDP FRAG fragment: Wireshark's ``dissect`` returns on its Length of 8
+    # and hands nothing on, DPKT's ``UDP`` keeps the surplus area in its data, and Scapy's
+    # ``UDP.extract_padding`` keeps it as padding, so none reads a FRAG (#4438).
+    Rule('udp_fragment', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.IGNORE),
 )

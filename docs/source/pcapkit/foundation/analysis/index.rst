@@ -20,3 +20,4 @@ itself is a method of the protocol class, which the function calls.
    dtls
    sctp
    tls
+   udp

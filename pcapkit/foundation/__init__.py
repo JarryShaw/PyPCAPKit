@@ -9,7 +9,7 @@
 :mod:`pcapkit`, including PCAP file extraction tool
 :class:`~pcapkit.foundation.extraction.Extractor`, flow tracing
 :mod:`~pcapkit.foundation.traceflow`, registry management
-APIs for :mod:`pcapkit`, TCP/IP, DTLS, SCTP and TLS reassembly implementations, and
+APIs for :mod:`pcapkit`, TCP/IP, DTLS, SCTP, TLS and UDP reassembly implementations, and
 the :mod:`~pcapkit.foundation.analysis` of what they reassemble.
 
 """
@@ -25,10 +25,10 @@ __all__ = [
     'DumpOptions', 'ReassemblyOptions', 'TraceFlowOptions', 'StreamOptions',
 
     'IPv4_Reassembly', 'IPv6_Reassembly', 'TCP_Reassembly', 'DTLS_Reassembly', 'SCTP_Reassembly',
-    'TLS_Reassembly',
+    'TLS_Reassembly', 'UDP_Reassembly',
     'ReassemblyManager',
 
-    'ip_datagram', 'tcp_datagram', 'dtls_handshake', 'sctp_message', 'tls_record',
+    'ip_datagram', 'tcp_datagram', 'dtls_handshake', 'sctp_message', 'tls_record', 'udp_datagram',
 
     'TCP_TraceFlow', 'UDP_TraceFlow', 'IP_TraceFlow', 'SCTP_TraceFlow',
     'TraceFlowManager',

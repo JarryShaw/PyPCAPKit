@@ -18,8 +18,9 @@ adapters here and in
 :func:`~pcapkit.toolkit.pcap._ipv4_datagram`, the UDP flow tracing ones the datagram
 with :func:`~pcapkit.toolkit.pcap._carrier`, the DTLS ones the record with
 :func:`~pcapkit.toolkit.pcap._dtls_fragments`, the SCTP reassembly ones the packet
-with :func:`~pcapkit.toolkit.pcap._sctp_fragments`, and the SCTP flow tracing ones with
-:func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine keep
+with :func:`~pcapkit.toolkit.pcap._sctp_fragments`, the UDP FRAG reassembly ones the
+fragment with :func:`~pcapkit.toolkit.pcap._udp_fragment`, and the SCTP flow tracing ones
+with :func:`~pcapkit.toolkit.pcap._sctp_flow`. The TLS adapters of every engine keep
 the TCP ones' records of a TLS stream with :func:`~pcapkit.toolkit.pcap._tls_segment`,
 and the SCTP adapters of every engine stop reading a packet's chunks where
 :func:`~pcapkit.toolkit.pcap._sctp_stops` says.
@@ -35,6 +36,8 @@ and the SCTP adapters of every engine stop reading a packet's chunks where
 .. autofunction:: pcapkit.toolkit.pcap.sctp_reassembly
 
 .. autofunction:: pcapkit.toolkit.pcap.tls_reassembly
+
+.. autofunction:: pcapkit.toolkit.pcap.udp_reassembly
 
 .. autofunction:: pcapkit.toolkit.pcap.tcp_traceflow
 
@@ -64,6 +67,8 @@ Auxiliary Functions
 .. autofunction:: pcapkit.toolkit.pcap._sctp_flow
 
 .. autofunction:: pcapkit.toolkit.pcap._tls_segment
+
+.. autofunction:: pcapkit.toolkit.pcap._udp_fragment
 
 .. autoclass:: pcapkit.toolkit.pcap.TCPSegment
    :members:
@@ -136,6 +141,8 @@ PCAP-NG Tools
 .. autofunction:: pcapkit.toolkit.pcapng.sctp_reassembly
 
 .. autofunction:: pcapkit.toolkit.pcapng.tls_reassembly
+
+.. autofunction:: pcapkit.toolkit.pcapng.udp_reassembly
 
 .. autofunction:: pcapkit.toolkit.pcapng.tcp_traceflow
 
