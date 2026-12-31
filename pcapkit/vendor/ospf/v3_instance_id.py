@@ -7,7 +7,7 @@
 This module contains the vendor crawler for **OSPFv3 Instance ID Address Family Values**,
 which is automatically generating :class:`pcapkit.const.ospf.v3_instance_id.V3InstanceID`.
 
-The registry is the one :rfc:`5838#section-2.1` creates and :rfc:`6969` updates, for
+The registry is the one :rfc:`5838#section-5` creates and :rfc:`6969` updates, for
 the Instance ID of the OSPFv3 header (:rfc:`5340#appendix-A.3.1`). Its ranges resolve
 under their bare labels (:ref:`mint-criterion`): ``Unassigned`` and ``Reserved for
 Private Use`` are notation, and each address family's block of instances *dependent

@@ -25,7 +25,9 @@ class OSPFv3(Protocol):
     .. versionchanged:: 1.13.0
 
        Holds the Instance ID as a
-       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member (:issue:`4450`).
+       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member, where it was an
+       :class:`int`, so a dumper writes the member and ``repr`` shows it; it still
+       compares equal to its code and builds the same octet (:issue:`4450`).
 
     """
 

@@ -2,7 +2,7 @@
 """The :mod:`pcapkit.vendor.ospf.v3_instance_id` crawler renders the committed module (#4450).
 
 It reads IANA's OSPFv3 Instance ID Address Family Values registry, which RFC 5838
-section 2.1 creates and RFC 6969 updates. The page is recorded below, so nothing is
+section 5 creates and RFC 6969 updates. The page is recorded below, so nothing is
 fetched or written.
 
 """
