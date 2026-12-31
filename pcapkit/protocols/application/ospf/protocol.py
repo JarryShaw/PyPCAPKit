@@ -111,6 +111,7 @@ from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
+from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -133,6 +134,11 @@ _MEMBERS = (
     (3, ModuleDescriptor('pcapkit.protocols.application.ospfv3.protocol', 'OSPFv3')),
 )  # type: tuple[tuple[int, ModuleDescriptor[OSPF]], ...]
 
+#: OSPFv2's Mimic Mode table, resolved on first use, as the OSPFv2 package imports
+#: this module (:issue:`2771`).
+_OSPFV2_MIMIC = ModuleDescriptor('pcapkit.protocols.application.ospfv2.mimic',
+                                 'MIMIC_RULES')  # type: ModuleDescriptor[Any]
+
 
 def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disable=unused-argument
                 context: 'Context') -> 'Cover | ChecksumStatus':  # pylint: disable=unused-argument
@@ -146,15 +152,24 @@ def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
 
     Returns:
         :attr:`~pcapkit.corekit.checksum.internet.ChecksumStatus.NOT_COMPUTED`
-        under OSPFv2's cryptographic authentication, which leaves the checksum
-        unused (:rfc:`2328#appendix-D.4.3`); otherwise the packet, to its Packet
-        Length, but the 8-octet Authentication field at octet 16, which
+        under OSPFv2's cryptographic authentication, AuType 2 or 3, which leaves
+        the checksum unused (:rfc:`2328#appendix-D.4.3`, :rfc:`7474#section-2`),
+        but where :ref:`mimic-mode-ospfv2` verifies it; otherwise the packet, to
+        its Packet Length, but the 8-octet Authentication field at octet 16, which
         :func:`~pcapkit.corekit.checksum.internet.verify_checksum` reports
         truncated where fewer were read.
 
+    .. versionchanged:: 1.13.0
+
+       Leaves AuType 3's checksum unused, as AuType 2's (:issue:`4357`).
+
     """
-    if schema.version == 2 and schema.auth_type == Enum_Authentication.Cryptographic_authentication:
-        return ChecksumStatus.NOT_COMPUTED
+    if schema.version == 2 and schema.auth_type in (
+            Enum_Authentication.Cryptographic_authentication,
+            Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers):
+        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != 'verify' \
+                or not any(schema.checksum):
+            return ChecksumStatus.NOT_COMPUTED
     end = max(schema.length, 24)
     return Cover(octets[:16] + octets[24:end], {'length': end - 8})
 
@@ -170,13 +185,21 @@ def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
         context: What the enclosing layer handed the layer.
 
     Returns:
-        :data:`None` under OSPFv2's cryptographic authentication, which leaves the
-        checksum zero (:rfc:`2328#appendix-D.4.3`); otherwise the packet, as
-        :func:`_read_cover` gives it.
+        :data:`None` under OSPFv2's cryptographic authentication, AuType 2 or 3,
+        which leaves the checksum zero (:rfc:`2328#appendix-D.4.3`,
+        :rfc:`7474#section-2`), but where :ref:`mimic-mode-ospfv2` computes it;
+        otherwise the packet, as :func:`_read_cover` gives it.
+
+    .. versionchanged:: 1.13.0
+
+       Leaves AuType 3's checksum zero, as AuType 2's (:issue:`4357`).
 
     """
-    if schema.version == 2 and schema.auth_type == Enum_Authentication.Cryptographic_authentication:
-        return None
+    if schema.version == 2 and schema.auth_type in (
+            Enum_Authentication.Cryptographic_authentication,
+            Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers):
+        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != 'compute':
+            return None
     return Cover(octets[:16] + octets[24:max(schema.length, 24)])
 
 

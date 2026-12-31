@@ -47,14 +47,21 @@ from pcapkit.corekit.checksum.spec import compute_declared, verify_declared
 from pcapkit.corekit.schema.extent import keep_trailer
 from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import cut_on_its_own
+from pcapkit.corekit.schema.value_rules import check_rules
 from pcapkit.protocols.application.ospf.protocol import OSPF
 from pcapkit.protocols.application.ospfv2.data import \
     CryptographicAuthentication as Data_CryptographicAuthentication
+from pcapkit.protocols.application.ospfv2.data import \
+    ExtendedCryptographicAuthentication as Data_ExtendedCryptographicAuthentication
 from pcapkit.protocols.application.ospfv2.data import OSPFv2 as Data_OSPFv2
+from pcapkit.protocols.application.ospfv2.mimic import MIMIC_RULES
 from pcapkit.protocols.application.ospfv2.schema import \
     CryptographicAuthentication as Schema_CryptographicAuthentication
+from pcapkit.protocols.application.ospfv2.schema import \
+    ExtendedCryptographicAuthentication as Schema_ExtendedCryptographicAuthentication
 from pcapkit.protocols.application.ospfv2.schema import OSPFv2 as Schema_OSPFv2
 from pcapkit.protocols.protocol import ProtocolBase
+from pcapkit.utilities.conformance import engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -133,6 +140,12 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         Raises:
             ProtocolError: If the Version is not 2 (:rfc:`2328#section-8.2`).
 
+        .. versionchanged:: 1.13.0
+
+           Reads the Authentication of AuType 3 (:rfc:`7474#section-3`) and places its
+           digest (:issue:`4357`), and warns of reserved octets of AuType 2 or 3 that
+           are not zero (:issue:`4421`).
+
         """
         schema = self.__header__
         if not cut_on_its_own(schema, 'version') and schema.version != 2:
@@ -152,16 +165,20 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         )
         length = schema.length if schema.length else (length or len(self))
 
-        if ospf.autype == Enum_Authentication.Cryptographic_authentication:
+        if isinstance(schema.auth_data, Schema_CryptographicAuthentication):
             ospf.__update__([
-                ('auth', self._read_encrypt_auth(
-                    cast('Schema_CryptographicAuthentication', schema.auth_data),
-                )),
+                ('auth', self._read_encrypt_auth(schema.auth_data)),
+            ])
+        elif isinstance(schema.auth_data, Schema_ExtendedCryptographicAuthentication):
+            ospf.__update__([
+                ('auth', self._read_extended_auth(schema.auth_data, schema.trailer)),
             ])
         else:
             ospf.__update__([
-                ('auth', cast('bytes', schema.auth_data)),
+                ('auth', schema.auth_data),
             ])
+        if not isinstance(schema.auth_data, bytes):
+            check_rules(schema.auth_data, alias=self.alias, verdict=engine_verdict(MIMIC_RULES.reserved))
 
         # NOTE: Octets past the Packet Length (a cryptographic digest among them) belong to
         # this layer, as its length leaves them out, and are rebuilt as captured (#1455).
@@ -185,7 +202,9 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
              area_id: 'IPv4Address | str | bytes | bytearray' = '0.0.0.0',  # nosec: B104
              checksum: 'Optional[bytes]' = None,
              auth_type: 'Enum_Authentication | int' = Enum_Authentication.No_Authentication,
-             auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | dict[str, Any]' = b'\x00\x00\x00\x00\x00\x00\x00\x00',  # pylint: disable=line-too-long
+             auth_data: 'bytes | Schema_CryptographicAuthentication | Data_CryptographicAuthentication | '
+                        'Schema_ExtendedCryptographicAuthentication | Data_ExtendedCryptographicAuthentication | '
+                        'dict[str, Any]' = b'\x00\x00\x00\x00\x00\x00\x00\x00',
              payload: 'bytes | ProtocolBase | Schema' = b'',
              trailer: 'bytes' = b'',
              **kwargs: 'Any') -> 'Schema_OSPFv2':
@@ -204,15 +223,18 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
                 :data:`~pcapkit.utilities.config.CHECKSUM_COMPUTE` is on, computed
                 for version 2 over the packet but its authentication field
                 (:rfc:`2328#appendix-A.3.1`); zero otherwise, as cryptographic
-                authentication leaves it (:rfc:`2328#appendix-D.4.3`).
+                authentication, AuType 2 or 3, leaves it (:rfc:`2328#appendix-D.4.3`),
+                but where :ref:`mimic-mode-ospfv2` computes it.
             auth_type: Authentication type.
             auth_data: Authentication data: 8 octets, or, under cryptographic
-                authentication, also a schema, a data model, or the
-                :obj:`dict` form of a data model.
+                authentication, AuType 2 or 3, also a schema, a data model, or the
+                :obj:`dict` form of a data model, but 8 octets alone where
+                :ref:`mimic-mode-ospfv2` reads either as octets.
             payload: Payload data.
             trailer: Octets after the packet, outside the Packet Length, such
                 as the message digest appended under cryptographic
-                authentication (:rfc:`2328#appendix-D.4.3`); written as is.
+                authentication (:rfc:`2328#appendix-D.4.3`), after AuType 3's
+                sequence number (:rfc:`7474#section-2`); written as is.
             **kwargs: Arbitrary keyword arguments.
 
         Returns:
@@ -221,12 +243,22 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         Raises:
             ProtocolError: If ``version`` is not 2; if ``auth_data`` is of an invalid
                 type, is :obj:`bytes` that are not exactly 8 octets long, is a
-                :obj:`dict` missing a required key, or carries ``reserved`` octets
-                that are not two; if
+                :obj:`dict` missing a required key, carries ``reserved`` octets
+                that are not two (three under AuType 3) or are not zero, carries
+                an AuType 3 ``len`` under 8, or carries a ``seq`` that is not the
+                first 8 octets of ``trailer``; if
                 ``packet_length`` is not an :obj:`int` in ``0..65535``; if
                 ``checksum`` is not two octets; or if ``type`` (8 bits) or
                 ``auth_type`` (16 bits) is a name, a :obj:`bool`, or a member or
                 code its field cannot carry.
+
+        .. versionchanged:: 1.13.0
+
+           Builds the Authentication of AuType 3 from a schema, a data model or a
+           :obj:`dict` (:rfc:`7474#section-3`, :issue:`4357`), leaving its checksum
+           uncalculated, as AuType 2's; refuses reserved octets of AuType 2 or 3 that
+           are not zero (:issue:`4421`), and builds AuType 2 from 8 octets alone where
+           :ref:`mimic-mode-ospfv2` reads it as octets (:issue:`4422`).
 
         """
         version = self._make_version(version)
@@ -234,9 +266,13 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         auth_type_ = self._make_index(auth_type, Enum_Authentication, bits=16,
                                       name='authentication type', alias='OSPF')
 
-        data: 'bytes | Schema_CryptographicAuthentication'
-        if auth_type_ == Enum_Authentication.Cryptographic_authentication:
-            data = self._make_encrypt_auth(auth_data)
+        data: 'bytes | Schema_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication'
+        if auth_type_ == Enum_Authentication.Cryptographic_authentication \
+                and engine_verdict(MIMIC_RULES.authentication) != 'octets':
+            data = self._make_encrypt_auth(cast('Any', auth_data))
+        elif auth_type_ == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers \
+                and engine_verdict(MIMIC_RULES.extended_authentication) != 'octets':
+            data = self._make_extended_auth(cast('Any', auth_data), trailer)
         else:
             if not isinstance(auth_data, bytes):
                 raise ProtocolError(f'OSPF: invalid type for authentication data: {auth_data!r}')
@@ -291,10 +327,12 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         """
         auth = data.auth  # type: Any
         # NOTE: Reserved octets a capture cut inside are zero-filled (#1458), in
-        # the data model or the dict form ``to_dict()`` gives of it.
+        # the data model or the dict form ``to_dict()`` gives of it; AuType 3 has three (#4357).
         if isinstance(auth, collections.abc.Mapping):
-            reserved = auth.get('reserved', b'\x00\x00')
-            filled = cls._fill_short_read(reserved, size=2, model=data, field='auth_data')
+            extended = data.autype == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers
+            size = 3 if extended else 2
+            reserved = auth.get('reserved', b'\x00' * size)
+            filled = cls._fill_short_read(reserved, size=size, model=data, field='auth_data')
             if filled is not reserved:
                 auth = {**auth, 'reserved': filled}
         return {
@@ -387,6 +425,110 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             except KeyError as exc:
                 raise ProtocolError(f'OSPF: missing {exc} in auth_data: {auth_data!r}') from None
         raise ProtocolError(f'OSPF: invalid type for auth_data: {auth_data!r}')
+
+    def _read_extended_auth(self, schema: 'Schema_ExtendedCryptographicAuthentication',
+                            trailer: 'bytes') -> 'Data_ExtendedCryptographicAuthentication':
+        """Read Authentication field when Cryptographic Authentication with Extended
+        Sequence Numbers is employed, i.e.
+        :attr:`~pcapkit.protocols.application.ospfv2.data.OSPFv2.autype` is ``3``.
+
+        Structure of Cryptographic Authentication with Extended Sequence Numbers
+        [:rfc:`7474`]:
+
+        .. code-block:: text
+
+            0                   1                   2                   3
+            0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                               0               | Auth Data Len |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+           |                            Key ID                             |
+           +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+
+        The 64-bit sequence number is the first 8 octets after the packet, which
+        Auth Data Len counts with the digest after them (:rfc:`7474#section-2`).
+
+        Args:
+            schema: parsed authentication data
+            trailer: octets captured past the Packet Length
+
+        Returns:
+            Parsed packet data, with its ``seq`` where Auth Data Len and
+            ``trailer`` hold its 8 octets.
+
+        Warns:
+            ProtocolWarning: If Auth Data Len is under the 8 octets of the sequence
+                number, through :func:`~pcapkit.utilities.conformance.report`, which
+                refuses it on a fresh construction (:issue:`4421`).
+
+        .. versionadded:: 1.13.0
+
+        """
+        if not cut_on_its_own(schema, 'len') and schema.len < 8:
+            report(f'{self.alias}: invalid authentication data length: {schema.len}, '
+                   'under the 8 octets of its sequence number')
+        auth = Data_ExtendedCryptographicAuthentication(
+            reserved=schema.reserved,
+            len=schema.len,
+            key_id=schema.key_id,
+        )
+        if schema.len >= 8 and len(trailer) >= 8:
+            auth.__update__([
+                ('seq', int.from_bytes(trailer[:8], 'big')),
+            ])
+        return auth
+
+    def _make_extended_auth(self, auth_data: 'bytes | Schema_ExtendedCryptographicAuthentication | '
+                                             'Data_ExtendedCryptographicAuthentication | dict[str, Any]',
+                            trailer: 'bytes') -> 'Schema_ExtendedCryptographicAuthentication':
+        """Make Authentication field when Cryptographic Authentication with Extended
+        Sequence Numbers is employed.
+
+        Args:
+            auth_data: Authentication data, as raw octets, a schema, a data
+                model, or the :obj:`dict` form of a data model.
+            trailer: Octets after the packet, which open with the sequence
+                number (:rfc:`7474#section-2`).
+
+        Returns:
+            Authentication schema.
+
+        Raises:
+            ProtocolError: If ``auth_data`` is of an invalid type, is
+                :obj:`bytes` that are not exactly 8 octets long, is a
+                :obj:`dict` missing a required key, carries ``reserved``
+                octets that are not three, or carries a ``seq`` that is not
+                the first 8 octets of ``trailer``.
+
+        .. versionadded:: 1.13.0
+
+        """
+        if isinstance(auth_data, Schema_ExtendedCryptographicAuthentication):
+            return auth_data
+        if isinstance(auth_data, bytes):
+            if len(auth_data) != 8:
+                raise ProtocolError(f'OSPF: authentication data must be 8 octets: {auth_data!r}')
+            return Schema_ExtendedCryptographicAuthentication.unpack(auth_data)  # type: ignore[call-arg,misc]
+        # NOTE: A data model, or the ``to_dict()`` form of one, which ``from_data``
+        # passes through as is (#1464).
+        if not isinstance(auth_data, (Data_ExtendedCryptographicAuthentication, dict)):
+            raise ProtocolError(f'OSPF: invalid type for auth_data: {auth_data!r}')
+        # NOTE: The sequence number is read from the trailer, which builds it (#4357).
+        seq = auth_data.get('seq')
+        if seq is not None:
+            seq = self._make_uint(seq, bits=64, name='sequence number', alias='OSPF')
+            if trailer[:8] != seq.to_bytes(8, 'big'):
+                raise ProtocolError(f'OSPF: sequence number {seq} is not the first 8 octets '
+                                    f'of the trailer: {trailer[:8]!r}')
+        try:
+            return Schema_ExtendedCryptographicAuthentication(
+                reserved=self._make_octets(auth_data.get('reserved', b'\x00\x00\x00'), size=3,
+                                           name='reserved octets', alias='OSPF'),
+                len=auth_data['len'],
+                key_id=auth_data['key_id'],
+            )
+        except KeyError as exc:
+            raise ProtocolError(f'OSPF: missing {exc} in auth_data: {auth_data!r}') from None
 
     def _read_id_numbers(self, id: 'bytes') -> 'IPv4Address':
         """Read router and area IDs.

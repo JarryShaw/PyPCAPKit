@@ -11,10 +11,13 @@ from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import PayloadField, SchemaField, SwitchField
 from pcapkit.corekit.fields.numbers import EnumField, UInt8Field, UInt16Field, UInt32Field
 from pcapkit.corekit.fields.strings import BytesField, PaddingField
+from pcapkit.corekit.schema.value_rules import must_be_zero
 from pcapkit.protocols.application.ospfv2.const import OSPFV2_LLS_BIT, OSPFV2_OPTIONS_OFFSET
+from pcapkit.protocols.application.ospfv2.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
+from pcapkit.utilities.conformance import engine_verdict
 
-__all__ = ['OSPFv2', 'CryptographicAuthentication']
+__all__ = ['OSPFv2', 'CryptographicAuthentication', 'ExtendedCryptographicAuthentication']
 
 if TYPE_CHECKING:
     from ipaddress import IPv4Address
@@ -33,16 +36,27 @@ def ospf_auth_data_selector(pkt: 'dict[str, Any]') -> 'Field':
     Returns:
         A :class:`~pcapkit.corekit.fields.misc.SchemaField` wrapped
         :class:`~pcapkit.protocols.application.ospfv2.schema.CryptographicAuthentication`
-        instance if :attr:`OSPFv2.auth_type` is 2, and a
+        instance if :attr:`OSPFv2.auth_type` is 2, one wrapped
+        :class:`~pcapkit.protocols.application.ospfv2.schema.ExtendedCryptographicAuthentication`
+        if it is 3, but where :ref:`mimic-mode-ospfv2` reads either as octets, and a
         :class:`~pcapkit.corekit.fields.strings.BytesField` instance otherwise.
 
     .. versionchanged:: 1.8.1
 
        Moved here from ``pcapkit.protocols.application.ospf.schema`` (:issue:`3105`).
 
+    .. versionchanged:: 1.13.0
+
+       Reads AuType 3 as :rfc:`7474#section-3` lays it out (:issue:`4357`), and AuType 2
+       as octets where :ref:`mimic-mode-ospfv2` does (:issue:`4422`).
+
     """
-    if pkt['auth_type'] == Enum_Authentication.Cryptographic_authentication:
+    if pkt['auth_type'] == Enum_Authentication.Cryptographic_authentication \
+            and engine_verdict(MIMIC_RULES.authentication) != 'octets':
         return SchemaField(length=8, schema=CryptographicAuthentication)
+    if pkt['auth_type'] == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers \
+            and engine_verdict(MIMIC_RULES.extended_authentication) != 'octets':
+        return SchemaField(length=8, schema=ExtendedCryptographicAuthentication)
     return BytesField(length=8)
 
 
@@ -65,10 +79,15 @@ class CryptographicAuthentication(Schema):
 
        Moved here from ``pcapkit.protocols.application.ospf.schema`` (:issue:`3105`).
 
+    .. versionchanged:: 1.13.0
+
+       Declares its reserved octets zero, as :func:`~pcapkit.corekit.schema.value_rules.must_be_zero`
+       checks them (:issue:`4421`).
+
     """
 
-    #: Reserved bytes.
-    reserved: 'bytes' = PaddingField(length=2)
+    #: Reserved bytes, zero (:rfc:`2328#appendix-D.3`).
+    reserved: 'bytes' = PaddingField(length=2, rule=must_be_zero())
     #: Key ID.
     key_id: 'int' = UInt8Field()
     #: Length.
@@ -79,6 +98,34 @@ class CryptographicAuthentication(Schema):
     if TYPE_CHECKING:
         def __init__(self, reserved: 'bytes', key_id: 'int', len: 'int', seq: 'int') -> 'None': ...
 
+
+@schema_final
+class ExtendedCryptographicAuthentication(Schema):
+    """Header schema for OSPFv2 cryptographic authentication with extended sequence
+    numbers (:rfc:`7474#section-3`), whose 64-bit sequence number follows the packet.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Reserved bytes, zero (:rfc:`7474#section-3`).
+    reserved: 'bytes' = PaddingField(length=3, rule=must_be_zero())
+    #: Length.
+    len: 'int' = UInt8Field()
+    #: Key ID.
+    key_id: 'int' = UInt32Field()
+
+    if TYPE_CHECKING:
+        def __init__(self, reserved: 'bytes', len: 'int', key_id: 'int') -> 'None': ...
+
+
+def _ospfv2_digest(pkt: 'OSPFv2') -> 'bool':
+    """Whether cryptographic authentication appends its digest (:rfc:`2328#appendix-D.4.3`),
+    with the sequence number before it under AuType 3 (:rfc:`7474#section-2`), but where
+    :ref:`mimic-mode-ospfv2` places none."""
+    return pkt.auth_type in (Enum_Authentication.Cryptographic_authentication,
+                             Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers) \
+        and engine_verdict(MIMIC_RULES.digest) != 'unplaced'
 
 
 def _ospfv2_lls(pkt: 'OSPFv2') -> 'bool':
@@ -94,9 +141,9 @@ def _lls_size(pkt: 'OSPFv2', block: 'bytes') -> 'int':  # pylint: disable=unused
 
 
 #: The message digest of cryptographic authentication, Auth Data Len octets
-#: (:rfc:`2328#appendix-D.4.3`).
-DIGEST = TrailerBlock('digest', lambda pkt: pkt.auth_type == Enum_Authentication.Cryptographic_authentication,
-                      lambda pkt, block: getattr(pkt.auth_data, 'len', 0))
+#: (:rfc:`2328#appendix-D.4.3`), the sequence number's 8 among them under
+#: AuType 3 (:rfc:`7474#section-2`).
+DIGEST = TrailerBlock('digest', _ospfv2_digest, lambda pkt, block: getattr(pkt.auth_data, 'len', 0))
 #: The LLS data block after it (:rfc:`5613#section-2.2`).
 LLS = TrailerBlock('lls', _ospfv2_lls, _lls_size)
 
@@ -128,13 +175,14 @@ class OSPFv2(Schema):
     #: Authentication type.
     auth_type: 'Enum_Authentication' = EnumField(length=2, namespace=Enum_Authentication)
     #: Authentication data.
-    auth_data: 'bytes | CryptographicAuthentication' = SwitchField(
+    auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication' = SwitchField(
         selector=ospf_auth_data_selector,
     )
     #: Payload.
     payload: 'bytes' = PayloadField(length=lambda pkt: pkt['length'] - 24)
     #: Octets captured past the Packet Length, such as the message digest
-    #: that cryptographic authentication appends (:rfc:`2328#appendix-D.4.3`);
+    #: that cryptographic authentication appends (:rfc:`2328#appendix-D.4.3`),
+    #: after AuType 3's sequence number (:rfc:`7474#section-2`);
     #: compare :attr:`IPv4.trailer <pcapkit.protocols.internet.ipv4.schema.IPv4.trailer>`.
     trailer: 'bytes' = Extent('length', Covers.PACKET, 24, trailing=(DIGEST, LLS))
 
@@ -143,6 +191,6 @@ class OSPFv2(Schema):
                      router_id: 'IPv4Address | bytes | str | int',
                      area_id: 'IPv4Address | bytes | str | int',
                      checksum: 'bytes', auth_type: 'Enum_Authentication',
-                     auth_data: 'bytes | CryptographicAuthentication',
+                     auth_data: 'bytes | CryptographicAuthentication | ExtendedCryptographicAuthentication',
                      payload: 'bytes | ProtocolBase | Schema',
                      trailer: 'bytes' = b'') -> 'None': ...
