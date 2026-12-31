@@ -103,7 +103,6 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _lookup_rsvp
    .. automethod:: _read_msg_unknown
    .. automethod:: _read_msg_objects
@@ -163,6 +162,7 @@ as the member of its class's registry in :mod:`pcapkit.const.rsvp`:
    .. automethod:: _make_rsvp_address
    .. automethod:: _check_rsvp_c_type
    .. automethod:: _rsvp_name
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

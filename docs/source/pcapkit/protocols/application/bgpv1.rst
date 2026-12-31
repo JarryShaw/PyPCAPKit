@@ -60,7 +60,6 @@ message is read as :ref:`mimic-mode-bgp` has it.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_open
    .. automethod:: _make_open
    .. automethod:: _read_update
@@ -70,6 +69,7 @@ message is read as :ref:`mimic-mode-bgp` has it.
    .. automethod:: _import_next_layer
    .. automethod:: _make_ipv4
    .. automethod:: _make_count
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

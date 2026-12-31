@@ -314,6 +314,13 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
         )
 
     ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
+    ##########################################################################
     # Utilities.
     ##########################################################################
 
@@ -325,19 +332,12 @@ class RIPv1(RIP[Data_RIPv1, Schema_RIPv1],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version``.
 
         """
-        return {
-            'command': data.command,
-            'version': cls._rebuilt_version(data, 1),
-            'reserved': data.reserved,
-            'trigger': data.get('trigger'),
-            'update_request': data.get('update_request'),
-            'update': data.get('update'),
-            'entries': data.entries,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
+        return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 1)}
 
     def _read_entry(self, entry: 'Schema_Entry', index: 'int', command: 'int',
                     whole: 'bool', checked: 'bool') -> 'Data_Entry | Data_OtherEntry':

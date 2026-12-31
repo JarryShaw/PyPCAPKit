@@ -389,9 +389,14 @@ class BGP(VersionedBase[_PT, _ST], Application[_PT, _ST], Generic[_PT, _ST]):  #
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction; for a member declaring
+            :attr:`__rebuild_aliases__`, those its table derives.
 
         """
+        # NOTE: The family base's ``make`` takes no keyword a table could name, so a member rebuilds from
+        # its own and the base alone from this one (#4407).
+        if cls.__rebuild_aliases__ is not None:
+            return super()._make_data(data)
         return {
             'marker': data.marker,
             # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).

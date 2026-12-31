@@ -337,6 +337,12 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: Zero only where a capture ended before it, which the rebuild cuts back to.
+        'version_3_length': ('version_3_length', lambda length: length or None),
+    }
+
     def __length_hint__(self) -> 'Literal[102]':
         """Return an estimated length for the object."""
         return 102
@@ -353,29 +359,18 @@ class MSTP(STP[Data_MSTP, Schema_MSTP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``protocol_version``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``protocol_version``, so a
+           field absent from ``data`` is left out, for :meth:`make`'s default
+           (:issue:`4407`).
 
         """
-        return {
-            'protocol_version': cls._rebuilt_version(data, Enum_ProtocolVersion.MSTP),
-            'flags': data.flags,
-            'cist_root_id': data.cist_root_id,
-            'cist_external_root_path_cost': data.cist_external_root_path_cost,
-            'cist_regional_root_id': data.cist_regional_root_id,
-            'cist_port_id': data.cist_port_id,
-            'message_age': data.message_age,
-            'max_age': data.max_age,
-            'hello_time': data.hello_time,
-            'forward_delay': data.forward_delay,
-            # NOTE: Zero only where a capture ended before it, which the rebuild cuts back to.
-            'version_3_length': data.version_3_length or None,
-            'config_id': data.config_id,
-            'cist_internal_root_path_cost': data.cist_internal_root_path_cost,
-            'cist_bridge_id': data.cist_bridge_id,
-            'cist_remaining_hops': data.cist_remaining_hops,
-            'msti': data.msti,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version reads the cut record, which no entry of the table can (#4407).
+        return {**super()._make_data(data), 'protocol_version': cls._rebuilt_version(data, Enum_ProtocolVersion.MSTP)}
 
     def _read_msti(self, message: 'Schema_MSTIMessage') -> 'Data_MSTIMessage':
         """Read an MSTI Configuration Message.

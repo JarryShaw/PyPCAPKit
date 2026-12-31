@@ -254,6 +254,9 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[36]':
         """Return an estimated length for the object."""
         return 36
@@ -270,22 +273,20 @@ class RSTP(STP[Data_RSTP, Schema_RSTP],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, ``protocol_version`` and
+            ``version_1_length``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``protocol_version`` and
+           ``version_1_length``, so a field absent from ``data`` is left out, for
+           :meth:`make`'s default (:issue:`4407`).
 
         """
-        return {
-            'protocol_version': cls._rebuilt_version(data, Enum_ProtocolVersion.RSTP),
-            'flags': data.flags,
-            'root_id': data.root_id,
-            'root_path_cost': data.root_path_cost,
-            'bridge_id': data.bridge_id,
-            'port_id': data.port_id,
-            'message_age': data.message_age,
-            'max_age': data.max_age,
-            'hello_time': data.hello_time,
-            'forward_delay': data.forward_delay,
-            # NOTE: Absent where a capture ended first too, which the rebuild cuts back to.
-            'version_1_length': (0 if data.version_1_length is None and cut_at(data) is not None
-                                 else data.version_1_length),
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version, and a Version 1 Length a capture ended before, read the cut record, which no
+        # entry of the table can (#4407).
+        return {**super()._make_data(data),
+                'protocol_version': cls._rebuilt_version(data, Enum_ProtocolVersion.RSTP),
+                'version_1_length': (0 if data.version_1_length is None and cut_at(data) is not None
+                                     else data.version_1_length)}

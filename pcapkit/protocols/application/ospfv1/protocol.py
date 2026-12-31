@@ -228,6 +228,14 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'auth': 'auth_data',
+        'autype': 'auth_type',
+        'chksum': 'checksum',
+        'len': 'packet_length',
+    }
+
     def __length_hint__(self) -> 'Literal[24]':
         """Return an estimated length for the object."""
         return 24
@@ -244,17 +252,19 @@ class OSPFv1(OSPF[Data_OSPFv1, Schema_OSPFv1],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version``.
+
+        .. versionchanged:: 1.13.0
+
+           Derived from :attr:`__rebuild_aliases__` but for ``version``, so a field
+           absent from ``data`` is left out, for :meth:`make`'s default. A key of
+           ``data`` spelled as :meth:`make`'s keyword is read, so ``packet_length``
+           in place of ``len`` writes that length, and ``checksum`` or ``auth_data``
+           in place of ``chksum`` or ``auth`` builds. A key of ``data`` beside the
+           field an entry gives it for, such as ``checksum`` beside ``chksum``, raises
+           :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword` (:issue:`4407`).
 
         """
-        return {
-            'version': cls._rebuilt_version(data, 1),
-            'type': data.type,
-            'packet_length': data.get('len'),
-            'router_id': data.router_id,
-            'area_id': data.area_id,
-            'checksum': data.chksum,
-            'auth_type': data.autype,
-            'auth_data': data.auth,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
+        return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 1)}

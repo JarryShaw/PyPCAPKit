@@ -345,6 +345,13 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
         )
 
     ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
+    ##########################################################################
     # Utilities.
     ##########################################################################
 
@@ -356,21 +363,12 @@ class RIPv2(RIP[Data_RIPv2, Schema_RIPv2],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version``.
 
         """
-        return {
-            'command': data.command,
-            'version': cls._rebuilt_version(data, 2),
-            'reserved': data.reserved,
-            'trigger': data.get('trigger'),
-            'update_request': data.get('update_request'),
-            'update': data.get('update'),
-            'auth': data.get('auth'),
-            'entries': data.entries,
-            'auth_trailer': data.get('auth_trailer'),
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
+        return {**super()._make_data(data), 'version': cls._rebuilt_version(data, 2)}
 
     def _check_crypto(self, auth: 'Schema_Authentication', command: 'int', start: 'int',
                       length: 'Optional[int]') -> 'None':

@@ -259,6 +259,9 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[35]':
         """Return an estimated length for the object, a Configuration BPDU's."""
         return 35
@@ -266,32 +269,6 @@ class STPv0(STP[Data_STPv0, Schema_STPv0],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_STPv0') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'protocol_version': data.protocol_version,
-            'type': data.type,
-            'flags': data.get('flags'),
-            'root_id': data.get('root_id'),
-            'root_path_cost': data.get('root_path_cost'),
-            'bridge_id': data.get('bridge_id'),
-            'port_id': data.get('port_id'),
-            'message_age': data.get('message_age'),
-            'max_age': data.get('max_age'),
-            'hello_time': data.get('hello_time'),
-            'forward_delay': data.get('forward_delay'),
-            'payload': cls._make_payload(data),
-        }
 
     @staticmethod
     def _read_config_flags(value: 'int') -> 'Data_ConfigFlags':

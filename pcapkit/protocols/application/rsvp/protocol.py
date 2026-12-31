@@ -655,6 +655,12 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
+        'length': 'total_length',
+    }
+
     def __length_hint__(self) -> 'int':
         """Return an estimated length for the object, the header's."""
         return RSVP_HEADER_LENGTH
@@ -662,30 +668,6 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_RSVP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'version': data.version,
-            'flags': data.flags,
-            'type': data.type,
-            'checksum': data.checksum,
-            'ttl': data.ttl,
-            'reserved': data.reserved,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.get('length'),
-            'body': data.body,
-            'payload': cls._make_payload(data),
-        }
 
     def _lookup_rsvp(self, kind: 'Literal["message", "object"]',
                      code: 'Any') -> 'tuple[Callable[..., Any], Callable[..., Any]]':

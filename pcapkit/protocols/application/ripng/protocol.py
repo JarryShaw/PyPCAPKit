@@ -258,6 +258,13 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
         return _UDP.klass.ripng  # type: ignore[return-value]
 
     ##########################################################################
+    # Data models.
+    ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
+    ##########################################################################
     # Utilities.
     ##########################################################################
 
@@ -269,16 +276,12 @@ class RIPng(RIP[Data_RIPng, Schema_RIPng],
             data: protocol data
 
         Returns:
-            Key-value pairs for protocol construction.
+            Key-value pairs for protocol construction: those
+            :attr:`__rebuild_aliases__` derives, and ``version``.
 
         """
-        return {
-            'command': data.command,
-            'version': cls._rebuilt_version(data, RIPNG_VERSION),
-            'reserved': data.reserved,
-            'entries': data.entries,
-            'payload': cls._make_payload(data),
-        }
+        # NOTE: The version reads the cut record, which no entry of the table can (#2880, #4407).
+        return {**super()._make_data(data), 'version': cls._rebuilt_version(data, RIPNG_VERSION)}
 
     def _read_entry(self, entry: 'Schema_RTE', index: 'int', command: 'int', whole: 'bool') -> 'Data_RTE':
         """Read a route table entry, and check it where the data holds all of it.
