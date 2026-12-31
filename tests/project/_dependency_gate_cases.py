@@ -9,6 +9,8 @@ and is no test module, so neither pytest nor that leg collects it.
 """
 from __future__ import annotations
 
+import contextlib
+import functools
 import pathlib
 import tempfile
 import unittest
@@ -19,7 +21,7 @@ from tests import _dependency_gates, _tiers
 from tests._support import write_module
 
 if TYPE_CHECKING:
-    from typing import Optional
+    from typing import Iterator, Optional
 
 
 #: A module opening with ``header`` that defines ``HAS_X`` as ``condition`` and gates a test on it inline.
@@ -100,6 +102,26 @@ def doctored_pyproject(case: 'unittest.TestCase', old: 'str', new: 'str') -> 'pa
     return path
 
 
+@contextlib.contextmanager
+def throwaway_suite(root: 'pathlib.Path') -> 'Iterator[None]':
+    """Point the scan at the suite under ``root``, every cache of :mod:`tests._dependency_gates` swapped for an empty
+    one of its size until the block ends, so a reading there neither sees nor replaces the real suite's scan.
+
+    Clearing the caches on the way in and out instead throws that scan away, the summaries such as
+    :func:`~tests._dependency_gates.gated_scopes` among it, and the next test reading the real suite rebuilds it, in
+    minutes (#4418).
+
+    """
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(unittest.mock.patch.object(_tiers, 'ROOT', root))
+        stack.enter_context(unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'))
+        for name, value in tuple(vars(_dependency_gates).items()):
+            if getattr(value, '__module__', None) == _dependency_gates.__name__ and hasattr(value, 'cache_info'):
+                empty = functools.lru_cache(maxsize=value.cache_info().maxsize)(value.__wrapped__)
+                stack.enter_context(unittest.mock.patch.object(_dependency_gates, name, empty))
+        yield
+
+
 class DependencyGateScanCase(unittest.TestCase):
     """A throwaway directory per test, and a suite written into it, for both halves of
     :class:`~tests.project.test_dependency_gates_745_b_scan.DependencyGateScanTests`."""
@@ -120,13 +142,5 @@ class DependencyGateScanCase(unittest.TestCase):
         module = write_module(root / 'tests', 'test_read_unit.py', GATED.format(
             header='import sys\nfrom unittest import mock\nfrom importlib.util import find_spec\n' + body
             + "\nN = 'dpkt'\n", condition='find_spec(N) is not None'))
-        caches = [value for value in vars(_dependency_gates).values() if hasattr(value, 'cache_clear')]
-        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
-            for cache in caches:
-                cache.cache_clear()
-            try:
-                return _dependency_gates.module_flag_requirements(module)['HAS_X']
-            finally:
-                for cache in caches:
-                    cache.cache_clear()
+        with throwaway_suite(root):
+            return _dependency_gates.module_flag_requirements(module)['HAS_X']

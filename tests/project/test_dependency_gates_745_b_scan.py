@@ -39,7 +39,8 @@ from typing import TYPE_CHECKING, cast
 
 from tests import _dependency_gates, _tiers
 from tests._support import write_module
-from tests.project._dependency_gate_cases import GATED, DependencyGateScanCase, doctored_workflow, readings
+from tests.project._dependency_gate_cases import (GATED, DependencyGateScanCase, doctored_workflow, readings,
+                                                   throwaway_suite)
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -1042,8 +1043,6 @@ class DependencyGateScanTests(DependencyGateScanCase):
             # have from the root.
             'a flag by name, relatively': ('from .tests._one import HAS_X', 'HAS_X', None),
         }
-        cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
-                  _dependency_gates.flag_requirements)
         for index, (label, (imports, gate, requires)) in enumerate(cases.items()):
             with self.subTest(case=label):
                 root = self.tmp_path / str(index)
@@ -1052,16 +1051,9 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 write_module(root / 'tests', '_two.py', flag.format('scapy'))
                 write_module(root / 'tests', 'test_gated_unit.py', f"import unittest\n{imports}\n\n\n"
                              f"@unittest.skipUnless({gate}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n")
-                with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                        unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
-                    for function in cached:
-                        function.cache_clear()
-                    try:
-                        (found,) = _dependency_gates.gated_scopes()
-                        requirements = _dependency_gates.flag_requirements()
-                    finally:
-                        for function in cached:
-                            function.cache_clear()
+                with throwaway_suite(root):
+                    (found,) = _dependency_gates.gated_scopes()
+                    requirements = _dependency_gates.flag_requirements()
                 self.assertEqual((found.module, found.flag), ('tests/test_gated_unit.py', 'HAS_X'))
                 self.assertEqual(requirements.get(('tests/test_gated_unit.py', 'HAS_X')),
                                  None if requires is None else frozenset(requires))
@@ -1296,8 +1288,6 @@ class DependencyGateScanTests(DependencyGateScanCase):
             'a flag patched where it is defined': ('from tests._one import HAS_X', 'HAS_X', 'tests._one.HAS_X',
                                                    {'dpkt'}),
         }
-        cached = (_dependency_gates._suite_readings, _dependency_gates.gated_scopes,
-                  _dependency_gates.flag_requirements)
         for index, (label, (imports, gate, target, requires)) in enumerate(cases.items()):
             with self.subTest(case=label):
                 root = self.tmp_path / str(index)
@@ -1306,16 +1296,9 @@ class DependencyGateScanTests(DependencyGateScanCase):
                 write_module(root / 'tests', 'test_patched_unit.py', f"import unittest\nfrom unittest import mock\n"
                              f"{imports}\n\nmock.patch({target!r}, None).start()\n\n\n"
                              f"@unittest.skipUnless({gate}, 'skip')\nclass Tests(unittest.TestCase):\n    pass\n")
-                with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                        unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
-                    for function in cached:
-                        function.cache_clear()
-                    try:
-                        (found,) = _dependency_gates.gated_scopes()
-                        requirements = _dependency_gates.flag_requirements()
-                    finally:
-                        for function in cached:
-                            function.cache_clear()
+                with throwaway_suite(root):
+                    (found,) = _dependency_gates.gated_scopes()
+                    requirements = _dependency_gates.flag_requirements()
                 self.assertEqual((found.module, found.flag), ('tests/test_patched_unit.py', 'HAS_X'))
                 self.assertEqual(requirements.get(('tests/test_patched_unit.py', 'HAS_X')),
                                  None if requires is None else frozenset(requires))
@@ -1784,13 +1767,8 @@ class DependencyGateScanTests(DependencyGateScanCase):
                      "@unittest.skipUnless(HAS_X, 'skip')\nclass Base(unittest.TestCase):\n    pass\n")
         write_module(root / 'tests', 'test_sub_unit.py', 'from tests._base import Base\n\n\n'
                      'class Tests(Base):\n    pass\n')
-        with unittest.mock.patch.object(_tiers, 'ROOT', root), \
-                unittest.mock.patch.object(_tiers, 'TESTS_ROOT', root / 'tests'):
-            _dependency_gates.gated_scopes.cache_clear()
-            try:
-                self.assertEqual(_dependency_gates.gated_scopes(), ())
-            finally:
-                _dependency_gates.gated_scopes.cache_clear()
+        with throwaway_suite(root):
+            self.assertEqual(_dependency_gates.gated_scopes(), ())
 
     def test_a_getattr_or_attrgetter_reached_any_way_but_as_a_call_patches_any_name(self) -> None:
         """A ``getattr`` reached any way but as a call of it, so that what it gets is not read, patches any name: as
