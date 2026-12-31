@@ -1120,6 +1120,178 @@ def _check_rebuild_aliases(cls: 'Type[ProtocolBase]') -> 'None':
                                 'and an entry stands for them as well')
 
 
+def _check_rebuild_computed(cls: 'Type[ProtocolBase]') -> 'None':
+    """Check the :attr:`~ProtocolBase.__rebuild_computed__` a protocol class declares, as it is made.
+
+    Args:
+        cls: The protocol class.
+
+    Raises:
+        UnexpectedKeyword: If a key is no data model, or a field it names is none
+            the model defines (see :func:`_fields_of`).
+
+    """
+    owner = f'{cls.__name__}.__rebuild_computed__'
+    for model, fields in cls.__dict__['__rebuild_computed__'].items():
+        if not (isinstance(model, type) and issubclass(model, Info)):
+            raise UnexpectedKeyword(f'{owner}: {model!r} is no data model')
+        known = _fields_of(model)
+        unknown = sorted(set(fields) - known) if known is not None else []
+        if unknown:
+            raise UnexpectedKeyword(f'{owner}: {model.__name__} defines no field {", ".join(map(repr, unknown))}')
+
+
+@functools.cache
+def _rebuild_taken(cls: 'Type[ProtocolBase]') -> 'Mapping[type, frozenset[str]]':
+    """Name, by data model, the fields a protocol's rebuild takes under a keyword or an alias.
+
+    Args:
+        cls: The protocol class.
+
+    Returns:
+        For its own data model, the keywords of its ``make`` (see
+        :func:`_make_keywords`) and the fields its :attr:`~ProtocolBase.__rebuild_aliases__`
+        gives one; for each data model one of its ``_make_*`` builders rebuilds from
+        (see :func:`_builder_models`), the parameters of those builders and the names
+        their :func:`~pcapkit.utilities.functools.keyword_aliases` take.
+
+    """
+    taken = collections.defaultdict(set)  # type: dict[type, set[str]]
+    for name in dir(cls):
+        if not name.startswith('_make_') or name in ('_make_data', '_make_payload'):
+            continue
+        function = inspect.unwrap(getattr(getattr(cls, name), '__func__', getattr(cls, name)))
+        if not callable(function) or not (getattr(function, '__module__', None) or '').startswith('pcapkit.'):
+            continue
+        try:
+            names = set(inspect.signature(function).parameters)
+        except (TypeError, ValueError):  # pragma: no cover
+            continue
+        names.update(getattr(getattr(cls, name), '__keyword_aliases__', ()))
+        for model in _builder_models(function, cls):
+            taken[model].update(names)
+    table = cls.__rebuild_aliases__ or {}
+    taken[cls.__data__].update(_make_keywords(cls), (field for field, entry in table.items() if entry is not None))
+    return types.MappingProxyType({model: frozenset(names) for model, names in taken.items()})
+
+
+def _alias_targets(entry: 'Any') -> 'frozenset[str]':
+    """Name the keywords an entry of an alias table stands for, a mapping's those of each value it holds."""
+    if isinstance(entry, collections.abc.Mapping):
+        return frozenset().union(*map(_alias_targets, entry.values()))
+    if isinstance(entry, tuple) and entry and isinstance(entry[0], str):
+        return frozenset((entry[0],))
+    return frozenset((entry,)) if isinstance(entry, str) else frozenset()
+
+
+def _overridden_fields(cls: 'Type[ProtocolBase]', kwargs: 'Mapping[str, Any]') -> 'frozenset[str]':
+    """Name the fields of a protocol's data model whose keywords ``kwargs`` give over the ones they derive.
+
+    Args:
+        cls: The protocol class rebuilt.
+        kwargs: The keywords :meth:`~Protocol.from_data` is given, which it takes
+            over those :meth:`~Protocol._make_data` returns.
+
+    Returns:
+        Each name ``kwargs`` gives, and each field its
+        :attr:`~ProtocolBase.__rebuild_aliases__`, or an alias of its ``make``,
+        maps to a keyword ``kwargs`` gives, under that name or an alias of it.
+
+    """
+    if not kwargs:
+        return frozenset()
+    aliases = getattr(cls.make, '__keyword_aliases__', {})  # type: Mapping[str, Any]
+    given = set(kwargs).union(*(_alias_targets(aliases[name]) for name in kwargs if name in aliases))
+    entries = [*(cls.__rebuild_aliases__ or {}).items(), *aliases.items()]
+    return frozenset(given.union(name for name, entry in entries if _alias_targets(entry) & given))
+
+
+def _plain_keys(mapping: 'Mapping[Any, Any]') -> 'set[Any]':
+    """Name the keys of a mapping but its dunder ones, which ``to_dict()`` adds as metadata."""
+    return {key for key in mapping if not (isinstance(key, str) and key.startswith('__') and key.endswith('__'))}
+
+
+def _same_value(given: 'Any', rebuilt: 'Any') -> 'bool':
+    """Tell whether a value given a rebuild is the one its parse holds, a mapping or sequence item by item.
+
+    Other values compare by ``==``, so a value of another type that equals the
+    field's, as ``4.0`` for ``4``, passes, while one that does not, as ``'4'``,
+    is refused: a rebuild cannot tell what a value of the wrong type stands for.
+
+    """
+    if isinstance(given, collections.abc.Mapping) and isinstance(rebuilt, collections.abc.Mapping):
+        keys = _plain_keys(rebuilt)
+        return _plain_keys(given) == keys and all(_same_value(given[key], rebuilt[key]) for key in keys)
+    if isinstance(given, (list, tuple)) and isinstance(rebuilt, (list, tuple)):
+        return len(given) == len(rebuilt) and all(map(_same_value, given, rebuilt))
+    try:
+        return bool(given == rebuilt)
+    except Exception:  # pylint: disable=broad-except  # pragma: no cover
+        return False
+
+
+def _dropped_fields(cls: 'Type[ProtocolBase]', given: 'Mapping[str, Any]', rebuilt: 'Info',
+                    overridden: 'Iterable[str]' = ()) -> 'list[str]':
+    """Name the fields a rebuild dropped, given values its parse does not hold.
+
+    The data model of each item is read off the rebuilt one, since a given
+    mapping names no type. An item whose data model, or a class it derives from,
+    :attr:`~ProtocolBase.__rebuild_computed__` names is checked: each of its
+    fields that the rebuild takes under no keyword nor alias (see
+    :func:`_rebuild_taken`), and does not compute, must hold the value its
+    parse reads back (:issue:`4409`). The items nested in an item, as its
+    options, are checked so too, where given and rebuilt pair up one to one;
+    the next layer is checked by its own rebuild, and a field a keyword is
+    given over, by the keyword.
+
+    Args:
+        cls: The protocol class rebuilt.
+        given: The data model :meth:`~Protocol.from_data` is given.
+        rebuilt: The data model the rebuild parses.
+        overridden: The fields of ``given`` a keyword is given over (see
+            :func:`_overridden_fields`), which the rebuild does not read.
+
+    Returns:
+        The dropped fields, each as its path from the layer, as
+        ``options[1].reserved``, with the value given and the one rebuilt.
+
+    """
+    computed = cls.__rebuild_computed__
+    if computed is None:
+        return []
+    taken = _rebuild_taken(cls)
+    parse_keys = frozenset(key for klass in cls.__mro__ for key in vars(klass).get('__parse_keys__', ()))
+    skipped = parse_keys.union((_next_layer_key(rebuilt),), overridden)
+    found = []  # type: list[str]
+
+    def walk(path: 'str', value: 'Any', made: 'Any') -> 'None':
+        if isinstance(value, MultiDict) and isinstance(made, MultiDict):
+            pairs, other = list(value.items(multi=True)), list(made.items(multi=True))
+            if [key for key, _ in pairs] == [key for key, _ in other]:
+                for index, ((_, item), (_, back)) in enumerate(zip(pairs, other)):
+                    walk(f'{path}[{index}]', item, back)
+        elif isinstance(made, Info) and isinstance(value, collections.abc.Mapping):
+            model = type(made)
+            covered = [fields for base, fields in computed.items() if issubclass(model, base)]
+            built = [names for base, names in taken.items() if issubclass(model, base)]
+            names = frozenset().union(*built) if covered and built else None
+            exempt = frozenset().union(*covered, model.__included__)
+            for key in made:
+                if key not in value or key not in _plain_keys({key: None}) or (not path and key in skipped):
+                    continue
+                where = f'{path}.{key}' if path else key
+                if names is None or key in names or key in exempt:
+                    walk(where, value[key], made[key])
+                elif not _same_value(value[key], made[key]):
+                    found.append(f'{where} {value[key]!r} (rebuilt as {made[key]!r})')
+        elif isinstance(value, (list, tuple)) and isinstance(made, (list, tuple)) and len(value) == len(made):
+            for index, (item, back) in enumerate(zip(value, made)):
+                walk(f'{path}[{index}]', item, back)
+
+    walk('', given, rebuilt)
+    return found
+
+
 def _unread_keys(data: 'Info', fields: 'Iterable[str]', protocol: 'type') -> 'list[str]':
     """Name the keys of a data model that neither ``fields`` nor a parse names.
 
@@ -1875,6 +2047,20 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
     #:
     #: .. versionadded:: 1.13.0
     __rebuild_aliases__: 'Mapping[str, Any] | None' = None
+
+    #: The fields of this protocol's data models that a rebuild computes, by
+    #: data model, as a length, a checksum's status, or a field read off
+    #: another, as an option's kind off its code. A data model so named, or one
+    #: deriving from it, is checked by :meth:`from_data`: a field of it that
+    #: the rebuild takes under no keyword nor alias, nor computes, must hold
+    #: the value the rebuild's parse reads back, else the rebuild would drop
+    #: the value given, and :meth:`from_data` refuses it (:issue:`4409`).
+    #: :obj:`None`, the default, checks no data model. A class declaring a table
+    #: replaces the one it inherits rather than adding to it. :meth:`__init_subclass__`
+    #: checks the fields a class declares as the class is made.
+    #:
+    #: .. versionadded:: 1.13.0
+    __rebuild_computed__: 'Mapping[type[Info], Iterable[str]] | None' = None
 
     #: The next-layer state :meth:`_from_parent` hands this layer, keyed as
     #: :data:`~pcapkit.protocols.protocol._NEXT_LAYER_KEYWORDS`. :meth:`__init__`
@@ -2784,6 +2970,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 protocol, as for :meth:`from_fields`, or ``data`` holds a key
                 that no field of its data model or its members, nor a keyword,
                 names, but those a parse adds (:issue:`4079`).
+            ProtocolError: If a field of a data model
+                :attr:`__rebuild_computed__` names, which the rebuild takes
+                under no keyword nor alias, nor computes, holds a value the
+                rebuild does not, which it would drop, but for a field a
+                keyword of ``kwargs`` is given over (:issue:`4409`).
 
         Warns:
             UnknownFieldWarning: If a keyword :meth:`_make_data` returns matches
@@ -2803,6 +2994,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            Refuses a key of ``data`` that no field of its data model or its members, nor
            a keyword, names, with :exc:`~pcapkit.utilities.exceptions.UnexpectedKeyword`
            (:issue:`4079`).
+
+           Refuses a field the rebuild would drop, of a data model
+           :attr:`__rebuild_computed__` names, with
+           :exc:`~pcapkit.utilities.exceptions.ProtocolError` (:issue:`4409`).
 
         """
         if not isinstance(data, Data):
@@ -2857,6 +3052,13 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 del self.__short_read__
                 vars(self).pop('__framing__', None)
 
+        # NOTE: A field the rebuild neither takes nor computes would drop the value given, unseen,
+        # but for one a keyword is given over, which the rebuild never reads (#4409).
+        overridden = _overridden_fields(cls, kwargs).union(_overridden_fields(klass, kwargs))
+        dropped = _dropped_fields(klass, data, self._info, overridden)
+        if dropped:
+            raise ProtocolError(f'{cls.__name__}: field(s) the rebuild neither takes nor computes, so would drop '
+                                f'the value given: {", ".join(dropped)}')
         return self
 
     ##########################################################################
@@ -3057,7 +3259,9 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
                 :obj:`None`. Also if an entry stands for a keyword that neither
                 :meth:`make` nor a ``make`` it forwards ``**kwargs`` to takes, for a
                 keyword another entry stands for, or for one that a field no entry
-                names is given as.
+                names is given as. Also if a key of the
+                :attr:`__rebuild_computed__` the class declares is no data model,
+                or a field it names is none that model defines.
 
         Sets :attr:`self.__schema__ <pcapkit.protocols.protocol.Protocol.__schema__>`
         and :attr:`self.__data__ <pcapkit.protocols.protocol.Protocol.__data__>`
@@ -3124,7 +3328,8 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
            parse its base's octets (:issue:`4079`).
 
            Checks the :attr:`__rebuild_aliases__` the class declares
-           (:issue:`4407`).
+           (:issue:`4407`), and its :attr:`__rebuild_computed__`
+           (:issue:`4409`).
 
         """
         if args or kwargs:
@@ -3146,6 +3351,10 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         if cls.__dict__.get('__rebuild_aliases__') is not None:
             _check_rebuild_aliases(cls)
             cls.__rebuild_aliases__ = types.MappingProxyType(dict(cls.__dict__['__rebuild_aliases__']))
+        if cls.__dict__.get('__rebuild_computed__') is not None:
+            _check_rebuild_computed(cls)
+            cls.__rebuild_computed__ = types.MappingProxyType(
+                {model: frozenset(fields) for model, fields in cls.__dict__['__rebuild_computed__'].items()})
 
         # NOTE: Copy a class's own ``__proto__`` before anything registers into it, so
         # ``_next_layer_entry`` restores a shipped descriptor unresolved (#1504).
@@ -4622,7 +4831,11 @@ class ProtocolBase(Generic[_PT, _ST], metaclass=ProtocolMeta):
         its signature does not name would be dropped, and the item built from
         defaults (:issue:`3572`). Besides the keywords it names, a builder takes
         the fields of the data model it rebuilds from, as a parsed one's
-        ``to_dict()`` gives them (see :func:`_model_fields`).
+        ``to_dict()`` gives them (see :func:`_model_fields`). Of those, one the
+        builder neither names nor computes is refused after the rebuild instead,
+        where it holds a value the rebuild does not, by :meth:`from_data` for a
+        protocol declaring :attr:`__rebuild_computed__`, as only the rebuild's
+        parse tells a changed value from one left as parsed (:issue:`4409`).
 
         A mapping given under a mapping alias of the builder's, as a data
         model's nested ``flags``, is checked so too, against the keys the alias

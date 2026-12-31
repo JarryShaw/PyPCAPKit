@@ -79,6 +79,7 @@ from pcapkit.protocols.internet.ipv4.data import LSROption as Data_LSROption
 from pcapkit.protocols.internet.ipv4.data import MTUPOption as Data_MTUPOption
 from pcapkit.protocols.internet.ipv4.data import MTUROption as Data_MTUROption
 from pcapkit.protocols.internet.ipv4.data import NOPOption as Data_NOPOption
+from pcapkit.protocols.internet.ipv4.data import Option as Data_Option
 from pcapkit.protocols.internet.ipv4.data import OptionType as Data_OptionType
 from pcapkit.protocols.internet.ipv4.data import QSOption as Data_QSOption
 from pcapkit.protocols.internet.ipv4.data import \
@@ -135,7 +136,6 @@ if TYPE_CHECKING:
 
     from pcapkit.corekit.context import ContextRegistry, ProtocolContext
     from pcapkit.protocols.internet.ah.protocol import AH
-    from pcapkit.protocols.internet.ipv4.data import Option as Data_Option
     from pcapkit.protocols.internet.ipv4.schema import Option as Schema_Option
     from pcapkit.protocols.protocol import ProtocolBase
 
@@ -919,6 +919,18 @@ class IPv4(IP[Data_IPv4, Schema_IPv4],
     ##########################################################################
     # Data models.
     ##########################################################################
+
+    #: The fields of its data models a rebuild computes (:issue:`4409`).
+    __rebuild_computed__ = {
+        Data_IPv4: ('hdr_len', 'checksum_status'),
+        # NOTE: An option's code is given apart from its fields, and its type is read off it.
+        Data_Option: ('code', 'type', 'length'),
+        Data_RROption: ('pointer',),
+        Data_LSROption: ('pointer',),
+        Data_SSROption: ('pointer',),
+        Data_TSOption: ('pointer', 'flag'),
+        Data_SECOption: ('termination',),
+    }
 
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {

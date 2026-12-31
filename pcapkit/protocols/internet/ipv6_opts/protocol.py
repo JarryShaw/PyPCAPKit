@@ -60,6 +60,7 @@ from pcapkit.protocols.internet.ipv6_opts.data import \
     LineIdentificationOption as Data_LineIdentificationOption
 from pcapkit.protocols.internet.ipv6_opts.data import MPLFlags as Data_MPLFlags
 from pcapkit.protocols.internet.ipv6_opts.data import MPLOption as Data_MPLOption
+from pcapkit.protocols.internet.ipv6_opts.data import Option as Data_Option
 from pcapkit.protocols.internet.ipv6_opts.data import PadOption as Data_PadOption
 from pcapkit.protocols.internet.ipv6_opts.data import PDMOption as Data_PDMOption
 from pcapkit.protocols.internet.ipv6_opts.data import QuickStartOption as Data_QuickStartOption
@@ -124,7 +125,6 @@ if TYPE_CHECKING:
     from pcapkit.corekit.checksum.internet import ChecksumStatus
     from pcapkit.corekit.checksum.spec import Context
     from pcapkit.corekit.protochain import ProtoChain
-    from pcapkit.protocols.internet.ipv6_opts.data import Option as Data_Option
     from pcapkit.protocols.internet.ipv6_opts.schema import Option as Schema_Option
     from pcapkit.protocols.internet.ipv6_opts.schema import \
         QuickStartOption as Schema_QuickStartOption
@@ -561,6 +561,16 @@ class IPv6_Opts(IPv6_Ext[Data_IPv6_Opts, Schema_IPv6_Opts],
     ##########################################################################
     # Data models.
     ##########################################################################
+
+    #: The fields of its data models a rebuild computes (:issue:`4409`).
+    __rebuild_computed__ = {
+        Data_IPv6_Opts: ('length',),
+        # NOTE: An option's type is its code, given apart from its fields, and its action and change are read off it.
+        Data_Option: ('type', 'action', 'change', 'length'),
+        Data_CALIPSOOption: ('cmpt_len', 'checksum_status'),
+        Data_LineIdentificationOption: ('line_id_len',),
+        Data_SMFIdentificationBasedDPDOption: ('tid_len',),
+    }
 
     #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
     __rebuild_aliases__ = {}
