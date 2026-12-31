@@ -49,7 +49,10 @@ This class:
   :attr:`~pcapkit.protocols.link.radiotap.data.Radiotap.fields`, which is
   what a rebuild from the data model writes, and **decodes** it as
   :attr:`~pcapkit.protocols.link.radiotap.data.Radiotap.decoded`, by the
-  rules below.
+  rules below. An edit to
+  :attr:`~pcapkit.protocols.link.radiotap.data.Radiotap.decoded` takes a
+  :meth:`Radiotap.make <pcapkit.protocols.link.radiotap.protocol.Radiotap.make>`
+  call that passes it as ``fields``.
 * **Hands** everything from ``it_len`` on, the 802.11 MAC frame, to
   :class:`~pcapkit.protocols.link.ieee802_11.protocol.IEEE802_11`
   (:class:`~pcapkit.protocols.misc.no_payload.protocol.NoPayload` when nothing follows).
@@ -525,6 +528,11 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
            A field given as a data model of another type is refused
            (:issue:`3883`).
 
+        .. versionchanged:: 1.13.0
+
+           An ``it_len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         for name, value in (('it_version', it_version), ('it_pad', it_pad)):
             if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 0xFF:
@@ -658,6 +666,9 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[8]':
         """Return an estimated length for the object.
 
@@ -674,38 +685,6 @@ class Radiotap(Link[Data_Radiotap, Schema_Radiotap],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_Radiotap') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        The field-data region is rebuilt from
-        :attr:`~pcapkit.protocols.link.radiotap.data.Radiotap.fields`, the
-        octets as captured, so padding, trailing octets and fields that were
-        not decoded come back exactly; an edit to
-        :attr:`~pcapkit.protocols.link.radiotap.data.Radiotap.decoded` takes
-        a :meth:`make` call that passes it as ``fields``.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           An ``it_len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'it_version': data.it_version,
-            'it_pad': data.it_pad,
-            'present': data.present,
-            'fields': data.fields,
-            'it_len': data.get('it_len'),
-            'payload': cls._make_payload(data),
-        }
 
     def _read_radiotap_fields(self, present: 'Sequence[int]',
                               fields: 'bytes') -> 'OrderedMultiDict[Enum_FieldType, Data_Field]':

@@ -307,6 +307,14 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
                 and ``nr`` is given; or if ``reserved`` sets a bit outside
                 ``0x34F0``.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
+           A ``flags.len`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4084`).
+
         """
         type_ = self._make_index(type, Enum_Type, bits=1, name='type')
         # NOTE: :rfc:`2661` §3.1 makes ``S`` mark *both* Ns and Nr, so refuse a lone
@@ -368,6 +376,23 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'flags': {
+            'type': 'type',
+            'prio': 'priority',
+            'reserved': 'reserved',
+            # NOTE: So a control message captured without ``L`` rebuilds as captured, not
+            # gaining the Length field :meth:`make` gives by default.
+            'len': 'length_flag',
+        },
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would
+        # never reach :meth:`make`, dropping the Length field and ``L`` flag (#1172).
+        'length': 'total_length',
+        'sessionid': 'session_id',
+        'tunnelid': 'tunnel_id',
+    }
+
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object.
 
@@ -382,46 +407,3 @@ class L2TPv2(L2TP[Data_L2TP, Schema_L2TP],
 
         """
         return 16
-
-    ##########################################################################
-    # Utilities.
-    ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_L2TP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-           A ``flags.len`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4084`).
-
-        """
-        return {
-            'type': data.flags.type,
-            'priority': data.flags.prio,
-            'reserved': data.flags.reserved,
-            'version': data.version,
-            # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would
-            # never reach :meth:`make`, dropping the Length field and ``L`` flag (#1172).
-            'total_length': data.get('length'),
-            # NOTE: So a control message captured without ``L`` rebuilds as captured, not
-            # gaining the Length field :meth:`make` gives by default.
-            'length_flag': data.flags.get('len'),
-            'tunnel_id': data.tunnelid,
-            'session_id': data.sessionid,
-            'ns': data.ns,
-            'nr': data.nr,
-            'offset': data.offset,
-            'padding': data.get('padding'),
-            'payload': cls._make_payload(data),
-        }

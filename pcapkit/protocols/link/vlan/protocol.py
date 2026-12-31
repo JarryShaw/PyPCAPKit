@@ -253,6 +253,12 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: A dict, as the rebuild gave before, so the keywords can be edited ahead of ``make`` (#4407).
+        'tci': ('tci', lambda tci: None if tci is None else dict(tci)),
+    }
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object."""
         return 4
@@ -260,27 +266,6 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_VLAN') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'tci': {
-                'pcp': data.tci.pcp,
-                'dei': data.tci.dei,
-                'vid': data.tci.vid,
-            },
-            'type': data.type,
-            'payload': cls._make_payload(data),
-        }
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

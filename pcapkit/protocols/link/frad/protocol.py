@@ -400,6 +400,9 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {}
+
     def __length_hint__(self) -> 'Literal[10]':
         """Return an estimated length for the object.
 
@@ -414,31 +417,6 @@ class FRAD(Link[Data_FRAD, Schema_FRAD],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_FRAD') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'dlci': data.dlci,
-            'cr': data.cr,
-            'fecn': data.fecn,
-            'becn': data.becn,
-            'de': data.de,
-            'control': data.control,
-            'nlpid': data.nlpid,
-            'pad': data.pad,
-            'snap_oui': data.snap_oui,
-            'snap_pid': data.snap_pid,
-            'payload': cls._make_payload(data),
-        }
 
     @beholder  # type: ignore[arg-type]
     def _import_next_layer(self, proto: 'int', length: 'Optional[int]' = None, *,  # type: ignore[misc]

@@ -463,6 +463,11 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
                 a Session ID of zero, which marks a control message
                 (:rfc:`3931#section-4.1.1.2`).
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         if isinstance(version, bool) or version != 3:
             raise ProtocolError(f'{self.alias}: invalid version: {version!r}')
@@ -573,6 +578,14 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     ##########################################################################
     # Data models.
     ##########################################################################
+
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'reserved_bits': ('reserved_bits', lambda bits: bits or 0),
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would never reach
+        # :meth:`make` (#1172).
+        'length': 'total_length',
+    }
 
     def __length_hint__(self) -> 'Literal[20]':
         """Return an estimated length for the object.
@@ -686,40 +699,6 @@ class L2TPv3(L2TP[Data_L2TPv3, Schema_L2TPv3],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_L2TPv3') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-        """
-        return {
-            'version': data.version,
-            'udp': data.udp,
-            'type': data.type,
-            'flags': data.flags,
-            'reserved_bits': data.reserved_bits or 0,
-            # NOTE: As ``total_length``, since ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.get('length'),
-            'ccid': data.ccid,
-            'ns': data.ns,
-            'nr': data.nr,
-            'reserved': data.reserved,
-            'session_id': data.session_id,
-            'cookie': data.cookie,
-            'sublayer': data.sublayer,
-            'payload': cls._make_payload(data),
-        }
 
     def _make_sublayer(self, sublayer: 'Data_Sublayer | Mapping[str, Any]') -> 'SublayerType':
         """Make the Default L2-Specific Sublayer.

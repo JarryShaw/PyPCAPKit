@@ -390,6 +390,18 @@ class LLC(Link[Data_LLC, Schema_LLC],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'control': {
+            'format': 'format',
+            'function': 'function',
+            'send_seq': 'send_seq',
+            'recv_seq': 'recv_seq',
+            'poll_final': 'poll_final',
+            'reserved': 'reserved',
+        },
+    }
+
     def __length_hint__(self) -> 'Literal[4]':
         """Return an estimated length for the object.
 
@@ -402,31 +414,6 @@ class LLC(Link[Data_LLC, Schema_LLC],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_LLC') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        control = data.control
-        return {
-            'dsap': data.dsap,
-            'ssap': data.ssap,
-            'cr': data.cr,
-            'format': control.format,
-            'function': control.function,
-            'send_seq': control.send_seq,
-            'recv_seq': control.recv_seq,
-            'poll_final': control.poll_final,
-            'reserved': control.reserved,
-            'payload': cls._make_payload(data),
-        }
 
     def _make_function(self, function: 'Optional[Enum_SupervisoryFunction | Enum_ModifierFunction | int]',
                        namespace: 'Type[Enum_SupervisoryFunction] | Type[Enum_ModifierFunction]',

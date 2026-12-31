@@ -36,7 +36,8 @@ The Order
 #. **Utilities.** Everything else, mostly private methods, in the subgroups below.
    Every private helper, including ``_check_*``, sits here, after ``_make_data()``.
 
-   a. **Data.** ``_make_data()`` comes first.
+   a. **Data.** ``_make_data()`` comes first, where the class writes one out
+      rather than declaring its rebuild (`Declared Rebuilds`_).
    b. **Helpers.** The helpers that ``read()`` or ``make()`` call, one helper at a
       time, in the order ``read()`` or ``make()`` first uses them. "Uses" means a
       direct reference in the body of ``read()`` or ``make()``. Helpers reached only
@@ -87,6 +88,33 @@ values a key that is an enum member, an :class:`int`, a string or a PCAP-NG opti
 key, and orders a string-keyed map within each group its comment lines open; a map
 with a key of another shape it leaves in its own order, which rule c then follows.
 
+Declared Rebuilds
+~~~~~~~~~~~~~~~~~
+
+**A protocol declares how its data model rebuilds in** ``__rebuild_aliases__``
+**rather than writing out** ``_make_data()``, chosen on :issue:`4323` and tracked in
+:issue:`4407`. The table is a dunder, so it sits under ``# Data models.``, and it
+lives on the protocol class, as ``make()`` and ``__checksum__`` do: it maps the data
+model onto ``make()``'s keywords and never reads the schema, and a field argument
+could not name a nested info field. It takes
+:func:`~pcapkit.utilities.functools.keyword_aliases`' syntax, each field mapping to
+the keyword it stands for, to that keyword and a function converting the value, to a
+mapping spreading a sub-model over the keywords its keys stand for, or to
+:obj:`None` for none.
+:meth:`ProtocolBase._make_data <pcapkit.protocols.protocol.ProtocolBase._make_data>`
+gives every other field named as a ``make()`` keyword as it is, and ``payload`` from
+``_make_payload()``; a field the data model lacks is left out, for ``make()``'s
+default. The class's creation checks the table, and the guard below orders its keys
+as a string-keyed registry map's.
+
+*  **A row built from the cut record or from several fields** stays in a short
+   ``_make_data()`` over ``super()._make_data(data)``.
+*  **A rebuild that picks its keywords by message type stays hand-written**, with a
+   one-line ``# NOTE:`` saying why, rather than taking a table per layout, chosen on
+   :issue:`4323`.
+*  **Each** ``@keyword_aliases`` **stays its builder's own table**, naming what a
+   caller may pass, and does not move onto the data model, chosen on :issue:`4323`.
+
 Example
 ~~~~~~~
 
@@ -98,10 +126,10 @@ hardware pair comes first:
 
    class ARP(Link[Data_ARP, Schema_ARP]):
 
-       # Utilities.
-       def _make_data(cls, data):                    # a. data first
-           ...
+       # Data models.
+       __rebuild_aliases__ = {}                      # declared rebuild
 
+       # Utilities.
        def _read_addr_resolve(self, addr, htype):    # b. first helper: reader ...
            ...
 
@@ -118,7 +146,6 @@ The Reference
 ~~~~~~~~~~~~~
 
 :class:`~pcapkit.protocols.link.arp.protocol.ARP` is the reference for the utilities
-order. Its utilities are ``_make_data()`` and the helpers that ``read()`` and
-``make()`` name, and nothing else, and there is more than one helper, so the
-first-use order of subgroup b shows as well as each reader preceding its maker.
-Chosen on :issue:`2614`.
+order. Its utilities are the helpers that ``read()`` and ``make()`` name, and nothing
+else, and there is more than one helper, so the first-use order of subgroup b shows as
+well as each reader preceding its maker. Chosen on :issue:`2614`.

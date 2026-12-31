@@ -168,7 +168,6 @@ other fragment is kept raw, as no fragment is reassembled.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _lookup_control
    .. automethod:: _read_multilink
    .. automethod:: _make_multilink
@@ -219,6 +218,7 @@ other fragment is kept raw, as no fragment is reassembled.
    .. automethod:: _read_options
    .. automethod:: _make_options
    .. automethod:: _check_control_length
+   .. automethod:: _make_data
 
 .. autoclass:: pcapkit.protocols.link.ppp.protocol.PPPContext
    :no-members:

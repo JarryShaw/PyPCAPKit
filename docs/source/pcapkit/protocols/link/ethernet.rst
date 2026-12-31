@@ -55,8 +55,8 @@ PDU, and the octets past it are kept as ``ethernet.trailer``
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

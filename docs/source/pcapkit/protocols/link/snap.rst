@@ -61,8 +61,8 @@ CDP rides it under Cisco's OUI ``00-00-0C`` as PID ``0x2000``, read as
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _import_next_layer
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

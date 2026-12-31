@@ -109,6 +109,7 @@ The built-in families, those bases included, derive from
    .. autoattribute:: __hold_warnings__
       :no-value:
    .. autoattribute:: __parse_keys__
+   .. autoattribute:: __rebuild_aliases__
 
    .. autoattribute:: __schema__
       :no-value:
@@ -563,6 +564,7 @@ Internal Definitions
                      __proto__
                      __keywords__
                      __own_make_keywords__
+                     __rebuild_aliases__
                      __schema__
                      __header__
                      _data
@@ -582,7 +584,7 @@ Internal Definitions
 
       :attr:`~Protocol.__layer__`, :attr:`~Protocol.__proto__`,
       :attr:`~Protocol.__keywords__`, :attr:`~Protocol.__own_make_keywords__`,
-      :attr:`~Protocol.__schema__`,
+      :attr:`~Protocol.__rebuild_aliases__`, :attr:`~Protocol.__schema__`,
       :attr:`~Protocol.__header__`, :attr:`~Protocol._data`,
       :attr:`~Protocol._file`, :attr:`~Protocol._info`,
       :attr:`~Protocol._next`, :attr:`~Protocol._protos`,

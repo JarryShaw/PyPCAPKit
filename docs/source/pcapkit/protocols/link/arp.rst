@@ -68,11 +68,11 @@ Protocol (ARP) [*]_, whose structure is:
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _read_addr_resolve
    .. automethod:: _make_addr_resolve
    .. automethod:: _read_proto_resolve
    .. automethod:: _make_proto_resolve
+   .. automethod:: _make_data
 
 Header Schemas
 --------------

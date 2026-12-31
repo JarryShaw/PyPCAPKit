@@ -212,6 +212,11 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
                 than its value's; or if ``payload_length`` is not the length of
                 what follows the header.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         code_ = self._make_index(code, Enum_Code, bits=8, name='code')
         session_id = self._make_uint(session_id, bits=16, name='session ID')
@@ -272,6 +277,13 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        # NOTE: As ``payload_length``: ``length`` is ProtocolBase's parse length and would never reach
+        # :meth:`make` (#1172).
+        'length': 'payload_length',
+    }
+
     def __length_hint__(self) -> 'Literal[6]':
         """Return an estimated length for the object."""
         return 6
@@ -279,31 +291,6 @@ class PPPoE(Link[Data_PPPoE, Schema_PPPoE],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_PPPoE') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-        """
-        return {
-            'code': data.code,
-            'session_id': data.session_id,
-            # NOTE: As ``payload_length``: ``length`` is ProtocolBase's parse length (#1172).
-            'payload_length': data.get('length'),
-            'tags': data.tags,
-            'payload': cls._make_payload(data),
-        }
 
     def _make_tag(self, tag: 'Data_Tag | Mapping[str, Any] | tuple[Enum_Tag | int, bytes]') -> 'Schema_Tag':
         """Make a discovery tag.

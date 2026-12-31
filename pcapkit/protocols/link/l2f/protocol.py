@@ -422,6 +422,11 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
                 given for a message type with none, or one its message type
                 gives no layout.
 
+        .. versionchanged:: 1.13.0
+
+           A ``length`` absent from ``data`` is left for :meth:`make` to compute
+           (:issue:`4083`).
+
         """
         if isinstance(version, bool) or version != L2F_VERSION:
             raise ProtocolError(f'{self.alias}: invalid version: {version!r}')
@@ -500,6 +505,19 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'flags': {
+            'prio': 'priority',
+            'reserved': 'reserved',
+            'seq': 'sequence_present',
+            'checksum': 'checksum_present',
+        },
+        # NOTE: As ``total_length``: ``length`` is ProtocolBase's parse length and would never reach
+        # :meth:`make` (#1172).
+        'length': 'total_length',
+    }
+
     def __length_hint__(self) -> 'Literal[16]':
         """Return an estimated length for the object.
 
@@ -513,42 +531,6 @@ class L2F(L2TP[Data_L2F, Schema_L2F], schema=Schema_L2F, data=Data_L2F):
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_L2F') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        .. versionchanged:: 1.13.0
-
-           A ``length`` absent from ``data`` is left for :meth:`make` to compute
-           (:issue:`4083`).
-
-        """
-        return {
-            'version': data.version,
-            'protocol': data.protocol,
-            'priority': data.flags.prio,
-            'reserved': data.flags.reserved,
-            'sequence': data.sequence,
-            'sequence_present': data.flags.seq,
-            'mid': data.mid,
-            'clid': data.clid,
-            # NOTE: As ``total_length``, since ``length`` is ProtocolBase's parse length (#1172).
-            'total_length': data.get('length'),
-            'offset': data.offset,
-            'padding': data.padding,
-            'key': data.key,
-            'message': data.message,
-            'checksum': data.checksum,
-            'checksum_present': data.flags.checksum,
-            'payload': cls._make_payload(data),
-        }
 
     def _read_message(self, octets: 'bytes', *, cut: 'bool') -> 'Optional[Data_Message]':
         """Read a management message (:rfc:`2341#section-4.4`).

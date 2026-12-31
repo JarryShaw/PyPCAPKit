@@ -694,6 +694,11 @@ class PPP(Link[Data_PPP, Schema_PPP],
     # Data models.
     ##########################################################################
 
+    #: How :meth:`_make_data` gives the data model to :meth:`make` (:issue:`4407`).
+    __rebuild_aliases__ = {
+        'address': ('acfc', lambda address: address is None),
+    }
+
     if TYPE_CHECKING:
         # NOTE: ``protocol`` stops a parse and is a field of a construction, so each
         # shape types it as such (#3081); the ``__init__`` called is the inherited one.
@@ -743,26 +748,6 @@ class PPP(Link[Data_PPP, Schema_PPP],
     ##########################################################################
     # Utilities.
     ##########################################################################
-
-    @classmethod
-    def _make_data(cls, data: 'Data_PPP') -> 'dict[str, Any]':  # type: ignore[override]
-        """Create key-value pairs from ``data`` for protocol construction.
-
-        Args:
-            data: protocol data
-
-        Returns:
-            Key-value pairs for protocol construction.
-
-        """
-        return {
-            'protocol': data.protocol,
-            'acfc': data.address is None,
-            'pfc': data.pfc,
-            'multilink': data.multilink,
-            'control_packet': data.control_packet,
-            'payload': cls._make_payload(data),
-        }
 
     def _lookup_control(self, protocol: 'Enum_Protocol') -> 'tuple[ControlParser, ControlConstructor]':
         """Look up the parser and constructor of a protocol number's control packets.

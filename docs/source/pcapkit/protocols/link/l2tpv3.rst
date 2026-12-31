@@ -111,9 +111,9 @@ message's AVPs, is kept as :class:`~pcapkit.protocols.misc.raw.protocol.Raw`.
 
    .. rubric:: Utilities
 
-   .. automethod:: _make_data
    .. automethod:: _make_sublayer
    .. automethod:: _session_layout
+   .. automethod:: _make_data
 
 .. autoclass:: pcapkit.protocols.link.l2tpv3.protocol.L2TPv3Context
    :no-members:

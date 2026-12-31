@@ -738,12 +738,13 @@ class TestMemberOrder(unittest.TestCase):
         name = 'pcapkit.protocols.link.arp.protocol.ARP'
         self.assertEqual(self.findings[name], {})
         self.assertNotIn(name, KNOWN_EXCEPTIONS)
-        # The page's example: its utilities are _make_data() and the helper pairs rule b finds.
+        # The page's example: its utilities are the helper pairs rule b finds, as it declares
+        # its rebuild in __rebuild_aliases__ rather than writing out _make_data() (#4407).
         node = dict(classes(PROTOCOLS / 'link' / 'arp' / 'protocol.py'))[name]
         utilities = [member for member, group in members(node) if group == 3]
         pairs = ['_read_addr_resolve', '_make_addr_resolve', '_read_proto_resolve', '_make_proto_resolve']
         self.assertEqual(helpers(node, utilities), pairs)
-        self.assertEqual(utilities, ['_make_data', *pairs])
+        self.assertEqual(utilities, pairs)
 
     def test_the_reference_registries_are_checked(self) -> 'None':
         # Every key of these maps is valued, so the registry rule orders them: by
