@@ -80,7 +80,7 @@ from pcapkit.protocols.link.gre.mimic import MIMIC_RULES
 from pcapkit.protocols.link.gre.schema import GRE as Schema_GRE
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -290,14 +290,14 @@ class GRE(Link[Data_GRE, Schema_GRE],
         # header it reads by another layout (#4323, #4394).
         reserved = flags['reserved_1'] << 14 | flags['reserved_2'] << 3
         verdict = engine_verdict(MIMIC_RULES.layout, flags, schema.protocol_type)
-        if verdict == 'refuse':
+        if verdict == Verdict.REFUSE:
             report(f'{self.alias}: invalid flags: {reserved:#06x} at Protocol Type '
                    f'{int(schema.protocol_type):#06x}, read as another layout', verdict=verdict, structural=True)
         if verdict is None and (flags['reserved_1'] or flags['reserved_2'] >> 7):
             report(f'{self.alias}: invalid flags: {reserved:#06x}, bit 1, 4 or 5 set, which RFC 2784 discards',
                    structural=True)
         verdict = engine_verdict(MIMIC_RULES.checksum_key, flags, schema.protocol_type)
-        if verdict == 'refuse':
+        if verdict == Verdict.REFUSE:
             found = ' and '.join([*(['C set'] if flags['checksum_present'] else []),
                                   *([] if flags['key_present'] else ['K clear'])])
             report(f'{self.alias}: invalid flags: {found} at Protocol Type {int(schema.protocol_type):#06x}, '

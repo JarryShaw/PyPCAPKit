@@ -58,7 +58,7 @@ from pcapkit.protocols.internet.ipv6.schema import jumbogram_errors
 from pcapkit.protocols.internet.mimic import MIMIC_EXTENSION_PLACEMENT
 from pcapkit.utilities import config
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing, frame_depth, rebuilding
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -343,7 +343,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
 
         # NOTE: Wireshark flags a length past the octets on the wire, a capture cut counted as the frame's or the outer
         # layer's lengths give it (#3531); a parse on its own ends at a cut (#2880), a construction at the packet's end.
-        framing = framing_length(self, len(rest), length) if engine_verdict(MIMIC_RULES.framing) == 'framed' else None
+        framing = framing_length(self, len(rest), length) if engine_verdict(MIMIC_RULES.framing) == Verdict.FRAMED \
+            else None
         if framing is not None:
             name, declared = (('Jumbo Payload Length', cast('int', jumbo)) if sized
                               else ('Payload Length', schema.length))
@@ -378,8 +379,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             # NOTE: On its own, the data's end is a cut that may hide the option (#3870); tshark 5.0.1 flags a
             # capture cut inside it as lacking one.
             cut = not (frame_depth.get() or constructing.get() == 'fields'
-                       or engine_verdict(MIMIC_RULES.jumbo_cut) == 'missing')
-            alone = engine_verdict(MIMIC_RULES.jumbo_fragment) == 'sized' and not sized
+                       or engine_verdict(MIMIC_RULES.jumbo_cut) == Verdict.MISSING)
+            alone = engine_verdict(MIMIC_RULES.jumbo_fragment) == Verdict.SIZED and not sized
             for error in jumbogram_errors(schema.length, schema.next, rest, None if alone else fragment, cut=cut):
                 report(f'{self.alias}: {error}', verdict=engine_verdict(MIMIC_RULES.jumbogram))
         return ipv6
@@ -1019,7 +1020,7 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
         offset, link, removed, routed = IPV6_HEADER_LEN, IPV6_NEXT_HEADER_OFFSET, 0, False
         # NOTE: Scapy reads Hop-by-Hop and Destination Options headers alone, up to the first other
         # header, and leaves each of them as captured but for option data.
-        scapy, walk = engine_verdict(MIMIC_RULES.ah_input) == 'zero_mutable_fields', True
+        scapy, walk = engine_verdict(MIMIC_RULES.ah_input) == Verdict.ZERO_MUTABLE_FIELDS, True
         ahead = itertools.takewhile(lambda item: item[1] is not ah, self._exthdr.items(multi=True))
         for code, header in ahead:
             octets = bytearray(data[offset:offset + header.length])
@@ -1082,7 +1083,8 @@ class IPv6(IP[Data_IPv6, Schema_IPv6],
             ProtocolError: Quietly, if an option runs past the header.
 
         """
-        kept = Enum_Option.RPL_Option_0x63 if engine_verdict(MIMIC_RULES.ah_input) == 'zero_mutable_fields' else None
+        kept = Enum_Option.RPL_Option_0x63 if engine_verdict(MIMIC_RULES.ah_input) == Verdict.ZERO_MUTABLE_FIELDS \
+            else None
         home, index = None, 2
         while index < len(octets):
             kind = octets[index]

@@ -65,6 +65,9 @@ VENDOR_NAMES = ('VENDOR_RETRY', 'CI_MODE', 'http_proxy', 'https_proxy')
 #: The public readers of :mod:`pcapkit.utilities.config`, which are not variables.
 READERS = frozenset({'read_limit', 'read_flag', 'read_choice'})
 
+#: The public classes of :mod:`pcapkit.utilities.config`, which are not variables either (#4368).
+CLASSES = frozenset({'MimicEngine'})
+
 #: Every variable :mod:`pcapkit.utilities.config` declares, as
 #: ``(name, default, minimum, a phrase of its risk)``. Written out rather than
 #: read back, so that a changed name, default, minimum or risk fails.
@@ -281,7 +284,7 @@ class DeclarationTests(unittest.TestCase):
 
     def test_the_table_names_every_variable(self) -> None:
         names = {row[0] for row in DECLARED} | {row[0] for row in FLAGS} | {row[0] for row in CHOICES}
-        self.assertEqual(names, set(self.config.__all__) - READERS)
+        self.assertEqual(names, set(self.config.__all__) - READERS - CLASSES)
 
     def test_each_choice_default_and_values(self) -> None:
         for name, values, unset in CHOICES:
@@ -376,12 +379,15 @@ class LayoutTests(unittest.TestCase):
 
         docs = (PACKAGE.parent / 'docs' / 'source' / 'pcapkit' / 'utilities' / 'config.rst').read_text('utf-8')
         # A limit or a flag is named after its variable.
-        for name in set(config.__all__) - READERS:
+        for name in set(config.__all__) - READERS - CLASSES:
             with self.subTest(name=name):
                 self.assertIn(f'.. envvar:: PCAPKIT_{name}\n', docs)
         for name in READERS:
             with self.subTest(name=name):
                 self.assertIn(f'.. autofunction:: pcapkit.utilities.config.{name}\n', docs)
+        for name in CLASSES:
+            with self.subTest(name=name):
+                self.assertIn(f'.. autoclass:: pcapkit.utilities.config.{name}\n', docs)
 
     def test_the_vendor_names_are_not_here(self) -> None:
         # #1726: the crawlers keep their variables in pcapkit.vendor.default.

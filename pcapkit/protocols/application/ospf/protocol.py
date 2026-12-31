@@ -111,7 +111,7 @@ from pcapkit.corekit.sentinels import NO_VALUE
 from pcapkit.protocols.application.application import Application
 from pcapkit.protocols.family import VersionedBase
 from pcapkit.protocols.protocol import _PT, _ST
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -168,7 +168,7 @@ def _read_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
     if schema.version == 2 and schema.auth_type in (
             Enum_Authentication.Cryptographic_authentication,
             Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers):
-        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != 'verify' \
+        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != Verdict.VERIFY \
                 or not any(schema.checksum):
             return ChecksumStatus.NOT_COMPUTED
     end = max(schema.length, 24)
@@ -200,7 +200,7 @@ def _make_cover(layer: 'OSPF', octets: 'bytes', schema: 'Any',  # pylint: disabl
     if schema.version == 2 and schema.auth_type in (
             Enum_Authentication.Cryptographic_authentication,
             Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers):
-        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != 'compute':
+        if engine_verdict(_OSPFV2_MIMIC.klass.cryptographic_checksum, schema.auth_type) != Verdict.COMPUTE:
             return None
     return Cover(octets[:16] + octets[24:max(schema.length, 24)])
 

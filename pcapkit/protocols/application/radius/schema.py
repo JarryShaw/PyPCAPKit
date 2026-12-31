@@ -18,7 +18,7 @@ from pcapkit.protocols.application.radius.const import (RADIUS_AUTHENTICATOR_LEN
                                                         RADIUS_HEADER_LENGTH)
 from pcapkit.protocols.application.radius.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 
 __all__ = ['RADIUS']
 
@@ -81,7 +81,7 @@ class RADIUS(Schema):
         datagram is a cut there, and the fields past it do not warn of an overrun.
 
         """
-        if engine_verdict(MIMIC_RULES.cut) == 'accept':
+        if engine_verdict(MIMIC_RULES.cut) == Verdict.ACCEPT:
             carry_cut(packet)
 
     if TYPE_CHECKING:

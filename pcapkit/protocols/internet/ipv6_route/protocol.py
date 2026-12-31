@@ -76,7 +76,7 @@ from pcapkit.protocols.internet.ipv6_route.schema import (ipv6_route_data_length
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _computes
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import anomalous, engine_verdict, nonconforming, report
+from pcapkit.utilities.conformance import Verdict, anomalous, engine_verdict, nonconforming, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import BaseError, CaughtByCaller, ProtocolError, UnsupportedCall
 from pcapkit.utilities.functools import keyword_aliases
@@ -690,7 +690,7 @@ class IPv6_Route(IPv6_Ext[Data_IPv6_Route, Schema_IPv6_Route],
 
         # NOTE: Where a parse's addresses end inside the routing type's fields, which would build more, its
         # rebuild writes the octets held, which make() marks as such (#3398).
-        cut = engine_verdict(MIMIC_RULES.held_rebuild) == 'held' and record is not None
+        cut = engine_verdict(MIMIC_RULES.held_rebuild) == Verdict.HELD and record is not None
         if self._tail > 8 and not cut:
             declared = schema.data.__dict__.get('__declared__')
             if declared is None and constructing.get() is None and cut_at(schema.data) is not None:

@@ -8,6 +8,7 @@ tables for SNAP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
+from pcapkit.utilities.config import MimicEngine
 from pcapkit.utilities.conformance import Rule, RuleSet
 
 __all__ = ['MIMIC_RULES']
@@ -17,5 +18,5 @@ __all__ = ['MIMIC_RULES']
 #: EtherType: Cisco's ``00-00-F8`` under ``wireshark``, as ``dissect_snap``
 #: reads it (:ref:`mimic-mode-snap`).
 MIMIC_RULES = RuleSet(
-    Rule('pid', 'wireshark', frozenset({0x0000F8})),
+    Rule('pid', MimicEngine.WIRESHARK, frozenset({0x0000F8})),
 )

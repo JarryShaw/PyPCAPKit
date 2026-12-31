@@ -9,7 +9,8 @@ and the padding their verdicts give.
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_VERSION', 'MIMIC_PADDING']
 
@@ -19,8 +20,8 @@ __all__ = ['MIMIC_VERSION', 'MIMIC_PADDING']
 #: under SNAP or after an EtherType (``'other'``), as their CDP classes read and
 #: build it (:ref:`mimic-mode-cdp`).
 MIMIC_VERSION = RuleSet(
-    Rule('other', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('ppp', 'wireshark', 'accept'),
+    Rule('other', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('ppp', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )
 
 
@@ -28,9 +29,9 @@ MIMIC_VERSION = RuleSet(
 #: octet less one, padding a lower one as a zero and the octet, keyed as
 #: :data:`MIMIC_VERSION` is; :rfc:`1071` pads a zero after it (:ref:`mimic-mode-cdp`).
 MIMIC_PADDING = RuleSet(
-    Rule('other', 'wireshark', 0x80),
-    Rule('other', 'scapy', 0x81),
-    Rule('ppp', 'wireshark', 0x80),
+    Rule('other', MimicEngine.WIRESHARK, 0x80),
+    Rule('other', MimicEngine.SCAPY, 0x81),
+    Rule('ppp', MimicEngine.WIRESHARK, 0x80),
 )
 
 

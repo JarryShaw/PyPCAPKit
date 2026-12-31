@@ -13,7 +13,8 @@ emulations their readers call.
 from typing import TYPE_CHECKING
 
 from pcapkit.corekit.const.ip_header import IPV6_HEADER_LEN
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from typing import Any
@@ -135,31 +136,31 @@ def _carries_no_data(reassembler: 'IP[Any]', info: 'Packet[Any]') -> 'bool':
 MIMIC_RULES = RuleSet(
     # NOTE: Wireshark's reassembly tables (#3224) and Scapy's defragmenters
     # (#3257) abandon no buffer by time.
-    Rule('expiry', ('wireshark', 'scapy'), 'never'),
+    Rule('expiry', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.NEVER),
     # A whole IPv4 datagram releases no buffer, as ``dissect_ip_v4`` and ``_defrag_ip_pkt``
     # defragment only under MF or a non-zero offset (#3231).
-    Rule('whole_datagram', ('wireshark', 'scapy'), 'keep'),
+    Rule('whole_datagram', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.KEEP),
     # An IPv6 atomic fragment is ignored as a whole IPv4 datagram (#3224), or joins its BUFID's
     # buffer, as ``defragment6`` groups fragments by Identification and never reads M (#3257).
-    Rule('atomic_fragment', 'wireshark', 'ignore'),
-    Rule('atomic_fragment', 'scapy', 'join'),
+    Rule('atomic_fragment', MimicEngine.WIRESHARK, Verdict.IGNORE),
+    Rule('atomic_fragment', MimicEngine.SCAPY, Verdict.JOIN),
     # ``dissect_ip_v4`` and ``ipv6_reassemble_do`` leave out a fragment the capture cut short (#3288).
-    Rule('cut_short', 'wireshark', 'leave', when=_cut_short),
+    Rule('cut_short', MimicEngine.WIRESHARK, Verdict.LEAVE, when=_cut_short),
     # ``dissect_ip_v4`` and ``dissect_fraghdr`` leave out a fragment carrying no data (#3356).
-    Rule('no_data', 'wireshark', 'leave', when=_carries_no_data),
+    Rule('no_data', MimicEngine.WIRESHARK, Verdict.LEAVE, when=_carries_no_data),
     # ``_defrag_ip_pkt`` lines up a fragment whose Total Length is below its header's by that
     # length (#3353).
-    Rule('below_header', 'scapy', 'line_up'),
+    Rule('below_header', MimicEngine.SCAPY, Verdict.LINE_UP),
     # ``fragment_add_work`` sets ``datalen`` once, keeping the first tail's (#3227).
-    Rule('tail', 'wireshark', 'first'),
+    Rule('tail', MimicEngine.WIRESHARK, Verdict.FIRST),
     # ``defragment6`` never reads M, so a datagram ends at the furthest octet received (#3306).
-    Rule('datagram_end', 'scapy', 'furthest'),
+    Rule('datagram_end', MimicEngine.SCAPY, Verdict.FURTHEST),
     # ``fragment_add_work`` abandons no datagram (#3227).
-    Rule('overlap', 'wireshark', 'keep'),
+    Rule('overlap', MimicEngine.WIRESHARK, Verdict.KEEP),
     # ``_defrag_ip_pkt`` keeps every fragment and lines them up at one with MF clear (#3306).
-    Rule('join', 'scapy', 'line_up'),
+    Rule('join', MimicEngine.SCAPY, Verdict.LINE_UP),
     # ``fragment_add_work`` copies each fragment only past the octets copied before it (#3227).
-    Rule('overwrite', 'wireshark', 'earlier'),
+    Rule('overwrite', MimicEngine.WIRESHARK, Verdict.EARLIER),
     # ... and keeps the header of the first fragment at offset zero (#3227).
-    Rule('header', 'wireshark', 'first'),
+    Rule('header', MimicEngine.WIRESHARK, Verdict.FIRST),
 )

@@ -64,7 +64,7 @@ from pcapkit.protocols.application.ospfv2.schema import \
     ExtendedCryptographicAuthentication as Schema_ExtendedCryptographicAuthentication
 from pcapkit.protocols.application.ospfv2.schema import OSPFv2 as Schema_OSPFv2
 from pcapkit.protocols.protocol import ProtocolBase
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -171,7 +171,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
             chksum=schema.checksum,
             autype=schema.auth_type,
         )
-        if engine_verdict(MIMIC_RULES.instance_id) != 'autype':
+        if engine_verdict(MIMIC_RULES.instance_id) != Verdict.AUTYPE:
             ospf.__update__([
                 ('instance_id', schema.instance_id),
             ])
@@ -286,7 +286,7 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
         version = self._make_version(version)
         type_ = self._make_index(type, Enum_Packet, bits=8, name='type', alias='OSPF')
         instance_id_ = self._make_index(instance_id, Enum_InstanceID, bits=8, name='instance ID', alias='OSPF')
-        if engine_verdict(MIMIC_RULES.instance_id) == 'autype':
+        if engine_verdict(MIMIC_RULES.instance_id) == Verdict.AUTYPE:
             if instance_id_:
                 raise ProtocolError(f'OSPF: instance ID {instance_id_} needs the 8-bit AuType of RFC 6549, '
                                     'where Mimic Mode reads a 16-bit one')
@@ -298,10 +298,10 @@ class OSPFv2(OSPF[Data_OSPFv2, Schema_OSPFv2],
 
         data: 'bytes | Schema_CryptographicAuthentication | Schema_ExtendedCryptographicAuthentication'
         if auth_type_ == Enum_Authentication.Cryptographic_authentication \
-                and engine_verdict(MIMIC_RULES.authentication) != 'octets':
+                and engine_verdict(MIMIC_RULES.authentication) != Verdict.OCTETS:
             data = self._make_encrypt_auth(cast('Any', auth_data))
         elif auth_type_ == Enum_Authentication.Cryptographic_Authentication_with_Extended_Sequence_Numbers \
-                and engine_verdict(MIMIC_RULES.extended_authentication) != 'octets':
+                and engine_verdict(MIMIC_RULES.extended_authentication) != Verdict.OCTETS:
             data = self._make_extended_auth(cast('Any', auth_data), trailer)
         else:
             if not isinstance(auth_data, bytes):

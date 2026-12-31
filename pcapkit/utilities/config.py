@@ -6,7 +6,7 @@
 
 :mod:`pcapkit.utilities.config` holds every tunable limit of :mod:`pcapkit`
 (:issue:`1726`), its checksum flags (:issue:`2471`) and the engine it mimics
-(:issue:`3230`). Each is read from a ``PCAPKIT_*`` environment variable once,
+(:issue:`3230`), a :class:`MimicEngine` member. Each is read from a ``PCAPKIT_*`` environment variable once,
 when this module is imported, and validated there; a flag as :func:`read_flag`
 describes, a choice as :func:`read_choice` does, and a limit as follows:
 
@@ -42,13 +42,14 @@ what lets :mod:`pcapkit.utilities.logging` load before it. The flags that
 .. versionadded:: 1.5.0
 
 """
+import enum
 import os
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from pcapkit.utilities.warnings import ConfigWarning, _importer_stacklevel, warn
 
 if TYPE_CHECKING:
-    from typing import Collection, Literal, Optional
+    from typing import Collection, Optional
 
 __all__ = [
     # limits
@@ -58,7 +59,7 @@ __all__ = [
     # flags
     'CHECKSUM_VERIFY', 'CHECKSUM_COMPUTE',
     # choices
-    'MIMIC',
+    'MIMIC', 'MimicEngine',
     # readers
     'read_limit', 'read_flag', 'read_choice',
 ]
@@ -539,14 +540,45 @@ OSPFV3_EXPECT_AT = read_flag('OSPFV3_EXPECT_AT', False)
 # Choices
 ###############################################################################
 
-#: Optional[str]: The engine, ``'wireshark'``, ``'dpkt'`` or ``'scapy'``, whose
-#: behaviour each site where it departs from an RFC that :mod:`pcapkit` honours
-#: follows instead, on read and on build, :envvar:`PCAPKIT_MIMIC`.
+class MimicEngine(enum.StrEnum):
+    """An engine :envvar:`PCAPKIT_MIMIC` names, whose behaviour :data:`MIMIC` follows.
+
+    A member is the :class:`str` the variable takes, so it equals and hashes as
+    that string, and a table keyed by one is read by the other (:issue:`4368`).
+    It is a plain :class:`enum.StrEnum` rather than a
+    :class:`~pcapkit.corekit.enum.EnumLookup`, as this module imports nothing from
+    :mod:`pcapkit` but :mod:`pcapkit.utilities.warnings`.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: Wireshark, by its dissectors.
+    WIRESHARK = 'wireshark'
+    #: DPKT.
+    DPKT = 'dpkt'
+    #: Scapy.
+    SCAPY = 'scapy'
+
+
+def _read_mimic() -> 'Optional[MimicEngine]':
+    """Read :envvar:`PCAPKIT_MIMIC`, as :data:`MIMIC` holds it."""
+    value = read_choice('MIMIC', tuple(MimicEngine), unset='every site follows its RFC')
+    return None if value is None else MimicEngine(value)
+
+
+#: Optional[MimicEngine]: The engine whose behaviour each site where it departs
+#: from an RFC that :mod:`pcapkit` honours follows instead, on read and on build,
+#: :envvar:`PCAPKIT_MIMIC`.
 #:
 #: :data:`None` by default, so each site follows its RFC (:issue:`3230`);
 #: :ref:`mimic-mode` indexes the pages that list the sites. Ruled a full mimic
 #: on :issue:`3234`.
 #:
 #: .. versionadded:: 1.10.0
-MIMIC = cast("Optional[Literal['wireshark', 'dpkt', 'scapy']]",
-             read_choice('MIMIC', ('wireshark', 'dpkt', 'scapy'), unset='every site follows its RFC'))
+#:
+#: .. versionchanged:: 1.13.0
+#:
+#:    A :class:`MimicEngine` member, where it was the :class:`str` it equals
+#:    (:issue:`4368`).
+MIMIC = _read_mimic()

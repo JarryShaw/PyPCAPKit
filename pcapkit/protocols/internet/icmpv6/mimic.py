@@ -17,7 +17,8 @@ from pcapkit.corekit.fields.collections import OptionField
 from pcapkit.corekit.schema.der import der_size
 from pcapkit.corekit.schema.short_read import cut_at
 from pcapkit.utilities.compat import scoped_set
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict, engine_verdict
 from pcapkit.utilities.contextvars import (scapy_nd_cut_list, scapy_nd_list_end,
                                            scapy_nd_option_reader, scapy_reads_captured)
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
@@ -257,7 +258,8 @@ def _scapy_capture_cut(pkt: 'dict[str, Any]') -> 'bool':
         (:issue:`3450`).
 
     """
-    return engine_verdict(MIMIC_RULES.nd_captured) == 'captured' and _capture_cut(pkt) and scapy_reads_captured.get()
+    return engine_verdict(MIMIC_RULES.nd_captured) == Verdict.CAPTURED and _capture_cut(pkt) \
+        and scapy_reads_captured.get()
 
 
 def _scapy_address_length(pkt: 'dict[str, Any]', length: 'int') -> 'int':
@@ -607,159 +609,159 @@ def _address_list_long(option: 'NDOption', mismatch: 'LengthMismatch') -> 'bool'
 MIMIC_RULES = RuleSet(
     # A message the data ends inside the fixed part of, or a Node Information message short of its
     # Flags, structural refusals; and one its frame declares short of its fixed part.
-    Rule('fixed_part_short', 'scapy', 'refuse'),
-    Rule('node_information_short', 'scapy', 'refuse'),
-    Rule('fixed_part_declared', 'wireshark', 'flag'),
+    Rule('fixed_part_short', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('node_information_short', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('fixed_part_declared', MimicEngine.WIRESHARK, Verdict.FLAG),
     # A Node Information message its frame declares short of its Nonce's end, which Scapy 2.8.0
     # reads short, so its fields past the message read as cut (#3753).
-    Rule('nonce_declared', 'scapy', 'cut'),
+    Rule('nonce_declared', MimicEngine.SCAPY, Verdict.CUT),
     # A Neighbor Discovery or Inverse ND message's code, and an Inverse ND message missing a
     # required option.
-    Rule('nd_code', ('wireshark', 'scapy'), 'accept'),
-    Rule('ind_options', ('wireshark', 'scapy'), 'accept'),
+    Rule('nd_code', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('ind_options', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Router Renumbering Prefix Control Operation.
-    Rule('prefix_control', 'wireshark', 'accept'),
+    Rule('prefix_control', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A Router Renumbering Command whose Use-Prefix Parts end inside one, a structural refusal.
-    Rule('use_prefix_part', 'wireshark', 'refuse'),
+    Rule('use_prefix_part', MimicEngine.WIRESHARK, Verdict.REFUSE),
     # A Node Information TTL, octets past a Reply's whole addresses, and a Subject or reply name.
-    Rule('node_information_ttl', ('wireshark', 'scapy'), 'accept'),
-    Rule('node_addresses', 'wireshark', 'refuse'),
-    Rule('node_addresses', 'scapy', 'accept'),
-    Rule('subject_pointer', ('wireshark', 'scapy'), 'accept'),
-    Rule('node_name_limit', ('wireshark', 'scapy'), 'accept'),
+    Rule('node_information_ttl', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('node_addresses', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('node_addresses', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('subject_pointer', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('node_name_limit', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Node Information Query's Qtype and a Reply's Code, outside those Scapy dissects.
-    Rule('node_information_qtype', 'scapy', 'refuse'),
-    Rule('node_information_code', 'scapy', 'refuse'),
+    Rule('node_information_qtype', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('node_information_code', MimicEngine.SCAPY, Verdict.REFUSE),
     # A Subject Address, given the octets held, and a TTL the Data holds no whole one of, structural
     # refusals.
-    Rule('subject_short', 'wireshark', 'accept', when=operator.not_),
-    Rule('ttl_short', 'scapy', 'accept'),
+    Rule('subject_short', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=operator.not_),
+    Rule('ttl_short', MimicEngine.SCAPY, Verdict.ACCEPT),
     # Octets past a Home Agent Address Discovery Reply's whole addresses.
-    Rule('haad_addresses', 'wireshark', 'refuse'),
-    Rule('haad_addresses', 'scapy', 'accept'),
+    Rule('haad_addresses', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('haad_addresses', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A Certification Path Solicitation or Advertisement's code, and a Solicitation's Identifier.
-    Rule('cp_code', ('wireshark', 'dpkt'), 'accept'),
-    Rule('cps_identifier', 'wireshark', 'accept'),
+    Rule('cp_code', (MimicEngine.WIRESHARK, MimicEngine.DPKT), Verdict.ACCEPT),
+    Rule('cps_identifier', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A Multicast Router Advertisement's interval.
-    Rule('mra_interval', ('wireshark', 'scapy'), 'accept'),
+    Rule('mra_interval', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A deprecated FMIPv6 subtype.
-    Rule('fmipv6_subtype', 'wireshark', 'accept'),
+    Rule('fmipv6_subtype', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An ILNPv6 Locator Update with no locator.
-    Rule('ilnp_locators', 'wireshark', 'accept'),
+    Rule('ilnp_locators', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A Duplicate Address Request or Confirmation breaking a rule.
-    Rule('duplicate_address', 'wireshark', 'accept'),
+    Rule('duplicate_address', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A Duplicate Address Request's first octet, which ``dissect_icmpv6`` reads as a Status, so no
     # message is an EDAR, and the options of either message, which it reads none of.
-    Rule('edar', 'wireshark', 'status'),
-    Rule('duplicate_address_options', 'wireshark', 'absent'),
+    Rule('edar', MimicEngine.WIRESHARK, Verdict.STATUS),
+    Rule('duplicate_address_options', MimicEngine.WIRESHARK, Verdict.ABSENT),
     # A Mobile Prefix Solicitation's options, which neither engine reads.
-    Rule('mps_options', ('wireshark', 'scapy'), 'absent'),
+    Rule('mps_options', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ABSENT),
     # An MPL Control Message's code but 0.
-    Rule('mpl_code', 'wireshark', 'flag'),
+    Rule('mpl_code', MimicEngine.WIRESHARK, Verdict.FLAG),
     # An ND option of a message the capture cuts, which Scapy 2.8.0 reads from the octets captured as
     # the whole message (#3450).
-    Rule('nd_captured', 'scapy', 'captured'),
+    Rule('nd_captured', MimicEngine.SCAPY, Verdict.CAPTURED),
     # A Source or Target Link-Layer Address, which Scapy 2.8.0's ``SourceMACField`` reads as six
     # octets whatever the Length (#3415), and an Address List or RDNSS option's addresses, which its
     # ``IP6ListField.getfield`` reads by the whole addresses the message holds (#3417, #3450).
-    Rule('link_layer_address', 'scapy', 'fixed'),
-    Rule('nd_address_list', 'scapy', 'whole'),
+    Rule('link_layer_address', MimicEngine.SCAPY, Verdict.FIXED),
+    Rule('nd_address_list', MimicEngine.SCAPY, Verdict.WHOLE),
     # An RSA Signature or Proxy Signature option of a Length short of its fields, which Scapy 2.8.0
     # reads by that Length as ``ICMPv6NDOptUnknown`` (#3545).
-    Rule('nd_signature_short', 'scapy', 'unknown'),
+    Rule('nd_signature_short', MimicEngine.SCAPY, Verdict.UNKNOWN),
     # A DNS Search List option the message its frame declares ends inside the names and padding of,
     # which tshark 5.0.1 reads as cut there (#3524).
-    Rule('dnssl_names', 'wireshark', 'cut'),
+    Rule('dnssl_names', MimicEngine.WIRESHARK, Verdict.CUT),
     # A Home Agent Address Discovery Reply's addresses, which Scapy 2.8.0's ``IP6ListField`` reads
     # from the octets captured as the whole message.
-    Rule('haad_address_list', 'scapy', 'captured'),
+    Rule('haad_address_list', MimicEngine.SCAPY, Verdict.CAPTURED),
     # An Address List or RDNSS option length, a Trust Anchor pad length, and a DNSSL domain name
     # over its limit.
-    Rule('address_list_length', ('wireshark', 'scapy'), 'accept'),
-    Rule('trust_anchor_pad', 'wireshark', 'refuse'),
-    Rule('rdnss_length', ('wireshark', 'scapy'), 'accept'),
-    Rule('dnssl_name_length', 'scapy', 'accept'),
+    Rule('address_list_length', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('trust_anchor_pad', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('rdnss_length', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('dnssl_name_length', MimicEngine.SCAPY, Verdict.ACCEPT),
     # An MLD Query the capture cuts short of MLDv2's 28 octets, which Scapy 2.8.0's
     # ``_IPv6GuessPayload`` reads as MLDv1's by the octets captured (#3471).
-    Rule('mld_query_version', 'scapy', 'captured'),
+    Rule('mld_query_version', MimicEngine.SCAPY, Verdict.CAPTURED),
     # MLDv2 source lists, which Scapy 2.8.0's ``IP6ListField.getfield`` reads by their whole
     # addresses, of the octets captured where the capture cuts the message (#3407, #3414, #3436).
-    Rule('mld_sources', 'scapy', 'whole'),
+    Rule('mld_sources', MimicEngine.SCAPY, Verdict.WHOLE),
     # An MLDv2 record's Aux Data Len, which Scapy 2.8.0's ``StrLenField`` counts in octets (#3435),
     # leaving the octets of a source the list ends inside to the next layer (#3414).
-    Rule('mld_aux_data', 'scapy', 'octets'),
+    Rule('mld_aux_data', MimicEngine.SCAPY, Verdict.OCTETS),
     # MLDv2 records, which Scapy 2.8.0 reads as the data holds them, the octets past them a ``Raw``,
     # so records counted past the data are no cut (#3434, #3471).
-    Rule('mld_records', 'scapy', 'raw'),
+    Rule('mld_records', MimicEngine.SCAPY, Verdict.RAW),
     # MLDv2 sources past the message.
-    Rule('mld_num_sources', 'wireshark', 'refuse'),
-    Rule('mld_num_sources', 'scapy', 'accept'),
-    Rule('mld_record_overrun', 'wireshark', 'refuse', when=_wireshark_record_overrun),
-    Rule('mld_record_overrun', 'wireshark', 'accept'),
+    Rule('mld_num_sources', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('mld_num_sources', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('mld_record_overrun', MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_record_overrun),
+    Rule('mld_record_overrun', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # MLDv2 records counted past the octets built, given where the first starts and their size, which
     # Wireshark builds from their end on.
-    Rule('mld_records_built', 'wireshark', 'accept', when=operator.eq),
+    Rule('mld_records_built', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=operator.eq),
     # MLDv2 Additional Data that holds no whole records.
-    Rule('mld_additional_data', 'wireshark', 'flag', when=_wireshark_additional_data_short),
+    Rule('mld_additional_data', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_additional_data_short),
     # A CGA option's Pad Length, Extension Fields, CGA Parameters, collision count and public key.
-    Rule('cga_pad', 'wireshark', 'refuse'),
-    Rule('cga_extensions', 'wireshark', 'accept'),
-    Rule('cga_parameters', 'wireshark', 'refuse', when=_wireshark_cga_parameters),
-    Rule('cga_collision_count', 'wireshark', 'accept'),
-    Rule('cga_public_key', 'wireshark', 'accept', when=_wireshark_public_key),
+    Rule('cga_pad', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('cga_extensions', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('cga_parameters', MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_cga_parameters),
+    Rule('cga_collision_count', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('cga_public_key', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_public_key),
     # A Trust Anchor option's Name of each Name Type.
-    Rule('trust_anchor_der', 'wireshark', 'refuse'),
-    Rule('trust_anchor_sequence', 'wireshark', 'accept'),
-    Rule('trust_anchor_domain_name', 'wireshark', 'flag', when=_wireshark_domain_name),
-    Rule('trust_anchor_domain_name', 'wireshark', 'accept'),
-    Rule('trust_anchor_ski', 'wireshark', 'accept'),
-    Rule('trust_anchor_name_type', 'wireshark', 'accept'),
+    Rule('trust_anchor_der', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('trust_anchor_sequence', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('trust_anchor_domain_name', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_domain_name),
+    Rule('trust_anchor_domain_name', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('trust_anchor_ski', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('trust_anchor_name_type', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A Certificate option's X.509 certificate.
-    Rule('certificate_der', 'wireshark', 'refuse'),
-    Rule('certificate_length', 'wireshark', 'accept'),
+    Rule('certificate_der', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('certificate_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An ARO's prefix length, status, I field and Length.
-    Rule('aro_prefix_length', 'wireshark', 'accept'),
-    Rule('aro_status', 'wireshark', 'accept'),
-    Rule('aro_i_field', 'wireshark', 'accept'),
-    Rule('aro_length', 'wireshark', 'refuse', when=_wireshark_aro_length),
+    Rule('aro_prefix_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('aro_status', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('aro_i_field', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('aro_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_aro_length),
     # A 6LoWPAN Context option's Context Length and Length, and a 6CIO's bits and Length.
-    Rule('context_length', 'wireshark', 'accept'),
-    Rule('context_option_length', 'wireshark', 'accept'),
-    Rule('capability_bits', 'wireshark', 'accept', when=_wireshark_capability_bits),
-    Rule('capability_length', 'wireshark', 'flag'),
+    Rule('context_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('context_option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('capability_bits', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_capability_bits),
+    Rule('capability_length', MimicEngine.WIRESHARK, Verdict.FLAG),
     # A Neighbor Discovery message, which Scapy 2.8.0 reads as ``ICMPv6.unpack`` does by a trial parse
     # of its options (#3498).
-    Rule('nd_trial_parse', 'scapy', 'trial'),
+    Rule('nd_trial_parse', MimicEngine.SCAPY, Verdict.TRIAL),
     # A Router Renumbering message's body, which tshark 5.0.1 lays out as ``dissect_rrenum`` does.
-    Rule('rr_layout', 'wireshark', 'tshark'),
+    Rule('rr_layout', MimicEngine.WIRESHARK, Verdict.TSHARK),
     # A Prefix Control Operation's OpLength, which ``dissect_rrenum`` does not delimit by.
-    Rule('rr_oplength', 'wireshark', 'unchecked'),
+    Rule('rr_oplength', MimicEngine.WIRESHARK, Verdict.UNCHECKED),
     # A Node Information message's Data, which Scapy 2.8.0 keeps as its octets, a zero octet where a
     # name would start, which ``dissect_nodeinfo`` takes for padding, and a name, which it reads as
     # tshark 5.0.1 does.
-    Rule('ni_data', 'scapy', 'octets'),
-    Rule('ni_name_padding', 'wireshark', 'padding'),
-    Rule('ni_name', 'wireshark', 'tshark'),
+    Rule('ni_data', MimicEngine.SCAPY, Verdict.OCTETS),
+    Rule('ni_name_padding', MimicEngine.WIRESHARK, Verdict.PADDING),
+    Rule('ni_name', MimicEngine.WIRESHARK, Verdict.TSHARK),
     # An MLDv2 Report's records past its Number of Records, which Scapy 2.8.0 reads as a ``Raw`` and
     # ``dissect_mldrv2`` reads as records to the message's end (#3433, #3434, #3444).
-    Rule('mld_report_extra', 'scapy', 'raw'),
-    Rule('mld_report_extra', 'wireshark', 'records'),
+    Rule('mld_report_extra', MimicEngine.SCAPY, Verdict.RAW),
+    Rule('mld_report_extra', MimicEngine.WIRESHARK, Verdict.RECORDS),
     # An MLDv2 record's Auxiliary Data, which Scapy 2.8.0 packs as given, with no zeros past it (#3433).
-    Rule('mld_aux_fill', 'scapy', 'given'),
+    Rule('mld_aux_fill', MimicEngine.SCAPY, Verdict.GIVEN),
     # An MPL Control Message of a Code but 0, whose entries ``dissect_mpl_control`` reads none of.
-    Rule('mpl_entries', 'wireshark', 'unread'),
+    Rule('mpl_entries', MimicEngine.WIRESHARK, Verdict.UNREAD),
     # A CGA option's Public Key, a Certificate option's certificate and an Address Registration
     # option's fields, which tshark 5.0.1 reads as ``dissect_icmpv6_nd_opt`` does.
-    Rule('cga_read', 'wireshark', 'tshark'),
-    Rule('certificate_read', 'wireshark', 'tshark'),
-    Rule('aro_layout', 'wireshark', 'tshark'),
+    Rule('cga_read', MimicEngine.WIRESHARK, Verdict.TSHARK),
+    Rule('certificate_read', MimicEngine.WIRESHARK, Verdict.TSHARK),
+    Rule('aro_layout', MimicEngine.WIRESHARK, Verdict.TSHARK),
     # A DNS Search List option's names, which tshark 5.0.1 reads as ``dissect_icmpv6_nd_opt`` does,
     # and Scapy 2.8.0's ``DomainNameListField.m2i`` reads from its octets (#3382).
-    Rule('dnssl_read', 'wireshark', 'tshark'),
-    Rule('dnssl_read', 'scapy', 'octets'),
+    Rule('dnssl_read', MimicEngine.WIRESHARK, Verdict.TSHARK),
+    Rule('dnssl_read', MimicEngine.SCAPY, Verdict.OCTETS),
     # The engine a Mobile Prefix Solicitation built with options is refused under, by name.
-    Rule('mps_engine', 'wireshark', 'wireshark'),
-    Rule('mps_engine', 'scapy', 'scapy'),
+    Rule('mps_engine', MimicEngine.WIRESHARK, Verdict.WIRESHARK),
+    Rule('mps_engine', MimicEngine.SCAPY, Verdict.SCAPY),
     # Each engine's verdict on a bit of :data:`RESERVED_BITS` or
     # :data:`SPARE_BITS` set, at the site ``'reserved'``, for the name of the data
     # model holding it, as :func:`~pcapkit.utilities.conformance.engine_verdict`
@@ -771,10 +773,11 @@ MIMIC_RULES = RuleSet(
     # Certificate, Proxy Signature, Address Registration, 6LoWPAN Context,
     # Crypto-ID Parameters and NDP Signature options, which it reads as
     # ``ICMPv6NDOptUnknown`` (:file:`scapy/layers/inet6.py`).
-    Rule('reserved', 'wireshark', 'accept',
+    Rule('reserved', MimicEngine.WIRESHARK, Verdict.ACCEPT,
          when=lambda name: name not in {'CryptoIDParametersOption', 'NDPSignatureOption'}),
-    Rule('reserved', 'dpkt', 'accept', when=lambda name: name in {'DestinationUnreachable', 'TimeExceeded'}),
-    Rule('reserved', 'scapy', 'accept', when=lambda name: name not in {
+    Rule('reserved', MimicEngine.DPKT, Verdict.ACCEPT,
+         when=lambda name: name in {'DestinationUnreachable', 'TimeExceeded'}),
+    Rule('reserved', MimicEngine.SCAPY, Verdict.ACCEPT, when=lambda name: name not in {
         'RouterRenumbering', 'PrefixControlOperation', 'UsePrefixPart', 'MatchReport',
         'CertificationPathAdvertisement', 'ExperimentalMobility', 'FMIPv6Message', 'FMIPv6', 'ILNPv6LocatorUpdate',
         'DuplicateAddressRequest', 'DuplicateAddressConfirmation', 'ExtendedEchoRequest', 'ExtendedEchoReply',
@@ -783,26 +786,29 @@ MIMIC_RULES = RuleSet(
     }),
     # A checksum over IPv4's pseudo-header, where IPv6's alone defines it, as Wireshark's
     # dissectors sum the IPv4 addresses in its place (#4160, #4175).
-    Rule('ipv4_pseudo', 'wireshark', 'accept'),
+    Rule('ipv4_pseudo', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An ND option whose Length disagrees with its fields, as ``OptionField`` asks of it (#3296). Scapy 2.8.0
     # reads an RDNSS or Address List option of an even Length to its Length silently, the eight octets past
     # its whole addresses kept in it, where ``NDOptionField._read_by_length`` reads it so (#3498).
-    Rule('nd_option_length', 'scapy', 'accept', when=lambda option, mismatch: _scapy_nd_to_length.get()),
+    Rule('nd_option_length', MimicEngine.SCAPY, Verdict.ACCEPT,
+         when=lambda option, mismatch: _scapy_nd_to_length.get()),
     # Wireshark flags octets a long one leaves, but reads an even Length's RDNSS (#3417) or Source or Target
     # Address List option (#3416) on to the end of the address it ends inside, as ``dissect_icmpv6_nd_opt``
     # reads 16 octets from the last 8 it holds, and an RSA Signature or Proxy Signature option's Reserved
     # and Key Hash whatever its Length (#3545), each refused past the message.
-    Rule('nd_option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.past),
-    Rule('nd_option_length', 'wireshark', 'refuse', when=lambda option, mismatch: (
+    Rule('nd_option_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda option, mismatch: mismatch.past),
+    Rule('nd_option_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda option, mismatch: (
         _address_list_long(option, mismatch) and mismatch.declared + 8 > mismatch.left)),
-    Rule('nd_option_length', 'wireshark', 'accept', when=_address_list_long),
-    Rule('nd_option_length', 'wireshark', 'accept', when=lambda option, mismatch: mismatch.fields > mismatch.declared),
+    Rule('nd_option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_address_list_long),
+    Rule('nd_option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT,
+         when=lambda option, mismatch: mismatch.fields > mismatch.declared),
     # Scapy frames an option its classes fix the fields of by them, whether or not they run past the message
     # (#3517), and an RDNSS (#3407) or Address List option (#3416) of an even Length by its whole addresses,
     # as ``IP6ListField`` reads them and leaves the rest to the next option, where the area holds them; any
     # other by its Length, silently. An RSA Signature or Proxy Signature option of a Length short of its
     # fields reaches it as the ``UnknownOption`` that ``NDOptionField._read_by_length`` reads it as (#3545).
-    Rule('nd_option_length', 'scapy', 'fields', when=lambda option, mismatch: option.type in _SCAPY_FIXED_OPTIONS or (
+    Rule('nd_option_length', MimicEngine.SCAPY, Verdict.FIELDS,
+         when=lambda option, mismatch: option.type in _SCAPY_FIXED_OPTIONS or (
         _address_list_long(option, mismatch) and mismatch.fields <= mismatch.left)),
-    Rule('nd_option_length', 'scapy', 'accept'),
+    Rule('nd_option_length', MimicEngine.SCAPY, Verdict.ACCEPT),
 )

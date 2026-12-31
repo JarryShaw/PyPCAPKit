@@ -32,7 +32,7 @@ from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.short_read import keep_short_read, replay_short_read
 from pcapkit.protocols.protocol import _PT, _ST, ProtocolBase
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.warnings import RegistryWarning, warn
 
 if TYPE_CHECKING:
@@ -297,7 +297,7 @@ class Link(ProtocolBase[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstra
         elif self._sigterm:
             from pcapkit.protocols.misc.raw.protocol import \
                 Raw as protocol  # isort: skip # pylint: disable=import-outside-toplevel
-        elif engine_verdict(site, *args, file_) == 'ipx':
+        elif engine_verdict(site, *args, file_) == Verdict.IPX:
             protocol = ModuleDescriptor('pcapkit.protocols.internet.ipx.protocol', 'IPX').klass
         else:
             protocol = ModuleDescriptor('pcapkit.protocols.link.llc.protocol', 'LLC').klass

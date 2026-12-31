@@ -384,6 +384,16 @@ class ConventionAnchorTests(unittest.TestCase):
                       'is pointing at the wrong target again')
 
 
+#: The enumerations the page carves out of the hierarchy, by name (#4368).
+CARVE_OUT = (
+    'pcapkit.foundation.engines.engine.ExtractorEngine',
+    'pcapkit.utilities.config.MimicEngine',
+    'pcapkit.utilities.conformance.MimicVerdict',
+    'pcapkit.utilities.conformance.ReportVerdict',
+    'pcapkit.utilities.conformance.Verdict',
+)
+
+
 class PhaseTwoRemainderTests(unittest.TestCase):
     """The page's claims about GitHub issue #877's phase 2, measured."""
 
@@ -412,7 +422,8 @@ class PhaseTwoRemainderTests(unittest.TestCase):
         non-registry enumeration. No figure is checked for how many remain outside or
         how many of the total landed (#1811): it would say no more than the walk
         finding none outside -- and that is what fails here once an enumeration is
-        added outside :class:`~pcapkit.corekit.enum.EnumLookup`.
+        added outside :class:`~pcapkit.corekit.enum.EnumLookup`. The walk finds only
+        the page's carve-out, :data:`CARVE_OUT` (#4368).
         """
         for claim in ('the phase landed for every non-registry enumeration',
                       '**No enumeration remains outside the hierarchy**'):
@@ -420,21 +431,18 @@ class PhaseTwoRemainderTests(unittest.TestCase):
                 self.assertIn(claim, self.note,
                               'the page no longer says phase 2 is complete; the wording '
                               'this test reads has changed')
-        self.assertEqual(sorted(self.outside.values()), [],
-                         'enumerations outside EnumLookup, which the page says none are')
+        self.assertEqual(sorted(self.outside.values()), sorted(CARVE_OUT),
+                         'enumerations outside EnumLookup, which the page says are only its carve-out')
 
     def test_the_page_names_every_enumeration_outside_the_hierarchy(self) -> 'None':
         """The page names each enumeration outside the hierarchy.
 
-        Vacuous while :attr:`self.outside` is empty -- GitHub issue #930 emptied
-        it, and an empty dict gives the loop below nothing to iterate, so this
-        method cannot fail no matter what the page says.
-        ``test_the_page_says_phase_two_is_complete_and_the_walk_agrees`` is
-        what actually pins the empty state; this one is dormant rather than
-        deleted, for whenever a future regression makes :attr:`self.outside`
-        non-empty again, at which point it resumes checking that the page names
-        each one. :meth:`~unittest.TestCase.skipTest` says so explicitly rather
-        than passing silently.
+        GitHub issue #930 emptied :attr:`self.outside`, and #4368's carve-out
+        refilled it, so this checks that the page names each member of
+        :data:`CARVE_OUT`. ``test_the_page_says_phase_two_is_complete_and_the_walk_agrees``
+        is what pins the set itself. Were it empty again, the loop below would have
+        nothing to iterate, and :meth:`~unittest.TestCase.skipTest` says so
+        explicitly rather than passing silently.
         """
         if not self.outside:
             self.skipTest('self.outside is empty (GitHub issue #930); nothing to check')

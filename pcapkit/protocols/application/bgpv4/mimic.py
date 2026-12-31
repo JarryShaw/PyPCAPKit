@@ -28,14 +28,14 @@ from pcapkit.protocols.application.bgpv4.const import (BGP_PREFIX_FAMILIES, BGP_
                                                        BGP_WIRESHARK_ERROR_CODES)
 from pcapkit.protocols.application.bgpv4.data import GracefulRestart as Data_GracefulRestart
 from pcapkit.utilities import config
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 
 if TYPE_CHECKING:
     from typing import Any, Optional
 
     from pcapkit.protocols.application.bgpv4.protocol import BGPv4
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -113,13 +113,13 @@ def _wireshark_prefix_walk(data: 'bytes', rest: 'bytes', bits: 'int', *,
             path = offset < end and _wireshark_add_path(data, offset, end, bits)
         start = offset + 4 if path else offset
         if start >= len(octets):
-            return 'refuse', offset
+            return Verdict.REFUSE, offset
         if octets[start] > bits:
-            return 'flag', offset
+            return Verdict.FLAG, offset
         offset = start + 1 + (octets[start] + 7) // 8
         if offset > len(octets):
-            return 'refuse', offset
-    return 'accept', offset
+            return Verdict.REFUSE, offset
+    return Verdict.ACCEPT, offset
 
 
 def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
@@ -139,7 +139,7 @@ def _wireshark_prefixes(data: 'bytes', rest: 'bytes', bits: 'int', *,
 
     """
     verdict, offset = _wireshark_prefix_walk(data, rest, bits, each=each, detect=detect)
-    return 'flag' if verdict == 'accept' and offset > len(data) else verdict
+    return Verdict.FLAG if verdict == Verdict.ACCEPT and offset > len(data) else verdict
 
 
 def _wireshark_as_width(data: 'bytes') -> 'Optional[int]':
@@ -188,22 +188,22 @@ def _wireshark_as_path(data: 'bytes', rest: 'bytes', width: 'Optional[int]') -> 
     guessed = width is None
     if width is None:
         if not data:
-            return 'accept'
+            return Verdict.ACCEPT
         if len(octets) < 2 or 2 + 2 * octets[1] >= len(octets):
-            return 'refuse'
+            return Verdict.REFUSE
         width = _wireshark_as_width(data)
         if width is None:
             # NOTE: Its first segment runs past the value, so the walk ends past it at either
             # width, reading no octet the heuristic has not.
-            return 'flag'
+            return Verdict.FLAG
     offset = 0
     while offset < len(data):
         if offset + 1 >= len(octets):
-            return 'refuse'
+            return Verdict.REFUSE
         offset += 2 + octets[offset + 1] * width
     if guessed:
-        return 'accept' if offset == len(data) else 'flag'
-    return 'refuse' if offset > len(octets) else 'accept'
+        return Verdict.ACCEPT if offset == len(data) else Verdict.FLAG
+    return Verdict.REFUSE if offset > len(octets) else Verdict.ACCEPT
 
 
 def _wireshark_mp_reach(data: 'bytes', rest: 'bytes') -> 'Verdict':
@@ -224,23 +224,23 @@ def _wireshark_mp_reach(data: 'bytes', rest: 'bytes') -> 'Verdict':
     """
     octets = data + rest
     if len(octets) < 4 or 5 + octets[3] > len(octets):
-        return 'refuse'
+        return Verdict.REFUSE
     afi, safi, size = int.from_bytes(octets[:2], 'big'), octets[2], octets[3]
     offset = 5 + size
     for _ in range(octets[4 + size]):
         if offset >= len(octets) or offset + 1 + octets[offset] > len(octets):
-            return 'refuse'
+            return Verdict.REFUSE
         offset += 1 + octets[offset]
     if offset > len(data) + 1:
-        return 'refuse'
+        return Verdict.REFUSE
     if offset > len(data) or octets[4 + size]:
-        return 'flag'
+        return Verdict.FLAG
     if afi in BGP_PREFIX_FAMILIES and safi in BGP_PREFIX_SAFIS:
         flagged = size not in ((4, 16, 32) if afi == 1 else (16, 32)) or (
             size == 32 and not ipaddress.IPv6Address(octets[20:36]).is_link_local)
         verdict = _wireshark_prefixes(data[offset:], rest, BGP_PREFIX_FAMILIES[afi] * 8, each=True)
-        return 'refuse' if verdict == 'refuse' else ('flag' if flagged else verdict)
-    return 'accept'
+        return Verdict.REFUSE if verdict == Verdict.REFUSE else (Verdict.FLAG if flagged else verdict)
+    return Verdict.ACCEPT
 
 
 def _wireshark_mp_unreach(data: 'bytes', rest: 'bytes') -> 'Verdict':
@@ -257,11 +257,11 @@ def _wireshark_mp_unreach(data: 'bytes', rest: 'bytes') -> 'Verdict':
 
     """
     if len(data) < 3:
-        return 'flag' if len(data) == 2 and rest else 'refuse'
+        return Verdict.FLAG if len(data) == 2 and rest else Verdict.REFUSE
     afi, safi = int.from_bytes(data[:2], 'big'), data[2]
     if afi in BGP_PREFIX_FAMILIES and safi in BGP_PREFIX_SAFIS:
         return _wireshark_prefixes(data[3:], rest, BGP_PREFIX_FAMILIES[afi] * 8, each=True)
-    return 'accept'
+    return Verdict.ACCEPT
 
 
 def _scapy_capability(code: 'int', room: 'Optional[int]') -> 'Verdict':
@@ -287,8 +287,8 @@ def _scapy_capability(code: 'int', room: 'Optional[int]') -> 'Verdict':
 
     """
     if room is None:
-        return 'accept'
-    return 'refuse' if room < 2 + BGP_SCAPY_CAPABILITY_FIXED.get(code, 0) else 'accept'
+        return Verdict.ACCEPT
+    return Verdict.REFUSE if room < 2 + BGP_SCAPY_CAPABILITY_FIXED.get(code, 0) else Verdict.ACCEPT
 
 
 def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
@@ -311,7 +311,7 @@ def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
 
     """
     if code not in BGP_SCAPY_ATTRIBUTES or not data:
-        return 'accept'
+        return Verdict.ACCEPT
     if code == Enum_PathAttribute.AS_PATH:
         # NOTE: ``ASPathSegmentPacketListField`` reads each segment as far as the value
         # holds it, failing on octets over that are no whole AS number.
@@ -319,33 +319,33 @@ def _scapy_attribute(code: 'int', data: 'bytes', width: 'int' = 2) -> 'Verdict':
         while offset < len(data):
             end = offset + 2 + width * data[offset + 1] if offset + 2 <= len(data) else len(data) + 1
             if end > len(data) and (len(data) - offset - 2) % width:
-                return 'refuse'
+                return Verdict.REFUSE
             offset = end
-        return 'accept'
+        return Verdict.ACCEPT
     if code == Enum_PathAttribute.AS4_PATH:
         # NOTE: ``BGPPAAS4Path`` reads one segment, its AS numbers to the end of the value.
-        return 'refuse' if len(data) < 2 or (len(data) - 2) % 4 else 'accept'
+        return Verdict.REFUSE if len(data) < 2 or (len(data) - 2) % 4 else Verdict.ACCEPT
     if code == Enum_PathAttribute.CLUSTER_LIST:
-        return 'refuse' if len(data) % 4 else 'accept'
+        return Verdict.REFUSE if len(data) % 4 else Verdict.ACCEPT
     if code == Enum_PathAttribute.EXTENDED_COMMUNITIES:
         for offset in range(0, len(data), 8):
             community = data[offset:offset + 8]
             if len(community) < 2:
-                return 'refuse'
+                return Verdict.REFUSE
             high, low = community[0], community[1]
             lows = BGP_SCAPY_EXTENDED_COMMUNITY_FIXED.get(high, frozenset())
             named = lows is None or low in lows
             if (high in (0x81, 0x82) and not named) or (named and 2 < len(community) < 8):
-                return 'refuse'
-        return 'accept'
+                return Verdict.REFUSE
+        return Verdict.ACCEPT
     if code == Enum_PathAttribute.MP_REACH_NLRI:
         if len(data) < 4:
-            return 'refuse'
+            return Verdict.REFUSE
         hop = data[3] if (int.from_bytes(data[:2], 'big'), data[3]) in BGP_SCAPY_NEXT_HOPS else 0
-        return 'refuse' if len(data) < 5 + hop else 'accept'
+        return Verdict.REFUSE if len(data) < 5 + hop else Verdict.ACCEPT
     if code == Enum_PathAttribute.MP_UNREACH_NLRI:
-        return 'refuse' if len(data) < 3 else 'accept'
-    return 'refuse' if len(data) < BGP_SCAPY_ATTRIBUTE_FIXED.get(code, 0) else 'accept'
+        return Verdict.REFUSE if len(data) < 3 else Verdict.ACCEPT
+    return Verdict.REFUSE if len(data) < BGP_SCAPY_ATTRIBUTE_FIXED.get(code, 0) else Verdict.ACCEPT
 
 
 def _scapy_orfs(data: 'bytes') -> 'bool':
@@ -419,7 +419,7 @@ def _wireshark_capability(reader: 'BGPv4', data: 'bytes', rest: 'bytes', extende
     :func:`_mimic_bgp_capability`
     works it out, but as :func:`_wireshark_extended` has it in an OPEN of the
     extended format."""
-    return 'flag' if extended else _mimic_bgp_capability(code, data, rest)
+    return Verdict.FLAG if extended else _mimic_bgp_capability(code, data, rest)
 
 
 def _scapy_first_capability(*args: 'Any') -> 'Verdict':
@@ -431,7 +431,7 @@ def _scapy_first_capability(*args: 'Any') -> 'Verdict':
 def _wireshark_routes(data: 'bytes', rest: 'bytes', detect: 'bool', read: 'bool') -> 'Verdict':
     """What Wireshark does with IPv4 unicast prefixes: as
     :func:`_wireshark_prefixes` works them out, where it reads them at all."""
-    return _wireshark_prefixes(data, rest, 32, detect=detect) if read else 'accept'
+    return _wireshark_prefixes(data, rest, 32, detect=detect) if read else Verdict.ACCEPT
 
 
 def _mimic_bgp_notification(reader: 'BGPv4', code: 'int', subcode: 'int',
@@ -452,10 +452,10 @@ def _mimic_bgp_notification(reader: 'BGPv4', code: 'int', subcode: 'int',
 
     """
     if (code, subcode) == (2, 2):
-        return 'flag' if len(data) > 4 else 'accept'
+        return Verdict.FLAG if len(data) > 4 else Verdict.ACCEPT
     if (code, subcode) == (2, 7):
         return _mimic_bgp_items(reader, data, 2)
-    return 'accept'
+    return Verdict.ACCEPT
 
 
 def _mimic_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'bytes',
@@ -489,10 +489,10 @@ def _mimic_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'byt
     if value == Enum_PathAttribute.MP_UNREACH_NLRI:
         return _wireshark_mp_unreach(data, rest)
     if value in BGP_WIRESHARK_ATTRIBUTE_FIXED:
-        return 'accept' if len(data) in BGP_WIRESHARK_ATTRIBUTE_FIXED[value] else 'flag'
+        return Verdict.ACCEPT if len(data) in BGP_WIRESHARK_ATTRIBUTE_FIXED[value] else Verdict.FLAG
     if value in BGP_WIRESHARK_ATTRIBUTE_ITEM:
-        return 'flag' if len(data) % BGP_WIRESHARK_ATTRIBUTE_ITEM[value] else 'accept'
-    return 'accept'
+        return Verdict.FLAG if len(data) % BGP_WIRESHARK_ATTRIBUTE_ITEM[value] else Verdict.ACCEPT
+    return Verdict.ACCEPT
 
 
 def _scapy_bgp_attribute(reader: 'BGPv4', code: 'Enum_PathAttribute', data: 'bytes',
@@ -526,9 +526,9 @@ def _as_read(verdict: 'Optional[Verdict]', them: 'bool' = False) -> 'str':
 
     """
     which = 'them' if them else 'it'
-    if verdict == 'flag':
+    if verdict == Verdict.FLAG:
         return f'flagged, as Wireshark reads {which}'
-    if config.MIMIC == 'scapy':
+    if config.MIMIC == MimicEngine.SCAPY:
         return f'refused, as Scapy reads {which}'
     return f'read past the message, as Wireshark reads {which}'
 
@@ -555,13 +555,13 @@ def _mimic_bgp_capability(code: 'Enum_Capability', data: 'bytes', rest: 'bytes')
     value = int(code)
     if value == Enum_Capability.Graceful_Restart_Capability:
         if len(data) < 6 and len(data) != 2:
-            return 'flag'
-        return 'refuse' if 2 + -(-(len(data) - 2) // 4) * 4 > len(data) + len(rest) else 'flag'
+            return Verdict.FLAG
+        return Verdict.REFUSE if 2 + -(-(len(data) - 2) // 4) * 4 > len(data) + len(rest) else Verdict.FLAG
     if value == Enum_Capability.ADD_PATH_Capability:
-        return 'flag' if len(data) % 4 else 'accept'
+        return Verdict.FLAG if len(data) % 4 else Verdict.ACCEPT
     if value in BGP_WIRESHARK_CAPABILITY_FIXED and len(data) != BGP_WIRESHARK_CAPABILITY_FIXED[value]:
-        return 'flag'
-    return 'accept'
+        return Verdict.FLAG
+    return Verdict.ACCEPT
 
 
 def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
@@ -579,12 +579,12 @@ def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
         of no address family included; ``'accept'`` otherwise.
 
     """
-    verdict = 'accept'  # type: Verdict
+    verdict = Verdict.ACCEPT  # type: Verdict
     offset = 0
     while offset < len(data):
         end = offset + head + data[offset + 1] if offset + head <= len(data) else len(data) + 1
         if end > len(data):
-            return 'refuse'
+            return Verdict.REFUSE
         code = Enum_Capability.get(data[offset])
         parser, _ = reader._lookup_bgp('capability', code)
         try:
@@ -592,13 +592,13 @@ def _mimic_bgp_items(reader: 'BGPv4', data: 'bytes', head: 'int') -> 'Verdict':
                 value = parser(code, data[offset + head:end])
         except ProtocolError:
             result = _mimic_bgp_capability(code, data[offset + head:end], data[end:])
-            if result == 'refuse':
+            if result == Verdict.REFUSE:
                 return result
-            if result == 'flag':
+            if result == Verdict.FLAG:
                 verdict = result
         else:
             if isinstance(value, Data_GracefulRestart) and not value.families:
-                verdict = 'flag'
+                verdict = Verdict.FLAG
         offset = end
     return verdict
 
@@ -623,13 +623,13 @@ def _mimic_bgp_update(reader: 'BGPv4', data: 'bytes') -> 'Verdict':
     """
     size = int.from_bytes(data[:2], 'big')
     verdict, end = _wireshark_prefix_walk(data[2:2 + size], data[2 + size:], 32)
-    if verdict != 'accept':
+    if verdict != Verdict.ACCEPT:
         return verdict
     # NOTE: The Total Path Attribute Length is read where the withdrawn routes end, past
     # their length where the last runs past it, which ``dissect_bgp_update`` does not flag.
     rest = data[2 + end:]
     if len(rest) < 2 or 2 + int.from_bytes(rest[:2], 'big') > len(rest):
-        return 'refuse'
+        return Verdict.REFUSE
     return _mimic_bgp_path(reader, rest[2:], int.from_bytes(rest[:2], 'big'))
 
 
@@ -654,28 +654,28 @@ def _mimic_bgp_path(reader: 'BGPv4', data: 'bytes', size: 'int') -> 'Verdict':
 
     """
     if not size:
-        return 'accept'
+        return Verdict.ACCEPT
     verdicts = []  # type: list[Verdict]
     offset = 0
     while offset < size:
         head = 4 if data[offset] & BGP_FLAG_EXTENDED_LENGTH else 3
         if offset + head > len(data):
-            return 'refuse'
+            return Verdict.REFUSE
         end = offset + head + int.from_bytes(data[offset + 2:offset + head], 'big')
         if end > size:
             # NOTE: "Path attribute length is invalid", whose octets past the message throw.
             if end > len(data):
-                return 'refuse'
-            verdicts.append('flag')
+                return Verdict.REFUSE
+            verdicts.append(Verdict.FLAG)
             break
         verdicts.append(_mimic_bgp_attribute(reader, Enum_PathAttribute.get(data[offset + 1]),
                                                   data[offset + head:end], data[end:]))
         offset = end
     nlri = data[size:]
     verdicts.append(_wireshark_prefixes(nlri, b'', 32, detect=len(nlri) > 4))
-    if 'refuse' in verdicts:
-        return 'refuse'
-    return 'flag' if 'flag' in verdicts else 'accept'
+    if Verdict.REFUSE in verdicts:
+        return Verdict.REFUSE
+    return Verdict.FLAG if Verdict.FLAG in verdicts else Verdict.ACCEPT
 
 
 def _scapy_bgp_message(type_: 'int', data: 'bytes') -> 'Verdict':
@@ -698,8 +698,8 @@ def _scapy_bgp_message(type_: 'int', data: 'bytes') -> 'Verdict':
 
     """
     if type_ != 5:
-        return 'accept'
-    return 'refuse' if 0 < len(data) < 4 or _scapy_orfs(data[4:]) else 'accept'
+        return Verdict.ACCEPT
+    return Verdict.REFUSE if 0 < len(data) < 4 or _scapy_orfs(data[4:]) else Verdict.ACCEPT
 
 
 #: What each engine does with a message breaking a rule, keyed by the site, a
@@ -709,58 +709,58 @@ def _scapy_bgp_message(type_: 'int', data: 'bytes') -> 'Verdict':
 #: ``BGP`` (:ref:`mimic-mode-bgpv4`).
 MIMIC_RULES = RuleSet(
     # A Marker not all ones (RFC 4271, section 4.1).
-    Rule('marker', 'scapy', 'refuse'),
-    Rule('marker', 'wireshark', 'flag', when=_wireshark_marker),
-    Rule('marker', 'wireshark', 'refuse'),
+    Rule('marker', MimicEngine.SCAPY, Verdict.REFUSE),
+    Rule('marker', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_marker),
+    Rule('marker', MimicEngine.WIRESHARK, Verdict.REFUSE),
     # A Type IANA leaves unassigned or reserves.
-    Rule('type', 'scapy', 'accept'),
-    Rule('type', 'wireshark', _mimic_bgp_message),
+    Rule('type', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('type', MimicEngine.WIRESHARK, _mimic_bgp_message),
     # A KEEPALIVE's or an OPEN's Length, and an Error Code, Wireshark flags.
-    Rule('flagged', 'wireshark', 'flag'),
-    Rule('flagged', 'scapy', 'accept'),
+    Rule('flagged', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('flagged', MimicEngine.SCAPY, Verdict.ACCEPT),
     # Any other rule, which neither engine checks.
-    Rule('rule', ('wireshark', 'scapy'), 'accept'),
+    Rule('rule', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # The Data of a NOTIFICATION message (RFC 4271, section 4.5).
-    Rule('notification', 'wireshark', _mimic_bgp_notification),
+    Rule('notification', MimicEngine.WIRESHARK, _mimic_bgp_notification),
     # The octets past the SAFI of a ROUTE-REFRESH message (RFC 7313, section 3.2).
-    Rule('orfs', 'wireshark', _wireshark_orfs),
-    Rule('orfs', 'scapy', 'refuse', when=_scapy_orfs),
-    Rule('orfs', 'scapy', 'accept'),
+    Rule('orfs', MimicEngine.WIRESHARK, _wireshark_orfs),
+    Rule('orfs', MimicEngine.SCAPY, Verdict.REFUSE, when=_scapy_orfs),
+    Rule('orfs', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A parameter breaking a rule, and a capability's, in an OPEN of either format.
-    Rule('extended', 'scapy', 'accept'),
-    Rule('extended', 'wireshark', 'flag', when=_wireshark_extended),
-    Rule('extended', 'wireshark', 'accept'),
-    Rule('parameter', 'scapy', 'accept'),
-    Rule('parameter', 'wireshark', 'flag', when=_wireshark_parameter),
-    Rule('parameter', 'wireshark', 'accept'),
-    Rule('capability_past', 'wireshark', 'flag', when=_wireshark_capability_past),
-    Rule('capability_past', 'wireshark', 'refuse'),
-    Rule('capability_past', 'scapy', _scapy_first_capability),
-    Rule('capability', 'wireshark', _wireshark_capability),
-    Rule('capability', 'scapy', _scapy_first_capability),
-    Rule('capability_rule', 'wireshark', 'flag', when=_wireshark_extended),
-    Rule('capability_rule', 'wireshark', 'accept'),
-    Rule('capability_rule', 'scapy', _scapy_first_capability),
+    Rule('extended', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('extended', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_extended),
+    Rule('extended', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('parameter', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('parameter', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_parameter),
+    Rule('parameter', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('capability_past', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_capability_past),
+    Rule('capability_past', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('capability_past', MimicEngine.SCAPY, _scapy_first_capability),
+    Rule('capability', MimicEngine.WIRESHARK, _wireshark_capability),
+    Rule('capability', MimicEngine.SCAPY, _scapy_first_capability),
+    Rule('capability_rule', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_extended),
+    Rule('capability_rule', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('capability_rule', MimicEngine.SCAPY, _scapy_first_capability),
     # A value the RFCs allow and Wireshark flags, warned of and built (#3359).
-    Rule('error_code', 'wireshark', 'flag', when=_wireshark_error_code),
-    Rule('helper_mode', 'wireshark', 'flag', when=_wireshark_helper_mode),
+    Rule('error_code', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_error_code),
+    Rule('helper_mode', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_helper_mode),
     # An attribute value (RFC 7606, section 5).
-    Rule('attribute', 'wireshark', _mimic_bgp_attribute),
-    Rule('attribute', 'scapy', _scapy_bgp_attribute),
+    Rule('attribute', MimicEngine.WIRESHARK, _mimic_bgp_attribute),
+    Rule('attribute', MimicEngine.SCAPY, _scapy_bgp_attribute),
     # The Withdrawn Routes or the NLRI of an UPDATE message.
-    Rule('routes', 'scapy', 'accept'),
-    Rule('routes', 'wireshark', _wireshark_routes),
+    Rule('routes', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('routes', MimicEngine.WIRESHARK, _wireshark_routes),
     # NOTE: ``dissect_bgp_path_attr`` has ``heuristic_as2_or_4_from_as_path`` guess for
     # each AS_PATH, not once for an UPDATE. Where no preference sets it, Wireshark guesses the
     # width of each AS_PATH, so each is built at its own, as ``_read_attr_as_path`` reads it.
-    Rule('as_path_width', 'wireshark', 'guess'),
+    Rule('as_path_width', MimicEngine.WIRESHARK, Verdict.GUESS),
     # NOTE: ``BGPPAAggregator`` reads a ``ShortField``, whatever ``use_2_bytes_asn`` is.
-    Rule('aggregator_width', 'scapy', 'short'),
+    Rule('aggregator_width', MimicEngine.SCAPY, Verdict.SHORT),
     # NOTE: ``dissect_bgp_path_attr`` reads an AGGREGATOR by its own length, whatever
     # the ``bgp_asn_len`` preference or the AS_PATH. Wireshark and Scapy read an AGGREGATOR at
     # a width of its own, not the message's, as ``_read_attr_aggregator`` does under them.
-    Rule('aggregator_width', 'wireshark', 'own'),
+    Rule('aggregator_width', MimicEngine.WIRESHARK, Verdict.OWN),
     # An UPDATE's AS numbers are of two octets, as ``bgp_module_conf.use_2_bytes_asn``, set by
     # default, has Scapy read them.
-    Rule('asn_width', 'scapy', 'short'),
+    Rule('asn_width', MimicEngine.SCAPY, Verdict.SHORT),
 )

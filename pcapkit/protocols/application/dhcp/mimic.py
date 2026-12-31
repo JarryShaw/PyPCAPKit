@@ -10,7 +10,8 @@ tables for DHCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 """
 from pcapkit.const.dhcp.option import Option as Enum_Option
 from pcapkit.protocols.application.dhcp.const import SIZES
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES', 'MIMIC_SIZES']
 
@@ -57,12 +58,12 @@ def _wireshark_subnet_selection(data: 'bytes') -> 'bool':
 #: its code, where no Length rule of :data:`MIMIC_SIZES` holds Wireshark's, and a
 #: Domain Search name as ``'domain_name'``.
 MIMIC_RULES = RuleSet(
-    Rule(Enum_Option.Client_NDI, 'wireshark', 'refuse', when=_wireshark_client_ndi),
-    Rule(Enum_Option.Client_NDI, 'wireshark', 'accept'),
-    Rule(Enum_Option.Subnet_Selection_Option, 'wireshark', 'accept', when=_wireshark_subnet_selection),
-    Rule('domain_name', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule(Enum_Option.Client_NDI, MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_client_ndi),
+    Rule(Enum_Option.Client_NDI, MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule(Enum_Option.Subnet_Selection_Option, MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_subnet_selection),
+    Rule('domain_name', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Domain Search name, as Wireshark's ``expand_dns_name`` reads it.
-    Rule('domain_name_text', 'wireshark', 'expand'),
+    Rule('domain_name_text', MimicEngine.WIRESHARK, Verdict.EXPAND),
 )
 
 
@@ -75,8 +76,8 @@ MIMIC_RULES = RuleSet(
 #: Overload or a DHCP Message Type of an octet or more, and a Client Machine Identifier of any
 #: Length, silently, and refuse a DHCP Message Type of no octets, which they read past.
 MIMIC_SIZES = RuleSet(
-    *(Rule(code, ('dpkt', 'scapy'), 'accept') for code in SIZES),
-    Rule(Enum_Option.Overload, 'wireshark', (1, False)),
-    Rule(Enum_Option.DHCP_Msg_Type, 'wireshark', (1, False, (), (0,))),
-    Rule(Enum_Option.UUID_GUID, 'wireshark', 'accept'),
+    *(Rule(code, (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT) for code in SIZES),
+    Rule(Enum_Option.Overload, MimicEngine.WIRESHARK, (1, False)),
+    Rule(Enum_Option.DHCP_Msg_Type, MimicEngine.WIRESHARK, (1, False, (), (0,))),
+    Rule(Enum_Option.UUID_GUID, MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

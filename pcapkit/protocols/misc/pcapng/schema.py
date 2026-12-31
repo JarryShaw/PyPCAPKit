@@ -49,7 +49,7 @@ from pcapkit.corekit.schema.short_read import carry_cut, cut_at, cut_pending
 from pcapkit.protocols.misc.pcapng.const import _SWAPPED_BYTE_ORDER_MAGIC, PACKET_FLAGS
 from pcapkit.protocols.misc.pcapng.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, _EnumRegistry, schema_final
-from pcapkit.utilities.conformance import engine_verdict, nonconforming
+from pcapkit.utilities.conformance import MimicVerdict, Verdict, engine_verdict, nonconforming
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import FieldValueError, ProtocolError, stacklevel
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
@@ -580,7 +580,7 @@ class OptionAreaField(OptionField):
                                    self._length_mismatch(4 + option['length'], 4 + value, False, length))
             nonconforming(f'Field {self.name} has an option whose Length disagrees with its fields: '
                           f'{where} declares {option["length"]} octet(s) of value, where its '
-                          f'fields read {value}', mimic='accept' if mimic == 'fields' else mimic)
+                          f'fields read {value}', mimic=MimicVerdict.ACCEPT if mimic == Verdict.FIELDS else mimic)
         return option
 
     def _accepts_length_mismatch(self, option: 'Schema') -> 'bool':  # pylint: disable=unused-argument

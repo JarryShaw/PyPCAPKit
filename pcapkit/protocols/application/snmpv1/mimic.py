@@ -11,9 +11,11 @@ tables for SNMPv1, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.snmp.mimic import _rules
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Verdict
 
 if TYPE_CHECKING:
-    from pcapkit.utilities.conformance import RuleSet, Site, Verdict
+    from pcapkit.utilities.conformance import RuleSet, Site
 
 __all__ = ['MIMIC_RULES', 'SNMPV1_MIMIC', 'SNMPV1_WIRESHARK_INT64']
 
@@ -27,15 +29,15 @@ __all__ = ['MIMIC_RULES', 'SNMPV1_MIMIC', 'SNMPV1_WIRESHARK_INT64']
 #:
 #:    Moved here from :mod:`pcapkit.protocols.application.snmpv1.const` (:issue:`4338`).
 SNMPV1_MIMIC = {
-    'definite': {'scapy': 'refuse'},
-    'primitive': {'scapy': 'refuse'},
-    'zero': {'wireshark': 'accept', 'scapy': 'accept'},
-    'range': {'wireshark': 'accept', 'scapy': 'accept'},
-    'range_long': {'scapy': 'accept'},
-    'range_ts': {'wireshark': 'accept', 'scapy': 'accept'},
-    'range_ts_sign': {'scapy': 'accept'},
-    'address': {'scapy': 'refuse'},
-}  # type: dict[str, dict[str, Verdict]]
+    'definite': {MimicEngine.SCAPY: Verdict.REFUSE},
+    'primitive': {MimicEngine.SCAPY: Verdict.REFUSE},
+    'zero': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range_long': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range_ts': {MimicEngine.WIRESHARK: Verdict.ACCEPT, MimicEngine.SCAPY: Verdict.ACCEPT},
+    'range_ts_sign': {MimicEngine.SCAPY: Verdict.ACCEPT},
+    'address': {MimicEngine.SCAPY: Verdict.REFUSE},
+}  # type: dict[str, dict[MimicEngine, Verdict]]
 #: The octets of a 64-bit integer, which Wireshark reads a Counter, Gauge or
 #: TimeTicks into, an unsigned one with a ninth, leading zero; the ``range`` sites
 #: of :data:`SNMPV1_MIMIC` turn on it.

@@ -28,11 +28,11 @@ from pcapkit.corekit.checksum.internet import (ChecksumStatus, compute_checksum,
                                                verify_checksum, verify_message)
 from pcapkit.corekit.enum import EnumLookup
 from pcapkit.utilities import config
+from pcapkit.utilities.conformance import Verdict
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Mapping, Optional, Union
 
-    from pcapkit.utilities.conformance import Verdict
 
 __all__ = [
     'Algorithm', 'INTERNET', 'MESSAGE',
@@ -300,4 +300,4 @@ def no_ipv6_pseudo(context: 'Context', *, verdict: 'Verdict | None' = None) -> '
         place (:issue:`4160`, :issue:`4175`).
 
     """
-    return context.pseudo.version != 6 and verdict != 'accept'
+    return context.pseudo.version != 6 and verdict != Verdict.ACCEPT

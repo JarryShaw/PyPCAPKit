@@ -10,7 +10,8 @@ tables for GRE, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 """
 from typing import TYPE_CHECKING
 
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.protocols.link.gre.schema import FlagsType
@@ -45,13 +46,17 @@ def _ack(flags: 'FlagsType') -> 'bool':
 #: within ``flags`` and as ``off``, and Scapy 2.8.0's as ``strict_route_source``,
 #: ``recursion_control``, ``flags`` and ``offset`` (:ref:`mimic-mode-gre`).
 MIMIC_RULES = RuleSet(
-    Rule('layout', ('wireshark', 'dpkt', 'scapy'), 'refuse', when=lambda flags, proto: bool(flags['reserved_1'])),
-    Rule('layout', 'dpkt', 'refuse', when=lambda flags, proto: _ack(flags)),
-    Rule('layout', 'wireshark', 'refuse', when=lambda flags, proto: _ack(flags) and int(proto) in _WIRESHARK_ENHANCED),
-    Rule('layout', 'scapy', 'refuse', when=lambda flags, proto: _ack(flags) and int(proto) == _SCAPY_PPTP),
-    Rule('layout', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('checksum_key', 'scapy', 'refuse', when=lambda flags, proto: int(proto) == _SCAPY_PPTP and bool(
+    Rule('layout', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.REFUSE,
+         when=lambda flags, proto: bool(flags['reserved_1'])),
+    Rule('layout', MimicEngine.DPKT, Verdict.REFUSE, when=lambda flags, proto: _ack(flags)),
+    Rule('layout', MimicEngine.WIRESHARK, Verdict.REFUSE,
+         when=lambda flags, proto: _ack(flags) and int(proto) in _WIRESHARK_ENHANCED),
+    Rule('layout', MimicEngine.SCAPY, Verdict.REFUSE,
+         when=lambda flags, proto: _ack(flags) and int(proto) == _SCAPY_PPTP),
+    Rule('layout', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('checksum_key', MimicEngine.SCAPY, Verdict.REFUSE,
+         when=lambda flags, proto: int(proto) == _SCAPY_PPTP and bool(
         flags['checksum_present'] or not flags['key_present'])),
-    Rule('checksum_key', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('checksum_key', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('reserved', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

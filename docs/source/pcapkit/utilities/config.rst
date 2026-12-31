@@ -226,6 +226,9 @@ A choice is unset unless it names one of the values its row accepts, read as
 
 .. autodata:: pcapkit.utilities.config.MIMIC
 
+.. autoclass:: pcapkit.utilities.config.MimicEngine
+   :members: WIRESHARK, DPKT, SCAPY
+
 .. _config-readers:
 
 Readers

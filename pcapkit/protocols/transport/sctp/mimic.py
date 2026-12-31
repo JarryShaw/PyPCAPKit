@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, cast
 from pcapkit.const.sctp.chunk import Chunk as Enum_Chunk
 from pcapkit.const.sctp.parameter import Parameter as Enum_Parameter
 from pcapkit.corekit.schema.padding import pad_length
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.corekit.fields.collections import LengthMismatch
@@ -84,37 +85,37 @@ def _wireshark_last_padded(param: 'Schema', mismatch: 'LengthMismatch') -> 'bool
 #: cause (``'cause_length'``) whose Length disagrees with its fields, as ``OptionField``
 #: asks of it (:ref:`mimic-mode-sctp`).
 MIMIC_RULES = RuleSet(
-    Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('reserved', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # Each reads a chunk silently, but Wireshark refuses a SACK or SHUTDOWN whose fields it reads past.
-    Rule('chunk_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('chunk_length', 'wireshark', 'refuse', when=_wireshark_chunk_overrun),
-    Rule('chunk_length', 'wireshark', 'accept'),
+    Rule('chunk_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('chunk_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_chunk_overrun),
+    Rule('chunk_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # Wireshark reads a parameter silently, but flags the padding of the last and refuses one whose fields
     # it reads past what it hands the parameter; Scapy frames one its classes fix the fields of by them,
     # but where they run past the list, which leaves it the rest as ``Raw``; DPKT reads no parameter.
-    Rule('parameter_length', 'wireshark', 'refuse',
+    Rule('parameter_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
          when=lambda param, mismatch: _overruns(param, mismatch, min(mismatch.declared, mismatch.left))),
-    Rule('parameter_length', 'wireshark', None, when=_wireshark_last_padded),
-    Rule('parameter_length', 'wireshark', 'accept'),
-    Rule('parameter_length', 'scapy', 'fields',
+    Rule('parameter_length', MimicEngine.WIRESHARK, None, when=_wireshark_last_padded),
+    Rule('parameter_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('parameter_length', MimicEngine.SCAPY, Verdict.FIELDS,
          when=lambda param, mismatch: mismatch.fields <= mismatch.left and param['type'] in _SCAPY_FIXED_PARAMETERS),
-    Rule('parameter_length', 'scapy', 'accept'),
+    Rule('parameter_length', MimicEngine.SCAPY, Verdict.ACCEPT),
     # As for an INIT parameter, but that Wireshark reads the first parameter alone, within the chunk's
     # value, as ``dissect_heartbeat_chunk`` hands ``dissect_parameter`` the value as its last parameter: it
     # refuses one whose fields run past the value, flags one its value outlasts, and leaves those after
     # it as unset.
-    Rule('heartbeat_parameter_length', 'wireshark', None, when=lambda param, mismatch: mismatch.offset != 0),
-    Rule('heartbeat_parameter_length', 'wireshark', 'refuse',
+    Rule('heartbeat_parameter_length', MimicEngine.WIRESHARK, None, when=lambda param, mismatch: mismatch.offset != 0),
+    Rule('heartbeat_parameter_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
          when=lambda param, mismatch: _overruns(param, mismatch, mismatch.left)),
-    Rule('heartbeat_parameter_length', 'wireshark', None,
+    Rule('heartbeat_parameter_length', MimicEngine.WIRESHARK, None,
          when=lambda param, mismatch: cast('int', param['length']) < mismatch.left),
-    Rule('heartbeat_parameter_length', 'wireshark', 'accept'),
-    Rule('heartbeat_parameter_length', 'scapy', 'fields',
+    Rule('heartbeat_parameter_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('heartbeat_parameter_length', MimicEngine.SCAPY, Verdict.FIELDS,
          when=lambda param, mismatch: mismatch.fields <= mismatch.left and param['type'] in _SCAPY_FIXED_PARAMETERS),
-    Rule('heartbeat_parameter_length', 'scapy', 'accept'),
+    Rule('heartbeat_parameter_length', MimicEngine.SCAPY, Verdict.ACCEPT),
     # Wireshark reads an error cause silently but refuses one its fields overrun, as ``dissect_error_cause``
     # flags none; neither DPKT nor Scapy reads a cause.
-    Rule('cause_length', 'wireshark', 'refuse',
+    Rule('cause_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
          when=lambda cause, mismatch: _overruns(cause, mismatch, min(mismatch.declared, mismatch.left))),
-    Rule('cause_length', 'wireshark', 'accept'),
+    Rule('cause_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

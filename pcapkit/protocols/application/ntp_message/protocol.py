@@ -66,7 +66,7 @@ from pcapkit.protocols.application.ntp_message.data import ExtensionField as Dat
 from pcapkit.protocols.application.ntp_message.data import NTPMessage as Data_NTPMessage
 from pcapkit.protocols.application.ntp_message.mimic import MIMIC_RULES as MESSAGE_RULES
 from pcapkit.protocols.application.ntp_message.schema import NTPMessage as Schema_NTPMessage
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.exceptions import ProtocolError
 
 if TYPE_CHECKING:
@@ -337,7 +337,7 @@ class NTPMessage(NTP[Data_NTPMessage, Schema_NTPMessage],
             'mode': self._make_mode(mode),
         }  # type: Schema_Flags
         if extension_fields is not None and version_ != 4 \
-                and engine_verdict(MESSAGE_RULES.extension_version) != 'accept':
+                and engine_verdict(MESSAGE_RULES.extension_version) != Verdict.ACCEPT:
             raise ProtocolError(f'{self.alias}: extension_fields given, but only an NTPv4 message carries them')
         extensions = self._make_extension_fields(extension_fields or ())
         mac = self._make_mac(key_id, digest)

@@ -15,7 +15,7 @@ from pcapkit.corekit.fields.strings import BitField, BytesField
 from pcapkit.corekit.schema.short_read import carry_cut, cut_at, record_cut
 from pcapkit.protocols.internet.igmpv3.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.contextvars import frame_depth
 from pcapkit.utilities.exceptions import ProtocolError
 
@@ -207,7 +207,7 @@ def group_record_aux_data_length(pkt: 'dict[str, Any]') -> 'int':
 
     """
     length = cast('int', pkt['aux_data_len']) * 4
-    absent = engine_verdict(MIMIC_RULES.aux_data) == 'absent'
+    absent = engine_verdict(MIMIC_RULES.aux_data) == Verdict.ABSENT
     # NOTE: On the packing path ``aux_data`` is already in ``pkt``; Auxiliary Data a message
     # ended inside rebuilds as read (#3458).
     if 'aux_data' in pkt:
@@ -472,7 +472,7 @@ class Report(Schema):
             return self
         raw = self.__buffer__['records']
         records = self.records
-        if engine_verdict(MIMIC_RULES.last_record, records, raw) == 'payload':
+        if engine_verdict(MIMIC_RULES.last_record, records, raw) == Verdict.PAYLOAD:
             self.records = records[:-1]
         consumed = sum(len(octets) for record in self.records for octets in record.__buffer__.values())
         if consumed < len(raw):

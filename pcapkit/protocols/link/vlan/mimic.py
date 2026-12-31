@@ -12,7 +12,8 @@ tables for the 802.1Q/802.1ad VLAN tags, which
 from typing import TYPE_CHECKING, cast
 
 from pcapkit.const.reg.ethertype import EtherType as Enum_EtherType
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 from pcapkit.utilities.exceptions import UnsupportedCall
 
 if TYPE_CHECKING:
@@ -96,7 +97,7 @@ def _wireshark_reads_ipx(tag: 'Link', payload: 'bytes') -> 'bool':
 #:   (:file:`dissectors/packet-vlan.c`). Its ``when`` takes the tag and the
 #:   payload (:issue:`4432`).
 MIMIC_RULES = RuleSet(
-    Rule('length', 'dpkt', 'ethertype'),
-    Rule('length', 'wireshark', 'ethertype', when=_wireshark_reads_ethertype),
-    Rule('client_data', 'wireshark', 'ipx', when=_wireshark_reads_ipx),
+    Rule('length', MimicEngine.DPKT, Verdict.ETHERTYPE),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.ETHERTYPE, when=_wireshark_reads_ethertype),
+    Rule('client_data', MimicEngine.WIRESHARK, Verdict.IPX, when=_wireshark_reads_ipx),
 )

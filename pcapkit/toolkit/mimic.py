@@ -9,7 +9,8 @@ tables for the adapters of :mod:`pcapkit.toolkit`, which
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -34,7 +35,7 @@ _SCAPY_SCTP_CHUNKS = frozenset({
 #: DPKT's ``SCTP.unpack`` read every chunk, and Scapy stops at a type it has no
 #: class for (:issue:`3224`, :issue:`3230`).
 MIMIC_RULES = RuleSet(
-    Rule('sctp_stops', ('wireshark', 'dpkt'), 'read'),
-    Rule('sctp_stops', 'scapy', 'stop', when=lambda kind: kind not in _SCAPY_SCTP_CHUNKS),
-    Rule('sctp_stops', 'scapy', 'read'),
+    Rule('sctp_stops', (MimicEngine.WIRESHARK, MimicEngine.DPKT), Verdict.READ),
+    Rule('sctp_stops', MimicEngine.SCAPY, Verdict.STOP, when=lambda kind: kind not in _SCAPY_SCTP_CHUNKS),
+    Rule('sctp_stops', MimicEngine.SCAPY, Verdict.READ),
 )

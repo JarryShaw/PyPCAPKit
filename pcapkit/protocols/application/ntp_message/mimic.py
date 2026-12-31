@@ -12,7 +12,8 @@ and the engine facts their records read.
 from typing import TYPE_CHECKING
 
 from pcapkit.protocols.application.ntp.const import NTP_EXTENSION_MIN
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from pcapkit.protocols.application.ntp_message.protocol import Split
@@ -124,9 +125,9 @@ def _split_scapy(alias: 'str', trailer: 'bytes') -> 'Split':
 MIMIC_RULES = RuleSet(
     # Extension fields in a message before NTPv4, which ``dissect_ntp_std`` and ``NTPHeader`` read in
     # any version, on a construction.
-    Rule('extension_version', ('wireshark', 'scapy'), 'accept'),
+    Rule('extension_version', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # The octets after the header, given the message's alias and them: each engine's split into
     # extension fields and a MAC, where it reads one.
-    Rule('trailer', 'wireshark', _split_wireshark),
-    Rule('trailer', 'scapy', _split_scapy, when=_scapy_reads_mac),
+    Rule('trailer', MimicEngine.WIRESHARK, _split_wireshark),
+    Rule('trailer', MimicEngine.SCAPY, _split_scapy, when=_scapy_reads_mac),
 )

@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.ipv6.routing import Routing as Enum_Routing
 from pcapkit.corekit.schema.ext_len import ext_len_to_octets
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict, engine_verdict
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -52,7 +53,7 @@ def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, hel
        Moved here from :mod:`pcapkit.protocols.internet.ipv6_route.schema` (:issue:`4338`).
 
     """
-    if (engine_verdict(MIMIC_RULES.tail) != 'payload' or not hdr_ext_len % 2
+    if (engine_verdict(MIMIC_RULES.tail) != Verdict.PAYLOAD or not hdr_ext_len % 2
             or type == Enum_Routing.Segment_Routing_Header):
         return 0
     total = ext_len_to_octets(hdr_ext_len)
@@ -71,50 +72,51 @@ def ipv6_route_scapy_tail(hdr_ext_len: 'int', type: 'Enum_Routing | int', *, hel
 MIMIC_RULES = RuleSet(
     # Flagged by Wireshark: a Type 0 Hdr Ext Len odd or Segments Left past it, an RPL Pad with CmprI
     # and CmprE both 0, an SRH Segments Left past Last Entry.
-    Rule('rt0_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('rt0_seg_left', ('dpkt', 'scapy'), 'accept'),
-    Rule('rpl_pad', ('dpkt', 'scapy'), 'accept'),
-    Rule('srh_seg_left', ('dpkt', 'scapy'), 'accept'),
+    Rule('rt0_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('rt0_seg_left', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('rpl_pad', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('srh_seg_left', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Type 2 Segments Left but 1, which Wireshark flags.
-    Rule('type2_seg_left', ('dpkt', 'scapy'), 'accept'),
+    Rule('type2_seg_left', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A Type 2 Hdr Ext Len but 2: ``dissect_routing6_mipv6`` reads the home address past a shorter one.
-    Rule('type2_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('type2_length', 'wireshark', 'refuse', when=lambda length: length < 2),
+    Rule('type2_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('type2_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda length: length < 2),
     # An RPL Hdr Ext Len giving no whole number of addresses: ``dissect_routing6_rpl`` truncates the division,
     # flagging only an ``n`` below 0, and reads past the header where Addresses[n] alone outgrows it.
-    Rule('rpl_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('rpl_length', 'wireshark', 'refuse',
+    Rule('rpl_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('rpl_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
          when=lambda length, remainder, width, pad: bool(length) and -width < remainder < -pad),
-    Rule('rpl_length', 'wireshark', 'accept',
+    Rule('rpl_length', MimicEngine.WIRESHARK, Verdict.ACCEPT,
          when=lambda length, remainder, width, pad: not (length and remainder <= -2 * width)),
     # An RPL Segments Left past ``n``: Wireshark flags it against the count it truncates toward zero,
     # 0 under a Hdr Ext Len of 0, and not against a count below 0.
-    Rule('rpl_seg_left', ('dpkt', 'scapy'), 'accept'),
-    Rule('rpl_seg_left', 'wireshark', 'accept', when=lambda length, remainder, width, seg_left: not 0 <= (
+    Rule('rpl_seg_left', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('rpl_seg_left', MimicEngine.WIRESHARK, Verdict.ACCEPT,
+         when=lambda length, remainder, width, seg_left: not 0 <= (
         (abs(remainder) // width * (1 if remainder >= 0 else -1) + 1) if length else 0) < seg_left),
     # A CRH Segments Left past its SIDs, or at their count, which RFC 9631 allows:
     # ``dissect_routing6_crh`` reads SID[Segments Left] and throws past the data.
-    Rule('crh_seg_left', 'wireshark', 'refuse'),
-    Rule('crh_seg_left', ('dpkt', 'scapy'), 'accept'),
-    Rule('crh_seg_left_last', 'wireshark', 'refuse'),
+    Rule('crh_seg_left', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('crh_seg_left', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('crh_seg_left_last', MimicEngine.WIRESHARK, Verdict.REFUSE),
     # Read on by every engine: unassigned SRH Flags, a Pad TLV's Length, padding or neighbour, and an
     # HMAC TLV's RESERVED, size or offset.
-    Rule('srh_flags', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('pad_tlv', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('hmac_tlv', ('wireshark', 'dpkt', 'scapy'), 'accept'),
+    Rule('srh_flags', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('pad_tlv', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('hmac_tlv', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
     # An RPL CmprI or CmprE behind IPv4: ``dissect_routing6_rpl`` leaves the routing data undecoded.
-    Rule('rpl_elided', 'wireshark', 'accept'),
+    Rule('rpl_elided', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An RPL rebuild without its length, whose Pad octets Scapy handed on (#4078).
-    Rule('rpl_pad_length', 'scapy', 'refuse'),
+    Rule('rpl_pad_length', MimicEngine.SCAPY, Verdict.REFUSE),
     # A header of an odd Hdr Ext Len cut where ``IPv6ExtHdrRouting`` and ``IPv6ExtHdrSegmentRouting`` fail on it.
-    Rule('odd_length_cut', 'scapy', 'refuse'),
+    Rule('odd_length_cut', MimicEngine.SCAPY, Verdict.REFUSE),
     # An odd Hdr Ext Len's last eight octets, or those past the whole addresses held, which
     # ``IPv6ExtHdrRouting`` hands to the next layer (#3380, #3398, #3405).
-    Rule('tail', 'scapy', 'payload'),
+    Rule('tail', MimicEngine.SCAPY, Verdict.PAYLOAD),
     # A parse whose addresses end inside the routing type's fields, whose rebuild writes the octets
     # held (#3398).
-    Rule('held_rebuild', 'scapy', 'held'),
+    Rule('held_rebuild', MimicEngine.SCAPY, Verdict.HELD),
     # An SRH TLV whose Length disagrees with its fields, as ``OptionField`` asks of it, an HMAC TLV being the
     # one it can: Wireshark flags it, and DPKT and Scapy read it silently.
-    Rule('srh_tlv_length', ('dpkt', 'scapy'), 'accept'),
+    Rule('srh_tlv_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
 )

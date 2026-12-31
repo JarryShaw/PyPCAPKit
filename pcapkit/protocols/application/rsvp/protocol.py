@@ -101,7 +101,7 @@ from pcapkit.protocols.application.rsvp.data import TokenBucketTSpec as Data_Tok
 from pcapkit.protocols.application.rsvp.mimic import MIMIC_RULES
 from pcapkit.protocols.application.rsvp.schema import RSVP as Schema_RSVP
 from pcapkit.protocols.protocol import _layout, _replayed_cut
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing, frame_depth
 from pcapkit.utilities.exceptions import CaughtByCaller, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -115,7 +115,6 @@ if TYPE_CHECKING:
     from pcapkit.protocols.application.rsvp.data import ObjectContents as Data_ObjectContents
     from pcapkit.protocols.protocol import ProtocolBase
     from pcapkit.protocols.schema import Schema
-    from pcapkit.utilities.conformance import Verdict
 
     #: Parser of a message body registered as a callable -- the Message Type and
     #: the body's octets, to the body as the format reads it.
@@ -1040,7 +1039,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
         name = self._rsvp_name('Class-Num', class_num)
         if len(data) < 4:
             raise ProtocolError(f'{self.alias}: {name} invalid length: {RSVP_OBJECT_HEADER_LENGTH + len(data)}')
-        if data[0] >> 4 != RSVP_INTSERV_VERSION and engine_verdict(MIMIC_RULES.intserv_layout) != 'read':
+        if data[0] >> 4 != RSVP_INTSERV_VERSION and engine_verdict(MIMIC_RULES.intserv_layout) != Verdict.READ:
             return data
         length = int.from_bytes(data[2:4], 'big')
         if 4 + length * 4 != len(data):
@@ -1098,7 +1097,7 @@ class RSVP(Application[Data_RSVP, Schema_RSVP],
                 report(f'{self.alias}: {name} service {code} parameters out of order',
                        verdict=engine_verdict(MIMIC_RULES.rsvp))
         # NOTE: Wireshark reads a parameter kept as octets at its number's offsets, and throws past the message.
-        if mimic == 'refuse' and not any(
+        if mimic == Verdict.REFUSE and not any(
                 isinstance(item, Data_RawParameter) and self._intserv_formatted(class_num, fragment.service,
                                                                                 int(item.number))
                 for fragment in fragments for item in fragment.parameters):

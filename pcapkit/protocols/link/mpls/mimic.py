@@ -8,7 +8,8 @@ tables for MPLS, which :func:`~pcapkit.utilities.conformance.engine_verdict` rea
 .. versionadded:: 1.13.0
 
 """
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -20,8 +21,8 @@ __all__ = ['MIMIC_RULES']
 #: Label off the bottom (``'gal_off_bottom'``), which :rfc:`6423#section-3`
 #: allows but Wireshark flags (:ref:`mimic-mode-mpls`).
 MIMIC_RULES = RuleSet(
-    Rule('stack', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('label_13', 'wireshark', 'flag'),
-    Rule('label_13', ('dpkt', 'scapy'), 'accept'),
-    Rule('gal_off_bottom', 'wireshark', 'flag'),
+    Rule('stack', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('label_13', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('label_13', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('gal_off_bottom', MimicEngine.WIRESHARK, Verdict.FLAG),
 )

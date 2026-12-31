@@ -9,7 +9,8 @@ refuse, outside a ``mimic`` module:
 * a read of ``MIMIC``: as an attribute, ``config.MIMIC``, through ``getattr``, or
   imported from :mod:`pcapkit.utilities.config`, as a site of its import;
 * an engine :envvar:`PCAPKIT_MIMIC` names, as a string constant other than a
-  docstring;
+  docstring, or as a :class:`~pcapkit.utilities.config.MimicEngine` member,
+  ``MimicEngine.SCAPY`` (#4368);
 * a function named ``_mimic_*``, ``_wireshark_*``, ``_scapy_*``, ``*_length_mimic`` or
   ``*_like_scapy``;
 
@@ -40,7 +41,7 @@ import unittest
 from typing import TYPE_CHECKING
 
 import pcapkit
-from pcapkit.utilities.conformance import _ENGINES
+from pcapkit.utilities.config import MimicEngine
 
 if TYPE_CHECKING:
     from typing import Counter, Iterator
@@ -50,24 +51,24 @@ if TYPE_CHECKING:
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
+#: The engines :envvar:`PCAPKIT_MIMIC` names, as string constants and as member names.
+ENGINES = frozenset(map(str, MimicEngine))
+MEMBERS = frozenset(engine.name for engine in MimicEngine)
+
 #: The forms refused outside a ``mimic`` module, and inside one.
 OUTSIDE = ('MIMIC read', 'engine name', 'def')
 INSIDE = ('schema import', 'report call', 'length_mimic def')
 
 #: Sites whose engine names are not :envvar:`PCAPKIT_MIMIC`'s, with their counts:
-#: the variable's own choices and reader, and the extraction engines and
-#: third-party modules of the same names.
+#: the variable's own choices and reader, the verdicts of the same names, and the
+#: extraction engines and third-party modules of the same names.
 EXEMPT = {
-    ('pcapkit/utilities/config.py', '<module>', 'engine name'): 3,
-    ('pcapkit/utilities/conformance.py', '<module>', 'engine name'): 3,
+    ('pcapkit/utilities/config.py', 'MimicEngine', 'engine name'): 3,
+    ('pcapkit/utilities/conformance.py', 'Verdict', 'engine name'): 2,
     ('pcapkit/utilities/conformance.py', 'engine_verdict', 'MIMIC read'): 2,
     ('pcapkit/foundation/engines/dpkt.py', 'DPKT', 'engine name'): 1,
+    ('pcapkit/foundation/engines/engine.py', 'ExtractorEngine', 'engine name'): 2,
     ('pcapkit/foundation/engines/scapy.py', 'Scapy', 'engine name'): 1,
-    ('pcapkit/foundation/extraction.py', '<module>', 'engine name'): 3,
-    ('pcapkit/foundation/extraction.py', 'Extractor', 'engine name'): 2,
-    ('pcapkit/foundation/extraction.py', 'Extractor.__init__', 'engine name'): 2,
-    ('pcapkit/interface/core.py', '<module>', 'engine name'): 2,
-    ('pcapkit/interface/misc.py', '<module>', 'engine name'): 2,
     ('pcapkit/toolkit/scapy.py', 'ipv6_reassembly', 'engine name'): 1,
     ('pcapkit/toolkit/scapy.py', 'packet2chain', 'engine name'): 1,
     ('pcapkit/toolkit/scapy.py', 'packet2dict', 'engine name'): 1,
@@ -113,6 +114,16 @@ def reads_mimic(node: 'ast.AST') -> 'bool':
         and len(node.args) >= 2 and isinstance(node.args[1], ast.Constant) and node.args[1].value == 'MIMIC'
 
 
+def names_engine(node: 'ast.AST') -> 'bool':
+    """Whether ``node`` is a :class:`~pcapkit.utilities.config.MimicEngine` member, as
+    ``MimicEngine.SCAPY`` or ``config.MimicEngine.SCAPY`` (#4368)."""
+    if not isinstance(node, ast.Attribute) or node.attr not in MEMBERS:
+        return False
+    owner = node.value
+    return isinstance(owner, ast.Name) and owner.id == 'MimicEngine' \
+        or isinstance(owner, ast.Attribute) and owner.attr == 'MimicEngine'
+
+
 def findings(tree: 'ast.Module', path: 'str', *, mimic: 'bool') -> 'Counter[Key]':
     """The refused sites of a module.
 
@@ -153,7 +164,8 @@ def findings(tree: 'ast.Module', path: 'str', *, mimic: 'bool') -> 'Counter[Key]
                     found[path, scope, 'report call'] += 1
             elif reads_mimic(child):
                 found[path, scope, 'MIMIC read'] += 1
-            elif isinstance(child, ast.Constant) and child.value in _ENGINES and id(child) not in docstrings:
+            elif isinstance(child, ast.Constant) and child.value in ENGINES and id(child) not in docstrings \
+                    or names_engine(child):
                 found[path, scope, 'engine name'] += 1
             visit(child, inner, checking or type_checking(child))
 
@@ -192,13 +204,15 @@ class TestFixture(unittest.TestCase):
     SOURCE = textwrap.dedent('''
         from typing import TYPE_CHECKING
         from pcapkit.utilities import config
-        from pcapkit.utilities.config import MIMIC as _M
+        from pcapkit.utilities.config import MIMIC as _M, MimicEngine
         """Not a docstring: 'scapy'."""
         ENGINES = {'wireshark': 1, 'dpkt': 2}
         class Reader:
             """dpkt"""
             def read(self):
                 return config.MIMIC == 'scapy'
+            def pick(self):
+                return MimicEngine.DPKT, config.MimicEngine.SCAPY, MimicEngine.OTHER, Verdict.SCAPY
             def _mimic_read(self): ...
             def _wireshark_read(self): ...
             def _scapy_read(self): ...
@@ -230,6 +244,7 @@ class TestFixture(unittest.TestCase):
             ('p.py', '<module>', 'engine name'): 2,
             ('p.py', 'Reader.read', 'MIMIC read'): 1,
             ('p.py', 'Reader.read', 'engine name'): 1,
+            ('p.py', 'Reader.pick', 'engine name'): 2,
             ('p.py', 'Reader._mimic_read', 'def'): 1,
             ('p.py', 'Reader._wireshark_read', 'def'): 1,
             ('p.py', 'Reader._scapy_read', 'def'): 1,

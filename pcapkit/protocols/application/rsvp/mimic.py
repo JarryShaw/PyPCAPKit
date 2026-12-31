@@ -12,10 +12,11 @@ from typing import TYPE_CHECKING
 
 from pcapkit.const.rsvp.class_num import ClassNum as Enum_ClassNum
 from pcapkit.protocols.application.rsvp.const import _EXPLICIT_READS, _INTSERV_READS, _RECORD_READS
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
-    from typing import Literal, Optional
+    from typing import Optional
 
     from aenum import IntEnum
 
@@ -23,7 +24,7 @@ __all__ = ['MIMIC_RULES']
 
 
 def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', size: 'int', captured: 'int',
-                         wire: 'int', octets: 'bytes' = b'') -> 'Optional[Literal["accept", "refuse"]]':
+                         wire: 'int', octets: 'bytes' = b'') -> 'Optional[Verdict]':
     """What Wireshark does with contents breaking their format.
 
     Args:
@@ -131,11 +132,11 @@ def _mimic_rsvp_contents(class_num: 'Enum_ClassNum', c_type: 'IntEnum | int', si
             ends.append(ends[-1] + octets[ends[-1] - 1])
             flagged = bool(octets[ends[-2]:ends[-1]].rstrip(b'\x00').count(0))
     else:
-        return 'accept'
+        return Verdict.ACCEPT
     end = next((end for end in ends if end > size + captured), None)
     if end is None:
-        return None if flagged else 'accept'
-    return 'refuse' if end > size + wire else None
+        return None if flagged else Verdict.ACCEPT
+    return Verdict.REFUSE if end > size + wire else None
 
 
 def _mimic_intserv_reads(class_num: 'int', size: 'int', octets: 'bytes') -> 'tuple[list[int], bool]':
@@ -192,21 +193,21 @@ def _mimic_intserv_reads(class_num: 'int', size: 'int', octets: 'bytes') -> 'tup
 #: ``RSVP`` (:file:`scapy/contrib/rsvp.py`), as DPKT has no RSVP (:ref:`mimic-mode-rsvp`).
 MIMIC_RULES = RuleSet(
     # A Vers other than 1, which both engines read as 1's.
-    Rule('version', ('wireshark', 'scapy'), 'accept'),
+    Rule('version', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # An RSVP Length below the header's, which Wireshark reads as the header alone.
-    Rule('length', 'wireshark', 'accept'),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # Integrated Services contents of a version other than 0, which Wireshark makes as 0's.
-    Rule('intserv_version', 'wireshark', 'accept'),
+    Rule('intserv_version', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # NOTE: ``dissect_rsvp_flowspec`` and ``dissect_rsvp_tspec`` check no version, reading another as 0's.
-    Rule('intserv_layout', 'wireshark', 'read'),
+    Rule('intserv_layout', MimicEngine.WIRESHARK, Verdict.READ),
     # A message breaking a rule, which Wireshark flags none of, and Scapy checks none of.
-    Rule('rsvp', ('wireshark', 'scapy'), 'accept'),
+    Rule('rsvp', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # Contents breaking their format, where Wireshark reads silently, or throws at a field past
     # the octets captured, given what _mimic_rsvp_contents takes.
-    Rule('contents', 'scapy', 'accept'),
-    Rule('contents', 'wireshark', _mimic_rsvp_contents),
+    Rule('contents', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('contents', MimicEngine.WIRESHARK, _mimic_rsvp_contents),
     # A NUL ahead of another octet of a Session Name, and an Integrated Services parameter number
     # given no format, which Wireshark flags.
-    Rule('name', 'wireshark', 'flag'),
-    Rule('parameter', 'wireshark', 'flag'),
+    Rule('name', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('parameter', MimicEngine.WIRESHARK, Verdict.FLAG),
 )

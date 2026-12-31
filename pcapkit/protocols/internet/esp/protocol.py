@@ -253,7 +253,7 @@ from pcapkit.protocols.internet.ipsec.mimic import MIMIC_RULES as IPSEC_RULES
 from pcapkit.protocols.internet.ipsec.protocol import IPsec
 from pcapkit.protocols.internet.ipv6_ext.protocol import IPv6_Ext
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, ProtocolUnbound, UnsupportedCall
 from pcapkit.utilities.warnings import ProtocolWarning, warn, warn_missing_extra
 
@@ -938,7 +938,7 @@ class SecurityAssociation:
         if self.integrity is not Integrity.NONE:
             return True
         # NOTE: An AEAD suite's integrity is always ``NONE``, Wireshark's ``NULL`` (#3262).
-        return self.cipher_suite.is_aead and engine_verdict(MIMIC_RULES.aead_integrity, self.encryption) != 'none'
+        return self.cipher_suite.is_aead and engine_verdict(MIMIC_RULES.aead_integrity, self.encryption) != Verdict.NONE
 
     @property
     def seq(self) -> 'int':
@@ -1043,9 +1043,9 @@ class SecurityAssociation:
         if not self.esn:
             return seq
 
-        if engine_verdict(MIMIC_RULES.esn_window) == 'fixed':
+        if engine_verdict(MIMIC_RULES.esn_window) == Verdict.FIXED:
             return _wireshark_esn(self.seqh, first, seq)
-        if engine_verdict(IPSEC_RULES.esn) == 'as_is':
+        if engine_verdict(IPSEC_RULES.esn) == Verdict.AS_IS:
             return (self.seqh << 32) | seq
 
         return extend_sequence(seq, top=self.__seq__, window=self.window)
@@ -1537,7 +1537,7 @@ class SecurityAssociation:
         if self.cipher_suite.implicit_iv:
             # NOTE: ``dissect_esp`` zeroes nonce octets 4 to 7 and writes the Sequence Number
             # field after them, whatever the SA's ``sn_upper`` (#3253).
-            zeroed = engine_verdict(MIMIC_RULES.iiv_nonce, self.encryption) == 'zeroed'
+            zeroed = engine_verdict(MIMIC_RULES.iiv_nonce, self.encryption) == Verdict.ZEROED
             iv = bytes(4) + low if zeroed else seq.to_bytes(8, 'big')
         return self.__salt__ + iv, spi.to_bytes(4, 'big') + high + low
 
@@ -1793,7 +1793,7 @@ class ESPContext(ProtocolContext):
         .. versionadded:: 1.10.0
 
         """
-        if engine_verdict(MIMIC_RULES.first_valid) == 'recorded' and not self.__first__.get(spi):
+        if engine_verdict(MIMIC_RULES.first_valid) == Verdict.RECORDED and not self.__first__.get(spi):
             self.__first__[spi] = seq
 
     ##########################################################################
@@ -2239,7 +2239,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
         if esn is not None:
             full = esn
         else:
-            full = association.extend(seq) if engine_verdict(IPSEC_RULES.esn) == 'as_is' else seq
+            full = association.extend(seq) if engine_verdict(IPSEC_RULES.esn) == Verdict.AS_IS else seq
         body, tag = association.encrypt(spi, full, plaintext, iv)
         if association.integrity is not Integrity.NONE:
             tag = association.compute_icv(spi, full, body)
@@ -2323,7 +2323,7 @@ class ESP(IPsec[Data_ESP, Schema_ESP], IPv6_Ext[Data_ESP, Schema_ESP],
             esn = kwargs.get('esn')
             if esn is not None:
                 self._built_seq = esn
-            elif engine_verdict(IPSEC_RULES.esn) != 'as_is':
+            elif engine_verdict(IPSEC_RULES.esn) != Verdict.AS_IS:
                 self._built_seq = kwargs.get('seq', 0)
 
         # call super __post_init__

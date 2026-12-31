@@ -10,7 +10,8 @@ tables for TCP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 """
 from pcapkit.const.tcp.mp_tcp_option import MPTCPOption as Enum_MPTCPOption
 from pcapkit.const.tcp.option import Option as Enum_Option
-from pcapkit.utilities.conformance import Rule, RuleSet, engine_verdict
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict, engine_verdict
 
 __all__ = ['MIMIC_RULES', 'capable_keeps_octets']
 
@@ -33,7 +34,7 @@ def capable_keeps_octets(ext: 'bool | int') -> 'bool':
     .. versionadded:: 1.13.0
 
     """
-    return bool(ext) and engine_verdict(MIMIC_RULES.mptcp_capable_layout) != 'keys'
+    return bool(ext) and engine_verdict(MIMIC_RULES.mptcp_capable_layout) != Verdict.KEYS
 
 
 #: What each engine does with an option breaking a rule, by site, as
@@ -54,40 +55,42 @@ def capable_keeps_octets(ext: 'bool | int') -> 'bool':
 #: expert info, and DPKT's ``parse_opts`` and Scapy's ``TCPOptionsField`` keep
 #: either option as octets. The rest choose a layout, as their comments say.
 MIMIC_RULES = RuleSet(
-    Rule('scps', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('option_reserved', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('eno', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('accecn_length', 'wireshark', 'flag'),
-    Rule('accecn_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('snack_bitvector', 'wireshark', 'flag'),
-    Rule('exp_length', 'wireshark', 'flag'),
-    Rule('exp_wide_exid', 'wireshark', 'refuse'),
-    Rule('exp_wide_data', 'wireshark', 'accept'),
+    Rule('scps', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('reserved', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('option_reserved', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('eno', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('accecn_length', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('accecn_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('snack_bitvector', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('exp_length', MimicEngine.WIRESHARK, Verdict.FLAG),
+    Rule('exp_wide_exid', MimicEngine.WIRESHARK, Verdict.REFUSE),
+    Rule('exp_wide_data', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An SCPS Binding Space Identifier of 255, which ``dissect_tcpopt_scps`` reads as its one octet,
     # escaping nothing, on a parse and a construction (#2987).
-    Rule('scps_binding', 'wireshark', 'octet'),
+    Rule('scps_binding', MimicEngine.WIRESHARK, Verdict.OCTET),
     # An experimental option's ExID, which ``dissect_tcpopt_exp`` reads in its first two octets, though
     # four hold a 32-bit one (#2987).
-    Rule('exp_exid', 'wireshark', 'two_octets'),
+    Rule('exp_exid', MimicEngine.WIRESHARK, Verdict.TWO_OCTETS),
     # An MP_CAPABLE option with B set, which each reads silently: ``dissect_tcpopt_mptcp`` reads its keys
     # by its Length, as with B clear, and DPKT's ``parse_opts`` and Scapy's ``TCPOptionsField`` keep it as
     # octets (#4392).
-    Rule('mptcp_capable_ext', ('wireshark', 'dpkt', 'scapy'), 'accept'),
-    Rule('mptcp_capable_layout', 'wireshark', 'keys'),
+    Rule('mptcp_capable_ext', (MimicEngine.WIRESHARK, MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('mptcp_capable_layout', MimicEngine.WIRESHARK, Verdict.KEYS),
     # An option whose Length disagrees with its fields, as ``OptionField`` asks of it: Wireshark flags it,
     # but reads a kind it has no dissector for silently, and a Multipath TCP subtype by its own lengths.
     # The list reports no subtype's surplus, which the reader refuses; ``dissect_tcpopt_mptcp`` reads a
     # short one's fields within the Length, all of DSS's, MP_FAIL's, MP_FASTCLOSE's and MP_TCPRST's, which
     # reads its reason past it (#2987), and the others' up to their variable ones (#3296).
-    Rule('option_length', ('dpkt', 'scapy'), 'accept'),
-    Rule('option_length', 'wireshark', 'accept', when=lambda option, mismatch: option['kind'] in (
+    Rule('option_length', (MimicEngine.DPKT, MimicEngine.SCAPY), Verdict.ACCEPT),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=lambda option, mismatch: option['kind'] in (
         Enum_Option.Partial_Order_Connection_Permitted, Enum_Option.Partial_Order_Service_Profile,
         Enum_Option.TCP_Alternate_Checksum_Request)),
-    Rule('option_length', 'wireshark', None, when=lambda option, mismatch: option['kind'] != Enum_Option.Multipath_TCP),
-    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: option['test']['subtype'] in (
+    Rule('option_length', MimicEngine.WIRESHARK, None,
+         when=lambda option, mismatch: option['kind'] != Enum_Option.Multipath_TCP),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.REFUSE,
+         when=lambda option, mismatch: option['test']['subtype'] in (
         Enum_MPTCPOption.DSS, Enum_MPTCPOption.MP_FAIL, Enum_MPTCPOption.MP_FASTCLOSE, Enum_MPTCPOption.MP_TCPRST)),
-    Rule('option_length', 'wireshark', 'refuse', when=lambda option, mismatch: mismatch.declared < (
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda option, mismatch: mismatch.declared < (
         4 if option['test']['subtype'] == Enum_MPTCPOption.MP_CAPABLE else 3)),
-    Rule('option_length', 'wireshark', 'accept'),
+    Rule('option_length', MimicEngine.WIRESHARK, Verdict.ACCEPT),
 )

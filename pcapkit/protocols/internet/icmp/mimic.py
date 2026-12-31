@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING
 from pcapkit.const.icmp.extension_class import ExtensionClass as Enum_ExtensionClass
 from pcapkit.const.icmp.type import Type as Enum_ICMPv4Type
 from pcapkit.const.icmpv6.type import Type as Enum_ICMPv6Type
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 if TYPE_CHECKING:
     from typing import Optional
@@ -97,28 +98,28 @@ def _wireshark_name_length(class_num: 'int', length: 'int') -> 'bool':
 MIMIC_RULES = RuleSet(
     # An Interface Identification Object breaking a rule, and an Extended Echo Request with no
     # extension structure.
-    Rule('interface_identification', 'wireshark', 'accept'),
-    Rule('interface_probe', 'wireshark', 'accept'),
+    Rule('interface_identification', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('interface_probe', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # A length attribute short of the 128 octets an extension follows, or one leaving fewer octets
     # than an extension header past it.
-    Rule('original_datagram_short', 'wireshark', 'accept'),
-    Rule('original_datagram_short', 'scapy', 'accept', when=_scapy_extension),
-    Rule('original_datagram_tail', 'wireshark', 'accept'),
+    Rule('original_datagram_short', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('original_datagram_short', MimicEngine.SCAPY, Verdict.ACCEPT, when=_scapy_extension),
+    Rule('original_datagram_tail', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # Octets past the original datagram short of an extension header, a structural refusal, and a
     # header of a version or reserved bits breaking a rule.
-    Rule('extension_header_short', 'wireshark', 'accept'),
-    Rule('extension_header', 'wireshark', 'accept'),
-    Rule('extension_header', 'scapy', 'accept', when=_scapy_extension),
+    Rule('extension_header_short', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('extension_header', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('extension_header', MimicEngine.SCAPY, Verdict.ACCEPT, when=_scapy_extension),
     # How an extension header's version lays out the octets past it: Wireshark decodes no object
     # past a version other than 1 or 2, and keeps the octets as ``data`` (dissect_icmp_extension).
-    Rule('extension_version', 'wireshark', 'undecoded', when=lambda version: version not in (1, 2)),
+    Rule('extension_version', MimicEngine.WIRESHARK, Verdict.UNDECODED, when=lambda version: version not in (1, 2)),
     # Octets past the objects short of an object header, a structural refusal.
-    Rule('extension_excess', 'wireshark', 'accept'),
+    Rule('extension_excess', MimicEngine.WIRESHARK, Verdict.ACCEPT),
     # An object whose pieces run past its length, and its sub-objects.
-    Rule('object_pieces', 'wireshark', 'accept', when=_wireshark_pieces),
-    Rule('sub_object_afi', 'wireshark', 'accept', when=_sub_object),
-    Rule('sub_object_family', 'wireshark', 'accept', when=_sub_object),
-    Rule('sub_object_family', 'scapy', 'accept', when=_sub_object),
-    Rule('sub_object_name_length', 'wireshark', 'accept', when=_wireshark_name_length),
-    Rule('sub_object_name_length', 'scapy', 'accept', when=_sub_object),
+    Rule('object_pieces', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_pieces),
+    Rule('sub_object_afi', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_sub_object),
+    Rule('sub_object_family', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_sub_object),
+    Rule('sub_object_family', MimicEngine.SCAPY, Verdict.ACCEPT, when=_sub_object),
+    Rule('sub_object_name_length', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=_wireshark_name_length),
+    Rule('sub_object_name_length', MimicEngine.SCAPY, Verdict.ACCEPT, when=_sub_object),
 )

@@ -10,7 +10,8 @@ tables for EAP, which :func:`~pcapkit.utilities.conformance.engine_verdict` read
 """
 import operator
 
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 
 __all__ = ['MIMIC_RULES']
 
@@ -73,19 +74,19 @@ MIMIC_RULES = RuleSet(
     # A Length below 4, given whether the Code is a Request or a Response, whether it is a Success
     # or a Failure, and whether the packet ends there, where Wireshark reads the Type of the first
     # and Scapy of all but the second, and each throws on finding none.
-    Rule('length', 'wireshark', 'refuse', when=_wireshark_typed_bare),
-    Rule('length', 'scapy', 'refuse', when=_scapy_bare_typed),
-    Rule('length', 'scapy', 'accept'),
+    Rule('length', MimicEngine.WIRESHARK, Verdict.REFUSE, when=_wireshark_typed_bare),
+    Rule('length', MimicEngine.SCAPY, Verdict.REFUSE, when=_scapy_bare_typed),
+    Rule('length', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A Request or a Response of no Type, given whether the packet ends after the Length.
-    Rule('type', 'wireshark', 'refuse', when=bool),
-    Rule('type', 'wireshark', 'accept'),
-    Rule('type', 'scapy', 'refuse', when=bool),
-    Rule('type', 'scapy', 'accept'),
+    Rule('type', MimicEngine.WIRESHARK, Verdict.REFUSE, when=bool),
+    Rule('type', MimicEngine.WIRESHARK, Verdict.ACCEPT),
+    Rule('type', MimicEngine.SCAPY, Verdict.REFUSE, when=bool),
+    Rule('type', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A Success or a Failure carrying data, a Nak in a Request, and a Nak's invalid types.
-    Rule('eap', ('wireshark', 'scapy'), 'accept'),
+    Rule('eap', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A text Type-Data breaking its rules, given whether it is an Identity's, which Wireshark flags.
-    Rule('text', 'scapy', 'accept'),
-    Rule('text', 'wireshark', 'accept', when=operator.not_),
+    Rule('text', MimicEngine.SCAPY, Verdict.ACCEPT),
+    Rule('text', MimicEngine.WIRESHARK, Verdict.ACCEPT, when=operator.not_),
     # An Identity's Type-Data breaking none of them, given the Type-Data.
-    Rule('identity', 'wireshark', 'flag', when=_wireshark_identity),
+    Rule('identity', MimicEngine.WIRESHARK, Verdict.FLAG, when=_wireshark_identity),
 )

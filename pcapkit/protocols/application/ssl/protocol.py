@@ -539,7 +539,7 @@ from pcapkit.protocols.application.ssl.schema import \
 from pcapkit.protocols.misc.no_payload.protocol import NoPayload
 from pcapkit.protocols.protocol import _PT, _ST
 from pcapkit.protocols.schema import Schema
-from pcapkit.utilities.conformance import engine_verdict, report
+from pcapkit.utilities.conformance import Verdict, engine_verdict, report
 from pcapkit.utilities.contextvars import constructing
 from pcapkit.utilities.exceptions import CaughtByCaller, FieldValueError, ProtocolError
 from pcapkit.utilities.warnings import RegistryWarning, warn
@@ -551,7 +551,7 @@ if TYPE_CHECKING:
     from mypy_extensions import DefaultArg, KwArg, NamedArg
 
     from pcapkit.protocols.protocol import _ET
-    from pcapkit.utilities.conformance import Site, Verdict
+    from pcapkit.utilities.conformance import Site
 
     #: Parser of an ``extension_data`` field registered as a callable.
     ExtensionParser = Callable[[Enum_ExtensionType, Schema_Extension, NamedArg(Enum_HandshakeType, 'msg_type')],
@@ -838,7 +838,7 @@ def _make_trusted_authority(proto: 'SSL', ext_type: 'Enum_ExtensionType',
     kind = int(authority.identifier_type)
     identifier = authority.identifier
     if (kind not in _IDENTIFIER_TYPES and constructing.get() != 'data'
-            and engine_verdict(MIMIC_RULES.identifier_type) != 'accept'):
+            and engine_verdict(MIMIC_RULES.identifier_type) != Verdict.ACCEPT):
         raise ProtocolError(f'{proto.alias}: [Extension {ext_type}] unknown identifier_type {kind}')
     if kind in _SHA1_HASH_TYPES:
         if identifier is None or len(identifier) != _SHA1_HASH_LENGTH:
@@ -5484,7 +5484,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (dtls or _tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
-                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == 'octets'):
+                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == Verdict.OCTETS):
             return body
         if body:
             raise ProtocolError(f'{self.alias}: invalid format: end_of_early_data carries octets')
@@ -6149,7 +6149,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
-                or engine_verdict(MIMIC_RULES.client_certificate_request, self._dtls) == 'octets'):
+                or engine_verdict(MIMIC_RULES.client_certificate_request, self._dtls) == Verdict.OCTETS):
             return body
         what = 'client_certificate_request'
         context, pos = self._read_vector(body, size=1, what=f'{what}.certificate_request_context')
@@ -6240,7 +6240,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (not self._extension_negotiated(version, dtls=dtls)
-                or dtls and engine_verdict(MIMIC_RULES.dtls_certificate_url) == 'octets'):
+                or dtls and engine_verdict(MIMIC_RULES.dtls_certificate_url) == Verdict.OCTETS):
             return body
         chain_type = self._read_uint(body, size=1, what='certificate_url.type')
         items_raw, pos = self._read_vector(body, 1, size=2, what='certificate_url.url_and_hash_list')
@@ -6325,7 +6325,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                 self._conform('invalid certificate_status.response: empty', MIMIC_RULES.status_response_empty)
             return Data_CertificateStatus(status_type=status_type, response=response)
         if (status_type != Enum_CertificateStatusType.ocsp_multi_RESERVED
-                or engine_verdict(MIMIC_RULES.ocsp_multi_status) != 'list'):
+                or engine_verdict(MIMIC_RULES.ocsp_multi_status) != Verdict.LIST):
             raise ProtocolError(f'{self.alias}: invalid format: certificate_status.status_type '
                                 f'{int(status_type)} has no response structure')
         what = 'certificate_status.ocsp_response_list'
@@ -6376,7 +6376,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (not self._extension_negotiated(version, dtls=dtls)
-                or engine_verdict(MIMIC_RULES.supplemental_data) == 'octets'):
+                or engine_verdict(MIMIC_RULES.supplemental_data) == Verdict.OCTETS):
             return body
         entries_raw = self._read_whole_vector(body, size=3, what='supplemental_data.supp_data')
         entries = []  # type: list[Data_SupplementalDataEntry]
@@ -6429,7 +6429,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
-                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == 'octets'):
+                or engine_verdict(MIMIC_RULES.tls13_message, self._dtls, version) == Verdict.OCTETS):
             return body
         request_update = self._read_uint(body, size=1, what='key_update.request_update')
         if len(body) != 1:
@@ -6479,8 +6479,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         if (_tls_version(version, dtls=dtls) < _TLSV1_2_VERSION
-                or dtls and engine_verdict(MIMIC_RULES.dtls_compressed_certificate) == 'octets'
-                or engine_verdict(MIMIC_RULES.compressed_certificate, self._dtls) == 'octets'):
+                or dtls and engine_verdict(MIMIC_RULES.dtls_compressed_certificate) == Verdict.OCTETS
+                or engine_verdict(MIMIC_RULES.compressed_certificate, self._dtls) == Verdict.OCTETS):
             return body
         what = 'compressed_certificate'
         algorithm = self._read_uint(body, size=2, what=f'{what}.algorithm')
@@ -6534,7 +6534,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
         .. versionadded:: 1.11.0
 
         """
-        if not dtls or engine_verdict(MIMIC_RULES.ekt_key) == 'octets':
+        if not dtls or engine_verdict(MIMIC_RULES.ekt_key) == Verdict.OCTETS:
             return body
         key, pos = self._read_vector(body, size=2, what='ekt_key.ekt_key_value')
         salt, pos = self._read_vector(body, pos, size=2, what='ekt_key.srtp_master_salt')
@@ -9898,9 +9898,9 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return None
         if tls_version < _TLSV1_0_VERSION and kind not in _SSL30_KEY_EXCHANGES:
             return None
-        if engine_verdict(MIMIC_RULES.aria_suite, suite) == 'unlisted':
+        if engine_verdict(MIMIC_RULES.aria_suite, suite) == Verdict.UNLISTED:
             return None
-        if engine_verdict(MIMIC_RULES.key_exchange_suite, self._dtls, suite) == 'unlisted':
+        if engine_verdict(MIMIC_RULES.key_exchange_suite, self._dtls, suite) == Verdict.UNLISTED:
             return None
         return kind
 
@@ -10001,7 +10001,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
 
         """
         return (dtls and _tls_version(version, dtls=dtls) >= _TLSV1_2_VERSION
-                and engine_verdict(MIMIC_RULES.dtls13_message) != 'octets')
+                and engine_verdict(MIMIC_RULES.dtls13_message) != Verdict.OCTETS)
 
     def _extension_negotiated(self, version: 'int', *, dtls: 'bool') -> 'bool':
         """Whether a message a hello extension negotiates before TLS 1.3 decodes.
@@ -10255,7 +10255,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return Data_ChangeCipherSpec(msg=fragment[0])
         if content_type == Enum_ContentType.heartbeat:
             if (not self._tls_content_is_cleartext(content_type, fragment, dtls=dtls, epoch=epoch)
-                    or engine_verdict(MIMIC_RULES.heartbeat, self._dtls) == 'octets'):
+                    or engine_verdict(MIMIC_RULES.heartbeat, self._dtls) == Verdict.OCTETS):
                 return fragment
             return self._read_tls_heartbeat(fragment)
         if content_type == Enum_ContentType.ack:
@@ -10380,7 +10380,8 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
                     fragment_length=fragment_length, is_fragmented=is_fragmented,
                 ))
                 continue
-            split = _scapy_split(body) if engine_verdict(MIMIC_RULES.server_share_tail, self._dtls) == 'split' else None
+            split = _scapy_split(body) if engine_verdict(MIMIC_RULES.server_share_tail, self._dtls) == Verdict.SPLIT \
+                else None
             messages.append(Data_Handshake(msg_type=msg_type, length=length, body=body if split is None else split[0]))
             if split is not None:
                 # NOTE: Scapy 2.8.0 reads the octets after a ServerHello's KeyShareEntry as the
@@ -10620,7 +10621,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             return fragment
         padding = fragment[end:]
         if len(padding) < _HEARTBEAT_PADDING_MIN:
-            if engine_verdict(MIMIC_RULES.heartbeat_padding) == 'octets':
+            if engine_verdict(MIMIC_RULES.heartbeat_padding) == Verdict.OCTETS:
                 return fragment
             self._conform(f'invalid heartbeat.padding: shorter than {_HEARTBEAT_PADDING_MIN} octets')
         return Data_HeartbeatMessage(type=fragment[0], payload=fragment[_HEARTBEAT_HEADER_LENGTH:end],
@@ -11120,7 +11121,7 @@ class SSL(Application[_PT, _ST], Generic[_PT, _ST]):  # pylint: disable=abstract
             self._conform(f'[Extension {ext_type}] invalid extension_data: not empty',
                           MIMIC_RULES.extension_not_empty, ext_type, data)
         unread = (_scapy_unread(ext_type, msg_type, data)
-                  if engine_verdict(MIMIC_RULES.extension_class, self._dtls) == 'checked' else None)
+                  if engine_verdict(MIMIC_RULES.extension_class, self._dtls) == Verdict.CHECKED else None)
         if unread is not None:
             # NOTE: Scapy 2.8.0's class for the type fails on the body, so the hello is Raw;
             # other values keep the octets (#3408, #3425, #3442).

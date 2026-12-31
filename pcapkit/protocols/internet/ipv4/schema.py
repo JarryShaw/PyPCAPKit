@@ -32,7 +32,7 @@ from pcapkit.corekit.schema.ipaddress import parse_ip_address
 from pcapkit.corekit.schema.short_read import option_data_length
 from pcapkit.protocols.internet.ipv4.mimic import MIMIC_RULES
 from pcapkit.protocols.schema import EnumSchema, Schema, schema_final
-from pcapkit.utilities.conformance import engine_verdict
+from pcapkit.utilities.conformance import Verdict, engine_verdict
 from pcapkit.utilities.exceptions import EnumValueError, FieldValueError
 from pcapkit.utilities.logging import SPHINX_TYPE_CHECKING
 from pcapkit.utilities.warnings import ProtocolWarning, warn
@@ -162,7 +162,7 @@ def takes_rest(total_length: 'int', header_length: 'int') -> 'bool':
 
     """
     return not total_length or (total_length < header_length
-                                and engine_verdict(MIMIC_RULES.short_total_length) == 'rest')
+                                and engine_verdict(MIMIC_RULES.short_total_length) == Verdict.REST)
 
 
 def quick_start_option_length(schema: 'Type[QSOption]') -> 'int':

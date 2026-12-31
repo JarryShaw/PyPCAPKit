@@ -10,7 +10,8 @@ tables for IGMPv3, which :func:`~pcapkit.utilities.conformance.engine_verdict` r
 """
 from typing import TYPE_CHECKING
 
-from pcapkit.utilities.conformance import Rule, RuleSet
+from pcapkit.utilities.config import MimicEngine
+from pcapkit.utilities.conformance import Rule, RuleSet, Verdict
 from pcapkit.utilities.contextvars import frame_depth
 
 if TYPE_CHECKING:
@@ -45,18 +46,18 @@ MIMIC_RULES = RuleSet(
     # A Report whose group records run past its message. Wireshark's ``dissect_igmp_v3_report``
     # (dissectors/packet-igmp.c) refuses one where the field the data does not hold whole ends past
     # the message, and Scapy 2.8.0's ``IGMPv3_MR`` reads and builds it silently.
-    Rule('past', 'wireshark', 'refuse', when=lambda beyond: beyond),
-    Rule('past', 'scapy', 'accept'),
+    Rule('past', MimicEngine.WIRESHARK, Verdict.REFUSE, when=lambda beyond: beyond),
+    Rule('past', MimicEngine.SCAPY, Verdict.ACCEPT),
     # A construction with octets past a Query's sources or a Report's last group record, which
     # both engines build (#3452).
-    Rule('additional_data', ('wireshark', 'scapy'), 'accept'),
+    Rule('additional_data', (MimicEngine.WIRESHARK, MimicEngine.SCAPY), Verdict.ACCEPT),
     # A group record's Auxiliary Data: Wireshark's ``dissect_v3_group_record`` reads it unflagged,
     # and a construction fills it out with zeros to the words counted (#3487); Scapy 2.8.0's
     # ``IGMPv3_MR_Group`` has none, so reads the octets as the next record's and builds them whole
     # (#3459).
-    Rule('aux_data', 'wireshark', 'filled'),
-    Rule('aux_data', 'scapy', 'absent'),
+    Rule('aux_data', MimicEngine.WIRESHARK, Verdict.FILLED),
+    Rule('aux_data', MimicEngine.SCAPY, Verdict.ABSENT),
     # A Report's last group record, short of its sources, that Scapy 2.8.0 reads as a ``Raw``
     # among its records, which is the Report's payload (#3458).
-    Rule('last_record', 'scapy', 'payload', when=_scapy_last_record),
+    Rule('last_record', MimicEngine.SCAPY, Verdict.PAYLOAD, when=_scapy_last_record),
 )

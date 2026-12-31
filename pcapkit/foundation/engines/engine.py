@@ -9,7 +9,10 @@ all engine support functionality.
 
 """
 import abc
+import enum
 from typing import TYPE_CHECKING, Generic, TypeVar
+
+import aenum
 
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.foundation.reassembly import ReassemblyManager
@@ -17,7 +20,7 @@ from pcapkit.foundation.traceflow import TraceFlowManager
 from pcapkit.utilities.exceptions import RegistryError, UnsupportedCall, stacklevel
 from pcapkit.utilities.warnings import AttributeWarning, RegistryWarning, warn
 
-__all__ = ['Engine']
+__all__ = ['Engine', 'ExtractorEngine']
 
 if TYPE_CHECKING:
     from typing import Any, Callable, Optional, Type
@@ -30,6 +33,84 @@ if TYPE_CHECKING:
     Adapter = Callable[..., Any]
 
 _T = TypeVar('_T')
+
+
+class ExtractorEngine(enum.StrEnum):
+    """An engine :class:`~pcapkit.foundation.extraction.Extractor` extracts frames with, as
+    ``engine`` names it.
+
+    A member is the lower-cased :class:`str` it stands for, so it equals and hashes as
+    that string, and :attr:`Extractor.__engine__
+    <pcapkit.foundation.extraction.Extractor.__engine__>` is keyed by members. A
+    :class:`str` given where a member is taken is read as the member it equals, in any
+    case, as ``ExtractorEngine('DPKT')`` is :attr:`DPKT`; one no member equals stays a
+    :class:`str`, as an engine no one registered. Registering an engine under a new name
+    adds a member for it (:issue:`4368`). Unlike
+    :class:`~pcapkit.utilities.config.MimicEngine`, which names the engines Mimic Mode
+    follows, it names every engine ``engine`` takes.
+
+    .. versionadded:: 1.13.0
+
+    """
+
+    #: The built-in engine, which reads PCAP and PCAP-NG itself.
+    DEFAULT = 'default'
+    #: The built-in engine, as :attr:`DEFAULT`.
+    PCAPKIT = 'pcapkit'
+    #: |dpkt|_.
+    DPKT = 'dpkt'
+    #: :mod:`Scapy <scapy>`.
+    SCAPY = 'scapy'
+    #: |pyshark|_.
+    PYSHARK = 'pyshark'
+    #: |pypcap|_.
+    PYPCAP = 'pypcap'
+    #: |pcap-ct|_.
+    PCAP_CT = 'pcap_ct'
+    #: |pypcapfile|_.
+    PYPCAPFILE = 'pypcapfile'
+
+    @classmethod
+    def _missing_(cls, value: 'object') -> 'ExtractorEngine | None':
+        """The member ``value`` names in any case, as ``engine`` is looked up."""
+        if isinstance(value, str):
+            return cls._value2member_map_.get(value.lower())  # type: ignore[return-value]
+        return None
+
+    @classmethod
+    def lookup(cls, name: 'str') -> 'ExtractorEngine | str':
+        """The member ``name`` names in any case, or ``name`` lower-cased where none does.
+
+        Args:
+            name: The engine's name.
+
+        Returns:
+            The member, or ``name`` lower-cased, an engine no one registered.
+
+        """
+        name = name.lower()
+        return cls._value2member_map_.get(name, name)  # type: ignore[return-value]
+
+    @classmethod
+    def extend(cls, name: 'str') -> 'ExtractorEngine | str':
+        """The member ``name`` names, added where it is new, as an engine registered under it.
+
+        Args:
+            name: The engine's name, lower-cased.
+
+        Returns:
+            The member; ``name`` itself where no member can hold it, as one whose
+            upper-cased form names a member of another value.
+
+        """
+        member = cls.lookup(name)
+        if isinstance(member, cls):
+            return member
+        try:
+            aenum.extend_enum(cls, name.upper(), name)
+        except (TypeError, ValueError):
+            return name
+        return cls(name)
 
 
 class EngineMeta(abc.ABCMeta, Generic[_T]):
