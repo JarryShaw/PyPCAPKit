@@ -169,6 +169,8 @@ FIELDS = (
           'Simple_Password_Authentication', lambda value: _make(OSPFV2, auth_type=value)),
     Field('OSPFv3.make', 'type', 'pcapkit.const.ospf.packet:Packet', 8, 'Link_State_Request',
           lambda value: _make(OSPFV3, type=value)),
+    Field('OSPFv3.make', 'instance_id', 'pcapkit.const.ospf.v3_instance_id:V3InstanceID', 8,
+          'Base_IPv4_Unicast_AF', lambda value: _make(OSPFV3, instance_id=value)),
     # NOTE: 10 bits hold every three-digit status code; StatusCode's range stops at 999.
     Field('HTTPv1._make_start_line', 'status', 'pcapkit.const.http.status_code:StatusCode', 10,
           'CODE_404', lambda value: _make(HTTPV1, status=value), refused=(1000, 1023)),

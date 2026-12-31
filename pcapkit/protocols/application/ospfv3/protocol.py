@@ -7,8 +7,9 @@
 :mod:`pcapkit.protocols.application.ospfv3.protocol` holds
 :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3`, the extractor for
 OSPF for IPv6 (OSPFv3) [:rfc:`5340`], whose 16-octet header
-(:rfc:`5340#appendix-A.3.1`) has the Instance ID OSPFv2 has (:rfc:`6549#section-2`),
-then a reserved octet in place of OSPFv2's AuType, and no Authentication:
+(:rfc:`5340#appendix-A.3.1`) has its Instance ID at the octet OSPFv2's sits at
+(:rfc:`6549#section-2`), taking a registry of its own (:rfc:`5838#section-2.1`), then a
+reserved octet in place of OSPFv2's AuType, and no Authentication:
 
 .. table::
 
@@ -38,6 +39,7 @@ then a reserved octet in place of OSPFv2's AuType, and no Authentication:
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.const.ospf.v3_instance_id import V3InstanceID as Enum_V3InstanceID
 from pcapkit.corekit.checksum.internet import ChecksumStatus
 from pcapkit.corekit.checksum.spec import Checksum, Context, Cover, compute_declared, no_ipv6_pseudo
 from pcapkit.corekit.schema.extent import keep_trailer
@@ -226,7 +228,7 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
              router_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
              area_id: 'IPv4Address | str | bytes' = '0.0.0.0',  # nosec: B104
              checksum: 'Optional[bytes]' = None,
-             instance_id: 'int' = 0,
+             instance_id: 'Enum_V3InstanceID | int' = Enum_V3InstanceID.Base_IPv6_Unicast_AF,
              reserved: 'bytes' = b'\x00',
              payload: 'bytes | ProtocolBase | Schema' = b'',
              trailer: 'bytes' = b'',
@@ -262,9 +264,15 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
         Raises:
             ProtocolError: If ``version`` is not 3; if ``packet_length`` is not an
                 :obj:`int` in ``0..65535``; if ``checksum`` is not two octets; if
-                ``instance_id`` is not an :obj:`int` in ``0..255``; if
-                ``reserved`` is not one octet; or if ``type`` is a name, a
-                :obj:`bool`, or a member or code its 8 bits cannot carry.
+                ``reserved`` is not one octet; or if ``type`` or ``instance_id``
+                is a name, a :obj:`bool`, or a member or code its 8 bits cannot
+                carry.
+
+        .. versionchanged:: 1.13.0
+
+           Takes the Instance ID as a
+           :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member or a
+           code (:issue:`4450`).
 
         """
         version = self._make_version(version)
@@ -278,7 +286,8 @@ class OSPFv3(OSPF[Data_OSPFv3, Schema_OSPFv3],
             area_id=area_id,
             checksum=(b'\x00\x00' if checksum is None
                       else self._make_octets(checksum, size=2, name='checksum', alias='OSPF')),
-            instance_id=self._make_uint(instance_id, bits=8, name='instance ID', alias='OSPF'),
+            instance_id=self._make_index(instance_id, Enum_V3InstanceID, bits=8, name='instance ID',
+                                         alias='OSPF'),
             reserved=self._make_octets(reserved, size=1, name='reserved octet', alias='OSPF'),
             payload=payload,
             trailer=trailer,

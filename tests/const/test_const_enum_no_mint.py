@@ -211,6 +211,7 @@ REGISTRIES_WITH_UNASSIGNED_RANGES = (
     ('pcapkit.const.ospf.authentication', 'Authentication'),
     ('pcapkit.const.ospf.instance_id', 'InstanceID'),
     ('pcapkit.const.ospf.packet', 'Packet'),
+    ('pcapkit.const.ospf.v3_instance_id', 'V3InstanceID'),
     ('pcapkit.const.ppp.ccp_option', 'CCPOption'),
     ('pcapkit.const.ppp.ecp_option', 'ECPOption'),
     ('pcapkit.const.rip.address_family', 'AddressFamily'),

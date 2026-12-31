@@ -7,8 +7,9 @@ OSPFv3 - Open Shortest Path First Version 3
 :mod:`pcapkit.protocols.application.ospfv3.protocol` contains
 :class:`~pcapkit.protocols.application.ospfv3.protocol.OSPFv3`, which implements an
 extractor for OSPF for IPv6 (OSPFv3) [:rfc:`5340`], whose 16-octet header
-(:rfc:`5340#appendix-A.3.1`) has the Instance ID OSPFv2 has (:rfc:`6549#section-2`),
-then a reserved octet in place of OSPFv2's AuType, and no Authentication:
+(:rfc:`5340#appendix-A.3.1`) has its Instance ID at the octet OSPFv2's sits at
+(:rfc:`6549#section-2`), taking a registry of its own (:rfc:`5838#section-2.1`), then a
+reserved octet in place of OSPFv2's AuType, and no Authentication:
 
 .. table::
 

@@ -5,6 +5,7 @@
 from typing import TYPE_CHECKING
 
 from pcapkit.const.ospf.packet import Packet as Enum_Packet
+from pcapkit.const.ospf.v3_instance_id import V3InstanceID as Enum_V3InstanceID
 from pcapkit.corekit.fields.extent import Covers, Extent, TrailerBlock
 from pcapkit.corekit.fields.ipaddress import IPv4AddressField
 from pcapkit.corekit.fields.misc import PayloadField
@@ -60,11 +61,16 @@ AT = TrailerBlock('at', _ospfv3_at, _block_size(2, 1))
 @schema_final
 class OSPFv3(Schema):
     """Header schema for OSPFv3 packet: the 16-octet header of
-    :rfc:`5340#appendix-A.3.1`, which has the Instance ID OSPFv2 has
-    (:rfc:`6549#section-2`), then a reserved octet in place of OSPFv2's AuType,
-    and no Authentication field.
+    :rfc:`5340#appendix-A.3.1`, whose Instance ID sits at the octet OSPFv2's does
+    (:rfc:`6549#section-2`) but takes a registry of its own (:rfc:`5838#section-2.1`),
+    then a reserved octet in place of OSPFv2's AuType, and no Authentication field.
 
     .. versionadded:: 1.8.1
+
+    .. versionchanged:: 1.13.0
+
+       Reads the Instance ID as a
+       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member (:issue:`4450`).
 
     """
 
@@ -81,7 +87,7 @@ class OSPFv3(Schema):
     #: Checksum.
     checksum: 'bytes' = BytesField(length=2)
     #: Instance ID.
-    instance_id: 'int' = UInt8Field()
+    instance_id: 'Enum_V3InstanceID' = EnumField(length=1, namespace=Enum_V3InstanceID)
     #: Reserved octet.
     reserved: 'bytes' = PaddingField(length=1)
     #: Payload.
@@ -94,6 +100,6 @@ class OSPFv3(Schema):
         def __init__(self, version: 'int', type: 'Enum_Packet', length: 'int',
                      router_id: 'IPv4Address | bytes | str | int',
                      area_id: 'IPv4Address | bytes | str | int',
-                     checksum: 'bytes', instance_id: 'int', reserved: 'bytes',
+                     checksum: 'bytes', instance_id: 'Enum_V3InstanceID', reserved: 'bytes',
                      payload: 'bytes | ProtocolBase | Schema',
                      trailer: 'bytes' = b'') -> 'None': ...

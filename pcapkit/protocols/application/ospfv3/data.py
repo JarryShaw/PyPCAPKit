@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from ipaddress import IPv4Address
 
     from pcapkit.const.ospf.packet import Packet
+    from pcapkit.const.ospf.v3_instance_id import V3InstanceID
     from pcapkit.corekit.checksum.internet import ChecksumStatus
 
 __all__ = ['OSPFv3']
@@ -20,6 +21,11 @@ class OSPFv3(Protocol):
     """Data model for OSPFv3 packet (:rfc:`5340#appendix-A.3.1`).
 
     .. versionadded:: 1.8.1
+
+    .. versionchanged:: 1.13.0
+
+       Holds the Instance ID as a
+       :class:`~pcapkit.const.ospf.v3_instance_id.V3InstanceID` member (:issue:`4450`).
 
     """
 
@@ -35,8 +41,8 @@ class OSPFv3(Protocol):
     area_id: 'IPv4Address'
     #: Checksum.
     chksum: 'bytes'
-    #: Instance ID.
-    instance_id: 'int'
+    #: Instance ID (:rfc:`5838#section-2.1`).
+    instance_id: 'V3InstanceID'
     #: The reserved octet, as captured.
     reserved: 'bytes'
 
@@ -50,4 +56,4 @@ class OSPFv3(Protocol):
         checksum_status: 'ChecksumStatus'
 
         def __init__(self, version: 'int', type: 'Packet', len: 'int', router_id: 'IPv4Address',
-                     area_id: 'IPv4Address', chksum: 'bytes', instance_id: 'int', reserved: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin
+                     area_id: 'IPv4Address', chksum: 'bytes', instance_id: 'V3InstanceID', reserved: 'bytes') -> 'None': ...  # pylint: disable=super-init-not-called,unused-argument,line-too-long,multiple-statements,redefined-builtin
