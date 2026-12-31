@@ -52,7 +52,8 @@ GATE, APP = 'github-release', 'release-app'
 RELEASE, RELEASE_JOB = 'create-release.yml', 'github'
 #: The jobs reading the key from :data:`APP`, each with what its check warns there
 #: is none of without the key.
-APP_READERS = {('cron-issue-pr-kinds.yml', 'pr'): 'pull request', ('cron-python-versions.yml', 'pr'): 'pull request',
+APP_READERS = {('benchmark.yml', 'pr'): 'pull request',
+               ('cron-issue-pr-kinds.yml', 'pr'): 'pull request', ('cron-python-versions.yml', 'pr'): 'pull request',
                ('stable-branch.yml', 'mirror'): 'stable mirror', ('sync-develop.yml', 'pr'): 'pull request'}
 #: A read of the App's private key, as ``secrets.X`` or ``secrets['X']`` in any
 #: case, as secret names are; a read of any secret; and every secret handed over
@@ -76,6 +77,7 @@ MINT_ACTION, MINT_MAJOR = 'actions/create-github-app-token', 'v3'
 MINT_KEY = {'client-id': '${{ vars.RELEASE_APP_CLIENT_ID }}', 'private-key': '${{ secrets.RELEASE_APP_PRIVATE_KEY }}'}
 #: Each reader's mint step ``id``, and the scopes, each ``write``, its token holds.
 MINTS = {(RELEASE, RELEASE_JOB): ('app_token', ('contents', 'workflows')),
+         ('benchmark.yml', 'pr'): ('app', ('contents', 'pull-requests')),
          ('cron-issue-pr-kinds.yml', 'pr'): ('app', ('contents', 'pull-requests')),
          ('cron-python-versions.yml', 'pr'): ('app', ('contents', 'pull-requests')),
          ('stable-branch.yml', 'mirror'): ('app', ('contents', 'workflows')),

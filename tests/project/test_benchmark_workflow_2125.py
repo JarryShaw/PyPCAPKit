@@ -3,7 +3,8 @@
 
 The workflow runs :file:`examples/benchmark/native.sh` in one job on one runner,
 over the engines' interpreters from :file:`.github/python-versions.toml`, and posts
-the ratio table to Discussions.
+the ratio table to Discussions; ``pr`` proposes the docs' tables from a full run
+(#4412).
 
 * :class:`TestTriggers`: a weekly ``schedule`` and ``workflow_dispatch`` with the
   runner, the versions, the engines and the rounds and passes as inputs; no push,
@@ -11,7 +12,8 @@ the ratio table to Discussions.
 * :class:`TestTheCron`: off the hour, and in no hour on no day that another
   workflow's ``schedule`` fires in.
 * :class:`TestPermissions`: read-only at the top, ``discussions: write`` on the
-  ``discussion`` job alone, and no push.
+  ``discussion`` job alone, ``actions: read`` on ``pr``, whose App token pushes,
+  and no push elsewhere.
 * :class:`TestTheJobs`: one leg on the chosen runner with the engine tiers
   installed, running ``native.sh`` and never Docker, under a timeout sized from a
   measured run; the tshark steps as ``unit-tests.yml``'s; the post to
@@ -20,6 +22,9 @@ the ratio table to Discussions.
   ``run:`` scripts under bash, with a stand-in ``native.sh``.
 * :class:`TestNativeScript` runs :file:`examples/benchmark/native.sh` itself on
   what it refuses and on a version with no interpreter, which need no network.
+* :class:`TestThePullRequest`: ``pr`` runs on a full run on ``main``, from the
+  schedule or a dispatch at its defaults alone, and ``benchmark`` warns where the
+  App is missing on such a run.
 
 """
 
@@ -39,6 +44,7 @@ from typing import TYPE_CHECKING
 
 from tests._support import bash_argv, scale_timeout
 from tests._workflows import WORKFLOWS, job, load, steps
+from tests.project.test_release_gates import evaluate_condition
 
 try:
     import tomllib
@@ -214,6 +220,9 @@ class TestPermissions(unittest.TestCase):
             with self.subTest(job=job_id):
                 if job_id == 'discussion':
                     self.assertEqual(spec['permissions'], {'contents': 'read', 'discussions': 'write'})
+                elif job_id == 'pr':
+                    # #4412: GITHUB_TOKEN downloads the results; the App's token pushes.
+                    self.assertEqual(spec['permissions'], {'actions': 'read'})
                 else:
                     self.assertEqual(spec['permissions'], {'contents': 'read'})
 
@@ -230,8 +239,9 @@ class TestTheJobs(unittest.TestCase):
 
     def test_the_jobs_and_their_order(self) -> None:
         jobs = load(WORKFLOW)['jobs']
-        self.assertEqual(list(jobs), ['python-versions', 'benchmark', 'discussion'])
+        self.assertEqual(list(jobs), ['python-versions', 'benchmark', 'pr', 'discussion'])
         self.assertEqual(jobs['benchmark']['needs'], ['python-versions'])
+        self.assertEqual(jobs['pr']['needs'], ['benchmark'])
         self.assertEqual(jobs['discussion']['needs'], ['benchmark'])
         # A failed or partial benchmark still posts; one that measured nothing, as
         # every version was below the floor, does not (#4259).
@@ -444,7 +454,9 @@ class TestTheReportStep(_Scratch):
                 '```rst\n{} RST\n```\n\n</details>\n')
         self.assertTrue(report.startswith('## Engine benchmark on macos-latest\n'))
         self.assertIn('Linux X64, image ubuntu26 20261020.1', report)
-        self.assertTrue(report.endswith('by hand.\n\n' + fold.format('RATIOS', 'RATIOS')))
+        self.assertTrue(report.endswith("proposes the docs' tables on `bot/engine-benchmark`.\n\n"
+                                        + fold.format('RATIOS', 'RATIOS')))
+        self.assertNotIn('by hand', report)
         self.assertNotIn('ABSOLUTES', report)
         self.assertEqual(self.summary.read_text(encoding='utf-8'),
                          f'{report}\n' + fold.format('ABSOLUTES', 'ABSOLUTES'))
@@ -499,6 +511,75 @@ class TestNativeScript(_Scratch):
 
     def test_it_is_executable(self) -> None:
         self.assertTrue(os.access(NATIVE, os.X_OK))
+
+
+class TestThePullRequest(unittest.TestCase):
+    """#4412: ``pr`` refreshes the docs from a full run of the default inputs on ``main``."""
+
+    #: A dispatch's inputs left at their defaults.
+    DEFAULTS = {'runner': DEFAULT_RUNNER, 'pythons': '', 'engines': '', 'rounds': '', 'repeats': ''}
+
+    @classmethod
+    def context(cls, event: 'str' = 'schedule', ref: 'str' = 'refs/heads/main', status: 'str' = 'success',
+                client: 'str' = 'Iv1.0123456789abcdef', **inputs: 'str') -> 'dict[str, Any]':
+        """The ``if:`` context of a run, its dispatch inputs at their defaults but ``inputs``."""
+        return {'github': {'event_name': event, 'ref': ref},
+                'needs': {'benchmark': {'outputs': {'status': status}}},
+                'steps': {'measure': {'outputs': {'status': status}}},
+                'vars': {'RELEASE_APP_CLIENT_ID': client},
+                'inputs': {**cls.DEFAULTS, **inputs} if event == 'workflow_dispatch' else {}}
+
+    def test_the_gate(self) -> None:
+        gate = job(WORKFLOW, 'pr')['if']
+        self.assertTrue(evaluate_condition(gate, self.context()))
+        self.assertTrue(evaluate_condition(gate, self.context('workflow_dispatch')))
+        refused = {'another branch': self.context(ref='refs/heads/develop'),
+                   'a run with gaps': self.context(status='warning'),
+                   'a run below the floor': self.context(status='skipped'),
+                   'no App': self.context(client=''),
+                   'another runner': self.context('workflow_dispatch', runner='ubuntu-latest'),
+                   **{f'a dispatch naming {name}': self.context('workflow_dispatch', **{name: '3'})
+                      for name in sorted(INPUTS - {'runner'})}}
+        for case, context in refused.items():
+            with self.subTest(case=case):
+                self.assertFalse(evaluate_condition(gate, context))
+
+    def test_inputs_and_their_defaults_are_the_gates(self) -> None:
+        """A new input with a default must join the gate."""
+        inputs = load(WORKFLOW)['on']['workflow_dispatch']['inputs']
+        self.assertEqual({name: spec['default'] for name, spec in inputs.items()}, self.DEFAULTS)
+
+    def test_the_benchmark_warns_where_the_app_is_missing(self) -> None:
+        """A skipped job logs nothing, so ``benchmark`` says why ``pr`` did not run (#3804)."""
+        warn = step('benchmark', 'Say why no pull request opens')
+        self.assertTrue(evaluate_condition(warn['if'], self.context(client='')))
+        for case, context in {'with the App': self.context(), 'a run with gaps': self.context(client='',
+                                                                                             status='warning'),
+                              'another runner': self.context('workflow_dispatch', client='',
+                                                             runner='macos-latest')}.items():
+            with self.subTest(case=case):
+                self.assertFalse(evaluate_condition(warn['if'], context))
+        self.assertIn('so the pr job skips', warn['run'])
+
+    def test_it_publishes_this_runs_latest_results(self) -> None:
+        names = [item.get('name') or item.get('uses', '').split('@')[0] for item in steps(WORKFLOW, 'pr')]
+        self.assertEqual(names, ["Check for the release App's key", "Mint the release App's token",
+                                 'actions/checkout', 'Download the results',
+                                 'Push the tables and open or update their pull request'])
+        push = step('pr', 'Push the tables and open or update their pull request')
+        self.assertEqual(push['run'].split('\n')[:2], [
+            'gh auth setup-git',
+            'python3 util/benchmark_tables.py "$RUNNER_TEMP/benchmark-out" --run-id "$GITHUB_RUN_ID" --publish'])
+        self.assertEqual(push['env']['GH_TOKEN'], '${{ steps.app.outputs.token }}')
+        self.assertEqual(job(WORKFLOW, 'pr')['environment'], 'release-app')
+
+    def test_the_header_names_what_refreshes_the_docs(self) -> None:
+        text = (WORKFLOWS / WORKFLOW).read_text(encoding='utf-8')
+        header = text[:text.index('\non:\n')]
+        self.assertNotIn('hand-updated', header)
+        for needle in ('util/benchmark_tables.py', '`bot/engine-benchmark`', '#4412'):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, header)
 
 
 if __name__ == '__main__':
