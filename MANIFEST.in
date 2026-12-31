@@ -10,10 +10,10 @@ prune .venv
 prune docs
 prune examples/captures
 prune temp
-# The engine stubs mypy reads (#1878) check this tree and are not for shipping.
-# Not load-bearing: ``global-include *.py`` does not match a ``.pyi``,
-# measured by building an sdist without this line. It keeps them out should a
-# pattern above come to match one.
+# The engine stubs mypy reads (#1878) and its plugin (#4431) check this tree and
+# are not for shipping. Load-bearing for the plugin, a ``.py`` that
+# ``global-include *.py`` would otherwise ship; not for the stubs, which it does not
+# match, being ``.pyi``. Measured by building an sdist without this line.
 prune typings
 
 # Belt-and-braces, both of them: setuptools ships these two whether or not this
