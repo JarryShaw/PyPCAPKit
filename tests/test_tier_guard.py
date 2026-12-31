@@ -23,8 +23,8 @@ These are worth pinning, as the ways this could rot:
 
 The invariant next door, that each job installs what the ``HAS_*`` gates it
 reaches ask for, is checked on ``latest`` alone by
-:mod:`tests.project.test_dependency_gates_745`, as nothing at collection asks
-:mod:`tests._dependency_gates` (#3547).
+:mod:`tests.project.test_dependency_gates_745_a_coverage`, as nothing at collection
+asks :mod:`tests._dependency_gates` (#3547).
 
 The test tiers of #1958 are checked here too (:class:`TestTierTests`): every test
 module resolves to exactly one, ``ALL`` or ``LATEST``, and a malformed ``__tier__``

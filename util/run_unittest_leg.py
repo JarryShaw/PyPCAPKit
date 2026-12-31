@@ -199,7 +199,8 @@ STALL_DUMP_ENV = 'PCAPKIT_UNITTEST_STALL_DUMP'
 #: in :file:`tests/protocols`. Each is chosen so the parts take about the same CI time;
 #: move one to rebalance, and the workflow's cells, which ask for a part, follow.
 SHARD_BOUNDARIES = {
-    'project': ('test_dep', 'test_dev', 'test_m', 'test_t'),
+    'project': ('test_dep', 'test_dependency_gates_745_b', 'test_dependency_gates_745_c', 'test_dev', 'test_m',
+                'test_r', 'test_t'),
     'protocols': ('link/test_i', 'schema', 'test_p'),
     'protocols/internet': ('test_icmpv6_nd_scapy_o',),
 }

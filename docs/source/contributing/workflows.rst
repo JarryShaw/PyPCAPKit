@@ -1372,7 +1372,8 @@ extras cap |cryptography|_ below 46, as 45.0.7 is the newest release with a Linu
 takes its sdist, and the ``test`` extra carries it on CPython only.
 ``PYPY_EXCLUSIONS`` in :file:`tests/_dependency_gates.py` records that gap, with the
 ``ALL``-tier modules gated on it, whose gated tests skip on the PyPy legs;
-:file:`tests/project/test_dependency_gates_745.py` fails on a module it lacks.
+:file:`tests/project/test_dependency_gates_745_a_coverage.py` fails on a module it
+lacks.
 
 On PyPy an xdist worker's RSS grows with every test it runs, rather than in a few
 heavy modules, so a PyPy leg's ``Run unit tests`` hands its pytest command to
@@ -1999,8 +2000,8 @@ markers resolve to nothing on ``latest``. :file:`tests/_dependency_gates.py` rea
 closes.
 
 A gate the scan cannot read still gates, on nothing it can name, so
-:file:`tests/project/test_dependency_gates_745.py` refuses it rather than read it as
-requiring nothing:
+:file:`tests/project/test_dependency_gates_745_a_coverage.py` refuses it rather than
+read it as requiring nothing:
 
 * a probe of a module it cannot name, needed or asked to be absent, alone or beside
   probes it can;

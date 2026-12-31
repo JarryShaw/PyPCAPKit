@@ -99,7 +99,7 @@ __all__ = ['AppTypeGeneratorShapeTests']
 #: Whether :mod:`mypy` is importable, for the one test that runs it. A visible
 #: ``skipUnless`` flag rather than an inline ``skipTest``, so
 #: :func:`~tests._dependency_gates.gated_scopes` counts the gate and
-#: :mod:`tests.project.test_dependency_gates_745` can audit which CI jobs it
+#: :mod:`tests.project.test_dependency_gates_745_a_coverage` can audit which CI jobs it
 #: darkens (#779); see this module's own docstring for why.
 HAS_MYPY = importlib.util.find_spec('mypy') is not None
 
