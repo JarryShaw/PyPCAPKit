@@ -49,7 +49,7 @@ from pcapkit.corekit.const.ethernet_frame import ETHERNET_MIN_PAYLOAD_LEN, LENGT
 from pcapkit.corekit.decorators import beholder
 from pcapkit.corekit.module import ModuleDescriptor
 from pcapkit.corekit.schema.extent import keep_trailer
-from pcapkit.corekit.schema.short_read import cut_at
+from pcapkit.corekit.schema.short_read import cut_at, keep_short_read
 from pcapkit.protocols.link.link import Link
 from pcapkit.protocols.link.mimic import MIMIC_UNREGISTERED_ETHERTYPES
 from pcapkit.protocols.link.vlan.data import TCI as Data_TCI
@@ -57,15 +57,15 @@ from pcapkit.protocols.link.vlan.data import VLAN as Data_VLAN
 from pcapkit.protocols.link.vlan.mimic import MIMIC_RULES
 from pcapkit.protocols.link.vlan.schema import TCI as Schema_TCI
 from pcapkit.protocols.link.vlan.schema import VLAN as Schema_VLAN
+from pcapkit.protocols.schema import Schema
 from pcapkit.utilities.conformance import engine_verdict
 from pcapkit.utilities.exceptions import ProtocolError, UnsupportedCall
 
 if TYPE_CHECKING:
-    from typing import Any, Literal, NoReturn, Optional, Type
+    from typing import IO, Any, Literal, NoReturn, Optional, Self, Type
 
     from pcapkit.protocols.link.vlan.schema import TCIType
     from pcapkit.protocols.protocol import ProtocolBase
-    from pcapkit.protocols.schema import Schema
 
 __all__ = ['VLAN']
 
@@ -136,7 +136,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
        customer tag is read as a Novell raw 802.3 frame's
        :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet where it
        opens with ``0xFFFF``, as Wireshark reads it (:ref:`mimic-mode-vlan`,
-       :issue:`4432`).
+       :issue:`4432`); a service tag's ``type`` up to ``0x05DC`` is an EtherType
+       there, so its payload runs to the frame's end (:issue:`4439`).
 
     """
 
@@ -218,7 +219,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         # raw however the cut left the Length/Type field, as for Ethernet (#1170).
         _type = schema.type
         remaining = length - self.length
-        if _type <= LENGTH_MAX and remaining >= 0 and engine_verdict(MIMIC_RULES.length) is None:
+        if _type <= LENGTH_MAX and remaining >= 0 and engine_verdict(MIMIC_RULES.length, self) is None:
             return self._decode_next_layer(vlan, _type, _type)
         return self._decode_next_layer(vlan, _type, remaining)
 
@@ -241,7 +242,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             vid: VLAN Identifier (VID) field.
             type: Length/Type: an EtherType, or, up to ``0x05DC``, the length
                 of the payload, which it has to be but in a rebuild of a cut
-                frame, or under the DPKT mimic, which reads it as an EtherType.
+                frame, or where the engine mimicked reads it as an EtherType
+                (:ref:`mimic-mode-vlan`).
             payload: Payload field.
             trailer: Octets after the payload a length gives, such as the pad;
                 written as is.
@@ -266,7 +268,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         # NOTE: A trailer reads back as payload unless a length ends the payload before it, and
         # another length moves octets between the two, unless a rebuild of a cut frame carries it.
-        if type_value <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
+        if type_value <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length, self) is None:
             size = len(payload if isinstance(payload, (bytes, bytearray)) else bytes(payload))
             if type_value != size and cut_at(self) is None:
                 raise ProtocolError(f'{self.alias}: length {int(type_value)} is not the {size} octet(s) of the payload')
@@ -283,6 +285,28 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             payload=payload,
             trailer=trailer,
         )
+
+    @classmethod
+    def from_schema(cls, schema: 'Schema_VLAN | dict[str, Any]') -> 'Self':
+        """Create protocol instance from schema.
+
+        Args:
+            schema: Protocol schema.
+
+        Returns:
+            Protocol instance; where the tag reads a Length/Type field up to
+            ``0x05DC`` otherwise than a header schema unpacked with no tag does,
+            as under the Wireshark mimic a service tag does, it reads the
+            header's octets again as its parse would (:ref:`mimic-mode-vlan`,
+            :issue:`4439`).
+
+        """
+        if not isinstance(schema, Schema):
+            schema = cls.__schema__.from_dict(schema)
+        if isinstance(schema, Schema_VLAN) and isinstance(schema.type, int) and schema.type <= LENGTH_MAX \
+                and engine_verdict(MIMIC_RULES.length, cls) != engine_verdict(MIMIC_RULES.length, None):
+            schema = cls.__schema__.unpack(bytes(schema), len(schema), {'__tag__': cls})  # type: ignore[call-arg,misc]
+        return super().from_schema(schema)
 
     @classmethod
     def index_member(cls) -> 'NoReturn':
@@ -308,6 +332,27 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
         """Return an estimated length for the object."""
         return 4
 
+    def __post_init__(self, file: 'IO[bytes] | bytes | None' = None,
+                      length: 'int | None' = None, **kwargs: 'Any') -> 'None':
+        """Post initialisation hook.
+
+        Args:
+            file: Source packet stream.
+            length: Length of packet data.
+            **kwargs: Arbitrary keyword arguments.
+
+        Notes:
+            The tag's class reaches its header schema as ``__tag__``, since
+            the TPID naming the tag decides how an engine reads its Length/Type
+            field (:ref:`mimic-mode-vlan`, :issue:`4439`).
+
+        """
+        kwargs['__packet__'] = {**(kwargs.get('__packet__') or {}), '__tag__': type(self)}
+        # NOTE: Link.__post_init__, inline, so a tag costs no frame more per layer it nests (#1610, #3081).
+        super(Link, self).__post_init__(  # pylint: disable=bad-super-call
+            file, length, **kwargs)  # type: ignore[arg-type]
+        keep_short_read(self, length)
+
     ##########################################################################
     # Utilities.
     ##########################################################################
@@ -325,7 +370,8 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
 
         Returns:
             Instance of next layer: :class:`~pcapkit.protocols.link.llc.protocol.LLC`
-            where ``proto`` is a length but under the DPKT mimic, or the
+            where ``proto`` is a length but where the engine mimicked reads it
+            as an EtherType, or the
             :class:`~pcapkit.protocols.internet.ipx.protocol.IPX` packet
             Wireshark reads there (:ref:`mimic-mode-vlan`), and otherwise the one
             :meth:`Link._import_ethertype
@@ -343,7 +389,7 @@ class VLAN(Link[Data_VLAN, Schema_VLAN],  # pylint: disable=abstract-method
             protocol: 'Type[ProtocolBase]'
 
         # NOTE: An LLC PDU is handed the pad as an EtherType's payload is, 46 octets, not 42 (#4323, #4424).
-        if proto <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
+        if proto <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length, self) is None:
             return self._import_llc(proto, length, packet=packet, padded_to=ETHERNET_MIN_PAYLOAD_LEN,
                                     site=MIMIC_RULES.client_data, args=(self,))
 

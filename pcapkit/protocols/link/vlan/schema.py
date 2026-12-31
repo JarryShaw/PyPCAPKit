@@ -64,7 +64,8 @@ def vlan_payload_length(pkt: 'dict[str, Any]') -> 'int':
     """Length of the :attr:`VLAN.payload` field.
 
     Args:
-        pkt: Packet data.
+        pkt: Packet data, whose ``__tag__`` is the tag's class where the tag
+            hands it on (:issue:`4439`).
 
     Returns:
         The Length/Type field where it is a length (:ieee:`802.3-2022` §3.2.6),
@@ -74,7 +75,7 @@ def vlan_payload_length(pkt: 'dict[str, Any]') -> 'int':
         otherwise, so a capture cut is recorded on it (:issue:`4124`).
 
     """
-    if pkt['type'] <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length) is None:
+    if pkt['type'] <= LENGTH_MAX and engine_verdict(MIMIC_RULES.length, pkt.get('__tag__')) is None:
         return pkt['type']
     return pkt['__length__']
 

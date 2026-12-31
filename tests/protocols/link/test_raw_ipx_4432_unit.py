@@ -85,7 +85,8 @@ class TestRawIPX(unittest.TestCase):
                         # NOTE: The pad past the Length stays the carrier's, as for LLC.
                         carrier = parsed if not tpids else self.layer(parsed, 'C_Tag')
                         self.assertEqual(carrier.info.trailer, bytes(14))  # type: ignore[attr-defined]
-                    elif engine == 'dpkt' and tpids:
+                    elif engine == 'dpkt' and tpids or engine == 'wireshark' and stack == 'S-Tag':
+                        # NOTE: Wireshark reads a service tag's field as an EtherType (#4439).
                         self.assertEqual(str(parsed.protochain),  # type: ignore[attr-defined]
                                          f'{chain}:IEEE802_3_Length_Field_0x0020')
                     else:
@@ -104,7 +105,7 @@ class TestRawIPX(unittest.TestCase):
                     with self.subTest(stack=stack, pdu=name, engine=engine), mimic(engine):
                         parsed = self.parse(frame(tpids, pdu))
                         self.assertNotIn('IPX', str(parsed.protochain))  # type: ignore[attr-defined]
-                        if not (engine == 'dpkt' and tpids):
+                        if not (engine == 'dpkt' and tpids or engine == 'wireshark' and stack == 'S-Tag'):
                             self.assertIn(f'{chain}:LLC', str(parsed.protochain))  # type: ignore[attr-defined]
         for engine in ENGINES:
             with self.subTest(pdu='cut', engine=engine), mimic(engine):
