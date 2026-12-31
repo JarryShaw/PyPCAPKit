@@ -3,6 +3,9 @@
 This document covers the development workflow, the commit message format, and the repository rules
 that are easy to trip over — the test tiers and the generated changelog especially. The README
 covers installation.
+[`maintaining.md`](https://github.com/JarryShaw/.github/blob/main/docs/maintaining.md) in
+`JarryShaw/.github` summarises the conventions PyPCAPKit shares with DictDumper and lorem; this
+repository's documentation wins where the two differ.
 
 ## Getting Started
 
